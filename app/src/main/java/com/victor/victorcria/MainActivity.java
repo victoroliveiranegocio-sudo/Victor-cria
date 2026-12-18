@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
     private static final int COLLECT_PICKER = 0;
     static final int REQ_PICK_BOOKS = 1003;
     static final int REQ_PICK_BOOK_FOLDER = 1004;
-    private static final int REQ_PICK_COLOR_IMAGE = 1002;
+    static final int REQ_PICK_COLOR_IMAGE = 1002;
     static final int REQ_PICK_IMAGES = 1001;
     static final int REQ_PICK_IMAGES_FILES = 1007;
     static final int REQ_PICK_IMPORT_FOLDER = 1006;
@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
     static final int REQ_EXPORT_BACKUP = 1010;
     static final int REQ_IMPORT_BACKUP = 1011;
     private static final int REQ_EXPORT_BACKUP_LEVE = 1012;
-    private static final int REQ_PHOTO_MATERIAL = 1013;
+    static final int REQ_PHOTO_MATERIAL = 1013;
     static final int REQ_BOARD_PHONE = 1014;
     private static final int REQ_PICK_COVER = 1015;
     static final int REQ_PICK_THEME_PHOTO = 1016;
@@ -160,17 +160,12 @@ public class MainActivity extends Activity {
     private static final int TAB_COLORS = 5;
     static final int TAB_FOLDERS = 1;
     static final int TAB_IMAGES = 0;
-    private static final int THUMB_SIZE = 512;
+    static final int THUMB_SIZE = 512;
     Store.Board activeStudyBoard;
     Button boardConnectButton;
     Button boardNotesButton;
     Button boardRemoveButton;
     BoardView boardView;
-    private TextView colorInfo;
-    private LinearLayout colorSwatchRow;
-    private TextView harmonyMixTitle;
-    private LinearLayout harmonyMixRow;
-    private ColorWheelView colorWheel;
     FrameLayout contentFrame;
     private int transitionSeq = 0;
     private int lastNavDepth = 0;
@@ -183,11 +178,9 @@ public class MainActivity extends Activity {
     volatile boolean restoringBackup = false;
     boolean socialPopupClosing = false;
     int socialRestoreGen = 0;
-    private int chartGridScrollX = 0;
     Store.Board currentBoard;
     ScrollView currentScrollView;
     Store.Topic currentTopic;
-    private List<Integer> customColors;
     BaseAdapter denseGridAdapter;
     AlertDialog denseGridDialog;
     TextView denseGridHeader;
@@ -245,6 +238,9 @@ public class MainActivity extends Activity {
     final LessonsController lessonsController = new LessonsController(this);
     // Núcleo de livros/leitor (estado reader* mora no controlador)
     final ReaderController readerController = new ReaderController(this);
+    final ColorsController colorsController = new ColorsController(this);
+    final TabsController tabsController = new TabsController(this);
+    final ThumbLoader thumbLoader = new ThumbLoader(this);
 
     void showLessonsTab() { lessonsController.showLessonsTab(); }
     void showBooksTab() { readerController.showBooksTab(); }
@@ -254,6 +250,22 @@ public class MainActivity extends Activity {
     void importBooks(List<Uri> list) { readerController.importBooks(list); }
     void onBookFolderPicked(Uri uri) { readerController.onBookFolderPicked(uri); }
     public int bookColumns() { return readerController.bookColumns(); }
+    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
+        return thumbLoader.beginThumbLoad(key, imageView, expectedTag);
+    }
+
+    public void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
+        thumbLoader.loadThumbInto(imageView, imageItem);
+    }
+
+    public void loadWebThumbInto(ImageView imageView, NetUtil.WebImage webImage, int i) {
+        thumbLoader.loadWebThumbInto(imageView, webImage, i);
+    }
+
+    void loadWebThumbIntoTarget(final ImageView imageView, NetUtil.WebImage webImage, final int i) {
+        thumbLoader.loadWebThumbIntoTarget(imageView, webImage, i);
+    }
+
     public void loadBookThumbInto(ImageView imageView, TextView textView, Store.Book book) {
         readerController.loadBookThumbInto(imageView, textView, book);
     }
@@ -271,7 +283,7 @@ public class MainActivity extends Activity {
     static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
     static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
     static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
-    private static final String[] HARMONY_NAMES = {"Complementar", "Análoga", "Triádica", "Tetrádica", "Comp. dividida", "Monocromática"};
+    static final String[] HARMONY_NAMES = {"Complementar", "Análoga", "Triádica", "Tetrádica", "Comp. dividida", "Monocromática"};
     boolean mediaMonitoring = false;
     private boolean miniPlayerHasAccess = false;
     private boolean miniPlayerAccessKnown = false;
@@ -342,30 +354,12 @@ public class MainActivity extends Activity {
     int sortMode = 0;
     boolean boardFullscreen = false;
     boolean appFullscreen = false;
-    private boolean perspectiveControlsOpen = false;
-    private int colorsTopic = 0; // Cores abre na roda
     // Tabela numerada (Paletas do usuário): fonte, camadas e ajustes
-    private String chartPaletteId = null; // null/"__800" = tabela gerada de 800 cores
-    private java.util.List<Integer> chartColors = new java.util.ArrayList<>();
-    private final java.util.List<Integer> chartLayers = new java.util.ArrayList<>(); // índices, na ordem de sobreposição
-    private final java.util.List<Integer> chartWeights = new java.util.ArrayList<>(); // intensidade % por camada
-    private int chartContrast = 0;
-    private int chartBrightness = 0;
-    private int chartSaturation = 0;
-    private ColorChartView chartView;
-    private LinearLayout chartLayersBox;
-    private LinearLayout chartResultBox;
-    private java.util.List<Integer> chartGenerated800;
     private int profileScrollY = 0;
     private boolean lastWasProfileScreen = false;
     int socialReturnTab = -1;
     Object socialReturnTopic;
     boolean socialReturnBoardOpen = false;
-    private final java.util.List<Button> harmonyChips = new java.util.ArrayList<>();
-    private TextView paletteLoadedLabel;
-    private String inspirationTopic = "";
-    private int colorsChipsScrollX = 0;
-    private int harmonyChipsScrollX = 0;
     final java.util.Map<String, Integer> socialScrollByUrl = new java.util.HashMap<>();
     boolean socialMainLoading = false;
     boolean denseGridWanted = false;
@@ -406,7 +400,7 @@ public class MainActivity extends Activity {
     private int navigationDepth() {
         int depth = 0;
         if (this.currentTopic != null || this.boardOpen) depth = Math.max(depth, 1);
-        if (this.tab == TAB_COLORS && this.colorsTopic > 0) depth = Math.max(depth, 1);
+        if (this.tab == TAB_COLORS && this.colorsController.colorsTopic > 0) depth = Math.max(depth, 1);
         if (this.trashOpen) depth = Math.max(depth, 2);
         if (this.viewerController.open || this.readerController.readerOpen || this.socialWebOpen) depth = 3;
         return depth;
@@ -484,10 +478,6 @@ public class MainActivity extends Activity {
     /** Escala para a imagem exibida (com letterbox) casar exatamente
      *  com o retângulo da miniatura: sem isso ela assentava menor que
      *  a célula e a troca para a grade piscava. */
-    private float baseHue = 40.0f;
-    private float baseSat = 0.85f;
-    private float baseVal = 0.95f;
-    private int harmonyIndex = 2;
     final List<Store.Topic> filteredTopics = new ArrayList();
     final List<ImageRef> filteredImages = new ArrayList();
     private boolean savePending = false;
@@ -634,9 +624,6 @@ public class MainActivity extends Activity {
         return ProfileTab.avatarView(this, i, f);
     }
 
-    private int baseColor() {
-        return Color.HSVToColor(new float[]{this.baseHue, this.baseSat, this.baseVal});
-    }
 
     Button bigButton(String str, boolean z) { return UiChrome.bigButton(this, str, z); }
 
@@ -802,31 +789,6 @@ public class MainActivity extends Activity {
         return SocialBrowser.createSocialWebView(this, z, tab);
     }
 
-    private List<Integer> currentPaletteColors() {
-        if (this.customColors != null) {
-            return new ArrayList(this.customColors);
-        }
-        ArrayList arrayList = new ArrayList();
-        int i = this.harmonyIndex;
-        if (i != 5) {
-            for (float f : i != 0 ? i != 1 ? i != 2 ? i != 3 ? new float[]{0.0f, 150.0f, 210.0f} : new float[]{0.0f, 90.0f, 180.0f, 270.0f} : new float[]{0.0f, 120.0f, 240.0f} : new float[]{-60.0f, -30.0f, 0.0f, 30.0f, 60.0f} : new float[]{0.0f, 180.0f}) {
-                arrayList.add(Integer.valueOf(Color.HSVToColor(new float[]{(((this.baseHue + f) % 360.0f) + 360.0f) % 360.0f, this.baseSat, this.baseVal})));
-            }
-            return arrayList;
-        }
-        float f2 = this.baseSat;
-        float f3 = this.baseVal;
-        float[] fArr = {f2, f3};
-        float[] fArr2 = {f2 * 0.55f, Math.min(1.0f, f3 * 1.05f)};
-        float f4 = this.baseSat;
-        float f5 = this.baseVal;
-        float[][] fArr3 = {fArr, fArr2, new float[]{0.28f * f4, 0.96f}, new float[]{f4, 0.62f * f5}, new float[]{f4 * 0.75f, f5 * 0.38f}};
-        for (int i2 = 0; i2 < 5; i2++) {
-            float[] fArr4 = fArr3[i2];
-            arrayList.add(Integer.valueOf(Color.HSVToColor(new float[]{this.baseHue, fArr4[0], fArr4[1]})));
-        }
-        return arrayList;
-    }
 
     String currentSocialUrl() {
         return SocialBrowser.currentSocialUrl(this);
@@ -1010,15 +972,6 @@ public class MainActivity extends Activity {
         FolderImageSelection.startReorderDrag(this, view, i, baseAdapter);
     }
 
-    private void extractColors(final Uri uri) {
-        toast("Extraindo cores da imagem…");
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda119
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m78lambda$extractColors$190$comvictorvictorcriaMainActivity(uri);
-            }
-        });
-    }
 
 
     void finishBreakPause(boolean z) { StudyController.finishBreakPause(this, z); }
@@ -1215,15 +1168,6 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     /** Dedup de thumbs em voo: rolagem rápida não enfileira o mesmo decode dezenas de vezes. */
-    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
-        if (this.thumbLoading.add(key)) return true;
-        // outra célula já está carregando: quando terminar, preenche esta do cache
-        this.mainHandler.postDelayed(() -> {
-            Bitmap b = this.thumbCache.get(key);
-            if (b != null && expectedTag.equals(imageView.getTag())) imageView.setImageBitmap(b);
-        }, 700L);
-        return false;
-    }
 
 
     private void loadMoreDenseGrid() {
@@ -1232,47 +1176,9 @@ public class MainActivity extends Activity {
 
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
-        imageView.setTag(imageItem.id);
-        final String key = imageItem.id + ":" + this.store.imageFile(imageItem).lastModified();
-        Bitmap bitmap = this.thumbCache.get(key);
-        if (bitmap != null) {
-            imageView.setImageBitmap(bitmap);
-        } else {
-            imageView.setImageBitmap(null);
-            if (!beginThumbLoad(key, imageView, imageItem.id)) return;
-            this.thumbPool.execute(() -> {
-                try { m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView); }
-                finally { this.thumbLoading.remove(key); }
-            });
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void loadWebThumbInto(ImageView imageView, NetUtil.WebImage webImage, int i) {
-        loadWebThumbIntoTarget(imageView, webImage, i >= 8 ? 192 : i >= TAB_PROFILE ? 256 : 384);
-    }
 
-    void loadWebThumbIntoTarget(final ImageView imageView, NetUtil.WebImage webImage, final int i) {
-        String str = "web:" + webImage.sourceKey + ":" + i;
-        imageView.setTag(str);
-        Bitmap bitmap = this.thumbCache.get(str);
-        if (bitmap != null) {
-            imageView.setImageBitmap(bitmap);
-            return;
-        }
-        imageView.setImageBitmap(null);
-        final String bestUrl = webImage.thumbUrl.isEmpty() ? webImage.bestUrl() : webImage.thumbUrl;
-        if (bestUrl.isEmpty()) {
-            return;
-        }
-        final String currentSocialUrl = currentSocialUrl();
-        if (!beginThumbLoad(str, imageView, str)) return;
-        this.thumbPool.execute(() -> {
-            try { m108xd4e4fd8d(str, i, bestUrl, currentSocialUrl, imageView); }
-            finally { this.thumbLoading.remove(str); }
-        });
-    }
 
 
     Button mascotButton(String str, boolean z, final Runnable runnable) {
@@ -1329,9 +1235,6 @@ public class MainActivity extends Activity {
         return ProfileViews.trashNote(this);
     }
 
-    private String trashSubtitle(String str, long j) {
-        return ProfileViews.trashSubtitle(str, j);
-    }
 
     java.io.File pendingThemePhotoFile() {
         return ThemePhotoFiles.pendingFile(this);
@@ -1426,16 +1329,6 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
 
-    private void pickImageForColors() {
-        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
-        intent.addCategory("android.intent.category.OPENABLE");
-        intent.setType("image/*");
-        try {
-            startActivityForResult(intent, REQ_PICK_COLOR_IMAGE);
-        } catch (Exception unused) {
-            toast("Nenhum seletor de imagens encontrado no celular.");
-        }
-    }
 
     void pickImagesFor(Store.Topic topic) { ImportController.pickImagesFor(this, topic); }
 
@@ -1668,7 +1561,7 @@ public class MainActivity extends Activity {
         String renderKey = this.tab + "|" + System.identityHashCode(this.currentTopic)
                 + "|" + this.boardOpen + "|" + System.identityHashCode(this.currentBoard)
                 + "|" + this.readerController.readerOpen + "|" + this.viewerController.open + "|" + this.trashOpen
-                + "|" + this.socialWebOpen + "|" + this.colorsTopic
+                + "|" + this.socialWebOpen + "|" + this.colorsController.colorsTopic
                 + "|" + this.appFullscreen + "|" + this.boardFullscreen;
         boolean firstRender = this.lastRenderKey == null;
         int depth = navigationDepth();
@@ -1682,8 +1575,8 @@ public class MainActivity extends Activity {
             } else if (this.tab != this.lastRenderTab) {
                 direction = Integer.compare(menuPosition(this.tab), menuPosition(this.lastRenderTab));
                 if (direction == 0) direction = 1;
-            } else if (this.colorsTopic != this.lastColorsTopic) {
-                direction = Integer.compare(this.colorsTopic, this.lastColorsTopic);
+            } else if (this.colorsController.colorsTopic != this.lastColorsTopic) {
+                direction = Integer.compare(this.colorsController.colorsTopic, this.lastColorsTopic);
                 soft = true;
             } else {
                 soft = true;
@@ -1696,7 +1589,7 @@ public class MainActivity extends Activity {
             this.suppressNextTransition = false;
         }
         this.lastNavDepth = depth;
-        this.lastColorsTopic = this.colorsTopic;
+        this.lastColorsTopic = this.colorsController.colorsTopic;
         boolean sameScreen = renderKey.equals(this.lastRenderKey);
         this.lastRenderKey = renderKey;
         if (!sameScreen) {
@@ -1763,7 +1656,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (this.trashOpen) {
-            showTrashScreen();
+            tabsController.showTrashScreen();
             return;
         }
         if (this.currentTopic != null) {
@@ -1788,19 +1681,19 @@ public class MainActivity extends Activity {
             return;
         }
         if (i == TAB_PERSPECTIVE) {
-            showPerspectiveTab();
+            tabsController.showPerspectiveTab();
         } else if (i == TAB_INSPIRATION) {
-            showInspirationTab();
+            tabsController.showInspirationTab();
         } else if (i == TAB_HISTORY) {
-            showHistoryTab();
+            tabsController.showHistoryTab();
         } else if (i == TAB_HELP) {
-            showHelpTab();
+            tabsController.showHelpTab();
         } else if (i == TAB_BACKUP) {
             showBackupTab();
         } else if (i == TAB_PROFILE) {
             showProfileTab();
         } else if (i == 5) {
-            showColorsTab();
+            colorsController.showColorsTab();
         } else {
             showFoldersTab();
         }
@@ -1972,71 +1865,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout savedPaletteRow(final Store.Palette palette) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setBackground(roundedBg(Ui.SURFACE, 18));
-        linearLayout.setPadding(dp(12), dp(10), dp(12), dp(12));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.bottomMargin = dp(10);
-        linearLayout.setLayoutParams(layoutParams);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        TextView text = text(palette.name, 16.0f, Ui.TEXT, true);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button chip = chip("Excluir", false);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda288
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m128lambda$savedPaletteRow$186$comvictorvictorcriaMainActivity(palette, view);
-            }
-        });
-        linearLayout2.addView(chip);
-        linearLayout.addView(linearLayout2);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(0);
-        linearLayout3.setPadding(0, dp(8), 0, dp(TAB_LESSONS));
-        int shownSwatches = 0;
-        for (String str : palette.colors) {
-            if (shownSwatches >= 48) break;
-            shownSwatches++;
-            View view = new View(this);
-            try {
-                view.setBackgroundColor(Color.parseColor(str));
-            } catch (Exception unused) {
-                view.setBackgroundColor(Ui.SURFACE_ALT);
-            }
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(0, dp(44), 1.0f);
-            layoutParams2.rightMargin = dp(2);
-            view.setLayoutParams(layoutParams2);
-            linearLayout3.addView(view);
-        }
-        linearLayout.addView(linearLayout3);
-        StringBuilder sb = new StringBuilder();
-        int shownHex = 0;
-        for (String str2 : palette.colors) {
-            if (shownHex >= 12) break;
-            shownHex++;
-            if (sb.length() > 0) {
-                sb.append("  ");
-            }
-            sb.append(str2);
-        }
-        if (palette.colors.size() > shownHex) {
-            sb.append("  +").append(palette.colors.size() - shownHex).append(" cores (toque para abrir na roda; a grade numerada fica em Paletas do usuário)");
-        }
-        linearLayout.addView(text(sb.toString(), 12.0f, Ui.TEXT_DIM, false));
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda289
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view2) {
-                MainActivity.this.m129lambda$savedPaletteRow$187$comvictorvictorcriaMainActivity(palette, view2);
-            }
-        });
-        return linearLayout;
-    }
 
 
     /* JADX WARN: Multi-variable type inference failed */
@@ -2136,9 +1964,6 @@ public class MainActivity extends Activity {
         return SocialBrowser.shouldReloadAfterPopup(this);
     }
 
-    private void showAppHelp() {
-        themedDialog().setTitle("Como usar · offline").setMessage("Funciona 100% OFFLINE: Imagens, Pastas, Prancheta, Livros, Cores e Perfil. Suas imagens, notas, paletas, livros e perfil ficam salvos no celular.\n\nPrecisa de internet só para:\n• Aulas — pesquisar vídeos no YouTube (as aulas favoritas ficam listadas offline, mas assistir é no YouTube);\n• Trazer do Pinterest — baixar as imagens. Depois de baixadas, elas são imagens normais do app: offline, selecionáveis na pasta e enviáveis para a Prancheta;\n• Redes sociais (no Perfil) — abrir seu Pinterest/Instagram dentro do app, como um extensor, e baixar as imagens da tela para uma pasta do app (não para a galeria). Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, e cada rede reabre onde você estava — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com email e senha da rede aqui dentro.\n\nDownloads e importações não têm limite de quantidade: selecione uma, várias ou todas — a fila inteira baixa em paralelo, com progresso e sem duplicar. Na grade de seleção são 6 colunas em retrato e 8/10 em paisagem para caber mais por tela (botão \"Grade\" alterna para uma grade maior).\n\nMini player de música (no Perfil): com uma música tocando em outro app, um player discreto aparece aqui dentro para pausar e pular de faixa sem sair do VICTOR CRIA. Arraste pela capa/título para mover (ele lembra o lugar, inclusive ao girar a tela), ▾ recolhe numa pílula ♪ e ✕ fecha até a próxima faixa. Para ver título e capa, conceda o acesso que o Android pede em Perfil → Mini player — o app não lê suas notificações.\n\nO layout se adapta à orientação: girar o aparelho aproveita a tela larga (grades com mais colunas, Perfil e Cores em duas colunas) sem perder pasta, prancheta, página do livro nem login da rede social.\n\nMascote de pausas: ao abrir uma prancheta, a XEREKA anime pergunta em quanto tempo deve aparecer para lembrar da pausa (água, olhos, andar, alongar). Dá para adiar 5/10/20 min, aceitar a pausa de 5 min ou desativar em Perfil → Mascote de pausas; em segundo plano ela avisa por notificação, se você permitir. O tempo com a prancheta aberta vira o gráfico em Perfil → Tempo de estudo (hoje/7 dias/total), sem contar a pausa.\n\nLixeira de 30 dias (no Perfil): com ela ativada, excluir imagem, pasta, prancheta ou livro manda para a lixeira por 30 dias, com opção de excluir definitivamente na hora; dá para restaurar ou esvaziar em Perfil → Lixeira. Desativada, excluir apaga de vez na hora (o que já estava na lixeira continua lá até restaurar ou vencer o prazo).\n\nCompartilhar de outro app: envie uma imagem ou link para o VICTOR CRIA e ele pergunta em qual pasta guardar (dá para criar a pasta na hora).\n\nA aba Prancheta sempre pergunta qual prancheta abrir; dentro dela, \"‹ Pranchetas\" volta para a lista.\n\nAdicionar imagens abre a galeria padrão do seu aparelho. Se o seu Android mostrar o seletor de fotos do sistema, é o padrão dele; o botão \"Arquivos\" na pasta é a alternativa para selecionar várias de uma vez.\n\nVídeo gringo com áudio em português: abra o vídeo e toque na engrenagem ⚙ do YouTube → Faixa de áudio → Português, quando o vídeo tem a dublagem automática do YouTube. Nem todo vídeo tem; nesse caso, ative as legendas em português. O app já abre pedindo legenda em pt.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-    }
 
     void showBoardChooser(LinearLayout linearLayout) {
         ScrollView scrollView = BoardViews.chooser(this, linearLayout,
@@ -2191,102 +2016,10 @@ public class MainActivity extends Activity {
 
 
     /** Histórico de links: fontes das imagens baixadas, separadas por tipo. */
-    private void showHistoryTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        ScrollView scroll = new ElasticScrollView(this);
-        this.currentScrollView = scroll;
-        applyPendingScroll(scroll);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(12), dp(16), dp(32));
-        box.addView(text("🔗 Histórico de links", 22.0f, Ui.TEXT, true));
-        TextView sub = text("De onde vieram suas imagens baixadas, separadas por tipo. Toque num link para abrir a fonte dentro do app.", 13.0f, Ui.TEXT_DIM, false);
-        sub.setPadding(0, dp(6), 0, dp(10));
-        box.addView(sub);
-        // coleta imagens com fonte web, agrupadas por tipo
-        java.util.Map<String, java.util.List<String[]>> groups = new java.util.LinkedHashMap<>();
-        for (Store.Topic topic : this.store.topics) {
-            for (Store.ImageItem item : topic.images) {
-                if (item.sourceOrigin == null || !item.sourceOrigin.startsWith("web:")) continue;
-                String url = item.sourceOrigin.substring(4);
-                String type = classifyLink(topic.name + " " + url);
-                groups.computeIfAbsent(type, k -> new java.util.ArrayList<>())
-                        .add(new String[]{url, topic.name});
-            }
-        }
-        if (groups.isEmpty()) {
-            box.addView(text("Nenhum link ainda. Baixe imagens pelos sites salvos e elas aparecem aqui, separadas por tipo.", 14.0f, Ui.TEXT_DIM, false));
-        }
-        String[] order = {"👗 Moda", "🔞 Nudez / gestual", "👩 Mulher", "👨 Homem", "🐾 Animais",
-                          "🎌 Anime", "🎨 Arte", "🏛️ Arquitetura", "📦 Outros"};
-        for (String type : order) {
-            java.util.List<String[]> links = groups.get(type);
-            if (links == null || links.isEmpty()) continue;
-            java.util.Set<String> uniq = new java.util.HashSet<>();
-            for (String[] l : links) uniq.add(l[0]);
-            TextView h = text(type + "  (" + uniq.size() + ")", 17.0f, Ui.TEXT, true);
-            h.setPadding(0, dp(16), 0, dp(6));
-            box.addView(h);
-            java.util.Set<String> seen = new java.util.HashSet<>();
-            int shownLinks = 0;
-            for (String[] link : links) {
-                if (!seen.add(link[0])) continue;
-                if (++shownLinks > 200) {
-                    box.addView(text("… e mais " + (uniq.size() - 200) + " links deste tipo (mostrando os 200 primeiros).", 12.0f, Ui.TEXT_DIM, false));
-                    break;
-                }
-                Button b = bigButton("🔗 " + shortUrl(link[0]) + "  ·  " + link[1], false);
-                b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                b.setPadding(dp(14), 0, dp(14), 0);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
-                lp.bottomMargin = dp(6);
-                b.setLayoutParams(lp);
-                final String url = link[0];
-                b.setOnClickListener(v -> {
-                    Store.SocialLink sl = new Store.SocialLink(
-                            java.util.UUID.randomUUID().toString(), "Histórico", url);
-                    openSocialLink(sl);
-                });
-                box.addView(b);
-            }
-        }
-        scroll.addView(box);
-        screenLayout.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.contentFrame.addView(screenLayout);
-    }
 
-    private String shortUrl(String url) {
-        try {
-            java.net.URI uri = new java.net.URI(url);
-            String host = uri.getHost() == null ? url : uri.getHost();
-            String path = uri.getPath() == null ? "" : uri.getPath();
-            if (path.length() > 28) path = path.substring(0, 28) + "…";
-            return host + path;
-        } catch (Exception e) {
-            return url.length() > 42 ? url.substring(0, 42) + "…" : url;
-        }
-    }
 
     /** Classifica o tipo da imagem pelo nome da pasta e pela URL. */
-    private String classifyLink(String text) {
-        String t = text.toLowerCase(java.util.Locale.ROOT);
-        if (containsAny(t, "moda", "fashion", "roupa", "vestido", "outfit", "estilo")) return "👗 Moda";
-        if (containsAny(t, "nudez", "nu ", "nude", "gestual", "anatomia", "pose", "corpo")) return "🔞 Nudez / gestual";
-        if (containsAny(t, "mulher", "woman", "girl", "feminino", "ela")) return "👩 Mulher";
-        if (containsAny(t, "homem", "man ", "boy", "masculino", "ele")) return "👨 Homem";
-        if (containsAny(t, "animal", "gato", "cachorro", "cat", "dog", "cavalo", "passaro", "pássaro")) return "🐾 Animais";
-        if (containsAny(t, "anime", "manga", "mangá", "otaku")) return "🎌 Anime";
-        if (containsAny(t, "arquitetura", "architecture", "predio", "prédio", "casa", "cenario", "cenário", "perspectiva")) return "🏛️ Arquitetura";
-        if (containsAny(t, "arte", "art", "desenho", "pintura", "ilustra")) return "🎨 Arte";
-        return "📦 Outros";
-    }
 
-    private boolean containsAny(String text, String... words) {
-        for (String w : words) if (text.contains(w)) return true;
-        return false;
-    }
 
 
     void showBreakPrompt(final Store.Board board) { StudyController.showBreakPrompt(this, board); }
@@ -2295,276 +2028,6 @@ public class MainActivity extends Activity {
     public void showBreakReminderCard(boolean z) { StudyController.showBreakReminderCard(this, z); }
 
 
-    private void showColorsTab() {
-        LinearLayout linearLayout;
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        // Sub-abas por tópicos, igual às abas principais
-        LinearLayout topicChips = new LinearLayout(this);
-        topicChips.setOrientation(0);
-        topicChips.setPadding(dp(12), dp(8), dp(12), dp(4));
-        String[] topics = {"🎡 Roda", "🎨 Paletas salvas", "👤 Paletas do usuário", "✏️ Meu material", "🧪 Mesclar"};
-        final ScrollView scrollView = new ElasticScrollView(this);
-        this.currentScrollView = scrollView;
-        applyPendingScroll(scrollView);
-        for (int ti = 0; ti < topics.length; ti++) {
-            final int topicIndex = ti;
-            Button chipBtn = chip(topics[ti], this.colorsTopic == ti);
-            chipBtn.setOnClickListener(v -> {
-                // sub-aba selecionada ganha enquadramento de tela cheia (só ela)
-                this.colorsTopic = (this.colorsTopic == topicIndex) ? -1 : topicIndex;
-                render();
-            });
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
-            chipLp.rightMargin = dp(6);
-            chipBtn.setLayoutParams(chipLp);
-            topicChips.addView(chipBtn);
-        }
-        HorizontalScrollView topicsScroll = new ElasticHorizontalScrollView(this);
-        topicsScroll.setHorizontalScrollBarEnabled(false);
-        topicsScroll.addView(topicChips);
-        topicsScroll.post(() -> topicsScroll.scrollTo(this.colorsChipsScrollX, 0));
-        topicsScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> this.colorsChipsScrollX = x);
-        screenLayout.addView(topicsScroll);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(dp(16), dp(8), dp(16), dp(16));
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        int i = -2;
-        if (isWide()) {
-            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            linearLayout = new LinearLayout(this);
-            linearLayout.setOrientation(1);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            layoutParams.leftMargin = dp(28);
-            linearLayout2.addView(linearLayout, layoutParams);
-        } else {
-            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(-1, -2));
-            linearLayout = null;
-        }
-        int max = isWide() ? Math.max(dp(220), Math.min(dp(360), Math.min((getResources().getDisplayMetrics().widthPixels / 2) - dp(32), getResources().getDisplayMetrics().heightPixels - dp(190)))) : Math.min(getResources().getDisplayMetrics().widthPixels - dp(32), dp(360));
-        ColorWheelView colorWheelView = new ColorWheelView(this);
-        this.colorWheel = colorWheelView;
-        colorWheelView.setBase(this.baseHue, this.baseSat, this.baseVal);
-        this.colorWheel.setListener(new ColorWheelView.Listener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda307
-            @Override // com.victor.victorcria.ColorWheelView.Listener
-            public final void onBaseChanged(float f, float f2) {
-                MainActivity.this.m172lambda$showColorsTab$179$comvictorvictorcriaMainActivity(f, f2);
-            }
-        });
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(max, max);
-        layoutParams2.gravity = 1;
-        this.colorWheel.setLayoutParams(layoutParams2);
-        linearLayout3.addView(this.colorWheel);
-        TextView text = text("Toque/arraste na roda: matiz e saturação da cor base", 12.0f, Ui.TEXT_DIM, false);
-        text.setGravity(17);
-        text.setPadding(0, dp(TAB_PROFILE), 0, dp(2));
-        linearLayout3.addView(text);
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(0);
-        linearLayout4.setGravity(16);
-        linearLayout4.addView(text("Brilho", 14.0f, Ui.TEXT, true));
-        SeekBar seekBar = new SeekBar(this);
-        seekBar.setMax(100);
-        seekBar.setProgress(Math.round(this.baseVal * 100.0f));
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { // from class: com.victor.victorcria.MainActivity.11
-            @Override // android.widget.SeekBar.OnSeekBarChangeListener
-            public void onProgressChanged(SeekBar seekBar2, int i2, boolean z) {
-                MainActivity.this.baseVal = Math.max(0.05f, i2 / 100.0f);
-                if (MainActivity.this.colorWheel != null) {
-                    MainActivity.this.colorWheel.setValue(MainActivity.this.baseVal);
-                }
-                MainActivity.this.customColors = null;
-                MainActivity.this.updateColorUi();
-            }
-
-            @Override // android.widget.SeekBar.OnSeekBarChangeListener
-            public void onStartTrackingTouch(SeekBar seekBar2) {
-            }
-
-            @Override // android.widget.SeekBar.OnSeekBarChangeListener
-            public void onStopTrackingTouch(SeekBar seekBar2) {
-            }
-        });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams3.leftMargin = dp(10);
-        seekBar.setLayoutParams(layoutParams3);
-        linearLayout4.addView(seekBar);
-        linearLayout3.addView(linearLayout4);
-        TextView text2 = text("", 14.0f, Ui.TEXT_DIM, false);
-        this.colorInfo = text2;
-        text2.setGravity(17);
-        this.colorInfo.setPadding(0, dp(TAB_LESSONS), 0, dp(8));
-        this.colorInfo.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda308
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m173lambda$showColorsTab$180$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout3.addView(this.colorInfo);
-        LinearLayout linearLayout5 = linearLayout3;
-        if (linearLayout != null) {
-            linearLayout5 = linearLayout;
-        }
-        // harmonias/swatches/mescla/salvar num container da roda: em tela
-        // larga eles iam para a coluna direita e vazavam p/ outras sub-abas
-        LinearLayout wheelSection = new LinearLayout(this);
-        wheelSection.setOrientation(1);
-        if (this.colorsTopic != -1 && this.colorsTopic != 0) {
-            wheelSection.setVisibility(android.view.View.GONE);
-            if (linearLayout != null) linearLayout3.setVisibility(android.view.View.GONE);
-        }
-        linearLayout5.addView(wheelSection);
-        LinearLayout wheelHost = linearLayout5;
-        linearLayout5 = wheelSection;
-        this.harmonyChips.clear();
-        HorizontalScrollView horizontalScrollView = new ElasticHorizontalScrollView(this);
-        horizontalScrollView.setHorizontalScrollBarEnabled(false);
-        LinearLayout linearLayout6 = new LinearLayout(this);
-        linearLayout6.setOrientation(0);
-        int i2 = 0;
-        while (true) {
-            String[] strArr = HARMONY_NAMES;
-            if (i2 >= strArr.length) {
-                break;
-            }
-            Button chip = chip(strArr[i2], this.customColors == null && this.harmonyIndex == i2);
-            LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(i, dp(38));
-            layoutParams4.rightMargin = dp(8);
-            chip.setLayoutParams(layoutParams4);
-            final int fi2 = i2;
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda309
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m174lambda$showColorsTab$181$comvictorvictorcriaMainActivity(fi2, view);
-                }
-            });
-            linearLayout6.addView(chip);
-            this.harmonyChips.add(chip);
-            i2++;
-            i = -2;
-        }
-        horizontalScrollView.addView(linearLayout6);
-        horizontalScrollView.post(() -> horizontalScrollView.scrollTo(this.harmonyChipsScrollX, 0));
-        horizontalScrollView.setOnScrollChangeListener((v, x, y, ox, oy) -> this.harmonyChipsScrollX = x);
-        linearLayout5.addView(horizontalScrollView);
-        TextView text3 = text("Paleta atual (toque numa harmonia para voltar à roda)", 12.0f, Ui.SELECT, true);
-        text3.setPadding(0, dp(8), 0, 0);
-        text3.setVisibility(this.customColors != null ? 0 : 8);
-        this.paletteLoadedLabel = text3;
-        linearLayout5.addView(text3);
-        LinearLayout linearLayout7 = new LinearLayout(this);
-        this.colorSwatchRow = linearLayout7;
-        linearLayout7.setOrientation(0);
-        this.colorSwatchRow.setPadding(0, dp(12), 0, dp(TAB_LESSONS));
-        linearLayout5.addView(this.colorSwatchRow);
-        TextView text4 = text("Toque numa cor para copiar o HEX", 12.0f, Ui.TEXT_DIM, false);
-        text4.setGravity(17);
-        linearLayout5.addView(text4);
-        // Mescla ao vivo: updateColorUi() recalcula a cada giro da roda, brilho e troca de combinação
-        this.harmonyMixTitle = text("🧪 Mesclas desta combinação", 15.0f, Ui.TEXT, true);
-        this.harmonyMixTitle.setPadding(0, dp(10), 0, dp(6));
-        linearLayout5.addView(this.harmonyMixTitle);
-        this.harmonyMixRow = new LinearLayout(this);
-        this.harmonyMixRow.setOrientation(1);
-        this.harmonyMixRow.setPadding(0, dp(4), 0, dp(10));
-        linearLayout5.addView(this.harmonyMixRow);
-        LinearLayout linearLayout8 = new LinearLayout(this);
-        linearLayout8.setOrientation(0);
-        linearLayout8.setPadding(0, dp(14), 0, dp(TAB_PROFILE));
-        Button bigButton = bigButton("Salvar paleta", true);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda310
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m176lambda$showColorsTab$183$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout8.addView(bigButton, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
-        Button bigButton2 = bigButton("Extrair de imagem", false);
-        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, dp(54), 1.0f);
-        layoutParams5.leftMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams5);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda311
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m177lambda$showColorsTab$184$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout8.addView(bigButton2);
-        linearLayout5.addView(linearLayout8);
-        linearLayout5 = wheelHost;
-        if (this.colorsTopic != -1 && this.colorsTopic != 0 && linearLayout == null) {
-            for (int ci = 0; ci < linearLayout3.getChildCount(); ci++) {
-                if (linearLayout3.getChildAt(ci) != wheelSection) {
-                    linearLayout3.getChildAt(ci).setVisibility(android.view.View.GONE);
-                }
-            }
-        }
-        LinearLayout savedSection = new LinearLayout(this);
-        savedSection.setOrientation(1);
-        if (this.colorsTopic != -1 && this.colorsTopic != 1) savedSection.setVisibility(android.view.View.GONE);
-        TextView text5 = text("Paletas salvas", 18.0f, Ui.TEXT, true);
-        text5.setPadding(0, dp(16), 0, dp(8));
-        savedSection.addView(text5);
-        boolean hasVisibleSaved = false;
-        for (Store.Palette pal : this.store.palettes) {
-            if (!(this.colorsTopic == -1 && pal.name != null && pal.name.startsWith("👤"))) {
-                hasVisibleSaved = true;
-                break;
-            }
-        }
-        if (!hasVisibleSaved && this.colorsTopic == -1 && !this.store.palettes.isEmpty()) {
-            savedSection.setVisibility(android.view.View.GONE);
-        } else if (!hasVisibleSaved) {
-            savedSection.addView(emptyMessage("Nenhuma paleta salva ainda.\nMonte uma harmonia na roda e toque em \"Salvar paleta\"."));
-        } else {
-            Iterator<Store.Palette> it = this.store.palettes.iterator();
-            while (it.hasNext()) {
-                Store.Palette pal = it.next();
-                // no modo "tudo" as 👤 já aparecem na seção do usuário abaixo
-                if (this.colorsTopic == -1 && pal.name != null && pal.name.startsWith("👤")) continue;
-                savedSection.addView(savedPaletteRow(pal));
-            }
-        }
-        linearLayout5.addView(savedSection);
-        // Paletas do usuário: rodas criadas das fotos de paletas/caixas (sem limite)
-        LinearLayout userSection = new LinearLayout(this);
-        userSection.setOrientation(1);
-        if (this.colorsTopic != -1 && this.colorsTopic != 2) userSection.setVisibility(android.view.View.GONE);
-        TextView userPalTitle = text("🎡 Paletas do usuário", 18.0f, Ui.TEXT, true);
-        userPalTitle.setPadding(0, dp(20), 0, dp(4));
-        userSection.addView(userPalTitle);
-        userSection.addView(text("Tabelas de cores lidas das suas fotos de paletas, caixas de lápis e tabelas impressas: o app coleta até 800 cores da imagem e monta a grade numerada. Sem limite de paletas salvas. Funcionam offline e entram no backup.", 13.0f, Ui.TEXT_DIM, false));
-        Button photoPaletteBtn = chip("📷 Ler tabela/caixa de uma foto (até 800 cores)", true);
-        photoPaletteBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.setType("image/*");
-            startActivityForResult(Intent.createChooser(intent, "Foto da paleta ou caixa de lápis"), REQ_PHOTO_MATERIAL);
-        });
-        userSection.addView(photoPaletteBtn);
-        boolean hasUserPal = false;
-        for (Store.Palette pal : this.store.palettes) {
-            if (pal.name != null && pal.name.startsWith("👤")) {
-                hasUserPal = true;
-                userSection.addView(savedPaletteRow(pal));
-            }
-        }
-        if (!hasUserPal) {
-            userSection.addView(emptyMessage("Nenhuma paleta sua ainda.\nEnvie a foto de uma tabela de cores, paleta de anúncio ou da sua caixa de lápis: o app lê até 800 cores e monta a grade numerada pra você nomear."));
-        }
-        if (this.colorsTopic == -1 || this.colorsTopic == 2) addColorChartSection(userSection); // não monta 800 cores ocultas nas outras sub-abas
-        linearLayout5.addView(userSection);
-        if (this.colorsTopic == -1 || this.colorsTopic == 3 || this.colorsTopic == 4) {
-            addBrandAndMixSection(linearLayout5);
-        }
-        scrollView.setFillViewport(true);
-        scrollView.addView(linearLayout2, new FrameLayout.LayoutParams(-1, -2));
-        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.contentFrame.addView(screenLayout);
-        updateColorUi();
-    }
 
     void showDenseIndicator(int i) {
         SocialBrowser.showDenseIndicator(this, i);
@@ -2607,403 +2070,19 @@ public class MainActivity extends Activity {
     void showPauseDoneCard() { StudyController.showPauseDoneCard(this); }
 
 
-    private void createKitFromPhoto(android.net.Uri uri) {
-        new Thread(() -> {
-            try {
-                android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
-                bounds.inJustDecodeBounds = true;
-                try (java.io.InputStream bin = getContentResolver().openInputStream(uri)) {
-                    android.graphics.BitmapFactory.decodeStream(bin, null, bounds);
-                }
-                int sample = 1;
-                while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2;
-                android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
-                opts.inSampleSize = sample;
-                opts.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
-                android.graphics.Bitmap bmp;
-                try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                    bmp = android.graphics.BitmapFactory.decodeStream(in, null, opts);
-                }
-                if (bmp == null) { runOnUiThread(() -> toast("Não consegui ler essa foto.")); return; }
-                // coleta até 800 tons da tabela/caixa e ordena pelo matiz
-                java.util.List<Integer> colors = ColorUtil.dominantColorsFine(bmp, 800);
-                colors.sort((a, b) -> {
-                    float[] ha = new float[3], hb = new float[3];
-                    android.graphics.Color.colorToHSV(a, ha);
-                    android.graphics.Color.colorToHSV(b, hb);
-                    int cmp = Float.compare(ha[0], hb[0]);
-                    return cmp != 0 ? cmp : Float.compare(hb[2], ha[2]);
-                });
-                java.util.List<String> hex = new java.util.ArrayList<>();
-                for (int c : colors) hex.add(String.format("#%06X", c & 0xFFFFFF));
-                runOnUiThread(() -> {
-                    final android.widget.EditText nameInput = new android.widget.EditText(this);
-                    nameInput.setHint("Marca + modelo + quantidade (ex.: Kalour Soft 72 cores)");
-                    themedDialog()
-                        .setTitle("🔢 Tabela de cores da foto")
-                        .setMessage("Li e coletei " + hex.size() + " cores da imagem (até 800). Dê um nome a essa tabela: ela fica salva em Cores → Paletas do usuário como grade numerada estilo caixa de lápis, funciona offline, entra no backup e dá para tocar nas cores e simular misturas e sobreposições.")
-                        .setView(nameInput)
-                        .setPositiveButton("Salvar tabela numerada", (d, w) -> {
-                            String name = nameInput.getText().toString().trim();
-                            if (name.isEmpty()) name = "Minha paleta (" + hex.size() + " cores)";
-                            Store.Palette savedPal;
-                            synchronized (this.store) { savedPal = this.store.addPalette("👤 " + name, hex); }
-                            this.chartPaletteId = savedPal.id;
-                            this.chartLayers.clear();
-                            this.chartWeights.clear();
-                            this.colorsTopic = 2;
-                            toast("Tabela \"" + name + "\" salva! Toque nas cores numeradas para simular a mistura.");
-                            render();
-                        })
-                        .setNeutralButton("Salvar + buscar online", (d, w) -> {
-                            String name = nameInput.getText().toString().trim();
-                            if (name.isEmpty()) name = "Minha paleta (" + hex.size() + " cores)";
-                            Store.Palette savedPal2;
-                            synchronized (this.store) { savedPal2 = this.store.addPalette("👤 " + name, hex); }
-                            this.chartPaletteId = savedPal2.id;
-                            this.chartLayers.clear();
-                            this.chartWeights.clear();
-                            this.colorsTopic = 2;
-                            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://www.google.com/search?q=" +
-                                    android.net.Uri.encode(name + " cores lápis paleta numeração nome das cores"))));
-                            render();
-                        })
-                        .setNegativeButton("Cancelar", null)
-                        .show();
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> toast("Não consegui processar essa foto."));
-            }
-        }).start();
-    }
 
-    private PerspectiveView perspectiveView;
 
-    private void showPerspectiveTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        if (this.perspectiveView == null) this.perspectiveView = new PerspectiveView(this);
-        PerspectiveView pv = this.perspectiveView;
-        if (pv.getParent() != null) ((android.view.ViewGroup) pv.getParent()).removeView(pv);
-        screenLayout.addView(pv, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        // Funções recolhidas: botão + mostra, ✕ esconde (modelo ocupa a tela)
-        LinearLayout controlsBar = new LinearLayout(this);
-        controlsBar.setOrientation(0);
-        controlsBar.setGravity(android.view.Gravity.END);
-        Button toggleControls = chip(this.perspectiveControlsOpen ? "✕" : "＋", this.perspectiveControlsOpen);
-        toggleControls.setOnClickListener(v -> { this.perspectiveControlsOpen = !this.perspectiveControlsOpen; render(); });
-        controlsBar.addView(toggleControls);
-        screenLayout.addView(controlsBar);
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(1);
-        controls.setVisibility(this.perspectiveControlsOpen ? android.view.View.VISIBLE : android.view.View.GONE);
-        if (!this.appFullscreen) controls.addView(text("Arraste o fundo = girar câmera · pinça = zoom · toque num ponto de ancoragem e arraste para posar · arraste o sol para mover a luz", 12.0f, Ui.TEXT_DIM, false));
-        LinearLayout row1 = new LinearLayout(this); row1.setOrientation(0);
-        String[][] adds = {{"🧊 Cubo","cubo"},{"⚪ Esfera","esfera"},{"🛢️ Cilindro","cilindro"}};
-        for (String[] a : adds) {
-            Button b = chip(a[0], false);
-            final String type = a[1];
-            b.setOnClickListener(v -> pv.addShape(type));
-            row1.addView(b);
-        }
-        controls.addView(row1);
-        LinearLayout row2 = new LinearLayout(this); row2.setOrientation(0);
-        String[][] mans = {{"🧍 Homem","manequim-homem"},{"🧍‍♀️ Mulher","manequim-mulher"},{"🧒 Garoto","manequim-garoto"},{"👧 Garota","manequim-garota"}};
-        for (String[] a : mans) {
-            Button b = chip(a[0], false);
-            final String type = a[1];
-            b.setOnClickListener(v -> pv.addShape(type));
-            row2.addView(b);
-        }
-        controls.addView(row2);
-        LinearLayout rowPoses = new LinearLayout(this); rowPoses.setOrientation(0);
-        String[][] poses = {{"🏃 Correndo","correndo"},{"🥊 Lutando","lutando"},{"🤸 Pulando","pulando"},{"🪑 Sentado","sentado"}};
-        for (String[] a : poses) {
-            Button b = chip(a[0], false);
-            final String pose = a[1];
-            b.setOnClickListener(v -> pv.applyPose(pose));
-            rowPoses.addView(b);
-        }
-        controls.addView(rowPoses);
-        if (!this.appFullscreen) controls.addView(text("Toque numa articulação (ponto azul) para abrir o menu de movimento nos eixos X, Y e Z — os membros se movem sem esticar. A linha laranja é a linha de ação gestual.", 12.0f, Ui.TEXT_DIM, false));
-        pv.jointListener = (shape, joint) -> showJointMenu(pv, shape, joint);
-        LinearLayout row3 = new LinearLayout(this); row3.setOrientation(0);
-        Button guides = chip("📐 Guias: " + (pv.showGuides ? "ligadas" : "desligadas"), pv.showGuides);
-        guides.setOnClickListener(v -> { pv.showGuides = !pv.showGuides; pv.invalidate(); render(); });
-        row3.addView(guides);
-        Button vp = chip("Pontos de fuga: " + pv.vanishingPoints, false);
-        vp.setOnClickListener(v -> { pv.vanishingPoints = pv.vanishingPoints % 3 + 1; pv.invalidate(); render(); });
-        row3.addView(vp);
-        Button lock = chip("🔒 Travar/destravar última", false);
-        lock.setOnClickListener(v -> {
-            if (!pv.shapes.isEmpty()) {
-                PerspectiveView.Shape3D last = pv.shapes.get(pv.shapes.size() - 1);
-                last.locked = !last.locked;
-                toast(last.locked ? "Travado no lugar (amarelo)." : "Destravado.");
-                pv.invalidate();
-            }
-        });
-        row3.addView(lock);
-        controls.addView(row3);
-        LinearLayout row4 = new LinearLayout(this); row4.setOrientation(0);
-        Button bigger = chip("＋ Maior", false);
-        bigger.setOnClickListener(v -> { if (!pv.shapes.isEmpty()) { PerspectiveView.Shape3D l = pv.shapes.get(pv.shapes.size()-1); l.w *= 1.15f; l.h *= 1.15f; l.d *= 1.15f; pv.invalidate(); } });
-        row4.addView(bigger);
-        Button smaller = chip("－ Menor", false);
-        smaller.setOnClickListener(v -> { if (!pv.shapes.isEmpty()) { PerspectiveView.Shape3D l = pv.shapes.get(pv.shapes.size()-1); l.w /= 1.15f; l.h /= 1.15f; l.d /= 1.15f; pv.invalidate(); } });
-        row4.addView(smaller);
-        Button wider = chip("↔ Largura", false);
-        wider.setOnClickListener(v -> { if (!pv.shapes.isEmpty()) { pv.shapes.get(pv.shapes.size()-1).w *= 1.2f; pv.invalidate(); } });
-        row4.addView(wider);
-        Button taller = chip("↕ Altura", false);
-        taller.setOnClickListener(v -> { if (!pv.shapes.isEmpty()) { pv.shapes.get(pv.shapes.size()-1).h *= 1.2f; pv.invalidate(); } });
-        row4.addView(taller);
-        Button remove = chip("🗑️ Remover última", false);
-        remove.setOnClickListener(v -> { if (!pv.shapes.isEmpty()) { pv.shapes.remove(pv.shapes.size()-1); pv.invalidate(); } });
-        row4.addView(remove);
-        controls.addView(row4);
-        LinearLayout rowLight = new LinearLayout(this); rowLight.setOrientation(0);
-        Button lightToggle = chip("💡 Ponto de luz: " + (pv.showLight ? "ligado" : "desligado"), pv.showLight);
-        lightToggle.setOnClickListener(v -> { pv.showLight = !pv.showLight; pv.invalidate(); render(); });
-        rowLight.addView(lightToggle);
-        Button lightFront = chip("☀️ Luz na frente", false);
-        lightFront.setOnClickListener(v -> { pv.lightX = 0; pv.lightY = 2.2f; pv.lightZ = 3f; pv.invalidate(); });
-        rowLight.addView(lightFront);
-        Button lightSide = chip("🌗 Luz lateral", false);
-        lightSide.setOnClickListener(v -> { pv.lightX = -3f; pv.lightY = 1.5f; pv.lightZ = 0.5f; pv.invalidate(); });
-        rowLight.addView(lightSide);
-        Button lightBack = chip("🌑 Contraluz", false);
-        lightBack.setOnClickListener(v -> { pv.lightX = 0.5f; pv.lightY = 2.5f; pv.lightZ = -3f; pv.invalidate(); });
-        rowLight.addView(lightBack);
-        controls.addView(rowLight);
-        if (!this.appFullscreen) controls.addView(text("💡 Arraste o sol amarelo para mover o ponto de luz — o sombreamento do corpo e das formas acompanha. Intensidade:", 12.0f, Ui.TEXT_DIM, false));
-        android.widget.SeekBar intensity = new android.widget.SeekBar(this);
-        intensity.setMax(200);
-        intensity.setProgress((int) (pv.lightIntensity * 100));
-        intensity.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
-                pv.lightIntensity = progress / 100f;
-                pv.invalidate();
-            }
-            public void onStartTrackingTouch(android.widget.SeekBar sb) {}
-            public void onStopTrackingTouch(android.widget.SeekBar sb) {}
-        });
-        controls.addView(intensity);
-        screenLayout.addView(controls);
-        this.contentFrame.addView(screenLayout);
-    }
 
-    private android.widget.PopupWindow jointPopup;
 
     /** Menu da articulação: janela popup embaixo, móvel (arrastar pelo título), com X para fechar. */
-    private void showJointMenu(PerspectiveView pv, PerspectiveView.Shape3D shape, int joint) {
-        if (this.jointPopup != null && this.jointPopup.isShowing()) this.jointPopup.dismiss();
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(10), dp(16), dp(14));
-        android.graphics.drawable.GradientDrawable bg = monoGradient(Ui.SURFACE, 26);
-        box.setBackground(bg);
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = text("⠿  🦴 " + PerspectiveView.JOINT_NAMES[joint], 16.0f, Ui.TEXT, true);
-        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button reset = chip("↺ Pose inicial", false);
-        reset.setOnClickListener(v -> { pv.resetJoints(shape); pv.invalidate(); });
-        header.addView(reset);
-        Button close = chip("✕", false);
-        header.addView(close);
-        box.addView(header);
-        String[][] axes = {
-            {"↔ Direita / Esquerda (X)", "0"},
-            {"↕ Cima / Baixo (Y)", "1"},
-            {"⤢ Frente / Trás (Z)", "2"}
-        };
-        for (String[] a : axes) {
-            final int axis = Integer.parseInt(a[1]);
-            box.addView(text(a[0], 13.0f, Ui.TEXT, true));
-            android.widget.SeekBar bar = new android.widget.SeekBar(this);
-            bar.setMax(100);
-            bar.setProgress(50);
-            final int[] last = {50};
-            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
-                    if (!fromUser) return;
-                    pv.moveJoint(shape, joint, axis, (progress - last[0]) * 0.02f);
-                    last[0] = progress;
-                }
-                public void onStartTrackingTouch(android.widget.SeekBar sb) { last[0] = sb.getProgress(); }
-                public void onStopTrackingTouch(android.widget.SeekBar sb) { sb.setProgress(50); last[0] = 50; }
-            });
-            box.addView(bar);
-        }
-        box.addView(text("Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar.", 11.0f, Ui.TEXT_DIM, false));
-        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
-        android.widget.PopupWindow popup = new android.widget.PopupWindow(
-            box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
-        popup.setOutsideTouchable(false);
-        close.setOnClickListener(v -> popup.dismiss());
-        // arrastar a janela pelo cabeçalho
-        final float[] drag = new float[4];
-        header.setOnTouchListener((v, e) -> {
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    drag[0] = e.getRawX(); drag[1] = e.getRawY();
-                    break;
-                case android.view.MotionEvent.ACTION_MOVE:
-                    int dx = (int) (e.getRawX() - drag[0]);
-                    int dy = (int) (e.getRawY() - drag[1]);
-                    drag[0] = e.getRawX(); drag[1] = e.getRawY();
-                    popup.update((int) drag[2] + dx, (int) drag[3] + dy, -1, -1);
-                    drag[2] += dx; drag[3] += dy;
-                    break;
-            }
-            return true;
-        });
-        int xOff = (getResources().getDisplayMetrics().widthPixels - width) / 2;
-        int yOff = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
-        drag[2] = xOff;
-        drag[3] = yOff;
-        popup.showAtLocation(this.contentFrame, android.view.Gravity.TOP | android.view.Gravity.START, xOff, yOff);
-        this.jointPopup = popup;
-    }
 
-    private void showInspirationTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        ScrollView scrollView = new ElasticScrollView(this);
-        this.currentScrollView = scrollView;
-        applyPendingScroll(scrollView);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(1);
-        content.setPadding(dp(16), dp(16), dp(16), dp(32));
-        content.addView(text("💡  Inspiração", 24.0f, Ui.TEXT, true));
-        content.addView(text("Digite um tópico e receba sugestões de busca como norte para procurar imagens nas suas redes sociais e sites (aba Perfil) e baixar as que quiser.", 14.0f, Ui.TEXT_DIM, false));
-        final android.widget.EditText input = new android.widget.EditText(this);
-        input.setHint("Ex.: poses de luta, armaduras, floresta mágica...");
-        input.setText(this.inspirationTopic);
-        input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(Ui.TEXT_DIM);
-        content.addView(input);
-        final LinearLayout results = new LinearLayout(this);
-        results.setOrientation(1);
-        Button search = bigButton("Buscar inspiração", true);
-        search.setOnClickListener(v -> {
-            String topic = input.getText().toString().trim();
-            if (topic.isEmpty()) { toast("Digite um tópico primeiro."); return; }
-            this.inspirationTopic = topic;
-            results.removeAllViews();
-            String[] ideas = {topic + " referência desenho", topic + " concept art", topic + " pose referência",
-                topic + " character design", topic + " anatomia estudo", topic + " paleta de cores",
-                topic + " manga referência", topic + " ilustração detalhada"};
-            results.addView(text("Sugestões para \"" + topic + "\":", 16.0f, Ui.TEXT, true));
-            for (String idea : ideas) {
-                Button b = chip("🔍 " + idea, false);
-                b.setOnClickListener(v2 -> {
-                    String q = android.net.Uri.encode(idea);
-                    openUrl("https://www.pinterest.com/search/pins/?q=" + q);
-                });
-                results.addView(b);
-            }
-            Button google = chip("🌐 Buscar no Google Imagens", false);
-            google.setOnClickListener(v2 -> openUrl(
-                "https://www.google.com/search?tbm=isch&q=" + android.net.Uri.encode(topic)));
-            results.addView(google);
-        });
-        content.addView(search);
-        content.addView(results);
-        scrollView.addView(content);
-        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.contentFrame.addView(screenLayout);
-    }
 
-    private final java.util.List<Integer> mixSelection = new java.util.ArrayList<>();
 
     /**
      * Busca online a paleta do kit em sites do fabricante e de vendas:
      * traz quantidade, tons (hex encontrados nas páginas) e nomes/numerações
      * citados, e oferece salvar na roda de cores (offline depois de salvo).
      */
-    private void searchPaletteOnline(String brand, String model, String qty, LinearLayout results) {
-        if (brand.isEmpty()) { toast("Digite a marca primeiro."); return; }
-        results.removeAllViews();
-        results.addView(text("Buscando online em sites do fabricante e de vendas...", 13.0f, Ui.TEXT_DIM, false));
-        final String kitName = (brand + " " + model + " " + qty + " cores").trim();
-        new Thread(() -> {
-            java.util.LinkedHashSet<String> hexes = new java.util.LinkedHashSet<>();
-            java.util.List<String> snippets = new java.util.ArrayList<>();
-            String[] queries = {
-                brand + " " + model + " " + qty + " cores tabela de cores numeração",
-                brand + " " + model + " color chart " + qty + " colors names",
-                brand + " " + model + " " + qty + " cores comprar paleta"
-            };
-            for (String q : queries) {
-                try {
-                    String url = "https://html.duckduckgo.com/html/?q=" + java.net.URLEncoder.encode(q, "UTF-8");
-                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) VictorCria");
-                    StringBuilder sb = new StringBuilder();
-                    try (java.io.BufferedReader r = new java.io.BufferedReader(
-                            new java.io.InputStreamReader(conn.getInputStream(), "UTF-8"))) {
-                        String line;
-                        while ((line = r.readLine()) != null) sb.append(line).append('\n');
-                    }
-                    String html = sb.toString();
-                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("#[0-9A-Fa-f]{6}").matcher(html);
-                    while (m.find() && hexes.size() < 120) {
-                        String h = m.group().toUpperCase(java.util.Locale.ROOT);
-                        if (!h.equals("#FFFFFF") && !h.equals("#000000")) hexes.add(h);
-                    }
-                    java.util.regex.Matcher sm = java.util.regex.Pattern
-                        .compile("class=\"result__snippet\"[^>]*>(.*?)</a>", java.util.regex.Pattern.DOTALL).matcher(html);
-                    while (sm.find() && snippets.size() < 6) {
-                        String t = sm.group(1).replaceAll("<[^>]+>", "").trim();
-                        if (!t.isEmpty()) snippets.add(t);
-                    }
-                } catch (Exception ignored) { }
-            }
-            runOnUiThread(() -> {
-                results.removeAllViews();
-                if (!snippets.isEmpty()) {
-                    results.addView(text("Informações encontradas online:", 13.0f, Ui.TEXT, true));
-                    for (String t : snippets) results.addView(text("• " + t, 12.0f, Ui.TEXT_DIM, false));
-                }
-                if (hexes.isEmpty()) {
-                    results.addView(text("Não encontrei os tons exatos nas páginas. Abrindo a busca para você conferir no fabricante/loja:", 13.0f, Ui.TEXT_DIM, false));
-                    Button open = chip("🌐 Abrir busca online", false);
-                    open.setOnClickListener(v -> startActivity(new android.content.Intent(
-                        android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://www.google.com/search?q=" +
-                            android.net.Uri.encode(kitName + " tabela de cores numeração fabricante")))));
-                    results.addView(open);
-                    return;
-                }
-                final String[] colors = hexes.toArray(new String[0]);
-                results.addView(text(colors.length + " tons encontrados online para " + kitName + ":", 13.0f, Ui.TEXT, true));
-                results.addView(colorSwatches(colors));
-                Button save = chip("➕ Salvar " + kitName + " na roda de cores (offline)", true);
-                save.setOnClickListener(v -> {
-                    synchronized (this.store) {
-                        this.store.addPalette(kitName, java.util.Arrays.asList(colors));
-                    }
-                    toast(kitName + " salvo! Agora funciona offline.");
-                    render();
-                });
-                results.addView(save);
-                Button open = chip("🌐 Conferir no fabricante/loja", false);
-                open.setOnClickListener(v -> startActivity(new android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://www.google.com/search?q=" +
-                        android.net.Uri.encode(kitName + " tabela de cores numeração fabricante")))));
-                results.addView(open);
-            });
-        }).start();
-    }
 
 
     /**
@@ -3014,708 +2093,28 @@ public class MainActivity extends Activity {
      * Victor tinha 240; aqui completamos até 800 mantendo a disposição
      * em colunas por família, como na tabela impressa.
      */
-    private java.util.List<Integer> generatedChart800() {
-        if (this.chartGenerated800 != null) return this.chartGenerated800;
-        java.util.List<Integer> out = new java.util.ArrayList<>(800);
-        for (int h = 0; h < 39; h++) {
-            float hue = h * (360f / 39f);
-            for (int j = 0; j < 20; j++) {
-                float t = j / 19f;
-                float val = 0.98f - 0.73f * t;   // claro -> escuro
-                float sat = 0.15f + 0.85f * t;   // pastel -> saturado
-                out.add(Color.HSVToColor(new float[]{hue, sat, val}));
-            }
-        }
-        for (int j = 0; j < 20; j++) {
-            float val = 1f - (j / 19f);
-            out.add(Color.HSVToColor(new float[]{0f, 0f, val}));
-        }
-        this.chartGenerated800 = out;
-        return out;
-    }
 
     /** Ordena cores por família de tom (matiz) e, dentro dela, claro→escuro; neutros por último. */
-    private java.util.List<Integer> sortByToneFamily(java.util.List<Integer> colors) {
-        java.util.List<Integer> out = new java.util.ArrayList<>(colors);
-        out.sort((a, b) -> {
-            float[] ha = new float[3], hb = new float[3];
-            Color.colorToHSV(a, ha);
-            Color.colorToHSV(b, hb);
-            boolean na = ha[1] < 0.12f, nb = hb[1] < 0.12f;
-            if (na != nb) return na ? 1 : -1;
-            if (!na) {
-                int famA = (int) (ha[0] / (360f / 39f)), famB = (int) (hb[0] / (360f / 39f));
-                if (famA != famB) return Integer.compare(famA, famB);
-            }
-            return Float.compare(hb[2], ha[2]); // claro -> escuro
-        });
-        return out;
-    }
 
-    private java.util.List<Integer> chartSourceColors() {
-        if (this.chartPaletteId != null && !this.chartPaletteId.equals("__800")) {
-            synchronized (this.store) {
-                for (Store.Palette pal : this.store.palettes) {
-                    if (pal.id != null && pal.id.equals(this.chartPaletteId)) {
-                        java.util.List<Integer> out = new java.util.ArrayList<>();
-                        for (String c : pal.colors) {
-                            try { out.add(Color.parseColor(c)); } catch (Exception ignored) { }
-                            if (out.size() >= 800) break;
-                        }
-                        if (!out.isEmpty()) return sortByToneFamily(out);
-                        break;
-                    }
-                }
-            }
-            // paleta sumiu (excluída/restaurada sem ela): volta pra tabela
-            // 800 SEM carregar as camadas, que apontariam p/ cores erradas
-            this.chartPaletteId = null;
-            this.chartLayers.clear();
-            this.chartWeights.clear();
-        }
-        return new java.util.ArrayList<>(generatedChart800());
-    }
 
     /** Tabela numerada + simulador de mistura/sobreposição (Paletas do usuário). */
-    private void addColorChartSection(LinearLayout parent) {
-        this.chartColors = chartSourceColors();
-        // poda camadas que não existem mais na fonte atual
-        for (int i = this.chartLayers.size() - 1; i >= 0; i--) {
-            if (this.chartLayers.get(i) < 0 || this.chartLayers.get(i) >= this.chartColors.size()) {
-                this.chartLayers.remove(i);
-                if (i < this.chartWeights.size()) this.chartWeights.remove(i);
-            }
-        }
-        while (this.chartWeights.size() < this.chartLayers.size()) this.chartWeights.add(100);
 
-        TextView title = text("🔢 Tabela numerada e simulador de mistura", 18.0f, Ui.TEXT, true);
-        title.setPadding(0, dp(22), 0, dp(4));
-        parent.addView(title);
-        parent.addView(text("Grade estilo tabela de caixa de lápis, ordenada por famílias de tons: cada coluna é uma família (vermelhos, laranjas, amarelos, verdes, azuis, roxos, rosas e neutros no fim), com os tons descendo do claro ao escuro e a numeração descendo por cada coluna. Toque nas cores para montar as camadas da mistura — o selo mostra a ordem de sobreposição. Role a grade para o lado para ver todas as famílias.", 13.0f, Ui.TEXT_DIM, false));
 
-        // fonte da tabela: gerada 800 ou uma paleta do usuário
-        HorizontalScrollView srcScroll = new ElasticHorizontalScrollView(this);
-        srcScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout srcRow = new LinearLayout(this);
-        srcRow.setOrientation(0);
-        srcRow.setPadding(0, dp(8), 0, dp(8));
-        boolean generated = this.chartPaletteId == null || this.chartPaletteId.equals("__800");
-        Button genBtn = chip("Tabela 800 cores", generated);
-        genBtn.setOnClickListener(v -> {
-            if (generated) return; // re-tocar a fonte atual não apaga a seleção
-            this.chartPaletteId = "__800";
-            this.chartLayers.clear();
-            this.chartWeights.clear();
-            renderPreservingScroll();
-        });
-        LinearLayout.LayoutParams genLp = new LinearLayout.LayoutParams(-2, dp(38));
-        genLp.rightMargin = dp(6);
-        genBtn.setLayoutParams(genLp);
-        srcRow.addView(genBtn);
-        synchronized (this.store) {
-            for (Store.Palette pal : this.store.palettes) {
-                if (pal.name == null || !pal.name.startsWith("👤")) continue;
-                final String pid = pal.id;
-                String label = pal.name.replace("👤 ", "") + " (" + Math.min(800, pal.colors.size()) + ")";
-                Button b = chip(label, pid != null && pid.equals(this.chartPaletteId));
-                b.setOnClickListener(v -> {
-                    if (pid != null && pid.equals(this.chartPaletteId)) return;
-                    this.chartPaletteId = pid;
-                    this.chartLayers.clear();
-                    this.chartWeights.clear();
-                    renderPreservingScroll();
-                });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(38));
-                lp.rightMargin = dp(6);
-                b.setLayoutParams(lp);
-                srcRow.addView(b);
-            }
-        }
-        srcScroll.addView(srcRow);
-        parent.addView(srcScroll);
-
-        if (generated) {
-            boolean alreadySaved = false;
-            synchronized (this.store) {
-                for (Store.Palette pal : this.store.palettes) {
-                    if ("👤 Tabela 800 cores".equals(pal.name)) { alreadySaved = true; break; }
-                }
-            }
-            if (!alreadySaved) {
-                Button saveTable = chip("💾 Salvar tabela 800 como paleta (entra no backup)", false);
-                saveTable.setOnClickListener(v -> {
-                    java.util.List<String> hex = new java.util.ArrayList<>();
-                    for (int c : generatedChart800()) hex.add(ColorUtil.hexOf(c));
-                    Store.Palette saved;
-                    synchronized (this.store) { saved = this.store.addPalette("👤 Tabela 800 cores", hex); }
-                    this.chartPaletteId = saved.id;
-                    toast("Tabela 800 salva em Paletas do usuário! Offline e no backup.");
-                    renderPreservingScroll();
-                });
-                parent.addView(saveTable);
-            }
-        }
-
-        // grade numerada por famílias: cada COLUNA é uma família de tom
-        // (vermelhos, amarelos, azuis... neutros), tons descendo claro→escuro,
-        // como na tabela impressa. Tabela 800 = 40 colunas x 20; rola na
-        // horizontal dentro da janela (não empurra o simulador pra longe).
-        int cols = Math.max(1, (int) Math.ceil(this.chartColors.size() / 20.0));
-        int[] colorArr = new int[this.chartColors.size()];
-        for (int i = 0; i < colorArr.length; i++) colorArr[i] = this.chartColors.get(i);
-        this.chartView = new ColorChartView(this);
-        this.chartView.setCellWidthPx(dp(58));
-        this.chartView.setChart(colorArr, this.chartLayers, cols, dp(21), dp(11),
-                Ui.TEXT, Ui.SELECT, Color.BLACK);
-        this.chartView.setListener(index -> toggleChartLayer(index));
-        final HorizontalScrollView gridScroll = new ElasticHorizontalScrollView(this);
-        gridScroll.setBackground(roundedBg(Ui.SURFACE, 16));
-        gridScroll.setPadding(dp(8), dp(8), dp(8), dp(8));
-        gridScroll.addView(this.chartView, new FrameLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(-1, dp(436));
-        gridLp.topMargin = dp(6);
-        gridScroll.setLayoutParams(gridLp);
-        gridScroll.post(() -> gridScroll.scrollTo(this.chartGridScrollX, 0));
-        gridScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> this.chartGridScrollX = x);
-        parent.addView(gridScroll);
-        parent.addView(text(this.chartColors.size() + " cores · toque numa cor para adicionar/remover da mistura. O número identifica a cor na tabela.", 12.0f, Ui.TEXT_DIM, false));
-
-        // camadas selecionadas (ordem + intensidade)
-        TextView layersTitle = text("🎚️ Camadas da mistura (ordem de sobreposição)", 15.0f, Ui.TEXT, true);
-        layersTitle.setPadding(0, dp(14), 0, dp(4));
-        parent.addView(layersTitle);
-        this.chartLayersBox = new LinearLayout(this);
-        this.chartLayersBox.setOrientation(1);
-        parent.addView(this.chartLayersBox);
-
-        // controles gráficos aplicados à prévia/resultado
-        TextView adjTitle = text("🎛️ Ajustes da prévia", 15.0f, Ui.TEXT, true);
-        adjTitle.setPadding(0, dp(14), 0, dp(2));
-        parent.addView(adjTitle);
-        parent.addView(chartSliderRow("Contraste", -50, 50, this.chartContrast,
-                v -> { this.chartContrast = v; updateChartResult(); }));
-        parent.addView(chartSliderRow("Brilho", -50, 50, this.chartBrightness,
-                v -> { this.chartBrightness = v; updateChartResult(); }));
-        parent.addView(chartSliderRow("Saturação", -100, 100, this.chartSaturation,
-                v -> { this.chartSaturation = v; updateChartResult(); }));
-        Button resetAdj = chip("Zerar ajustes", false);
-        resetAdj.setOnClickListener(v -> {
-            this.chartContrast = 0;
-            this.chartBrightness = 0;
-            this.chartSaturation = 0;
-            renderPreservingScroll();
-        });
-        parent.addView(resetAdj);
-
-        TextView resultTitle = text("🧪 Resultado da simulação", 15.0f, Ui.TEXT, true);
-        resultTitle.setPadding(0, dp(14), 0, dp(4));
-        parent.addView(resultTitle);
-        this.chartResultBox = new LinearLayout(this);
-        this.chartResultBox.setOrientation(1);
-        parent.addView(this.chartResultBox);
-
-        updateChartLayers();
-        updateChartResult();
-    }
-
-    private LinearLayout chartSliderRow(String label, int min, int max, int value,
-                                        java.util.function.IntConsumer onChange) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(0);
-        row.setGravity(16);
-        TextView name = text(label, 13.0f, Ui.TEXT, true);
-        name.setLayoutParams(new LinearLayout.LayoutParams(dp(92), -2));
-        row.addView(name);
-        SeekBar bar = new SeekBar(this);
-        bar.setMax(max - min);
-        bar.setProgress(value - min);
-        final TextView val = text((value > 0 ? "+" : "") + value, 13.0f, Ui.TEXT_DIM, true);
-        val.setLayoutParams(new LinearLayout.LayoutParams(dp(44), -2));
-        val.setGravity(5);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                int v = min + progress;
-                val.setText((v > 0 ? "+" : "") + v);
-                onChange.accept(v);
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) { }
-            @Override public void onStopTrackingTouch(SeekBar sb) { }
-        });
-        row.addView(bar, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        row.addView(val);
-        return row;
-    }
-
-    private void toggleChartLayer(int index) {
-        int pos = this.chartLayers.indexOf(index);
-        if (pos >= 0) {
-            this.chartLayers.remove(pos);
-            if (pos < this.chartWeights.size()) this.chartWeights.remove(pos);
-        } else {
-            this.chartLayers.add(index);
-            this.chartWeights.add(100);
-        }
-        if (this.chartView != null) this.chartView.refreshSelection(this.chartLayers);
-        updateChartLayers();
-        updateChartResult();
-    }
-
-    private void updateChartLayers() {
-        if (this.chartLayersBox == null) return;
-        this.chartLayersBox.removeAllViews();
-        if (this.chartLayers.isEmpty()) {
-            this.chartLayersBox.addView(text("Nenhuma cor selecionada. Toque nas cores da grade acima: a primeira que tocar é a primeira camada (embaixo), as próximas vão por cima.", 13.0f, Ui.TEXT_DIM, false));
-            return;
-        }
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(0);
-        Button invert = chip("⇅ Inverter ordem", false);
-        invert.setOnClickListener(v -> {
-            java.util.Collections.reverse(this.chartLayers);
-            java.util.Collections.reverse(this.chartWeights);
-            if (this.chartView != null) this.chartView.refreshSelection(this.chartLayers);
-            updateChartLayers();
-            updateChartResult();
-        });
-        actions.addView(invert);
-        Button clear = chip("Limpar seleção", false);
-        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(-2, dp(38));
-        clearLp.leftMargin = dp(6);
-        clear.setLayoutParams(clearLp);
-        clear.setOnClickListener(v -> {
-            this.chartLayers.clear();
-            this.chartWeights.clear();
-            if (this.chartView != null) this.chartView.refreshSelection(this.chartLayers);
-            updateChartLayers();
-            updateChartResult();
-        });
-        actions.addView(clear);
-        this.chartLayersBox.addView(actions);
-
-        for (int i = 0; i < this.chartLayers.size(); i++) {
-            final int layerPos = i;
-            int colorIndex = this.chartLayers.get(i);
-            int color = this.chartColors.get(colorIndex);
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(1);
-            card.setBackground(roundedBg(Ui.SURFACE, 14));
-            card.setPadding(dp(10), dp(8), dp(10), dp(8));
-            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-            cardLp.topMargin = dp(6);
-            card.setLayoutParams(cardLp);
-            LinearLayout head = new LinearLayout(this);
-            head.setOrientation(0);
-            head.setGravity(16);
-            View sw = new View(this);
-            sw.setBackground(roundedBg(color, 6));
-            LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(dp(34), dp(24));
-            swLp.rightMargin = dp(8);
-            sw.setLayoutParams(swLp);
-            head.addView(sw);
-            String layerLabel = (i + 1) + "ª camada · nº "
-                    + String.format(java.util.Locale.ROOT, "%03d", colorIndex + 1)
-                    + " · " + ColorUtil.hexOf(color) + (i == 0 ? " (embaixo)" : i == this.chartLayers.size() - 1 ? " (por cima)" : "");
-            head.addView(text(layerLabel, 13.0f, Ui.TEXT, true),
-                    new LinearLayout.LayoutParams(0, -2, 1.0f));
-            Button up = chip("↑", false);
-            up.setEnabled(i > 0);
-            up.setAlpha(i > 0 ? 1f : 0.4f);
-            up.setOnClickListener(v -> moveChartLayer(layerPos, -1));
-            head.addView(up);
-            Button down = chip("↓", false);
-            down.setEnabled(i < this.chartLayers.size() - 1);
-            down.setAlpha(i < this.chartLayers.size() - 1 ? 1f : 0.4f);
-            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(-2, dp(38));
-            downLp.leftMargin = dp(4);
-            down.setLayoutParams(downLp);
-            down.setOnClickListener(v -> moveChartLayer(layerPos, 1));
-            head.addView(down);
-            Button remove = chip("✕", false);
-            LinearLayout.LayoutParams remLp = new LinearLayout.LayoutParams(-2, dp(38));
-            remLp.leftMargin = dp(4);
-            remove.setLayoutParams(remLp);
-            remove.setOnClickListener(v -> toggleChartLayer(colorIndex));
-            head.addView(remove);
-            card.addView(head);
-            int weight = layerPos < this.chartWeights.size() ? this.chartWeights.get(layerPos) : 100;
-            card.addView(chartSliderRow("Intensidade", 10, 200, weight, v -> {
-                if (layerPos < this.chartWeights.size()) this.chartWeights.set(layerPos, v);
-                updateChartResult();
-            }));
-            this.chartLayersBox.addView(card);
-        }
-    }
-
-    private void moveChartLayer(int pos, int delta) {
-        int target = pos + delta;
-        if (target < 0 || target >= this.chartLayers.size()) return;
-        java.util.Collections.swap(this.chartLayers, pos, target);
-        if (pos < this.chartWeights.size() && target < this.chartWeights.size()) {
-            java.util.Collections.swap(this.chartWeights, pos, target);
-        }
-        if (this.chartView != null) this.chartView.refreshSelection(this.chartLayers);
-        updateChartLayers();
-        updateChartResult();
-    }
 
     /** Aplica contraste/brilho/saturação dos deslizadores a uma cor da prévia. */
-    private int applyChartAdjust(int color) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color, hsv);
-        hsv[1] = Math.max(0f, Math.min(1f, hsv[1] * (1f + this.chartSaturation / 100f)));
-        hsv[2] = Math.max(0f, Math.min(1f, hsv[2] * (1f + this.chartBrightness / 100f)));
-        int adjusted = Color.HSVToColor(hsv);
-        float factor = (100f + this.chartContrast) / 100f;
-        int r = Math.max(0, Math.min(255, Math.round((Color.red(adjusted) - 128) * factor + 128)));
-        int g = Math.max(0, Math.min(255, Math.round((Color.green(adjusted) - 128) * factor + 128)));
-        int b = Math.max(0, Math.min(255, Math.round((Color.blue(adjusted) - 128) * factor + 128)));
-        return Color.rgb(r, g, b);
-    }
 
     /** Soma de pigmento das camadas, pesada pela intensidade de cada uma. */
-    private int chartPigmentColor() {
-        int n = this.chartLayers.size();
-        int[] cols = new int[n];
-        float[] weights = new float[n];
-        for (int i = 0; i < n; i++) {
-            cols[i] = this.chartColors.get(this.chartLayers.get(i));
-            weights[i] = (i < this.chartWeights.size() ? this.chartWeights.get(i) : 100) / 100f;
-        }
-        return Color.parseColor(BrandColors.mix(cols, weights));
-    }
 
     /** Sobreposição sequencial sobre papel branco: a ordem importa,
      *  camada de cima domina mais; intensidade vira força da camada. */
-    private int chartOverlayColor() {
-        int current = Color.WHITE;
-        for (int i = 0; i < this.chartLayers.size(); i++) {
-            int layer = this.chartColors.get(this.chartLayers.get(i));
-            float intensity = (i < this.chartWeights.size() ? this.chartWeights.get(i) : 100) / 100f;
-            float alpha = Math.max(0.08f, Math.min(0.92f, 0.18f + 0.62f * intensity));
-            current = Color.parseColor(BrandColors.mix(
-                    new int[]{current, layer}, new float[]{1f - alpha, alpha}));
-        }
-        return current;
-    }
 
-    private LinearLayout chartResultCard(String label, int rawColor) {
-        int adjusted = applyChartAdjust(rawColor);
-        final String hex = ColorUtil.hexOf(adjusted);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(1);
-        card.setBackground(roundedBg(Ui.SURFACE, 14));
-        card.setPadding(dp(10), dp(10), dp(10), dp(10));
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        cardLp.setMargins(dp(4), dp(4), dp(4), dp(4));
-        card.setLayoutParams(cardLp);
-        View swatch = new View(this);
-        swatch.setBackground(roundedBg(adjusted, 10));
-        swatch.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(64)));
-        card.addView(swatch);
-        TextView hexView = text(hex, 15.0f, Ui.TEXT, true);
-        hexView.setPadding(0, dp(6), 0, 0);
-        card.addView(hexView);
-        card.addView(text(label, 12.0f, Ui.TEXT, true));
-        if (adjusted != rawColor) {
-            card.addView(text("sem ajustes: " + ColorUtil.hexOf(rawColor), 11.0f, Ui.TEXT_DIM, false));
-        }
-        card.setOnClickListener(v -> copyToClipboard("Cor", hex));
-        return card;
-    }
 
-    private void updateChartResult() {
-        if (this.chartResultBox == null) return;
-        this.chartResultBox.removeAllViews();
-        if (this.chartLayers.isEmpty()) {
-            this.chartResultBox.addView(text("Selecione uma ou várias cores na grade para simular a mistura, a sobreposição na ordem das camadas e o efeito dos ajustes.", 13.0f, Ui.TEXT_DIM, false));
-            return;
-        }
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(0);
-        row.addView(chartResultCard("Soma de pigmento (mistura)", chartPigmentColor()));
-        row.addView(chartResultCard("Sobreposição na ordem (camadas no papel)", chartOverlayColor()));
-        this.chartResultBox.addView(row);
-        StringBuilder recipe = new StringBuilder("Receita: ");
-        for (int i = 0; i < this.chartLayers.size(); i++) {
-            if (i > 0) recipe.append(" → ");
-            recipe.append("nº ").append(String.format(java.util.Locale.ROOT, "%03d", this.chartLayers.get(i) + 1));
-            int w = i < this.chartWeights.size() ? this.chartWeights.get(i) : 100;
-            if (w != 100) recipe.append(" (").append(w).append("%)");
-        }
-        recipe.append(". Toque num quadro para copiar o HEX já com os ajustes aplicados.");
-        this.chartResultBox.addView(text(recipe.toString(), 12.0f, Ui.TEXT_DIM, false));
-        Button save = chip("💾 Salvar resultado como paleta (entra no backup)", true);
-        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, dp(38));
-        saveLp.topMargin = dp(8);
-        save.setLayoutParams(saveLp);
-        save.setOnClickListener(v -> saveChartResult());
-        this.chartResultBox.addView(save);
-    }
 
-    private void saveChartResult() {
-        if (this.chartLayers.isEmpty()) return;
-        String overlayHex = ColorUtil.hexOf(applyChartAdjust(chartOverlayColor()));
-        String pigmentHex = ColorUtil.hexOf(applyChartAdjust(chartPigmentColor()));
-        java.util.List<String> colors = new java.util.ArrayList<>();
-        colors.add(overlayHex);
-        if (!pigmentHex.equals(overlayHex)) colors.add(pigmentHex);
-        StringBuilder name = new StringBuilder("👤 Mistura ");
-        for (int i = 0; i < this.chartLayers.size() && i < 4; i++) {
-            if (i > 0) name.append("+");
-            name.append("nº").append(String.format(java.util.Locale.ROOT, "%03d", this.chartLayers.get(i) + 1));
-        }
-        if (this.chartLayers.size() > 4) name.append("+…");
-        synchronized (this.store) { this.store.addPalette(name.toString(), colors); }
-        toast("Resultado salvo em Paletas do usuário! Offline e no backup.");
-        renderPreservingScroll();
-    }
 
-    private void addBrandAndMixSection(LinearLayout content) {
-        boolean showBrand = this.colorsTopic == -1 || this.colorsTopic == 3;
-        boolean showMix = this.colorsTopic == -1 || this.colorsTopic == 4;
-        if (showBrand) {
-        TextView title = text("✏️  Cores do meu material", 20.0f, Ui.TEXT, true);
-        title.setPadding(0, dp(26), 0, dp(6));
-        content.addView(title);
-        content.addView(text("Pesquise a marca dos seus lápis/marcadores/tintas, adicione o kit à sua roda de cores (fica salvo com nome da marca e quantidade) e use Mesclar para descobrir a cor e o tom que surgem da mistura.", 13.0f, Ui.TEXT_DIM, false));
-        final android.widget.EditText brandInput = new android.widget.EditText(this);
-        brandInput.setHint("Marca do material (ex.: Kalour, Faber-Castell...)");
-        brandInput.setTextColor(Ui.TEXT);
-        brandInput.setHintTextColor(Ui.TEXT_DIM);
-        content.addView(brandInput);
-        final android.widget.EditText modelInput = new android.widget.EditText(this);
-        modelInput.setHint("Modelo/linha (ex.: Soft Touch, EcoLápis, Aquarelável...)");
-        modelInput.setTextColor(Ui.TEXT);
-        modelInput.setHintTextColor(Ui.TEXT_DIM);
-        content.addView(modelInput);
-        final android.widget.EditText qtyInput = new android.widget.EditText(this);
-        qtyInput.setHint("Quantidade de cores do kit (ex.: 72)");
-        qtyInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        qtyInput.setTextColor(Ui.TEXT);
-        qtyInput.setHintTextColor(Ui.TEXT_DIM);
-        content.addView(qtyInput);
-        final LinearLayout brandResults = new LinearLayout(this);
-        brandResults.setOrientation(1);
-        Button brandSearch = chip("🔍 Buscar paleta da marca", true);
-        brandSearch.setOnClickListener(v -> {
-            String q = brandInput.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
-            brandResults.removeAllViews();
-            boolean found = false;
-            for (java.util.Map.Entry<String, String[]> e : BrandColors.KITS.entrySet()) {
-                if (!q.isEmpty() && !e.getKey().toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
-                found = true;
-                final String kitName = e.getKey();
-                final String[] colors = e.getValue();
-                Button add = chip("➕ Adicionar " + kitName + " à roda de cores", false);
-                add.setOnClickListener(v2 -> {
-                    synchronized (this.store) {
-                        this.store.addPalette(kitName, java.util.Arrays.asList(colors));
-                    }
-                    toast(kitName + " salvo na sua roda de cores!");
-                    render();
-                });
-                brandResults.addView(add);
-                brandResults.addView(colorSwatches(colors));
-            }
-            if (!found) {
-                brandResults.addView(text("Marca não encontrada na lista. Buscar online:", 13.0f, Ui.TEXT_DIM, false));
-                Button online = chip("🌐 Buscar paleta online", false);
-                online.setOnClickListener(v2 -> {
-                    String query = (brandInput.getText().toString().trim() + " " +
-                        modelInput.getText().toString().trim() + " " +
-                        qtyInput.getText().toString().trim() + " cores lápis paleta numeração").trim();
-                    startActivity(new android.content.Intent(
-                        android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(query))));
-                });
-                brandResults.addView(online);
-            }
-        });
-        content.addView(brandSearch);
-        Button onlinePalette = chip("🌐 Buscar paleta online (fabricante/lojas)", false);
-        onlinePalette.setOnClickListener(v -> searchPaletteOnline(
-            brandInput.getText().toString().trim(),
-            modelInput.getText().toString().trim(),
-            qtyInput.getText().toString().trim(), brandResults));
-        content.addView(onlinePalette);
-        Button photoBtn = chip("📷 Fotografar meu material (caixa de lápis etc.)", false);
-        photoBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.setType("image/*");
-            startActivityForResult(Intent.createChooser(intent, "Fotografar ou escolher foto do material"), REQ_PHOTO_MATERIAL);
-        });
-        content.addView(photoBtn);
-        content.addView(text("Fotografe a caixa ou os lápis enfileirados: o app extrai as cores da foto, busca online as informações do kit (nome/numeração dos lápis) e gera sua roda de cores funcional, salva e utilizável offline.", 13.0f, Ui.TEXT_DIM, false));
-        content.addView(brandResults);
-        }
-        if (!showMix) return;
-        // Mesclar: selecionar cores dos kits salvos e ver o resultado
-        TextView mixTitle = text("🧪  Mesclar", 18.0f, Ui.TEXT, true);
-        mixTitle.setPadding(0, dp(20), 0, dp(6));
-        content.addView(mixTitle);
-        content.addView(text("Toque nas cores do seu material para selecionar (toque de novo para tirar). O resultado mostra a nova cor, o tom, e sugestões de ordem e intensidade.", 13.0f, Ui.TEXT_DIM, false));
-        final LinearLayout mixResult = new LinearLayout(this);
-        mixResult.setOrientation(1);
-        java.util.Set<Integer> seen = new java.util.HashSet<>();
-        java.util.List<String> allColors = new java.util.ArrayList<>();
-        synchronized (this.store) {
-            for (Store.Palette pal : this.store.palettes) {
-                // paletas do usuário (tabela 800/foto/mistura) ficam no
-                // simulador; aqui só material, senão viram centenas de botões
-                if (pal.name != null && pal.name.startsWith("👤")) continue;
-                for (String c : pal.colors) {
-                    if (allColors.size() >= 240) break;
-                    try {
-                        int parsed = android.graphics.Color.parseColor(c);
-                        if (seen.add(parsed)) allColors.add(c);
-                    } catch (Exception ignored) { }
-                }
-            }
-        }
-        this.mixSelection.retainAll(seen);
-        if (allColors.isEmpty()) {
-            content.addView(text("Adicione um kit de marca acima para começar a mesclar.", 13.0f, Ui.TEXT_DIM, false));
-        } else {
-            content.addView(mixSwatches(allColors.toArray(new String[0]), mixResult));
-        }
-        content.addView(mixResult);
-    }
 
-    private LinearLayout colorSwatches(String[] colors) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(0);
-        row.setPadding(0, dp(4), 0, dp(10));
-        for (String c : colors) {
-            View sw = new View(this);
-            try { sw.setBackgroundColor(android.graphics.Color.parseColor(c)); } catch (Exception ignored) { }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(22), dp(22));
-            lp.rightMargin = dp(3);
-            sw.setLayoutParams(lp);
-            row.addView(sw);
-        }
-        return row;
-    }
 
-    private LinearLayout mixSwatches(String[] colors, LinearLayout mixResult) {
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(1);
-        LinearLayout row = null;
-        int availDp = (isWide() && this.colorsTopic == -1)
-                ? (screenWidthDp() - 60) / 2 : screenWidthDp() - 32;
-        int perRow = Math.max(4, Math.min(8, availDp / 42));
-        for (int i = 0; i < colors.length; i++) {
-            if (i % perRow == 0) { row = new LinearLayout(this); row.setOrientation(0); wrap.addView(row); }
-            final int colorInt;
-            try { colorInt = android.graphics.Color.parseColor(colors[i]); } catch (Exception e) { continue; }
-            Button sw = new Button(this);
-            sw.setText(this.mixSelection.contains(colorInt) ? "✓" : "");
-            double lum = (0.299 * Color.red(colorInt) + 0.587 * Color.green(colorInt)
-                    + 0.114 * Color.blue(colorInt)) / 255.0;
-            sw.setTextColor(lum > 0.6 ? Color.BLACK : Color.WHITE);
-            sw.setBackgroundColor(colorInt);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(38), dp(38));
-            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            sw.setLayoutParams(lp);
-            sw.setOnClickListener(v -> {
-                if (this.mixSelection.contains(colorInt)) {
-                    this.mixSelection.remove((Integer) colorInt);
-                    sw.setText("");
-                } else {
-                    this.mixSelection.add(colorInt);
-                    sw.setText("✓");
-                }
-                updateMixResult(mixResult);
-            });
-            row.addView(sw);
-        }
-        updateMixResult(mixResult);
-        return wrap;
-    }
 
-    private void updateMixResult(LinearLayout mixResult) {
-        mixResult.removeAllViews();
-        if (this.mixSelection.size() >= 2) {
-            int[] cols = new int[this.mixSelection.size()];
-            for (int i = 0; i < cols.length; i++) cols[i] = this.mixSelection.get(i);
-            float[] heavyFirst = new float[cols.length];
-            float[] heavyLast = new float[cols.length];
-            for (int i = 0; i < cols.length; i++) { heavyFirst[i] = i == 0 ? 2f : 1f; heavyLast[i] = i == cols.length - 1 ? 2f : 1f; }
-            TextView mixCardsTitle = text("🧪 Quatro possibilidades desta mistura", 15.0f, Ui.TEXT, true);
-            mixCardsTitle.setPadding(0, dp(10), 0, dp(6));
-            mixResult.addView(mixCardsTitle);
-            LinearLayout mixRow1 = new LinearLayout(this);
-            mixRow1.setOrientation(0);
-            mixRow1.addView(harmonyMixCard("Todas · partes iguais", cols, null));
-            mixRow1.addView(harmonyMixCard("Primeira dobrada", cols, heavyFirst));
-            mixResult.addView(mixRow1);
-            LinearLayout mixRow2 = new LinearLayout(this);
-            mixRow2.setOrientation(0);
-            mixRow2.addView(harmonyMixCard("Última dobrada", cols, heavyLast));
-            if (cols.length >= 3) {
-                mixRow2.addView(harmonyMixCard("Primeira + última",
-                        new int[]{cols[0], cols[cols.length - 1]}, null));
-            } else {
-                mixRow2.addView(harmonyMixCard("Primeira triplicada", cols, new float[]{3f, 1f}));
-            }
-            mixResult.addView(mixRow2);
-            mixResult.addView(text("Cada quadro mostra quais cores do seu material foram combinadas; toque num quadro para copiar o HEX. Ordem e intensidade: aplique primeiro a cor mais clara e intensifique com a mais escura por cima. Camadas leves e repetidas dão tom mais limpo que uma camada forte.", 13.0f, Ui.TEXT_DIM, false));
-            Button clear = chip("Limpar seleção", false);
-            clear.setOnClickListener(v -> { this.mixSelection.clear(); renderPreservingScroll(); });
-            mixResult.addView(clear);
-        } else if (this.mixSelection.size() == 1) {
-            mixResult.addView(text("Selecione pelo menos mais uma cor para ver a mistura.", 13.0f, Ui.TEXT_DIM, false));
-        }
-    }
 
-    private void showHelpTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        ScrollView scrollView = new ElasticScrollView(this);
-        this.currentScrollView = scrollView;
-        applyPendingScroll(scrollView);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(1);
-        content.setPadding(dp(16), dp(16), dp(16), dp(32));
-        String[][] sections = {
-            {"🎨 O que é o VICTOR CRIA", "Seu estúdio de referências de desenho no celular. Funciona quase todo OFFLINE: imagens, pastas, prancheta, livros, cores e perfil ficam salvos no aparelho. Internet só para aulas do YouTube, baixar do Pinterest/redes sociais e verificar atualização."},
-            {"🖼️ Aba Imagens", "Todas as suas imagens juntas. Toque para abrir em tela cheia com zoom; no visualizador, deslize o dedo para o lado para passar para a próxima ou anterior (na ordem da grade, também dentro das pastas) — com zoom, arrastar move a imagem. Segure para selecionar várias e enviar para uma pasta ou prancheta, ou excluir."},
-            {"📁 Aba Pastas", "Organize referências por tema (anatomia, poses, roupas...). Dentro da pasta: adicione imagens da galeria ou de arquivos, importe uma pasta inteira do celular, baixe do Pinterest colando o link do perfil/álbum, reordene arrastando e selecione várias de uma vez. Grade de 6 colunas (botão Grade alterna o tamanho)."},
-            {"📌 Aba Prancheta", "Seu quadro de estudos: monte colagens com as referências. Arraste para mover, pinça para redimensionar, conecte imagens com linhas, adicione notas de texto (toque duplo ou botão ✎ Notas abre uma janela popup embaixo, móvel pelo título e com ✕ para fechar, sem esconder a prancheta) e organize como quiser. O tempo com a prancheta aberta conta como tempo de estudo. A mascote XEREKA lembra você de fazer pausas."},
-            {"📚 Aba Livros", "Importe PDFs de desenho do celular (arquivos ou pasta inteira, sem limite) e leia dentro do app, com capa, número de páginas e marcador de onde parou. No leitor, o botão de leitura abre as opções: página inteira, uma abaixo da outra ou uma ao lado da outra — nos modos contínuos você arrasta e as páginas rolam sem corte, uma atrás da outra (vertical ou horizontal), ou selecionar a página pelo número. O app abre na aba Perfil e as trocas de tela/menu/pasta deslizam e esmaecem rapidinho, na direção de avançar/voltar; no menu ☰, segure um item e arraste para reordenar (fica salvo). Pinça dá zoom (arraste acompanha o dedo, com inércia) e o ＋ mostra/esconde os menus."},
-            {"🎬 Aba Aulas", "Pesquise aulas de desenho no YouTube (em português primeiro), favorite as melhores e assista sem sair do app. Vídeo gringo: engrenagem do YouTube → faixa de áudio ou legendas em português."},
-            {"🌈 Aba Cores", "Roda de cores com harmonias (complementar, análoga, tríade...), paletas salvas e extrair cores de uma imagem. Logo abaixo das cores da combinação ficam as 🧪 Mesclas desta combinação: quatro quadros com possibilidades de mistura daquelas cores (todas em partes iguais, primeira dobrada, última dobrada e primeira + última), cada um mostrando quais cores foram combinadas, acompanhando ao vivo quando você gira a roda, muda o brilho ou troca a combinação. Na monocromática os quadros não aparecem, pois é só variação tonal da mesma cor. Toque num quadro para copiar o HEX."},
-            {"👤 Aba Perfil", "Foto de capa personalizável (botão 🖼️ Capa: galeria do celular, pastas do app ou sites salvos), seu nome e foto, tempo de estudo (hoje/7 dias/total), redes sociais dentro do app (Pinterest/Instagram com login salvo, baixar imagens da tela para uma pasta), bancos de referência de desenho, mini player de música, mascote de pausas, lixeira de 30 dias e backup. O botão 🚪 ao lado do ☰ sai do app (o mascote confirma antes)."},
-            {"💾 Aba Backup", "Tudo de backup num lugar só (os botões também continuam no Perfil). Ao exportar ou salvar no Drive você escolhe o escopo: Todos os dados e configurações salva 100% do app (foto/capa de perfil, paletas, pranchetas com os arquivos, pastas, imagens, livros, aulas, sites salvos, tema, ordem do menu, posições dos botões, mascote e tempo de estudo), com as mídias ou na versão leve (ZIP pequeno só com dados e caminhos/URLs — na restauração o app reimporta e baixa as mídias de novo); Apenas mídias salva imagens, livros, pastas e pranchetas com os arquivos; Apenas sites e redes sociais salva links salvos, histórico de fontes, bancos de referência e aulas favoritas (login/senha dos sites não vão no arquivo). Restaurar respeita o escopo: backup parcial mexe só naquela parte e não apaga o resto; o de todos os dados substitui tudo. O botão da pasta do celular salva todos os dados (leve) em Download/VICTOR CRIA, que fica mesmo se desinstalar, e ao abrir o app vazio ele pergunta se quer reinstalar. Na mesma aba fica a nuvem: dá para adicionar VÁRIAS contas Google Drive, escolher em qual salvar e tocar em Salvar backup no Drive quando quiser (nada automático), listar os backups da conta e restaurar. A nuvem já está configurada neste app: é só adicionar sua conta Google e salvar quando quiser. Na mesma seção fica o botão Limpar cache: o cache (miniaturas, páginas de PDF, prancheta e capa) tem teto travado de ~100 MB e despeja o menos usado ao encher, sem perder nada seu; limpar apaga só essas cópias temporárias e avisa quanto liberou."},
-            {"🔄 Atualização", "No Perfil há dois canais: GitHub e Muse. O GitHub procura versão nova e, se houver, abre o download do APK para instalar por cima, sem perder nada. O canal Muse por enquanto chega por link direto no WhatsApp."},
-            {"📤 Compartilhar para o app", "Em qualquer outro app, compartilhe uma imagem ou link para o VICTOR CRIA e ele pergunta em qual pasta guardar (dá para criar a pasta na hora)."},
-            {"🗑️ Lixeira", "Com a lixeira ativada (Perfil), excluir manda para lá por 30 dias. Dá para restaurar ou apagar de vez antes do prazo."},
-            {"🐸 Mascotes de pausa", "Em Perfil → Mascote de pausas você escolhe entre a XEREKA e o PATÔNCIO 🦆 — o nome muda junto em todo o app. Ao abrir uma prancheta, o mascote pergunta em quanto tempo lembrar da pausa (água, olhos, alongar), com animação própria para cada fase: setar o tempo, lembrar com café, impaciência ao prolongar e braveza ao adiar demais. Dá para adiar 5/10/20 min ou desativar no Perfil."},
-            {"💡 Aba Inspiração", "Digite um tópico e receba sugestões de busca como norte para procurar nas redes sociais/sites e baixar o que quiser."},
-            {"✏️ Cores do meu material e Mesclar", "Na aba Cores, informe marca, modelo/linha e quantidade (busca online mais assertiva) ou fotografe seu material para extrair as cores reais da foto. A roda fica salva com nome e quantidade e funciona offline. No Mesclar: selecione cores do seu material e veja quatro quadros de possibilidades da mistura (todas em partes iguais, primeira dobrada, última dobrada e primeira + última), cada um mostrando quais cores foram combinadas, com sugestões de ordem/intensidade. Toque num quadro para copiar o HEX."},
-            {"⛶ Gestos da prancheta", "Um dedo move a imagem de lugar. Pinça é só zoom (suave). Dois dedos arrastando juntos passeiam pela tela sem tirar as imagens do lugar. O botão ➕ adiciona imagens das pastas do app, do celular, do Pinterest (ao terminar o download você escolhe quais entram) ou dos sites salvos no Perfil."},
-            {"🔀 Ordenar dentro da pasta", "Dentro de cada pasta há filtro: Minha ordem, A–Z, Z–A, criação crescente/decrescente e data crescente/decrescente."},
-            {"👁️ Botão olho", "O olho ativa a tela cheia em todas as telas do app, escondendo abas e barras para visualizar melhor. Toque de novo para voltar. Janelas popup têm ✕ para fechar."},
-            {"➕ Menus escondidos", "No leitor de PDF (Livros), na Prancheta, em Pastas e em Imagens, os menus ficam escondidos para o conteúdo ocupar a tela toda. Toque no botão flutuante ＋ para mostrar e no ✕ para esconder de novo. Arraste o botão para deixar onde quiser: ele fica guardado naquele lugar em cada tela."},
-            {"📱 Layout e temas", "Foto de perfil no canto superior esquerdo leva ao Perfil. O ☰ abre o menu com todas as abas; tocar numa aba abre ela em tela cheia. O ícone de paleta muda as cores do app inteiro (18 temas, cor personalizada com matiz/saturação/exposição e tema por foto: escolha uma foto da galeria ou das pastas do app, ela vira o fundo nítida ou desfocada com barra de nível do borrão, e as cores do app combinam com ela; fica salvo e entra no backup) e os popups e o menu ☰ acompanham o tema, arredondados. O layout se adapta ao tamanho da tela do aparelho."},
-            {"🎡 Paletas do usuário e sub-abas de Cores", "Em Cores há sub-abas por tópico: Roda, Paletas salvas, Paletas do usuário, Meu material e Mesclar — tocar numa abre só ela em tela cheia. Em Paletas do usuário, envie a foto da tabela de cores/caixa/anúncio: o app lê e coleta até 800 cores (mesmo tons parecidos), monta a grade numerada estilo tabela de caixa de lápis, pede um nome e salva offline, sem limite de paletas. Também há uma Tabela 800 cores pronta, que dá para salvar como paleta. Tudo entra no backup."},
-            {"🔢 Tabela numerada e simulador de mistura", "Em Cores → Paletas do usuário, a grade mostra as cores numeradas em colunas, como na tabela impressa da caixa (a numeração desce por cada coluna). Escolha a fonte: Tabela 800 cores ou uma paleta sua lida de foto. Toque numa ou várias cores para montar as camadas — o selo na grade mostra a ordem de sobreposição. Em Camadas da mistura você reordena com ↑/↓ (ou inverte tudo), remove com ✕ e regula a intensidade de cada camada. Os deslizadores de contraste, brilho e saturação ajustam a prévia. O resultado mostra dois quadros: a soma de pigmento da mistura e a sobreposição sequencial das camadas sobre o papel (a ordem muda o resultado), com a receita pelos números; toque num quadro para copiar o HEX com os ajustes, ou salve o resultado como paleta (entra no backup). É uma noção do resultado: no papel, marca, pressão e camada mudam o tom final."},
-            {"🎵 Mini player", "Com música tocando em outro app, um player discreto aparece para pausar e pular de faixa sem sair do VICTOR CRIA. Arraste para mover, recolha na pílula ♪ ou feche no ✕."},
-            {"🌐 Sites dentro do app e qualidade máxima", "Navegue nos sites salvos (Pinterest e outros) sem sair do app. Os botões ☰ e ⬇ ficam empilhados no canto inferior direito. Ao tocar em ⬇, o app rola a pasta/página inteira acumulando todas as imagens (pasta grande leva um tempinho lendo) e abre a grade para selecionar isoladamente ou todas de uma vez, baixando direto para a pasta escolhida. Durante a leitura aparece o botão 🚫 acima deles: tocar nele para a leitura na hora e abre a grade com o que já foi lido, voltando a página pra onde você estava. Ele força a melhor qualidade disponível (Pinterest original, sem cortes do Instagram/Facebook, original do WordPress) e não baixa duplicadas: se a imagem já está numa pasta, ela não entra de novo."},
-            {"🔗 Histórico de links", "Guarda a fonte de cada imagem baixada pelos sites, separada por tipo (moda, nudez/gestual, mulher, homem, animais, anime, arte, arquitetura...). A classificação usa o nome da pasta + a URL, então nomear as pastas por tema deixa a separação mais certeira. Toque num link para voltar à fonte dentro do app."},
-            {"🔆 Tela sempre ligada", "Com o app aberto, a tela não esmaece nem bloqueia pelo tempo do celular — só apaga quando você bloquear manualmente ou sair. Bom para desenhar com a referência aberta; lembre que gasta mais bateria."}
-        };
-        content.addView(text("❓  Guia de uso", 24.0f, Ui.TEXT, true));
-        for (String[] section : sections) {
-            TextView title = text(section[0], 18.0f, Ui.TEXT, true);
-            title.setPadding(0, dp(22), 0, dp(6));
-            content.addView(title);
-            content.addView(text(section[1], 14.0f, Ui.TEXT_DIM, false));
-        }
-        scrollView.addView(content);
-        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.contentFrame.addView(screenLayout);
-    }
 
 
     boolean driveBusy = false;
@@ -3759,76 +2158,6 @@ public class MainActivity extends Activity {
         SocialBrowser.showSocialPopup(this, webView);
     }
 
-    private void showTrashScreen() {
-        int purgeExpiredTrash = this.store.purgeExpiredTrash();
-        if (purgeExpiredTrash > 0) {
-            StringBuilder sb = new StringBuilder();
-            sb.append(purgeExpiredTrash);
-            sb.append(purgeExpiredTrash == 1 ? " item completou 30 dias e foi apagado de vez." : " itens completaram 30 dias e foram apagados de vez.");
-            toast(sb.toString());
-        }
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(16), dp(14), dp(16), dp(8));
-        Button bigButton = bigButton("‹", false);
-        bigButton.setTextSize(26.0f);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams.rightMargin = dp(10);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda65
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m238lambda$showTrashScreen$146$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        linearLayout2.addView(text("🗑  Lixeira", 22.0f, Ui.TEXT, true));
-        final int trashCount = this.store.trashCount();
-        StringBuilder sb2 = new StringBuilder();
-        sb2.append(trashCount);
-        sb2.append(trashCount == 1 ? " item" : " itens");
-        sb2.append(" · apaga de vez depois de 30 dias");
-        linearLayout2.addView(text(sb2.toString(), 13.0f, Ui.TEXT_DIM, false));
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        if (trashCount > 0) {
-            Button chip = chip("Esvaziar", false);
-            chip.setTextColor(Ui.DANGER);
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda66
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(trashCount, view);
-                }
-            });
-            linearLayout.addView(chip);
-        }
-        screenLayout.addView(linearLayout);
-        ScrollView scrollView = new ElasticScrollView(this);
-        this.currentScrollView = scrollView;
-        applyPendingScroll(scrollView);
-        scrollView.setVerticalScrollBarEnabled(true);
-        scrollView.setScrollbarFadingEnabled(false);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(dp(16), dp(8), dp(16), dp(32));
-        scrollView.addView(linearLayout3);
-        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout3.addView(text("Restaurar devolve o item para onde estava (imagem volta para a pasta de origem; se a pasta não existir mais, ela é recriada). Imagem restaurada não volta sozinha para a prancheta. Depois de 30 dias aqui, apaga definitivamente.", 13.0f, Ui.TEXT_DIM, false));
-        List<ViewHolders.TrashRow> trashRows = trashRows();
-        if (trashRows.isEmpty()) {
-            linearLayout3.addView(emptyMessage("A lixeira está vazia.\n\n".concat(this.store.trashEnabled ? "Quando você excluir uma imagem, pasta, prancheta ou livro, ele fica aqui por 30 dias antes de apagar de vez." : "A lixeira está desativada no Perfil: excluir apaga definitivamente na hora.")));
-        } else {
-            Iterator<ViewHolders.TrashRow> it = trashRows.iterator();
-            while (it.hasNext()) {
-                linearLayout3.addView(trashRowView(it.next()));
-            }
-        }
-        this.contentFrame.addView(screenLayout);
-    }
 
     private void showViewer() {
         this.viewerController.show();
@@ -4111,200 +2440,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private LinearLayout trashRowView(final ViewHolders.TrashRow trashRow) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setBackground(roundedBg(Ui.SURFACE, 16));
-        linearLayout.setPadding(dp(10), dp(10), dp(10), dp(10));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = dp(10);
-        linearLayout.setLayoutParams(layoutParams);
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackground(roundedBg(Ui.SURFACE_ALT, 12));
-        frameLayout.setLayoutParams(new LinearLayout.LayoutParams(dp(64), dp(64)));
-        TextView text = text(trashRow.emoji, 26.0f, Ui.TEXT_DIM, false);
-        text.setGravity(17);
-        frameLayout.addView(text, new FrameLayout.LayoutParams(-1, -1));
-        ImageView imageView = new ImageView(this);
-        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1));
-        if (trashRow.thumbImage != null) {
-            loadThumbInto(imageView, trashRow.thumbImage);
-        } else if (trashRow.thumbBook != null) {
-            loadBookThumbInto(imageView, text, trashRow.thumbBook);
-        }
-        linearLayout.addView(frameLayout);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        linearLayout2.setPadding(dp(12), 0, dp(8), 0);
-        TextView text2 = text(trashRow.title, 16.0f, Ui.TEXT, true);
-        text2.setSingleLine(true);
-        text2.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(text2);
-        TextView text3 = text(trashRow.subtitle, 12.0f, Ui.TEXT_DIM, false);
-        text3.setPadding(0, dp(3), 0, dp(8));
-        linearLayout2.addView(text3);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(0);
-        Button chip = chip("↩ Restaurar", true);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda41
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m265lambda$trashRowView$149$comvictorvictorcriaMainActivity(trashRow, view);
-            }
-        });
-        linearLayout3.addView(chip);
-        Button chip2 = chip("Excluir de vez", false);
-        chip2.setTextColor(Ui.DANGER);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams2.leftMargin = dp(8);
-        chip2.setLayoutParams(layoutParams2);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda42
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m267lambda$trashRowView$151$comvictorvictorcriaMainActivity(trashRow, view);
-            }
-        });
-        linearLayout3.addView(chip2);
-        linearLayout2.addView(linearLayout3);
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        return linearLayout;
-    }
 
-    private List<ViewHolders.TrashRow> trashRows() {
-        ArrayList arrayList = new ArrayList();
-        Map<String, Store.ImageItem> imageIndex = this.store.imageIndex();
-        Iterator<Store.TrashImage> it = this.store.trashImages.iterator();
-        while (true) {
-            if (!it.hasNext()) {
-                break;
-            }
-            final Store.TrashImage next = it.next();
-            ViewHolders.TrashRow trashRow = new ViewHolders.TrashRow();
-            trashRow.deletedAt = next.deletedAt;
-            trashRow.emoji = "🖼";
-            trashRow.thumbImage = next.item;
-            trashRow.title = next.item.hasTitle() ? next.item.title.trim() : next.item.hasNote() ? next.item.note.trim().split("\n")[0] : "Imagem";
-            trashRow.subtitle = trashSubtitle("Imagem da pasta \"" + next.topicName + "\"", next.deletedAt);
-            trashRow.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda69
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m268lambda$trashRows$137$comvictorvictorcriaMainActivity(next);
-                }
-            };
-            trashRow.restoreToast = "Imagem restaurada para \"" + next.topicName + "\".";
-            trashRow.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda70
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m269lambda$trashRows$138$comvictorvictorcriaMainActivity(next);
-                }
-            };
-            arrayList.add(trashRow);
-        }
-        Iterator<Store.TrashTopic> it2 = this.store.trashTopics.iterator();
-        while (true) {
-            String str = " imagem";
-            if (!it2.hasNext()) {
-                break;
-            }
-            final Store.TrashTopic next2 = it2.next();
-            ViewHolders.TrashRow trashRow2 = new ViewHolders.TrashRow();
-            trashRow2.deletedAt = next2.deletedAt;
-            trashRow2.emoji = "📁";
-            if (!next2.topic.images.isEmpty()) {
-                trashRow2.thumbImage = next2.topic.images.get(0);
-            }
-            trashRow2.title = next2.topic.name;
-            StringBuilder sb = new StringBuilder("Pasta com ");
-            sb.append(next2.topic.images.size());
-            if (next2.topic.images.size() != 1) {
-                str = " imagens";
-            }
-            sb.append(str);
-            trashRow2.subtitle = trashSubtitle(sb.toString(), next2.deletedAt);
-            trashRow2.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda71
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m270lambda$trashRows$139$comvictorvictorcriaMainActivity(next2);
-                }
-            };
-            trashRow2.restoreToast = "Pasta \"" + next2.topic.name + "\" restaurada.";
-            trashRow2.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda72
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m271lambda$trashRows$140$comvictorvictorcriaMainActivity(next2);
-                }
-            };
-            arrayList.add(trashRow2);
-        }
-        for (final Store.TrashBoard trashBoard : this.store.trashBoards) {
-            ViewHolders.TrashRow trashRow3 = new ViewHolders.TrashRow();
-            trashRow3.deletedAt = trashBoard.deletedAt;
-            trashRow3.emoji = "📌";
-            Iterator<Store.BoardItem> it3 = trashBoard.board.items.iterator();
-            while (true) {
-                if (!it3.hasNext()) {
-                    break;
-                }
-                Store.ImageItem imageItem = imageIndex.get(it3.next().imageId);
-                if (imageItem != null) {
-                    trashRow3.thumbImage = imageItem;
-                    break;
-                }
-            }
-            trashRow3.title = trashBoard.board.name;
-            StringBuilder sb2 = new StringBuilder("Prancheta com ");
-            sb2.append(trashBoard.board.items.size());
-            sb2.append(trashBoard.board.items.size() == 1 ? " imagem" : " imagens");
-            trashRow3.subtitle = trashSubtitle(sb2.toString(), trashBoard.deletedAt);
-            trashRow3.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda73
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m272lambda$trashRows$141$comvictorvictorcriaMainActivity(trashBoard);
-                }
-            };
-            trashRow3.restoreToast = "Prancheta \"" + trashBoard.board.name + "\" restaurada.";
-            trashRow3.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda74
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m273lambda$trashRows$142$comvictorvictorcriaMainActivity(trashBoard);
-                }
-            };
-            arrayList.add(trashRow3);
-        }
-        for (final Store.TrashBook trashBook : this.store.trashBooks) {
-            ViewHolders.TrashRow trashRow4 = new ViewHolders.TrashRow();
-            trashRow4.deletedAt = trashBook.deletedAt;
-            trashRow4.emoji = "📕";
-            trashRow4.thumbBook = trashBook.book;
-            trashRow4.title = trashBook.book.title;
-            trashRow4.subtitle = trashSubtitle("Livro PDF", trashBook.deletedAt);
-            trashRow4.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda75
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m274lambda$trashRows$143$comvictorvictorcriaMainActivity(trashBook);
-                }
-            };
-            trashRow4.restoreToast = "Livro restaurado para a biblioteca.";
-            trashRow4.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda76
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m275lambda$trashRows$144$comvictorvictorcriaMainActivity(trashBook);
-                }
-            };
-            arrayList.add(trashRow4);
-        }
-        Collections.sort(arrayList, Comparator.comparingLong(new ToLongFunction() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda77
-            @Override // java.util.function.ToLongFunction
-            public final long applyAsLong(Object obj) {
-                long j;
-                j = ((ViewHolders.TrashRow) obj).deletedAt;
-                return j;
-            }
-        }).reversed());
-        return arrayList;
-    }
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -4314,178 +2450,8 @@ public class MainActivity extends Activity {
     }
 
     /** Quadro de mescla: cor resultante, HEX e as cores de origem combinadas. */
-    private LinearLayout harmonyMixCard(String label, int[] cols, float[] weights) {
-        final String mixed = BrandColors.mix(cols, weights);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(1);
-        card.setBackground(roundedBg(Ui.SURFACE, 14));
-        card.setPadding(dp(10), dp(10), dp(10), dp(10));
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        cardLp.setMargins(dp(4), dp(4), dp(4), dp(4));
-        card.setLayoutParams(cardLp);
-        View swatch = new View(this);
-        try { swatch.setBackground(roundedBg(Color.parseColor(mixed), 10)); } catch (Exception ignored) { }
-        swatch.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(44)));
-        card.addView(swatch);
-        TextView hex = text(mixed, 14.0f, Ui.TEXT, true);
-        hex.setPadding(0, dp(6), 0, 0);
-        card.addView(hex);
-        card.addView(text(label, 12.0f, Ui.TEXT, true));
-        LinearLayout originRow = new LinearLayout(this);
-        originRow.setOrientation(0);
-        originRow.setPadding(0, dp(6), 0, dp(4));
-        StringBuilder originHex = new StringBuilder();
-        int shownOrigins = Math.min(cols.length, 6);
-        for (int oi = 0; oi < shownOrigins; oi++) {
-            int i = (cols.length > 6 && oi == shownOrigins - 1) ? cols.length - 1 : oi;
-            View mini = new View(this);
-            mini.setBackground(roundedBg(cols[i], 5));
-            int miniDp = (isWide() && this.colorsTopic == -1 && shownOrigins > 4) ? 13 : 18;
-            LinearLayout.LayoutParams miniLp = new LinearLayout.LayoutParams(dp(miniDp), dp(miniDp));
-            miniLp.rightMargin = dp(4);
-            mini.setLayoutParams(miniLp);
-            originRow.addView(mini);
-            float w = weights != null && i < weights.length ? weights[i] : 1f;
-            if (i > 0) originHex.append(" + ");
-            if (w != 1f) originHex.append(Math.round(w)).append("×");
-            originHex.append(ColorUtil.hexOf(cols[i]));
-        }
-        if (cols.length > shownOrigins) {
-            int rest = cols.length - shownOrigins;
-            originHex.append(" +").append(rest).append(rest == 1 ? " cor" : " cores");
-        }
-        card.addView(originRow);
-        card.addView(text(originHex.toString(), 10.0f, Ui.TEXT_DIM, false));
-        card.setOnClickListener(v -> copyToClipboard("Cor", mixed));
-        return card;
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void updateColorUi() {
-        List<Integer> currentPaletteColors = currentPaletteColors();
-        ColorWheelView colorWheelView = this.colorWheel;
-        if (colorWheelView != null) {
-            colorWheelView.setBase(this.baseHue, this.baseSat, this.baseVal);
-            this.colorWheel.setMarkerColors(currentPaletteColors);
-        }
-        if (this.colorInfo != null) {
-            int baseColor = baseColor();
-            float[] rgbToHsl = ColorUtil.rgbToHsl(baseColor);
-            this.colorInfo.setText("Base " + ColorUtil.hexOf(baseColor) + " · RGB " + Color.red(baseColor) + ", " + Color.green(baseColor) + ", " + Color.blue(baseColor) + " · HSL " + Math.round(rgbToHsl[0]) + "°, " + Math.round(rgbToHsl[1] * 100.0f) + "%, " + Math.round(rgbToHsl[2] * 100.0f) + "%  (toque para copiar)");
-        }
-        if (this.paletteLoadedLabel != null) {
-            this.paletteLoadedLabel.setVisibility(this.customColors != null ? 0 : 8);
-        }
-        for (int ci = 0; ci < this.harmonyChips.size(); ci++) {
-            boolean sel = this.customColors == null && this.harmonyIndex == ci;
-            this.harmonyChips.get(ci).setBackground(roundedBg(sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
-            this.harmonyChips.get(ci).setTextColor(sel ? Ui.ACCENT_TEXT : Ui.TEXT);
-        }
-        // Mesclas da combinação acompanham roda, brilho e harmonia em tempo real:
-        // 4 quadros com possibilidades diferentes. Monocromática não mostra
-        // (é só variação tonal da mesma cor).
-        if (this.harmonyMixTitle != null && this.harmonyMixRow != null) {
-            boolean monochromatic = this.harmonyIndex == 5 && this.customColors == null;
-            if (!monochromatic && currentPaletteColors.size() >= 2) {
-                // paleta carregada de um tom só (ex.: monocromática salva) e
-                // centro da roda (saturação 0) também não têm o que mesclar
-                // amplitude circular real: o maior vazio entre matizes
-                // vizinhos define o arco ocupado (0/180/355 nao e monocromatica)
-                java.util.List<Float> hues = new java.util.ArrayList<>();
-                float maxSat = 0f;
-                for (int c : currentPaletteColors) {
-                    float[] hsv = new float[3];
-                    Color.colorToHSV(c, hsv);
-                    if (hsv[1] > 0.08f) hues.add(hsv[0]);
-                    maxSat = Math.max(maxSat, hsv[1]);
-                }
-                float spread = 0f;
-                if (hues.size() > 1) {
-                    java.util.Collections.sort(hues);
-                    float maxGap = 0f;
-                    for (int hi = 0; hi < hues.size(); hi++) {
-                        float gap = (hi + 1 < hues.size())
-                                ? hues.get(hi + 1) - hues.get(hi)
-                                : hues.get(0) + 360f - hues.get(hi);
-                        maxGap = Math.max(maxGap, gap);
-                    }
-                    spread = 360f - maxGap;
-                }
-                monochromatic = maxSat <= 0.08f || spread <= 12f;
-            }
-            // Paleta carregada grande (foto de caixa pode ter até 800 cores):
-            // quadros só até 6 cores, senão viram centenas de miniaturas/HEX.
-            boolean bigLoadedPalette = this.customColors != null && currentPaletteColors.size() > 6;
-            if (currentPaletteColors.size() >= 2 && !monochromatic && !bigLoadedPalette
-                    && (this.colorsTopic == -1 || this.colorsTopic == 0)) {
-                int n = currentPaletteColors.size();
-                int[] mixCols = new int[n];
-                for (int mi = 0; mi < n; mi++) mixCols[mi] = currentPaletteColors.get(mi);
-                float[] firstDouble = new float[n];
-                float[] lastDouble = new float[n];
-                for (int mi = 0; mi < n; mi++) {
-                    firstDouble[mi] = mi == 0 ? 2f : 1f;
-                    lastDouble[mi] = mi == n - 1 ? 2f : 1f;
-                }
-                this.harmonyMixTitle.setVisibility(0);
-                this.harmonyMixRow.setVisibility(0);
-                this.harmonyMixTitle.setText("Mesclas desta combinação");
-                this.harmonyMixRow.removeAllViews();
-                LinearLayout mixRow1 = new LinearLayout(this);
-                mixRow1.setOrientation(0);
-                mixRow1.addView(harmonyMixCard("Todas · partes iguais", mixCols, null));
-                mixRow1.addView(harmonyMixCard("Primeira dobrada", mixCols, firstDouble));
-                this.harmonyMixRow.addView(mixRow1);
-                LinearLayout mixRow2 = new LinearLayout(this);
-                mixRow2.setOrientation(0);
-                mixRow2.addView(harmonyMixCard("Última dobrada", mixCols, lastDouble));
-                if (n >= 3) {
-                    mixRow2.addView(harmonyMixCard("Primeira + última",
-                            new int[]{mixCols[0], mixCols[n - 1]}, null));
-                } else {
-                    mixRow2.addView(harmonyMixCard("Primeira triplicada", mixCols, new float[]{3f, 1f}));
-                }
-                this.harmonyMixRow.addView(mixRow2);
-                TextView mixHint = text("Quatro possibilidades misturando as cores da opção selecionada (análoga, triádica, complementar...) como pigmento. Cada quadro mostra quais cores foram combinadas. Gira a roda ou troca a combinação que as mesclas acompanham. Toque num quadro para copiar o HEX.", 12.0f, Ui.TEXT_DIM, false);
-                mixHint.setPadding(0, dp(8), 0, 0);
-                this.harmonyMixRow.addView(mixHint);
-            } else {
-                this.harmonyMixTitle.setVisibility(8);
-                this.harmonyMixRow.setVisibility(8);
-            }
-        }
-        LinearLayout linearLayout = this.colorSwatchRow;
-        if (linearLayout == null) {
-            return;
-        }
-        linearLayout.removeAllViews();
-        Iterator<Integer> it = currentPaletteColors.iterator();
-        int shownWheelSwatches = 0;
-        while (it.hasNext() && shownWheelSwatches < 24) {
-            shownWheelSwatches++;
-            final int intValue = it.next().intValue();
-            LinearLayout linearLayout2 = new LinearLayout(this);
-            linearLayout2.setOrientation(1);
-            linearLayout2.setGravity(1);
-            View view = new View(this);
-            view.setBackground(roundedBg(intValue, 12));
-            view.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(72)));
-            linearLayout2.addView(view);
-            TextView text = text(ColorUtil.hexOf(intValue), 12.0f, Ui.TEXT, true);
-            text.setPadding(0, dp(5), 0, 0);
-            linearLayout2.addView(text);
-            linearLayout2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda229
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view2) {
-                    MainActivity.this.m276lambda$updateColorUi$188$comvictorvictorcriaMainActivity(intValue, view2);
-                }
-            });
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            layoutParams.rightMargin = dp(TAB_LESSONS);
-            linearLayout2.setLayoutParams(layoutParams);
-            this.colorSwatchRow.addView(linearLayout2);
-        }
-    }
 
     void updateDenseHeader() {
         SocialBrowser.updateDenseHeader(this);
@@ -4579,8 +2545,8 @@ public class MainActivity extends Activity {
                 render();
                 return true;
             }
-            if (this.tab == TAB_COLORS && this.colorsTopic > 0) {
-                this.colorsTopic = 0;
+            if (this.tab == TAB_COLORS && this.colorsController.colorsTopic > 0) {
+                this.colorsController.colorsTopic = 0;
                 render();
                 return true;
             }
@@ -4682,13 +2648,13 @@ public class MainActivity extends Activity {
             toast("Não consegui extrair cores dessa imagem.");
             return;
         }
-        this.customColors = list;
-        this.colorsTopic = 0;
+        this.colorsController.customColors = list;
+        this.colorsController.colorsTopic = 0;
         float[] fArr = new float[3];
         Color.colorToHSV(((Integer) list.get(0)).intValue(), fArr);
-        this.baseHue = fArr[0];
-        this.baseSat = fArr[1];
-        this.baseVal = Math.max(0.05f, fArr[2]);
+        this.colorsController.baseHue = fArr[0];
+        this.colorsController.baseSat = fArr[1];
+        this.colorsController.baseVal = Math.max(0.05f, fArr[2]);
         this.tab = 5;
         this.currentTopic = null;
         render();
@@ -4877,54 +2843,8 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$loadThumbInto$34$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(final Store.ImageItem imageItem, final ImageView imageView) {
-        final Bitmap loadOrCreateThumb = ImageUtil.loadOrCreateThumb(this.store.imageFile(imageItem), this.store.thumbFile(imageItem), THUMB_SIZE);
-        if (loadOrCreateThumb == null) {
-            return;
-        }
-        this.thumbCache.put(imageItem.id + ":" + this.store.imageFile(imageItem).lastModified(), loadOrCreateThumb);
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda153
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$loadThumbInto$33(imageItem, imageView, loadOrCreateThumb);
-            }
-        });
-    }
 
     /* renamed from: lambda$loadWebThumbIntoTarget$255$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m108xd4e4fd8d(final String str, int i, String str2, String str3, final ImageView imageView) {
-        String str4 = null;
-        File file = new File(getCacheDir(), "web-thumbs");
-        file.mkdirs();
-        File file2 = new File(file, Integer.toHexString(str.hashCode()) + ".jpg");
-        Bitmap decodeSampled = (!file2.exists() || file2.length() <= 0) ? null : ImageUtil.decodeSampled(file2, i);
-        if (decodeSampled == null && isOnline()) {
-            try {
-                str4 = CookieManager.getInstance().getCookie(str2);
-            } catch (Exception unused) {
-                str4 = null;
-            }
-            try {
-                NetUtil.downloadToFile(str2, file2, null, str4, str3);
-                decodeSampled = ImageUtil.decodeSampled(file2, i);
-                if (decodeSampled == null) {
-                    file2.delete();
-                }
-            } catch (Exception unused2) {
-            }
-        }
-        if (decodeSampled == null) {
-            return;
-        }
-        this.thumbCache.put(str, decodeSampled);
-        final Bitmap fDecode2 = decodeSampled;
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda32
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$loadWebThumbIntoTarget$254(str, imageView, fDecode2);
-            }
-        });
-    }
 
     /* synthetic */ void m109x124a1b66(Store.Board board) { StudyController.m109x124a1b66(this, board); }
 
@@ -4998,13 +2918,13 @@ public class MainActivity extends Activity {
         if (arrayList.isEmpty()) {
             return;
         }
-        this.customColors = arrayList;
+        this.colorsController.customColors = arrayList;
         float[] fArr = new float[3];
         Color.colorToHSV(((Integer) arrayList.get(0)).intValue(), fArr);
-        this.baseHue = fArr[0];
-        this.baseSat = fArr[1];
-        this.baseVal = Math.max(0.05f, fArr[2]);
-        this.colorsTopic = 0;
+        this.colorsController.baseHue = fArr[0];
+        this.colorsController.baseSat = fArr[1];
+        this.colorsController.baseVal = Math.max(0.05f, fArr[2]);
+        this.colorsController.colorsTopic = 0;
         render();
         toast("Paleta \"" + palette.name + "\" carregada. Toque numa cor para copiar.");
     }
@@ -5045,51 +2965,16 @@ public class MainActivity extends Activity {
 
 
     /* renamed from: lambda$showColorsTab$179$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m172lambda$showColorsTab$179$comvictorvictorcriaMainActivity(float f, float f2) {
-        this.baseHue = f;
-        this.baseSat = f2;
-        this.customColors = null;
-        updateColorUi();
-    }
 
     /* renamed from: lambda$showColorsTab$180$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m173lambda$showColorsTab$180$comvictorvictorcriaMainActivity(View view) {
-        copyToClipboard("Cor", ColorUtil.hexOf(baseColor()));
-    }
 
     /* renamed from: lambda$showColorsTab$181$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m174lambda$showColorsTab$181$comvictorvictorcriaMainActivity(int i, View view) {
-        this.harmonyIndex = i;
-        this.customColors = null;
-        renderPreservingScroll();
-    }
 
     /* renamed from: lambda$showColorsTab$182$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m175lambda$showColorsTab$182$comvictorvictorcriaMainActivity(List list, String str) {
-        this.store.addPalette(str, list);
-        toast("Paleta \"" + str + "\" salva.");
-        render();
-    }
 
     /* renamed from: lambda$showColorsTab$183$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m176lambda$showColorsTab$183$comvictorvictorcriaMainActivity(View view) {
-        ArrayList arrayList = new ArrayList();
-        Iterator<Integer> it = currentPaletteColors().iterator();
-        while (it.hasNext()) {
-            arrayList.add(ColorUtil.hexOf(it.next().intValue()));
-        }
-        promptName("Nome da paleta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda89
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m175lambda$showColorsTab$182$comvictorvictorcriaMainActivity(arrayList, (String) obj);
-            }
-        });
-    }
 
     /* renamed from: lambda$showColorsTab$184$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m177lambda$showColorsTab$184$comvictorvictorcriaMainActivity(View view) {
-        pickImageForColors();
-    }
 
 
     void m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) { ImportController.m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(this, dialogInterface, i); }
@@ -5107,31 +2992,10 @@ public class MainActivity extends Activity {
 
 
     /* renamed from: lambda$showTrashScreen$146$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m238lambda$showTrashScreen$146$comvictorvictorcriaMainActivity(View view) {
-        this.trashOpen = false;
-        this.tab = TAB_PROFILE;
-        render();
-    }
 
     /* renamed from: lambda$showTrashScreen$147$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m239lambda$showTrashScreen$147$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
-        int emptyTrash = this.store.emptyTrash();
-        render();
-        StringBuilder sb = new StringBuilder("Lixeira esvaziada (");
-        sb.append(emptyTrash);
-        sb.append(emptyTrash == 1 ? " item)." : " itens).");
-        toast(sb.toString());
-    }
 
     /* renamed from: lambda$showTrashScreen$148$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(int i, View view) {
-        themedDialog().setTitle("Esvaziar a lixeira?").setMessage("Todos os " + i + " itens serão apagados definitivamente, sem volta.").setPositiveButton("Esvaziar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda54
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i2) {
-                MainActivity.this.m239lambda$showTrashScreen$147$comvictorvictorcriaMainActivity(dialogInterface, i2);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
-    }
 
     /** Remove só a camada do visualizador; a grade embaixo continua
      *  viva e intacta, sem recarregar. */
@@ -5308,9 +3172,6 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$updateColorUi$188$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m276lambda$updateColorUi$188$comvictorvictorcriaMainActivity(int i, View view) {
-        copyToClipboard("Cor", ColorUtil.hexOf(i));
-    }
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
@@ -5344,7 +3205,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (i == REQ_PHOTO_MATERIAL && intent.getData() != null) {
-            createKitFromPhoto(intent.getData());
+            colorsController.createKitFromPhoto(intent.getData());
             return;
         }
         if (i == REQ_BOARD_PHONE && this.pendingBoardImport != null) {
@@ -5392,7 +3253,7 @@ public class MainActivity extends Activity {
         }
         if (i == REQ_PICK_COLOR_IMAGE) {
             if (intent.getData() != null) {
-                extractColors(intent.getData());
+                colorsController.extractColors(intent.getData());
                 return;
             }
             return;
@@ -5591,7 +3452,7 @@ public class MainActivity extends Activity {
         this.themePhotoDisplay = null;
         this.themePhotoBase = null;
         try { if (this.notesPopup != null) this.notesPopup.dismiss(); } catch (Exception ignored) { }
-        try { if (this.jointPopup != null) this.jointPopup.dismiss(); } catch (Exception ignored) { }
+        try { if (this.tabsController.jointPopup != null) this.tabsController.jointPopup.dismiss(); } catch (Exception ignored) { }
         stopMascotIdleAnimation();
         this.mainHandler.removeCallbacks(this.studyTicker);
         MiniPlayerController.stopMonitoring(this);

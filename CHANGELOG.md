@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.2.1
+- Arquitetura: aba Cores, abas Histórico/Perspectiva/Inspiração/
+  Ajuda/Lixeira e carregamento de miniaturas em arquivos próprios.
+  MainActivity vira o esqueleto de navegação/ciclo de vida.
+
 ## 3.2.0
 - Arquitetura: importação/download, estudo/pausas do mascote e
   foto de tema em controladores próprios. Sem mudança de
