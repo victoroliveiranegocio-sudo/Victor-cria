@@ -1346,32 +1346,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final class ReorderShadowBuilder extends View.DragShadowBuilder {
-        private final int touchX;
-        private final int touchY;
-
-        ReorderShadowBuilder(View view, int i, int i2) {
-            super(view);
-            this.touchX = i;
-            this.touchY = i2;
-        }
-
-        @Override // android.view.View.DragShadowBuilder
-        public void onDrawShadow(Canvas canvas) {
-            View view = getView();
-            float alpha = view.getAlpha();
-            view.setAlpha(1.0f);
-            view.draw(canvas);
-            view.setAlpha(alpha);
-        }
-
-        @Override // android.view.View.DragShadowBuilder
-        public void onProvideShadowMetrics(Point point, Point point2) {
-            View view = getView();
-            point.set(view.getWidth(), view.getHeight());
-            point2.set(Math.max(0, Math.min(view.getWidth(), this.touchX)), Math.max(0, Math.min(view.getHeight(), this.touchY)));
-        }
-    }
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -2668,32 +2642,6 @@ public class MainActivity extends Activity {
     /** Span que desenha o ícone desenhado inline, centrado na altura do texto.
      *  Com compound drawable o ícone ficava colado na borda e o texto
      *  centralizava sozinho (ícone deslocado/duplicado nas molduras). */
-    private static final class IconSpan extends android.text.style.ReplacementSpan {
-        private final android.graphics.drawable.Drawable icon;
-        private final int gapPx;
-        IconSpan(android.graphics.drawable.Drawable icon, int gapPx) {
-            this.icon = icon; this.gapPx = gapPx;
-        }
-        @Override public int getSize(android.graphics.Paint paint, CharSequence text,
-                int start, int end, android.graphics.Paint.FontMetricsInt fm) {
-            if (fm != null) {
-                int half = icon.getBounds().height() / 2;
-                fm.ascent = Math.min(fm.ascent, -half);
-                fm.descent = Math.max(fm.descent, half);
-                fm.top = Math.min(fm.top, fm.ascent);
-                fm.bottom = Math.max(fm.bottom, fm.descent);
-            }
-            return icon.getBounds().width() + gapPx;
-        }
-        @Override public void draw(android.graphics.Canvas canvas, CharSequence text,
-                int start, int end, float x, int top, int y, int bottom,
-                android.graphics.Paint paint) {
-            int h = icon.getBounds().height();
-            int cy = (top + bottom) / 2;
-            icon.setBounds((int) x, cy - h / 2, (int) x + icon.getBounds().width(), cy + h / 2);
-            icon.draw(canvas);
-        }
-    }
 
     private CharSequence iconText(String label, int iconDp) {
         String clean = AppIcons.clean(label);
