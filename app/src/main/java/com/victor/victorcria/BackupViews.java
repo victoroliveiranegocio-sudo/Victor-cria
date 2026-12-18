@@ -1,0 +1,145 @@
+package com.victor.victorcria;
+
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** Seção de backup do perfil/backup: exportar (escopo), importar,
+ *  backup na pasta do celular, atualizações e limpeza de cache.
+ *  Extraído da MainActivity sem mudar comportamento: flushSave
+ *  continua antes de exportar (no resultado da Activity). */
+final class BackupViews {
+    private BackupViews() { }
+
+    static void addSection(MainActivity host, LinearLayout linearLayout) {
+        TextView title = host.text("💾  Backup do perfil", 22.0f, Ui.TEXT, true);
+        title.setPadding(0, host.dp(30), 0, host.dp(10));
+        linearLayout.addView(title);
+        linearLayout.addView(host.text("Ao salvar, você escolhe o que entra: todos os dados e configurações (100% do app: foto/capa de perfil, paletas, pranchetas com os arquivos, pastas, imagens, livros, aulas, sites salvos, tema, ordem do menu, posições dos botões, mascote e estudo), apenas mídias, ou apenas sites e redes sociais. Restaurar respeita o escopo do arquivo: backup parcial não apaga o resto.", 13.0f, Ui.TEXT_DIM, false));
+        Button exportBtn = host.chip("⬆ Exportar backup…", true);
+        exportBtn.setOnClickListener(v -> showScopeDialog(host, "Exportar backup", (scope, leve) -> {
+            host.pendingExportScope = scope;
+            host.pendingExportLeve = leve;
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/zip");
+            intent.putExtra(Intent.EXTRA_TITLE, BackupUtil.fileNameFor(scope, leve));
+            host.startActivityForResult(intent, MainActivity.REQ_EXPORT_BACKUP);
+        }));
+        linearLayout.addView(exportBtn);
+        Button importBtn = host.chip("⬇ Importar backup e restaurar", false);
+        importBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/zip");
+            host.startActivityForResult(intent, MainActivity.REQ_IMPORT_BACKUP);
+        });
+        linearLayout.addView(importBtn);
+        Button autoBtn = host.chip("📁 Backup de todos os dados na pasta do celular", false);
+        autoBtn.setOnClickListener(v -> new Thread(() -> {
+            String path = BackupUtil.autoBackupToPhone(host);
+            host.runOnUiThread(() -> host.toast(path != null
+                    ? "Backup salvo em " + path + " — essa pasta fica mesmo se desinstalar o app."
+                    : "Não consegui salvar o backup na pasta do celular."));
+        }).start());
+        linearLayout.addView(autoBtn);
+        linearLayout.addView(host.text("Salva todos os dados (versão leve, só caminhos/URLs) na pasta Download/VICTOR CRIA do celular, que continua lá mesmo se desinstalar o app. Faça quando quiser — sem avisos automáticos.", 13.0f, Ui.TEXT_DIM, false));
+        Button updateBtn = host.chip("🔄 Verificar atualização (GitHub)", false);
+        updateBtn.setOnClickListener(v -> UpdateUtil.checkForUpdate(host, true));
+        linearLayout.addView(updateBtn);
+        Button museUpdateBtn = host.chip("🔄 Verificar atualização (Muse)", false);
+        museUpdateBtn.setOnClickListener(v -> UpdateUtil.checkMuseUpdate(host, true));
+        linearLayout.addView(museUpdateBtn);
+        linearLayout.addView(host.text("Dois canais de atualização: GitHub e Muse. Se um mudar de diretrizes ou sair do ar, o outro continua funcionando.", 13.0f, Ui.TEXT_DIM, false));
+        Button clearCacheBtn = host.chip("🧹 Limpar cache", false);
+        clearCacheBtn.setOnClickListener(v -> askClearCache(host));
+        linearLayout.addView(clearCacheBtn);
+        linearLayout.addView(host.text("O cache é só cópia temporária para abrir rápido (miniaturas, páginas de PDF, prancheta e capa), com teto travado de ~100 MB no total: ao encher, o app despeja o que não usa há mais tempo, sem travar e sem perder nada seu. Limpar apaga só essas cópias — pastas, pranchetas, paletas e backups ficam intactos; a próxima abertura só fica um pouquinho mais lenta enquanto ele recria.", 13.0f, Ui.TEXT_DIM, false));
+    }
+
+    /** Bytes dos caches em memória (miniaturas + PDF + prancheta + capa + roda). */
+    static long memoryCacheBytes(MainActivity host) {
+        long total = host.thumbCache.size() + ColorWheelView.cachedWheelBytes();
+        synchronized (host.readerPageCache) {
+            for (Bitmap b : host.readerPageCache.values()) total += b.getByteCount();
+        }
+        if (host.boardView != null) total += host.boardView.cacheBytes();
+        if (host.coverCache != null) total += host.coverCache.getByteCount();
+        if (host.themePhotoBase != null) total += host.themePhotoBase.getByteCount();
+        if (host.themePhotoDisplay != null && host.themePhotoDisplay != host.themePhotoBase)
+            total += host.themePhotoDisplay.getByteCount();
+        return total;
+    }
+
+    /** Pastas de cache temporário em disco (miniaturas recriáveis). */
+    static java.io.File[] diskCacheDirs(MainActivity host) {
+        java.io.File base = host.getCacheDir();
+        return new java.io.File[]{
+                new java.io.File(base, "thumbs"),
+                new java.io.File(base, "book-thumbs"),
+                new java.io.File(base, "yt-thumbs"),
+                new java.io.File(base, "web-thumbs")};
+    }
+
+    /** 🧹 Limpar cache: confirma, apaga só caches temporários (memória +
+     *  miniaturas em disco) e avisa quanto liberou. Nunca toca em pastas,
+     *  pranchetas, paletas, livros, dados nem backups do usuário. */
+    static void askClearCache(MainActivity host) {
+        long memory = memoryCacheBytes(host);
+        host.themedDialog().setTitle("🧹 Limpar cache?")
+                .setMessage("Apaga só as cópias temporárias (miniaturas, páginas de PDF, prancheta e capa — teto de ~100 MB; agora ocupando cerca de "
+                        + FormatUtil.formatMb(memory) + " na memória, mais as miniaturas guardadas no celular).\n\nSuas pastas, pranchetas, paletas, livros e backups NÃO são apagados. A próxima abertura fica um pouquinho mais lenta enquanto o app recria as cópias.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Limpar", (dialog, which) -> {
+                    long before = memoryCacheBytes(host);
+                    host.thumbCache.evictAll();
+                    synchronized (host.readerPageCache) { host.readerPageCache.clear(); }
+                    if (host.boardView != null) host.boardView.clearCache();
+                    host.coverCache = null;
+                    host.coverCacheStamp = -1L;
+                    ColorWheelView.clearCachedWheel();
+                    for (SocialTab tab : new java.util.ArrayList<>(host.socialTabs.values())) {
+                        if (tab.webView != null) {
+                            try { tab.webView.clearCache(true); } catch (Exception ignored) { }
+                        }
+                    }
+                    if (host.socialWebView != null && host.socialTabs.isEmpty()) {
+                        try { host.socialWebView.clearCache(true); } catch (Exception ignored) { }
+                    }
+                    long freedMemory = Math.max(0, before - memoryCacheBytes(host));
+                    new Thread(() -> {
+                        long freedDisk = 0;
+                        for (java.io.File dir : diskCacheDirs(host)) {
+                            freedDisk += FileUtil.deleteDirContents(dir);
+                            dir.mkdirs();
+                        }
+                        long total = freedMemory + freedDisk;
+                        host.runOnUiThread(() -> host.toast(total > 0
+                                ? "🧹 Cache limpo: " + FormatUtil.formatMb(total) + " liberados. Seus dados continuam intactos."
+                                : "🧹 Cache já estava limpo."));
+                    }).start();
+                })
+                .show();
+    }
+
+    /** Escolha do escopo ao salvar: todos (completo/leve), mídias ou sites. */
+    static void showScopeDialog(MainActivity host, String title,
+            java.util.function.BiConsumer<Integer, Boolean> onPick) {
+        host.themedDialog().setTitle(title)
+                .setItems(new String[]{
+                        "🌐 Todos os dados e configurações (100%, com as mídias)",
+                        "🪶 Todos os dados e configurações — leve (só caminhos/URLs)",
+                        "🖼️ Apenas mídias (imagens, livros e pranchetas)",
+                        "🔗 Apenas sites e redes sociais (links e histórico)"},
+                        (d, w) -> {
+                            if (w == 0) onPick.accept(BackupUtil.SCOPE_ALL, false);
+                            else if (w == 1) onPick.accept(BackupUtil.SCOPE_ALL, true);
+                            else if (w == 2) onPick.accept(BackupUtil.SCOPE_MEDIA, false);
+                            else onPick.accept(BackupUtil.SCOPE_SITES, false);
+                        })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+}

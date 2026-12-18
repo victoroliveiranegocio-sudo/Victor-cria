@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.1.2
+- Arquitetura (backup/mídia): seções de backup e Drive, restauração,
+  mini player (view + controlador) e diálogo de progresso em
+  arquivos próprios. Sem mudança de comportamento.
+
 ## 3.1.1
 - Correção (causa raiz, pista do usuário): ao terminar a animação
   do deslize, as prévias agora sincronizam com a posição final —

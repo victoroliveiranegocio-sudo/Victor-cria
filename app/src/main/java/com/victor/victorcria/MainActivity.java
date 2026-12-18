@@ -148,8 +148,8 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_PROFILE_PHOTO = 1005;
     private static final int REQ_POST_NOTIFICATIONS = 1009;
     private static final int REQ_WEB_FILE_CHOOSER = 1008;
-    private static final int REQ_EXPORT_BACKUP = 1010;
-    private static final int REQ_IMPORT_BACKUP = 1011;
+    static final int REQ_EXPORT_BACKUP = 1010;
+    static final int REQ_IMPORT_BACKUP = 1011;
     private static final int REQ_EXPORT_BACKUP_LEVE = 1012;
     private static final int REQ_PHOTO_MATERIAL = 1013;
     private static final int REQ_BOARD_PHONE = 1014;
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
     private Button boardConnectButton;
     private Button boardNotesButton;
     private Button boardRemoveButton;
-    private BoardView boardView;
+    BoardView boardView;
     private BaseAdapter bookAdapter;
     private TextView bookEmpty;
     private TextView colorInfo;
@@ -183,13 +183,13 @@ public class MainActivity extends Activity {
     private View mainMenuScrim;
     private Bitmap mainMenuBlurBitmap;
     private boolean mainMenuClosing = false;
-    private volatile boolean restoringBackup = false;
+    volatile boolean restoringBackup = false;
     private boolean socialPopupClosing = false;
     private int socialRestoreGen = 0;
     private int chartGridScrollX = 0;
     private Store.Board currentBoard;
     private ScrollView currentScrollView;
-    private Store.Topic currentTopic;
+    Store.Topic currentTopic;
     private List<Integer> customColors;
     private BaseAdapter denseGridAdapter;
     private AlertDialog denseGridDialog;
@@ -209,16 +209,16 @@ public class MainActivity extends Activity {
     LinearLayout mascotContent;
     AnimatorSet mascotIdleAnimator;
     FrameLayout mascotView;
-    private MediaController mediaController;
-    private MediaSessionManager mediaSessionManager;
+    MediaController mediaController;
+    MediaSessionManager mediaSessionManager;
     TextView miniPlayerArtist;
-    private ImageView miniPlayerCover;
+    ImageView miniPlayerCover;
     LinearLayout miniPlayerExpanded;
-    private Button miniPlayerNext;
+    Button miniPlayerNext;
     TextView miniPlayerPill;
-    private Button miniPlayerPlayPause;
-    private Button miniPlayerPrev;
-    private SeekBar miniPlayerSeek;
+    Button miniPlayerPlayPause;
+    Button miniPlayerPrev;
+    SeekBar miniPlayerSeek;
     TextView miniPlayerTime;
     TextView miniPlayerTitle;
     FrameLayout miniPlayerView;
@@ -240,12 +240,12 @@ public class MainActivity extends Activity {
     private Store.SocialLink socialWebLink;
     private ProgressBar socialWebProgress;
     private TextView socialWebTitle;
-    private WebView socialWebView;
+    WebView socialWebView;
     // Cada site/banco salvo tem a SUA aba (WebView, histórico, página e
     // rolagem próprios), como nos navegadores: abrir outro site não
     // sobrescreve nem perde o caminho do anterior. socialWebView aponta
     // sempre para a aba ativa; as demais ficam guardadas aqui.
-    private final java.util.Map<String, SocialTab> socialTabs =
+    final java.util.Map<String, SocialTab> socialTabs =
             new java.util.LinkedHashMap<>();
     private SocialTab activeSocialTab;
     Store store;
@@ -269,18 +269,18 @@ public class MainActivity extends Activity {
     private static final int TAB_PERSPECTIVE = 99; // Perspectiva pausada (2026-12-14): código guardado, fora do menu
     private static final int TAB_INSPIRATION = 7;
     private static final int TAB_HISTORY = 9;
-    private static final int TAB_BACKUP = 10;
+    static final int TAB_BACKUP = 10;
     private static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
     private static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
     private static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
     private static final String[] HARMONY_NAMES = {"Complementar", "Análoga", "Triádica", "Tetrádica", "Comp. dividida", "Monocromática"};
-    private boolean mediaMonitoring = false;
+    boolean mediaMonitoring = false;
     private boolean miniPlayerHasAccess = false;
     private boolean miniPlayerAccessKnown = false;
-    private boolean miniPlayerFallback = false;
-    private String miniPlayerDismissedKey = "";
-    private String miniPlayerTrackKey = "";
-    private boolean miniPlayerSeeking = false;
+    boolean miniPlayerFallback = false;
+    String miniPlayerDismissedKey = "";
+    String miniPlayerTrackKey = "";
+    boolean miniPlayerSeeking = false;
     boolean mascotShowing = false;
     private boolean mascotPauseDoneMode = false;
     int currentMascotSide = 0;
@@ -291,7 +291,7 @@ public class MainActivity extends Activity {
     private long studyRemainderMs = 0;
     private long lastStudySaveElapsed = 0;
     private boolean studyUnsaved = false;
-    private boolean miniPlayerPlaying = false;
+    boolean miniPlayerPlaying = false;
     private final java.util.Set<String> thumbLoading = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private int studyStatsPeriod = 1;
     private final Runnable studyTicker = new Runnable() { // from class: com.victor.victorcria.MainActivity.1
@@ -302,8 +302,8 @@ public class MainActivity extends Activity {
             MainActivity.this.mainHandler.postDelayed(this, 15000L);
         }
     };
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Runnable miniPlayerTicker = new Runnable() { // from class: com.victor.victorcria.MainActivity.2
+    final Handler mainHandler = new Handler(Looper.getMainLooper());
+    final Runnable miniPlayerTicker = new Runnable() { // from class: com.victor.victorcria.MainActivity.2
         @Override // java.lang.Runnable
         public void run() {
             MainActivity.this.refreshMiniPlayer();
@@ -312,13 +312,13 @@ public class MainActivity extends Activity {
             MainActivity.this.mainHandler.postDelayed(this, MainActivity.this.miniPlayerPlaying ? 1000L : 12000L);
         }
     };
-    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = new MediaSessionManager.OnActiveSessionsChangedListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda210
+    final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = new MediaSessionManager.OnActiveSessionsChangedListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda210
         @Override // android.media.session.MediaSessionManager.OnActiveSessionsChangedListener
         public final void onActiveSessionsChanged(List list) {
             MainActivity.this.m111lambda$new$0$comvictorvictorcriaMainActivity(list);
         }
     };
-    private final MediaController.Callback mediaCallback = new MediaController.Callback() { // from class: com.victor.victorcria.MainActivity.3
+    final MediaController.Callback mediaCallback = new MediaController.Callback() { // from class: com.victor.victorcria.MainActivity.3
         @Override // android.media.session.MediaController.Callback
         public void onMetadataChanged(MediaMetadata mediaMetadata) {
             MainActivity.this.refreshMiniPlayer();
@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
     private String boardSelectedItemId = null;
     private boolean boardConnectModeSaved = false;
     private int savedScrollY = 0;
-    private int tab = TAB_PROFILE; // abre por padrão na aba Perfil
+    int tab = TAB_PROFILE; // abre por padrão na aba Perfil
     private boolean boardOpen = false;
     private String query = "";
     private int sortMode = 0;
@@ -386,15 +386,15 @@ public class MainActivity extends Activity {
     private String currentGridKey = null;
     private boolean suppressGridRestore = false;
     private int readerAdvanceFrom = -1;
-    private android.graphics.Bitmap coverCache;
-    private long coverCacheStamp = -1L;
+    android.graphics.Bitmap coverCache;
+    long coverCacheStamp = -1L;
     // Tema por foto: foto do usuário como fundo do app, nítida ou
     // desfocada (barra de borrão 0-100), cores derivadas da foto.
     private boolean themePhotoActive = false;
     private int themePhotoBlur = 35;
     private ImageView themePhotoView;
-    private android.graphics.Bitmap themePhotoBase;
-    private android.graphics.Bitmap themePhotoDisplay;
+    android.graphics.Bitmap themePhotoBase;
+    android.graphics.Bitmap themePhotoDisplay;
     private long themePhotoStamp = -1L;
     private int themePhotoBlurApplied = -1;
     private boolean themePhotoLoadFailed = false;
@@ -425,6 +425,10 @@ public class MainActivity extends Activity {
         int pos = order.indexOf(tabIndex);
         return pos >= 0 ? pos : tabIndex;
     }
+
+    public void refreshMiniPlayer() { MiniPlayerController.refresh(this); }
+    public void positionMiniPlayer() { MiniPlayerController.position(this); }
+    public void setMiniPlayerCollapsed(boolean z) { MiniPlayerController.setCollapsed(this, z); }
 
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
@@ -642,7 +646,7 @@ public class MainActivity extends Activity {
     private float pendingReaderShiftX = 0f;
     private float pendingReaderShiftY = 0f;
     private boolean pendingReaderSeamless = false;
-    private final java.util.Map<String, Bitmap> readerPageCache = new java.util.LinkedHashMap<>(16, 0.75f, true); // LRU: get renova, voltar não expulsa o trio
+    final java.util.Map<String, Bitmap> readerPageCache = new java.util.LinkedHashMap<>(16, 0.75f, true); // LRU: get renova, voltar não expulsa o trio
     private volatile int readerRenderToken = 0;
     private boolean savePending = false;
     private String lessonQuery = "";
@@ -652,7 +656,7 @@ public class MainActivity extends Activity {
     private boolean prioritizePt = true;
     private boolean showFavoriteLessons = false;
     private volatile int lessonSearchGeneration = 0;
-    private volatile boolean importCancelled = false;
+    volatile boolean importCancelled = false;
     boolean socialWebOpen = false;
     private String socialWebName = "";
     private String socialWebHomeUrl = "";
@@ -672,7 +676,7 @@ public class MainActivity extends Activity {
     private final List<NetUtil.WebImage> denseGridImages = new ArrayList();
     private boolean denseGridLoading = false;
     private int denseGridColumns = TAB_PROFILE;
-    private final ExecutorService ioPool = Executors.newFixedThreadPool(3);
+    final ExecutorService ioPool = Executors.newFixedThreadPool(3);
     private final ExecutorService thumbPool = Executors.newFixedThreadPool(TAB_LESSONS);
     final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(CacheLimits.THUMB_BYTES) { // from class: com.victor.victorcria.MainActivity.4
         /* JADX INFO: Access modifiers changed from: protected */
@@ -1161,122 +1165,15 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void addBackupSection(LinearLayout linearLayout) {
-        TextView title = text("💾  Backup do perfil", 22.0f, Ui.TEXT, true);
-        title.setPadding(0, dp(30), 0, dp(10));
-        linearLayout.addView(title);
-        linearLayout.addView(text("Ao salvar, você escolhe o que entra: todos os dados e configurações (100% do app: foto/capa de perfil, paletas, pranchetas com os arquivos, pastas, imagens, livros, aulas, sites salvos, tema, ordem do menu, posições dos botões, mascote e estudo), apenas mídias, ou apenas sites e redes sociais. Restaurar respeita o escopo do arquivo: backup parcial não apaga o resto.", 13.0f, Ui.TEXT_DIM, false));
-        Button exportBtn = chip("⬆ Exportar backup…", true);
-        exportBtn.setOnClickListener(v -> showBackupScopeDialog("Exportar backup", (scope, leve) -> {
-            this.pendingExportScope = scope;
-            this.pendingExportLeve = leve;
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            intent.putExtra(Intent.EXTRA_TITLE, BackupUtil.fileNameFor(scope, leve));
-            startActivityForResult(intent, REQ_EXPORT_BACKUP);
-        }));
-        linearLayout.addView(exportBtn);
-        Button importBtn = chip("⬇ Importar backup e restaurar", false);
-        importBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            startActivityForResult(intent, REQ_IMPORT_BACKUP);
-        });
-        linearLayout.addView(importBtn);
-        Button autoBtn = chip("📁 Backup de todos os dados na pasta do celular", false);
-        autoBtn.setOnClickListener(v -> new Thread(() -> {
-            String path = BackupUtil.autoBackupToPhone(this);
-            runOnUiThread(() -> toast(path != null
-                    ? "Backup salvo em " + path + " — essa pasta fica mesmo se desinstalar o app."
-                    : "Não consegui salvar o backup na pasta do celular."));
-        }).start());
-        linearLayout.addView(autoBtn);
-        linearLayout.addView(text("Salva todos os dados (versão leve, só caminhos/URLs) na pasta Download/VICTOR CRIA do celular, que continua lá mesmo se desinstalar o app. Faça quando quiser — sem avisos automáticos.", 13.0f, Ui.TEXT_DIM, false));
-        Button updateBtn = chip("🔄 Verificar atualização (GitHub)", false);
-        updateBtn.setOnClickListener(v -> UpdateUtil.checkForUpdate(this, true));
-        linearLayout.addView(updateBtn);
-        Button museUpdateBtn = chip("🔄 Verificar atualização (Muse)", false);
-        museUpdateBtn.setOnClickListener(v -> UpdateUtil.checkMuseUpdate(this, true));
-        linearLayout.addView(museUpdateBtn);
-        linearLayout.addView(text("Dois canais de atualização: GitHub e Muse. Se um mudar de diretrizes ou sair do ar, o outro continua funcionando.", 13.0f, Ui.TEXT_DIM, false));
-        Button clearCacheBtn = chip("🧹 Limpar cache", false);
-        clearCacheBtn.setOnClickListener(v -> askClearCache());
-        linearLayout.addView(clearCacheBtn);
-        linearLayout.addView(text("O cache é só cópia temporária para abrir rápido (miniaturas, páginas de PDF, prancheta e capa), com teto travado de ~100 MB no total: ao encher, o app despeja o que não usa há mais tempo, sem travar e sem perder nada seu. Limpar apaga só essas cópias — pastas, pranchetas, paletas e backups ficam intactos; a próxima abertura só fica um pouquinho mais lenta enquanto ele recria.", 13.0f, Ui.TEXT_DIM, false));
-    }
-
-    /** Bytes dos caches em memória (miniaturas + PDF + prancheta + capa + roda). */
-    private long memoryCacheBytes() {
-        long total = this.thumbCache.size() + ColorWheelView.cachedWheelBytes();
-        synchronized (this.readerPageCache) {
-            for (Bitmap b : this.readerPageCache.values()) total += b.getByteCount();
-        }
-        if (this.boardView != null) total += this.boardView.cacheBytes();
-        if (this.coverCache != null) total += this.coverCache.getByteCount();
-        if (this.themePhotoBase != null) total += this.themePhotoBase.getByteCount();
-        if (this.themePhotoDisplay != null && this.themePhotoDisplay != this.themePhotoBase)
-            total += this.themePhotoDisplay.getByteCount();
-        return total;
-    }
-
-    /** Pastas de cache temporário em disco (miniaturas recriáveis). */
-    private java.io.File[] diskCacheDirs() {
-        java.io.File base = getCacheDir();
-        return new java.io.File[]{
-                new java.io.File(base, "thumbs"),
-                new java.io.File(base, "book-thumbs"),
-                new java.io.File(base, "yt-thumbs"),
-                new java.io.File(base, "web-thumbs")};
-    }
 
 
 
 
-    /** 🧹 Limpar cache: confirma, apaga só caches temporários (memória +
-     *  miniaturas em disco) e avisa quanto liberou. Nunca toca em pastas,
-     *  pranchetas, paletas, livros, dados nem backups do usuário. */
-    private void askClearCache() {
-        long memory = memoryCacheBytes();
-        themedDialog().setTitle("🧹 Limpar cache?")
-                .setMessage("Apaga só as cópias temporárias (miniaturas, páginas de PDF, prancheta e capa — teto de ~100 MB; agora ocupando cerca de "
-                        + FormatUtil.formatMb(memory) + " na memória, mais as miniaturas guardadas no celular).\n\nSuas pastas, pranchetas, paletas, livros e backups NÃO são apagados. A próxima abertura fica um pouquinho mais lenta enquanto o app recria as cópias.")
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Limpar", (dialog, which) -> {
-                    long before = memoryCacheBytes();
-                    this.thumbCache.evictAll();
-                    synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
-                    if (this.boardView != null) this.boardView.clearCache();
-                    this.coverCache = null;
-                    this.coverCacheStamp = -1L;
-                    ColorWheelView.clearCachedWheel();
-                    for (SocialTab tab : new java.util.ArrayList<>(this.socialTabs.values())) {
-                        if (tab.webView != null) {
-                            try { tab.webView.clearCache(true); } catch (Exception ignored) { }
-                        }
-                    }
-                    if (this.socialWebView != null && this.socialTabs.isEmpty()) {
-                        try { this.socialWebView.clearCache(true); } catch (Exception ignored) { }
-                    }
-                    long freedMemory = Math.max(0, before - memoryCacheBytes());
-                    new Thread(() -> {
-                        long freedDisk = 0;
-                        for (java.io.File dir : diskCacheDirs()) {
-                            freedDisk += FileUtil.deleteDirContents(dir);
-                            dir.mkdirs();
-                        }
-                        long total = freedMemory + freedDisk;
-                        runOnUiThread(() -> toast(total > 0
-                                ? "🧹 Cache limpo: " + FormatUtil.formatMb(total) + " liberados. Seus dados continuam intactos."
-                                : "🧹 Cache já estava limpo."));
-                    }).start();
-                })
-                .show();
-    }
+
+
 
     private void addMiniPlayerSection(LinearLayout linearLayout) {
-        addBackupSection(linearLayout);
+        BackupViews.addSection(this, linearLayout);
         TextView text = text("🎵  Mini player de música", 22.0f, Ui.TEXT, true);
         text.setPadding(0, dp(30), 0, dp(TAB_PROFILE));
         linearLayout.addView(text);
@@ -1286,7 +1183,7 @@ public class MainActivity extends Activity {
         r0.setTextColor(Ui.TEXT);
         r0.setChecked(this.store.miniPlayerEnabled);
         linearLayout.addView(r0);
-        final boolean hasNotificationListenerAccess = hasNotificationListenerAccess();
+        final boolean hasNotificationListenerAccess = MiniPlayerViews.hasNotificationListenerAccess(this);
         final TextView text2 = text("", 13.0f, Ui.TEXT_DIM, false);
         text2.setPadding(0, dp(TAB_PROFILE), 0, 0);
         linearLayout.addView(text2);
@@ -1577,15 +1474,6 @@ public class MainActivity extends Activity {
         DenseGridCss.apply(activeSocialWebView(), i);
     }
 
-    private void applyMiniPlayerCollapsed() {
-        if (this.miniPlayerExpanded == null) {
-            return;
-        }
-        Store store = this.store;
-        boolean z = store != null && store.miniPlayerCollapsed;
-        this.miniPlayerExpanded.setVisibility(z ? 8 : 0);
-        this.miniPlayerPill.setVisibility(z ? 0 : 8);
-    }
 
     private void askFolderAndDownload(final List<NetUtil.WebImage> list, final String str) {
         if (list == null || list.isEmpty()) {
@@ -1623,25 +1511,6 @@ public class MainActivity extends Activity {
         return f;
     }
 
-    private void attachMediaController(MediaController mediaController) {
-        MediaController mediaController2 = this.mediaController;
-        if (mediaController2 == mediaController) {
-            return;
-        }
-        if (mediaController2 != null) {
-            try {
-                mediaController2.unregisterCallback(this.mediaCallback);
-            } catch (Exception unused) {
-            }
-        }
-        this.mediaController = mediaController;
-        if (mediaController != null) {
-            try {
-                mediaController.registerCallback(this.mediaCallback, this.mainHandler);
-            } catch (Exception unused2) {
-            }
-        }
-    }
 
     private FrameLayout avatarView(int i, float f) {
         FrameLayout frameLayout = new FrameLayout(this);
@@ -1760,141 +1629,6 @@ public class MainActivity extends Activity {
         this.root.addView(this.mascotView, layoutParams);
     }
 
-    private void buildMiniPlayer() {
-        FrameLayout frameLayout = new FrameLayout(this);
-        this.miniPlayerView = frameLayout;
-        frameLayout.setVisibility(8);
-        this.miniPlayerView.setElevation(dp(10));
-        LinearLayout linearLayout = new LinearLayout(this);
-        this.miniPlayerExpanded = linearLayout;
-        linearLayout.setOrientation(1);
-        this.miniPlayerExpanded.setBackground(glassGradient(Ui.SURFACE, 24, 242));
-        this.miniPlayerExpanded.setPadding(dp(8), dp(TAB_PROFILE), dp(8), dp(TAB_LESSONS));
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(0);
-        linearLayout3.setGravity(16);
-        ImageView imageView = new ImageView(this);
-        this.miniPlayerCover = imageView;
-        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        this.miniPlayerCover.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
-        linearLayout3.addView(this.miniPlayerCover, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(1);
-        linearLayout4.setPadding(dp(10), 0, dp(TAB_PROFILE), 0);
-        TextView text = text("", 14.0f, Ui.TEXT, true);
-        this.miniPlayerTitle = text;
-        text.setSingleLine(true);
-        this.miniPlayerTitle.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout4.addView(this.miniPlayerTitle);
-        TextView text2 = text("", 12.0f, Ui.TEXT_DIM, false);
-        this.miniPlayerArtist = text2;
-        text2.setSingleLine(true);
-        this.miniPlayerArtist.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout4.addView(this.miniPlayerArtist);
-        linearLayout3.addView(linearLayout4, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout3.setOnTouchListener(new MiniPlayerDragListener(this, false));
-        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button miniPlayerButton = miniPlayerButton("⏮");
-        this.miniPlayerPrev = miniPlayerButton;
-        miniPlayerButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda302
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m39lambda$buildMiniPlayer$285$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(this.miniPlayerPrev, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        Button miniPlayerButton2 = miniPlayerButton("⏸");
-        this.miniPlayerPlayPause = miniPlayerButton2;
-        miniPlayerButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda303
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m40lambda$buildMiniPlayer$286$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        layoutParams.leftMargin = dp(TAB_LESSONS);
-        linearLayout2.addView(this.miniPlayerPlayPause, layoutParams);
-        Button miniPlayerButton3 = miniPlayerButton("⏭");
-        this.miniPlayerNext = miniPlayerButton3;
-        miniPlayerButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda304
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m41lambda$buildMiniPlayer$287$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(dp(44), dp(44));
-        layoutParams2.leftMargin = dp(TAB_LESSONS);
-        linearLayout2.addView(this.miniPlayerNext, layoutParams2);
-        Button miniPlayerButton4 = miniPlayerButton("▾");
-        miniPlayerButton4.setTextSize(14.0f);
-        miniPlayerButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda305
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m42lambda$buildMiniPlayer$288$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(dp(36), dp(44));
-        layoutParams3.leftMargin = dp(2);
-        linearLayout2.addView(miniPlayerButton4, layoutParams3);
-        Button miniPlayerButton5 = miniPlayerButton("✕");
-        miniPlayerButton5.setTextSize(13.0f);
-        miniPlayerButton5.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda306
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m43lambda$buildMiniPlayer$289$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(miniPlayerButton5, new LinearLayout.LayoutParams(dp(36), dp(44)));
-        this.miniPlayerExpanded.addView(linearLayout2);
-        LinearLayout linearLayout5 = new LinearLayout(this);
-        linearLayout5.setOrientation(0);
-        linearLayout5.setGravity(16);
-        SeekBar seekBar = new SeekBar(this);
-        this.miniPlayerSeek = seekBar;
-        seekBar.setMax(1000);
-        this.miniPlayerSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { // from class: com.victor.victorcria.MainActivity.17
-            @Override // android.widget.SeekBar.OnSeekBarChangeListener
-            public void onProgressChanged(SeekBar seekBar2, int i, boolean z) {
-            }
-
-            @Override // android.widget.SeekBar.OnSeekBarChangeListener
-            public void onStartTrackingTouch(SeekBar seekBar2) {
-                MainActivity.this.miniPlayerSeeking = true;
-            }
-
-            @Override // android.widget.SeekBar.OnSeekBarChangeListener
-            public void onStopTrackingTouch(SeekBar seekBar2) {
-                MainActivity.this.miniPlayerSeeking = false;
-                if (MainActivity.this.mediaController == null || MainActivity.this.miniPlayerFallback) {
-                    return;
-                }
-                MediaMetadata metadata = MainActivity.this.mediaController.getMetadata();
-                long j = metadata == null ? 0L : metadata.getLong("android.media.metadata.DURATION");
-                if (j > 0) {
-                    MainActivity.this.mediaController.getTransportControls().seekTo((j * seekBar2.getProgress()) / 1000);
-                }
-            }
-        });
-        linearLayout5.addView(this.miniPlayerSeek, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView text3 = text("", 11.0f, Ui.TEXT_DIM, false);
-        this.miniPlayerTime = text3;
-        text3.setPadding(dp(TAB_PROFILE), 0, dp(2), 0);
-        linearLayout5.addView(this.miniPlayerTime);
-        this.miniPlayerExpanded.addView(linearLayout5);
-        this.miniPlayerView.addView(this.miniPlayerExpanded, new FrameLayout.LayoutParams(-1, -2));
-        TextView text4 = text("♪", 20.0f, Ui.TEXT, true);
-        this.miniPlayerPill = text4;
-        text4.setGravity(17);
-        this.miniPlayerPill.setBackground(glassGradient(Ui.SURFACE, 26, 242));
-        this.miniPlayerPill.setPadding(dp(14), dp(8), dp(14), dp(10));
-        this.miniPlayerPill.setOnTouchListener(new MiniPlayerDragListener(this, true));
-        this.miniPlayerView.addView(this.miniPlayerPill, new FrameLayout.LayoutParams(-2, -2));
-        this.root.addView(this.miniPlayerView, new FrameLayout.LayoutParams(-2, -2, 8388659));
-        applyMiniPlayerCollapsed();
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void checkBreakDue() {
@@ -1932,7 +1666,7 @@ public class MainActivity extends Activity {
         button.setText(iconText(label, iconDp));
     }
 
-    private Button chip(String str, boolean z) {
+    Button chip(String str, boolean z) {
         Button button = new Button(this);
         applyAppIcon(button, str, 20);
         button.setTextSize(13.0f);
@@ -2744,14 +2478,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void dispatchMediaKey(int i) {
-        AudioManager audioManager = (AudioManager) getSystemService("audio");
-        if (audioManager == null) {
-            return;
-        }
-        audioManager.dispatchMediaKeyEvent(new KeyEvent(0, i));
-        audioManager.dispatchMediaKeyEvent(new KeyEvent(1, i));
-    }
 
     /* JADX WARN: Code restructure failed: missing block: B:20:0x003b, code lost:
     
@@ -2794,7 +2520,7 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: downloadPinterestImages, reason: merged with bridge method [inline-methods] */
     public void m255xbdaf8d25(final Store.Topic topic, final NetUtil.PinterestPage pinterestPage) {
-        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Baixando do Pinterest");
+        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Baixando do Pinterest");
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda264
             @Override // java.lang.Runnable
             public final void run() {
@@ -2806,7 +2532,7 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: downloadWebImages, reason: merged with bridge method [inline-methods] */
     public void m25x9459f12d(final Store.Topic topic, final List<NetUtil.WebImage> list, final String str) {
-        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Baixando para \"" + topic.name + "\"");
+        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Baixando para \"" + topic.name + "\"");
         final String currentSocialUrl = currentSocialUrl();
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda290
             @Override // java.lang.Runnable
@@ -3337,23 +3063,6 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private boolean hasNotificationListenerAccess() {
-        String string = null;
-        try {
-            string = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
-        } catch (Exception unused) {
-        }
-        if (string == null) {
-            return false;
-        }
-        ComponentName componentName = new ComponentName(this, (Class<?>) MediaListenerService.class);
-        for (String str : string.split(":")) {
-            if (componentName.equals(ComponentName.unflattenFromString(str))) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     private boolean hasNotificationPermission() {
         return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == 0;
@@ -3442,8 +3151,8 @@ public class MainActivity extends Activity {
             getContentResolver().takePersistableUriPermission(uri, 1);
         } catch (Exception unused) {
         }
-        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Importando da pasta");
-        updateImportProgress(showImportProgress, "Procurando imagens na pasta e subpastas…", 0, 0);
+        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Importando da pasta");
+        ImportProgressViews.update(this, showImportProgress, "Procurando imagens na pasta e subpastas…", 0, 0);
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda168
             @Override // java.lang.Runnable
             public final void run() {
@@ -3937,47 +3646,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private Button miniPlayerButton(String str) {
-        Button button = new Button(this);
-        applyAppIcon(button, str, 24);
-        button.setTextSize(17.0f);
-        button.setAllCaps(false);
-        button.setTextColor(Ui.TEXT);
-        button.setBackground(roundedBg(Ui.SURFACE_ALT, 22));
-        button.setPadding(0, 0, 0, 0);
-        button.setMinWidth(0);
-        button.setMinimumWidth(0);
-        return button;
-    }
 
-    private void miniPlayerPlayPause() {
-        MediaController mediaController;
-        if (this.miniPlayerFallback || (mediaController = this.mediaController) == null) {
-            dispatchMediaKey(85);
-            return;
-        }
-        PlaybackState playbackState = mediaController.getPlaybackState();
-        if (playbackState != null && playbackState.getState() == 3) {
-            this.mediaController.getTransportControls().pause();
-        } else {
-            this.mediaController.getTransportControls().play();
-        }
-        this.mainHandler.postDelayed(new MainActivity$$ExternalSyntheticLambda88(this), 350L);
-    }
 
-    private void miniPlayerSkip(boolean z) {
-        MediaController mediaController;
-        if (this.miniPlayerFallback || (mediaController = this.mediaController) == null) {
-            dispatchMediaKey(z ? 87 : 88);
-            return;
-        }
-        if (z) {
-            mediaController.getTransportControls().skipToNext();
-        } else {
-            mediaController.getTransportControls().skipToPrevious();
-        }
-        this.mainHandler.postDelayed(new MainActivity$$ExternalSyntheticLambda88(this), 450L);
-    }
 
     private void moveImage(final Store.Topic topic, final Store.ImageItem imageItem) {
         ArrayList arrayList = new ArrayList();
@@ -4432,44 +4102,7 @@ public class MainActivity extends Activity {
         this.viewerPreviewCache.keySet().retainAll(keep);
     }
 
-    private void persistMiniPlayerPosition() {
-        FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) this.miniPlayerView.getLayoutParams();
-        int max = Math.max(1, this.root.getWidth() - this.miniPlayerView.getWidth());
-        int max2 = Math.max(1, this.root.getHeight() - this.miniPlayerView.getHeight());
-        this.store.miniPlayerPosX = MathUtil.clampFloat(layoutParams.leftMargin / max);
-        this.store.miniPlayerPosY = MathUtil.clampFloat(layoutParams.topMargin / max2);
-        this.store.save();
-    }
 
-    private MediaController pickActiveSession() {
-        MediaSessionManager mediaSessionManager = this.mediaSessionManager;
-        MediaController mediaController = null;
-        if (mediaSessionManager == null) {
-            return null;
-        }
-        try {
-            int i = -1;
-            for (MediaController mediaController2 : mediaSessionManager.getActiveSessions(new ComponentName(this, (Class<?>) MediaListenerService.class))) {
-                if (!getPackageName().equals(mediaController2.getPackageName())) {
-                    PlaybackState playbackState = mediaController2.getPlaybackState();
-                    int state = playbackState == null ? 0 : playbackState.getState();
-                    if (state != 1 && state != 0 && state != 7) {
-                        int i2 = state == 3 ? 100 : state == TAB_PROFILE ? 80 : 40;
-                        MediaMetadata metadata = mediaController2.getMetadata();
-                        if (metadata != null && metadata.getString("android.media.metadata.TITLE") != null) {
-                            i2 += 10;
-                        }
-                        if (i2 > i) {
-                            mediaController = mediaController2;
-                            i = i2;
-                        }
-                    }
-                }
-            }
-        } catch (Exception unused) {
-        }
-        return mediaController;
-    }
 
     private void pickBookFolder() {
         Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT_TREE");
@@ -4688,37 +4321,6 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void positionMiniPlayer() {
-        FrameLayout frameLayout;
-        if (this.miniPlayerView == null || (frameLayout = this.root) == null) {
-            return;
-        }
-        if (frameLayout.getWidth() == 0 || this.root.getHeight() == 0) {
-            this.root.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda7
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.positionMiniPlayer();
-                }
-            });
-            return;
-        }
-        int dp = this.store.miniPlayerCollapsed ? dp(64) : Math.min(dp(430), this.root.getWidth() - dp(16));
-        FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) this.miniPlayerView.getLayoutParams();
-        layoutParams.width = dp;
-        layoutParams.height = -2;
-        layoutParams.gravity = 8388659;
-        this.miniPlayerView.setLayoutParams(layoutParams);
-        this.miniPlayerView.measure(View.MeasureSpec.makeMeasureSpec(dp, 1073741824), View.MeasureSpec.makeMeasureSpec(0, 0));
-        int measuredHeight = this.miniPlayerView.getMeasuredHeight();
-        int max = Math.max(0, this.root.getWidth() - dp);
-        int max2 = Math.max(0, this.root.getHeight() - measuredHeight);
-        int round = Math.round(MathUtil.clampFloat(this.store.miniPlayerPosX < 0.0f ? 0.5f : this.store.miniPlayerPosX) * max);
-        int max3 = this.store.miniPlayerPosY < 0.0f ? Math.max(dp(8), max2 - dp(92)) : Math.round(MathUtil.clampFloat(this.store.miniPlayerPosY) * max2);
-        layoutParams.leftMargin = MathUtil.clampInt(round, 0, max);
-        layoutParams.topMargin = MathUtil.clampInt(max3, 0, max2);
-        this.miniPlayerView.setLayoutParams(layoutParams);
-    }
 
     private void presetSocialLink(String str, String str2, String str3) {
         for (Store.SocialLink socialLink : this.store.socialLinks) {
@@ -4970,119 +4572,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void refreshMiniPlayer() {
-        Store store;
-        if (this.miniPlayerView == null || (store = this.store) == null) {
-            return;
-        }
-        if (!store.miniPlayerEnabled) {
-            this.miniPlayerPlaying = false;
-            this.miniPlayerView.setVisibility(8);
-            attachMediaController(null);
-            return;
-        }
-        boolean hasNotificationListenerAccess = hasNotificationListenerAccess();
-        if (hasNotificationListenerAccess && !this.mediaMonitoring) {
-            startMediaMonitoring();
-        }
-        MediaController pickActiveSession = hasNotificationListenerAccess ? pickActiveSession() : null;
-        attachMediaController(pickActiveSession);
-        if (pickActiveSession == null) {
-            AudioManager audioManager = (AudioManager) getSystemService("audio");
-            boolean z = audioManager != null && audioManager.isMusicActive();
-            this.miniPlayerPlaying = z && !hasNotificationListenerAccess;
-            if (hasNotificationListenerAccess || !z) {
-                this.miniPlayerFallback = false;
-                this.miniPlayerTrackKey = "";
-                if ("fallback".equals(this.miniPlayerDismissedKey)) {
-                    this.miniPlayerDismissedKey = "";
-                }
-                this.miniPlayerView.setVisibility(8);
-                return;
-            }
-            this.miniPlayerFallback = true;
-            this.miniPlayerTrackKey = "fallback";
-            if ("fallback".equals(this.miniPlayerDismissedKey)) {
-                this.miniPlayerView.setVisibility(8);
-                return;
-            }
-            this.miniPlayerCover.setImageBitmap(null);
-            this.miniPlayerTitle.setText("Música tocando");
-            this.miniPlayerArtist.setText("Controles rápidos · conceda o acesso no Perfil para ver título e capa");
-            applyAppIcon(this.miniPlayerPlayPause, "⏸", 24);
-            this.miniPlayerPrev.setEnabled(true);
-            this.miniPlayerPrev.setAlpha(1.0f);
-            this.miniPlayerNext.setEnabled(true);
-            this.miniPlayerNext.setAlpha(1.0f);
-            this.miniPlayerSeek.setVisibility(8);
-            this.miniPlayerTime.setVisibility(8);
-            showMiniPlayer();
-            return;
-        }
-        this.miniPlayerFallback = false;
-        MediaMetadata metadata = pickActiveSession.getMetadata();
-        PlaybackState playbackState = pickActiveSession.getPlaybackState();
-        String string = metadata == null ? null : metadata.getString("android.media.metadata.TITLE");
-        if (string == null || string.trim().isEmpty()) {
-            string = metadata == null ? null : metadata.getString("android.media.metadata.DISPLAY_TITLE");
-        }
-        String string2 = metadata == null ? null : metadata.getString("android.media.metadata.ARTIST");
-        if (string2 == null || string2.trim().isEmpty()) {
-            string2 = metadata == null ? null : metadata.getString("android.media.metadata.ALBUM_ARTIST");
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(pickActiveSession.getPackageName());
-        sb.append("|");
-        sb.append(string == null ? "" : string);
-        sb.append("|");
-        sb.append(string2 == null ? "" : string2);
-        String sb2 = sb.toString();
-        if (!sb2.equals(this.miniPlayerTrackKey)) {
-            this.miniPlayerTrackKey = sb2;
-            Bitmap bitmap = metadata != null ? metadata.getBitmap("android.media.metadata.ALBUM_ART") : null;
-            if (bitmap == null && metadata != null) {
-                bitmap = metadata.getBitmap("android.media.metadata.ART");
-            }
-            if (bitmap == null && metadata != null) {
-                bitmap = metadata.getBitmap("android.media.metadata.DISPLAY_ICON");
-            }
-            this.miniPlayerCover.setImageBitmap(bitmap);
-        }
-        if (sb2.equals(this.miniPlayerDismissedKey)) {
-            this.miniPlayerView.setVisibility(8);
-            return;
-        }
-        this.miniPlayerTitle.setText((string == null || string.trim().isEmpty()) ? "Tocando agora" : string.trim());
-        this.miniPlayerArtist.setText(string2 != null ? string2.trim() : "");
-        boolean z2 = playbackState != null && playbackState.getState() == 3;
-        this.miniPlayerPlaying = z2;
-        applyAppIcon(this.miniPlayerPlayPause, z2 ? "⏸" : "▶", 24);
-        long actions = playbackState == null ? 0L : playbackState.getActions();
-        this.miniPlayerPrev.setEnabled((16 & actions) != 0);
-        Button button = this.miniPlayerPrev;
-        button.setAlpha(button.isEnabled() ? 1.0f : 0.4f);
-        this.miniPlayerNext.setEnabled((32 & actions) != 0);
-        Button button2 = this.miniPlayerNext;
-        button2.setAlpha(button2.isEnabled() ? 1.0f : 0.4f);
-        long j = metadata == null ? 0L : metadata.getLong("android.media.metadata.DURATION");
-        boolean z3 = j > 0 && (actions & 256) != 0;
-        this.miniPlayerSeek.setVisibility(j > 0 ? 0 : 8);
-        this.miniPlayerTime.setVisibility(j > 0 ? 0 : 8);
-        this.miniPlayerSeek.setEnabled(z3);
-        if (j > 0 && playbackState != null) {
-            long position = playbackState.getPosition();
-            if (z2 && playbackState.getLastPositionUpdateTime() > 0) {
-                position += (long) ((SystemClock.elapsedRealtime() - playbackState.getLastPositionUpdateTime()) * playbackState.getPlaybackSpeed());
-            }
-            long max = Math.max(0L, Math.min(position, j));
-            if (!this.miniPlayerSeeking) {
-                this.miniPlayerSeek.setProgress((int) ((1000 * max) / j));
-            }
-            this.miniPlayerTime.setText(FormatUtil.formatTrackTime(max) + " / " + FormatUtil.formatTrackTime(j));
-        }
-        showMiniPlayer();
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
 
@@ -5344,7 +4833,7 @@ public class MainActivity extends Activity {
         this.pendingGridPos = -1;
     }
 
-    private void renderPreservingScroll() {
+    void renderPreservingScroll() {
         ScrollView scrollView = this.currentScrollView;
         // guarda a posição e aplica ANTES da nova tela aparecer: sem piscada
         this.pendingScrollY = scrollView == null ? -1 : scrollView.getScrollY();
@@ -5521,7 +5010,7 @@ public class MainActivity extends Activity {
         return ThemeApplier.monoGradient(this, base, cornerDp);
     }
 
-    private GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
+    GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
         return ThemeApplier.glassGradient(this, base, cornerDp, alpha);
     }
 
@@ -6025,13 +5514,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void setMiniPlayerCollapsed(boolean z) {
-        this.store.miniPlayerCollapsed = z;
-        this.store.save();
-        applyMiniPlayerCollapsed();
-        positionMiniPlayer();
-    }
 
 
 
@@ -7920,37 +7402,6 @@ public class MainActivity extends Activity {
         refreshFilteredImages();
     }
 
-    private ViewHolders.ImportProgress showImportProgress(String str) {
-        this.importCancelled = false; // só scan/fetch; lotes antigos têm cancelled próprio
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(24), dp(20), dp(24), dp(8));
-        TextView text = text("Preparando…", 15.0f, Ui.TEXT, false);
-        linearLayout.addView(text);
-        ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setIndeterminate(true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = dp(14);
-        progressBar.setLayoutParams(layoutParams);
-        linearLayout.addView(progressBar);
-        final ViewHolders.ImportProgress importProgress = new ViewHolders.ImportProgress();
-        importProgress.label = text;
-        importProgress.bar = progressBar;
-        importProgress.dialog = themedDialog().setTitle(str).setView(linearLayout).setCancelable(false).setNegativeButton("Cancelar", null).create();
-        importProgress.dialog.show();
-        // cancelar não dispensa o diálogo: o lote termina os itens em voo
-        // e um segundo lote simultâneo baixaria duplicadas
-        Button cancelBtn = importProgress.dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
-        if (cancelBtn != null) {
-            cancelBtn.setOnClickListener(v -> {
-                importProgress.cancelled = true;
-                this.importCancelled = true;
-                cancelBtn.setEnabled(false);
-                cancelBtn.setText("Cancelando…");
-            });
-        }
-        return importProgress;
-    }
 
     private void showLessonsTab() {
         this.contentFrame.removeAllViews();
@@ -8076,14 +7527,6 @@ public class MainActivity extends Activity {
         this.contentFrame.addView(screenLayout);
     }
 
-    private void showMiniPlayer() {
-        boolean z = this.miniPlayerView.getVisibility() != 0;
-        this.miniPlayerView.setVisibility(0);
-        applyMiniPlayerCollapsed();
-        if (z) {
-            positionMiniPlayer();
-        }
-    }
 
     private void showPauseDoneCard() {
         if (this.mascotView == null) {
@@ -9241,9 +8684,9 @@ public class MainActivity extends Activity {
     }
 
 
-    private boolean driveBusy = false;
-    private int pendingExportScope = BackupUtil.SCOPE_ALL;
-    private boolean pendingExportLeve = false;
+    boolean driveBusy = false;
+    int pendingExportScope = BackupUtil.SCOPE_ALL;
+    boolean pendingExportLeve = false;
 
     /** Aba Backup: local (completo/leve/pasta do celular/restaurar) + nuvem Drive. */
     private void showBackupTab() {
@@ -9258,220 +8701,19 @@ public class MainActivity extends Activity {
         content.setPadding(dp(16), dp(8), dp(16), dp(32));
         content.addView(text("💾  Backup", 24.0f, Ui.TEXT, true));
         content.addView(text("Tudo num lugar só. Os mesmos botões continuam no Perfil — aqui é a casa oficial do backup, local e em nuvem.", 13.0f, Ui.TEXT_DIM, false));
-        addBackupSection(content);
-        addDriveSection(content);
+        BackupViews.addSection(this, content);
+        DriveViews.addSection(this, content);
         scrollView.addView(content);
         screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         this.contentFrame.addView(screenLayout);
     }
 
-    /** Escolha do escopo ao salvar: todos (completo/leve), mídias ou sites. */
-    private void showBackupScopeDialog(String title,
-            java.util.function.BiConsumer<Integer, Boolean> onPick) {
-        themedDialog().setTitle(title)
-                .setItems(new String[]{
-                        "🌐 Todos os dados e configurações (100%, com as mídias)",
-                        "🪶 Todos os dados e configurações — leve (só caminhos/URLs)",
-                        "🖼️ Apenas mídias (imagens, livros e pranchetas)",
-                        "🔗 Apenas sites e redes sociais (links e histórico)"},
-                        (d, w) -> {
-                            if (w == 0) onPick.accept(BackupUtil.SCOPE_ALL, false);
-                            else if (w == 1) onPick.accept(BackupUtil.SCOPE_ALL, true);
-                            else if (w == 2) onPick.accept(BackupUtil.SCOPE_MEDIA, false);
-                            else onPick.accept(BackupUtil.SCOPE_SITES, false);
-                        })
-                .setNegativeButton("Cancelar", null)
-                .show();
-    }
 
-    /** ☁️ Google Drive com várias contas. Nada automático: só por toque. */
-    private void addDriveSection(LinearLayout content) {
-        TextView title = text("☁️  Backup em nuvem (Google Drive)", 22.0f, Ui.TEXT, true);
-        title.setPadding(0, dp(30), 0, dp(10));
-        content.addView(title);
-        content.addView(text("Adicione quantas contas Google quiser, escolha em qual salvar e toque em Salvar backup no Drive quando quiser — nada é enviado sozinho. Os backups vão para a pasta \"VICTOR CRIA Backup\" do Drive da conta escolhida, e dá para listar e restaurar de lá.", 13.0f, Ui.TEXT_DIM, false));
-        if (!DriveBackup.isConfigured()) {
-            TextView warn = text("⚠️ A nuvem ainda não está configurada neste app: falta o Client ID do Google (criado no Google Cloud Console para este app). Sem ele o login do Google não abre — o backup local acima funciona normalmente. Assim que o Client ID for colocado no app, esta seção passa a funcionar sem mudar nada aqui.", 13.0f, Ui.TEXT, true);
-            warn.setPadding(0, dp(10), 0, dp(6));
-            content.addView(warn);
-        }
-        java.util.List<DriveBackup.Account> accounts = DriveBackup.accounts(this);
-        DriveBackup.Account selected = DriveBackup.selectedAccount(this);
-        if (accounts.isEmpty()) {
-            content.addView(text("Nenhuma conta Google adicionada ainda.", 13.0f, Ui.TEXT_DIM, false));
-        } else {
-            content.addView(text("Contas adicionadas (toque para escolher onde salvar):", 14.0f, Ui.TEXT, true));
-            for (DriveBackup.Account a : accounts) {
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(0);
-                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                boolean isSel = selected != null && a.email.equals(selected.email);
-                Button pick = chip((isSel ? "✓ " : "") + a.email, isSel);
-                pick.setOnClickListener(v -> {
-                    DriveBackup.selectAccount(this, a.email);
-                    toast("Conta escolhida para o backup: " + a.email);
-                    renderPreservingScroll();
-                });
-                row.addView(pick, new LinearLayout.LayoutParams(0, -2, 1.0f));
-                Button remove = chip("Remover", false);
-                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
-                rlp.leftMargin = dp(8);
-                remove.setLayoutParams(rlp);
-                remove.setOnClickListener(v -> themedDialog()
-                        .setTitle("Remover conta?")
-                        .setMessage("Remover " + a.email + " deste aparelho? Os backups já salvos no Drive dela continuam lá; só o acesso deste app é revogado.")
-                        .setPositiveButton("Remover", (d, w) -> {
-                            this.ioPool.execute(() -> {
-                                DriveBackup.removeAccount(this, a.email);
-                                runOnUiThread(() -> { toast("Conta removida: " + a.email); renderPreservingScroll(); });
-                            });
-                        })
-                        .setNegativeButton("Cancelar", null)
-                        .show());
-                row.addView(remove);
-                content.addView(row);
-            }
-        }
-        Button addBtn = chip("➕ Adicionar conta Google", accounts.isEmpty());
-        addBtn.setOnClickListener(v -> {
-            if (!DriveBackup.isConfigured()) { driveNotConfiguredDialog(); return; }
-            try {
-                Intent intent = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse(DriveBackup.authorizationUrl(this)));
-                startActivity(intent);
-                toast("Escolha a conta Google no navegador e autorize — você volta para cá sozinho.");
-            } catch (Exception e) {
-                toast("Não consegui abrir o login do Google.");
-            }
-        });
-        content.addView(addBtn);
-        Button saveBtn = chip("☁️ Salvar backup no Drive", true);
-        saveBtn.setOnClickListener(v -> {
-            DriveBackup.Account a = DriveBackup.selectedAccount(this);
-            if (!DriveBackup.isConfigured()) { driveNotConfiguredDialog(); return; }
-            if (a == null) { toast("Adicione uma conta Google primeiro."); return; }
-            showBackupScopeDialog("Salvar no Drive de " + a.email,
-                    (scope, leve) -> saveBackupToDrive(a, scope, leve));
-        });
-        content.addView(saveBtn);
-        Button listBtn = chip("📋 Backups salvos no Drive (listar e restaurar)", false);
-        listBtn.setOnClickListener(v -> {
-            DriveBackup.Account a = DriveBackup.selectedAccount(this);
-            if (!DriveBackup.isConfigured()) { driveNotConfiguredDialog(); return; }
-            if (a == null) { toast("Adicione uma conta Google primeiro."); return; }
-            listDriveBackups(a);
-        });
-        content.addView(listBtn);
-        content.addView(text("O app só enxerga os arquivos que ele mesmo criou no Drive (permissão mínima do Google). Os dados de login ficam só neste aparelho e não entram no arquivo de backup.", 12.0f, Ui.TEXT_DIM, false));
-    }
 
-    private void driveNotConfiguredDialog() {
-        themedDialog().setTitle("☁️ Nuvem ainda não configurada")
-                .setMessage("Falta o Client ID do Google neste app. Ele é criado uma vez no Google Cloud Console (OAuth, tipo Android, pacote com.victor.victorcria.novo, com a Drive API ativada) e colado no código (DriveBackup.CLIENT_ID). Sem isso o Google não abre o login — por isso nada aqui finge funcionar. O backup local (completo, leve e pasta do celular) já funciona normalmente.")
-                .setPositiveButton("Entendi", null)
-                .show();
-    }
 
-    private void saveBackupToDrive(DriveBackup.Account account, int scope, boolean leve) {
-        if (this.driveBusy) { toast("Já tem uma operação no Drive em andamento…"); return; }
-        this.driveBusy = true;
-        toast("Enviando backup (" + BackupUtil.scopeLabel(scope) + ") para o Drive de " + account.email + "…");
-        this.ioPool.execute(() -> {
-            try {
-                String name = DriveBackup.uploadBackup(this, account, scope, leve);
-                runOnUiThread(() -> toast("Backup salvo no Drive ☁️ " + name));
-            } catch (Exception e) {
-                runOnUiThread(() -> toast("Não consegui salvar no Drive: " + e.getMessage()));
-            } finally {
-                this.driveBusy = false;
-            }
-        });
-    }
 
-    private void listDriveBackups(DriveBackup.Account account) {
-        if (this.driveBusy) { toast("Já tem uma operação no Drive em andamento…"); return; }
-        this.driveBusy = true;
-        toast("Buscando backups no Drive de " + account.email + "…");
-        this.ioPool.execute(() -> {
-            try {
-                java.util.List<DriveBackup.DriveFile> files = DriveBackup.listBackups(this, account);
-                runOnUiThread(() -> {
-                    this.driveBusy = false;
-                    if (isFinishing() || isDestroyed()) return;
-                    if (files.isEmpty()) {
-                        themedDialog().setTitle("☁️ Backups no Drive")
-                                .setMessage("Nenhum backup do Victor Cria no Drive de " + account.email + " ainda. Toque em Salvar backup no Drive para criar o primeiro.")
-                                .setPositiveButton("Entendi", null).show();
-                        return;
-                    }
-                    String[] labels = new String[files.size()];
-                    for (int i = 0; i < files.size(); i++) {
-                        DriveBackup.DriveFile f = files.get(i);
-                        String when = f.modifiedTime == null ? "" : f.modifiedTime.replace('T', ' ').replaceAll("\\..*$", "");
-                        labels[i] = f.name + "\n" + when + " · " + Math.max(1, f.size / 1024) + " KB";
-                    }
-                    themedDialog().setTitle("☁️ Restaurar de " + account.email)
-                            .setItems(labels, (d, w) -> {
-                                DriveBackup.DriveFile f = files.get(w);
-                                themedDialog().setTitle("Restaurar este backup?")
-                                        .setMessage(f.name + "\n\nA restauração respeita o escopo do arquivo: backup de todos os dados substitui tudo; apenas mídias ou apenas sites mexem só naquela parte, sem apagar o resto. Se quiser, faça um backup local antes.")
-                                        .setPositiveButton("Restaurar", (d2, w2) -> restoreFromDrive(account, f))
-                                        .setNegativeButton("Cancelar", null)
-                                        .show();
-                            })
-                            .setNegativeButton("✕ Fechar", null)
-                            .show();
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    this.driveBusy = false;
-                    toast("Não consegui listar o Drive: " + e.getMessage());
-                });
-            }
-        });
-    }
 
-    private void restoreFromDrive(DriveBackup.Account account, DriveBackup.DriveFile file) {
-        if (this.driveBusy) { toast("Já tem uma operação no Drive em andamento…"); return; }
-        this.driveBusy = true;
-        toast("Baixando " + file.name + " do Drive…");
-        this.ioPool.execute(() -> {
-            try {
-                java.io.File tmp = DriveBackup.downloadBackup(this, account, file);
-                runOnUiThread(() -> {
-                    this.driveBusy = false;
-                    restoreBackupFrom(Uri.fromFile(tmp));
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    this.driveBusy = false;
-                    toast("Não consegui baixar do Drive: " + e.getMessage());
-                });
-            }
-        });
-    }
 
-    /** Retorno do login Google (redirect OAuth). True se era ele. */
-    private boolean handleDriveRedirect(Intent intent) {
-        if (intent == null || !DriveBackup.isRedirect(intent.getData())) return false;
-        Uri uri = intent.getData();
-        this.tab = TAB_BACKUP;
-        this.currentTopic = null;
-        render();
-        toast("Confirmando a conta Google…");
-        this.ioPool.execute(() -> {
-            try {
-                String email = DriveBackup.handleRedirect(this, uri);
-                runOnUiThread(() -> {
-                    toast("Conta Google adicionada ☁️ " + email);
-                    if (this.tab == TAB_BACKUP) renderPreservingScroll();
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> toast("Login Google não concluído: " + e.getMessage()));
-            }
-        });
-        return true;
-    }
 
     private void showProfileTab() {
         LinearLayout linearLayout;
@@ -10366,7 +9608,7 @@ public class MainActivity extends Activity {
         int i2 = layoutParams.leftMargin;
         final int clampInt = MathUtil.clampInt(i, 0, max);
         if (clampInt == i2) {
-            persistMiniPlayerPosition();
+            MiniPlayerController.persistPosition(this);
             return;
         }
         this.miniPlayerView.animate().cancel();
@@ -10644,22 +9886,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private void startMediaMonitoring() {
-        if (this.mediaSessionManager == null) {
-            this.mediaSessionManager = (MediaSessionManager) getSystemService("media_session");
-        }
-        this.mainHandler.removeCallbacks(this.miniPlayerTicker);
-        this.mainHandler.post(this.miniPlayerTicker);
-        if (this.mediaSessionManager == null || this.mediaMonitoring || !hasNotificationListenerAccess()) {
-            return;
-        }
-        try {
-            this.mediaSessionManager.addOnActiveSessionsChangedListener(this.sessionsListener, new ComponentName(this, (Class<?>) MediaListenerService.class), this.mainHandler);
-            this.mediaMonitoring = true;
-        } catch (Exception unused) {
-            this.mediaMonitoring = false;
-        }
-    }
 
     private void startPinterestImport(String str) {
         final String normalizePinterestUrl = NetUtil.normalizePinterestUrl(str);
@@ -10673,8 +9899,8 @@ public class MainActivity extends Activity {
             themedDialog().setTitle("Sem internet").setMessage("Baixar do Pinterest precisa de internet. Depois de baixadas, as imagens ficam salvas no app e funcionam 100% offline, inclusive na Prancheta.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
             return;
         }
-        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Pinterest");
-        updateImportProgress(showImportProgress, "Abrindo a página pública e procurando as imagens…", 0, 0);
+        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Pinterest");
+        ImportProgressViews.update(this, showImportProgress, "Abrindo a página pública e procurando as imagens…", 0, 0);
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda173
             @Override // java.lang.Runnable
             public final void run() {
@@ -10697,18 +9923,6 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
 
 
-    private void stopMediaMonitoring() {
-        this.mainHandler.removeCallbacks(this.miniPlayerTicker);
-        MediaSessionManager mediaSessionManager = this.mediaSessionManager;
-        if (mediaSessionManager != null && this.mediaMonitoring) {
-            try {
-                mediaSessionManager.removeOnActiveSessionsChangedListener(this.sessionsListener);
-            } catch (Exception unused) {
-            }
-            this.mediaMonitoring = false;
-        }
-        attachMediaController(null);
-    }
 
 
     private LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) {
@@ -12157,14 +11371,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void updateImportProgress(final ViewHolders.ImportProgress importProgress, final String str, final int i, final int i2) {
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda5
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$updateImportProgress$298(importProgress, str, i2, i);
-            }
-        });
-    }
 
     private void updateReaderChrome() {
         ReaderChrome.update(this.readerPageLabel, this.readerPrevButton,
@@ -12382,7 +11588,7 @@ public class MainActivity extends Activity {
         runnable.run();
         if (z) {
             this.miniPlayerDismissedKey = "";
-            startMediaMonitoring();
+            MiniPlayerController.startMonitoring(this);
         }
         refreshMiniPlayer();
         toast(z ? "Mini player ligado." : "Mini player desligado.");
@@ -12602,17 +11808,17 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$buildMiniPlayer$285$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m39lambda$buildMiniPlayer$285$comvictorvictorcriaMainActivity(View view) {
-        miniPlayerSkip(false);
+        MiniPlayerViews.skip(this, false);
     }
 
     /* renamed from: lambda$buildMiniPlayer$286$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m40lambda$buildMiniPlayer$286$comvictorvictorcriaMainActivity(View view) {
-        miniPlayerPlayPause();
+        MiniPlayerViews.playPause(this);
     }
 
     /* renamed from: lambda$buildMiniPlayer$287$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m41lambda$buildMiniPlayer$287$comvictorvictorcriaMainActivity(View view) {
-        miniPlayerSkip(true);
+        MiniPlayerViews.skip(this, true);
     }
 
     /* renamed from: lambda$buildMiniPlayer$288$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -12887,7 +12093,7 @@ public class MainActivity extends Activity {
             sb.append("\"…");
         } finally {
             int incrementAndGet2 = atomicInteger4.incrementAndGet();
-            updateImportProgress(importProgress, "Baixando " + incrementAndGet2 + " de " + i + " para \"" + topic.name + "\"…", incrementAndGet2, i);
+            ImportProgressViews.update(this, importProgress, "Baixando " + incrementAndGet2 + " de " + i + " para \"" + topic.name + "\"…", incrementAndGet2, i);
             countDownLatch.countDown();
         }
     }
@@ -12904,7 +12110,7 @@ public class MainActivity extends Activity {
         final AtomicInteger atomicInteger3 = new AtomicInteger();
         final AtomicInteger atomicInteger4 = new AtomicInteger();
         int size = pinterestPage.images.size();
-        updateImportProgress(importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
+        ImportProgressViews.update(this, importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
         ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
         CountDownLatch countDownLatch = new CountDownLatch(size);
         for (final NetUtil.PinImage pinImage : pinterestPage.images) {
@@ -13017,7 +12223,7 @@ public class MainActivity extends Activity {
             sb.append("\"…");
         } finally {
             int incrementAndGet2 = atomicInteger4.incrementAndGet();
-            updateImportProgress(importProgress, "Baixando " + incrementAndGet2 + " de " + i + " para \"" + topic.name + "\"…", incrementAndGet2, i);
+            ImportProgressViews.update(this, importProgress, "Baixando " + incrementAndGet2 + " de " + i + " para \"" + topic.name + "\"…", incrementAndGet2, i);
             countDownLatch.countDown();
         }
     }
@@ -13034,7 +12240,7 @@ public class MainActivity extends Activity {
         final AtomicInteger atomicInteger3 = new AtomicInteger();
         final AtomicInteger atomicInteger4 = new AtomicInteger();
         int size = list.size();
-        updateImportProgress(importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
+        ImportProgressViews.update(this, importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
         ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
         CountDownLatch countDownLatch = new CountDownLatch(size);
         Iterator it = list.iterator();
@@ -13695,7 +12901,7 @@ public class MainActivity extends Activity {
             if (!importProgress.cancelled) failed.incrementAndGet();
         } finally {
             int done = progress.incrementAndGet();
-            updateImportProgress(importProgress, "Copiando " + done + " de " + total + " para \"" + topic.name + "\"…", done, total);
+            ImportProgressViews.update(this, importProgress, "Copiando " + done + " de " + total + " para \"" + topic.name + "\"…", done, total);
             countDownLatch.countDown();
         }
     }
@@ -13723,7 +12929,7 @@ public class MainActivity extends Activity {
         final AtomicInteger atomicInteger3 = new AtomicInteger();
         final AtomicInteger atomicInteger4 = new AtomicInteger();
         int size = scanImageTree.size();
-        updateImportProgress(importProgress, "Copiando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
+        ImportProgressViews.update(this, importProgress, "Copiando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
         ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
         CountDownLatch countDownLatch = new CountDownLatch(size);
         for (final String[] strArr : scanImageTree) {
@@ -15431,7 +14637,7 @@ public class MainActivity extends Activity {
         layoutParams.leftMargin = i;
         this.miniPlayerView.setLayoutParams(layoutParams);
         this.miniPlayerView.setTranslationX(0.0f);
-        persistMiniPlayerPosition();
+        MiniPlayerController.persistPosition(this);
     }
 
     /* renamed from: lambda$snoozeBreakReminder$274$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -15730,7 +14936,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (i == REQ_IMPORT_BACKUP && intent.getData() != null) {
-            restoreBackupFrom(intent.getData());
+            BackupRestore.restoreFrom(this, intent.getData());
             return;
         }
         if (i == REQ_PICK_COLOR_IMAGE) {
@@ -15852,80 +15058,7 @@ public class MainActivity extends Activity {
         positionMiniPlayer();
     }
 
-    private void restoreBackupFrom(android.net.Uri uri) {
-        this.restoringBackup = true;
-        final AlertDialog restoring = themedDialog().setTitle("Restaurando backup 💾")
-                .setMessage("Restaurando seus dados e reimportando as mídias… não feche o app.")
-                .setCancelable(false).show();
-        new Thread(() -> {
-            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                int n = BackupUtil.importBackup(this, in);
-                Store restored = new Store(this);
-                java.util.List<Store.ImageItem> allItems = new java.util.ArrayList<>();
-                for (Store.Topic topic : restored.topics) allItems.addAll(topic.images);
-                for (Store.TrashTopic tt : restored.trashTopics) {
-                    if (tt.topic != null) allItems.addAll(tt.topic.images);
-                }
-                for (Store.TrashImage ti : restored.trashImages) {
-                    if (ti.item != null) allItems.add(ti.item);
-                }
-                for (Store.ImageItem item : allItems) {
-                    {
-                        java.io.File dest = restored.imageFile(item);
-                        if (dest.exists() || item.sourceOrigin == null || item.sourceOrigin.isEmpty()) continue;
-                        if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
-                        try {
-                            if (item.sourceOrigin.startsWith("local:")) {
-                                try (java.io.InputStream src = getContentResolver().openInputStream(
-                                        android.net.Uri.parse(item.sourceOrigin.substring(6)));
-                                     java.io.OutputStream dst = new java.io.FileOutputStream(dest)) {
-                                    byte[] buf = new byte[65536]; int r;
-                                    while ((r = src.read(buf)) > 0) dst.write(buf, 0, r);
-                                }
-                            } else if (item.sourceOrigin.startsWith("web:")) {
-                                NetUtil.downloadToFile(item.sourceOrigin.substring(4), dest, null);
-                            }
-                        } catch (Exception ignored) { }
-                    }
-                }
-                runOnUiThread(() -> {
-                    toast("Backup restaurado: " + n + " arquivos. Reiniciando o app…");
-                    android.content.Intent restart = new android.content.Intent(this, MainActivity.class);
-                    restart.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(restart);
-                    finish();
-                });
-            } catch (Exception e) {
-                this.restoringBackup = false;
-                runOnUiThread(() -> {
-                    restoring.dismiss();
-                    toast("Não consegui restaurar esse backup.");
-                });
-            }
-        }).start();
-    }
 
-    private void checkAutoBackup() {
-        // Checagem ao abrir: há backup salvo do usuário (pasta do celular
-        // ou pasta externa do app)? Se o app está vazio (reinstalação ou
-        // atualização), pergunta se quer reinstalar os dados do backup.
-        boolean empty = this.store.topics.isEmpty() && this.store.boards.isEmpty()
-                && this.store.palettes.isEmpty() && this.store.books.isEmpty()
-                && this.store.socialLinks.isEmpty() && this.store.trashImages.isEmpty()
-                && this.store.trashTopics.isEmpty() && this.store.trashBoards.isEmpty();
-        if (!empty) return;
-        android.net.Uri phone = BackupUtil.findPhoneBackup(this);
-        java.io.File auto = BackupUtil.findAutoBackup(this);
-        android.net.Uri found = phone != null ? phone
-                : (auto != null ? android.net.Uri.fromFile(auto) : null);
-        if (found == null) return;
-        themedDialog()
-            .setTitle("Backup encontrado 💾")
-            .setMessage("Fiz uma checagem e encontrei um backup salvo dos seus dados do VICTOR CRIA (perfil, configurações, pastas, pranchetas e mídias).\n\nQuer reinstalar esses dados agora? As mídias serão reimportadas dos caminhos salvos e baixadas de novo das URLs, automaticamente.")
-            .setPositiveButton("Reinstalar meus dados", (d, w) -> restoreBackupFrom(found))
-            .setNegativeButton("Agora não", null)
-            .show();
-    }
 
     @Override // android.app.Activity
     protected void onCreate(Bundle bundle) {
@@ -15962,7 +15095,7 @@ public class MainActivity extends Activity {
         this.contentFrame = frameLayout2;
         this.root.addView(frameLayout2, new FrameLayout.LayoutParams(-1, -1));
         applyThemePhotoBackground();
-        buildMiniPlayer();
+        MiniPlayerViews.build(this);
         buildMascotCard();
         setContentView(this.root);
         // app preenche 100% da tela, inclusive a área da câmera (cutout)
@@ -15984,10 +15117,10 @@ public class MainActivity extends Activity {
             toast(sb.toString());
         }
         publishSharingShortcut();
-        checkAutoBackup();
+        BackupRestore.checkAutoBackup(this);
         UpdateUtil.checkForUpdate(this, false);
         UpdateUtil.checkMuseUpdate(this, false);
-        if (!handleDriveRedirect(getIntent())) handleShareIntent(getIntent());
+        if (!DriveViews.handleRedirect(this, getIntent())) handleShareIntent(getIntent());
         handleBreakIntent(getIntent());
     }
 
@@ -16014,7 +15147,7 @@ public class MainActivity extends Activity {
         try { if (this.jointPopup != null) this.jointPopup.dismiss(); } catch (Exception ignored) { }
         stopMascotIdleAnimation();
         this.mainHandler.removeCallbacks(this.studyTicker);
-        stopMediaMonitoring();
+        MiniPlayerController.stopMonitoring(this);
         rememberSocialPage();
         try {
             CookieManager.getInstance().flush();
@@ -16051,7 +15184,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (!handleDriveRedirect(intent)) handleShareIntent(intent);
+        if (!DriveViews.handleRedirect(this, intent)) handleShareIntent(intent);
         handleBreakIntent(intent);
     }
 
@@ -16081,7 +15214,7 @@ public class MainActivity extends Activity {
         this.appForeground = false;
         this.mainHandler.removeCallbacks(this.studyTicker);
         scheduleBreakAlarms();
-        stopMediaMonitoring();
+        MiniPlayerController.stopMonitoring(this);
         super.onPause();
         rememberSocialPage();
         try {
@@ -16151,8 +15284,8 @@ public class MainActivity extends Activity {
             startMascotIdle(imageView);
         }
         checkBreakDue();
-        startMediaMonitoring();
-        boolean hasNotificationListenerAccess = hasNotificationListenerAccess();
+        MiniPlayerController.startMonitoring(this);
+        boolean hasNotificationListenerAccess = MiniPlayerViews.hasNotificationListenerAccess(this);
         if (this.miniPlayerAccessKnown && hasNotificationListenerAccess != this.miniPlayerHasAccess && this.tab == TAB_PROFILE && this.currentTopic == null && !this.trashOpen && !this.socialWebOpen && !this.readerOpen && !this.viewerOpen) {
             render();
         }
