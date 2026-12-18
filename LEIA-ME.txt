@@ -1,0 +1,51 @@
+VICTOR CRIA — PROJETO ANDROID NO GITHUB
+=======================================
+Repositorio: github.com/victoroliveiranegocio-sudo/Victor-cria
+Versao atual do codigo: ver versionName/versionCode em app/build.gradle
+(fonte unica; a tag de release tem que ser v + versionName)
+
+COMO O GITHUB GERA O APK
+------------------------
+1. O conteudo DESTA pasta fica na raiz do repositorio
+   (app/, .github/, build.gradle, settings.gradle...).
+2. A aba "Actions" roda "Gerar APK" a cada mudanca na main,
+   ou manualmente pelo botao Run workflow.
+3. O APK sai assinado com a chave definitiva (assembleRelease),
+   a mesma dos APKs entregues pelo WhatsApp, entao instala por
+   cima sem perder dados. NAO use assembleDebug: a assinatura
+   debug e outra e o Android recusa instalar por cima.
+
+ASSINATURA (SECRETS DO REPOSITORIO)
+-----------------------------------
+A chave nunca fica no codigo nem no repositorio. Ela fica nos
+Secrets do GitHub (Settings > Secrets and variables > Actions):
+- VICTORCRIA_KEYSTORE_BASE64    (arquivo da chave em base64)
+- VICTORCRIA_KEYSTORE_PASSWORD
+- VICTORCRIA_KEY_ALIAS
+- VICTORCRIA_KEY_PASSWORD
+Sem o primeiro secret o workflow para com erro, de proposito.
+
+PUBLICAR UMA VERSAO NOVA
+------------------------
+1. Suba versionCode e versionName em app/build.gradle.
+2. Crie uma tag vX.Y.Z (ex.: v2.5.6) e suba a tag.
+3. O Actions compila, cria a Release e anexa o APK; o app
+   instalado percebe pela aba Perfil e oferece atualizar.
+
+IDENTIDADE DO APP
+-----------------
+applicationId com.victor.victorcria.novo, para instalar AO LADO
+do app antigo (1.6.5, com.victor.victorcria) sem incompatibilidade
+de assinatura. Os dois canais de atualizacao (GitHub e Muse)
+ficam em app/src/main/java/com/victor/victorcria/UpdateUtil.java.
+
+VERSAO 2.8.6 (versionCode 131)
+------------------------------
+- Cada site salvo/banco de referencia tem aba propria (WebView,
+  historico, pagina e rolagem), sem sobrescrever os outros;
+  caminho e rolagem persistem por aba para reabrir onde parou.
+- Fechar janela/imagem do mesmo site nao recarrega a pagina
+  principal (rolagem nao volta mais ao topo); so login/auth recarrega.
+- Deslize entre imagens sem salto/tremulacao inicial.
+- Mesmo applicationId e formato de dados da 2.8.5: instala por
+  cima (assinado pela chave definitiva) sem perder dados.
