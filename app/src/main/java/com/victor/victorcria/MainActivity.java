@@ -6540,42 +6540,12 @@ public class MainActivity extends Activity {
         };
     }
 
-    private static float[] rgbToHsl(int i) {
-        float f;
-        float f2 = 0.0f;
-        float red = Color.red(i) / 255.0f;
-        float green = Color.green(i) / 255.0f;
-        float blue = Color.blue(i) / 255.0f;
-        float max = Math.max(red, Math.max(green, blue));
-        float min = Math.min(red, Math.min(green, blue));
-        float f3 = max + min;
-        float f4 = f3 / 2.0f;
-        float r8 = 0.0f;
-        if (max != min) {
-            float f5 = max - min;
-            if (f4 > 0.5f) {
-                f3 = (2.0f - max) - min;
-            }
-            f = f5 / f3;
-            if (max == red) {
-                f2 = ((green - blue) / f5) + (green < blue ? 6.0f : 0.0f);
-            } else if (max == green) {
-                f2 = ((blue - red) / f5) + 2.0f;
-            } else {
-                f2 = ((red - green) / f5) + 4.0f;
-            }
-            r8 = f2 * 60.0f;
-        } else {
-            f = 0.0f;
-        }
-        return new float[]{r8, f, f4};
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     /** Tom da própria cor: mesmo matiz/saturação, só a luminosidade HSL
      *  muda um pouco. Nunca mistura preto nem branco na cor do tema. */
     private static int toneOf(int base, float lightnessDelta) {
-        float[] hsl = rgbToHsl(base);
+        float[] hsl = ColorUtil.rgbToHsl(base);
         float h = ((hsl[0] % 360.0f) + 360.0f) % 360.0f;
         float sat = hsl[1];
         float lig = Math.max(0.0f, Math.min(1.0f, hsl[2] + lightnessDelta));
@@ -6601,7 +6571,7 @@ public class MainActivity extends Activity {
      *  misturar preto. Parte escura com pouca intensidade e transição
      *  suave/clara em vez de cor chapada. */
     private GradientDrawable monoGradient(int base, int cornerDp) {
-        boolean light = luminance(base) > 0.55f;
+        boolean light = ColorUtil.luminance(base) > 0.55f;
         float down = light ? 0.040f : 0.045f; // quanto o tom escuro desce do base
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
@@ -6616,7 +6586,7 @@ public class MainActivity extends Activity {
      *  translúcido, para popups e gaveta deixarem o fundo desfocado
      *  aparecer atrás. */
     private GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
-        boolean light = luminance(base) > 0.55f;
+        boolean light = ColorUtil.luminance(base) > 0.55f;
         float down = light ? 0.040f : 0.045f;
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
@@ -7491,7 +7461,7 @@ public class MainActivity extends Activity {
 
     /** Builder de diálogo já com o visual do app (arredondado, cor do tema). */
     private AlertDialog.Builder themedDialog() {
-        return new AlertDialog.Builder(this, luminance(Ui.BG) > 0.55f
+        return new AlertDialog.Builder(this, ColorUtil.luminance(Ui.BG) > 0.55f
                     ? android.R.style.Theme_Material_Light_Dialog_Alert
                     : android.R.style.Theme_Material_Dialog_Alert) {
             @Override
@@ -12741,13 +12711,13 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return; // tema salvo corrompido: mantém o padrão, não trava a abertura
         }
-        Ui.SURFACE_ALT = blend(Ui.SURFACE, Ui.BG, 0.45f);
+        Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.45f);
         Ui.SEARCH_BG = Ui.SURFACE_ALT;
         Ui.SELECT = Ui.ACCENT;
-        boolean light = luminance(Ui.BG) > 0.55f;
+        boolean light = ColorUtil.luminance(Ui.BG) > 0.55f;
         Ui.TEXT = light ? android.graphics.Color.parseColor("#1A1A1A") : android.graphics.Color.WHITE;
         Ui.TEXT_DIM = light ? android.graphics.Color.parseColor("#5A5A5A") : android.graphics.Color.parseColor("#A8A8A8");
-        Ui.ACCENT_TEXT = luminance(Ui.ACCENT) > 0.55f ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
+        Ui.ACCENT_TEXT = ColorUtil.luminance(Ui.ACCENT) > 0.55f ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
     }
 
 
@@ -12870,7 +12840,7 @@ public class MainActivity extends Activity {
             this.ioPool.execute(() -> {
                 android.graphics.Bitmap bmp =
                         ImageUtil.decodeSampled(previewFile, 720);
-                final int[] derived = bmp != null ? deriveThemeColors(bmp) : null;
+                final int[] derived = bmp != null ? ColorUtil.deriveThemeColors(bmp) : null;
                 runOnUiThread(() -> {
                     if (dismissed[0]) {
                         if (bmp != null) {
@@ -13074,7 +13044,7 @@ public class MainActivity extends Activity {
         this.ioPool.execute(() -> {
             android.graphics.Bitmap small =
                     ImageUtil.decodeSampled(themePhotoSourceFile(), 320);
-            final int[] colors = small != null ? deriveThemeColors(small) : null;
+            final int[] colors = small != null ? ColorUtil.deriveThemeColors(small) : null;
             if (small != null) {
                 try { small.recycle(); } catch (Exception ignored) { }
             }
@@ -13298,81 +13268,13 @@ public class MainActivity extends Activity {
     }
 
     /** Cor com matiz da base, saturação e luminosidade escolhidas. */
-    private static int hslColor(float hue, float sat, float lig) {
-        float h = ((hue % 360.0f) + 360.0f) % 360.0f;
-        float c = (1.0f - Math.abs(2.0f * lig - 1.0f)) * sat;
-        float x = c * (1.0f - Math.abs((h / 60.0f) % 2.0f - 1.0f));
-        float m = lig - c / 2.0f;
-        float r, g, b;
-        if (h < 60.0f)       { r = c; g = x; b = 0.0f; }
-        else if (h < 120.0f) { r = x; g = c; b = 0.0f; }
-        else if (h < 180.0f) { r = 0.0f; g = c; b = x; }
-        else if (h < 240.0f) { r = 0.0f; g = x; b = c; }
-        else if (h < 300.0f) { r = x; g = 0.0f; b = c; }
-        else                 { r = c; g = 0.0f; b = x; }
-        return android.graphics.Color.rgb(
-                Math.round((r + m) * 255.0f),
-                Math.round((g + m) * 255.0f),
-                Math.round((b + m) * 255.0f));
-    }
 
     /** Fundo, superfície e destaque derivados da foto: média da foto
      *  manda no claro/escuro e no tom do fundo; a cor viva mais
      *  presente vira o destaque. Texto segue a luminância do fundo
      *  (applySavedTheme), então continua legível. */
-    private int[] deriveThemeColors(android.graphics.Bitmap bmp) {
-        int w = bmp.getWidth(), h = bmp.getHeight();
-        int step = Math.max(1, Math.max(w, h) / 96);
-        long sumR = 0, sumG = 0, sumB = 0, count = 0;
-        double[] hueWeight = new double[12];
-        double[] hueSat = new double[12];
-        for (int y = 0; y < h; y += step) {
-            for (int x = 0; x < w; x += step) {
-                int c = bmp.getPixel(x, y);
-                sumR += android.graphics.Color.red(c);
-                sumG += android.graphics.Color.green(c);
-                sumB += android.graphics.Color.blue(c);
-                count++;
-                float[] hsl = rgbToHsl(c);
-                if (hsl[1] > 0.25f && hsl[2] > 0.15f && hsl[2] < 0.9f) {
-                    int bucket = (int) (hsl[0] / 30.0f) % 12;
-                    hueWeight[bucket] += hsl[1];
-                    hueSat[bucket] += hsl[1] * hsl[1];
-                }
-            }
-        }
-        if (count == 0) return null;
-        int avg = android.graphics.Color.rgb(
-                (int) (sumR / count), (int) (sumG / count), (int) (sumB / count));
-        float[] avgHsl = rgbToHsl(avg);
-        boolean light = luminance(avg) > 0.55f;
-        int best = -1;
-        for (int i = 0; i < 12; i++) {
-            if (hueWeight[i] > 0 && (best < 0 || hueWeight[i] > hueWeight[best])) best = i;
-        }
-        float accentHue = best >= 0 ? best * 30.0f + 15.0f : avgHsl[0];
-        float accentSat = best >= 0
-                ? (float) Math.max(0.45, Math.min(0.85, hueSat[best] / hueWeight[best]))
-                : Math.min(0.35f, avgHsl[1]);
-        float bgSat = Math.min(0.55f, avgHsl[1] * 0.8f);
-        int bg = hslColor(avgHsl[0], bgSat, light ? 0.93f : 0.09f);
-        int surface = hslColor(avgHsl[0], bgSat, light ? 0.98f : 0.17f);
-        int accent = hslColor(accentHue, accentSat, light ? 0.42f : 0.62f);
-        return new int[]{bg, surface, accent};
-    }
 
-    private static int blend(int a, int b, float t) {
-        return android.graphics.Color.rgb(
-            (int) (android.graphics.Color.red(a) * (1 - t) + android.graphics.Color.red(b) * t),
-            (int) (android.graphics.Color.green(a) * (1 - t) + android.graphics.Color.green(b) * t),
-            (int) (android.graphics.Color.blue(a) * (1 - t) + android.graphics.Color.blue(b) * t));
-    }
 
-    private static float luminance(int c) {
-        return (0.299f * android.graphics.Color.red(c)
-              + 0.587f * android.graphics.Color.green(c)
-              + 0.114f * android.graphics.Color.blue(c)) / 255f;
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public TextView text(String str, float f, int i, boolean z) {
@@ -13709,7 +13611,7 @@ public class MainActivity extends Activity {
         }
         if (this.colorInfo != null) {
             int baseColor = baseColor();
-            float[] rgbToHsl = rgbToHsl(baseColor);
+            float[] rgbToHsl = ColorUtil.rgbToHsl(baseColor);
             this.colorInfo.setText("Base " + hexOf(baseColor) + " · RGB " + Color.red(baseColor) + ", " + Color.green(baseColor) + ", " + Color.blue(baseColor) + " · HSL " + Math.round(rgbToHsl[0]) + "°, " + Math.round(rgbToHsl[1] * 100.0f) + "%, " + Math.round(rgbToHsl[2] * 100.0f) + "%  (toque para copiar)");
         }
         if (this.paletteLoadedLabel != null) {

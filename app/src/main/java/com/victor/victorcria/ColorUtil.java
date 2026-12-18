@@ -113,4 +113,200 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
     }
     return arrayList2;
 }
+
+    public static float[] rgbToHsl(int i) {
+
+        float f;
+
+        float f2 = 0.0f;
+
+        float red = Color.red(i) / 255.0f;
+
+        float green = Color.green(i) / 255.0f;
+
+        float blue = Color.blue(i) / 255.0f;
+
+        float max = Math.max(red, Math.max(green, blue));
+
+        float min = Math.min(red, Math.min(green, blue));
+
+        float f3 = max + min;
+
+        float f4 = f3 / 2.0f;
+
+        float r8 = 0.0f;
+
+        if (max != min) {
+
+            float f5 = max - min;
+
+            if (f4 > 0.5f) {
+
+                f3 = (2.0f - max) - min;
+
+            }
+
+            f = f5 / f3;
+
+            if (max == red) {
+
+                f2 = ((green - blue) / f5) + (green < blue ? 6.0f : 0.0f);
+
+            } else if (max == green) {
+
+                f2 = ((blue - red) / f5) + 2.0f;
+
+            } else {
+
+                f2 = ((red - green) / f5) + 4.0f;
+
+            }
+
+            r8 = f2 * 60.0f;
+
+        } else {
+
+            f = 0.0f;
+
+        }
+
+        return new float[]{r8, f, f4};
+
+    }
+
+    public static int hslColor(float hue, float sat, float lig) {
+
+        float h = ((hue % 360.0f) + 360.0f) % 360.0f;
+
+        float c = (1.0f - Math.abs(2.0f * lig - 1.0f)) * sat;
+
+        float x = c * (1.0f - Math.abs((h / 60.0f) % 2.0f - 1.0f));
+
+        float m = lig - c / 2.0f;
+
+        float r, g, b;
+
+        if (h < 60.0f)       { r = c; g = x; b = 0.0f; }
+
+        else if (h < 120.0f) { r = x; g = c; b = 0.0f; }
+
+        else if (h < 180.0f) { r = 0.0f; g = c; b = x; }
+
+        else if (h < 240.0f) { r = 0.0f; g = x; b = c; }
+
+        else if (h < 300.0f) { r = x; g = 0.0f; b = c; }
+
+        else                 { r = c; g = 0.0f; b = x; }
+
+        return android.graphics.Color.rgb(
+
+                Math.round((r + m) * 255.0f),
+
+                Math.round((g + m) * 255.0f),
+
+                Math.round((b + m) * 255.0f));
+
+    }
+
+    public static int[] deriveThemeColors(android.graphics.Bitmap bmp) {
+
+        int w = bmp.getWidth(), h = bmp.getHeight();
+
+        int step = Math.max(1, Math.max(w, h) / 96);
+
+        long sumR = 0, sumG = 0, sumB = 0, count = 0;
+
+        double[] hueWeight = new double[12];
+
+        double[] hueSat = new double[12];
+
+        for (int y = 0; y < h; y += step) {
+
+            for (int x = 0; x < w; x += step) {
+
+                int c = bmp.getPixel(x, y);
+
+                sumR += android.graphics.Color.red(c);
+
+                sumG += android.graphics.Color.green(c);
+
+                sumB += android.graphics.Color.blue(c);
+
+                count++;
+
+                float[] hsl = rgbToHsl(c);
+
+                if (hsl[1] > 0.25f && hsl[2] > 0.15f && hsl[2] < 0.9f) {
+
+                    int bucket = (int) (hsl[0] / 30.0f) % 12;
+
+                    hueWeight[bucket] += hsl[1];
+
+                    hueSat[bucket] += hsl[1] * hsl[1];
+
+                }
+
+            }
+
+        }
+
+        if (count == 0) return null;
+
+        int avg = android.graphics.Color.rgb(
+
+                (int) (sumR / count), (int) (sumG / count), (int) (sumB / count));
+
+        float[] avgHsl = rgbToHsl(avg);
+
+        boolean light = luminance(avg) > 0.55f;
+
+        int best = -1;
+
+        for (int i = 0; i < 12; i++) {
+
+            if (hueWeight[i] > 0 && (best < 0 || hueWeight[i] > hueWeight[best])) best = i;
+
+        }
+
+        float accentHue = best >= 0 ? best * 30.0f + 15.0f : avgHsl[0];
+
+        float accentSat = best >= 0
+
+                ? (float) Math.max(0.45, Math.min(0.85, hueSat[best] / hueWeight[best]))
+
+                : Math.min(0.35f, avgHsl[1]);
+
+        float bgSat = Math.min(0.55f, avgHsl[1] * 0.8f);
+
+        int bg = hslColor(avgHsl[0], bgSat, light ? 0.93f : 0.09f);
+
+        int surface = hslColor(avgHsl[0], bgSat, light ? 0.98f : 0.17f);
+
+        int accent = hslColor(accentHue, accentSat, light ? 0.42f : 0.62f);
+
+        return new int[]{bg, surface, accent};
+
+    }
+
+    public static int blend(int a, int b, float t) {
+
+        return android.graphics.Color.rgb(
+
+            (int) (android.graphics.Color.red(a) * (1 - t) + android.graphics.Color.red(b) * t),
+
+            (int) (android.graphics.Color.green(a) * (1 - t) + android.graphics.Color.green(b) * t),
+
+            (int) (android.graphics.Color.blue(a) * (1 - t) + android.graphics.Color.blue(b) * t));
+
+    }
+
+    public static float luminance(int c) {
+
+        return (0.299f * android.graphics.Color.red(c)
+
+              + 0.587f * android.graphics.Color.green(c)
+
+              + 0.114f * android.graphics.Color.blue(c)) / 255f;
+
+    }
 }
