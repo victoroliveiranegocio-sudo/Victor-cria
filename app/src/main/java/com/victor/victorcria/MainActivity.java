@@ -3594,16 +3594,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private Store.FavoriteLesson favoriteFromVideo(NetUtil.Video video) {
-        Store.FavoriteLesson favoriteLesson = new Store.FavoriteLesson(video.id);
-        favoriteLesson.title = video.title;
-        favoriteLesson.channel = video.channel;
-        favoriteLesson.durationText = video.durationText;
-        favoriteLesson.viewsText = video.viewsText;
-        favoriteLesson.thumbUrl = video.thumbUrl;
-        favoriteLesson.lang = video.lang;
-        return favoriteLesson;
-    }
 
     private void finishBreakPause(boolean z) {
         long currentTimeMillis = System.currentTimeMillis();
@@ -5846,29 +5836,6 @@ public class MainActivity extends Activity {
     }
 
     /** Página do cache (anterior/atual já renderizadas não são refeitas no avanço). */
-    private Bitmap cachedReaderPage(PdfUtil.Session session, int page, int width) {
-        String key = System.identityHashCode(session) + ":" + page + "x" + width;
-        synchronized (this.readerPageCache) {
-            Bitmap hit = this.readerPageCache.get(key);
-            if (hit != null) return hit;
-        }
-        Bitmap bmp = session.renderPage(page, width, 3072, 3000000L);
-        if (bmp != null) {
-            synchronized (this.readerPageCache) {
-                this.readerPageCache.put(key, bmp);
-                // teto por bytes (CacheLimits.PDF_BYTES), não só por contagem de páginas
-                long cacheBytes = 0;
-                for (Bitmap b : this.readerPageCache.values()) cacheBytes += b.getByteCount();
-                while (this.readerPageCache.size() > 6 || cacheBytes > CacheLimits.PDF_BYTES) {
-                    java.util.Iterator<java.util.Map.Entry<String, Bitmap>> it = this.readerPageCache.entrySet().iterator();
-                    if (!it.hasNext()) break;
-                    cacheBytes -= it.next().getValue().getByteCount();
-                    it.remove();
-                }
-            }
-        }
-        return bmp;
-    }
 
     /** Rolagem contínua de verdade: ao passar da página atual, o composto avança
      *  uma página mantendo exatamente o mesmo ponto visual (sem corte nem volta). */
@@ -6361,54 +6328,6 @@ public class MainActivity extends Activity {
         To view partially-correct add '--show-bad-code' argument
     */
     /** Varre a pasta de PDFs (incl. subpastas), sem limite de quantidade. */
-    private java.util.List<ViewHolders.ScannedBook> scanTree(android.net.Uri treeUri, int generation) {
-        java.util.List<ViewHolders.ScannedBook> result = new java.util.ArrayList<>();
-        java.util.ArrayDeque<String[]> stack = new java.util.ArrayDeque<>();
-        try {
-            stack.push(new String[]{DocumentsContract.getTreeDocumentId(treeUri), ""});
-        } catch (Exception e) {
-            return result;
-        }
-        java.util.Set<String> visited = new java.util.HashSet<>();
-        String[] cols = {"document_id", "_display_name", "mime_type", "_size", "last_modified"};
-        while (!stack.isEmpty()) {
-            if (generation != this.bookScanGeneration) return null;
-            String[] cur = stack.pop();
-            String docId = cur[0], path = cur[1];
-            if (!visited.add(docId)) continue;
-            android.database.Cursor cursor = null;
-            try {
-                cursor = getContentResolver().query(
-                    DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId),
-                    cols, null, null, null);
-                if (cursor == null) continue;
-                while (cursor.moveToNext()) {
-                    String childId = cursor.getString(0);
-                    String name = cursor.getString(1);
-                    String mime = cursor.getString(2);
-                    if (childId == null || name == null) continue;
-                    if ("vnd.android.document/directory".equals(mime)) {
-                        stack.push(new String[]{childId, path.isEmpty() ? name : path + "/" + name});
-                    } else if ("application/pdf".equals(mime) || name.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
-                        ViewHolders.ScannedBook b = new ViewHolders.ScannedBook();
-                        b.documentId = childId;
-                        b.id = childId;
-                        b.title = name.replaceAll("(?i)\\.pdf$", "");
-                        b.uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId).toString();
-                        b.folderPath = path;
-                        try { b.size = cursor.isNull(3) ? 0 : cursor.getLong(3); } catch (Exception ignored) { }
-                        try { b.modified = cursor.isNull(4) ? 0 : cursor.getLong(4); } catch (Exception ignored) { }
-                        result.add(b);
-                    }
-                }
-            } catch (Exception ignored) {
-            } finally {
-                if (cursor != null) cursor.close();
-            }
-        }
-        result.sort((a, b) -> a.title.compareToIgnoreCase(b.title));
-        return result;
-    }
 
     private void scheduleBreakAlarms() {
         if (this.store == null || this.appForeground) {
@@ -8580,7 +8499,7 @@ public class MainActivity extends Activity {
                 List<NetUtil.Video> arrayList = new ArrayList<>();
                 Iterator<Store.FavoriteLesson> it = this.store.favoriteLessons.iterator();
                 while (it.hasNext()) {
-                    arrayList.add(videoFromFavorite(it.next()));
+                    arrayList.add(LessonConvert.videoFromFavorite(it.next()));
                 }
                 addLessonCards(linearLayout, arrayList);
             }
@@ -12713,32 +12632,8 @@ public class MainActivity extends Activity {
     }
 
     private void updateReaderChrome() {
-        String str = null;
-        TextView textView = this.readerPageLabel;
-        boolean z = true;
-        if (textView != null) {
-            if (this.readerPageCount > 0) {
-                str = "página " + (this.readerPage + 1) + " de " + this.readerPageCount;
-            } else {
-                str = "…";
-            }
-            textView.setText(str);
-        }
-        Button button = this.readerPrevButton;
-        if (button != null) {
-            boolean z2 = this.readerPage > 0;
-            button.setEnabled(z2);
-            this.readerPrevButton.setAlpha(z2 ? 1.0f : 0.45f);
-        }
-        Button button2 = this.readerNextButton;
-        if (button2 != null) {
-            int i = this.readerPageCount;
-            if (i != 0 && this.readerPage >= i - 1) {
-                z = false;
-            }
-            button2.setEnabled(z);
-            this.readerNextButton.setAlpha(z ? 1.0f : 0.45f);
-        }
+        ReaderChrome.update(this.readerPageLabel, this.readerPrevButton,
+                this.readerNextButton, this.readerPage, this.readerPageCount);
     }
 
     private void updateSendButton() {
@@ -12790,17 +12685,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private NetUtil.Video videoFromFavorite(Store.FavoriteLesson favoriteLesson) {
-        NetUtil.Video video = new NetUtil.Video();
-        video.id = favoriteLesson.videoId;
-        video.title = favoriteLesson.title;
-        video.channel = favoriteLesson.channel;
-        video.durationText = favoriteLesson.durationText;
-        video.viewsText = favoriteLesson.viewsText;
-        video.thumbUrl = favoriteLesson.thumbUrl;
-        video.lang = favoriteLesson.lang;
-        return video;
-    }
 
     @Override // android.app.Activity, android.view.Window.Callback
     public boolean dispatchKeyEvent(KeyEvent keyEvent) {
@@ -14419,7 +14303,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$lessonCard$198$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m99lambda$lessonCard$198$comvictorvictorcriaMainActivity(NetUtil.Video video, View view) {
-        toast(this.store.toggleFavoriteLesson(favoriteFromVideo(video)) ? "Aula favoritada. Ela fica listada aqui mesmo offline." : "Aula removida das favoritas.");
+        toast(this.store.toggleFavoriteLesson(LessonConvert.favoriteFromVideo(video)) ? "Aula favoritada. Ela fica listada aqui mesmo offline." : "Aula removida das favoritas.");
         render();
     }
 
@@ -14435,7 +14319,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (i == 1) {
-            this.store.toggleFavoriteLesson(favoriteFromVideo(video));
+            this.store.toggleFavoriteLesson(LessonConvert.favoriteFromVideo(video));
             render();
         } else {
             copyToClipboard("Vídeo", "https://www.youtube.com/watch?v=" + video.id);
@@ -14809,11 +14693,11 @@ public class MainActivity extends Activity {
         }
         boolean vertical = mode == 1;
         // anterior só existe se houver página anterior (a 1ª página não se duplica)
-        Bitmap a = i > 0 ? cachedReaderPage(session, i - 1, i2) : null;
+        Bitmap a = i > 0 ? ReaderPageCache.cachedPage(this.readerPageCache, session, i - 1, i2) : null;
         if (i3 != this.readerRenderToken) return;
-        Bitmap b = cachedReaderPage(session, i, i2);
+        Bitmap b = ReaderPageCache.cachedPage(this.readerPageCache, session, i, i2);
         if (i3 != this.readerRenderToken) return;
-        Bitmap c3 = cachedReaderPage(session, i + 1, i2);
+        Bitmap c3 = ReaderPageCache.cachedPage(this.readerPageCache, session, i + 1, i2);
         if (b == null) {
             runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, null, i, 0, 0));
             return;
@@ -15000,7 +14884,7 @@ public class MainActivity extends Activity {
 
     private void scanBookFolderInner(Uri uri, final int i, final AlertDialog alertDialog) {
         Iterator<ViewHolders.ScannedBook> it;
-        List<ViewHolders.ScannedBook> scanTree = scanTree(uri, i);
+        List<ViewHolders.ScannedBook> scanTree = BookScanner.scanTree(this, uri, () -> this.bookScanGeneration, i);
         if (i != this.bookScanGeneration) {
             Objects.requireNonNull(alertDialog);
             runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));

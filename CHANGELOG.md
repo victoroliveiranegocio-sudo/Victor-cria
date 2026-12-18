@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.1.0
+- Arquitetura (aulas/leitor): conversão de favoritas (LessonConvert),
+  cache de páginas (ReaderPageCache), varredura de livros
+  (BookScanner) e barra do leitor (ReaderChrome) em arquivos
+  próprios. Sem mudança de comportamento.
+
 ## 3.0.9
 - Correção (causa raiz): prévia do deslize não congela mais atrás
   da imagem — reset/cancelamento do deslize sincronizam as prévias,
