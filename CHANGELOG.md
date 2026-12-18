@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.0.7
+- Arquitetura (visualizador): sequência da grade (ViewerSequence),
+  animação de abrir/fechar (ViewerAnimation) e fundo/prévias/deslize
+  (ViewerViews) em arquivos próprios. Sem mudança de comportamento.
+
 ## 3.0.6
 - Correção: fechar a janela do site (imagem aberta) restaura a
   rolagem da página onde estava, em vez de voltar ao topo.

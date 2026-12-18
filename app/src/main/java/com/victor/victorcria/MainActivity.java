@@ -5034,22 +5034,7 @@ public class MainActivity extends Activity {
 
     /** Imagens da pasta na ordem exibida na grade (ordenação escolhida). */
     private ArrayList<ImageRef> folderImageRefs(Store.Topic topic) {
-        ArrayList<ImageRef> refs = new ArrayList();
-        for (Store.ImageItem item : topic.images) refs.add(new ImageRef(topic, item));
-        if (this.imageSortMode != 0) {
-            java.util.Collections.sort(refs, (a, b) -> {
-                Store.ImageItem ia = a.item, ib = b.item;
-                String na = ia.title == null || ia.title.isEmpty() ? ia.fileName : ia.title;
-                String nb = ib.title == null || ib.title.isEmpty() ? ib.fileName : ib.title;
-                switch (this.imageSortMode) {
-                    case 1: return na.compareToIgnoreCase(nb);
-                    case 2: return nb.compareToIgnoreCase(na);
-                    case 3: case 5: return Long.compare(ia.addedAt, ib.addedAt);
-                    default: return Long.compare(ib.addedAt, ia.addedAt);
-                }
-            });
-        }
-        return refs;
+        return ViewerSequence.folderRefs(topic, this.imageSortMode);
     }
 
     private void openViewer(Store.Topic topic, Store.ImageItem imageItem) {
@@ -5098,10 +5083,7 @@ public class MainActivity extends Activity {
                 this.viewerList.add(new ImageRef(topic, item));
             }
         }
-        this.viewerIndex = -1;
-        for (int i = 0; i < this.viewerList.size(); i++) {
-            if (this.viewerList.get(i).item == imageItem) { this.viewerIndex = i; break; }
-        }
+        this.viewerIndex = ViewerSequence.indexOf(this.viewerList, imageItem);
         if (this.viewerIndex < 0) {
             this.viewerList.clear();
             this.viewerList.add(new ImageRef(topic, imageItem));
@@ -10941,66 +10923,32 @@ public class MainActivity extends Activity {
         frameLayout.setBackgroundColor(-16777216);
         // Fundo: tela anterior desfocada (vidro fosco do menu) com véu
         // escuro, em vez de preto seco — a imagem abre "sobre" a grade.
-        final ImageView viewerBackdrop = new ImageView(this);
-        if (this.viewerBackdropBitmap != null
-                && !this.viewerBackdropBitmap.isRecycled()) {
-            viewerBackdrop.setImageBitmap(this.viewerBackdropBitmap);
-            viewerBackdrop.setScaleType(ImageView.ScaleType.FIT_XY);
-            frameLayout.addView(viewerBackdrop,
-                    new FrameLayout.LayoutParams(-1, -1));
-            this.viewerBackdropView = viewerBackdrop;
-            View veil = new View(this);
-            this.viewerVeilView = veil;
-            veil.setBackgroundColor(0x66000000);
-            frameLayout.addView(veil, new FrameLayout.LayoutParams(-1, -1));
-            if (this.viewerOpenAnimPending) {
-                viewerBackdrop.setAlpha(0f);
-                veil.setAlpha(0f);
-                viewerBackdrop.animate().alpha(1f).setDuration(300L).start();
-                veil.animate().alpha(1f).setDuration(300L).start();
-            }
+        ViewerViews.Backdrop backdrop = ViewerViews.addBackdrop(
+                this, frameLayout, this.viewerBackdropBitmap,
+                this.viewerOpenAnimPending);
+        if (backdrop != null) {
+            this.viewerBackdropView = backdrop.image;
+            this.viewerVeilView = backdrop.veil;
         }
         // Prévias da anterior/próxima atrás da atual: são reveladas
         // conforme o deslize, como nos apps sociais.
-        final ImageView prevPreview = new ImageView(this);
-        prevPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        prevPreview.setVisibility(8);
-        // camada de hardware: deslize só translada, sem redesenhar a
-        // imagem a cada quadro (era uma fonte da tremulação)
-        prevPreview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        frameLayout.addView(prevPreview, new FrameLayout.LayoutParams(-1, -1));
-        final ImageView nextPreview = new ImageView(this);
-        nextPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        nextPreview.setVisibility(8);
-        nextPreview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        frameLayout.addView(nextPreview, new FrameLayout.LayoutParams(-1, -1));
+        final ImageView prevPreview = ViewerViews.addPreview(this, frameLayout);
+        final ImageView nextPreview = ViewerViews.addPreview(this, frameLayout);
         final ZoomImageView zoomImageView = new ZoomImageView(this);
         this.viewerZoom = zoomImageView;
         frameLayout.addView(zoomImageView, new FrameLayout.LayoutParams(-1, -1));
-        zoomImageView.setOnSwipePageListener(new ZoomImageView.OnSwipePageListener() {
-            @Override public boolean canSwipe(int direction) {
-                int target = MainActivity.this.viewerIndex + direction;
-                return target >= 0 && target < MainActivity.this.viewerList.size();
-            }
-            @Override public void onSwipeProgress(float dx) {
-                int width = zoomImageView.getWidth();
-                if (width == 0 || dx == 0f) {
-                    if (prevPreview.getVisibility() != 8) prevPreview.setVisibility(8);
-                    if (nextPreview.getVisibility() != 8) nextPreview.setVisibility(8);
-                } else if (dx < 0) {
-                    if (prevPreview.getVisibility() != 8) prevPreview.setVisibility(8);
-                    if (nextPreview.getVisibility() != 0) nextPreview.setVisibility(0);
-                    nextPreview.setTranslationX(width + dx);
-                } else {
-                    if (nextPreview.getVisibility() != 8) nextPreview.setVisibility(8);
-                    if (prevPreview.getVisibility() != 0) prevPreview.setVisibility(0);
-                    prevPreview.setTranslationX(-width + dx);
-                }
-            }
-            @Override public void onSwipePage(int direction) {
-                MainActivity.this.viewerSwipeTo(direction);
-            }
-        });
+        zoomImageView.setOnSwipePageListener(ViewerViews.swipeListener(
+                zoomImageView, prevPreview, nextPreview,
+                new ViewerViews.SwipeHost() {
+                    @Override public boolean canSwipe(int direction) {
+                        return ViewerSequence.canSwipe(
+                                MainActivity.this.viewerList,
+                                MainActivity.this.viewerIndex, direction);
+                    }
+                    @Override public void onSwipePage(int direction) {
+                        MainActivity.this.viewerSwipeTo(direction);
+                    }
+                }));
         final ProgressBar progressBar = new ProgressBar(this);
         FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
         layoutParams.gravity = 17;
@@ -11012,12 +10960,7 @@ public class MainActivity extends Activity {
         layoutParams2.gravity = 48;
         layoutParams2.setMargins(dp(16), dp(16), dp(16), 0);
         linearLayout.setLayoutParams(layoutParams2);
-        if (this.viewerImage.hasTitle()) {
-            str = this.viewerImage.title.trim();
-        } else {
-            Store.Topic topic = this.viewerTopic;
-            str = topic != null ? topic.name : "";
-        }
+        str = ViewerSequence.title(this.viewerImage, this.viewerTopic);
         TextView text = text(str, 14.0f, Ui.TEXT_DIM, true);
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
@@ -11055,10 +10998,8 @@ public class MainActivity extends Activity {
         linearLayout.addView(bigButton3);
         frameLayout.addView(linearLayout);
         this.viewerTopBar = linearLayout;
-        String hint = this.viewerList.size() > 1
-                ? "Deslize para próxima/anterior · pinça para zoom · toque duplo alterna · "
-                        + (this.viewerIndex + 1) + " de " + this.viewerList.size()
-                : "Pinça para zoom · arraste para mover · toque duplo alterna";
+        String hint = ViewerSequence.hint(this.viewerIndex,
+                this.viewerList.size());
         TextView text2 = text(hint, 13.0f, Ui.TEXT_DIM, false);
         text2.setGravity(17);
         FrameLayout.LayoutParams layoutParams5 = new FrameLayout.LayoutParams(-1, -2);
@@ -11093,32 +11034,7 @@ public class MainActivity extends Activity {
             text2.setAlpha(0f);
             linearLayout.animate().alpha(1f).setDuration(320L).start();
             text2.animate().alpha(1f).setDuration(320L).start();
-            zoomImageView.post(() -> {
-                int w = zoomImageView.getWidth();
-                int h = zoomImageView.getHeight();
-                if (w <= 0 || h <= 0) return;
-                if (from != null && from.width() > 0 && from.height() > 0) {
-                    // nasce no tamanho/posição da miniatura e cresce
-                    // até o espaço natural da imagem na tela
-                    zoomImageView.setPivotX(w / 2f);
-                    zoomImageView.setPivotY(h / 2f);
-                    float[] sc = MathUtil.viewerThumbScale(zoomImageView, from);
-                    zoomImageView.setScaleX(sc[0]);
-                    zoomImageView.setScaleY(sc[1]);
-                    zoomImageView.setTranslationX(from.centerX() - w / 2f);
-                    zoomImageView.setTranslationY(from.centerY() - h / 2f);
-                } else {
-                    zoomImageView.setScaleX(0.92f);
-                    zoomImageView.setScaleY(0.92f);
-                    zoomImageView.setAlpha(0f);
-                }
-                zoomImageView.animate()
-                        .scaleX(1f).scaleY(1f)
-                        .translationX(0f).translationY(0f).alpha(1f)
-                        .setDuration(340L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
-                        .start();
-            });
+            ViewerAnimation.animateOpen(zoomImageView, from);
         }
         loadViewerPreviews(prevPreview, nextPreview);
         final Store.ImageItem decodeItem = this.viewerImage;
@@ -16620,36 +16536,9 @@ public class MainActivity extends Activity {
             dismissViewerOverlay();
             return;
         }
-        int w = zv.getWidth();
-        int h = zv.getHeight();
-        // encolhe a miniatura leve, não o bitmap em alta resolução:
-        // escalar o grande a cada quadro era a travada do fechamento
-        if (this.viewerFromBitmap != null
-                && !this.viewerFromBitmap.isRecycled()) {
-            zv.setImageBitmap(this.viewerFromBitmap);
-            zv.resetZoom();
-        }
-        zv.setPivotX(w / 2f);
-        zv.setPivotY(h / 2f);
-        // sem alpha na imagem (transparência em bitmap grande é o que
-        // mais pesa) e fundo desfocado saindo junto: a travada era a
-        // combinação de fade + reconstrução da grade no mesmo quadro
-        zv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        if (this.viewerTopBar != null) this.viewerTopBar.setVisibility(8);
-        if (this.viewerHint != null) this.viewerHint.setVisibility(8);
-        // fundo NÃO esmaece: esmaecer revelava o preto atrás e a tela
-        // piscava; a camada sai de uma vez com a imagem já assentada
-        // exatamente sobre a miniatura
-        float[] sc = MathUtil.viewerThumbScale(zv, from);
-        zv.animate()
-                .scaleX(sc[0])
-                .scaleY(sc[1])
-                .translationX(from.centerX() - w / 2f)
-                .translationY(from.centerY() - h / 2f)
-                .setDuration(220L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
-                .withEndAction(() -> dismissViewerOverlay())
-                .start();
+        ViewerAnimation.animateClose(zv, from, this.viewerFromBitmap,
+                this.viewerTopBar, this.viewerHint,
+                () -> dismissViewerOverlay());
     }
 
     /* renamed from: lambda$showViewer$78$com-victor-victorcria-MainActivity, reason: not valid java name */
