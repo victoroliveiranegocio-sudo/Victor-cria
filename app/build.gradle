@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+// Assinatura definitiva: a chave NUNCA fica no repositorio.
+// No GitHub ela vem dos Secrets (ver .github/workflows/build-apk.yml);
+// localmente, das variaveis de ambiente abaixo. Sem elas, o release
+// sai sem assinatura em vez de sair com uma chave debug diferente,
+// que nao instalaria por cima do app atual.
+def keystorePath = System.getenv('VICTORCRIA_KEYSTORE_PATH')
+
+android {
+    namespace 'com.victor.victorcria'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.victor.victorcria.novo'
+        minSdk 26
+        targetSdk 34
+        versionCode 131
+        versionName '2.8.6'
+    }
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('VICTORCRIA_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('VICTORCRIA_KEY_ALIAS')
+                keyPassword System.getenv('VICTORCRIA_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { }
