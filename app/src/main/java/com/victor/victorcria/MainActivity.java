@@ -245,18 +245,6 @@ public class MainActivity extends Activity {
     // rolagem próprios), como nos navegadores: abrir outro site não
     // sobrescreve nem perde o caminho do anterior. socialWebView aponta
     // sempre para a aba ativa; as demais ficam guardadas aqui.
-    private static final class SocialTab {
-        final String key;
-        String homeUrl;
-        Store.SocialLink link;
-        WebView webView;
-        boolean loading;
-        SocialTab(String key, String homeUrl, Store.SocialLink link) {
-            this.key = key;
-            this.homeUrl = homeUrl;
-            this.link = link;
-        }
-    }
     private final java.util.Map<String, SocialTab> socialTabs =
             new java.util.LinkedHashMap<>();
     private SocialTab activeSocialTab;
@@ -900,17 +888,17 @@ public class MainActivity extends Activity {
         @Override // android.widget.Adapter
         public View getView(int i, View view, ViewGroup viewGroup) {
             LinearLayout linearLayout;
-            BookHolder bookHolder;
+            ViewHolders.BookHolder bookHolder;
             int bookColumns = MainActivity.this.bookColumns();
             int dp = ((MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(32)) - MainActivity.this.dp((bookColumns - 1) * 8)) / bookColumns;
             int i2 = (dp * MainActivity.TAB_LESSONS) / 3;
-            if ((view instanceof LinearLayout) && (view.getTag() instanceof BookHolder)) {
+            if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.BookHolder)) {
                 linearLayout = (LinearLayout) view;
-                bookHolder = (BookHolder) view.getTag();
+                bookHolder = (ViewHolders.BookHolder) view.getTag();
             } else {
                 linearLayout = new LinearLayout(MainActivity.this);
                 linearLayout.setOrientation(1);
-                bookHolder = new BookHolder();
+                bookHolder = new ViewHolders.BookHolder();
                 FrameLayout frameLayout = new FrameLayout(MainActivity.this);
                 frameLayout.setBackground(MainActivity.this.roundedBg(Ui.SURFACE_ALT, 10));
                 bookHolder.placeholder = MainActivity.this.text("PDF", 20.0f, Ui.TEXT_DIM, true);
@@ -962,15 +950,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final class BookHolder {
-        ImageView cover;
-        TextView meta;
-        TextView placeholder;
-        TextView title;
-
-        private BookHolder() {
-        }
-    }
 
     private final class DensePinchListener implements View.OnTouchListener {
         private final Supplier<Integer> currentColumns;
@@ -1081,15 +1060,15 @@ public class MainActivity extends Activity {
         @Override // android.widget.Adapter
         public View getView(int i, View view, ViewGroup viewGroup) {
             LinearLayout linearLayout;
-            FolderHolder folderHolder;
+            ViewHolders.FolderHolder folderHolder;
             float f = 1.0f;
-            if ((view instanceof LinearLayout) && (view.getTag() instanceof FolderHolder)) {
+            if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.FolderHolder)) {
                 linearLayout = (LinearLayout) view;
-                folderHolder = (FolderHolder) view.getTag();
+                folderHolder = (ViewHolders.FolderHolder) view.getTag();
             } else {
                 linearLayout = new LinearLayout(MainActivity.this);
                 linearLayout.setOrientation(1);
-                folderHolder = new FolderHolder();
+                folderHolder = new ViewHolders.FolderHolder();
                 LinearLayout linearLayout2 = new LinearLayout(MainActivity.this);
                 linearLayout2.setOrientation(0);
                 linearLayout2.setBackground(monoGradient(Ui.SURFACE_ALT, 18));
@@ -1163,17 +1142,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final class FolderHolder {
-        ImageView big;
-        ImageView bottom;
-        TextView count;
-        TextView dragBadge;
-        TextView name;
-        ImageView top;
-
-        private FolderHolder() {
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     final class ImageCollectorBridge {
@@ -1246,17 +1214,17 @@ public class MainActivity extends Activity {
         @Override // android.widget.Adapter
         public View getView(int i, View view, ViewGroup viewGroup) {
             FrameLayout frameLayout;
-            ImageHolder imageHolder;
+            ViewHolders.ImageHolder imageHolder;
             int imageColumns = (this.selectable && MainActivity.this.selectionMode) ? MainActivity.TAB_LESSONS : MainActivity.this.imageColumns();
             int dp = ((MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(MainActivity.TAB_PROFILE)) - MainActivity.this.dp((imageColumns - 1) * 3)) / imageColumns;
             int min = (this.selectable && MainActivity.this.selectionMode) ? Math.min(dp, Math.max(MainActivity.this.dp(56), ((int) (MainActivity.this.getResources().getDisplayMetrics().heightPixels * 0.62f)) / MainActivity.TAB_LESSONS)) : dp;
             int i2 = 8;
-            if ((view instanceof FrameLayout) && (view.getTag() instanceof ImageHolder)) {
+            if ((view instanceof FrameLayout) && (view.getTag() instanceof ViewHolders.ImageHolder)) {
                 frameLayout = (FrameLayout) view;
-                imageHolder = (ImageHolder) view.getTag();
+                imageHolder = (ViewHolders.ImageHolder) view.getTag();
             } else {
                 frameLayout = new FrameLayout(MainActivity.this);
-                imageHolder = new ImageHolder();
+                imageHolder = new ViewHolders.ImageHolder();
                 imageHolder.image = new ImageView(MainActivity.this);
                 imageHolder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 imageHolder.image.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
@@ -1320,38 +1288,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final class ImageHolder {
-        TextView check;
-        TextView dragBadge;
-        ImageView image;
-        TextView noteBadge;
-        TextView titleLabel;
-
-        private ImageHolder() {
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
-    static final class ImageRef {
-        final Store.ImageItem item;
-        final Store.Topic topic;
-
-        ImageRef(Store.Topic topic, Store.ImageItem imageItem) {
-            this.topic = topic;
-            this.item = imageItem;
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
-    static final class ImportProgress {
-        volatile boolean cancelled = false;
-        ProgressBar bar;
-        AlertDialog dialog;
-        TextView label;
-
-        private ImportProgress() {
-        }
-    }
 
     private final class MiniPlayerDragListener implements View.OnTouchListener {
         private float downRawX;
@@ -1433,34 +1373,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final class ScannedBook {
-        String documentId = null;
-        String folderPath = null;
-        String id = null;
-        long modified;
-        long size;
-        String title = null;
-        String uri = null;
-
-        private ScannedBook() {
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
-    static final class TrashRow {
-        Runnable deletePermanently;
-        long deletedAt;
-        String emoji = null;
-        Runnable restore;
-        String restoreToast = null;
-        String subtitle = null;
-        Store.Book thumbBook;
-        Store.ImageItem thumbImage;
-        String title = null;
-
-        private TrashRow() {
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void acceptBreakPause() {
@@ -3829,7 +3743,7 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: downloadPinterestImages, reason: merged with bridge method [inline-methods] */
     public void m255xbdaf8d25(final Store.Topic topic, final NetUtil.PinterestPage pinterestPage) {
-        final ImportProgress showImportProgress = showImportProgress("Baixando do Pinterest");
+        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Baixando do Pinterest");
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda264
             @Override // java.lang.Runnable
             public final void run() {
@@ -3841,7 +3755,7 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: downloadWebImages, reason: merged with bridge method [inline-methods] */
     public void m25x9459f12d(final Store.Topic topic, final List<NetUtil.WebImage> list, final String str) {
-        final ImportProgress showImportProgress = showImportProgress("Baixando para \"" + topic.name + "\"");
+        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Baixando para \"" + topic.name + "\"");
         final String currentSocialUrl = currentSocialUrl();
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda290
             @Override // java.lang.Runnable
@@ -4267,7 +4181,7 @@ public class MainActivity extends Activity {
         scheduleBreakAlarms();
     }
 
-    private void finishImport(final ImportProgress importProgress, final Store.Topic topic, final int i, final int i2, final int i3, final boolean z, final String str) {
+    private void finishImport(final ViewHolders.ImportProgress importProgress, final Store.Topic topic, final int i, final int i2, final int i3, final boolean z, final String str) {
         runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda187
             @Override // java.lang.Runnable
             public final void run() {
@@ -4638,7 +4552,7 @@ public class MainActivity extends Activity {
             getContentResolver().takePersistableUriPermission(uri, 1);
         } catch (Exception unused) {
         }
-        final ImportProgress showImportProgress = showImportProgress("Importando da pasta");
+        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Importando da pasta");
         updateImportProgress(showImportProgress, "Procurando imagens na pasta e subpastas…", 0, 0);
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda168
             @Override // java.lang.Runnable
@@ -4865,7 +4779,7 @@ public class MainActivity extends Activity {
         baseAdapter.notifyDataSetChanged();
     }
 
-    static /* synthetic */ void lambda$updateImportProgress$298(ImportProgress importProgress, String str, int i, int i2) {
+    static /* synthetic */ void lambda$updateImportProgress$298(ViewHolders.ImportProgress importProgress, String str, int i, int i2) {
         importProgress.label.setText(str);
         if (i > 0) {
             importProgress.bar.setIndeterminate(false);
@@ -5595,9 +5509,9 @@ public class MainActivity extends Activity {
                     loc[0] - base[0], loc[1] - base[1],
                     loc[0] - base[0] + fromView.getWidth(),
                     loc[1] - base[1] + fromView.getHeight());
-            if (fromView.getTag() instanceof ImageHolder) {
+            if (fromView.getTag() instanceof ViewHolders.ImageHolder) {
                 android.graphics.drawable.Drawable d =
-                        ((ImageHolder) fromView.getTag()).image.getDrawable();
+                        ((ViewHolders.ImageHolder) fromView.getTag()).image.getDrawable();
                 if (d instanceof android.graphics.drawable.BitmapDrawable) {
                     this.viewerFromBitmap =
                             ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
@@ -6184,7 +6098,7 @@ public class MainActivity extends Activity {
             @Override // java.util.Comparator
             public final int compare(Object obj, Object obj2) {
                 int compare;
-                compare = Long.compare(((MainActivity.ImageRef) obj2).item.addedAt, ((MainActivity.ImageRef) obj).item.addedAt);
+                compare = Long.compare(((ImageRef) obj2).item.addedAt, ((ImageRef) obj).item.addedAt);
                 return compare;
             }
         });
@@ -7266,7 +7180,7 @@ public class MainActivity extends Activity {
     /* JADX WARN: Removed duplicated region for block: B:65:0x020e  */
     /* JADX WARN: Removed duplicated region for block: B:75:0x0207 A[SYNTHETIC] */
     /* JADX WARN: Type inference failed for: r4v0 */
-    /* JADX WARN: Type inference failed for: r4v1, types: [java.util.List<com.victor.victorcria.MainActivity$ScannedBook>] */
+    /* JADX WARN: Type inference failed for: r4v1, types: [java.util.List<com.victor.victorcria.MainActivity$ViewHolders.ScannedBook>] */
     /* JADX WARN: Type inference failed for: r4v10 */
     /* JADX WARN: Type inference failed for: r4v11 */
     /* JADX WARN: Type inference failed for: r4v12 */
@@ -7280,8 +7194,8 @@ public class MainActivity extends Activity {
         To view partially-correct add '--show-bad-code' argument
     */
     /** Varre a pasta de PDFs (incl. subpastas), sem limite de quantidade. */
-    private java.util.List<ScannedBook> scanTree(android.net.Uri treeUri, int generation) {
-        java.util.List<ScannedBook> result = new java.util.ArrayList<>();
+    private java.util.List<ViewHolders.ScannedBook> scanTree(android.net.Uri treeUri, int generation) {
+        java.util.List<ViewHolders.ScannedBook> result = new java.util.ArrayList<>();
         java.util.ArrayDeque<String[]> stack = new java.util.ArrayDeque<>();
         try {
             stack.push(new String[]{DocumentsContract.getTreeDocumentId(treeUri), ""});
@@ -7309,7 +7223,7 @@ public class MainActivity extends Activity {
                     if ("vnd.android.document/directory".equals(mime)) {
                         stack.push(new String[]{childId, path.isEmpty() ? name : path + "/" + name});
                     } else if ("application/pdf".equals(mime) || name.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
-                        ScannedBook b = new ScannedBook();
+                        ViewHolders.ScannedBook b = new ViewHolders.ScannedBook();
                         b.documentId = childId;
                         b.id = childId;
                         b.title = name.replaceAll("(?i)\\.pdf$", "");
@@ -9521,7 +9435,7 @@ public class MainActivity extends Activity {
         refreshFilteredImages();
     }
 
-    private ImportProgress showImportProgress(String str) {
+    private ViewHolders.ImportProgress showImportProgress(String str) {
         this.importCancelled = false; // só scan/fetch; lotes antigos têm cancelled próprio
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
@@ -9534,7 +9448,7 @@ public class MainActivity extends Activity {
         layoutParams.topMargin = dp(14);
         progressBar.setLayoutParams(layoutParams);
         linearLayout.addView(progressBar);
-        final ImportProgress importProgress = new ImportProgress();
+        final ViewHolders.ImportProgress importProgress = new ViewHolders.ImportProgress();
         importProgress.label = text;
         importProgress.bar = progressBar;
         importProgress.dialog = themedDialog().setTitle(str).setView(linearLayout).setCancelable(false).setNegativeButton("Cancelar", null).create();
@@ -11592,11 +11506,11 @@ public class MainActivity extends Activity {
         scrollView.addView(linearLayout3);
         screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout3.addView(text("Restaurar devolve o item para onde estava (imagem volta para a pasta de origem; se a pasta não existir mais, ela é recriada). Imagem restaurada não volta sozinha para a prancheta. Depois de 30 dias aqui, apaga definitivamente.", 13.0f, Ui.TEXT_DIM, false));
-        List<TrashRow> trashRows = trashRows();
+        List<ViewHolders.TrashRow> trashRows = trashRows();
         if (trashRows.isEmpty()) {
             linearLayout3.addView(emptyMessage("A lixeira está vazia.\n\n".concat(this.store.trashEnabled ? "Quando você excluir uma imagem, pasta, prancheta ou livro, ele fica aqui por 30 dias antes de apagar de vez." : "A lixeira está desativada no Perfil: excluir apaga definitivamente na hora.")));
         } else {
-            Iterator<TrashRow> it = trashRows.iterator();
+            Iterator<ViewHolders.TrashRow> it = trashRows.iterator();
             while (it.hasNext()) {
                 linearLayout3.addView(trashRowView(it.next()));
             }
@@ -12353,7 +12267,7 @@ public class MainActivity extends Activity {
             themedDialog().setTitle("Sem internet").setMessage("Baixar do Pinterest precisa de internet. Depois de baixadas, as imagens ficam salvas no app e funcionam 100% offline, inclusive na Prancheta.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
             return;
         }
-        final ImportProgress showImportProgress = showImportProgress("Pinterest");
+        final ViewHolders.ImportProgress showImportProgress = showImportProgress("Pinterest");
         updateImportProgress(showImportProgress, "Abrindo a página pública e procurando as imagens…", 0, 0);
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda173
             @Override // java.lang.Runnable
@@ -13710,7 +13624,7 @@ public class MainActivity extends Activity {
         return this.store.trashEnabled ? " Na lixeira, fica guardado por 30 dias e dá para restaurar no Perfil → Lixeira." : "";
     }
 
-    private LinearLayout trashRowView(final TrashRow trashRow) {
+    private LinearLayout trashRowView(final ViewHolders.TrashRow trashRow) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
@@ -13771,7 +13685,7 @@ public class MainActivity extends Activity {
         return linearLayout;
     }
 
-    private List<TrashRow> trashRows() {
+    private List<ViewHolders.TrashRow> trashRows() {
         ArrayList arrayList = new ArrayList();
         Map<String, Store.ImageItem> imageIndex = this.store.imageIndex();
         Iterator<Store.TrashImage> it = this.store.trashImages.iterator();
@@ -13780,7 +13694,7 @@ public class MainActivity extends Activity {
                 break;
             }
             final Store.TrashImage next = it.next();
-            TrashRow trashRow = new TrashRow();
+            ViewHolders.TrashRow trashRow = new ViewHolders.TrashRow();
             trashRow.deletedAt = next.deletedAt;
             trashRow.emoji = "🖼";
             trashRow.thumbImage = next.item;
@@ -13808,7 +13722,7 @@ public class MainActivity extends Activity {
                 break;
             }
             final Store.TrashTopic next2 = it2.next();
-            TrashRow trashRow2 = new TrashRow();
+            ViewHolders.TrashRow trashRow2 = new ViewHolders.TrashRow();
             trashRow2.deletedAt = next2.deletedAt;
             trashRow2.emoji = "📁";
             if (!next2.topic.images.isEmpty()) {
@@ -13838,7 +13752,7 @@ public class MainActivity extends Activity {
             arrayList.add(trashRow2);
         }
         for (final Store.TrashBoard trashBoard : this.store.trashBoards) {
-            TrashRow trashRow3 = new TrashRow();
+            ViewHolders.TrashRow trashRow3 = new ViewHolders.TrashRow();
             trashRow3.deletedAt = trashBoard.deletedAt;
             trashRow3.emoji = "📌";
             Iterator<Store.BoardItem> it3 = trashBoard.board.items.iterator();
@@ -13873,7 +13787,7 @@ public class MainActivity extends Activity {
             arrayList.add(trashRow3);
         }
         for (final Store.TrashBook trashBook : this.store.trashBooks) {
-            TrashRow trashRow4 = new TrashRow();
+            ViewHolders.TrashRow trashRow4 = new ViewHolders.TrashRow();
             trashRow4.deletedAt = trashBook.deletedAt;
             trashRow4.emoji = "📕";
             trashRow4.thumbBook = trashBook.book;
@@ -13898,7 +13812,7 @@ public class MainActivity extends Activity {
             @Override // java.util.function.ToLongFunction
             public final long applyAsLong(Object obj) {
                 long j;
-                j = ((MainActivity.TrashRow) obj).deletedAt;
+                j = ((ViewHolders.TrashRow) obj).deletedAt;
                 return j;
             }
         }).reversed());
@@ -14138,7 +14052,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void updateImportProgress(final ImportProgress importProgress, final String str, final int i, final int i2) {
+    private void updateImportProgress(final ViewHolders.ImportProgress importProgress, final String str, final int i, final int i2) {
         runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda5
             @Override // java.lang.Runnable
             public final void run() {
@@ -14851,12 +14765,12 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$downloadPinterestImages$307$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m64xb7e48bee(ImportProgress importProgress) {
+    /* synthetic */ boolean m64xb7e48bee(ViewHolders.ImportProgress importProgress) {
         return importProgress.cancelled;
     }
 
     /* renamed from: lambda$downloadPinterestImages$308$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m65x2c23c44d(NetUtil.PinImage pinImage, Set set, AtomicInteger atomicInteger, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ImportProgress importProgress, int i, CountDownLatch countDownLatch) {
+    /* synthetic */ void m65x2c23c44d(NetUtil.PinImage pinImage, Set set, AtomicInteger atomicInteger, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ViewHolders.ImportProgress importProgress, int i, CountDownLatch countDownLatch) {
         boolean z;
         int incrementAndGet;
         StringBuilder sb;
@@ -14924,7 +14838,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$downloadPinterestImages$309$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m66xa062fcac(final Store.Topic topic, NetUtil.PinterestPage pinterestPage, final ImportProgress importProgress) {
+    /* synthetic */ void m66xa062fcac(final Store.Topic topic, NetUtil.PinterestPage pinterestPage, final ViewHolders.ImportProgress importProgress) {
         Set<String> sourceKeysFor;
         synchronized (this.store) {
             sourceKeysFor = this.store.sourceKeysFor(topic);
@@ -14970,12 +14884,12 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$downloadWebImages$257$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(ImportProgress importProgress) {
+    /* synthetic */ boolean m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(ViewHolders.ImportProgress importProgress) {
         return importProgress.cancelled;
     }
 
     /* renamed from: lambda$downloadWebImages$258$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(Set set, NetUtil.WebImage webImage, AtomicInteger atomicInteger, String str, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ImportProgress importProgress, int i, CountDownLatch countDownLatch) {
+    /* synthetic */ void m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(Set set, NetUtil.WebImage webImage, AtomicInteger atomicInteger, String str, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ViewHolders.ImportProgress importProgress, int i, CountDownLatch countDownLatch) {
         String str2 = null;
         int incrementAndGet;
         StringBuilder sb;
@@ -15054,7 +14968,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$downloadWebImages$259$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(final Store.Topic topic, List list, final ImportProgress importProgress, final String str, String str2) {
+    /* synthetic */ void m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(final Store.Topic topic, List list, final ViewHolders.ImportProgress importProgress, final String str, String str2) {
         Set<String> sourceKeysFor;
         synchronized (this.store) {
             sourceKeysFor = this.store.sourceKeysFor(topic);
@@ -15292,7 +15206,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$finishImport$301$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m81lambda$finishImport$301$comvictorvictorcriaMainActivity(ImportProgress importProgress, boolean z, int i, final Store.Topic topic, int i2, int i3, String str) {
+    /* synthetic */ void m81lambda$finishImport$301$comvictorvictorcriaMainActivity(ViewHolders.ImportProgress importProgress, boolean z, int i, final Store.Topic topic, int i2, int i3, String str) {
         importProgress.dialog.dismiss();
         StringBuilder sb = new StringBuilder();
         if (z) {
@@ -15688,7 +15602,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$importImagesFromFolder$311$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m94x3c2b7c30(ImportProgress importProgress) {
+    /* synthetic */ void m94x3c2b7c30(ViewHolders.ImportProgress importProgress) {
         importProgress.dialog.dismiss();
         toast("Não consegui ler essa pasta. Tente escolher de novo.");
     }
@@ -15702,7 +15616,7 @@ public class MainActivity extends Activity {
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct add '--show-bad-code' argument
     */
-    /* synthetic */ void m95xb06ab48f(String[] strArr, java.util.Set set, AtomicInteger dup, Store.Topic topic, AtomicInteger saved, AtomicInteger failed, AtomicInteger progress, ImportProgress importProgress, int total, CountDownLatch countDownLatch) {
+    /* synthetic */ void m95xb06ab48f(String[] strArr, java.util.Set set, AtomicInteger dup, Store.Topic topic, AtomicInteger saved, AtomicInteger failed, AtomicInteger progress, ViewHolders.ImportProgress importProgress, int total, CountDownLatch countDownLatch) {
         File newImageFile = null;
         try {
             if (importProgress.cancelled) return;
@@ -15740,7 +15654,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$importImagesFromFolder$313$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m96x24a9ecee(Uri uri, final ImportProgress importProgress, final Store.Topic topic) {
+    /* synthetic */ void m96x24a9ecee(Uri uri, final ViewHolders.ImportProgress importProgress, final Store.Topic topic) {
         Set<String> sourceKeysFor;
         List<String[]> scanImageTree = scanImageTree(uri);
         if (scanImageTree == null) {
@@ -16457,8 +16371,8 @@ public class MainActivity extends Activity {
     }
 
     private void scanBookFolderInner(Uri uri, final int i, final AlertDialog alertDialog) {
-        Iterator<ScannedBook> it;
-        List<ScannedBook> scanTree = scanTree(uri, i);
+        Iterator<ViewHolders.ScannedBook> it;
+        List<ViewHolders.ScannedBook> scanTree = scanTree(uri, i);
         if (i != this.bookScanGeneration) {
             Objects.requireNonNull(alertDialog);
             runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));
@@ -16484,9 +16398,9 @@ public class MainActivity extends Activity {
                     arrayList.add(book2);
                 }
             }
-            Iterator<ScannedBook> it2 = scanTree.iterator();
+            Iterator<ViewHolders.ScannedBook> it2 = scanTree.iterator();
             while (it2.hasNext()) {
-                ScannedBook next = it2.next();
+                ViewHolders.ScannedBook next = it2.next();
                 if (!this.store.excludedBookIds.contains(next.id) && !this.store.isBookInTrash(next.id)) {
                     Store.Book book3 = (Store.Book) hashMap.get(next.id);
                     if (book3 == null) {
@@ -17540,7 +17454,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$startPinterestImport$302$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m254x497054c6(ImportProgress importProgress) {
+    /* synthetic */ void m254x497054c6(ViewHolders.ImportProgress importProgress) {
         importProgress.dialog.dismiss();
         themedDialog().setTitle("Não consegui abrir esse link").setMessage("O Pinterest pode ter bloqueado a leitura ou o link não é de uma pasta pública. Confira se a pasta é pública e tente de novo — ou use \"Importar imagens de uma pasta do celular\", que é 100% offline.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
     }
@@ -17556,7 +17470,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$startPinterestImport$305$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m257xa62dfde3(ImportProgress importProgress, final NetUtil.PinterestPage pinterestPage) {
+    /* synthetic */ void m257xa62dfde3(ViewHolders.ImportProgress importProgress, final NetUtil.PinterestPage pinterestPage) {
         importProgress.dialog.dismiss();
         if (pinterestPage.images.isEmpty()) {
             themedDialog().setTitle("Nenhuma imagem encontrada").setMessage("Não achei imagens públicas nesse link. Pastas privadas/secretas não entram sem login (o app nunca pede sua senha). Se a pasta é pública, tente colar o link direto dela (board), não só o do perfil.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
@@ -17573,7 +17487,7 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$startPinterestImport$306$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m258x1a6d3642(String str, final ImportProgress importProgress) {
+    /* synthetic */ void m258x1a6d3642(String str, final ViewHolders.ImportProgress importProgress) {
         try {
             final NetUtil.PinterestPage fetchPinterest = NetUtil.fetchPinterest(str);
             if (!importProgress.cancelled) {
@@ -17651,21 +17565,21 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$trashRowView$149$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m265lambda$trashRowView$149$comvictorvictorcriaMainActivity(TrashRow trashRow, View view) {
+    /* synthetic */ void m265lambda$trashRowView$149$comvictorvictorcriaMainActivity(ViewHolders.TrashRow trashRow, View view) {
         trashRow.restore.run();
         render();
         toast(trashRow.restoreToast);
     }
 
     /* renamed from: lambda$trashRowView$150$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m266lambda$trashRowView$150$comvictorvictorcriaMainActivity(TrashRow trashRow, DialogInterface dialogInterface, int i) {
+    /* synthetic */ void m266lambda$trashRowView$150$comvictorvictorcriaMainActivity(ViewHolders.TrashRow trashRow, DialogInterface dialogInterface, int i) {
         trashRow.deletePermanently.run();
         render();
         toast("Excluído definitivamente.");
     }
 
     /* renamed from: lambda$trashRowView$151$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m267lambda$trashRowView$151$comvictorvictorcriaMainActivity(final TrashRow trashRow, View view) {
+    /* synthetic */ void m267lambda$trashRowView$151$comvictorvictorcriaMainActivity(final ViewHolders.TrashRow trashRow, View view) {
         themedDialog().setTitle("Excluir definitivamente?").setMessage("\"" + trashRow.title + "\" será apagado de vez, sem volta.").setPositiveButton("Excluir de vez", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda236
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
