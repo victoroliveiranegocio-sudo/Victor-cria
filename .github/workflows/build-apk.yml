@@ -16,7 +16,7 @@ jobs:
           if [ -f APP_VIC_-_PROJETO_GITHUB.zip ]; then
             mkdir -p "$RUNNER_TEMP/base"
             unzip -q -o APP_VIC_-_PROJETO_GITHUB.zip -d "$RUNNER_TEMP/base"
-            cd "$RUNNER_TEMP/base"
+            cd "$RUNNER_TEMP/base/projeto-android"
             find . -type f \( -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.jpg' -o -iname '*.jpeg' \) -print0 |
             while IFS= read -r -d '' f; do
               mkdir -p "$GITHUB_WORKSPACE/$(dirname "$f")"
