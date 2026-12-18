@@ -770,7 +770,7 @@ public class MainActivity extends Activity {
 
         @Override // android.webkit.WebChromeClient
         public boolean onJsAlert(WebView webView, String str, String str2, final JsResult jsResult) {
-            themedDialog().setTitle(MainActivity.domainOf(str)).setMessage(str2).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda3
+            themedDialog().setTitle(UrlUtil.domainOf(str)).setMessage(str2).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda3
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     jsResult.confirm();
@@ -786,7 +786,7 @@ public class MainActivity extends Activity {
 
         @Override // android.webkit.WebChromeClient
         public boolean onJsConfirm(WebView webView, String str, String str2, final JsResult jsResult) {
-            themedDialog().setTitle(MainActivity.domainOf(str)).setMessage(str2).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda0
+            themedDialog().setTitle(UrlUtil.domainOf(str)).setMessage(str2).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda0
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     jsResult.confirm();
@@ -812,7 +812,7 @@ public class MainActivity extends Activity {
                 str3 = "";
             }
             editText.setText(str3);
-            themedDialog().setTitle(MainActivity.domainOf(str)).setMessage(str2).setView(editText).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda5
+            themedDialog().setTitle(UrlUtil.domainOf(str)).setMessage(str2).setView(editText).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda5
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     jsPromptResult.confirm(editText.getText().toString());
@@ -3501,21 +3501,13 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public int denseColumnsFor(String str) {
-        Integer num = this.store.socialDenseGrid.get(denseDomainKey(str));
+        Integer num = this.store.socialDenseGrid.get(UrlUtil.denseDomainKey(str));
         if (num == null) {
             return 2;
         }
         return Math.max(2, Math.min(8, num.intValue()));
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public static String denseDomainKey(String str) {
-        if (str == null) {
-            str = "";
-        }
-        String domainOf = domainOf(str);
-        return domainOf.contains("pinterest.") ? "pinterest.com" : domainOf.contains("instagram.") ? "instagram.com" : domainOf;
-    }
 
     private void disableBreakReminders(boolean z) {
         this.store.breakRemindersEnabled = false;
@@ -3572,14 +3564,6 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static String domainOf(String str) {
-        try {
-            String host = new URL(str).getHost();
-            return host == null ? "" : host.replaceFirst("^www\\.", "");
-        } catch (Exception unused) {
-            return "";
-        }
-    }
 
     
     /** Leitor de tabelas/caixas: até ~800 cores, mantendo tons parecidos (limiar fino). */
@@ -3912,32 +3896,20 @@ public class MainActivity extends Activity {
      *  (ou do redirecionador oficial dele, ex.: pin.it -> Pinterest).
      *  Isso também cura dados já contaminados pelo bug antigo, em que
      *  a página de um site era gravada no link de outro. */
-    private static boolean plausibleResumeUrl(String homeUrl, String url) {
-        if (url == null || !NetUtil.isHttpUrl(url)) return false;
-        String home = domainOf(homeUrl == null ? "" : homeUrl).toLowerCase(Locale.ROOT);
-        String host = domainOf(url).toLowerCase(Locale.ROOT);
-        if (home.isEmpty() || host.isEmpty()) return true;
-        if (host.equals(home) || host.endsWith("." + home) || home.endsWith("." + host)) {
-            return true;
-        }
-        if (home.equals("pin.it") && host.contains("pinterest.")) return true;
-        if (home.contains("pinterest.") && host.equals("pin.it")) return true;
-        return false;
-    }
 
     private String savedSocialLastUrl(SocialTab tab) {
         if (tab == null) return null;
         android.content.SharedPreferences prefs =
                 getSharedPreferences("victorcria_ui", MODE_PRIVATE);
         String saved = prefs.getString("lasturl_v2_" + tab.key, null);
-        if (plausibleResumeUrl(tab.homeUrl, saved)) return saved;
-        if (tab.link != null && plausibleResumeUrl(tab.homeUrl, tab.link.lastUrl)) {
+        if (UrlUtil.plausibleResumeUrl(tab.homeUrl, saved)) return saved;
+        if (tab.link != null && UrlUtil.plausibleResumeUrl(tab.homeUrl, tab.link.lastUrl)) {
             return tab.link.lastUrl;
         }
         // migração suave da chave antiga (hashCode da URL inicial)
         if (tab.homeUrl != null) {
             saved = prefs.getString("lasturl_" + tab.homeUrl.hashCode(), null);
-            if (plausibleResumeUrl(tab.homeUrl, saved)) return saved;
+            if (UrlUtil.plausibleResumeUrl(tab.homeUrl, saved)) return saved;
         }
         return null;
     }
@@ -7337,7 +7309,7 @@ public class MainActivity extends Activity {
             toast("Espere a leitura terminar (ou toque no 🚫) para mudar a grade.");
             return;
         }
-        String denseDomainKey = denseDomainKey(currentSocialUrl());
+        String denseDomainKey = UrlUtil.denseDomainKey(currentSocialUrl());
         saveDenseColumns(denseDomainKey, i);
         refreshDenseButton();
         showDenseIndicator(i);
@@ -7439,7 +7411,7 @@ public class MainActivity extends Activity {
         if (str == null) {
             str = "";
         }
-        String lowerCase = domainOf(str).toLowerCase(Locale.ROOT);
+        String lowerCase = UrlUtil.domainOf(str).toLowerCase(Locale.ROOT);
         if (lowerCase.isEmpty()) {
             return false;
         }
@@ -11279,7 +11251,7 @@ public class MainActivity extends Activity {
         // do domínio agora que ela voltou a ser a ativa
         int denseCols = denseColumnsFor(currentSocialUrl());
         if (denseCols > 2 && this.socialPopupWebView == null
-                && !this.denseCssFailedDomains.contains(denseDomainKey(currentSocialUrl()))) {
+                && !this.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(currentSocialUrl()))) {
             applyDenseGridCss(denseCols);
         }
         refreshDenseButton();
@@ -12008,7 +11980,7 @@ public class MainActivity extends Activity {
                     MainActivity.this.socialPopupUrl = str == null ? "" : str;
                     MainActivity.this.updateSocialPopupTitle(str, webView.getTitle());
                     int denseColumnsFor = MainActivity.this.denseColumnsFor(str);
-                    if (denseColumnsFor > 2 && !MainActivity.this.denseCssFailedDomains.contains(MainActivity.denseDomainKey(str))) {
+                    if (denseColumnsFor > 2 && !MainActivity.this.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
                         MainActivity.this.applyDenseGridCss(denseColumnsFor);
                     }
                 } else {
@@ -12029,7 +12001,7 @@ public class MainActivity extends Activity {
                     MainActivity.this.updateSocialChrome(str, webView.getTitle());
                     MainActivity.this.refreshDenseButton();
                     int denseColumnsFor2 = MainActivity.this.denseColumnsFor(str);
-                    if (denseColumnsFor2 > 2 && MainActivity.this.socialPopupWebView == null && !MainActivity.this.denseCssFailedDomains.contains(MainActivity.denseDomainKey(str))) {
+                    if (denseColumnsFor2 > 2 && MainActivity.this.socialPopupWebView == null && !MainActivity.this.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
                         // grade ANTES de restaurar: o CSS muda a altura e o
                         // mesmo y passaria a ser outro conteúdo (salto)
                         MainActivity.this.applyDenseGridCss(denseColumnsFor2);
@@ -13554,7 +13526,7 @@ public class MainActivity extends Activity {
             setDenseColumns(2, false);
             toast("Grade desligada. Se o layout ficar estranho, toque em ⟳ para recarregar a página.");
         } else {
-            this.denseCssFailedDomains.remove(denseDomainKey(currentSocialUrl()));
+            this.denseCssFailedDomains.remove(UrlUtil.denseDomainKey(currentSocialUrl()));
             setDenseColumns(TAB_PROFILE, false);
         }
     }
@@ -14066,7 +14038,7 @@ public class MainActivity extends Activity {
             if (str == null) {
                 str = this.socialWebHomeUrl;
             }
-            textView2.setText(domainOf(str));
+            textView2.setText(UrlUtil.domainOf(str));
         }
     }
 
@@ -14078,7 +14050,7 @@ public class MainActivity extends Activity {
         if (str == null) {
             str = "";
         }
-        String domainOf = domainOf(str);
+        String domainOf = UrlUtil.domainOf(str);
         TextView textView = this.socialPopupTitle;
         if (domainOf.isEmpty()) {
             domainOf = "Janela do site";
@@ -16790,7 +16762,7 @@ public class MainActivity extends Activity {
     /* renamed from: lambda$showDenseNativeGrid$237$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m182xc56d43fd(Integer num) {
         this.denseGridColumns = num.intValue();
-        saveDenseColumns(denseDomainKey(currentSocialUrl()), num.intValue());
+        saveDenseColumns(UrlUtil.denseDomainKey(currentSocialUrl()), num.intValue());
         refreshDenseButton();
         GridView gridView = this.denseGridView;
         if (gridView != null) {
