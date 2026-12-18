@@ -6918,54 +6918,8 @@ public class MainActivity extends Activity {
      *  o efeito vidro fosco da gaveta sem custo contínuo de GPU/memória:
      *  ~180x400 px, reciclada ao fechar. */
     private Bitmap captureBlurredBackdrop() {
-        try {
-            View src = this.contentFrame != null ? this.contentFrame : this.root;
-            if (src == null || src.getWidth() <= 0 || src.getHeight() <= 0) return null;
-            int w = Math.max(24, src.getWidth() / 8);
-            int h = Math.max(24, src.getHeight() / 8);
-            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bmp);
-            canvas.drawColor(Ui.BG);
-            canvas.scale((float) w / src.getWidth(), (float) h / src.getHeight());
-            src.draw(canvas);
-            boxBlur(bmp, 3);
-            return bmp;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** Box blur simples sobre bitmap pequeno (2 passadas = desfoque suave). */
-    private static void boxBlur(Bitmap bmp, int radius) {
-        int w = bmp.getWidth(), h = bmp.getHeight();
-        int[] px = new int[w * h];
-        bmp.getPixels(px, 0, w, 0, 0, w, h);
-        int[] tmp = new int[w * h];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int a = 0, r = 0, g = 0, b = 0, n = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int xx = Math.max(0, Math.min(w - 1, x + k));
-                    int c = px[y * w + xx];
-                    a += Color.alpha(c); r += Color.red(c);
-                    g += Color.green(c); b += Color.blue(c); n++;
-                }
-                tmp[y * w + x] = Color.argb(a / n, r / n, g / n, b / n);
-            }
-        }
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int a = 0, r = 0, g = 0, b = 0, n = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int yy = Math.max(0, Math.min(h - 1, y + k));
-                    int c = tmp[yy * w + x];
-                    a += Color.alpha(c); r += Color.red(c);
-                    g += Color.green(c); b += Color.blue(c); n++;
-                }
-                px[y * w + x] = Color.argb(a / n, r / n, g / n, b / n);
-            }
-        }
-        bmp.setPixels(px, 0, w, 0, 0, w, h);
+        View src = this.contentFrame != null ? this.contentFrame : this.root;
+        return BlurUtil.captureBlurred(src, Ui.BG);
     }
 
     private void recycleMenuBlur() {
@@ -13619,8 +13573,8 @@ public class MainActivity extends Activity {
                 : base.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
         if (small == null) return base;
         int radius = 1 + blur / 12;
-        boxBlur(small, radius);
-        boxBlur(small, radius);
+        BlurUtil.boxBlur(small, radius);
+        BlurUtil.boxBlur(small, radius);
         return small;
     }
 
@@ -18195,7 +18149,7 @@ public class MainActivity extends Activity {
             splash.post(() -> {
                 android.graphics.Bitmap backdrop = captureBlurredBackdrop();
                 if (backdrop == null) return;
-                boxBlur(backdrop, 5);
+                BlurUtil.boxBlur(backdrop, 5);
                 ImageView backdropView = new ImageView(this);
                 backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 backdropView.setImageBitmap(backdrop);
