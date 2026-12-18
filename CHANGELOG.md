@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.1.3
+- Arquitetura (pastas/imagens): abas, diálogos, seleção/reorganização,
+  menu principal e tela da pasta em arquivos próprios. Sem mudança
+  de comportamento.
+
 ## 3.1.2
 - Arquitetura (backup/mídia): seções de backup e Drive, restauração,
   mini player (view + controlador) e diálogo de progresso em

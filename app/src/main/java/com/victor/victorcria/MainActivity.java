@@ -158,8 +158,8 @@ public class MainActivity extends Activity {
     private static final int TAB_BOARD = 2;
     private static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
-    private static final int TAB_FOLDERS = 1;
-    private static final int TAB_IMAGES = 0;
+    static final int TAB_FOLDERS = 1;
+    static final int TAB_IMAGES = 0;
     private static final int THUMB_SIZE = 512;
     private static final int VIEWER_MAX_SIZE = 2560;
     private Store.Board activeStudyBoard;
@@ -174,15 +174,15 @@ public class MainActivity extends Activity {
     private TextView harmonyMixTitle;
     private LinearLayout harmonyMixRow;
     private ColorWheelView colorWheel;
-    private FrameLayout contentFrame;
+    FrameLayout contentFrame;
     private int transitionSeq = 0;
     private int lastNavDepth = 0;
     private int lastColorsTopic = 0;
-    private FrameLayout mainMenuOverlay;
-    private LinearLayout mainMenuDrawer;
-    private View mainMenuScrim;
-    private Bitmap mainMenuBlurBitmap;
-    private boolean mainMenuClosing = false;
+    FrameLayout mainMenuOverlay;
+    LinearLayout mainMenuDrawer;
+    View mainMenuScrim;
+    Bitmap mainMenuBlurBitmap;
+    boolean mainMenuClosing = false;
     volatile boolean restoringBackup = false;
     private boolean socialPopupClosing = false;
     private int socialRestoreGen = 0;
@@ -198,11 +198,11 @@ public class MainActivity extends Activity {
     private TextView denseIndicator;
     private Runnable denseIndicatorHide;
     private Button denseLoadMoreButton;
-    private BaseAdapter folderAdapter;
-    private BaseAdapter folderDetailAdapter;
-    private TextView folderEmpty;
-    private BaseAdapter imageAdapter;
-    private TextView imageEmpty;
+    BaseAdapter folderAdapter;
+    BaseAdapter folderDetailAdapter;
+    TextView folderEmpty;
+    BaseAdapter imageAdapter;
+    TextView imageEmpty;
     private Store.Topic importFolderTarget;
     private Store.Topic importTarget;
     ImageView mascotCardImage;
@@ -230,8 +230,8 @@ public class MainActivity extends Activity {
     private PdfUtil.Session readerSession;
     private ZoomImageView readerZoom;
     FrameLayout root;
-    private TextView selectionCounterView;
-    private Button sendToBoardButton;
+    TextView selectionCounterView;
+    Button sendToBoardButton;
     private Button socialDenseButton;
     private View socialPopupOverlay;
     private TextView socialPopupTitle;
@@ -342,8 +342,8 @@ public class MainActivity extends Activity {
     private int savedScrollY = 0;
     int tab = TAB_PROFILE; // abre por padrão na aba Perfil
     private boolean boardOpen = false;
-    private String query = "";
-    private int sortMode = 0;
+    String query = "";
+    int sortMode = 0;
     private boolean boardFullscreen = false;
     private boolean appFullscreen = false;
     private boolean perspectiveControlsOpen = false;
@@ -376,14 +376,14 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, Integer> socialScrollByUrl = new java.util.HashMap<>();
     private boolean socialMainLoading = false;
     private boolean denseGridWanted = false;
-    private GridView currentGridView;
+    GridView currentGridView;
     private int pendingGridPos = -1;
     private int pendingGridTop = 0;
     // Posição de rolagem memorizada por grade/contexto (Livros, Pastas,
     // Imagens e pasta aberta): voltar do leitor/visualizador retorna
     // de onde o usuário parou, sem recomeçar do início.
     private final java.util.Map<String, int[]> gridScrollByKey = new java.util.LinkedHashMap<>();
-    private String currentGridKey = null;
+    String currentGridKey = null;
     private boolean suppressGridRestore = false;
     private int readerAdvanceFrom = -1;
     android.graphics.Bitmap coverCache;
@@ -399,15 +399,15 @@ public class MainActivity extends Activity {
     private int themePhotoBlurApplied = -1;
     private boolean themePhotoLoadFailed = false;
     private int themePhotoLoadGen = 0;
-    private final java.util.Set<String> openMenus = new java.util.HashSet<>();
+    final java.util.Set<String> openMenus = new java.util.HashSet<>();
 
     // Linguagem única de movimento (aparência): curta, direcional e sem
     // bloquear o toque — deslize + fade coordenados, como nos apps sociais.
-    private android.view.animation.Interpolator motionDecelerate() {
+    android.view.animation.Interpolator motionDecelerate() {
         return new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
     }
 
-    private android.view.animation.Interpolator motionAccelerate() {
+    android.view.animation.Interpolator motionAccelerate() {
         return new PathInterpolator(0.3f, 0.0f, 1.0f, 1.0f);
     }
 
@@ -577,7 +577,7 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private void addFloatingToggle(FrameLayout parent, String key) {
+    void addFloatingToggle(FrameLayout parent, String key) {
         Button b = floatingMenuToggle(key);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(52), dp(52));
         android.content.SharedPreferences prefs = getSharedPreferences("victorcria_ui", MODE_PRIVATE);
@@ -593,18 +593,18 @@ public class MainActivity extends Activity {
         }
         parent.addView(b, lp);
     }
-    private int imageSortMode = 0; // 0 minha ordem, 1 A-Z, 2 Z-A, 3 criação crescente, 4 criação decrescente, 5 data crescente, 6 data decrescente
+    int imageSortMode = 0; // 0 minha ordem, 1 A-Z, 2 Z-A, 3 criação crescente, 4 criação decrescente, 5 data crescente, 6 data decrescente
     boolean reorderFoldersMode = false;
     boolean reorderImagesMode = false;
     int dragFromPosition = -1;
-    private boolean dragChanged = false;
-    private float lastGridTouchX = 0.0f;
-    private float lastGridTouchY = 0.0f;
-    private boolean onlyWithNotes = false;
+    boolean dragChanged = false;
+    float lastGridTouchX = 0.0f;
+    float lastGridTouchY = 0.0f;
+    boolean onlyWithNotes = false;
     boolean selectionMode = false;
     final Set<String> selectedIds = new HashSet();
     private boolean trashOpen = false;
-    private boolean viewerOpen = false;
+    boolean viewerOpen = false;
     // Abertura da imagem com zoom a partir da miniatura + fundo
     // desfocado (mesmo vidro fosco do menu): retângulo de origem na
     // grade, captura borrada da tela anterior e miniatura para a
@@ -628,7 +628,7 @@ public class MainActivity extends Activity {
     private float baseVal = 0.95f;
     private int harmonyIndex = 2;
     final List<Store.Topic> filteredTopics = new ArrayList();
-    private final List<ImageRef> filteredImages = new ArrayList();
+    final List<ImageRef> filteredImages = new ArrayList();
     final List<Store.Book> filteredBooks = new ArrayList();
     private int bookSortMode = 0;
     private String bookFolderWarning = "";
@@ -1512,7 +1512,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private FrameLayout avatarView(int i, float f) {
+    FrameLayout avatarView(int i, float f) {
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackground(roundedBg(Ui.SURFACE_ALT, i / 2));
         frameLayout.setClipToOutline(true);
@@ -1680,7 +1680,7 @@ public class MainActivity extends Activity {
         return button;
     }
 
-    private View chipsRow(String[] strArr, int i, final Consumer<Integer> consumer) {
+    View chipsRow(String[] strArr, int i, final Consumer<Integer> consumer) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
         linearLayout.setPadding(dp(16), dp(TAB_LESSONS), dp(16), dp(8));
@@ -1706,7 +1706,7 @@ public class MainActivity extends Activity {
         return horizontalScrollView;
     }
 
-    private void chooseBoardForImage(final Store.ImageItem imageItem) {
+    void chooseBoardForImage(final Store.ImageItem imageItem) {
         boardPickerDialog("Adicionar a qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda111
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
@@ -1715,7 +1715,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void chooseBoardForSelection(final Store.Topic topic) {
+    void chooseBoardForSelection(final Store.Topic topic) {
         if (this.selectedIds.isEmpty()) {
             return;
         }
@@ -1743,26 +1743,36 @@ public class MainActivity extends Activity {
         toast("Combinado, safado 😏 Apareço em " + i + " min pra te lembrar da pausa.");
     }
 
-    private void chooseDestinationFolder(final String str, final Consumer<Store.Topic> consumer) {
-        ArrayList arrayList = new ArrayList();
-        for (Store.Topic topic : this.store.topics) {
-            arrayList.add(topic.name + "  (" + topic.images.size() + " imagens)");
-        }
-        final int size = this.store.topics.size();
-        boolean z = (str == null || str.trim().isEmpty()) ? false : true;
-        if (z) {
-            arrayList.add("＋ Nova pasta: " + str.trim());
-        }
-        arrayList.add("＋ Nova pasta com outro nome…");
-        themedDialog().setTitle("Colocar as imagens em qual pasta?").setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda239
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m47x6b5f2e5e(size, consumer, z, str, dialogInterface, i);
-            }
-        }).show();
+
+    void chooseDestinationFolder(final String str, final Consumer<Store.Topic> consumer) {
+        FolderImageDialogs.chooseDestinationFolder(this, str, consumer);
     }
 
-    private void chooseFolderImagesForBoard(final Store.Topic topic) {
+    private void confirmDeleteFolder(final Store.Topic topic) {
+        FolderImageDialogs.confirmDeleteFolder(this, topic);
+    }
+
+    private void confirmDeleteImage(final Store.Topic topic, final Store.ImageItem imageItem) {
+        FolderImageDialogs.confirmDeleteImage(this, topic, imageItem);
+    }
+
+    void folderOptions(final Store.Topic topic) {
+        FolderImageDialogs.folderOptions(this, topic);
+    }
+
+    void imageOptions(final Store.Topic topic, final Store.ImageItem imageItem, boolean z) {
+        FolderImageDialogs.imageOptions(this, topic, imageItem, z);
+    }
+
+    private void moveImage(final Store.Topic topic, final Store.ImageItem imageItem) {
+        FolderImageDialogs.moveImage(this, topic, imageItem);
+    }
+
+    public void pickFolderThenImages() {
+        FolderImageDialogs.pickFolderThenImages(this);
+    }
+
+    void chooseFolderImagesForBoard(final Store.Topic topic) {
         if (topic.images.isEmpty()) {
             toast("Esta pasta ainda não tem imagens.");
             return;
@@ -2246,7 +2256,7 @@ public class MainActivity extends Activity {
         }, 6000L);
     }
 
-    private void confirmDelete(String str, String str2, final String str3, final Runnable runnable, final Runnable runnable2) {
+    void confirmDelete(String str, String str2, final String str3, final Runnable runnable, final Runnable runnable2) {
         AlertDialog.Builder negativeButton = themedDialog().setTitle(str).setMessage(str2).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null);
         if (this.store.trashEnabled) {
             negativeButton.setPositiveButton("Mover para a lixeira", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda226
@@ -2302,33 +2312,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void confirmDeleteFolder(final Store.Topic topic) {
-        confirmDelete("Excluir pasta?", "\"" + topic.name + "\" e suas " + topic.images.size() + " imagens saem do app (inclusive da prancheta)." + trashNote() + " As fotos originais da galeria não são afetadas.", "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda131
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m54lambda$confirmDeleteFolder$25$comvictorvictorcriaMainActivity(topic);
-            }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda132
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m55lambda$confirmDeleteFolder$26$comvictorvictorcriaMainActivity(topic);
-            }
-        });
-    }
 
-    private void confirmDeleteImage(final Store.Topic topic, final Store.ImageItem imageItem) {
-        confirmDelete("Excluir imagem?", "Ela sai da pasta e da prancheta." + trashNote() + " A foto original da galeria não é afetada.", "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda207
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m56lambda$confirmDeleteImage$67$comvictorvictorcriaMainActivity(topic, imageItem);
-            }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda208
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m57lambda$confirmDeleteImage$68$comvictorvictorcriaMainActivity(imageItem, topic);
-            }
-        });
-    }
 
     private void confirmRemoveBookFolder() {
         themedDialog().setTitle("Remover pasta escolhida?").setMessage("Os livros dessa pasta saem da biblioteca. Nenhum arquivo é apagado do celular, e você pode escolher a pasta de novo quando quiser.").setPositiveButton("Remover", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda196
@@ -2814,36 +2798,45 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void enterFolderReorder() {
-        this.query = "";
-        this.sortMode = 3;
-        this.store.folderSortMode = 3;
-        this.store.save();
-        exitSelection();
-        this.reorderImagesMode = false;
-        this.reorderFoldersMode = true;
-        this.currentTopic = null;
-        this.tab = 1;
-        render();
-        toast("Segure e arraste as pastas para reorganizar.");
+
+
+
+
+    void enterFolderReorder() {
+        FolderImageSelection.enterFolderReorder(this);
     }
 
-    private void enterImageReorder(Store.Topic topic) {
-        this.imageSortMode = 0;
-        exitSelection();
-        this.reorderFoldersMode = false;
-        this.reorderImagesMode = true;
-        this.currentTopic = topic;
-        this.tab = 1;
-        render();
-        toast("Segure e arraste as imagens para reorganizar.");
+    void enterImageReorder(Store.Topic topic) {
+        FolderImageSelection.enterImageReorder(this, topic);
     }
 
-    private void exitSelection() {
-        this.selectionMode = false;
-        this.selectedIds.clear();
+    void exitSelection() {
+        FolderImageSelection.exitSelection(this);
     }
 
+    void finishReorder() {
+        FolderImageSelection.finishReorder(this);
+    }
+
+    void refreshFilteredImages() {
+        FolderImageSelection.refreshFilteredImages(this);
+    }
+
+    void refreshFilteredTopics() {
+        FolderImageSelection.refreshFilteredTopics(this);
+    }
+
+    LinearLayout reorderBanner(String str) {
+        return FolderImageSelection.reorderBanner(this, str);
+    }
+
+    View.OnDragListener reorderDragListener(final GridView gridView, final BaseAdapter baseAdapter, final IntBinaryOperator intBinaryOperator) {
+        return FolderImageSelection.reorderDragListener(this, gridView, baseAdapter, intBinaryOperator);
+    }
+
+    void startReorderDrag(View view, int i, BaseAdapter baseAdapter) {
+        FolderImageSelection.startReorderDrag(this, view, i, baseAdapter);
+    }
 
     private void extractColors(final Uri uri) {
         toast("Extraindo cores da imagem…");
@@ -2888,32 +2881,12 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void finishReorder() {
-        boolean z = this.reorderFoldersMode || this.reorderImagesMode;
-        this.reorderFoldersMode = false;
-        this.reorderImagesMode = false;
-        this.dragFromPosition = -1;
-        this.dragChanged = false;
-        this.store.save();
-        render();
-        if (z) {
-            toast("Ordem salva.");
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public int folderColumns() {
         return adaptiveColumns(2, 230, TAB_LESSONS);
     }
 
-    private void folderOptions(final Store.Topic topic) {
-        themedDialog().setTitle(topic.name).setItems(new String[]{"Abrir pasta", "Adicionar à prancheta", "Renomear", "Reorganizar", "Apagar"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda287
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m83lambda$folderOptions$20$comvictorvictorcriaMainActivity(topic, dialogInterface, i);
-            }
-        }).show();
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
 
@@ -3075,7 +3048,7 @@ public class MainActivity extends Activity {
         return adaptiveColumns(3, 118, TAB_PROFILE);
     }
 
-    private GridView imageGrid() {
+    GridView imageGrid() {
         GridView gridView = new ElasticGridView(this);
         gridView.setNumColumns(imageColumns());
         gridView.setHorizontalSpacing(dp(3));
@@ -3091,23 +3064,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private void imageOptions(final Store.Topic topic, final Store.ImageItem imageItem, boolean z) {
-        AlertDialog.Builder title = themedDialog().setTitle(imageItem.hasTitle() ? imageItem.title.trim() : "Imagem");
-        String[] strArr = new String[7];
-        strArr[0] = "Ver em tela cheia";
-        strArr[1] = "Adicionar à prancheta";
-        strArr[2] = "Renomear";
-        strArr[3] = z ? "Reorganizar" : "Reorganizar na pasta";
-        strArr[TAB_LESSONS] = imageItem.hasNote() ? "Ver / editar notas ✎" : "Adicionar notas";
-        strArr[5] = "Mover para outra pasta";
-        strArr[TAB_PROFILE] = "Apagar";
-        title.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda312
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m88lambda$imageOptions$63$comvictorvictorcriaMainActivity(topic, imageItem, dialogInterface, i);
-            }
-        }).show();
-    }
 
     private void importBooks(final List<Uri> list) {
         LinearLayout linearLayout = new LinearLayout(this);
@@ -3598,7 +3554,7 @@ public class MainActivity extends Activity {
         return ProfileViews.input(this, str, str2);
     }
 
-    private String trashNote() {
+    String trashNote() {
         return ProfileViews.trashNote(this);
     }
 
@@ -3649,28 +3605,6 @@ public class MainActivity extends Activity {
 
 
 
-    private void moveImage(final Store.Topic topic, final Store.ImageItem imageItem) {
-        ArrayList arrayList = new ArrayList();
-        for (Store.Topic topic2 : this.store.topics) {
-            if (topic2 != topic) {
-                arrayList.add(topic2);
-            }
-        }
-        if (arrayList.isEmpty()) {
-            toast("Crie outra pasta primeiro para mover a imagem.");
-            return;
-        }
-        String[] strArr = new String[arrayList.size()];
-        for (int i = 0; i < arrayList.size(); i++) {
-            strArr[i] = ((Store.Topic) arrayList.get(i)).name;
-        }
-        themedDialog().setTitle("Mover para…").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda1
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i2) {
-                MainActivity.this.m110lambda$moveImage$66$comvictorvictorcriaMainActivity(topic, imageItem, arrayList, dialogInterface, i2);
-            }
-        }).show();
-    }
 
     private void moveStudyItem(int i, int i2) {
         int i3 = i2 + i;
@@ -3991,15 +3925,15 @@ public class MainActivity extends Activity {
     }
 
     /** Imagens da pasta na ordem exibida na grade (ordenação escolhida). */
-    private ArrayList<ImageRef> folderImageRefs(Store.Topic topic) {
+    ArrayList<ImageRef> folderImageRefs(Store.Topic topic) {
         return ViewerSequence.folderRefs(topic, this.imageSortMode);
     }
 
-    private void openViewer(Store.Topic topic, Store.ImageItem imageItem) {
+    void openViewer(Store.Topic topic, Store.ImageItem imageItem) {
         openViewer(topic, imageItem, null);
     }
 
-    private void openViewer(Store.Topic topic, Store.ImageItem imageItem, View fromView) {
+    void openViewer(Store.Topic topic, Store.ImageItem imageItem, View fromView) {
         // captura ANTES de trocar de tela: fundo desfocado + origem
         this.viewerFromRect = null;
         this.viewerFromBitmap = null;
@@ -4127,27 +4061,6 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void pickFolderThenImages() {
-        if (this.store.topics.isEmpty()) {
-            promptName("Nova pasta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda171
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m117xbf131f4b((String) obj);
-                }
-            });
-            return;
-        }
-        String[] strArr = new String[this.store.topics.size()];
-        for (int i = 0; i < this.store.topics.size(); i++) {
-            strArr[i] = this.store.topics.get(i).name;
-        }
-        themedDialog().setTitle("Adicionar em qual pasta?").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda172
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i2) {
-                MainActivity.this.m118xbc81f775(dialogInterface, i2);
-            }
-        }).show();
-    }
 
     private void pickImageForColors() {
         Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
@@ -4160,7 +4073,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void pickImagesFor(Store.Topic topic) {
+    void pickImagesFor(Store.Topic topic) {
         this.importTarget = topic;
         Intent intent = new Intent("android.intent.action.PICK");
         intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
@@ -4173,7 +4086,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void pickImagesFromFiles(Store.Topic topic) {
+    void pickImagesFromFiles(Store.Topic topic) {
         this.importTarget = topic;
         Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
         intent.addCategory("android.intent.category.OPENABLE");
@@ -4381,7 +4294,7 @@ public class MainActivity extends Activity {
         promptName(str, str2, false, consumer);
     }
 
-    private void promptName(String str, String str2, final boolean z, final Consumer<String> consumer) {
+    void promptName(String str, String str2, final boolean z, final Consumer<String> consumer) {
         final EditText editText = new EditText(this);
         editText.setHint("Nome");
         editText.setSingleLine(true);
@@ -4482,95 +4395,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void refreshFilteredImages() {
-        if (this.currentGridView != null && this.currentTopic == null
-                && this.tab == TAB_IMAGES && !this.viewerOpen) {
-            this.currentGridKey = gridScrollKey();
-        }
-        this.filteredImages.clear();
-        String lowerCase = this.query.trim().toLowerCase(Locale.ROOT);
-        ArrayList<ImageRef> arrayList = new ArrayList();
-        for (Store.Topic topic : this.store.topics) {
-            Iterator<Store.ImageItem> it = topic.images.iterator();
-            while (it.hasNext()) {
-                arrayList.add(new ImageRef(topic, it.next()));
-            }
-        }
-        Collections.sort(arrayList, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda318
-            @Override // java.util.Comparator
-            public final int compare(Object obj, Object obj2) {
-                int compare;
-                compare = Long.compare(((ImageRef) obj2).item.addedAt, ((ImageRef) obj).item.addedAt);
-                return compare;
-            }
-        });
-        for (ImageRef imageRef : arrayList) {
-            if (!this.onlyWithNotes || imageRef.item.hasNote()) {
-                if (lowerCase.isEmpty() || imageRef.topic.name.toLowerCase(Locale.ROOT).contains(lowerCase) || ((imageRef.item.title != null && imageRef.item.title.toLowerCase(Locale.ROOT).contains(lowerCase)) || (imageRef.item.note != null && imageRef.item.note.toLowerCase(Locale.ROOT).contains(lowerCase)))) {
-                    this.filteredImages.add(imageRef);
-                }
-            }
-        }
-        BaseAdapter baseAdapter = this.imageAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        TextView textView = this.imageEmpty;
-        if (textView != null) {
-            textView.setVisibility(this.filteredImages.isEmpty() ? 0 : 8);
-        }
-    }
 
-    private void refreshFilteredTopics() {
-        if (this.currentGridView != null && this.currentTopic == null
-                && this.tab == TAB_FOLDERS) {
-            this.currentGridKey = gridScrollKey();
-        }
-        this.filteredTopics.clear();
-        String lowerCase = this.query.trim().toLowerCase(Locale.ROOT);
-        for (Store.Topic topic : this.store.topics) {
-            if (lowerCase.isEmpty() || topic.name.toLowerCase(Locale.ROOT).contains(lowerCase)) {
-                this.filteredTopics.add(topic);
-            }
-        }
-        int i = this.sortMode;
-        if (i == 0) {
-            Collections.sort(this.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda159
-                @Override // java.util.Comparator
-                public final int compare(Object obj, Object obj2) {
-                    int compare;
-                    compare = Long.compare(((Store.Topic) obj2).updatedAt, ((Store.Topic) obj).updatedAt);
-                    return compare;
-                }
-            });
-        } else if (i == 1) {
-            Collections.sort(this.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda160
-                @Override // java.util.Comparator
-                public final int compare(Object obj, Object obj2) {
-                    int compareToIgnoreCase;
-                    compareToIgnoreCase = ((Store.Topic) obj).name.compareToIgnoreCase(((Store.Topic) obj2).name);
-                    return compareToIgnoreCase;
-                }
-            });
-        } else if (i == 2) {
-            Collections.sort(this.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda161
-                @Override // java.util.Comparator
-                public final int compare(Object obj, Object obj2) {
-                    int compare;
-                    compare = Integer.compare(((Store.Topic) obj2).images.size(), ((Store.Topic) obj).images.size());
-                    return compare;
-                }
-            });
-        }
-        BaseAdapter baseAdapter = this.folderAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        TextView textView = this.folderEmpty;
-        if (textView != null) {
-            textView.setVisibility(this.filteredTopics.isEmpty() ? 0 : 8);
-        }
-    }
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -4774,7 +4599,7 @@ public class MainActivity extends Activity {
 
     /** Chave do contexto da grade atual: trocar de pasta de PDFs, de
      *  busca ou de ordenação é outro contexto e não herda a posição. */
-    private String gridScrollKey() {
+    String gridScrollKey() {
         String q = this.query == null ? "" : this.query.trim().toLowerCase(Locale.ROOT);
         if (this.currentTopic != null) {
             return "pasta:" + this.currentTopic.id + "|sort:" + this.imageSortMode;
@@ -4804,7 +4629,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void registerGrid(GridView gridView) {
+    void registerGrid(GridView gridView) {
         this.currentGridView = gridView;
         this.currentGridKey = gridScrollKey();
         int pos = this.pendingGridPos;
@@ -4937,34 +4762,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private LinearLayout reorderBanner(String str) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(16), dp(10), dp(16), dp(8));
-        linearLayout.addView(text(str, 14.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button bigButton = bigButton("Concluir", true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(48));
-        layoutParams.leftMargin = dp(8);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda149
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m124lambda$reorderBanner$6$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        return linearLayout;
-    }
 
-    private View.OnDragListener reorderDragListener(final GridView gridView, final BaseAdapter baseAdapter, final IntBinaryOperator intBinaryOperator) {
-        return new View.OnDragListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda237
-            @Override // android.view.View.OnDragListener
-            public final boolean onDrag(View view, DragEvent dragEvent) {
-                return MainActivity.this.m125lambda$reorderDragListener$8$comvictorvictorcriaMainActivity(gridView, intBinaryOperator, baseAdapter, view, dragEvent);
-            }
-        };
-    }
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -4979,7 +4777,7 @@ public class MainActivity extends Activity {
         return BlurUtil.captureBlurred(src, Ui.BG);
     }
 
-    private void recycleMenuBlur() {
+    void recycleMenuBlur() {
         if (this.mainMenuBlurBitmap != null) {
             try { this.mainMenuBlurBitmap.recycle(); } catch (Exception ignored) { }
             this.mainMenuBlurBitmap = null;
@@ -5386,7 +5184,7 @@ public class MainActivity extends Activity {
         return Math.round(getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density);
     }
 
-    private LinearLayout screenLayout() {
+    LinearLayout screenLayout() {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setBackground(screenBg());
@@ -5429,7 +5227,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private LinearLayout searchRow(String str, final Runnable runnable, final Consumer<String> consumer) {
+    LinearLayout searchRow(String str, final Runnable runnable, final Consumer<String> consumer) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
@@ -7094,7 +6892,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private java.util.Set<String> currentTopicImageIds() {
+    java.util.Set<String> currentTopicImageIds() {
         java.util.Set<String> ids = new java.util.HashSet<>();
         if (this.currentTopic != null) {
             for (Store.ImageItem img : this.currentTopic.images) ids.add(img.id);
@@ -7102,306 +6900,25 @@ public class MainActivity extends Activity {
         return ids;
     }
 
+
+
+
+
     private void showFolderDetail() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        final Store.Topic topic = this.currentTopic;
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(16), dp(14), dp(16), dp(8));
-        Button bigButton = bigButton("‹", false);
-        bigButton.setTextSize(26.0f);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams.rightMargin = dp(10);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda99
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m189lambda$showFolderDetail$35$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        TextView text = text(topic.name.toUpperCase(Locale.ROOT), 22.0f, Ui.TEXT, true);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(text);
-        int size = topic.images.size();
-        StringBuilder sb = new StringBuilder();
-        sb.append(size);
-        sb.append(size == 1 ? " imagem" : " imagens");
-        sb.append(this.reorderImagesMode ? " · reorganizando" : " · segure numa imagem para opções");
-        linearLayout2.addView(text(sb.toString(), 13.0f, Ui.TEXT_DIM, false));
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button bigButton2 = bigButton("⋮", false);
-        bigButton2.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda102
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m190lambda$showFolderDetail$36$comvictorvictorcriaMainActivity(topic, view);
-            }
-        });
-        linearLayout.addView(bigButton2);
-        screenLayout.addView(linearLayout);
-        if (this.reorderImagesMode) {
-            screenLayout.addView(reorderBanner("Reorganizando imagens\nSegure e arraste para mover"));
-        }
-        screenLayout.addView(chipsRow(new String[]{"Minha ordem", "A–Z", "Z–A", "Criação ↑", "Criação ↓", "Data ↑", "Data ↓"}, this.imageSortMode, (Consumer<Integer>) mode -> {
-            this.imageSortMode = mode;
-            render();
-        }));
-        ArrayList arrayList = folderImageRefs(topic);
-        if (arrayList.isEmpty()) {
-            screenLayout.addView(emptyMessage("Esta pasta ainda não tem imagens.\n\nToque em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        } else {
-            GridView imageGrid = imageGrid();
-            if (this.selectionMode) {
-                imageGrid.setNumColumns(TAB_LESSONS);
-            }
-            final ImageGridAdapter imageGridAdapter = new ImageGridAdapter(this, arrayList, true);
-            this.folderDetailAdapter = imageGridAdapter;
-            imageGrid.setAdapter((ListAdapter) imageGridAdapter);
-            registerGrid(imageGrid);
-            trackGridTouch(imageGrid);
-            imageGrid.setOnDragListener(reorderDragListener(imageGrid, imageGridAdapter, new IntBinaryOperator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda103
-                @Override // java.util.function.IntBinaryOperator
-                public final int applyAsInt(int i, int i2) {
-                    return MainActivity.this.m191lambda$showFolderDetail$37$comvictorvictorcriaMainActivity(topic, arrayList, i, i2);
-                }
-            }));
-            imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda104
-                @Override // android.widget.AdapterView.OnItemClickListener
-                public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                    MainActivity.this.m192lambda$showFolderDetail$38$comvictorvictorcriaMainActivity(arrayList, imageGridAdapter, adapterView, view, i, j);
-                }
-            });
-            imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda105
-                @Override // android.widget.AdapterView.OnItemLongClickListener
-                public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
-                    return MainActivity.this.m193lambda$showFolderDetail$39$comvictorvictorcriaMainActivity(imageGridAdapter, arrayList, adapterView, view, i, j);
-                }
-            });
-            screenLayout.addView(imageGrid, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        }
-        if (!this.reorderImagesMode) {
-            if (this.selectionMode) {
-                LinearLayout linearLayout3 = new LinearLayout(this);
-                linearLayout3.setOrientation(1);
-                linearLayout3.setPadding(dp(16), dp(TAB_LESSONS), dp(16), dp(16));
-                LinearLayout linearLayout4 = new LinearLayout(this);
-                linearLayout4.setOrientation(0);
-                linearLayout4.setGravity(16);
-                TextView text2 = text("0 selecionadas", 13.0f, Ui.TEXT_DIM, true);
-                this.selectionCounterView = text2;
-                linearLayout4.addView(text2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-                Button chip = chip("Selecionar todas", false);
-                chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda106
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m194lambda$showFolderDetail$40$comvictorvictorcriaMainActivity(topic, view);
-                    }
-                });
-                linearLayout4.addView(chip);
-                Button chip2 = chip("Nenhuma", false);
-                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-                layoutParams2.leftMargin = dp(8);
-                chip2.setLayoutParams(layoutParams2);
-                chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda107
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m195lambda$showFolderDetail$41$comvictorvictorcriaMainActivity(view);
-                    }
-                });
-                linearLayout4.addView(chip2);
-                linearLayout3.addView(linearLayout4);
-                TextView text3 = text("Toque curto seleciona · arraste para rolar", 12.0f, Ui.TEXT_DIM, false);
-                text3.setGravity(17);
-                text3.setPadding(0, dp(2), 0, 0);
-                linearLayout3.addView(text3);
-                LinearLayout linearLayout5 = new LinearLayout(this);
-                linearLayout5.setOrientation(0);
-                linearLayout5.setPadding(0, dp(8), 0, 0);
-                Button bigButton3 = bigButton("Cancelar", false);
-                bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda108
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m196lambda$showFolderDetail$42$comvictorvictorcriaMainActivity(view);
-                    }
-                });
-                linearLayout5.addView(bigButton3, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
-                this.sendToBoardButton = bigButton("", true);
-                LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(0, dp(54), 1.4f);
-                layoutParams3.leftMargin = dp(8);
-                this.sendToBoardButton.setLayoutParams(layoutParams3);
-                updateSendButton();
-                this.sendToBoardButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda109
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m197lambda$showFolderDetail$43$comvictorvictorcriaMainActivity(topic, view);
-                    }
-                });
-                linearLayout5.addView(this.sendToBoardButton);
-                linearLayout3.addView(linearLayout5);
-                screenLayout.addView(linearLayout3);
-            } else {
-                LinearLayout linearLayout6 = new LinearLayout(this);
-                linearLayout6.setOrientation(0);
-                linearLayout6.setPadding(dp(16), dp(8), dp(16), dp(16));
-                Button bigButton4 = bigButton("+  Adicionar imagens", true);
-                bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda110
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m198lambda$showFolderDetail$44$comvictorvictorcriaMainActivity(topic, view);
-                    }
-                });
-                linearLayout6.addView(bigButton4, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
-                Button bigButton5 = bigButton("Arquivos", false);
-                LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-2, dp(54));
-                layoutParams4.leftMargin = dp(8);
-                bigButton5.setLayoutParams(layoutParams4);
-                bigButton5.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda100
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m199lambda$showFolderDetail$45$comvictorvictorcriaMainActivity(topic, view);
-                    }
-                });
-                linearLayout6.addView(bigButton5);
-                if (!arrayList.isEmpty()) {
-                    Button bigButton6 = bigButton("Selecionar", false);
-                    LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-2, dp(54));
-                    layoutParams5.leftMargin = dp(8);
-                    bigButton6.setLayoutParams(layoutParams5);
-                    bigButton6.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda101
-                        @Override // android.view.View.OnClickListener
-                        public final void onClick(View view) {
-                            MainActivity.this.m200lambda$showFolderDetail$46$comvictorvictorcriaMainActivity(view);
-                        }
-                    });
-                    linearLayout6.addView(bigButton6);
-                }
-                screenLayout.addView(linearLayout6);
-            }
-        }
-        this.contentFrame.addView(screenLayout);
+        FolderDetailViews.showFolderDetail(this);
+    }
+
+    void updateSendButton() {
+        FolderDetailViews.updateSendButton(this);
     }
 
     private void showFoldersTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        if (this.reorderFoldersMode) {
-            screenLayout.addView(reorderBanner("Reorganizando pastas\nSegure e arraste para mover"));
-        } else {
-            if (this.openMenus.contains("pastas")) screenLayout.addView(searchRow("Buscar nas suas pastas", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda24
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m202lambda$showFoldersTab$13$comvictorvictorcriaMainActivity();
-                }
-            }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda25
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m203lambda$showFoldersTab$14$comvictorvictorcriaMainActivity((String) obj);
-                }
-            }));
-            if (this.openMenus.contains("pastas")) screenLayout.addView(chipsRow(new String[]{"Recentes", "A–Z", "Mais imagens", "Minha ordem"}, this.sortMode, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda26
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m204lambda$showFoldersTab$15$comvictorvictorcriaMainActivity((Integer) obj);
-                }
-            }));
-        }
-        FrameLayout frameLayout = new FrameLayout(this);
-        GridView gridView = new ElasticGridView(this);
-        gridView.setNumColumns(folderColumns());
-        gridView.setHorizontalSpacing(dp(12));
-        gridView.setVerticalSpacing(dp(18));
-        gridView.setPadding(dp(16), dp(8), dp(16), dp(16));
-        gridView.setClipToPadding(false);
-        FolderAdapter folderAdapter = new FolderAdapter(this);
-        this.folderAdapter = folderAdapter;
-        gridView.setAdapter((ListAdapter) folderAdapter);
-        registerGrid(gridView);
-        trackGridTouch(gridView);
-        gridView.setOnDragListener(reorderDragListener(gridView, this.folderAdapter, new IntBinaryOperator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda27
-            @Override // java.util.function.IntBinaryOperator
-            public final int applyAsInt(int i, int i2) {
-                return MainActivity.this.m205lambda$showFoldersTab$16$comvictorvictorcriaMainActivity(i, i2);
-            }
-        }));
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda28
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                MainActivity.this.m206lambda$showFoldersTab$17$comvictorvictorcriaMainActivity(adapterView, view, i, j);
-            }
-        });
-        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda29
-            @Override // android.widget.AdapterView.OnItemLongClickListener
-            public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
-                return MainActivity.this.m207lambda$showFoldersTab$18$comvictorvictorcriaMainActivity(adapterView, view, i, j);
-            }
-        });
-        frameLayout.addView(gridView, new FrameLayout.LayoutParams(-1, -1));
-        TextView emptyMessage = emptyMessage(this.store.topics.isEmpty() ? "Nenhuma pasta ainda.\n\nToque no + para criar sua primeira pasta e encher de referências da galeria." : "Nenhuma pasta encontrada para essa busca.");
-        this.folderEmpty = emptyMessage;
-        frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
-        screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        addFloatingToggle(frameLayout, "pastas");
-        this.contentFrame.addView(screenLayout);
-        refreshFilteredTopics();
+        FolderImageTabs.showFoldersTab(this);
     }
 
     private void showImagesTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        if (this.openMenus.contains("imagens")) screenLayout.addView(searchRow("Buscar imagens ou notas", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda9
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.pickFolderThenImages();
-            }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda10
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m208lambda$showImagesTab$29$comvictorvictorcriaMainActivity((String) obj);
-            }
-        }));
-        boolean z = this.onlyWithNotes;
-        if (this.openMenus.contains("imagens")) screenLayout.addView(chipsRow(new String[]{"Todas", "Com notas"}, z ? 1 : 0, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda11
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m209lambda$showImagesTab$30$comvictorvictorcriaMainActivity((Integer) obj);
-            }
-        }));
-        FrameLayout frameLayout = new FrameLayout(this);
-        GridView imageGrid = imageGrid();
-        ImageGridAdapter imageGridAdapter = new ImageGridAdapter(this, this.filteredImages, false);
-        this.imageAdapter = imageGridAdapter;
-        imageGrid.setAdapter((ListAdapter) imageGridAdapter);
-        registerGrid(imageGrid);
-        imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda12
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                MainActivity.this.m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(adapterView, view, i, j);
-            }
-        });
-        imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda13
-            @Override // android.widget.AdapterView.OnItemLongClickListener
-            public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
-                return MainActivity.this.m211lambda$showImagesTab$32$comvictorvictorcriaMainActivity(adapterView, view, i, j);
-            }
-        });
-        frameLayout.addView(imageGrid, new FrameLayout.LayoutParams(-1, -1));
-        TextView emptyMessage = emptyMessage("Nenhuma imagem ainda.\n\nCrie uma pasta na aba Pastas e adicione imagens da sua galeria — sem limite de quantidade.");
-        this.imageEmpty = emptyMessage;
-        frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
-        screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        addFloatingToggle(frameLayout, "imagens");
-        this.contentFrame.addView(screenLayout);
-        refreshFilteredImages();
+        FolderImageTabs.showImagesTab(this);
     }
-
 
     private void showLessonsTab() {
         this.contentFrame.removeAllViews();
@@ -9909,16 +9426,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void startReorderDrag(View view, int i, BaseAdapter baseAdapter) {
-        this.dragFromPosition = i;
-        this.dragChanged = false;
-        view.performHapticFeedback(0);
-        if (view.startDragAndDrop(ClipData.newPlainText("reorganizar", ""), new ReorderShadowBuilder(view, Math.round(this.lastGridTouchX - view.getLeft()), Math.round(this.lastGridTouchY - view.getTop())), Integer.valueOf(i), 0)) {
-            baseAdapter.notifyDataSetChanged();
-        } else {
-            this.dragFromPosition = -1;
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
 
@@ -10025,7 +9532,7 @@ public class MainActivity extends Activity {
         render();
     }
 
-    private LinearLayout tabsHeader() {
+    LinearLayout tabsHeader() {
         if (this.appFullscreen) {
             // sem barra: o 🙈 flutua sobre o conteúdo (prancheta em 100% da tela)
             this.root.post(() -> {
@@ -10143,229 +9650,25 @@ public class MainActivity extends Activity {
     }
 
     /** Menu ☰ estilo Telegram: gaveta com todas as abas; tocar abre a aba em tela cheia. */
-    private java.util.List<Integer> menuOrder() {
-        java.util.List<Integer> order = new java.util.ArrayList<>();
-        String saved = getSharedPreferences("victorcria", MODE_PRIVATE).getString("menu_order", "");
-        if (saved != null && !saved.isEmpty()) {
-            for (String part : saved.split(",")) {
-                try { int v = Integer.parseInt(part.trim()); if (v >= 0 && v < 11 && !order.contains(v)) order.add(v); }
-                catch (Exception ignored) {}
-            }
-        }
-        for (int i = 0; i < 11; i++) if (!order.contains(i)) order.add(i);
-        return order;
-    }
 
-    private void saveMenuOrder(java.util.List<Integer> order) {
-        StringBuilder sb = new StringBuilder();
-        for (int v : order) { if (sb.length() > 0) sb.append(","); sb.append(v); }
-        getSharedPreferences("victorcria", MODE_PRIVATE).edit().putString("menu_order", sb.toString()).apply();
+
+
+
+
+    private java.util.List<Integer> menuOrder() {
+        return MainMenuViews.menuOrder(this);
     }
 
     private void closeMainMenuImmediately() {
-        if (this.mainMenuOverlay != null && this.mainMenuOverlay.getParent() instanceof ViewGroup) {
-            ((ViewGroup) this.mainMenuOverlay.getParent()).removeView(this.mainMenuOverlay);
-        }
-        this.mainMenuOverlay = null;
-        this.mainMenuDrawer = null;
-        this.mainMenuScrim = null;
-        this.mainMenuClosing = false;
-        recycleMenuBlur();
+        MainMenuViews.closeMainMenuImmediately(this);
     }
 
     private void closeMainMenuAnimated(Runnable after) {
-        if (this.mainMenuOverlay == null) {
-            if (after != null) after.run();
-            return;
-        }
-        if (this.mainMenuClosing) {
-            if (after != null) this.mainHandler.postDelayed(after, 240L);
-            return;
-        }
-        this.mainMenuClosing = true;
-        final FrameLayout overlay = this.mainMenuOverlay;
-        final LinearLayout drawer = this.mainMenuDrawer;
-        final View scrim = this.mainMenuScrim;
-        // a tela nova começa a assentar enquanto a gaveta sai por cima:
-        // movimento coordenado, sem esperar a gaveta sumir para trocar
-        if (after != null) this.mainHandler.postDelayed(after, 110L);
-        if (scrim != null) {
-            scrim.animate().cancel();
-            scrim.animate().alpha(0.0f).setDuration(220L)
-                    .setInterpolator(motionAccelerate()).start();
-        }
-        if (drawer == null) {
-            closeMainMenuImmediately();
-            return;
-        }
-        float outX = -(drawer.getWidth() > 0 ? drawer.getWidth()
-                : getResources().getDisplayMetrics().widthPixels * 0.82f);
-        drawer.animate().cancel();
-        drawer.animate().translationX(outX).alpha(0.94f)
-                .setDuration(230L).setInterpolator(motionAccelerate())
-                .withEndAction(() -> {
-                    if (overlay.getParent() instanceof ViewGroup) {
-                        ((ViewGroup) overlay.getParent()).removeView(overlay);
-                    }
-                    if (this.mainMenuOverlay == overlay) {
-                        this.mainMenuOverlay = null;
-                        this.mainMenuDrawer = null;
-                        this.mainMenuScrim = null;
-                        this.mainMenuClosing = false;
-                        recycleMenuBlur();
-                    }
-                }).start();
+        MainMenuViews.closeMainMenuAnimated(this, after);
     }
 
     private void showMainMenu() {
-        if (this.mainMenuOverlay != null || this.root == null) return;
-        String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
-                          "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda", "🔗  Histórico de links",
-                          "💾  Backup"};
-        LinearLayout drawer = new LinearLayout(this);
-        drawer.setOrientation(1);
-        drawer.setPadding(dp(16), dp(16), dp(16), dp(16));
-        android.graphics.drawable.GradientDrawable drawerBg = glassGradient(Ui.SURFACE, 0, 232);
-        drawerBg.setCornerRadii(new float[]{0, 0, dp(32), dp(32), dp(32), dp(32), 0, 0});
-        drawer.setBackground(drawerBg);
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(0);
-        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        head.addView(avatarView(54, 22.0f));
-        LinearLayout who = new LinearLayout(this);
-        who.setOrientation(1);
-        who.setPadding(dp(12), 0, 0, 0);
-        who.addView(text(this.store.profileName == null || this.store.profileName.trim().isEmpty()
-                ? "Victor" : this.store.profileName.trim(), 18.0f, Ui.TEXT, true));
-        who.addView(text("VICTOR CRIA · segure e arraste para reordenar", 11.0f, Ui.TEXT_DIM, false));
-        head.addView(who, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        drawer.addView(head);
-        View divider = new View(this);
-        divider.setBackground(monoGradient(Ui.SURFACE_ALT, 1));
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, dp(1));
-        divLp.setMargins(0, dp(14), 0, dp(10));
-        drawer.addView(divider, divLp);
-        final java.util.List<Integer> order = menuOrder();
-        final LinearLayout listBox = new LinearLayout(this);
-        listBox.setOrientation(1);
-        ScrollView drawerScroll = new ElasticScrollView(this);
-        drawerScroll.setVerticalScrollBarEnabled(false);
-        drawerScroll.addView(listBox);
-        drawer.addView(drawerScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        final Runnable[] rebuild = new Runnable[1];
-        rebuild[0] = () -> {
-            listBox.removeAllViews();
-            for (int pos = 0; pos < order.size(); pos++) {
-                final int tabIndex = order.get(pos);
-                final int myPos = pos;
-                Button item = bigButton(names[tabIndex], this.tab == tabIndex && this.currentTopic == null);
-                item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                item.setPadding(dp(16), 0, dp(16), 0);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
-                lp.bottomMargin = dp(5);
-                item.setLayoutParams(lp);
-                item.setOnClickListener(v -> closeMainMenuAnimated(() -> {
-                    this.tab = tabIndex;
-                    this.currentTopic = null;
-                    render();
-                }));
-                // segurar e arrastar para cima/baixo reordena (salvo ao soltar;
-                // reconstruir a lista no meio do toque matava o gesto)
-                item.setOnTouchListener(new View.OnTouchListener() {
-                    private float startY; private float lastDy; private boolean dragging;
-                    @Override public boolean onTouch(View v, android.view.MotionEvent e) {
-                        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                            startY = e.getRawY(); lastDy = 0f; dragging = false;
-                        } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE) {
-                            float dy = e.getRawY() - startY;
-                            if (!dragging && Math.abs(dy) > dp(24)) {
-                                dragging = true;
-                                v.animate().cancel();
-                                v.setAlpha(0.88f);
-                                v.setScaleX(1.015f);
-                                v.setScaleY(1.015f);
-                                v.setElevation(dp(6));
-                                v.bringToFront();
-                            }
-                            if (dragging) {
-                                lastDy = dy;
-                                float maxDy = (order.size() - 1 - myPos) * dp(55);
-                                float minDy = -myPos * dp(55);
-                                v.setTranslationY(Math.max(minDy, Math.min(maxDy, dy)));
-                                return true;
-                            }
-                        } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP
-                                || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
-                            if (dragging) {
-                                boolean cancelled = e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL;
-                                int shift = cancelled ? 0 : Math.round(lastDy / dp(55));
-                                final int target = Math.max(0, Math.min(order.size() - 1, myPos + shift));
-                                float settleY = (target - myPos) * dp(55);
-                                v.animate().cancel();
-                                v.animate().translationY(settleY).alpha(1.0f)
-                                        .scaleX(1.0f).scaleY(1.0f)
-                                        .setDuration(170L).setInterpolator(motionDecelerate())
-                                        .withEndAction(() -> {
-                                            v.setTranslationY(0f);
-                                            v.setElevation(0f);
-                                            if (target != myPos) {
-                                                order.remove(myPos);
-                                                order.add(target, tabIndex);
-                                                saveMenuOrder(order);
-                                            }
-                                            rebuild[0].run();
-                                        }).start();
-                                dragging = false;
-                                return true;
-                            }
-                            v.setAlpha(1.0f);
-                            v.setTranslationY(0f);
-                        }
-                        return false;
-                    }
-                });
-                listBox.addView(item);
-            }
-        };
-        rebuild[0].run();
-        Button close = chip("✕ Fechar menu", false);
-        close.setOnClickListener(v -> closeMainMenuAnimated(null));
-        drawer.addView(close);
-        int width = Math.min(dp(360), (int) (getResources().getDisplayMetrics().widthPixels * 0.82f));
-        FrameLayout overlay = new FrameLayout(this);
-        overlay.setElevation(dp(24));
-        // fundo desfocado (vidro fosco): captura leve já borrada + véu escuro
-        recycleMenuBlur();
-        this.mainMenuBlurBitmap = captureBlurredBackdrop();
-        if (this.mainMenuBlurBitmap != null) {
-            ImageView blurBg = new ImageView(this);
-            blurBg.setImageBitmap(this.mainMenuBlurBitmap);
-            blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-            blurBg.setAlpha(0.0f);
-            overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
-            blurBg.animate().alpha(1.0f).setDuration(260L)
-                    .setInterpolator(motionDecelerate()).start();
-        }
-        View scrim = new View(this);
-        scrim.setBackgroundColor(0x4D000000);
-        scrim.setAlpha(0.0f);
-        scrim.setOnClickListener(v -> closeMainMenuAnimated(null));
-        overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        drawer.setElevation(dp(16));
-        drawer.setAlpha(0.96f);
-        drawer.setTranslationX(-width);
-        overlay.addView(drawer, new FrameLayout.LayoutParams(
-                width, android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.Gravity.START | android.view.Gravity.TOP));
-        this.mainMenuOverlay = overlay;
-        this.mainMenuDrawer = drawer;
-        this.mainMenuScrim = scrim;
-        this.mainMenuClosing = false;
-        this.root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
-        scrim.animate().alpha(1.0f).setDuration(260L)
-                .setInterpolator(motionDecelerate()).start();
-        drawer.animate().translationX(0.0f).alpha(1.0f)
-                .setDuration(300L).setInterpolator(motionDecelerate()).start();
+        MainMenuViews.showMainMenu(this);
     }
 
     /** 🎨 Paleta do app: cores de fundo, superfícies/abas e destaque. */
@@ -10964,7 +10267,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void trackGridTouch(GridView gridView) {
+    void trackGridTouch(GridView gridView) {
         gridView.setOnTouchListener(new View.OnTouchListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda60
             @Override // android.view.View.OnTouchListener
             public final boolean onTouch(View view, MotionEvent motionEvent) {
@@ -11377,22 +10680,6 @@ public class MainActivity extends Activity {
                 this.readerNextButton, this.readerPage, this.readerPageCount);
     }
 
-    private void updateSendButton() {
-        TextView textView = this.selectionCounterView;
-        if (textView != null) {
-            StringBuilder sb = new StringBuilder();
-            this.selectedIds.retainAll(currentTopicImageIds());
-            sb.append(this.selectedIds.size());
-            sb.append(this.selectedIds.size() == 1 ? " selecionada" : " selecionadas");
-            textView.setText(sb.toString());
-        }
-        Button button = this.sendToBoardButton;
-        if (button != null) {
-            button.setText("Enviar para prancheta (" + this.selectedIds.size() + ")");
-            this.sendToBoardButton.setEnabled(true ^ this.selectedIds.isEmpty());
-            this.sendToBoardButton.setAlpha(this.selectedIds.isEmpty() ? 0.5f : 1.0f);
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void updateSocialChrome(String str, String str2) {
@@ -11832,26 +11119,7 @@ public class MainActivity extends Activity {
         this.miniPlayerView.setVisibility(8);
     }
 
-    /* renamed from: lambda$chooseDestinationFolder$295$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m46xf71ff5ff(Consumer consumer, String str) {
-        consumer.accept(this.store.addTopic(str));
-    }
 
-    /* renamed from: lambda$chooseDestinationFolder$296$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m47x6b5f2e5e(int i, final Consumer consumer, boolean z, String str, DialogInterface dialogInterface, int i2) {
-        if (i2 < i) {
-            consumer.accept(this.store.topics.get(i2));
-        } else if (z && i2 == i) {
-            consumer.accept(this.store.addTopic(str.trim()));
-        } else {
-            promptName("Nova pasta", z ? str.trim() : "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda39
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m46xf71ff5ff(consumer, (String) obj);
-                }
-            });
-        }
-    }
 
     /* renamed from: lambda$chooseFolderImagesForBoard$53$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m48xf2727206(Set set, List list, AlertDialog alertDialog, Store.Topic topic, View view) {
@@ -11917,42 +11185,9 @@ public class MainActivity extends Activity {
         toast(z ? "Livro removido da biblioteca." : "Livro excluído.");
     }
 
-    /* renamed from: lambda$confirmDeleteFolder$25$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m54lambda$confirmDeleteFolder$25$comvictorvictorcriaMainActivity(Store.Topic topic) {
-        this.store.trashTopic(topic);
-        if (this.currentTopic == topic) {
-            this.currentTopic = null;
-        }
-        render();
-        toast("Pasta movida para a lixeira (30 dias).");
-    }
 
-    /* renamed from: lambda$confirmDeleteFolder$26$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m55lambda$confirmDeleteFolder$26$comvictorvictorcriaMainActivity(Store.Topic topic) {
-        this.store.deleteTopic(topic);
-        if (this.currentTopic == topic) {
-            this.currentTopic = null;
-        }
-        render();
-        toast("Pasta excluída.");
-    }
 
-    /* renamed from: lambda$confirmDeleteImage$67$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m56lambda$confirmDeleteImage$67$comvictorvictorcriaMainActivity(Store.Topic topic, Store.ImageItem imageItem) {
-        this.store.trashImage(topic, imageItem);
-        this.viewerOpen = false;
-        render();
-        toast("Imagem movida para a lixeira (30 dias).");
-    }
 
-    /* renamed from: lambda$confirmDeleteImage$68$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m57lambda$confirmDeleteImage$68$comvictorvictorcriaMainActivity(Store.ImageItem imageItem, Store.Topic topic) {
-        this.thumbCache.remove(imageItem.id);
-        this.store.deleteImage(topic, imageItem);
-        this.viewerOpen = false;
-        render();
-        toast("Imagem excluída.");
-    }
 
     /* renamed from: lambda$confirmRemoveBookFolder$99$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m58xb9ddcc6b(DialogInterface dialogInterface, int i) {
@@ -12526,38 +11761,7 @@ public class MainActivity extends Activity {
         }).show();
     }
 
-    /* renamed from: lambda$folderOptions$19$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m82lambda$folderOptions$19$comvictorvictorcriaMainActivity(Store.Topic topic, String str) {
-        topic.name = str;
-        this.store.save();
-        render();
-    }
 
-    /* renamed from: lambda$folderOptions$20$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m83lambda$folderOptions$20$comvictorvictorcriaMainActivity(final Store.Topic topic, DialogInterface dialogInterface, int i) {
-        if (i == 0) {
-            this.currentTopic = topic;
-            exitSelection();
-            render();
-        } else {
-            if (i == 1) {
-                chooseFolderImagesForBoard(topic);
-                return;
-            }
-            if (i == 2) {
-                promptName("Renomear pasta", topic.name, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda2
-                    @Override // java.util.function.Consumer
-                    public final void accept(Object obj) {
-                        MainActivity.this.m82lambda$folderOptions$19$comvictorvictorcriaMainActivity(topic, (String) obj);
-                    }
-                });
-            } else if (i == 3) {
-                enterFolderReorder();
-            } else {
-                confirmDeleteFolder(topic);
-            }
-        }
-    }
 
     /* renamed from: lambda$handleBreakIntent$275$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(String str) {
@@ -12571,51 +11775,7 @@ public class MainActivity extends Activity {
     }
 
 
-    /* renamed from: lambda$imageOptions$62$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m87lambda$imageOptions$62$comvictorvictorcriaMainActivity(Store.ImageItem imageItem, String str) {
-        String str2 = null;
-        imageItem.title = str;
-        this.store.save();
-        render();
-        if (str.isEmpty()) {
-            str2 = "Título removido.";
-        } else {
-            str2 = "Imagem renomeada para \"" + str + "\".";
-        }
-        toast(str2);
-    }
 
-    /* renamed from: lambda$imageOptions$63$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m88lambda$imageOptions$63$comvictorvictorcriaMainActivity(Store.Topic topic, final Store.ImageItem imageItem, DialogInterface dialogInterface, int i) {
-        if (i == 0) {
-            openViewer(topic, imageItem);
-            return;
-        }
-        if (i == 1) {
-            chooseBoardForImage(imageItem);
-            return;
-        }
-        if (i == 2) {
-            promptName("Renomear imagem", imageItem.title == null ? "" : imageItem.title, true, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda55
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m87lambda$imageOptions$62$comvictorvictorcriaMainActivity(imageItem, (String) obj);
-                }
-            });
-            return;
-        }
-        if (i == 3) {
-            enterImageReorder(topic);
-            return;
-        }
-        if (i == TAB_LESSONS) {
-            openNotes(imageItem, new MainActivity$$ExternalSyntheticLambda56(this));
-        } else if (i == 5) {
-            moveImage(topic, imageItem);
-        } else {
-            confirmDeleteImage(topic, imageItem);
-        }
-    }
 
     /* renamed from: lambda$importBooks$106$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m89lambda$importBooks$106$comvictorvictorcriaMainActivity(AlertDialog alertDialog, int i, int i2) {
@@ -12864,7 +12024,6 @@ public class MainActivity extends Activity {
     
         return;
      */
-    /* renamed from: lambda$importImagesFromFolder$312$com-victor-victorcria-MainActivity, reason: not valid java name */
     /*
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct add '--show-bad-code' argument
@@ -13207,16 +12366,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: lambda$moveImage$66$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m110lambda$moveImage$66$comvictorvictorcriaMainActivity(Store.Topic topic, Store.ImageItem imageItem, List list, DialogInterface dialogInterface, int i) {
-        topic.images.remove(imageItem);
-        topic.touch();
-        ((Store.Topic) list.get(i)).images.add(imageItem);
-        ((Store.Topic) list.get(i)).touch();
-        this.store.save();
-        render();
-        toast("Imagem movida para \"" + ((Store.Topic) list.get(i)).name + "\".");
-    }
 
     /* renamed from: lambda$new$0$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m111lambda$new$0$comvictorvictorcriaMainActivity(List list) {
@@ -13298,15 +12447,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: lambda$pickFolderThenImages$69$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m117xbf131f4b(String str) {
-        pickImagesFor(this.store.addTopic(str));
-    }
 
-    /* renamed from: lambda$pickFolderThenImages$70$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m118xbc81f775(DialogInterface dialogInterface, int i) {
-        pickImagesFor(this.store.topics.get(i));
-    }
 
     /* renamed from: lambda$promptCustomBreakInterval$266$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m119x20cb6f31(EditText editText, Store.Board board, DialogInterface dialogInterface, int i) {
@@ -13481,49 +12622,7 @@ public class MainActivity extends Activity {
                 i3, composite, i, prevSize, currSize, nextSize));
     }
 
-    /* renamed from: lambda$reorderBanner$6$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m124lambda$reorderBanner$6$comvictorvictorcriaMainActivity(View view) {
-        finishReorder();
-    }
 
-    /* renamed from: lambda$reorderDragListener$8$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m125lambda$reorderDragListener$8$comvictorvictorcriaMainActivity(GridView gridView, IntBinaryOperator intBinaryOperator, BaseAdapter baseAdapter, View view, DragEvent dragEvent) {
-        int i;
-        int applyAsInt;
-        int action = dragEvent.getAction();
-        if (action != 2) {
-            if (action == 3) {
-                if (this.dragChanged) {
-                    this.store.save();
-                }
-                return true;
-            }
-            if (action != TAB_LESSONS) {
-                return true;
-            }
-            if (this.dragChanged) {
-                this.store.save();
-            }
-            this.dragFromPosition = -1;
-            this.dragChanged = false;
-            baseAdapter.notifyDataSetChanged();
-            return true;
-        }
-        float y = dragEvent.getY();
-        if (y < dp(72)) {
-            gridView.scrollListBy(-dp(26));
-        } else if (y > gridView.getHeight() - dp(72)) {
-            gridView.scrollListBy(dp(26));
-        }
-        int pointToPosition = gridView.pointToPosition((int) dragEvent.getX(), (int) dragEvent.getY());
-        if (pointToPosition != -1 && (i = this.dragFromPosition) >= 0 && pointToPosition != i && (applyAsInt = intBinaryOperator.applyAsInt(i, pointToPosition)) >= 0) {
-            this.dragFromPosition = applyAsInt;
-            this.dragChanged = true;
-            gridView.performHapticFeedback(TAB_LESSONS);
-            baseAdapter.notifyDataSetChanged();
-        }
-        return true;
-    }
 
     /* renamed from: lambda$saveStoreAsyncCoalesced$108$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m126x12bb06b4() {
@@ -14157,195 +13256,28 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: lambda$showFolderDetail$35$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m189lambda$showFolderDetail$35$comvictorvictorcriaMainActivity(View view) {
-        if (this.reorderImagesMode) {
-            finishReorder();
-            return;
-        }
-        this.currentTopic = null;
-        exitSelection();
-        this.tab = 1;
-        render();
-    }
 
-    /* renamed from: lambda$showFolderDetail$36$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m190lambda$showFolderDetail$36$comvictorvictorcriaMainActivity(Store.Topic topic, View view) {
-        folderOptions(topic);
-    }
 
-    /* renamed from: lambda$showFolderDetail$37$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ int m191lambda$showFolderDetail$37$comvictorvictorcriaMainActivity(Store.Topic topic, List list, int i, int i2) {
-        int moveImage = this.store.moveImage(topic, i, i2);
-        if (moveImage >= 0) {
-            OrderUtil.move(list, i, i2);
-        }
-        return moveImage;
-    }
 
-    /* renamed from: lambda$showFolderDetail$38$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m192lambda$showFolderDetail$38$comvictorvictorcriaMainActivity(List list, ImageGridAdapter imageGridAdapter, AdapterView adapterView, View view, int i, long j) {
-        if (this.reorderImagesMode) {
-            return;
-        }
-        ImageRef imageRef = (ImageRef) list.get(i);
-        if (!this.selectionMode) {
-            openViewer(imageRef.topic, imageRef.item, view);
-            return;
-        }
-        if (!this.selectedIds.remove(imageRef.item.id)) {
-            this.selectedIds.add(imageRef.item.id);
-        }
-        imageGridAdapter.notifyDataSetChanged();
-        updateSendButton();
-    }
 
-    /* renamed from: lambda$showFolderDetail$39$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m193lambda$showFolderDetail$39$comvictorvictorcriaMainActivity(ImageGridAdapter imageGridAdapter, List list, AdapterView adapterView, View view, int i, long j) {
-        if (this.reorderImagesMode) {
-            startReorderDrag(view, i, imageGridAdapter);
-        } else if (!this.selectionMode) {
-            ImageRef imageRef = (ImageRef) list.get(i);
-            imageOptions(imageRef.topic, imageRef.item, true);
-        }
-        return true;
-    }
 
-    /* renamed from: lambda$showFolderDetail$40$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m194lambda$showFolderDetail$40$comvictorvictorcriaMainActivity(Store.Topic topic, View view) {
-        Iterator<Store.ImageItem> it = topic.images.iterator();
-        while (it.hasNext()) {
-            this.selectedIds.add(it.next().id);
-        }
-        BaseAdapter baseAdapter = this.folderDetailAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        updateSendButton();
-    }
 
-    /* renamed from: lambda$showFolderDetail$41$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m195lambda$showFolderDetail$41$comvictorvictorcriaMainActivity(View view) {
-        this.selectedIds.clear();
-        BaseAdapter baseAdapter = this.folderDetailAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        updateSendButton();
-    }
 
-    /* renamed from: lambda$showFolderDetail$42$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m196lambda$showFolderDetail$42$comvictorvictorcriaMainActivity(View view) {
-        exitSelection();
-        render();
-    }
 
-    /* renamed from: lambda$showFolderDetail$43$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m197lambda$showFolderDetail$43$comvictorvictorcriaMainActivity(Store.Topic topic, View view) {
-        chooseBoardForSelection(topic);
-    }
 
-    /* renamed from: lambda$showFolderDetail$44$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m198lambda$showFolderDetail$44$comvictorvictorcriaMainActivity(Store.Topic topic, View view) {
-        pickImagesFor(topic);
-    }
 
-    /* renamed from: lambda$showFolderDetail$45$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m199lambda$showFolderDetail$45$comvictorvictorcriaMainActivity(Store.Topic topic, View view) {
-        pickImagesFromFiles(topic);
-    }
 
-    /* renamed from: lambda$showFolderDetail$46$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m200lambda$showFolderDetail$46$comvictorvictorcriaMainActivity(View view) {
-        this.selectionMode = true;
-        this.selectedIds.clear();
-        render();
-    }
 
-    /* renamed from: lambda$showFoldersTab$12$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m201lambda$showFoldersTab$12$comvictorvictorcriaMainActivity(String str) {
-        this.currentTopic = this.store.addTopic(str);
-        render();
-    }
 
-    /* renamed from: lambda$showFoldersTab$13$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m202lambda$showFoldersTab$13$comvictorvictorcriaMainActivity() {
-        promptName("Nova pasta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda3
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m201lambda$showFoldersTab$12$comvictorvictorcriaMainActivity((String) obj);
-            }
-        });
-    }
 
-    /* renamed from: lambda$showFoldersTab$14$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m203lambda$showFoldersTab$14$comvictorvictorcriaMainActivity(String str) {
-        refreshFilteredTopics();
-    }
 
-    /* renamed from: lambda$showFoldersTab$15$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m204lambda$showFoldersTab$15$comvictorvictorcriaMainActivity(Integer num) {
-        this.sortMode = num.intValue();
-        this.store.folderSortMode = num.intValue();
-        this.store.save();
-        render();
-    }
 
-    /* renamed from: lambda$showFoldersTab$16$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ int m205lambda$showFoldersTab$16$comvictorvictorcriaMainActivity(int i, int i2) {
-        if (this.filteredTopics.size() != this.store.topics.size()) {
-            return -1;
-        }
-        int moveTopic = this.store.moveTopic(i, i2);
-        if (moveTopic >= 0) {
-            OrderUtil.move(this.filteredTopics, i, i2);
-        }
-        return moveTopic;
-    }
 
-    /* renamed from: lambda$showFoldersTab$17$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m206lambda$showFoldersTab$17$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
-        if (this.reorderFoldersMode) {
-            return;
-        }
-        this.currentTopic = this.filteredTopics.get(i);
-        exitSelection();
-        render();
-    }
 
-    /* renamed from: lambda$showFoldersTab$18$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m207lambda$showFoldersTab$18$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
-        if (this.reorderFoldersMode) {
-            startReorderDrag(view, i, this.folderAdapter);
-            return true;
-        }
-        folderOptions(this.filteredTopics.get(i));
-        return true;
-    }
 
-    /* renamed from: lambda$showImagesTab$29$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m208lambda$showImagesTab$29$comvictorvictorcriaMainActivity(String str) {
-        refreshFilteredImages();
-    }
 
-    /* renamed from: lambda$showImagesTab$30$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m209lambda$showImagesTab$30$comvictorvictorcriaMainActivity(Integer num) {
-        this.onlyWithNotes = num.intValue() == 1;
-        render();
-    }
 
-    /* renamed from: lambda$showImagesTab$31$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
-        ImageRef imageRef = this.filteredImages.get(i);
-        openViewer(imageRef.topic, imageRef.item, view);
-    }
 
-    /* renamed from: lambda$showImagesTab$32$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m211lambda$showImagesTab$32$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
-        ImageRef imageRef = this.filteredImages.get(i);
-        imageOptions(imageRef.topic, imageRef.item, false);
-        return true;
-    }
 
     /* renamed from: lambda$showImportProgress$297$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {

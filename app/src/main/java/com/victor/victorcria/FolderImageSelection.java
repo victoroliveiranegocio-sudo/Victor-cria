@@ -1,0 +1,238 @@
+package com.victor.victorcria;
+
+import android.content.ClipData;
+import android.view.DragEvent;
+import android.view.View;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.GridView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.function.IntBinaryOperator;
+
+/** Seleção, reorganização por arrastar e filtros das grades de
+ *  pastas/imagens. Extraído da MainActivity sem mudar
+ *  comportamento; estado continua na Activity (host). */
+final class FolderImageSelection {
+    private FolderImageSelection() { }
+
+    static void enterFolderReorder(MainActivity host) {
+        host.query = "";
+        host.sortMode = 3;
+        host.store.folderSortMode = 3;
+        host.store.save();
+        exitSelection(host);
+        host.reorderImagesMode = false;
+        host.reorderFoldersMode = true;
+        host.currentTopic = null;
+        host.tab = 1;
+        host.render();
+        host.toast("Segure e arraste as pastas para reorganizar.");
+    }
+
+    static void enterImageReorder(MainActivity host, Store.Topic topic) {
+        host.imageSortMode = 0;
+        exitSelection(host);
+        host.reorderFoldersMode = false;
+        host.reorderImagesMode = true;
+        host.currentTopic = topic;
+        host.tab = 1;
+        host.render();
+        host.toast("Segure e arraste as imagens para reorganizar.");
+    }
+
+    static void exitSelection(MainActivity host) {
+        host.selectionMode = false;
+        host.selectedIds.clear();
+    }
+
+    static void finishReorder(MainActivity host) {
+        boolean z = host.reorderFoldersMode || host.reorderImagesMode;
+        host.reorderFoldersMode = false;
+        host.reorderImagesMode = false;
+        host.dragFromPosition = -1;
+        host.dragChanged = false;
+        host.store.save();
+        host.render();
+        if (z) {
+            host.toast("Ordem salva.");
+        }
+    }
+
+    static void refreshFilteredImages(MainActivity host) {
+        if (host.currentGridView != null && host.currentTopic == null
+                && host.tab == MainActivity.TAB_IMAGES && !host.viewerOpen) {
+            host.currentGridKey = host.gridScrollKey();
+        }
+        host.filteredImages.clear();
+        String lowerCase = host.query.trim().toLowerCase(Locale.ROOT);
+        ArrayList<ImageRef> arrayList = new ArrayList();
+        for (Store.Topic topic : host.store.topics) {
+            Iterator<Store.ImageItem> it = topic.images.iterator();
+            while (it.hasNext()) {
+                arrayList.add(new ImageRef(topic, it.next()));
+            }
+        }
+        Collections.sort(arrayList, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda318
+            @Override // java.util.Comparator
+            public final int compare(Object obj, Object obj2) {
+                int compare;
+                compare = Long.compare(((ImageRef) obj2).item.addedAt, ((ImageRef) obj).item.addedAt);
+                return compare;
+            }
+        });
+        for (ImageRef imageRef : arrayList) {
+            if (!host.onlyWithNotes || imageRef.item.hasNote()) {
+                if (lowerCase.isEmpty() || imageRef.topic.name.toLowerCase(Locale.ROOT).contains(lowerCase) || ((imageRef.item.title != null && imageRef.item.title.toLowerCase(Locale.ROOT).contains(lowerCase)) || (imageRef.item.note != null && imageRef.item.note.toLowerCase(Locale.ROOT).contains(lowerCase)))) {
+                    host.filteredImages.add(imageRef);
+                }
+            }
+        }
+        BaseAdapter baseAdapter = host.imageAdapter;
+        if (baseAdapter != null) {
+            baseAdapter.notifyDataSetChanged();
+        }
+        TextView textView = host.imageEmpty;
+        if (textView != null) {
+            textView.setVisibility(host.filteredImages.isEmpty() ? 0 : 8);
+        }
+    }
+
+    static void refreshFilteredTopics(MainActivity host) {
+        if (host.currentGridView != null && host.currentTopic == null
+                && host.tab == MainActivity.TAB_FOLDERS) {
+            host.currentGridKey = host.gridScrollKey();
+        }
+        host.filteredTopics.clear();
+        String lowerCase = host.query.trim().toLowerCase(Locale.ROOT);
+        for (Store.Topic topic : host.store.topics) {
+            if (lowerCase.isEmpty() || topic.name.toLowerCase(Locale.ROOT).contains(lowerCase)) {
+                host.filteredTopics.add(topic);
+            }
+        }
+        int i = host.sortMode;
+        if (i == 0) {
+            Collections.sort(host.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda159
+                @Override // java.util.Comparator
+                public final int compare(Object obj, Object obj2) {
+                    int compare;
+                    compare = Long.compare(((Store.Topic) obj2).updatedAt, ((Store.Topic) obj).updatedAt);
+                    return compare;
+                }
+            });
+        } else if (i == 1) {
+            Collections.sort(host.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda160
+                @Override // java.util.Comparator
+                public final int compare(Object obj, Object obj2) {
+                    int compareToIgnoreCase;
+                    compareToIgnoreCase = ((Store.Topic) obj).name.compareToIgnoreCase(((Store.Topic) obj2).name);
+                    return compareToIgnoreCase;
+                }
+            });
+        } else if (i == 2) {
+            Collections.sort(host.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda161
+                @Override // java.util.Comparator
+                public final int compare(Object obj, Object obj2) {
+                    int compare;
+                    compare = Integer.compare(((Store.Topic) obj2).images.size(), ((Store.Topic) obj).images.size());
+                    return compare;
+                }
+            });
+        }
+        BaseAdapter baseAdapter = host.folderAdapter;
+        if (baseAdapter != null) {
+            baseAdapter.notifyDataSetChanged();
+        }
+        TextView textView = host.folderEmpty;
+        if (textView != null) {
+            textView.setVisibility(host.filteredTopics.isEmpty() ? 0 : 8);
+        }
+    }
+
+    static LinearLayout reorderBanner(MainActivity host, String str) {
+        LinearLayout linearLayout = new LinearLayout(host);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(16);
+        linearLayout.setPadding(host.dp(16), host.dp(10), host.dp(16), host.dp(8));
+        linearLayout.addView(host.text(str, 14.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        Button bigButton = host.bigButton("Concluir", true);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(48));
+        layoutParams.leftMargin = host.dp(8);
+        bigButton.setLayoutParams(layoutParams);
+        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda149
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m124lambda$reorderBanner$6$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        linearLayout.addView(bigButton);
+        return linearLayout;
+    }
+
+    static void m124lambda$reorderBanner$6$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        finishReorder(host);
+    }
+
+    static View.OnDragListener reorderDragListener(MainActivity host, final GridView gridView, final BaseAdapter baseAdapter, final IntBinaryOperator intBinaryOperator) {
+        return new View.OnDragListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda237
+            @Override // android.view.View.OnDragListener
+            public final boolean onDrag(View view, DragEvent dragEvent) {
+                return m125lambda$reorderDragListener$8$comvictorvictorcriaMainActivity(host, gridView, intBinaryOperator, baseAdapter, view, dragEvent);
+            }
+        };
+    }
+
+    static boolean m125lambda$reorderDragListener$8$comvictorvictorcriaMainActivity(MainActivity host, GridView gridView, IntBinaryOperator intBinaryOperator, BaseAdapter baseAdapter, View view, DragEvent dragEvent) {
+        int i;
+        int applyAsInt;
+        int action = dragEvent.getAction();
+        if (action != 2) {
+            if (action == 3) {
+                if (host.dragChanged) {
+                    host.store.save();
+                }
+                return true;
+            }
+            if (action != MainActivity.TAB_LESSONS) {
+                return true;
+            }
+            if (host.dragChanged) {
+                host.store.save();
+            }
+            host.dragFromPosition = -1;
+            host.dragChanged = false;
+            baseAdapter.notifyDataSetChanged();
+            return true;
+        }
+        float y = dragEvent.getY();
+        if (y < host.dp(72)) {
+            gridView.scrollListBy(-host.dp(26));
+        } else if (y > gridView.getHeight() - host.dp(72)) {
+            gridView.scrollListBy(host.dp(26));
+        }
+        int pointToPosition = gridView.pointToPosition((int) dragEvent.getX(), (int) dragEvent.getY());
+        if (pointToPosition != -1 && (i = host.dragFromPosition) >= 0 && pointToPosition != i && (applyAsInt = intBinaryOperator.applyAsInt(i, pointToPosition)) >= 0) {
+            host.dragFromPosition = applyAsInt;
+            host.dragChanged = true;
+            gridView.performHapticFeedback(MainActivity.TAB_LESSONS);
+            baseAdapter.notifyDataSetChanged();
+        }
+        return true;
+    }
+
+    static void startReorderDrag(MainActivity host, View view, int i, BaseAdapter baseAdapter) {
+        host.dragFromPosition = i;
+        host.dragChanged = false;
+        view.performHapticFeedback(0);
+        if (view.startDragAndDrop(ClipData.newPlainText("reorganizar", ""), new ReorderShadowBuilder(view, Math.round(host.lastGridTouchX - view.getLeft()), Math.round(host.lastGridTouchY - view.getTop())), Integer.valueOf(i), 0)) {
+            baseAdapter.notifyDataSetChanged();
+        } else {
+            host.dragFromPosition = -1;
+        }
+    }
+}
