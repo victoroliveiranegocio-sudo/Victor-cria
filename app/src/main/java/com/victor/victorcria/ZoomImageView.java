@@ -125,9 +125,18 @@ public class ZoomImageView extends ImageView {
         }
         swipeShownX = keepTranslationX;
         setTranslationX(keepTranslationX);
-        if (swipeListener != null && keepTranslationX != 0f) {
+        // só sincroniza prévia se o deslocamento é de deslize; na
+        // abertura (zoom da miniatura) a translação é da animação
+        // de entrada e mostrar a prévia ali vazava atrás da imagem
+        if (swipeListener != null && keepTranslationX != 0f
+                && (swipeTracking || swipeSettling)) {
             swipeListener.onSwipeProgress(keepTranslationX);
         }
+    }
+
+    /** Esconde as prévias (posição de repouso). */
+    public void hideSwipePreviews() {
+        if (swipeListener != null) swipeListener.onSwipeProgress(0f);
     }
 
     private boolean swipeEnabled() {
@@ -159,6 +168,14 @@ public class ZoomImageView extends ImageView {
                 swipeShownX = target;
                 swipeTargetX = target;
                 setTranslationX(target);
+                // sincroniza a prévia com a posição FINAL: sem isso,
+                // ao assentar em 0 (entrada deslizando ou deslize
+                // curto que volta), a prévia ficava visível no
+                // último dx do quadro anterior, vazando atrás da
+                // imagem em repouso — e só sumia ao deslizar de novo
+                if (swipeListener != null) {
+                    swipeListener.onSwipeProgress(target);
+                }
                 if (endAction != null) endAction.run();
             }
             @Override public void onAnimationCancel(Animator animation) {

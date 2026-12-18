@@ -38,6 +38,7 @@ final class ViewerAnimation {
                     .translationX(0f).translationY(0f).alpha(1f)
                     .setDuration(340L)
                     .setInterpolator(new DecelerateInterpolator(1.6f))
+                    .withEndAction(zoom::hideSwipePreviews)
                     .start();
         });
     }

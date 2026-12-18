@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
     private SeekBar miniPlayerSeek;
     TextView miniPlayerTime;
     TextView miniPlayerTitle;
-    private FrameLayout miniPlayerView;
+    FrameLayout miniPlayerView;
     private Store.Book readerBook;
     private ProgressBar readerLoading;
     private Button readerNextButton;
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, Bitmap> viewerPreviewCache =
             new java.util.LinkedHashMap<>();
     private ValueCallback<Uri[]> webFileCallback;
-    private static final int TAB_LESSONS = 4;
+    static final int TAB_LESSONS = 4;
     static final int TAB_PROFILE = 6;
     private static final int TAB_HELP = 8;
     private static final int TAB_PERSPECTIVE = 99; // Perspectiva pausada (2026-12-14): código guardado, fora do menu
@@ -590,15 +590,15 @@ public class MainActivity extends Activity {
         parent.addView(b, lp);
     }
     private int imageSortMode = 0; // 0 minha ordem, 1 A-Z, 2 Z-A, 3 criação crescente, 4 criação decrescente, 5 data crescente, 6 data decrescente
-    private boolean reorderFoldersMode = false;
-    private boolean reorderImagesMode = false;
-    private int dragFromPosition = -1;
+    boolean reorderFoldersMode = false;
+    boolean reorderImagesMode = false;
+    int dragFromPosition = -1;
     private boolean dragChanged = false;
     private float lastGridTouchX = 0.0f;
     private float lastGridTouchY = 0.0f;
     private boolean onlyWithNotes = false;
-    private boolean selectionMode = false;
-    private final Set<String> selectedIds = new HashSet();
+    boolean selectionMode = false;
+    final Set<String> selectedIds = new HashSet();
     private boolean trashOpen = false;
     private boolean viewerOpen = false;
     // Abertura da imagem com zoom a partir da miniatura + fundo
@@ -623,9 +623,9 @@ public class MainActivity extends Activity {
     private float baseSat = 0.85f;
     private float baseVal = 0.95f;
     private int harmonyIndex = 2;
-    private final List<Store.Topic> filteredTopics = new ArrayList();
+    final List<Store.Topic> filteredTopics = new ArrayList();
     private final List<ImageRef> filteredImages = new ArrayList();
-    private final List<Store.Book> filteredBooks = new ArrayList();
+    final List<Store.Book> filteredBooks = new ArrayList();
     private int bookSortMode = 0;
     private String bookFolderWarning = "";
     private volatile int bookScanGeneration = 0;
@@ -653,7 +653,7 @@ public class MainActivity extends Activity {
     private boolean showFavoriteLessons = false;
     private volatile int lessonSearchGeneration = 0;
     private volatile boolean importCancelled = false;
-    private boolean socialWebOpen = false;
+    boolean socialWebOpen = false;
     private String socialWebName = "";
     private String socialWebHomeUrl = "";
     private String socialPopupUrl = "";
@@ -661,9 +661,9 @@ public class MainActivity extends Activity {
     private int popupKeepScrollY = 0;
     private String popupKeepUrl = null;
     private volatile int collectGeneration = 0;
-    private volatile boolean collectPending = false;
-    private volatile int collectMode = 0;
-    private volatile boolean scrollCollectActive = false;
+    volatile boolean collectPending = false;
+    volatile int collectMode = 0;
+    volatile boolean scrollCollectActive = false;
     private volatile String scrollCollectUrl = "";
     private Button scrollStopButton;
     private volatile int scrollCollectGeneration = 0;
@@ -850,485 +850,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    private class BookGridAdapter extends BaseAdapter {
-        private BookGridAdapter() {
-        }
-
-        @Override // android.widget.Adapter
-        public int getCount() {
-            return MainActivity.this.filteredBooks.size();
-        }
-
-        @Override // android.widget.Adapter
-        public Object getItem(int i) {
-            return MainActivity.this.filteredBooks.get(i);
-        }
-
-        @Override // android.widget.Adapter
-        public long getItemId(int i) {
-            return i;
-        }
-
-        @Override // android.widget.Adapter
-        public View getView(int i, View view, ViewGroup viewGroup) {
-            LinearLayout linearLayout;
-            ViewHolders.BookHolder bookHolder;
-            int bookColumns = MainActivity.this.bookColumns();
-            int dp = ((MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(32)) - MainActivity.this.dp((bookColumns - 1) * 8)) / bookColumns;
-            int i2 = (dp * MainActivity.TAB_LESSONS) / 3;
-            if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.BookHolder)) {
-                linearLayout = (LinearLayout) view;
-                bookHolder = (ViewHolders.BookHolder) view.getTag();
-            } else {
-                linearLayout = new LinearLayout(MainActivity.this);
-                linearLayout.setOrientation(1);
-                bookHolder = new ViewHolders.BookHolder();
-                FrameLayout frameLayout = new FrameLayout(MainActivity.this);
-                frameLayout.setBackground(MainActivity.this.roundedBg(Ui.SURFACE_ALT, 10));
-                bookHolder.placeholder = MainActivity.this.text("PDF", 20.0f, Ui.TEXT_DIM, true);
-                bookHolder.placeholder.setGravity(17);
-                frameLayout.addView(bookHolder.placeholder, new FrameLayout.LayoutParams(-1, -1));
-                bookHolder.cover = new ImageView(MainActivity.this);
-                bookHolder.cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                frameLayout.addView(bookHolder.cover, new FrameLayout.LayoutParams(-1, -1));
-                linearLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, i2));
-                bookHolder.title = MainActivity.this.text("", 13.0f, Ui.TEXT, true);
-                bookHolder.title.setMaxLines(2);
-                bookHolder.title.setEllipsize(TextUtils.TruncateAt.END);
-                bookHolder.title.setPadding(0, MainActivity.this.dp(MainActivity.TAB_PROFILE), 0, 0);
-                linearLayout.addView(bookHolder.title, new LinearLayout.LayoutParams(-1, MainActivity.this.dp(40)));
-                bookHolder.meta = MainActivity.this.text("", 11.0f, Ui.TEXT_DIM, false);
-                bookHolder.meta.setSingleLine(true);
-                bookHolder.meta.setEllipsize(TextUtils.TruncateAt.END);
-                linearLayout.addView(bookHolder.meta);
-                linearLayout.setTag(bookHolder);
-            }
-            linearLayout.setLayoutParams(new AbsListView.LayoutParams(dp, i2 + MainActivity.this.dp(62)));
-            Store.Book book = (Store.Book) MainActivity.this.filteredBooks.get(i);
-            bookHolder.title.setText(book.title);
-            StringBuilder sb = new StringBuilder();
-            if (book.pageCount > 0) {
-                sb.append(book.pageCount);
-                sb.append(book.pageCount == 1 ? " pág." : " págs.");
-            } else if (book.pageCount < 0) {
-                sb.append("não abriu");
-            } else {
-                sb.append("PDF");
-            }
-            if (book.lastPage > 0 && book.pageCount > 1) {
-                sb.append(" · pág. ");
-                sb.append(book.lastPage + 1);
-                sb.append("/");
-                sb.append(book.pageCount);
-            } else if (book.fileSize > 0) {
-                sb.append(" · ");
-                sb.append(FormatUtil.formatSize(book.fileSize));
-            }
-            if (book.folderPath != null && !book.folderPath.isEmpty() && book.lastPage == 0) {
-                sb.append(" · ");
-                sb.append(book.folderPath);
-            }
-            bookHolder.meta.setText(sb.toString());
-            MainActivity.this.loadBookThumbInto(bookHolder.cover, bookHolder.placeholder, book);
-            return linearLayout;
-        }
-    }
 
 
-    private final class DensePinchListener implements View.OnTouchListener {
-        private final Supplier<Integer> currentColumns;
-        private final ScaleGestureDetector detector;
-        private final Consumer<Integer> onColumns;
-        private boolean pinching = false;
-        private float startSpan = 0.0f;
 
-        DensePinchListener(Supplier<Integer> supplier, Consumer<Integer> consumer) {
-            this.currentColumns = supplier;
-            this.onColumns = consumer;
-            this.detector = new ScaleGestureDetector(MainActivity.this, new ScaleGestureDetector.SimpleOnScaleGestureListener() { // from class: com.victor.victorcria.MainActivity.DensePinchListener.1
-                @Override // android.view.ScaleGestureDetector.SimpleOnScaleGestureListener, android.view.ScaleGestureDetector.OnScaleGestureListener
-                public boolean onScale(ScaleGestureDetector scaleGestureDetector) {
-                    if (DensePinchListener.this.startSpan <= 0.0f) {
-                        DensePinchListener.this.startSpan = scaleGestureDetector.getCurrentSpan();
-                        return true;
-                    }
-                    float currentSpan = scaleGestureDetector.getCurrentSpan() / DensePinchListener.this.startSpan;
-                    if (currentSpan < 0.8f) {
-                        DensePinchListener.this.step(1);
-                        DensePinchListener.this.startSpan = scaleGestureDetector.getCurrentSpan();
-                    } else if (currentSpan > 1.25f) {
-                        DensePinchListener.this.step(-1);
-                        DensePinchListener.this.startSpan = scaleGestureDetector.getCurrentSpan();
-                    }
-                    return true;
-                }
-
-                @Override // android.view.ScaleGestureDetector.SimpleOnScaleGestureListener, android.view.ScaleGestureDetector.OnScaleGestureListener
-                public boolean onScaleBegin(ScaleGestureDetector scaleGestureDetector) {
-                    DensePinchListener.this.startSpan = scaleGestureDetector.getCurrentSpan();
-                    return true;
-                }
-            });
-        }
-
-        /* JADX INFO: Access modifiers changed from: private */
-        public void step(int i) {
-            int intValue = this.currentColumns.get().intValue();
-            int stepDenseLevel = UrlUtil.stepDenseLevel(intValue, i);
-            if (stepDenseLevel != intValue) {
-                this.onColumns.accept(Integer.valueOf(stepDenseLevel));
-            }
-        }
-
-        @Override // android.view.View.OnTouchListener
-        public boolean onTouch(View view, MotionEvent motionEvent) {
-            if (motionEvent.getActionMasked() == 0 && !view.hasFocus()) {
-                view.requestFocus();
-            }
-            this.detector.onTouchEvent(motionEvent);
-            if (motionEvent.getPointerCount() >= 2) {
-                if (!this.pinching) {
-                    this.pinching = true;
-                    MotionEvent obtain = MotionEvent.obtain(motionEvent.getDownTime(), motionEvent.getEventTime(), 3, motionEvent.getX(), motionEvent.getY(), motionEvent.getMetaState());
-                    view.onTouchEvent(obtain);
-                    obtain.recycle();
-                }
-                return true;
-            }
-            if (!this.pinching) {
-                return false;
-            }
-            int actionMasked = motionEvent.getActionMasked();
-            if (actionMasked == 1 || actionMasked == 3) {
-                this.pinching = false;
-            }
-            return true;
-        }
-    }
-
-    private class FolderAdapter extends BaseAdapter {
-        private FolderAdapter() {
-        }
-
-        private ImageView collageImage() {
-            ImageView imageView = new ImageView(MainActivity.this);
-            imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            imageView.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
-            return imageView;
-        }
-
-        private void loadCover(ImageView imageView, Store.Topic topic, int i) {
-            if (i < topic.images.size()) {
-                MainActivity.this.loadThumbInto(imageView, topic.images.get(i));
-            } else {
-                imageView.setTag(null);
-                imageView.setImageBitmap(null);
-            }
-        }
-
-        @Override // android.widget.Adapter
-        public int getCount() {
-            return MainActivity.this.filteredTopics.size();
-        }
-
-        @Override // android.widget.Adapter
-        public Object getItem(int i) {
-            return MainActivity.this.filteredTopics.get(i);
-        }
-
-        @Override // android.widget.Adapter
-        public long getItemId(int i) {
-            return i;
-        }
-
-        @Override // android.widget.Adapter
-        public View getView(int i, View view, ViewGroup viewGroup) {
-            LinearLayout linearLayout;
-            ViewHolders.FolderHolder folderHolder;
-            float f = 1.0f;
-            if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.FolderHolder)) {
-                linearLayout = (LinearLayout) view;
-                folderHolder = (ViewHolders.FolderHolder) view.getTag();
-            } else {
-                linearLayout = new LinearLayout(MainActivity.this);
-                linearLayout.setOrientation(1);
-                folderHolder = new ViewHolders.FolderHolder();
-                LinearLayout linearLayout2 = new LinearLayout(MainActivity.this);
-                linearLayout2.setOrientation(0);
-                linearLayout2.setBackground(monoGradient(Ui.SURFACE_ALT, 18));
-                linearLayout2.setClipToOutline(true);
-                linearLayout2.setOutlineProvider(new ViewOutlineProvider() { // from class: com.victor.victorcria.MainActivity.FolderAdapter.1
-                    @Override // android.view.ViewOutlineProvider
-                    public void getOutline(View view2, Outline outline) {
-                        outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(), MainActivity.this.dp(18));
-                    }
-                });
-                int folderColumns = MainActivity.this.folderColumns();
-                int dp = ((MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(32)) - MainActivity.this.dp((folderColumns - 1) * 12)) / folderColumns;
-                linearLayout2.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
-                folderHolder.big = collageImage();
-                LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -1, 2.0f);
-                layoutParams.rightMargin = MainActivity.this.dp(2);
-                folderHolder.big.setLayoutParams(layoutParams);
-                linearLayout2.addView(folderHolder.big);
-                LinearLayout linearLayout3 = new LinearLayout(MainActivity.this);
-                linearLayout3.setOrientation(1);
-                folderHolder.top = collageImage();
-                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
-                layoutParams2.bottomMargin = MainActivity.this.dp(2);
-                folderHolder.top.setLayoutParams(layoutParams2);
-                linearLayout3.addView(folderHolder.top);
-                folderHolder.bottom = collageImage();
-                folderHolder.bottom.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
-                linearLayout3.addView(folderHolder.bottom);
-                linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -1, 1.0f));
-                FrameLayout frameLayout = new FrameLayout(MainActivity.this);
-                frameLayout.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (dp * 0.82f)));
-                frameLayout.addView(linearLayout2);
-                folderHolder.dragBadge = MainActivity.this.text("⠿", 18.0f, Ui.ACCENT_TEXT, true);
-                folderHolder.dragBadge.setGravity(17);
-                folderHolder.dragBadge.setBackground(MainActivity.this.roundedBg(Ui.SELECT, 20));
-                FrameLayout.LayoutParams layoutParams3 = new FrameLayout.LayoutParams(MainActivity.this.dp(36), MainActivity.this.dp(36));
-                layoutParams3.gravity = 8388661;
-                layoutParams3.setMargins(0, MainActivity.this.dp(MainActivity.TAB_PROFILE), MainActivity.this.dp(MainActivity.TAB_PROFILE), 0);
-                folderHolder.dragBadge.setLayoutParams(layoutParams3);
-                frameLayout.addView(folderHolder.dragBadge);
-                linearLayout.addView(frameLayout);
-                folderHolder.name = MainActivity.this.text("", 15.0f, Ui.TEXT, true);
-                folderHolder.name.setSingleLine(true);
-                folderHolder.name.setEllipsize(TextUtils.TruncateAt.END);
-                folderHolder.name.setPadding(0, MainActivity.this.dp(8), 0, 0);
-                linearLayout.addView(folderHolder.name);
-                folderHolder.count = MainActivity.this.text("", 13.0f, Ui.TEXT_DIM, false);
-                linearLayout.addView(folderHolder.count);
-                linearLayout.setTag(folderHolder);
-            }
-            Store.Topic topic = (Store.Topic) MainActivity.this.filteredTopics.get(i);
-            folderHolder.name.setText(topic.name.toUpperCase(Locale.ROOT));
-            int size = topic.images.size();
-            TextView textView = folderHolder.count;
-            StringBuilder sb = new StringBuilder();
-            sb.append(size);
-            sb.append(size == 1 ? " imagem" : " imagens");
-            sb.append(" · ");
-            sb.append(FormatUtil.relativeTime(topic.updatedAt));
-            textView.setText(sb.toString());
-            loadCover(folderHolder.big, topic, 0);
-            loadCover(folderHolder.top, topic, 1);
-            loadCover(folderHolder.bottom, topic, 2);
-            folderHolder.dragBadge.setVisibility(MainActivity.this.reorderFoldersMode ? 0 : 8);
-            if (MainActivity.this.reorderFoldersMode && i == MainActivity.this.dragFromPosition) {
-                f = 0.35f;
-            }
-            linearLayout.setAlpha(f);
-            linearLayout.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
-            return linearLayout;
-        }
-    }
-
-
-    /* JADX INFO: Access modifiers changed from: private */
-    final class ImageCollectorBridge {
-        private ImageCollectorBridge() {
-        }
-
-        /* renamed from: lambda$onImages$0$com-victor-victorcria-MainActivity$ImageCollectorBridge, reason: not valid java name */
-        /* synthetic */ void m278xd3a9452e(String str) {
-            if (!MainActivity.this.collectPending) return; // resposta tardia pos-timeout
-            MainActivity.this.collectPending = false;
-            int i = MainActivity.this.collectMode;
-            MainActivity.this.collectMode = 0;
-            if (MainActivity.this.socialWebOpen) {
-                List<NetUtil.WebImage> parseCollectedImages = NetUtil.parseCollectedImages(str);
-                if (i == 1 || i == 2) {
-                    MainActivity.this.onDenseImagesCollected(parseCollectedImages, i == 2);
-                } else if (parseCollectedImages.isEmpty()) {
-                    themedDialog().setTitle("Nenhuma imagem nesta tela").setMessage("Não achei imagens aproveitáveis já carregadas aqui (ícones e avatares são ignorados). Role a página para carregar as imagens, abra a pasta/perfil que você quer e toque em \"Baixar imagens desta tela\" de novo.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-                } else {
-                    MainActivity.this.showWebImagePicker(parseCollectedImages);
-                }
-            }
-        }
-
-        @JavascriptInterface
-        public void onScrollDone() {
-            MainActivity.this.runOnUiThread(() -> {
-                if (!MainActivity.this.scrollCollectActive) return;
-                MainActivity.this.scrollCollectActive = false;
-                MainActivity.this.collectImagesFromPageNow(0);
-            });
-        }
-
-        @JavascriptInterface
-        public void onImages(final String str) {
-            MainActivity.this.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$ImageCollectorBridge$$ExternalSyntheticLambda0
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.ImageCollectorBridge.this.m278xd3a9452e(str);
-                }
-            });
-        }
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    class ImageGridAdapter extends BaseAdapter {
-        private final List<ImageRef> refs;
-        private final boolean selectable;
-
-        ImageGridAdapter(List<ImageRef> list, boolean z) {
-            this.refs = list;
-            this.selectable = z;
-        }
-
-        @Override // android.widget.Adapter
-        public int getCount() {
-            return this.refs.size();
-        }
-
-        @Override // android.widget.Adapter
-        public Object getItem(int i) {
-            return this.refs.get(i);
-        }
-
-        @Override // android.widget.Adapter
-        public long getItemId(int i) {
-            return i;
-        }
-
-        @Override // android.widget.Adapter
-        public View getView(int i, View view, ViewGroup viewGroup) {
-            FrameLayout frameLayout;
-            ViewHolders.ImageHolder imageHolder;
-            int imageColumns = (this.selectable && MainActivity.this.selectionMode) ? MainActivity.TAB_LESSONS : MainActivity.this.imageColumns();
-            int dp = ((MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(MainActivity.TAB_PROFILE)) - MainActivity.this.dp((imageColumns - 1) * 3)) / imageColumns;
-            int min = (this.selectable && MainActivity.this.selectionMode) ? Math.min(dp, Math.max(MainActivity.this.dp(56), ((int) (MainActivity.this.getResources().getDisplayMetrics().heightPixels * 0.62f)) / MainActivity.TAB_LESSONS)) : dp;
-            int i2 = 8;
-            if ((view instanceof FrameLayout) && (view.getTag() instanceof ViewHolders.ImageHolder)) {
-                frameLayout = (FrameLayout) view;
-                imageHolder = (ViewHolders.ImageHolder) view.getTag();
-            } else {
-                frameLayout = new FrameLayout(MainActivity.this);
-                imageHolder = new ViewHolders.ImageHolder();
-                imageHolder.image = new ImageView(MainActivity.this);
-                imageHolder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                imageHolder.image.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
-                frameLayout.addView(imageHolder.image, new FrameLayout.LayoutParams(-1, -1));
-                imageHolder.check = MainActivity.this.text("✓", 18.0f, Ui.ACCENT_TEXT, true);
-                imageHolder.check.setGravity(17);
-                imageHolder.check.setBackground(MainActivity.this.roundedBg(Ui.SELECT, 20));
-                FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(MainActivity.this.dp(34), MainActivity.this.dp(34));
-                layoutParams.gravity = 8388661;
-                layoutParams.setMargins(0, MainActivity.this.dp(MainActivity.TAB_PROFILE), MainActivity.this.dp(MainActivity.TAB_PROFILE), 0);
-                imageHolder.check.setLayoutParams(layoutParams);
-                frameLayout.addView(imageHolder.check);
-                imageHolder.noteBadge = MainActivity.this.text("✎", 15.0f, Ui.ACCENT_TEXT, true);
-                imageHolder.noteBadge.setGravity(17);
-                imageHolder.noteBadge.setBackground(MainActivity.this.roundedBg(Ui.SELECT, 16));
-                FrameLayout.LayoutParams layoutParams2 = new FrameLayout.LayoutParams(MainActivity.this.dp(28), MainActivity.this.dp(28));
-                layoutParams2.gravity = 8388659;
-                layoutParams2.setMargins(MainActivity.this.dp(MainActivity.TAB_PROFILE), MainActivity.this.dp(MainActivity.TAB_PROFILE), 0, 0);
-                imageHolder.noteBadge.setLayoutParams(layoutParams2);
-                frameLayout.addView(imageHolder.noteBadge);
-                imageHolder.titleLabel = MainActivity.this.text("", 12.0f, Ui.TEXT, true);
-                imageHolder.titleLabel.setSingleLine(true);
-                imageHolder.titleLabel.setEllipsize(TextUtils.TruncateAt.END);
-                imageHolder.titleLabel.setPadding(MainActivity.this.dp(8), MainActivity.this.dp(3), MainActivity.this.dp(8), MainActivity.this.dp(3));
-                imageHolder.titleLabel.setBackground(MainActivity.this.roundedBg(-1291845632, 8));
-                FrameLayout.LayoutParams layoutParams3 = new FrameLayout.LayoutParams(-2, -2);
-                layoutParams3.gravity = 8388691;
-                layoutParams3.setMargins(MainActivity.this.dp(MainActivity.TAB_PROFILE), 0, MainActivity.this.dp(MainActivity.TAB_PROFILE), MainActivity.this.dp(MainActivity.TAB_PROFILE));
-                imageHolder.titleLabel.setLayoutParams(layoutParams3);
-                frameLayout.addView(imageHolder.titleLabel);
-                imageHolder.dragBadge = MainActivity.this.text("⠿", 17.0f, Ui.ACCENT_TEXT, true);
-                imageHolder.dragBadge.setGravity(17);
-                imageHolder.dragBadge.setBackground(MainActivity.this.roundedBg(Ui.SELECT, 18));
-                FrameLayout.LayoutParams layoutParams4 = new FrameLayout.LayoutParams(MainActivity.this.dp(32), MainActivity.this.dp(32));
-                layoutParams4.gravity = 8388661;
-                layoutParams4.setMargins(0, MainActivity.this.dp(MainActivity.TAB_PROFILE), MainActivity.this.dp(MainActivity.TAB_PROFILE), 0);
-                imageHolder.dragBadge.setLayoutParams(layoutParams4);
-                frameLayout.addView(imageHolder.dragBadge);
-                frameLayout.setTag(imageHolder);
-            }
-            frameLayout.setLayoutParams(new AbsListView.LayoutParams(dp, min));
-            ImageRef imageRef = this.refs.get(i);
-            MainActivity.this.loadThumbInto(imageHolder.image, imageRef.item);
-            imageHolder.noteBadge.setVisibility(imageRef.item.hasNote() ? 0 : 8);
-            if (imageRef.item.hasTitle()) {
-                imageHolder.titleLabel.setText(imageRef.item.title.trim());
-                imageHolder.titleLabel.setVisibility(0);
-            } else {
-                imageHolder.titleLabel.setVisibility(8);
-            }
-            boolean z = this.selectable && MainActivity.this.selectionMode && MainActivity.this.selectedIds.contains(imageRef.item.id);
-            imageHolder.check.setVisibility(z ? 0 : 8);
-            boolean z2 = this.selectable && MainActivity.this.reorderImagesMode && i == MainActivity.this.dragFromPosition;
-            TextView textView = imageHolder.dragBadge;
-            if (this.selectable && MainActivity.this.reorderImagesMode) {
-                i2 = 0;
-            }
-            textView.setVisibility(i2);
-            imageHolder.image.setAlpha(z2 ? 0.35f : (MainActivity.this.selectionMode && this.selectable && !z) ? 0.55f : 1.0f);
-            return frameLayout;
-        }
-    }
 
 
     /* JADX INFO: Access modifiers changed from: private */
 
     /* JADX INFO: Access modifiers changed from: private */
 
-    private final class MiniPlayerDragListener implements View.OnTouchListener {
-        private float downRawX;
-        private float downRawY;
-        private final boolean isPill;
-        private boolean moved;
-        private int startLeft;
-        private int startTop;
 
-        MiniPlayerDragListener(boolean z) {
-            this.isPill = z;
-        }
+    /* JADX INFO: Access modifiers changed from: private */
 
-        @Override // android.view.View.OnTouchListener
-        public boolean onTouch(View view, MotionEvent motionEvent) {
-            FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) MainActivity.this.miniPlayerView.getLayoutParams();
-            int actionMasked = motionEvent.getActionMasked();
-            if (actionMasked == 0) {
-                this.downRawX = motionEvent.getRawX();
-                this.downRawY = motionEvent.getRawY();
-                this.startLeft = layoutParams.leftMargin;
-                this.startTop = layoutParams.topMargin;
-                this.moved = false;
-                return true;
-            }
-            if (actionMasked != 1) {
-                if (actionMasked == 2) {
-                    float rawX = motionEvent.getRawX() - this.downRawX;
-                    float rawY = motionEvent.getRawY() - this.downRawY;
-                    if (!this.moved && Math.hypot(rawX, rawY) > MainActivity.this.dp(8)) {
-                        this.moved = true;
-                    }
-                    if (this.moved) {
-                        int max = Math.max(0, MainActivity.this.root.getWidth() - MainActivity.this.miniPlayerView.getWidth());
-                        int max2 = Math.max(0, MainActivity.this.root.getHeight() - MainActivity.this.miniPlayerView.getHeight());
-                        layoutParams.leftMargin = MathUtil.clampInt(Math.round(this.startLeft + rawX), 0, max);
-                        layoutParams.topMargin = MathUtil.clampInt(Math.round(this.startTop + rawY), 0, max2);
-                        MainActivity.this.miniPlayerView.setLayoutParams(layoutParams);
-                    }
-                    return true;
-                }
-                if (actionMasked != 3) {
-                    return false;
-                }
-            }
-            if (this.moved) {
-                MainActivity.this.snapMiniPlayerToEdge();
-            } else if (this.isPill && motionEvent.getActionMasked() == 1) {
-                MainActivity.this.setMiniPlayerCollapsed(false);
-            }
-            return true;
-        }
-    }
+    /* JADX INFO: Access modifiers changed from: private */
+
 
 
 
@@ -2260,7 +1795,7 @@ public class MainActivity extends Activity {
         this.miniPlayerArtist.setEllipsize(TextUtils.TruncateAt.END);
         linearLayout4.addView(this.miniPlayerArtist);
         linearLayout3.addView(linearLayout4, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout3.setOnTouchListener(new MiniPlayerDragListener(false));
+        linearLayout3.setOnTouchListener(new MiniPlayerDragListener(this, false));
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button miniPlayerButton = miniPlayerButton("⏮");
         this.miniPlayerPrev = miniPlayerButton;
@@ -2355,7 +1890,7 @@ public class MainActivity extends Activity {
         text4.setGravity(17);
         this.miniPlayerPill.setBackground(glassGradient(Ui.SURFACE, 26, 242));
         this.miniPlayerPill.setPadding(dp(14), dp(8), dp(14), dp(10));
-        this.miniPlayerPill.setOnTouchListener(new MiniPlayerDragListener(true));
+        this.miniPlayerPill.setOnTouchListener(new MiniPlayerDragListener(this, true));
         this.miniPlayerView.addView(this.miniPlayerPill, new FrameLayout.LayoutParams(-2, -2));
         this.root.addView(this.miniPlayerView, new FrameLayout.LayoutParams(-2, -2, 8388659));
         applyMiniPlayerCollapsed();
@@ -2842,7 +2377,7 @@ public class MainActivity extends Activity {
         collectImagesFromPage(0);
     }
 
-    private void collectImagesFromPageNow(int i) {
+    void collectImagesFromPageNow(int i) {
         collectImagesFromPageInner(i);
     }
 
@@ -3092,7 +2627,7 @@ public class MainActivity extends Activity {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setDescendantFocusability(262144);
-        webView.setOnTouchListener(new DensePinchListener(new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda175
+        webView.setOnTouchListener(new DensePinchListener(this, new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda175
             @Override // java.util.function.Supplier
             public final Object get() {
                 return MainActivity.this.m59x781d32eb();
@@ -3135,7 +2670,7 @@ public class MainActivity extends Activity {
             });
         }
         webView.setBackground(screenBg());
-        webView.addJavascriptInterface(new ImageCollectorBridge(), "VictorCriaImages");
+        webView.addJavascriptInterface(new ImageCollectorBridge(this), "VictorCriaImages");
         webView.setWebViewClient(socialWebViewClient(z, tab));
         webView.setWebChromeClient(socialWebChromeClient(z));
         webView.setDownloadListener(new DownloadListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda177
@@ -5982,7 +5517,7 @@ public class MainActivity extends Activity {
         return monoGradient(Ui.BG, 0);
     }
 
-    private GradientDrawable monoGradient(int base, int cornerDp) {
+    GradientDrawable monoGradient(int base, int cornerDp) {
         return ThemeApplier.monoGradient(this, base, cornerDp);
     }
 
@@ -7409,7 +6944,7 @@ public class MainActivity extends Activity {
         gridView.setScrollbarFadingEnabled(false);
         gridView.setScrollBarStyle(33554432);
         gridView.setFastScrollEnabled(true);
-        BookGridAdapter bookGridAdapter = new BookGridAdapter();
+        BookGridAdapter bookGridAdapter = new BookGridAdapter(this);
         this.bookAdapter = bookGridAdapter;
         gridView.setAdapter((ListAdapter) bookGridAdapter);
         gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda219
@@ -7955,7 +7490,7 @@ public class MainActivity extends Activity {
                 MainActivity.this.m180xdceed33f(adapterView, view, i, j);
             }
         });
-        this.denseGridView.setOnTouchListener(new DensePinchListener(new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda189
+        this.denseGridView.setOnTouchListener(new DensePinchListener(this, new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda189
             @Override // java.util.function.Supplier
             public final Object get() {
                 return MainActivity.this.m181x512e0b9e();
@@ -8143,7 +7678,7 @@ public class MainActivity extends Activity {
             if (this.selectionMode) {
                 imageGrid.setNumColumns(TAB_LESSONS);
             }
-            final ImageGridAdapter imageGridAdapter = new ImageGridAdapter(arrayList, true);
+            final ImageGridAdapter imageGridAdapter = new ImageGridAdapter(this, arrayList, true);
             this.folderDetailAdapter = imageGridAdapter;
             imageGrid.setAdapter((ListAdapter) imageGridAdapter);
             registerGrid(imageGrid);
@@ -8302,7 +7837,7 @@ public class MainActivity extends Activity {
         gridView.setVerticalSpacing(dp(18));
         gridView.setPadding(dp(16), dp(8), dp(16), dp(16));
         gridView.setClipToPadding(false);
-        FolderAdapter folderAdapter = new FolderAdapter();
+        FolderAdapter folderAdapter = new FolderAdapter(this);
         this.folderAdapter = folderAdapter;
         gridView.setAdapter((ListAdapter) folderAdapter);
         registerGrid(gridView);
@@ -8359,7 +7894,7 @@ public class MainActivity extends Activity {
         }));
         FrameLayout frameLayout = new FrameLayout(this);
         GridView imageGrid = imageGrid();
-        ImageGridAdapter imageGridAdapter = new ImageGridAdapter(this.filteredImages, false);
+        ImageGridAdapter imageGridAdapter = new ImageGridAdapter(this, this.filteredImages, false);
         this.imageAdapter = imageGridAdapter;
         imageGrid.setAdapter((ListAdapter) imageGridAdapter);
         registerGrid(imageGrid);
@@ -10287,7 +9822,7 @@ public class MainActivity extends Activity {
         refreshDenseButton();
         // dois dedos para cima/baixo rolam a página (pré-carrega imagens);
         // as vistas entram na grade de download ao baixar todas
-        final DensePinchListener densePinch = new DensePinchListener(
+        final DensePinchListener densePinch = new DensePinchListener(this, 
                 () -> denseColumnsFor(currentSocialUrl()),
                 num -> setDenseColumns(num.intValue(), true));
         this.socialWebView.setOnTouchListener(new View.OnTouchListener() {

@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.1.1
+- Correção (causa raiz, pista do usuário): ao terminar a animação
+  do deslize, as prévias agora sincronizam com a posição final —
+  nada de imagem vizinha visível atrás da atual em repouso.
+- Arquitetura: adaptadores das grades e listeners (pinça densa,
+  arrastar mini player, ponte de coleta) em arquivos próprios.
+
 ## 3.1.0
 - Arquitetura (aulas/leitor): conversão de favoritas (LessonConvert),
   cache de páginas (ReaderPageCache), varredura de livros
