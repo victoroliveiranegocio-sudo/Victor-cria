@@ -6,5 +6,8 @@ OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/javac" -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/victor/victorcria/AdBlock.java \
-  app/src/test/java/com/victor/victorcria/AdBlockTest.java
+  app/src/main/java/com/victor/victorcria/OrderUtil.java \
+  app/src/test/java/com/victor/victorcria/AdBlockTest.java \
+  app/src/test/java/com/victor/victorcria/OrderUtilTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
