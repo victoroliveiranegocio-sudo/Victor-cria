@@ -322,7 +322,7 @@ public class MainActivity extends Activity {
             MainActivity.this.refreshMiniPlayer();
             // 1s só com música tocando (barra de progresso); parado/sem música,
             // os callbacks de sessão avisam e o tick espaça para economizar
-            MainActivity.this.mainHandler.postDelayed(this, MainActivity.this.miniPlayerPlaying ? 1000L : 3000L);
+            MainActivity.this.mainHandler.postDelayed(this, MainActivity.this.miniPlayerPlaying ? 1000L : 12000L);
         }
     };
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = new MediaSessionManager.OnActiveSessionsChangedListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda210
@@ -614,6 +614,42 @@ public class MainActivity extends Activity {
     private final Set<String> selectedIds = new HashSet();
     private boolean trashOpen = false;
     private boolean viewerOpen = false;
+    // Abertura da imagem com zoom a partir da miniatura + fundo
+    // desfocado (mesmo vidro fosco do menu): retângulo de origem na
+    // grade, captura borrada da tela anterior e miniatura para a
+    // animação começar já com a imagem visível.
+    private android.graphics.Rect viewerFromRect = null;
+    private Bitmap viewerBackdropBitmap = null;
+    private Bitmap viewerFromBitmap = null;
+    private boolean viewerOpenAnimPending = false;
+    private ImageView viewerBackdropView = null;
+    private View viewerVeilView = null;
+    private FrameLayout viewerOverlay = null;
+    private boolean suppressNextTransition = false;
+    private View viewerTopBar = null;
+    private View viewerHint = null;
+
+    /** Escala para a imagem exibida (com letterbox) casar exatamente
+     *  com o retângulo da miniatura: sem isso ela assentava menor que
+     *  a célula e a troca para a grade piscava. */
+    private float[] viewerThumbScale(ZoomImageView zv,
+            android.graphics.Rect from) {
+        int w = zv.getWidth();
+        int h = zv.getHeight();
+        float dispW = w;
+        float dispH = h;
+        android.graphics.drawable.Drawable d = zv.getDrawable();
+        if (d != null && d.getIntrinsicWidth() > 0
+                && d.getIntrinsicHeight() > 0) {
+            float aspect = (float) d.getIntrinsicWidth()
+                    / d.getIntrinsicHeight();
+            dispW = Math.min(w, h * aspect);
+            dispH = dispW / aspect;
+        }
+        return new float[]{
+                Math.max(0.05f, from.width() / Math.max(1f, dispW)),
+                Math.max(0.05f, from.height() / Math.max(1f, dispH))};
+    }
     private float baseHue = 40.0f;
     private float baseSat = 0.85f;
     private float baseVal = 0.95f;
@@ -4120,7 +4156,7 @@ public class MainActivity extends Activity {
      *  ativa, mas a página/rolagem dela já ficam salvas para reabrir
      *  exatamente onde estava. */
     private void trimSocialTabs() {
-        while (this.socialTabs.size() > 8) {
+        while (this.socialTabs.size() > 4) {
             String evictKey = null;
             for (java.util.Map.Entry<String, SocialTab> e : this.socialTabs.entrySet()) {
                 if (e.getValue() != this.activeSocialTab) { evictKey = e.getKey(); break; }
@@ -5004,11 +5040,14 @@ public class MainActivity extends Activity {
         imageView.setTag(str);
         Bitmap bitmap = this.thumbCache.get(str);
         if (bitmap == null) {
-            if (!beginThumbLoad(str, imageView, str)) return;
-            this.thumbPool.execute(() -> {
-                try { m106x318d2458(profilePhotoFile, str, imageView, textView); }
-                finally { this.thumbLoading.remove(str); }
-            });
+            // avatar é pequeno: decodifica na hora em 256px em vez de
+            // esperar atrás da fila de miniaturas da grade (era por
+            // isso que a foto só aparecia bem depois de abrir o app)
+            bitmap = ImageUtil.decodeSampled(profilePhotoFile, 256);
+            if (bitmap != null) this.thumbCache.put(str, bitmap);
+        }
+        if (bitmap == null) {
+            if (textView != null) textView.setVisibility(0);
             return;
         }
         imageView.setImageBitmap(bitmap);
@@ -5534,6 +5573,38 @@ public class MainActivity extends Activity {
     }
 
     private void openViewer(Store.Topic topic, Store.ImageItem imageItem) {
+        openViewer(topic, imageItem, null);
+    }
+
+    private void openViewer(Store.Topic topic, Store.ImageItem imageItem, View fromView) {
+        // captura ANTES de trocar de tela: fundo desfocado + origem
+        this.viewerFromRect = null;
+        this.viewerFromBitmap = null;
+        if (this.viewerBackdropBitmap != null) {
+            try { this.viewerBackdropBitmap.recycle(); } catch (Exception ignored) { }
+            this.viewerBackdropBitmap = null;
+        }
+        this.viewerBackdropBitmap = captureBlurredBackdrop();
+        if (fromView != null && this.contentFrame != null
+                && fromView.getWidth() > 0 && fromView.getHeight() > 0) {
+            int[] loc = new int[2];
+            int[] base = new int[2];
+            fromView.getLocationOnScreen(loc);
+            this.contentFrame.getLocationOnScreen(base);
+            this.viewerFromRect = new android.graphics.Rect(
+                    loc[0] - base[0], loc[1] - base[1],
+                    loc[0] - base[0] + fromView.getWidth(),
+                    loc[1] - base[1] + fromView.getHeight());
+            if (fromView.getTag() instanceof ImageHolder) {
+                android.graphics.drawable.Drawable d =
+                        ((ImageHolder) fromView.getTag()).image.getDrawable();
+                if (d instanceof android.graphics.drawable.BitmapDrawable) {
+                    this.viewerFromBitmap =
+                            ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+                }
+            }
+        }
+        this.viewerOpenAnimPending = true;
         this.viewerTopic = topic;
         this.viewerImage = imageItem;
         // sequência do deslize: mesma ordem da grade de onde abriu
@@ -6415,7 +6486,10 @@ public class MainActivity extends Activity {
             }
             // site (WebView) e leitor de PDF só deslizam: alpha sobre eles
             // tremulava/engasgava; as demais telas deslizam + esmaecem
-            animateContentTransition(direction, this.socialWebOpen || this.readerOpen, soft);
+            if (!this.viewerOpen && !this.suppressNextTransition) {
+                animateContentTransition(direction, this.socialWebOpen || this.readerOpen, soft);
+            }
+            this.suppressNextTransition = false;
         }
         this.lastNavDepth = depth;
         this.lastColorsTopic = this.colorsTopic;
@@ -6847,14 +6921,13 @@ public class MainActivity extends Activity {
         try {
             View src = this.contentFrame != null ? this.contentFrame : this.root;
             if (src == null || src.getWidth() <= 0 || src.getHeight() <= 0) return null;
-            int w = Math.max(24, src.getWidth() / 6);
-            int h = Math.max(24, src.getHeight() / 6);
+            int w = Math.max(24, src.getWidth() / 8);
+            int h = Math.max(24, src.getHeight() / 8);
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bmp);
             canvas.drawColor(Ui.BG);
             canvas.scale((float) w / src.getWidth(), (float) h / src.getHeight());
             src.draw(canvas);
-            boxBlur(bmp, 3);
             boxBlur(bmp, 3);
             return bmp;
         } catch (Throwable t) {
@@ -11078,6 +11151,14 @@ public class MainActivity extends Activity {
         });
         // foto de capa personalizável
         FrameLayout coverFrame = new FrameLayout(this);
+        coverFrame.setBackground(roundedBg(Ui.SURFACE, 18));
+        coverFrame.setClipToOutline(true);
+        coverFrame.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(18));
+            }
+        });
         LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(-1, dp(150));
         coverLp.bottomMargin = dp(-46);
         coverFrame.setLayoutParams(coverLp);
@@ -11561,9 +11642,40 @@ public class MainActivity extends Activity {
 
     private void showViewer() {
         String str = null;
-        this.contentFrame.removeAllViews();
+        // camada sobre a grade VIVA: fechar só remove a camada e a
+        // grade já está lá, sem reconstruir/recarregar tudo (era a
+        // pausa/travada ao fechar a imagem)
+        if (this.viewerOverlay != null
+                && this.viewerOverlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) this.viewerOverlay.getParent())
+                    .removeView(this.viewerOverlay);
+        }
         FrameLayout frameLayout = new FrameLayout(this);
+        frameLayout.setClickable(true);
+        frameLayout.setFocusable(true);
+        this.viewerOverlay = frameLayout;
         frameLayout.setBackgroundColor(-16777216);
+        // Fundo: tela anterior desfocada (vidro fosco do menu) com véu
+        // escuro, em vez de preto seco — a imagem abre "sobre" a grade.
+        final ImageView viewerBackdrop = new ImageView(this);
+        if (this.viewerBackdropBitmap != null
+                && !this.viewerBackdropBitmap.isRecycled()) {
+            viewerBackdrop.setImageBitmap(this.viewerBackdropBitmap);
+            viewerBackdrop.setScaleType(ImageView.ScaleType.FIT_XY);
+            frameLayout.addView(viewerBackdrop,
+                    new FrameLayout.LayoutParams(-1, -1));
+            this.viewerBackdropView = viewerBackdrop;
+            View veil = new View(this);
+            this.viewerVeilView = veil;
+            veil.setBackgroundColor(0x66000000);
+            frameLayout.addView(veil, new FrameLayout.LayoutParams(-1, -1));
+            if (this.viewerOpenAnimPending) {
+                viewerBackdrop.setAlpha(0f);
+                veil.setAlpha(0f);
+                viewerBackdrop.animate().alpha(1f).setDuration(300L).start();
+                veil.animate().alpha(1f).setDuration(300L).start();
+            }
+        }
         // Prévias da anterior/próxima atrás da atual: são reveladas
         // conforme o deslize, como nos apps sociais.
         final ImageView prevPreview = new ImageView(this);
@@ -11658,6 +11770,7 @@ public class MainActivity extends Activity {
         });
         linearLayout.addView(bigButton3);
         frameLayout.addView(linearLayout);
+        this.viewerTopBar = linearLayout;
         String hint = this.viewerList.size() > 1
                 ? "Deslize para próxima/anterior · pinça para zoom · toque duplo alterna · "
                         + (this.viewerIndex + 1) + " de " + this.viewerList.size()
@@ -11668,6 +11781,7 @@ public class MainActivity extends Activity {
         layoutParams5.gravity = 80;
         layoutParams5.setMargins(dp(16), 0, dp(16), dp(16));
         frameLayout.addView(text2, layoutParams5);
+        this.viewerHint = text2;
         this.contentFrame.addView(frameLayout);
         // Prévia já no lugar (veio do deslize): mostra na hora, sem
         // piscada, enquanto a alta resolução carrega por cima.
@@ -11680,6 +11794,47 @@ public class MainActivity extends Activity {
             progressBar.setVisibility(8);
             this.viewerEnterBitmapId = null;
             this.viewerEnterDirection = 0;
+        } else if (this.viewerOpenAnimPending && this.viewerFromBitmap != null
+                && !this.viewerFromBitmap.isRecycled()) {
+            // miniatura já visível para o zoom de abertura não começar
+            // vazio; a alta resolução entra por cima quando carregar
+            zoomImageView.setImageBitmap(this.viewerFromBitmap);
+            zoomImageView.resetZoom();
+            progressBar.setVisibility(8);
+        }
+        if (this.viewerOpenAnimPending) {
+            this.viewerOpenAnimPending = false;
+            final android.graphics.Rect from = this.viewerFromRect;
+            linearLayout.setAlpha(0f);
+            text2.setAlpha(0f);
+            linearLayout.animate().alpha(1f).setDuration(320L).start();
+            text2.animate().alpha(1f).setDuration(320L).start();
+            zoomImageView.post(() -> {
+                int w = zoomImageView.getWidth();
+                int h = zoomImageView.getHeight();
+                if (w <= 0 || h <= 0) return;
+                if (from != null && from.width() > 0 && from.height() > 0) {
+                    // nasce no tamanho/posição da miniatura e cresce
+                    // até o espaço natural da imagem na tela
+                    zoomImageView.setPivotX(w / 2f);
+                    zoomImageView.setPivotY(h / 2f);
+                    float[] sc = viewerThumbScale(zoomImageView, from);
+                    zoomImageView.setScaleX(sc[0]);
+                    zoomImageView.setScaleY(sc[1]);
+                    zoomImageView.setTranslationX(from.centerX() - w / 2f);
+                    zoomImageView.setTranslationY(from.centerY() - h / 2f);
+                } else {
+                    zoomImageView.setScaleX(0.92f);
+                    zoomImageView.setScaleY(0.92f);
+                    zoomImageView.setAlpha(0f);
+                }
+                zoomImageView.animate()
+                        .scaleX(1f).scaleY(1f)
+                        .translationX(0f).translationY(0f).alpha(1f)
+                        .setDuration(340L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
+                        .start();
+            });
         }
         loadViewerPreviews(prevPreview, nextPreview);
         final Store.ImageItem decodeItem = this.viewerImage;
@@ -12020,6 +12175,9 @@ public class MainActivity extends Activity {
         return new WebViewClient() { // from class: com.victor.victorcria.MainActivity.12
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
+                try {
+                    webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
+                } catch (Exception ignored) { }
                 if (z) {
                     MainActivity.this.socialPopupUrl = str == null ? "" : str;
                     MainActivity.this.updateSocialPopupTitle(str, webView.getTitle());
@@ -12145,6 +12303,20 @@ public class MainActivity extends Activity {
             public void onReceivedSslError(WebView webView, SslErrorHandler sslErrorHandler, SslError sslError) {
                 sslErrorHandler.cancel();
                 MainActivity.this.toast("A página apresentou um erro de segurança (SSL) e foi bloqueada.");
+            }
+
+            @Override // android.webkit.WebViewClient
+            public android.webkit.WebResourceResponse shouldInterceptRequest(
+                    WebView webView, WebResourceRequest request) {
+                try {
+                    if (AdBlock.shouldBlock(request.getUrl().toString(),
+                            request.isForMainFrame())) {
+                        return new android.webkit.WebResourceResponse(
+                                "text/plain", "utf-8",
+                                new java.io.ByteArrayInputStream(new byte[0]));
+                    }
+                } catch (Exception ignored) { }
+                return super.shouldInterceptRequest(webView, request);
             }
 
             @Override // android.webkit.WebViewClient
@@ -12486,6 +12658,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (this.viewerOpen) {
+            closeViewerAnimated();
+            return;
+        }
         if (this.mainMenuOverlay != null) {
             closeMainMenuAnimated(null);
             return;
@@ -16883,7 +17059,7 @@ public class MainActivity extends Activity {
         }
         ImageRef imageRef = (ImageRef) list.get(i);
         if (!this.selectionMode) {
-            openViewer(imageRef.topic, imageRef.item);
+            openViewer(imageRef.topic, imageRef.item, view);
             return;
         }
         if (!this.selectedIds.remove(imageRef.item.id)) {
@@ -17030,7 +17206,7 @@ public class MainActivity extends Activity {
     /* renamed from: lambda$showImagesTab$31$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
         ImageRef imageRef = this.filteredImages.get(i);
-        openViewer(imageRef.topic, imageRef.item);
+        openViewer(imageRef.topic, imageRef.item, view);
     }
 
     /* renamed from: lambda$showImagesTab$32$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -17240,8 +17416,63 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$showViewer$77$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m243lambda$showViewer$77$comvictorvictorcriaMainActivity(View view) {
+        closeViewerAnimated();
+    }
+
+    /** Remove só a camada do visualizador; a grade embaixo continua
+     *  viva e intacta, sem recarregar. */
+    private void dismissViewerOverlay() {
         this.viewerOpen = false;
-        render();
+        this.suppressNextTransition = true;
+        if (this.viewerOverlay != null
+                && this.viewerOverlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) this.viewerOverlay.getParent())
+                    .removeView(this.viewerOverlay);
+        }
+        this.viewerOverlay = null;
+        this.viewerBackdropView = null;
+        this.viewerVeilView = null;
+    }
+
+    /** Fecha encolhendo de volta para a miniatura de origem. */
+    private void closeViewerAnimated() {
+        final ZoomImageView zv = this.viewerZoom;
+        final android.graphics.Rect from = this.viewerFromRect;
+        if (zv == null || from == null || zv.getWidth() <= 0
+                || zv.getTranslationX() != 0f) {
+            dismissViewerOverlay();
+            return;
+        }
+        int w = zv.getWidth();
+        int h = zv.getHeight();
+        // encolhe a miniatura leve, não o bitmap em alta resolução:
+        // escalar o grande a cada quadro era a travada do fechamento
+        if (this.viewerFromBitmap != null
+                && !this.viewerFromBitmap.isRecycled()) {
+            zv.setImageBitmap(this.viewerFromBitmap);
+            zv.resetZoom();
+        }
+        zv.setPivotX(w / 2f);
+        zv.setPivotY(h / 2f);
+        // sem alpha na imagem (transparência em bitmap grande é o que
+        // mais pesa) e fundo desfocado saindo junto: a travada era a
+        // combinação de fade + reconstrução da grade no mesmo quadro
+        zv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        if (this.viewerTopBar != null) this.viewerTopBar.setVisibility(8);
+        if (this.viewerHint != null) this.viewerHint.setVisibility(8);
+        // fundo NÃO esmaece: esmaecer revelava o preto atrás e a tela
+        // piscava; a camada sai de uma vez com a imagem já assentada
+        // exatamente sobre a miniatura
+        float[] sc = viewerThumbScale(zv, from);
+        zv.animate()
+                .scaleX(sc[0])
+                .scaleY(sc[1])
+                .translationX(from.centerX() - w / 2f)
+                .translationY(from.centerY() - h / 2f)
+                .setDuration(220L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
+                .withEndAction(() -> dismissViewerOverlay())
+                .start();
     }
 
     /* renamed from: lambda$showViewer$78$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -17580,7 +17811,7 @@ public class MainActivity extends Activity {
             final boolean leve = this.pendingExportLeve;
             new Thread(() -> {
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    BackupUtil.exportBackup(this, out, scope, leve);
+                    this.store.flushSave(); BackupUtil.exportBackup(this, out, scope, leve);
                     runOnUiThread(() -> toast("Backup exportado (" + BackupUtil.scopeLabel(scope)
                             + (leve ? ", leve" : "") + ")! Guarde esse arquivo."));
                 } catch (Exception e) {
@@ -17592,7 +17823,7 @@ public class MainActivity extends Activity {
         if (i == REQ_EXPORT_BACKUP_LEVE && intent.getData() != null) {
             new Thread(() -> {
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    BackupUtil.exportBackup(this, out, true);
+                    this.store.flushSave(); BackupUtil.exportBackup(this, out, true);
                     runOnUiThread(() -> toast("Backup leve exportado! Só caminhos e URLs: na restauração o app reimporta e baixa as mídias de novo."));
                 } catch (Exception e) {
                     runOnUiThread(() -> toast("Não consegui exportar o backup leve."));
@@ -17840,6 +18071,7 @@ public class MainActivity extends Activity {
         applySystemBars();
         this.root.setPadding(0, 0, 0, 0);
         this.root.setBackground(screenBg());
+        showSplashScreen();
         render();
         if (this.store.lastPurgedTrashCount > 0) {
             StringBuilder sb = new StringBuilder();
@@ -17853,6 +18085,145 @@ public class MainActivity extends Activity {
         UpdateUtil.checkMuseUpdate(this, false);
         if (!handleDriveRedirect(getIntent())) handleShareIntent(getIntent());
         handleBreakIntent(getIntent());
+    }
+
+    /** Tela de início: surge esmaecida e uniforme por ~2 s (ou até
+     *  tocar em Iniciar), com foto de perfil quadrada arredondada,
+     *  VICTOR CRIA, nome do usuário, versão no topo e data/hora
+     *  discretas embaixo, estilo barra do sistema. */
+    private void showSplashScreen() {
+        try {
+            FrameLayout splash = new FrameLayout(this);
+            // já nasce pronta e opaca no primeiro quadro (sem a tela
+            // do app piscar antes); o fundo desfocado entra logo
+            // depois do layout, atrás do conteúdo já visível
+            splash.setBackgroundColor(Ui.BG);
+            splash.setClickable(true);
+            splash.setFocusable(true);
+
+            String versao = "";
+            try {
+                versao = "v" + getPackageManager()
+                        .getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception ignored) { }
+            TextView versionText = text(versao, 12.0f, Ui.TEXT_DIM, false);
+            versionText.setGravity(17);
+            FrameLayout.LayoutParams versionLp =
+                    new FrameLayout.LayoutParams(-1, -2);
+            versionLp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+            versionLp.topMargin = dp(28);
+            splash.addView(versionText, versionLp);
+
+            LinearLayout center = new LinearLayout(this);
+            center.setOrientation(1);
+            center.setGravity(17);
+            FrameLayout photo = new FrameLayout(this);
+            photo.setBackground(roundedBg(Ui.SURFACE_ALT, 28));
+            photo.setClipToOutline(true);
+            photo.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(),
+                            view.getHeight(), dp(28));
+                }
+            });
+            String nome = this.store.profileName == null ? ""
+                    : this.store.profileName.trim();
+            TextView initial = text(nome.isEmpty() ? "?"
+                    : nome.substring(0, 1).toUpperCase(Locale.ROOT),
+                    64.0f, Ui.TEXT, true);
+            initial.setGravity(17);
+            photo.addView(initial, new FrameLayout.LayoutParams(-1, -1));
+            ImageView photoImg = new ImageView(this);
+            photoImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            photo.addView(photoImg, new FrameLayout.LayoutParams(-1, -1));
+            // foto atual do perfil, lida na hora: trocou no perfil,
+            // a tela de início acompanha na próxima abertura
+            if (this.store.hasProfilePhoto()) {
+                android.graphics.Bitmap bmp = ImageUtil.decodeSampled(
+                        this.store.profilePhotoFile(), 384);
+                if (bmp != null) {
+                    photoImg.setImageBitmap(bmp);
+                    initial.setVisibility(8);
+                }
+            }
+            LinearLayout.LayoutParams photoLp =
+                    new LinearLayout.LayoutParams(dp(168), dp(168));
+            photoLp.gravity = 17;
+            center.addView(photo, photoLp);
+
+            TextView appName = text("VICTOR CRIA", 15.0f, Ui.TEXT_DIM, true);
+            appName.setGravity(17);
+            appName.setLetterSpacing(0.18f);
+            appName.setPadding(0, dp(20), 0, 0);
+            center.addView(appName);
+
+            TextView userName = text(nome.isEmpty() ? "Seu nome" : nome,
+                    24.0f, Ui.TEXT, true);
+            userName.setGravity(17);
+            userName.setPadding(0, dp(6), 0, 0);
+            center.addView(userName);
+
+            FrameLayout.LayoutParams centerLp =
+                    new FrameLayout.LayoutParams(-1, -2);
+            centerLp.gravity = 17;
+            splash.addView(center, centerLp);
+
+            LinearLayout bottom = new LinearLayout(this);
+            bottom.setOrientation(1);
+            bottom.setGravity(17);
+            Button startBtn = bigButton("Iniciar", true);
+            LinearLayout.LayoutParams btnLp =
+                    new LinearLayout.LayoutParams(dp(200), dp(56));
+            btnLp.gravity = 17;
+            bottom.addView(startBtn, btnLp);
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat(
+                    "EEEE, d 'de' MMMM \u2022 HH:mm", new Locale("pt", "BR"));
+            TextView dateText = text(fmt.format(new java.util.Date()),
+                    12.0f, Ui.TEXT_DIM, false);
+            dateText.setGravity(17);
+            dateText.setPadding(0, dp(14), 0, 0);
+            bottom.addView(dateText);
+            FrameLayout.LayoutParams bottomLp =
+                    new FrameLayout.LayoutParams(-1, -2);
+            bottomLp.gravity = android.view.Gravity.BOTTOM
+                    | android.view.Gravity.CENTER_HORIZONTAL;
+            bottomLp.bottomMargin = dp(36);
+            splash.addView(bottom, bottomLp);
+
+            this.root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
+            splash.post(() -> {
+                android.graphics.Bitmap backdrop = captureBlurredBackdrop();
+                if (backdrop == null) return;
+                boxBlur(backdrop, 5);
+                ImageView backdropView = new ImageView(this);
+                backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                backdropView.setImageBitmap(backdrop);
+                backdropView.setAlpha(0f);
+                splash.addView(backdropView, 0,
+                        new FrameLayout.LayoutParams(-1, -1));
+                View veil = new View(this);
+                veil.setBackgroundColor(0x59000000);
+                veil.setAlpha(0f);
+                splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
+                backdropView.animate().alpha(1f).setDuration(350L).start();
+                veil.animate().alpha(1f).setDuration(350L).start();
+            });
+
+            final boolean[] dismissed = {false};
+            Runnable dismiss = () -> {
+                if (dismissed[0]) return;
+                dismissed[0] = true;
+                splash.animate().alpha(0f).setDuration(400L)
+                        .withEndAction(() -> {
+                            if (splash.getParent() instanceof ViewGroup) {
+                                ((ViewGroup) splash.getParent()).removeView(splash);
+                            }
+                        }).start();
+            };
+            // o app só inicia ao tocar em Iniciar
+            startBtn.setOnClickListener(v -> dismiss.run());
+        } catch (Exception ignored) { }
     }
 
     @Override // android.app.Activity
@@ -17914,6 +18285,7 @@ public class MainActivity extends Activity {
     @Override // android.app.Activity
     protected void onPause() {
         Store.Book book;
+        if (this.store != null) this.store.flushSave();
         stopMascotIdleAnimation();
         this.lastStudySaveElapsed = 0;
         accumulateStudyTime();
@@ -17954,6 +18326,26 @@ public class MainActivity extends Activity {
             if (this.boardView != null) this.boardView.trimCache();
         }
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            // pressão crítica: destrói abas inativas (página/rolagem
+            // já salvas, reabrem no mesmo lugar)
+            java.util.List<String> evict = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<String, SocialTab> e : this.socialTabs.entrySet()) {
+                if (e.getValue() != this.activeSocialTab) evict.add(e.getKey());
+            }
+            for (String k : evict) {
+                SocialTab t = this.socialTabs.remove(k);
+                if (t != null && t.webView != null) {
+                    rememberSocialTab(t);
+                    try {
+                        if (t.webView.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) t.webView.getParent()).removeView(t.webView);
+                        }
+                        t.webView.stopLoading();
+                        t.webView.destroy();
+                    } catch (Exception ignored) { }
+                    t.webView = null;
+                }
+            }
             this.thumbCache.evictAll();
             synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
             this.coverCache = null;

@@ -54,6 +54,8 @@ public class GifView extends View {
         canvas.scale(scale, scale);
         movie.draw(canvas, 0, 0);
         canvas.restore();
-        postInvalidateDelayed(40);
+        if (isShown() && getWindowVisibility() == VISIBLE) {
+            postInvalidateDelayed(40);
+        }
     }
 }

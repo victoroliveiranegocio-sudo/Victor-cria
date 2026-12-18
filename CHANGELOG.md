@@ -1,0 +1,36 @@
+# Histórico de versões
+
+## 3.0.1
+- Bloqueador de anúncios e rastreadores nos sites salvos (rede + visual).
+
+## 3.0.0
+- Ícone do app na janela de abertura do Android (sem tela preta).
+
+## 2.9.9
+- Tela de início aparece primeiro; o app monta atrás dela.
+
+## 2.9.4 – 2.9.8
+- Foto de capa com cantos arredondados.
+- Tela de início: foto de perfil quadrada arredondada, nome, versão,
+  dia/data/hora e botão Iniciar; fundo com o app desfocado
+  acompanhando foto e tema atuais; entrada só pelo botão.
+
+## 2.9.3
+- Auditoria de desempenho: salvamento fora da UI, teto de abas de
+  site, busca de aulas em paralelo com cache, backup sem
+  recomprimir mídia, loops parados fora de uso.
+
+## 2.8.9 – 2.9.2
+- Fechamento de imagem sem travada/piscada (visualizador em camada
+  sobre a grade viva); foto de perfil já na abertura.
+
+## 2.8.8
+- Abertura de imagem com zoom a partir da miniatura e fundo desfocado.
+
+## 2.8.7
+- Deslize entre imagens suavizado por quadro.
+
+## 2.8.6
+- Abas próprias por site/banco (página, histórico e rolagem por aba),
+  rolagem preservada ao fechar imagem/janela, migração de assinatura
+  via backup completo.

@@ -1231,7 +1231,33 @@ public final class Store {
         save();
     }
 
+    private final java.util.concurrent.ScheduledExecutorService saveExecutor =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "victorcria-save");
+                t.setDaemon(true);
+                return t;
+            });
+    private java.util.concurrent.ScheduledFuture<?> pendingSave;
+
+    /** Agenda a gravação agrupando chamadas seguidas (350 ms): salvar
+     *  não trava mais a tela serializando o banco inteiro a cada toque. */
     public synchronized void save() {
+        if (this.pendingSave != null) this.pendingSave.cancel(false);
+        this.pendingSave = this.saveExecutor.schedule(
+                () -> { synchronized (Store.this) { saveNowLocked(); } },
+                350, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    /** Grava já, se houver gravação pendente (pausa/exportar backup). */
+    public synchronized void flushSave() {
+        if (this.pendingSave != null) {
+            this.pendingSave.cancel(false);
+            this.pendingSave = null;
+            saveNowLocked();
+        }
+    }
+
+    private synchronized void saveNowLocked() {
         try {
             JSONObject jSONObject = new JSONObject();
             JSONArray jSONArray = new JSONArray();
@@ -1416,6 +1442,7 @@ public final class Store {
             FileOutputStream fileOutputStream = new FileOutputStream(file);
             try {
                 fileOutputStream.write(jSONObject13.getBytes(StandardCharsets.UTF_8));
+                fileOutputStream.getFD().sync();
                 fileOutputStream.close();
                 if (!file.renameTo(this.dataFile)) {
                     fileOutputStream = new FileOutputStream(this.dataFile);

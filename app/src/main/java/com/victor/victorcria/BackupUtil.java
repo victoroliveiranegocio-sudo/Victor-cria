@@ -82,6 +82,8 @@ public class BackupUtil {
                 java.nio.file.Files.readAllBytes(dataJson.toPath()),
                 java.nio.charset.StandardCharsets.UTF_8));
         try (ZipOutputStream zip = new ZipOutputStream(out)) {
+            // mídias já são comprimidas: recomprimir só gasta CPU/bateria
+            zip.setLevel(0);
             org.json.JSONObject manifest = new org.json.JSONObject();
             manifest.put("app", "victor-cria");
             manifest.put("escopo", scopeKey(scope));
@@ -359,7 +361,7 @@ public class BackupUtil {
         if (!f.exists()) return;
         zip.putNextEntry(new ZipEntry(name));
         try (FileInputStream in = new FileInputStream(f)) {
-            byte[] buf = new byte[8192]; int n;
+            byte[] buf = new byte[65536]; int n;
             while ((n = in.read(buf)) > 0) zip.write(buf, 0, n);
         }
         zip.closeEntry();
@@ -750,7 +752,7 @@ public class BackupUtil {
                 if (!k.renameTo(dest)) {
                     try (FileInputStream fis = new FileInputStream(k);
                          FileOutputStream fos = new FileOutputStream(dest)) {
-                        byte[] buf = new byte[8192]; int n;
+                        byte[] buf = new byte[65536]; int n;
                         while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
                     }
                     k.delete();

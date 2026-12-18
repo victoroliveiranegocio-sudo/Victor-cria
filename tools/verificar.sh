@@ -1,0 +1,37 @@
+#!/bin/bash
+# Trava de qualidade VICTOR CRIA: roda antes de cada build.
+# Falha se um erro já corrigido voltar ou se a identidade do app mudar.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+SRC=app/src/main/java/com/victor/victorcria
+FAIL=0
+check() { # nome, padrão proibido, arquivo
+  if grep -q "$2" "$SRC/$3" 2>/dev/null; then
+    echo "FALHOU: $1 ($3)"; FAIL=1
+  else
+    echo "ok: $1"
+  fi
+}
+must() { # nome, padrão obrigatório, arquivo
+  if grep -q "$2" "$SRC/$3" 2>/dev/null; then
+    echo "ok: $1"
+  else
+    echo "FALHOU: $1 ($3)"; FAIL=1
+  fi
+}
+# identidade nunca muda (senão perde dados na atualização)
+grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "ok: applicationId" || { echo "FALHOU: applicationId mudou"; FAIL=1; }
+# correções que não podem regredir
+must "visualizador em camada sobre a grade" "dismissViewerOverlay" MainActivity.java
+must "salvamento agrupado fora da tela" "flushSave" Store.java
+must "teto de abas de site" "socialTabs.size() > 4" MainActivity.java
+must "busca de aulas com cache" "lessonCache" NetUtil.java
+must "backup sem recomprimir mídia" "zip.setLevel(0)" BackupUtil.java
+must "adblock presente" "shouldBlock" AdBlock.java
+must "tela de início presente" "showSplashScreen" MainActivity.java
+check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
+# versionCode sempre maior que a última versão entregue
+VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
+LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)
+if [ "${VC:-0}" -gt "$LAST" ]; then echo "ok: versionCode $VC > $LAST"; else echo "FALHOU: versionCode $VC não é maior que $LAST"; FAIL=1; fi
+exit $FAIL

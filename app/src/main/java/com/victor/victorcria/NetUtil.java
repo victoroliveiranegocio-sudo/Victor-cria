@@ -637,6 +637,7 @@ public final class NetUtil {
                             fileOutputStream.write(bArr, 0, read);
                         }
                     } finally {
+                        try { fileOutputStream.close(); } catch (Exception ignored) { }
                     }
                 } catch (Throwable th) {
                     try { inputStream.close(); } catch (Exception ignored) { }
@@ -1186,17 +1187,47 @@ public final class NetUtil {
         return new String(byteArrayOutputStream.toByteArray(), StandardCharsets.UTF_8);
     }
 
+    private static final java.util.Map<String, Object[]> lessonCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     public static List<Video> searchLessons(String str, boolean z) throws IOException {
         String trim = str.trim();
+        String cacheKey = trim.toLowerCase(Locale.ROOT) + "|" + z;
+        Object[] cached = lessonCache.get(cacheKey);
+        if (cached != null
+                && System.currentTimeMillis() - (Long) cached[0] < 10 * 60 * 1000L) {
+            return new ArrayList<>((List<Video>) cached[1]);
+        }
         ArrayList arrayList = new ArrayList();
         LinkedHashMap linkedHashMap = new LinkedHashMap();
         String[][] strArr = {new String[]{trim + " aula tutorial", "pt-BR", "BR", "pt-BR,pt;q=0.9,en;q=0.5"}, new String[]{trim + " tutorial lesson", "en", "US", "en-US,en;q=0.9,pt;q=0.5"}};
         IOException e = null;
         int i = 0;
+        // pt e en em paralelo: metade do tempo de espera da busca
+        final List<Video>[] fetched = new List[2];
+        final IOException[] fetchErr = new IOException[2];
+        Thread[] threads = new Thread[2];
+        for (int t = 0; t < 2; t++) {
+            final int idx = t;
+            threads[t] = new Thread(() -> {
+                try {
+                    fetched[idx] = parseYouTubeResults(fetchText(
+                            youtubeSearchUrl(strArr[idx][0], strArr[idx][1], strArr[idx][2]),
+                            strArr[idx][3]));
+                } catch (IOException ex) {
+                    fetchErr[idx] = ex;
+                }
+            });
+            threads[t].start();
+        }
+        for (Thread th : threads) {
+            try { th.join(30000); } catch (InterruptedException ignored) { }
+        }
         for (int i2 = 0; i2 < 2; i2++) {
-            String[] strArr2 = strArr[i2];
+            if (fetchErr[i2] != null) e = fetchErr[i2];
             try {
-                for (Video video : parseYouTubeResults(fetchText(youtubeSearchUrl(strArr2[0], strArr2[1], strArr2[2]), strArr2[3]))) {
+                for (Video video : fetched[i2] == null
+                        ? java.util.Collections.<Video>emptyList() : fetched[i2]) {
                     if (!linkedHashMap.containsKey(video.id)) {
                         int i3 = i + 1;
                         try {
@@ -1210,12 +1241,17 @@ public final class NetUtil {
                         }
                     }
                 }
-            } catch (IOException e3) {
-                e = e3;
+            } catch (Exception e3) {
+                if (e3 instanceof IOException) e = (IOException) e3;
             }
         }
         if (!arrayList.isEmpty() || e == null) {
-            return filterAndRank(arrayList, trim, z);
+            List<Video> ranked = filterAndRank(arrayList, trim, z);
+            if (!ranked.isEmpty()) {
+                lessonCache.put(cacheKey,
+                        new Object[]{System.currentTimeMillis(), ranked});
+            }
+            return ranked;
         }
         throw e;
     }

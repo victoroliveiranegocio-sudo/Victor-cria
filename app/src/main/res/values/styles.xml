@@ -4,4 +4,7 @@
         <item name="android:windowEnterAnimation">@anim/vc_dialog_enter</item>
         <item name="android:windowExitAnimation">@anim/vc_dialog_exit</item>
     </style>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_start</item>
+    </style>
 </resources>

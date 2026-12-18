@@ -52,6 +52,58 @@ public class ZoomImageView extends ImageView {
     private boolean swipeTracking = false;
     private boolean swipeSettling = false;
     private ValueAnimator swipeAnimator;
+    // Suavização do deslize: o dedo manda o alvo e um laço por quadro
+    // aproxima a posição exibida dele. Sem isso, o ruído natural do
+    // toque (variações de poucos pixels entre eventos) virava
+    // tremulação visível da imagem e da prévia.
+    private float swipeTargetX = 0f;
+    private float swipeShownX = 0f;
+    private boolean swipeFramePosted = false;
+    private long swipeLastFrameMs = 0L;
+    private final Runnable swipeFrame = new Runnable() {
+        @Override public void run() {
+            swipeFramePosted = false;
+            if (!swipeTracking) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            float dt = swipeLastFrameMs == 0L ? 16f
+                    : Math.min(64f, Math.max(1f, now - swipeLastFrameMs));
+            swipeLastFrameMs = now;
+            float diff = swipeTargetX - swipeShownX;
+            if (Math.abs(diff) < 0.75f) {
+                swipeShownX = swipeTargetX;
+            } else {
+                // aproximação exponencial (constante de ~45 ms):
+                // filtra o tremor do dedo sem atrasar o deslize
+                float alpha = 1f - (float) Math.exp(-dt / 45f);
+                swipeShownX += diff * alpha;
+            }
+            if (Math.abs(getTranslationX() - swipeShownX) > 0.1f) {
+                setTranslationX(swipeShownX);
+                if (swipeListener != null) swipeListener.onSwipeProgress(swipeShownX);
+            }
+            // convergiu: para o laço (dedo parado não acorda a CPU);
+            // o próximo ACTION_MOVE religa se precisar
+            if (swipeTracking && Math.abs(swipeTargetX - swipeShownX) >= 0.75f) {
+                swipeFramePosted = true;
+                postOnAnimation(this);
+            }
+        }
+    };
+
+    private void startSwipeFrameLoop() {
+        if (swipeFramePosted) return;
+        swipeFramePosted = true;
+        swipeLastFrameMs = 0L;
+        postOnAnimation(swipeFrame);
+    }
+
+    private void stopSwipeFrameLoop() {
+        if (swipeFramePosted) {
+            removeCallbacks(swipeFrame);
+            swipeFramePosted = false;
+        }
+        swipeLastFrameMs = 0L;
+    }
 
     public void setOnSwipePageListener(OnSwipePageListener listener) {
         swipeListener = listener;
@@ -71,6 +123,7 @@ public class ZoomImageView extends ImageView {
             fitToScreen();
             fitted = true;
         }
+        swipeShownX = keepTranslationX;
         setTranslationX(keepTranslationX);
         if (swipeListener != null && keepTranslationX != 0f) {
             swipeListener.onSwipeProgress(keepTranslationX);
@@ -92,6 +145,8 @@ public class ZoomImageView extends ImageView {
         animator.setInterpolator(new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f));
         animator.addUpdateListener(animation -> {
             float value = (Float) animation.getAnimatedValue();
+            swipeShownX = value;
+            swipeTargetX = value;
             setTranslationX(value);
             if (swipeListener != null) swipeListener.onSwipeProgress(value);
         });
@@ -101,6 +156,8 @@ public class ZoomImageView extends ImageView {
                 if (swipeAnimator == animator) swipeAnimator = null;
                 swipeSettling = false;
                 if (cancelled) return;
+                swipeShownX = target;
+                swipeTargetX = target;
                 setTranslationX(target);
                 if (endAction != null) endAction.run();
             }
@@ -116,11 +173,14 @@ public class ZoomImageView extends ImageView {
     private void cancelSwipeTracking(boolean animateBack) {
         if (!swipeTracking) return;
         swipeTracking = false;
+        stopSwipeFrameLoop();
         swipeDx = 0f;
         swipeOriginDx = 0f;
         if (animateBack && getTranslationX() != 0f) {
             animateSwipeTo(0f, 220L, null);
         } else {
+            swipeShownX = 0f;
+            swipeTargetX = 0f;
             setTranslationX(0f);
             if (swipeListener != null) swipeListener.onSwipeProgress(0f);
         }
@@ -395,6 +455,9 @@ public class ZoomImageView extends ImageView {
                 swipeDx = 0f;
                 swipeOriginDx = 0f;
                 swipeTracking = false;
+                stopSwipeFrameLoop();
+                swipeShownX = getTranslationX();
+                swipeTargetX = swipeShownX;
                 dragging = true;
                 break;
             case MotionEvent.ACTION_MOVE:
@@ -419,11 +482,10 @@ public class ZoomImageView extends ImageView {
                         // nas pontas há resistência elástica
                         swipeDx = totalDx;
                         float effectiveDx = totalDx - swipeOriginDx;
-                        int direction = totalDx < 0 ? 1 : -1;
-                        float shown = swipeListener.canSwipe(direction)
+                        int direction = effectiveDx < 0 ? 1 : -1;
+                        swipeTargetX = swipeListener.canSwipe(direction)
                                 ? effectiveDx : effectiveDx * 0.35f;
-                        setTranslationX(shown);
-                        swipeListener.onSwipeProgress(shown);
+                        startSwipeFrameLoop();
                     } else if (!swipeSettling && !swipeEnabled()) {
                         float dx = e.getX() - lastX;
                         float dy = e.getY() - lastY;
@@ -459,13 +521,14 @@ public class ZoomImageView extends ImageView {
                 dragging = false;
                 if (swipeTracking) {
                     swipeTracking = false;
+                    stopSwipeFrameLoop();
                     velocity.computeCurrentVelocity(1000);
                     float vx = velocity.getXVelocity();
                     int direction = swipeDx < 0 ? 1 : -1;
                     float density = getResources().getDisplayMetrics().density;
                     float effectiveDx = swipeDx - swipeOriginDx;
-                    boolean farEnough = Math.abs(effectiveDx) > getWidth() * 0.22f;
-                    boolean flung = Math.abs(vx) > 800f
+                    boolean farEnough = Math.abs(effectiveDx) > getWidth() * 0.18f;
+                    boolean flung = Math.abs(vx) > 650f
                             && Math.signum(vx) == Math.signum(swipeDx)
                             && Math.abs(effectiveDx) > 48f * density;
                     if ((farEnough || flung) && swipeListener.canSwipe(direction)) {
@@ -526,8 +589,11 @@ public class ZoomImageView extends ImageView {
         if (swipeAnimator != null) swipeAnimator.cancel();
         swipeTracking = false;
         swipeSettling = false;
+        stopSwipeFrameLoop();
         swipeDx = 0f;
         swipeOriginDx = 0f;
+        swipeShownX = 0f;
+        swipeTargetX = 0f;
         setTranslationX(0f);
         fitted = false;
         if (getWidth() > 0 && getDrawable() != null) {
