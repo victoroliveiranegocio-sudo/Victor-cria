@@ -24,7 +24,7 @@ grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "o
 # correções que não podem regredir
 must "visualizador em camada sobre a grade" "dismissViewerOverlay" MainActivity.java
 must "salvamento agrupado fora da tela" "flushSave" Store.java
-must "teto de abas de site" "socialTabs.size() > 4" MainActivity.java
+must "teto de abas de site" "socialTabs.size() > 4" SocialBrowser.java
 must "busca de aulas com cache" "lessonCache" NetUtil.java
 must "backup sem recomprimir mídia" "zip.setLevel(0)" BackupUtil.java
 must "adblock presente" "shouldBlock" AdBlock.java

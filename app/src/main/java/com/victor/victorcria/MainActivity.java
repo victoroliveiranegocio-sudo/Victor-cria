@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_IMPORT_FOLDER = 1006;
     private static final int REQ_PICK_PROFILE_PHOTO = 1005;
     private static final int REQ_POST_NOTIFICATIONS = 1009;
-    private static final int REQ_WEB_FILE_CHOOSER = 1008;
+    static final int REQ_WEB_FILE_CHOOSER = 1008;
     static final int REQ_EXPORT_BACKUP = 1010;
     static final int REQ_IMPORT_BACKUP = 1011;
     private static final int REQ_EXPORT_BACKUP_LEVE = 1012;
@@ -184,20 +184,20 @@ public class MainActivity extends Activity {
     Bitmap mainMenuBlurBitmap;
     boolean mainMenuClosing = false;
     volatile boolean restoringBackup = false;
-    private boolean socialPopupClosing = false;
-    private int socialRestoreGen = 0;
+    boolean socialPopupClosing = false;
+    int socialRestoreGen = 0;
     private int chartGridScrollX = 0;
     Store.Board currentBoard;
     ScrollView currentScrollView;
     Store.Topic currentTopic;
     private List<Integer> customColors;
-    private BaseAdapter denseGridAdapter;
-    private AlertDialog denseGridDialog;
-    private TextView denseGridHeader;
-    private GridView denseGridView;
-    private TextView denseIndicator;
-    private Runnable denseIndicatorHide;
-    private Button denseLoadMoreButton;
+    BaseAdapter denseGridAdapter;
+    AlertDialog denseGridDialog;
+    TextView denseGridHeader;
+    GridView denseGridView;
+    TextView denseIndicator;
+    Runnable denseIndicatorHide;
+    Button denseLoadMoreButton;
     BaseAdapter folderAdapter;
     BaseAdapter folderDetailAdapter;
     TextView folderEmpty;
@@ -232,14 +232,14 @@ public class MainActivity extends Activity {
     FrameLayout root;
     TextView selectionCounterView;
     Button sendToBoardButton;
-    private Button socialDenseButton;
-    private View socialPopupOverlay;
-    private TextView socialPopupTitle;
-    private WebView socialPopupWebView;
-    private TextView socialWebDomain;
-    private Store.SocialLink socialWebLink;
-    private ProgressBar socialWebProgress;
-    private TextView socialWebTitle;
+    Button socialDenseButton;
+    View socialPopupOverlay;
+    TextView socialPopupTitle;
+    WebView socialPopupWebView;
+    TextView socialWebDomain;
+    Store.SocialLink socialWebLink;
+    ProgressBar socialWebProgress;
+    TextView socialWebTitle;
     WebView socialWebView;
     // Cada site/banco salvo tem a SUA aba (WebView, histórico, página e
     // rolagem próprios), como nos navegadores: abrir outro site não
@@ -247,7 +247,7 @@ public class MainActivity extends Activity {
     // sempre para a aba ativa; as demais ficam guardadas aqui.
     final java.util.Map<String, SocialTab> socialTabs =
             new java.util.LinkedHashMap<>();
-    private SocialTab activeSocialTab;
+    SocialTab activeSocialTab;
     Store store;
     private Store.ImageItem viewerImage;
     private Store.Topic viewerTopic;
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
     // da imagem atual e vizinhas ficam guardadas.
     private final java.util.Map<String, Bitmap> viewerPreviewCache =
             new java.util.LinkedHashMap<>();
-    private ValueCallback<Uri[]> webFileCallback;
+    ValueCallback<Uri[]> webFileCallback;
     static final int TAB_LESSONS = 4;
     static final int TAB_PROFILE = 6;
     static final int TAB_HELP = 8;
@@ -285,7 +285,7 @@ public class MainActivity extends Activity {
     private boolean mascotPauseDoneMode = false;
     int currentMascotSide = 0;
     boolean mascotExiting = false;
-    private boolean appForeground = false;
+    boolean appForeground = false;
     private final Set<String> breakPromptedBoardIds = new HashSet();
     private long lastStudyTickElapsed = 0;
     private long studyRemainderMs = 0;
@@ -341,7 +341,7 @@ public class MainActivity extends Activity {
     private boolean boardConnectModeSaved = false;
     private int savedScrollY = 0;
     int tab = TAB_PROFILE; // abre por padrão na aba Perfil
-    private boolean boardOpen = false;
+    boolean boardOpen = false;
     String query = "";
     int sortMode = 0;
     private boolean boardFullscreen = false;
@@ -362,9 +362,9 @@ public class MainActivity extends Activity {
     private java.util.List<Integer> chartGenerated800;
     private int profileScrollY = 0;
     private boolean lastWasProfileScreen = false;
-    private int socialReturnTab = -1;
-    private Object socialReturnTopic;
-    private boolean socialReturnBoardOpen = false;
+    int socialReturnTab = -1;
+    Object socialReturnTopic;
+    boolean socialReturnBoardOpen = false;
     View readerTopBar;
     View readerBottomBar;
     View readerHint;
@@ -373,9 +373,9 @@ public class MainActivity extends Activity {
     private String inspirationTopic = "";
     private int colorsChipsScrollX = 0;
     private int harmonyChipsScrollX = 0;
-    private final java.util.Map<String, Integer> socialScrollByUrl = new java.util.HashMap<>();
-    private boolean socialMainLoading = false;
-    private boolean denseGridWanted = false;
+    final java.util.Map<String, Integer> socialScrollByUrl = new java.util.HashMap<>();
+    boolean socialMainLoading = false;
+    boolean denseGridWanted = false;
     GridView currentGridView;
     private int pendingGridPos = -1;
     private int pendingGridTop = 0;
@@ -541,24 +541,24 @@ public class MainActivity extends Activity {
     private volatile int lessonSearchGeneration = 0;
     volatile boolean importCancelled = false;
     boolean socialWebOpen = false;
-    private String socialWebName = "";
-    private String socialWebHomeUrl = "";
-    private String socialPopupUrl = "";
-    private int popupKeepScrollX = 0;
-    private int popupKeepScrollY = 0;
-    private String popupKeepUrl = null;
-    private volatile int collectGeneration = 0;
+    String socialWebName = "";
+    String socialWebHomeUrl = "";
+    String socialPopupUrl = "";
+    int popupKeepScrollX = 0;
+    int popupKeepScrollY = 0;
+    String popupKeepUrl = null;
+    volatile int collectGeneration = 0;
     volatile boolean collectPending = false;
     volatile int collectMode = 0;
     volatile boolean scrollCollectActive = false;
-    private volatile String scrollCollectUrl = "";
-    private Button scrollStopButton;
-    private volatile int scrollCollectGeneration = 0;
-    private final Set<String> denseCssFailedDomains = new HashSet();
-    private int denseVerifyGeneration = 0;
-    private final List<NetUtil.WebImage> denseGridImages = new ArrayList();
-    private boolean denseGridLoading = false;
-    private int denseGridColumns = TAB_PROFILE;
+    volatile String scrollCollectUrl = "";
+    Button scrollStopButton;
+    volatile int scrollCollectGeneration = 0;
+    final Set<String> denseCssFailedDomains = new HashSet();
+    int denseVerifyGeneration = 0;
+    final List<NetUtil.WebImage> denseGridImages = new ArrayList();
+    boolean denseGridLoading = false;
+    int denseGridColumns = TAB_PROFILE;
     final ExecutorService ioPool = Executors.newFixedThreadPool(3);
     final ExecutorService thumbPool = Executors.newFixedThreadPool(TAB_LESSONS);
     final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(CacheLimits.THUMB_BYTES) { // from class: com.victor.victorcria.MainActivity.4
@@ -604,138 +604,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: com.victor.victorcria.MainActivity$13, reason: invalid class name */
-    class AnonymousClass13 extends WebChromeClient {
-        final /* synthetic */ boolean val$popup;
 
-        AnonymousClass13(boolean z) {
-            this.val$popup = z;
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public void onCloseWindow(WebView webView) {
-            if (MainActivity.this.socialPopupOverlay == null || webView != MainActivity.this.socialPopupWebView) {
-                return;
-            }
-            // só recarrega a principal se foi janela de login/auth;
-            // janela de imagem do mesmo site não zera a rolagem
-            MainActivity.this.closeSocialPopup(MainActivity.this.shouldReloadAfterPopup());
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public boolean onCreateWindow(WebView webView, boolean z, boolean z2, Message message) {
-            if (!z2) {
-                return false;
-            }
-            if (MainActivity.this.socialPopupOverlay != null) {
-                MainActivity.this.closeSocialPopup(false);
-            }
-            MainActivity.this.cancelScrollCollect();
-            WebView createSocialWebView = MainActivity.this.createSocialWebView(true);
-            MainActivity.this.socialPopupWebView = createSocialWebView;
-            MainActivity.this.showSocialPopup(createSocialWebView);
-            ((WebView.WebViewTransport) message.obj).setWebView(createSocialWebView);
-            message.sendToTarget();
-            return true;
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public boolean onJsAlert(WebView webView, String str, String str2, final JsResult jsResult) {
-            themedDialog().setTitle(UrlUtil.domainOf(str)).setMessage(str2).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda3
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    jsResult.confirm();
-                }
-            }).setOnCancelListener(new DialogInterface.OnCancelListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda4
-                @Override // android.content.DialogInterface.OnCancelListener
-                public final void onCancel(DialogInterface dialogInterface) {
-                    jsResult.cancel();
-                }
-            }).show();
-            return true;
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public boolean onJsConfirm(WebView webView, String str, String str2, final JsResult jsResult) {
-            themedDialog().setTitle(UrlUtil.domainOf(str)).setMessage(str2).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda0
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    jsResult.confirm();
-                }
-            }).setNegativeButton("Cancelar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda1
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    jsResult.cancel();
-                }
-            }).setOnCancelListener(new DialogInterface.OnCancelListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda2
-                @Override // android.content.DialogInterface.OnCancelListener
-                public final void onCancel(DialogInterface dialogInterface) {
-                    jsResult.cancel();
-                }
-            }).show();
-            return true;
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public boolean onJsPrompt(WebView webView, String str, String str2, String str3, final JsPromptResult jsPromptResult) {
-            final EditText editText = new EditText(MainActivity.this);
-            if (str3 == null) {
-                str3 = "";
-            }
-            editText.setText(str3);
-            themedDialog().setTitle(UrlUtil.domainOf(str)).setMessage(str2).setView(editText).setPositiveButton("OK", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda5
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    jsPromptResult.confirm(editText.getText().toString());
-                }
-            }).setNegativeButton("Cancelar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda6
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    jsPromptResult.cancel();
-                }
-            }).setOnCancelListener(new DialogInterface.OnCancelListener() { // from class: com.victor.victorcria.MainActivity$13$$ExternalSyntheticLambda7
-                @Override // android.content.DialogInterface.OnCancelListener
-                public final void onCancel(DialogInterface dialogInterface) {
-                    jsPromptResult.cancel();
-                }
-            }).show();
-            return true;
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public void onProgressChanged(WebView webView, int i) {
-            if (this.val$popup || webView != MainActivity.this.socialWebView
-                    || MainActivity.this.socialWebProgress == null) {
-                return;
-            }
-            MainActivity.this.socialWebProgress.setProgress(i);
-            MainActivity.this.socialWebProgress.setVisibility(i >= 100 ? 8 : 0);
-        }
-
-        @Override // android.webkit.WebChromeClient
-        public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> valueCallback, WebChromeClient.FileChooserParams fileChooserParams) {
-            if (MainActivity.this.webFileCallback != null) {
-                MainActivity.this.webFileCallback.onReceiveValue(null);
-            }
-            MainActivity.this.webFileCallback = valueCallback;
-            Intent intent = new Intent("android.intent.action.GET_CONTENT");
-            intent.addCategory("android.intent.category.OPENABLE");
-            intent.setType("*/*");
-            String[] acceptTypes = fileChooserParams.getAcceptTypes();
-            if (acceptTypes != null && acceptTypes.length == 1 && !acceptTypes[0].isEmpty() && acceptTypes[0].contains("/") && !acceptTypes[0].contains(",")) {
-                intent.setType(acceptTypes[0]);
-            }
-            intent.putExtra("android.intent.extra.ALLOW_MULTIPLE", fileChooserParams.getMode() == 1);
-            try {
-                MainActivity.this.startActivityForResult(intent, MainActivity.REQ_WEB_FILE_CHOOSER);
-            } catch (Exception unused) {
-                MainActivity.this.webFileCallback = null;
-                valueCallback.onReceiveValue(null);
-                MainActivity.this.toast("Nenhum seletor de arquivos encontrado.");
-            }
-            return true;
-        }
-    }
 
 
 
@@ -808,12 +677,11 @@ public class MainActivity extends Activity {
         this.activeStudyBoard = isStudyingNow() ? this.currentBoard : null;
     }
 
-    private WebView activeSocialWebView() {
-        WebView webView = this.socialPopupWebView;
-        return webView != null ? webView : this.socialWebView;
+    WebView activeSocialWebView() {
+        return SocialBrowser.activeSocialWebView(this);
     }
 
-    private int adaptiveColumns(int i, int i2, int i3) {
+    int adaptiveColumns(int i, int i2, int i3) {
         return (isLandscape() || isWide()) ? Math.min(i3, Math.max(i, (screenWidthDp() - 32) / Math.max(48, i2))) : i;
     }
 
@@ -966,14 +834,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-
-    public void applyDenseGridCss(int i) {
-        DenseGridCss.apply(activeSocialWebView(), i);
+     public void applyDenseGridCss(int i) {
+        SocialBrowser.applyDenseGridCss(this, i);
     }
 
 
-    private void askFolderAndDownload(final List<NetUtil.WebImage> list, final String str) {
+    void askFolderAndDownload(final List<NetUtil.WebImage> list, final String str) {
         if (list == null || list.isEmpty()) {
             return;
         }
@@ -1420,259 +1286,43 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void closeSocialBrowser() {
-        if (this.socialPopupOverlay != null) closeSocialPopup(false);
-        // Sair do site no meio da leitura cancela a leitura: sem isso o botão
-        // 🚫 ficava flutuando sobre as outras abas e a grade de seleção
-        // aparecia do nada minutos depois, sobre outra tela.
-        cancelScrollCollect();
-        rememberSocialPage();
-        this.socialWebOpen = false;
-        // fora do site a página não roda JS/timers/mídia em segundo plano
-        if (this.socialWebView != null) {
-            try { this.socialWebView.onPause(); } catch (Exception ignored) { }
-        }
-        try {
-            CookieManager.getInstance().flush();
-        } catch (Exception unused) {
-        }
-        // volta para onde o site foi aberto (Histórico, prancheta, Perfil)
-        if (this.socialReturnTab >= 0) {
-            this.tab = this.socialReturnTab;
-            this.currentTopic = (Store.Topic) this.socialReturnTopic;
-            this.boardOpen = this.socialReturnBoardOpen;
-            this.socialReturnTab = -1;
-            this.socialReturnTopic = null;
-        } else {
-            this.tab = TAB_PROFILE;
-        }
-        render();
+    void closeSocialBrowser() {
+        SocialBrowser.closeSocialBrowser(this);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void closeSocialPopup(boolean z) {
-        if (this.socialPopupClosing) return;
-        cancelScrollCollect(false);
-        WebView webView;
-        View view = this.socialPopupOverlay;
-        WebView webView2 = this.socialPopupWebView;
-        this.socialPopupOverlay = null;
-        this.socialPopupWebView = null;
-        this.socialPopupTitle = null;
-        String popupUrlFechada = this.socialPopupUrl == null ? "" : this.socialPopupUrl;
-        this.socialPopupUrl = "";
-        refreshDenseButton();
-        try {
-            InputMethodManager inputMethodManager = (InputMethodManager) getSystemService("input_method");
-            if (inputMethodManager != null && view != null) {
-                inputMethodManager.hideSoftInputFromWindow(view.getWindowToken(), 0);
-            }
-        } catch (Exception unused) {
-        }
-        try {
-            CookieManager.getInstance().flush();
-        } catch (Exception unused2) {
-        }
-        Runnable finishClose = () -> {
-            this.socialPopupClosing = false;
-            if (view != null && (view.getParent() instanceof ViewGroup)) {
-                ((ViewGroup) view.getParent()).removeView(view);
-            }
-            if (webView2 != null) {
-                try {
-                    webView2.stopLoading();
-                    webView2.destroy();
-                } catch (Exception ignored) {
-                }
-            }
-        };
-        if (view != null && this.appForeground && !isFinishing()
-                && (view.getParent() instanceof ViewGroup)) {
-            this.socialPopupClosing = true;
-            view.animate().cancel();
-            view.animate().alpha(0.0f).translationY(dp(24))
-                    .setDuration(200L).setInterpolator(motionAccelerate())
-                    .withEndAction(finishClose).start();
-        } else {
-            finishClose.run();
-        }
-        // Só recarrega a página principal quando quem chama decidiu que é
-        // login/autenticação (shouldReloadAfterPopup/onCloseWindow com
-        // domínio de auth). Fechar uma imagem/janela do mesmo site NÃO
-        // recarrega: recarregar zerava a rolagem e a lista infinita.
-        if (!z && this.socialWebOpen && this.socialWebView != null
-                && this.popupKeepScrollY > 0) {
-            final int kx = this.popupKeepScrollX;
-            final int ky = this.popupKeepScrollY;
-            final String kUrl = this.popupKeepUrl;
-            final int gen = this.socialRestoreGen;
-            for (long delay : new long[]{0L, 120L, 350L, 700L, 1200L}) {
-                this.socialWebView.postDelayed(() -> {
-                    if (gen != this.socialRestoreGen) return;
-                    if (this.socialWebView == null) return;
-                    if (kUrl != null && !kUrl.equals(this.socialWebView.getUrl())) return;
-                    if (this.socialWebView.getScrollY() < ky - 40) {
-                        this.socialWebView.scrollTo(kx, ky);
-                        this.socialWebView.evaluateJavascript(
-                                "window.scrollTo(" + kx + "," + ky + ")", null);
-                    }
-                }, delay);
-            }
-        }
-        if (z && this.socialWebOpen && (webView = this.socialWebView) != null) {
-            rememberSocialPage();
-            final int keepY = webView.getScrollY();
-            final String keepUrl = webView.getUrl();
-            if (keepUrl != null && keepY > 0) {
-                this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(this.activeSocialTab, keepUrl), keepY);
-            }
-            webView.reload();
-            this.socialWebView.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda120
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m49lambda$closeSocialPopup$223$comvictorvictorcriaMainActivity();
-                }
-            });
-        }
+        SocialBrowser.closeSocialPopup(this, z);
     }
 
-    private void collectImagesFromPage() {
-        collectImagesFromPage(0);
+    void collectImagesFromPage() {
+        SocialBrowser.collectImagesFromPage(this);
     }
 
     void collectImagesFromPageNow(int i) {
-        collectImagesFromPageInner(i);
+        SocialBrowser.collectImagesFromPageNow(this, i);
     }
 
-    private void collectImagesFromPage(int i) {
-        if (this.scrollCollectActive) {
-            // Tocar no ⬇ de novo no meio da leitura reiniciava do zero e
-            // apagava tudo que já tinha sido acumulado.
-            toast("Já estou lendo a pasta… toque no 🚫 pra parar e abrir o que já foi lido.");
-            return;
-        }
-        if (this.collectPending) {
-            toast("Já estou coletando as imagens…");
-            return;
-        }
-        WebView activeSocialWebView = activeSocialWebView();
-        if (activeSocialWebView == null) {
-            return;
-        }
-        if (!isOnline()) {
-            toast("Sem internet agora. As imagens já baixadas seguem offline.");
-            if (i != 0) {
-                this.denseGridLoading = false;
-                updateDenseLoadMoreButton();
-                return;
-            }
-            return;
-        }
-        this.collectMode = i;
-        if (i == 0) {
-            toast("Carregando todas as fotos da pasta…");
-            // Leitura da pasta inteira: acumula cada imagem que passa pela tela
-            // (o Pinterest descarta as de cima ao rolar). Passos menores e espera
-            // longa no fim, porque ele entrega o restante sob demanda; parar no
-            // primeiro "fim" aparente cortava a pasta (268 de 361 no teste).
-            // __vcSeen nasce vazio a cada leitura para nao misturar pastas.
-            final int scrollGen = ++this.scrollCollectGeneration;
-            this.scrollCollectActive = true;
-            this.scrollCollectUrl = activeSocialWebView.getUrl() == null ? "" : activeSocialWebView.getUrl();
-            showScrollStopButton();
-            activeSocialWebView.evaluateJavascript(
-                SocialCollectScripts.SCROLL_COLLECT_JS, null);
-            // Rede de seguranca so se a pagina nunca avisar que terminou; com a
-            // trava de geracao ela nao reabre a janela depois da leitura normal.
-            activeSocialWebView.postDelayed(() -> {
-                if (this.scrollCollectActive && this.scrollCollectGeneration == scrollGen) {
-                    this.scrollCollectActive = false;
-                    activeSocialWebView.evaluateJavascript(
-                        SocialCollectScripts.STOP_AND_GRAB_JS,
-                        value -> collectImagesFromPageNow(i));
-                }
-            }, 300000L);
-            return;
-        }
-        collectImagesFromPageInner(i);
+    void collectImagesFromPage(int i) {
+        SocialBrowser.collectImagesFromPage(this, i);
     }
 
     private void showScrollStopButton() {
-        hideScrollStopButton();
-        Button stop = new Button(this);
-        applyAppIcon(stop, "🚫", 34);
-        stop.setTextSize(22.0f);
-        stop.setTextColor(-16777216);
-        stop.setAllCaps(false);
-        stop.setBackground(roundedBg(-1, 20));
-        stop.setElevation(dp(16));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54),
-                android.view.Gravity.BOTTOM | android.view.Gravity.END);
-        lp.setMargins(0, 0, dp(12), dp(144));
-        stop.setLayoutParams(lp);
-        stop.setOnClickListener(v -> {
-            this.scrollCollectActive = false;
-            this.scrollCollectGeneration++;
-            hideScrollStopButton();
-            toast("Leitura interrompida. Abrindo o que já foi lido…");
-            WebView wv = activeSocialWebView();
-            if (wv != null) {
-                // Última coleta do que está na tela e volta pra onde o
-                // usuário estava antes da leitura (antes a página ficava
-                // parada lá embaixo, onde a leitura foi interrompida).
-                wv.evaluateJavascript(SocialCollectScripts.STOP_AND_GRAB_JS,
-                        value -> collectImagesFromPageNow(0));
-            } else {
-                collectImagesFromPageNow(0);
-            }
-        });
-        this.scrollStopButton = stop;
-        this.root.addView(stop);
+        SocialBrowser.showScrollStopButton(this);
     }
 
     /** Cancela a leitura em andamento sem abrir a grade (sair do site). */
-    private void cancelScrollCollect() { cancelScrollCollect(true); }
+    void cancelScrollCollect() { cancelScrollCollect(true); }
 
-    private void cancelScrollCollect(boolean restoreScroll) {
-        this.collectPending = false;
-        this.collectMode = 0;
-        this.denseGridLoading = false;
-        if (!this.scrollCollectActive && this.scrollStopButton == null) return;
-        this.scrollCollectActive = false;
-        this.scrollCollectGeneration++;
-        hideScrollStopButton();
-        String js = "if(window.__vcIv){clearInterval(window.__vcIv);window.__vcIv=null;}"
-                + "window.__vcSeen={};"
-                + (restoreScroll ? "window.scrollTo(0,window.__vcStartY||0);" : "");
-        if (this.socialWebView != null) {
-            try { this.socialWebView.evaluateJavascript(js, null); } catch (Exception ignored) { }
-        }
-        if (this.socialPopupWebView != null && this.socialPopupWebView != this.socialWebView) {
-            try { this.socialPopupWebView.evaluateJavascript(js, null); } catch (Exception ignored) { }
-        }
+    void cancelScrollCollect(boolean restoreScroll) {
+        SocialBrowser.cancelScrollCollect(this, restoreScroll);
     }
 
     private void hideScrollStopButton() {
-        if (this.scrollStopButton != null && this.scrollStopButton.getParent() instanceof ViewGroup) {
-            ((ViewGroup) this.scrollStopButton.getParent()).removeView(this.scrollStopButton);
-        }
-        this.scrollStopButton = null;
+        SocialBrowser.hideScrollStopButton(this);
     }
 
     private void collectImagesFromPageInner(int i) {
-        hideScrollStopButton();
-        WebView activeSocialWebView = activeSocialWebView();
-        if (activeSocialWebView == null) return;
-        int i2 = this.collectGeneration + 1;
-        this.collectGeneration = i2;
-        this.collectPending = true;
-        activeSocialWebView.evaluateJavascript("(function(){try{var out=[];var cutY=1e9;var heads=document.querySelectorAll('h1,h2,h3,h4');for(var h=0;h<heads.length;h++){var t=(heads[h].textContent||'').trim().toLowerCase();if(t.length<60&&(/related|relacionad|you may also|more like|recomendad|suggested|sugerid/.test(t))){var r=heads[h].getBoundingClientRect();var yy=r.top+window.scrollY;if(yy>200&&yy<cutY)cutY=yy;}}function badEl(el,url){var rect=el.getBoundingClientRect();if(rect.top+window.scrollY>=cutY)return true;var blob=(url+' '+(el.alt||'')+' '+(el.className||'')).toLowerCase();if(/\\blive\\b|\\bads?\\b|advert|banner|promo|sponsored|patrocinad/.test(blob))return true;var a=el.closest?el.closest('a'):null;if(a&&a.href){try{var base=function(x){var q=x.split('.');return q.slice(-2).join('.');};if(base(new URL(a.href).hostname)!==base(location.hostname))return true;}catch(e){}}return false;}function abs(u){try{return new URL(u,document.baseURI).href}catch(e){return u||''}}function srcset(s){var r=[];if(!s)return r;var parts=s.split(',');for(var i=0;i<parts.length;i++){var bits=parts[i].trim().split(/\\s+/);if(bits[0]){var w=0;if(bits[1]&&bits[1].slice(-1)=='w')w=parseInt(bits[1])||0;else if(bits[1]&&bits[1].slice(-1)=='x')w=Math.round((parseFloat(bits[1])||0)*1000);r.push({u:abs(bits[0]),w:w});}}return r;}var imgs=document.images;for(var i=0;i<imgs.length;i++){var im=imgs[i];if(badEl(im,im.currentSrc||im.src||''))continue;var urls=[];if(im.currentSrc)urls.push({u:abs(im.currentSrc),w:im.naturalWidth||0});if(im.src)urls.push({u:abs(im.src),w:0});urls=urls.concat(srcset(im.getAttribute('srcset')));urls=urls.concat(srcset(im.getAttribute('data-srcset')));var full=['data-full','data-full-src','data-large','data-hires','data-zoom','data-zoom-src','data-original','data-image','data-big'];for(var j=0;j<full.length;j++){var fv=im.getAttribute(full[j]);if(fv)urls.push({u:abs(fv),w:90000});}var lazy=['data-src','data-lazy-src','data-thumb-src'];for(var j=0;j<lazy.length;j++){var v=im.getAttribute(lazy[j]);if(v)urls.push({u:abs(v),w:0});}var pic=im.closest?im.closest('picture'):null;if(pic){var sources=pic.querySelectorAll('source');for(var k=0;k<sources.length;k++)urls=urls.concat(srcset(sources[k].getAttribute('srcset')));}var anchor=im.closest?im.closest('a'):null;if(anchor&&/\\.(jpe?g|png|webp|gif|avif)(\\?|#|$)/i.test(anchor.href))urls.push({u:anchor.href,w:100000});out.push({urls:urls,w:im.naturalWidth||0,h:im.naturalHeight||0,dw:im.clientWidth||0,dh:im.clientHeight||0,alt:im.alt||'',href:anchor?anchor.href:''});}var videos=document.querySelectorAll('video[poster]');for(var i=0;i<videos.length;i++){var vd=videos[i];if(badEl(vd,vd.poster||''))continue;out.push({urls:[{u:abs(vd.poster),w:vd.videoWidth||0}],w:vd.videoWidth||0,h:vd.videoHeight||0,dw:vd.clientWidth||0,dh:vd.clientHeight||0,alt:''});}var els=document.querySelectorAll('div,a,span,section,article,li');var scanned=0;for(var i=0;i<els.length&&scanned<4000;i++){scanned++;var el=els[i];var rect=el.getBoundingClientRect();if(rect.width<80||rect.height<80)continue;var bg=getComputedStyle(el).backgroundImage;if(!bg||bg.indexOf('url(')<0)continue;if(badEl(el,bg))continue;var m=bg.match(/url\\([\"']?([^\"')]+)[\"']?\\)/);if(m)out.push({urls:[{u:abs(m[1]),w:0}],w:0,h:0,dw:Math.round(rect.width),dh:Math.round(rect.height),alt:'',href:el.tagName=='A'?el.href:''});}if(window.__vcSeen){for(var su in window.__vcSeen){out.push({urls:[{u:su,w:0}],w:0,h:0,dw:200,dh:200,alt:'',href:''});}}window.__vcSeen={};VictorCriaImages.onImages(JSON.stringify(out));}catch(e){window.__vcSeen={};VictorCriaImages.onImages('[]');}})();", null);
-        activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda157
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m50x4b0c5063(i2);
-            }
-        }, 6000L);
+        SocialBrowser.collectImagesFromPageInner(this, i);
     }
 
     void confirmDelete(String str, String str2, final String str3, final Runnable runnable, final Runnable runnable2) {
@@ -1742,7 +1392,7 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
     }
 
-    private void copyToClipboard(String str, String str2) {
+    void copyToClipboard(String str, String str2) {
         ClipboardManager clipboardManager = (ClipboardManager) getSystemService("clipboard");
         if (clipboardManager != null) {
             clipboardManager.setPrimaryClip(ClipData.newPlainText(str, str2));
@@ -1750,79 +1400,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public WebView createSocialWebView(boolean z) {
-        return createSocialWebView(z, null);
+        return SocialBrowser.createSocialWebView(this, z);
     }
 
     public WebView createSocialWebView(boolean z, final SocialTab tab) {
-        CookieManager cookieManager = CookieManager.getInstance();
-        cookieManager.setAcceptCookie(true);
-        final WebView webView = new WebView(this);
-        cookieManager.setAcceptThirdPartyCookies(webView, true);
-        webView.setImportantForAutofill(1);
-        webView.setFocusable(true);
-        webView.setFocusableInTouchMode(true);
-        webView.setDescendantFocusability(262144);
-        webView.setOnTouchListener(new DensePinchListener(this, new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda175
-            @Override // java.util.function.Supplier
-            public final Object get() {
-                return MainActivity.this.m59x781d32eb();
-            }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda176
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m60xec5c6b4a((Integer) obj);
-            }
-        }));
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setCacheMode(-1);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-        settings.setMixedContentMode(2);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setSupportMultipleWindows(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        String userAgentString = settings.getUserAgentString();
-        if (userAgentString == null || !userAgentString.contains("Chrome/")) {
-            settings.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
-        } else {
-            settings.setUserAgentString(userAgentString.replace("; wv", "").replace("Version/4.0 ", ""));
-        }
-        if (!z) {
-            webView.setOnScrollChangeListener((v, x, y, ox, oy) -> {
-                // rolagem guardada por aba + página: a mesma URL em dois
-                // sites salvos não mistura as posições
-                boolean loading = tab != null ? tab.loading : this.socialMainLoading;
-                if (!loading && !this.scrollCollectActive && webView.getUrl() != null) {
-                    this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, webView.getUrl()), y);
-                }
-            });
-        }
-        webView.setBackground(screenBg());
-        webView.addJavascriptInterface(new ImageCollectorBridge(this), "VictorCriaImages");
-        webView.setWebViewClient(socialWebViewClient(z, tab));
-        webView.setWebChromeClient(socialWebChromeClient(z));
-        webView.setDownloadListener(new DownloadListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda177
-            @Override // android.webkit.DownloadListener
-            public final void onDownloadStart(String str, String str2, String str3, String str4, long j) {
-                MainActivity.this.m61x609ba3a9(str, str2, str3, str4, j);
-            }
-        });
-        webView.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda178
-            @Override // android.view.View.OnLongClickListener
-            public final boolean onLongClick(View view) {
-                return MainActivity.this.m63xd249b432(webView, view);
-            }
-        });
-        return webView;
+        return SocialBrowser.createSocialWebView(this, z, tab);
     }
 
     private List<Integer> currentPaletteColors() {
@@ -1851,20 +1434,13 @@ public class MainActivity extends Activity {
         return arrayList;
     }
 
-    private String currentSocialUrl() {
-        WebView activeSocialWebView = activeSocialWebView();
-        String url = activeSocialWebView == null ? null : activeSocialWebView.getUrl();
-        return (url == null || url.isEmpty()) ? this.socialWebHomeUrl : url;
+    String currentSocialUrl() {
+        return SocialBrowser.currentSocialUrl(this);
     }
 
 
-    /* JADX INFO: Access modifiers changed from: private */
     public int denseColumnsFor(String str) {
-        Integer num = this.store.socialDenseGrid.get(UrlUtil.denseDomainKey(str));
-        if (num == null) {
-            return 2;
-        }
-        return Math.max(2, Math.min(8, num.intValue()));
+        return SocialBrowser.denseColumnsFor(this, str);
     }
 
 
@@ -1960,44 +1536,7 @@ public class MainActivity extends Activity {
     }
 
     void editSocialLink(final Store.SocialLink socialLink, String str, String str2) {
-        boolean z = socialLink == null;
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), 0);
-        linearLayout.addView(text("Nome", 14.0f, Ui.TEXT_DIM, true));
-        final EditText profileInput = profileInput("Ex.: Pinterest", str);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = dp(TAB_PROFILE);
-        profileInput.setLayoutParams(layoutParams);
-        linearLayout.addView(profileInput);
-        TextView text = text("Link do site", 14.0f, Ui.TEXT_DIM, true);
-        text.setPadding(0, dp(14), 0, 0);
-        linearLayout.addView(text);
-        final EditText profileInput2 = profileInput("Ex.: pinterest.com/seuusuario/", str2);
-        profileInput2.setInputType(16);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = dp(TAB_PROFILE);
-        profileInput2.setLayoutParams(layoutParams2);
-        linearLayout.addView(profileInput2);
-        TextView text2 = text("Qualquer site pode ser salvo e aberto aqui dentro. O link fica salvo só neste celular.", 12.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(0, dp(8), 0, 0);
-        linearLayout.addView(text2);
-        final boolean z2 = z;
-        AlertDialog.Builder negativeButton = themedDialog().setTitle(z ? "Adicionar site / rede" : "Editar site / rede").setView(linearLayout).setPositiveButton(z ? "Salvar e abrir" : "Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda267
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m70lambda$editSocialLink$214$comvictorvictorcriaMainActivity(profileInput, profileInput2, z2, socialLink, dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null);
-        if (!z) {
-            negativeButton.setNeutralButton("Excluir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda268
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    MainActivity.this.m71lambda$editSocialLink$215$comvictorvictorcriaMainActivity(socialLink, dialogInterface, i);
-                }
-            });
-        }
-        negativeButton.show();
+        SocialBrowser.editSocialLink(this, socialLink, str, str2);
     }
 
     void editStudyItem(final Store.StudyItem studyItem) {
@@ -2111,11 +1650,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void ensureSocialWebView() {
-        if (this.socialWebView != null) {
-            return;
-        }
-        this.socialWebView = createSocialWebView(false);
+    void ensureSocialWebView() {
+        SocialBrowser.ensureSocialWebView(this);
     }
 
     /** Identidade estável da aba: link salvo usa o id (não muda se o
@@ -2132,7 +1668,7 @@ public class MainActivity extends Activity {
 
     private SocialSessionStore socialSession;
 
-    private SocialSessionStore socialSession() {
+    SocialSessionStore socialSession() {
         if (this.socialSession == null) {
             this.socialSession = new SocialSessionStore(this,
                     this.socialScrollByUrl,
@@ -2141,75 +1677,29 @@ public class MainActivity extends Activity {
         return this.socialSession;
     }
 
-    private String savedSocialLastUrl(SocialTab tab) {
+    String savedSocialLastUrl(SocialTab tab) {
         return socialSession().savedLastUrl(tab);
     }
 
-    private int savedSocialScroll(SocialTab tab, String url) {
+    int savedSocialScroll(SocialTab tab, String url) {
         return socialSession().savedScroll(tab, url);
     }
 
     /** Guarda página + rolagem DESTA aba, sem tocar nas outras. */
-    private void rememberSocialTab(SocialTab tab) {
+    void rememberSocialTab(SocialTab tab) {
         rememberSocialTab(tab, true);
     }
 
-    private void rememberSocialTab(SocialTab tab, boolean saveScroll) {
+    void rememberSocialTab(SocialTab tab, boolean saveScroll) {
         socialSession().remember(tab, saveScroll);
     }
 
-    /** saveScroll=false nos callbacks de navegação: a página acabou de
-     *  abrir (rolagem ainda 0/clampada) e gravar isso apagaria a
-     *  posição salva que ainda vai ser restaurada. */
-
-    /** Link editado (URL nova) ou removido: a aba antiga não pode
-     *  reabrir o caminho do endereço anterior. */
-    private void dropSocialTabForLink(Store.SocialLink link) {
-        if (link == null || link.id == null) return;
-        SocialTab tab = this.socialTabs.remove("link:" + link.id);
-        if (tab == null) return;
-        getSharedPreferences("victorcria_ui", MODE_PRIVATE).edit()
-                .remove("lasturl_v2_" + tab.key).apply();
-        if (tab.webView != null) {
-            try {
-                if (tab.webView.getParent() instanceof ViewGroup) {
-                    ((ViewGroup) tab.webView.getParent()).removeView(tab.webView);
-                }
-                tab.webView.stopLoading();
-                tab.webView.destroy();
-            } catch (Exception ignored) { }
-            tab.webView = null;
-        }
-        if (this.activeSocialTab == tab) {
-            this.activeSocialTab = null;
-            this.socialWebView = null;
-            this.socialWebOpen = false;
-        }
+     void dropSocialTabForLink(Store.SocialLink link) {
+        SocialBrowser.dropSocialTabForLink(this, link);
     }
 
-    /** Limita abas vivas (memória): fecha a menos recente que não é a
-     *  ativa, mas a página/rolagem dela já ficam salvas para reabrir
-     *  exatamente onde estava. */
-    private void trimSocialTabs() {
-        while (this.socialTabs.size() > 4) {
-            String evictKey = null;
-            for (java.util.Map.Entry<String, SocialTab> e : this.socialTabs.entrySet()) {
-                if (e.getValue() != this.activeSocialTab) { evictKey = e.getKey(); break; }
-            }
-            if (evictKey == null) return;
-            SocialTab evicted = this.socialTabs.remove(evictKey);
-            if (evicted != null && evicted.webView != null) {
-                rememberSocialTab(evicted);
-                try {
-                    if (evicted.webView.getParent() instanceof ViewGroup) {
-                        ((ViewGroup) evicted.webView.getParent()).removeView(evicted.webView);
-                    }
-                    evicted.webView.stopLoading();
-                    evicted.webView.destroy();
-                } catch (Exception ignored) { }
-                evicted.webView = null;
-            }
-        }
+    void trimSocialTabs() {
+        SocialBrowser.trimSocialTabs(this);
     }
 
 
@@ -2399,43 +1889,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public boolean handleSocialNavigation(WebView webView, String str) {
-        if (str == null || str.isEmpty()) {
-            return true;
-        }
-        String lowerCase = str.toLowerCase(Locale.ROOT);
-        if (lowerCase.startsWith("http://") || lowerCase.startsWith("https://") || lowerCase.startsWith("about:") || lowerCase.startsWith("data:") || lowerCase.startsWith("blob:")) {
-            return false;
-        }
-        if (lowerCase.startsWith("intent://")) {
-            String intentFallbackUrl = SocialUrlUtil.intentFallbackUrl(str);
-            if (intentFallbackUrl == null || !NetUtil.isHttpUrl(intentFallbackUrl)) {
-                toast("Continuando aqui dentro do app. Para logar, use \"Continuar com o email\" e sua senha da rede.");
-            } else {
-                webView.loadUrl(intentFallbackUrl);
-            }
-            return true;
-        }
-        if (lowerCase.startsWith("market:") || lowerCase.contains("play.google.com/store")) {
-            toast("Você não precisa baixar outro aplicativo: entre com email e senha aqui dentro do VICTOR CRIA.");
-            return true;
-        }
-        String deepLinkToWeb = SocialUrlUtil.deepLinkToWeb(str);
-        if (deepLinkToWeb != null) {
-            webView.loadUrl(deepLinkToWeb);
-            return true;
-        }
-        if (!lowerCase.startsWith("tel:") && !lowerCase.startsWith("mailto:") && !lowerCase.startsWith("sms:") && !lowerCase.startsWith("smsto:") && !lowerCase.startsWith("geo:")) {
-            toast("Esse link tentou abrir outro aplicativo. Você continua aqui dentro — para logar, use email e senha da rede.");
-            return true;
-        }
-        try {
-            startActivity(new Intent("android.intent.action.VIEW", Uri.parse(str)));
-        } catch (Exception unused) {
-            toast("Não consegui abrir esse link fora do app.");
-        }
-        return true;
+        return SocialBrowser.handleSocialNavigation(this, webView, str);
     }
 
     private boolean hasBookFolderPermission() {
@@ -2547,7 +2002,7 @@ public class MainActivity extends Activity {
         return getResources().getConfiguration().orientation == 2;
     }
 
-    private boolean isOnline() {
+    boolean isOnline() {
         try {
             ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService("connectivity");
             if (connectivityManager == null) {
@@ -2657,54 +2112,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    static /* synthetic */ void lambda$showSocialPopup$222(WebView webView) {
-        webView.requestFocus();
-        webView.requestFocusFromTouch();
-    }
 
-    static /* synthetic */ void lambda$showWebImagePicker$247(TextView textView, Set set, Button button) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(set.size());
-        sb.append(set.size() == 1 ? " selecionada" : " selecionadas");
-        textView.setText(sb.toString());
-        button.setText("Baixar selecionadas (" + set.size() + ")");
-        button.setEnabled(set.isEmpty() ^ true);
-        button.setAlpha(set.isEmpty() ? 0.45f : 1.0f);
-    }
 
-    static /* synthetic */ void lambda$showWebImagePicker$248(Set set, BaseAdapter baseAdapter, Runnable runnable, AdapterView adapterView, View view, int i, long j) {
-        if (set.contains(Integer.valueOf(i))) {
-            set.remove(Integer.valueOf(i));
-        } else {
-            set.add(Integer.valueOf(i));
-        }
-        baseAdapter.notifyDataSetChanged();
-        runnable.run();
-    }
 
-    static /* synthetic */ void lambda$showWebImagePicker$249(List list, Set set, BaseAdapter baseAdapter, Runnable runnable, View view) {
-        for (int i = 0; i < list.size(); i++) {
-            set.add(Integer.valueOf(i));
-        }
-        baseAdapter.notifyDataSetChanged();
-        runnable.run();
-    }
 
-    static /* synthetic */ void lambda$showWebImagePicker$250(Set set, BaseAdapter baseAdapter, Runnable runnable, View view) {
-        set.clear();
-        baseAdapter.notifyDataSetChanged();
-        runnable.run();
-    }
 
-    static /* synthetic */ void lambda$showWebImagePicker$251(int[] iArr, int i, int i2, Button button, GridView gridView, BaseAdapter baseAdapter, View view) {
-        if (iArr[0] == i) {
-            i = i2;
-        }
-        iArr[0] = i;
-        button.setText("Grade: " + iArr[0]);
-        gridView.setNumColumns(iArr[0]);
-        baseAdapter.notifyDataSetChanged();
-    }
+
 
     static /* synthetic */ void lambda$updateImportProgress$298(ViewHolders.ImportProgress importProgress, String str, int i, int i2) {
         importProgress.label.setText(str);
@@ -2848,23 +2261,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadMoreDenseGrid() {
-        WebView activeSocialWebView = activeSocialWebView();
-        if (this.denseGridLoading || activeSocialWebView == null) {
-            return;
-        }
-        if (!isOnline()) {
-            toast("Sem internet agora.");
-            return;
-        }
-        this.denseGridLoading = true;
-        updateDenseLoadMoreButton();
-        activeSocialWebView.evaluateJavascript("window.scrollBy(0,Math.round(window.innerHeight*2.2));'ok'", null);
-        activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda156
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m105lambda$loadMoreDenseGrid$242$comvictorvictorcriaMainActivity();
-            }
-        }, 1600L);
+        SocialBrowser.loadMoreDenseGrid(this);
     }
 
 
@@ -2890,7 +2287,7 @@ public class MainActivity extends Activity {
         loadWebThumbIntoTarget(imageView, webImage, i >= 8 ? 192 : i >= TAB_PROFILE ? 256 : 384);
     }
 
-    private void loadWebThumbIntoTarget(final ImageView imageView, NetUtil.WebImage webImage, final int i) {
+    void loadWebThumbIntoTarget(final ImageView imageView, NetUtil.WebImage webImage, final int i) {
         String str = "web:" + webImage.sourceKey + ":" + i;
         imageView.setTag(str);
         Bitmap bitmap = this.thumbCache.get(str);
@@ -3062,41 +2459,8 @@ public class MainActivity extends Activity {
         scanBookFolder();
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void onDenseImagesCollected(List<NetUtil.WebImage> list, boolean z) {
-        int i = 0;
-        this.denseGridLoading = false;
-        if (!this.denseGridWanted) return; // fechou enquanto coletava: não reabre
-        updateDenseLoadMoreButton();
-        HashSet hashSet = new HashSet();
-        Iterator<NetUtil.WebImage> it = this.denseGridImages.iterator();
-        while (it.hasNext()) {
-            hashSet.add(it.next().sourceKey);
-        }
-        for (NetUtil.WebImage webImage : list) {
-            if (hashSet.add(webImage.sourceKey)) {
-                this.denseGridImages.add(webImage);
-                i++;
-            }
-        }
-        AlertDialog alertDialog = this.denseGridDialog;
-        if (alertDialog == null || !alertDialog.isShowing()) {
-            if (this.denseGridImages.isEmpty()) {
-                themedDialog().setTitle("Nenhuma imagem nesta tela").setMessage("Não achei imagens aproveitáveis já carregadas aqui. Role a página para carregar as imagens, abra a pasta/perfil e tente a grade de novo.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-                return;
-            } else {
-                showDenseNativeGrid();
-                return;
-            }
-        }
-        BaseAdapter baseAdapter = this.denseGridAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        updateDenseHeader();
-        if (z) {
-            toast(i > 0 ? i + " imagens novas (" + this.denseGridImages.size() + " no total)" : "Nenhuma imagem nova por enquanto — role mais a página ou tente de novo.");
-        }
+        SocialBrowser.onDenseImagesCollected(this, list, z);
     }
 
     private void openBoard(Store.Board board) {
@@ -3110,41 +2474,12 @@ public class MainActivity extends Activity {
         maybePromptBreakReminder(board);
     }
 
-    private void openDenseNativeGrid() {
-        int denseColumnsFor = denseColumnsFor(currentSocialUrl());
-        if (denseColumnsFor <= 2) {
-            denseColumnsFor = TAB_PROFILE;
-        }
-        openDenseNativeGrid(denseColumnsFor);
+    void openDenseNativeGrid() {
+        SocialBrowser.openDenseNativeGrid(this);
     }
 
-    private void openDenseNativeGrid(int i) {
-        this.denseGridWanted = true;
-        this.denseGridColumns = i;
-        AlertDialog alertDialog = this.denseGridDialog;
-        if (alertDialog != null && alertDialog.isShowing()) {
-            GridView gridView = this.denseGridView;
-            if (gridView != null) {
-                gridView.setNumColumns(i);
-            }
-            BaseAdapter baseAdapter = this.denseGridAdapter;
-            if (baseAdapter != null) {
-                baseAdapter.notifyDataSetChanged();
-            }
-            updateDenseHeader();
-            return;
-        }
-        if (this.scrollCollectActive || this.collectPending) {
-            toast("Espere a leitura terminar (ou toque no 🚫) para abrir a grade.");
-            return;
-        }
-        if (!isOnline()) {
-            toast("Sem internet agora. As imagens já baixadas seguem offline.");
-            return;
-        }
-        this.denseGridImages.clear();
-        toast("Montando a grade de " + i + " colunas…");
-        collectImagesFromPage(1);
+    void openDenseNativeGrid(int i) {
+        SocialBrowser.openDenseNativeGrid(this, i);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -3176,74 +2511,18 @@ public class MainActivity extends Activity {
     }
 
     void openSocialLink(Store.SocialLink socialLink) {
-        openSocialUrl(socialLink.name, socialLink.url, socialLink);
+        SocialBrowser.openSocialLink(this, socialLink);
     }
 
-    private void openSocialUrl(String str, String str2) {
-        openSocialUrl(str, str2, null);
+    void openSocialUrl(String str, String str2) {
+        SocialBrowser.openSocialUrl(this, str, str2);
     }
 
-    private void openSocialUrl(String str, String str2, Store.SocialLink socialLink) {
-        if (!isOnline()) {
-            themedDialog().setTitle("Sem internet").setMessage("Abrir as redes sociais precisa de internet. As imagens que você já baixou e o resto do app continuam funcionando offline.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-            return;
-        }
-        rememberSocialPage();
-        if (!this.socialWebOpen) {
-            this.socialReturnTab = this.tab;
-            this.socialReturnTopic = this.currentTopic;
-            this.socialReturnBoardOpen = this.boardOpen;
-        }
-        if (str == null || str.isEmpty()) {
-            str = "Rede social";
-        }
-        this.socialWebName = str;
-        this.socialWebOpen = true;
-        this.tab = TAB_PROFILE;
-        this.currentTopic = null;
-        exitSelection();
-        // Aba própria por site/banco: só link SALVO usa o id como
-        // identidade; banco de referência (link efêmero, id novo a cada
-        // toque) usa a URL inicial, então reabre a mesma aba/caminho.
-        boolean savedLink = socialLink != null
-                && this.store.socialLinks.contains(socialLink);
-        String key = savedLink ? SocialUrlUtil.socialTabKey(str2, socialLink)
-                : "url:" + (str2 == null ? "" : str2);
-        SocialTab tab = this.socialTabs.remove(key); // remove+put = mais recente
-        if (tab == null) {
-            tab = new SocialTab(key, str2, socialLink);
-        } else {
-            tab.homeUrl = str2;
-            if (socialLink != null) tab.link = socialLink;
-        }
-        this.socialTabs.put(key, tab);
-        // pausa a aba anterior sem destruir: ela continua onde estava
-        if (this.activeSocialTab != null && this.activeSocialTab != tab) {
-            rememberSocialTab(this.activeSocialTab);
-            if (this.activeSocialTab.webView != null) {
-                try { this.activeSocialTab.webView.onPause(); } catch (Exception ignored) { }
-            }
-        }
-        this.activeSocialTab = tab;
-        this.socialWebLink = socialLink;
-        this.socialWebHomeUrl = str2;
-        if (tab.webView == null) {
-            tab.webView = createSocialWebView(false, tab);
-            String target = savedSocialLastUrl(tab);
-            if (target == null || !NetUtil.isHttpUrl(target)) target = str2;
-            tab.loading = true;
-            this.socialMainLoading = true;
-            tab.webView.loadUrl(target);
-        }
-        // aba já viva: NÃO recarrega nem troca a URL — volta exatamente
-        // para a página, histórico e rolagem onde o usuário parou
-        this.socialWebView = tab.webView;
-        this.socialMainLoading = tab.loading;
-        trimSocialTabs();
-        render();
+    void openSocialUrl(String str, String str2, Store.SocialLink socialLink) {
+        SocialBrowser.openSocialUrl(this, str, str2, socialLink);
     }
 
-    private void openUrl(String str) {
+    void openUrl(String str) {
         try {
             startActivity(new Intent("android.intent.action.VIEW", Uri.parse(str)));
         } catch (Exception unused) {
@@ -3638,22 +2917,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void refreshDenseButton() {
-        String str = null;
-        if (this.socialDenseButton == null) {
-            return;
-        }
-        int denseColumnsFor = denseColumnsFor(currentSocialUrl());
-        Button button = this.socialDenseButton;
-        if (denseColumnsFor > 2) {
-            str = "▦  " + denseColumnsFor + " colunas";
-        } else {
-            str = "▦  Grade 6×6";
-        }
-        button.setText(str);
-        this.socialDenseButton.setTextColor(denseColumnsFor > 2 ? Ui.ACCENT_TEXT : Ui.TEXT);
-        this.socialDenseButton.setBackground(roundedBg(denseColumnsFor > 2 ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
+        SocialBrowser.refreshDenseButton(this);
     }
 
     private void refreshFilteredBooks() {
@@ -3724,19 +2989,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void rememberSocialPage() {
-        rememberSocialTab(this.activeSocialTab);
+    void rememberSocialPage() {
+        SocialBrowser.rememberSocialPage(this);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void rememberSocialPage(String str) {
-        // compatibilidade: só grava se a URL é mesmo da aba ativa;
-        // callback atrasado de outra aba nunca sobrescreve esta
-        if (this.activeSocialTab == null || this.activeSocialTab.webView == null
-                || str == null || !str.equals(this.activeSocialTab.webView.getUrl())) {
-            return;
-        }
-        rememberSocialTab(this.activeSocialTab);
+        SocialBrowser.rememberSocialPage(this, str);
     }
 
 
@@ -3747,7 +3005,7 @@ public class MainActivity extends Activity {
     private String lastRenderKey = null;
 
     private void removeDenseGridCss() {
-        DenseGridCss.remove(activeSocialWebView());
+        SocialBrowser.removeDenseGridCss(this);
     }
 
     public void render() {
@@ -4133,12 +3391,7 @@ public class MainActivity extends Activity {
     public GradientDrawable roundedBg(int i, int i2) { return UiChrome.roundedBg(this, i, i2); }
 
     private void saveDenseColumns(String str, int i) {
-        if (i <= 2) {
-            this.store.socialDenseGrid.remove(str);
-        } else {
-            this.store.socialDenseGrid.put(str, Integer.valueOf(i));
-        }
-        this.store.save();
+        SocialBrowser.saveDenseColumns(this, str, i);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -4448,18 +3701,7 @@ public class MainActivity extends Activity {
     }
 
     private void scheduleDenseVerify(final int i, final String str) {
-        int i2 = this.denseVerifyGeneration + 1;
-        this.denseVerifyGeneration = i2;
-        final WebView activeSocialWebView = activeSocialWebView();
-        if (activeSocialWebView == null) {
-            return;
-        }
-        activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda245
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m135x938a36fe(i2, i, activeSocialWebView, str);
-            }
-        }, 1100L);
+        SocialBrowser.scheduleDenseVerify(this, i, str);
     }
 
     private int screenHeightDp() {
@@ -4468,7 +3710,7 @@ public class MainActivity extends Activity {
 
     LinearLayout screenLayout() { return UiChrome.screenLayout(this); }
 
-    private int screenWidthDp() {
+    int screenWidthDp() {
         return Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
     }
 
@@ -4518,32 +3760,16 @@ public class MainActivity extends Activity {
         addImagesToBoardAndOpen(arrayList, board, false);
     }
 
-    private void setDenseColumns(int i, boolean z) {
-        if (i > 2 && this.scrollCollectActive) {
-            toast("Espere a leitura terminar (ou toque no 🚫) para mudar a grade.");
-            return;
-        }
-        String denseDomainKey = UrlUtil.denseDomainKey(currentSocialUrl());
-        saveDenseColumns(denseDomainKey, i);
-        refreshDenseButton();
-        showDenseIndicator(i);
-        if (i <= 2) {
-            this.denseVerifyGeneration++;
-            removeDenseGridCss();
-        } else if (!this.denseCssFailedDomains.contains(denseDomainKey)) {
-            applyDenseGridCss(i);
-            scheduleDenseVerify(i, denseDomainKey);
-        } else if (z) {
-            openDenseNativeGrid(i);
-        }
+    void setDenseColumns(int i, boolean z) {
+        SocialBrowser.setDenseColumns(this, i, z);
     }
 
 
 
 
 
-    private boolean shouldReloadAfterPopup() {
-        return SocialUrlUtil.shouldReloadAfterPopup(this.socialPopupUrl);
+    boolean shouldReloadAfterPopup() {
+        return SocialBrowser.shouldReloadAfterPopup(this);
     }
 
     private void showAppHelp() {
@@ -5806,224 +5032,16 @@ public class MainActivity extends Activity {
         updateColorUi();
     }
 
-    private void showDenseIndicator(int i) {
-        String str = null;
-        if (this.denseIndicator == null) {
-            TextView text = text("", 15.0f, Ui.TEXT, true);
-            this.denseIndicator = text;
-            text.setGravity(17);
-            this.denseIndicator.setPadding(dp(18), dp(10), dp(18), dp(10));
-            this.denseIndicator.setBackground(roundedBg(-433444299, 22));
-            FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
-            layoutParams.gravity = 49;
-            layoutParams.topMargin = dp(84);
-            this.root.addView(this.denseIndicator, layoutParams);
-        }
-        TextView textView = this.denseIndicator;
-        if (i <= 2) {
-            str = "2 colunas (normal)";
-        } else {
-            str = i + " colunas";
-        }
-        textView.setText(str);
-        this.denseIndicator.setVisibility(0);
-        this.denseIndicator.setAlpha(1.0f);
-        this.denseIndicator.animate().cancel();
-        Runnable runnable = this.denseIndicatorHide;
-        if (runnable != null) {
-            this.mainHandler.removeCallbacks(runnable);
-        }
-        Runnable runnable2 = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda271
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m179lambda$showDenseIndicator$232$comvictorvictorcriaMainActivity();
-            }
-        };
-        this.denseIndicatorHide = runnable2;
-        this.mainHandler.postDelayed(runnable2, 900L);
+    void showDenseIndicator(int i) {
+        SocialBrowser.showDenseIndicator(this, i);
     }
 
-    private void showDenseNativeGrid() {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), dp(8));
-        TextView text = text("", 17.0f, Ui.TEXT, true);
-        this.denseGridHeader = text;
-        linearLayout.addView(text);
-        TextView text2 = text("Imagens já carregadas na página, em grade densa. Pinça muda as colunas, toque vê maior. \"Carregar mais\" rola a página por baixo e traz mais, sem duplicar.", 12.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(0, dp(TAB_LESSONS), 0, dp(8));
-        linearLayout.addView(text2);
-        GridView gridView = new ElasticGridView(this);
-        this.denseGridView = gridView;
-        gridView.setNumColumns(this.denseGridColumns);
-        this.denseGridView.setHorizontalSpacing(dp(3));
-        this.denseGridView.setVerticalSpacing(dp(3));
-        this.denseGridView.setStretchMode(2);
-        this.denseGridView.setVerticalScrollBarEnabled(true);
-        this.denseGridView.setScrollbarFadingEnabled(false);
-        this.denseGridView.setFastScrollEnabled(true);
-        this.denseGridView.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout.addView(this.denseGridView);
-        BaseAdapter baseAdapter = new BaseAdapter() { // from class: com.victor.victorcria.MainActivity.14
-            @Override // android.widget.Adapter
-            public int getCount() {
-                return MainActivity.this.denseGridImages.size();
-            }
-
-            @Override // android.widget.Adapter
-            public Object getItem(int i) {
-                return MainActivity.this.denseGridImages.get(i);
-            }
-
-            @Override // android.widget.Adapter
-            public long getItemId(int i) {
-                return i;
-            }
-
-            @Override // android.widget.Adapter
-            public View getView(int i, View view, ViewGroup viewGroup) {
-                ImageView imageView;
-                if (view instanceof ImageView) {
-                    imageView = (ImageView) view;
-                } else {
-                    imageView = new ImageView(MainActivity.this);
-                    imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    imageView.setBackground(MainActivity.this.roundedBg(Ui.SURFACE_ALT, MainActivity.TAB_PROFILE));
-                }
-                imageView.setLayoutParams(new AbsListView.LayoutParams(-1, Math.max(MainActivity.this.dp(48), (MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(32)) / MainActivity.this.denseGridColumns)));
-                MainActivity mainActivity = MainActivity.this;
-                mainActivity.loadWebThumbInto(imageView, (NetUtil.WebImage) mainActivity.denseGridImages.get(i), MainActivity.this.denseGridColumns);
-                return imageView;
-            }
-        };
-        this.denseGridAdapter = baseAdapter;
-        this.denseGridView.setAdapter((ListAdapter) baseAdapter);
-        this.denseGridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda188
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                MainActivity.this.m180xdceed33f(adapterView, view, i, j);
-            }
-        });
-        this.denseGridView.setOnTouchListener(new DensePinchListener(this, new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda189
-            @Override // java.util.function.Supplier
-            public final Object get() {
-                return MainActivity.this.m181x512e0b9e();
-            }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda190
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m182xc56d43fd((Integer) obj);
-            }
-        }));
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(0, dp(8), 0, 0);
-        Button bigButton = bigButton("Fechar", false);
-        linearLayout2.addView(bigButton, new LinearLayout.LayoutParams(0, dp(52), 1.0f));
-        this.denseLoadMoreButton = bigButton("Carregar mais", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, dp(52), 1.3f);
-        layoutParams.leftMargin = dp(8);
-        this.denseLoadMoreButton.setLayoutParams(layoutParams);
-        linearLayout2.addView(this.denseLoadMoreButton);
-        Button bigButton2 = bigButton("⬇  Baixar", true);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(0, dp(52), 1.0f);
-        layoutParams2.leftMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams2);
-        linearLayout2.addView(bigButton2);
-        linearLayout.addView(linearLayout2);
-        updateDenseHeader();
-        updateDenseLoadMoreButton();
-        this.denseGridDialog = themedDialog().setView(linearLayout).create();
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda191
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m183x39ac7c5c(view);
-            }
-        });
-        this.denseLoadMoreButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda192
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m184xadebb4bb(view);
-            }
-        });
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda193
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m185xab5a8ce5(view);
-            }
-        });
-        this.denseGridDialog.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda194
-            @Override // android.content.DialogInterface.OnDismissListener
-            public final void onDismiss(DialogInterface dialogInterface) {
-                MainActivity.this.m186x1f99c544(dialogInterface);
-            }
-        });
-        this.denseGridDialog.show();
-        if (this.denseGridDialog.getWindow() != null) {
-            this.denseGridDialog.getWindow().setLayout(-1, (int) (getResources().getDisplayMetrics().heightPixels * 0.94f));
-        }
+    void showDenseNativeGrid() {
+        SocialBrowser.showDenseNativeGrid(this);
     }
 
-    private void showDensePreview(final NetUtil.WebImage webImage) {
-        Button button;
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), dp(16));
-        ImageView imageView = new ImageView(this);
-        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        imageView.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
-        linearLayout.addView(imageView, new LinearLayout.LayoutParams(-1, (int) (getResources().getDisplayMetrics().heightPixels * 0.55f)));
-        loadWebThumbIntoTarget(imageView, webImage, 900);
-        if (webImage.alt != null && !webImage.alt.trim().isEmpty()) {
-            TextView text = text(webImage.alt.trim(), 13.0f, Ui.TEXT_DIM, false);
-            text.setPadding(0, dp(8), 0, 0);
-            linearLayout.addView(text);
-        }
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(0, dp(8), 0, 0);
-        Button bigButton = bigButton("Fechar", false);
-        linearLayout2.addView(bigButton, new LinearLayout.LayoutParams(0, dp(52), 1.0f));
-        Button bigButton2 = bigButton("⬇  Baixar esta", true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, dp(52), 1.3f);
-        layoutParams.leftMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams);
-        linearLayout2.addView(bigButton2);
-        if (webImage.pageUrl == null || !NetUtil.isHttpUrl(webImage.pageUrl)) {
-            button = null;
-        } else {
-            button = bigButton("Abrir pin", false);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(0, dp(52), 1.0f);
-            layoutParams2.leftMargin = dp(8);
-            button.setLayoutParams(layoutParams2);
-            linearLayout2.addView(button);
-        }
-        linearLayout.addView(linearLayout2);
-        final AlertDialog create = themedDialog().setView(linearLayout).create();
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda78
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                create.dismiss();
-            }
-        });
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda79
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m187lambda$showDensePreview$244$comvictorvictorcriaMainActivity(create, webImage, view);
-            }
-        });
-        if (button != null) {
-            button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda80
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m188lambda$showDensePreview$245$comvictorvictorcriaMainActivity(create, webImage, view);
-                }
-            });
-        }
-        create.show();
-        if (create.getWindow() != null) {
-            create.getWindow().setLayout(-1, -2);
-        }
+    void showDensePreview(final NetUtil.WebImage webImage) {
+        SocialBrowser.showDensePreview(this, webImage);
     }
 
     java.util.Set<String> currentTopicImageIds() {
@@ -7370,173 +6388,16 @@ public class MainActivity extends Activity {
         ProfileTab.showProfileTab(this);
     }
 
-    private void showSocialBrowser() {
-        // já montado: não desanexa/reanexa o WebView (frame em branco =
-        // tremulação) nem recria botões a cada render
-        if (this.socialWebView != null && this.socialWebView.getParent() instanceof ViewGroup
-                && ((ViewGroup) this.socialWebView.getParent()).getParent() == this.contentFrame) {
-            try { this.socialWebView.onResume(); } catch (Exception ignored) { }
-            return;
-        }
-        final int keepScrollX = this.socialWebView == null ? 0 : this.socialWebView.getScrollX();
-        final int keepScrollY = this.socialWebView == null ? 0 : this.socialWebView.getScrollY();
-        this.contentFrame.removeAllViews();
-        FrameLayout frame = new FrameLayout(this);
-        frame.setBackground(screenBg());
-        if (this.socialWebView.getParent() instanceof ViewGroup) {
-            ((ViewGroup) this.socialWebView.getParent()).removeView(this.socialWebView);
-        }
-        // site ocupa praticamente toda a tela; só ☰ menu e ⬇ download flutuam
-        frame.addView(this.socialWebView, new FrameLayout.LayoutParams(-1, -1));
-        try { this.socialWebView.onResume(); } catch (Exception ignored) { }
-        ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        this.socialWebProgress = progressBar;
-        progressBar.setMax(100);
-        this.socialWebProgress.setVisibility(8);
-        frame.addView(progressBar, new FrameLayout.LayoutParams(-1, dp(3), android.view.Gravity.TOP));
-        // ☰ menu (voltar/recarregar/abrir fora/grade)
-        Button menu = chip("☰", true);
-        menu.setElevation(dp(14));
-        menu.setTextSize(20.0f);
-        FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(dp(54), dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
-        menuLp.setMargins(0, 0, dp(12), dp(80));
-        menu.setLayoutParams(menuLp);
-        menu.setOnClickListener(v -> showSocialMenu());
-        frame.addView(menu);
-        // ⬇ download
-        Button dl = chip("⬇", true);
-        dl.setElevation(dp(14));
-        dl.setTextSize(20.0f);
-        FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(dp(54), dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
-        dlLp.setMargins(0, 0, dp(12), dp(16));
-        dl.setLayoutParams(dlLp);
-        dl.setOnClickListener(v -> m235lambda$showSocialBrowser$229$comvictorvictorcriaMainActivity(v));
-        frame.addView(dl);
-        this.contentFrame.addView(frame);
-        updateSocialChrome(this.socialWebView.getUrl(), this.socialWebView.getTitle());
-        // aba que terminou de carregar em segundo plano: aplica a grade
-        // do domínio agora que ela voltou a ser a ativa
-        int denseCols = denseColumnsFor(currentSocialUrl());
-        if (denseCols > 2 && this.socialPopupWebView == null
-                && !this.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(currentSocialUrl()))) {
-            applyDenseGridCss(denseCols);
-        }
-        refreshDenseButton();
-        // dois dedos para cima/baixo rolam a página (pré-carrega imagens);
-        // as vistas entram na grade de download ao baixar todas
-        final DensePinchListener densePinch = new DensePinchListener(this, 
-                () -> denseColumnsFor(currentSocialUrl()),
-                num -> setDenseColumns(num.intValue(), true));
-        this.socialWebView.setOnTouchListener(new View.OnTouchListener() {
-            private float lastY = -1;
-            @Override public boolean onTouch(View v, android.view.MotionEvent e) {
-                // dedo na tela cancela restaurações de scroll pendentes:
-                // nada de puxar o usuário de volta enquanto ele rola
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                    MainActivity.this.socialRestoreGen++;
-                    // usuário assumiu a rolagem: libera o salvamento já
-                    MainActivity.this.socialMainLoading = false;
-                    if (MainActivity.this.activeSocialTab != null) {
-                        MainActivity.this.activeSocialTab.loading = false;
-                    }
-                }
-                // pinça muda colunas da grade densa; 2 dedos em paralelo rolam
-                densePinch.onTouch(v, e);
-                if (e.getPointerCount() == 2) {
-                    float y = (e.getY(0) + e.getY(1)) / 2f;
-                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_POINTER_DOWN) lastY = y;
-                    else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE && lastY >= 0) {
-                        int dy = Math.round(lastY - y);
-                        if (dy != 0) { MainActivity.this.socialWebView.scrollBy(0, dy); lastY = y; }
-                    } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_POINTER_UP
-                            || e.getActionMasked() == android.view.MotionEvent.ACTION_UP) lastY = -1;
-                    return true;
-                }
-                lastY = -1;
-                return false;
-            }
-        });
-        if (keepScrollY > 0) {
-            final String keepUrl = this.socialWebView.getUrl();
-            final int restoreGen = this.socialRestoreGen;
-            for (long delay : new long[]{0L, 150L, 350L, 700L, 1200L, 2000L}) {
-                this.socialWebView.postDelayed(() -> {
-                    // não puxa página nova nem briga com o dedo do usuário
-                    if (restoreGen != this.socialRestoreGen) return;
-                    if (keepUrl == null || !keepUrl.equals(this.socialWebView.getUrl())) return;
-                    this.socialWebView.scrollTo(keepScrollX, keepScrollY);
-                    this.socialWebView.evaluateJavascript("window.scrollTo(" + keepScrollX + "," + keepScrollY + ")", null);
-                }, delay);
-            }
-        }
-        if (this.socialPopupOverlay == null) {
-            this.socialWebView.post(() -> m236lambda$showSocialBrowser$230$comvictorvictorcriaMainActivity());
-        }
+    void showSocialBrowser() {
+        SocialBrowser.showSocialBrowser(this);
     }
 
-    /** ☰ do navegador de sites: voltar, recarregar, abrir fora e grade. */
-    private void showSocialMenu() {
-        String[] opts = {"✕  Voltar ao app", "⟳  Recarregar", "↗  Abrir no navegador", "▦  Grade (quantidade de colunas)"};
-        themedDialog().setTitle(this.socialWebName == null ? "Site" : this.socialWebName)
-            .setItems(opts, (d, w) -> {
-                if (w == 0) m230lambda$showSocialBrowser$224$comvictorvictorcriaMainActivity(null);
-                else if (w == 1) m231lambda$showSocialBrowser$225$comvictorvictorcriaMainActivity(null);
-                else if (w == 2) m232lambda$showSocialBrowser$226$comvictorvictorcriaMainActivity(null);
-                else m233lambda$showSocialBrowser$227$comvictorvictorcriaMainActivity(null);
-            }).show();
+    void showSocialMenu() {
+        SocialBrowser.showSocialMenu(this);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void showSocialPopup(final WebView webView) {
-        if (this.socialWebView != null) {
-            this.popupKeepScrollX = this.socialWebView.getScrollX();
-            this.popupKeepScrollY = this.socialWebView.getScrollY();
-            this.popupKeepUrl = this.socialWebView.getUrl();
-        }
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setBackground(screenBg());
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(dp(8), dp(10), dp(8), dp(TAB_LESSONS));
-        TextView text = text("Janela do site", 16.0f, Ui.TEXT, true);
-        this.socialPopupTitle = text;
-        text.setSingleLine(true);
-        this.socialPopupTitle.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(this.socialPopupTitle, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button bigButton = bigButton("Fechar", false);
-        bigButton.setPadding(dp(18), 0, dp(18), 0);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda22
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m237lambda$showSocialPopup$221$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(bigButton);
-        linearLayout.addView(linearLayout2);
-        TextView text2 = text("Janela aberta pelo site (login, confirmação ou anúncio) — Fechar volta para a página. Se o Google travar o login, feche e entre com o e-mail e a senha da própria rede na página principal.", 12.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(dp(8), 0, dp(8), dp(TAB_PROFILE));
-        linearLayout.addView(text2);
-        linearLayout.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.socialPopupOverlay = linearLayout;
-        linearLayout.setElevation(dp(13)); // acima de mascote(12)/mini player(10)
-        linearLayout.setAlpha(0.82f);
-        linearLayout.setTranslationY(dp(28));
-        this.root.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
-        linearLayout.bringToFront();
-        linearLayout.animate().alpha(1.0f).translationY(0.0f)
-                .setDuration(260L).setInterpolator(motionDecelerate()).start();
-        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        webView.setFocusable(true);
-        webView.setFocusableInTouchMode(true);
-        webView.requestFocus();
-        webView.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda23
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$showSocialPopup$222(webView);
-            }
-        });
+        SocialBrowser.showSocialPopup(this, webView);
     }
 
     private void showTrashScreen() {
@@ -7751,193 +6612,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void showWebImagePicker(final List<NetUtil.WebImage> list) {
-        final HashSet hashSet = new HashSet();
-        int i = !isLandscape() ? TAB_PROFILE : screenWidthDp() >= 900 ? 10 : 8;
-        int i2 = !isLandscape() ? TAB_LESSONS : TAB_PROFILE;
-        final int[] iArr = {i};
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), dp(8));
-        StringBuilder sb = new StringBuilder();
-        sb.append(list.size());
-        sb.append(list.size() == 1 ? " imagem nesta tela" : " imagens nesta tela");
-        linearLayout.addView(text(sb.toString(), 17.0f, Ui.TEXT, true));
-        TextView text = text("Toque para selecionar. Sem limite de quantidade: uma, várias ou todas de uma vez. Elas baixam para uma pasta do app (não para a galeria) e funcionam offline e na Prancheta.", 12.0f, Ui.TEXT_DIM, false);
-        text.setPadding(0, dp(TAB_LESSONS), 0, dp(8));
-        linearLayout.addView(text);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        Button chip = chip("Selecionar todas", false);
-        Button chip2 = chip("Limpar", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams.leftMargin = dp(8);
-        chip2.setLayoutParams(layoutParams);
-        final Button chip3 = chip("Grade: " + iArr[0], false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams2.leftMargin = dp(8);
-        chip3.setLayoutParams(layoutParams2);
-        final TextView text2 = text("0 selecionadas", 13.0f, Ui.TEXT_DIM, true);
-        text2.setGravity(8388613);
-        linearLayout2.addView(chip);
-        linearLayout2.addView(chip2);
-        linearLayout2.addView(chip3);
-        linearLayout2.addView(text2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout.addView(linearLayout2);
-        final GridView gridView = new ElasticGridView(this);
-        gridView.setNumColumns(iArr[0]);
-        gridView.setHorizontalSpacing(dp(TAB_LESSONS));
-        gridView.setVerticalSpacing(dp(TAB_LESSONS));
-        gridView.setStretchMode(2);
-        gridView.setVerticalScrollBarEnabled(true);
-        gridView.setScrollbarFadingEnabled(false);
-        gridView.setFastScrollEnabled(true);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
-        layoutParams3.topMargin = dp(8);
-        gridView.setLayoutParams(layoutParams3);
-        linearLayout.addView(gridView);
-        final Button bigButton = bigButton("⬇  Baixar selecionadas", true);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda43
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$showWebImagePicker$247(text2, hashSet, bigButton);
-            }
-        };
-        final BaseAdapter baseAdapter = new BaseAdapter() { // from class: com.victor.victorcria.MainActivity.15
-            @Override // android.widget.Adapter
-            public int getCount() {
-                return list.size();
-            }
-
-            @Override // android.widget.Adapter
-            public Object getItem(int i3) {
-                return list.get(i3);
-            }
-
-            @Override // android.widget.Adapter
-            public long getItemId(int i3) {
-                return i3;
-            }
-
-            @Override // android.widget.Adapter
-            public View getView(int i3, View view, ViewGroup viewGroup) {
-                FrameLayout frameLayout;
-                ImageView imageView;
-                View view2;
-                TextView text3;
-                if (view instanceof FrameLayout) {
-                    frameLayout = (FrameLayout) view;
-                    Object[] objArr = (Object[]) frameLayout.getTag();
-                    imageView = (ImageView) objArr[0];
-                    text3 = (TextView) objArr[1];
-                    view2 = (View) objArr[2];
-                } else {
-                    frameLayout = new FrameLayout(MainActivity.this);
-                    imageView = new ImageView(MainActivity.this);
-                    imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    imageView.setBackground(MainActivity.this.roundedBg(Ui.SURFACE_ALT, 8));
-                    frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1));
-                    view2 = new View(MainActivity.this);
-                    view2.setBackgroundColor(1426063360);
-                    frameLayout.addView(view2, new FrameLayout.LayoutParams(-1, -1));
-                    text3 = MainActivity.this.text("✓", 16.0f, Ui.ACCENT_TEXT, true);
-                    text3.setGravity(17);
-                    text3.setBackground(MainActivity.this.roundedBg(Ui.SELECT, 14));
-                    FrameLayout.LayoutParams layoutParams4 = new FrameLayout.LayoutParams(MainActivity.this.dp(28), MainActivity.this.dp(28));
-                    layoutParams4.gravity = 8388661;
-                    layoutParams4.setMargins(0, MainActivity.this.dp(MainActivity.TAB_LESSONS), MainActivity.this.dp(MainActivity.TAB_LESSONS), 0);
-                    frameLayout.addView(text3, layoutParams4);
-                    frameLayout.setTag(new Object[]{imageView, text3, view2});
-                }
-                frameLayout.setLayoutParams(new AbsListView.LayoutParams(-1, Math.max(MainActivity.this.dp(56), (MainActivity.this.getResources().getDisplayMetrics().widthPixels - MainActivity.this.dp(32)) / iArr[0])));
-                boolean contains = hashSet.contains(Integer.valueOf(i3));
-                text3.setVisibility(contains ? 0 : 8);
-                view2.setVisibility(contains ? 0 : 8);
-                frameLayout.setPadding(contains ? MainActivity.this.dp(3) : 0, contains ? MainActivity.this.dp(3) : 0, contains ? MainActivity.this.dp(3) : 0, contains ? MainActivity.this.dp(3) : 0);
-                frameLayout.setBackground(contains ? MainActivity.this.roundedBg(Ui.SELECT, 10) : null);
-                MainActivity.this.loadWebThumbInto(imageView, (NetUtil.WebImage) list.get(i3), iArr[0]);
-                return frameLayout;
-            }
-        };
-        gridView.setAdapter((ListAdapter) baseAdapter);
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda44
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i3, long j) {
-                MainActivity.lambda$showWebImagePicker$248(hashSet, baseAdapter, runnable, adapterView, view, i3, j);
-            }
-        });
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda45
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.lambda$showWebImagePicker$249(list, hashSet, baseAdapter, runnable, view);
-            }
-        });
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda46
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.lambda$showWebImagePicker$250(hashSet, baseAdapter, runnable, view);
-            }
-        });
-        chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda47
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.lambda$showWebImagePicker$251(iArr, i, i2, chip3, gridView, baseAdapter, view);
-            }
-        });
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(0);
-        linearLayout3.setPadding(0, dp(8), 0, 0);
-        Button bigButton2 = bigButton("Cancelar", false);
-        linearLayout3.addView(bigButton2, new LinearLayout.LayoutParams(0, dp(52), 1.0f));
-        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(0, dp(52), 1.6f);
-        layoutParams4.leftMargin = dp(8);
-        bigButton.setLayoutParams(layoutParams4);
-        linearLayout3.addView(bigButton);
-        linearLayout.addView(linearLayout3);
-        runnable.run();
-        final AlertDialog create = themedDialog().setView(linearLayout).create();
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda48
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                create.dismiss();
-            }
-        });
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda49
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m246lambda$showWebImagePicker$253$comvictorvictorcriaMainActivity(hashSet, list, create, view);
-            }
-        });
-        // Ao fechar a grade de download, volta para a rolagem de onde o
-        // usuário estava nesta aba/página (a leitura automática e sites
-        // de lista infinita às vezes deixavam a página no topo).
-        final SocialTab pickerTab = this.activeSocialTab;
-        final WebView pickerWebView = activeSocialWebView();
-        final String pickerUrl = pickerWebView == null ? null : pickerWebView.getUrl();
-        final int pickerScrollY = savedSocialScroll(pickerTab, pickerUrl);
-        create.setOnDismissListener(dialog -> {
-            if (pickerWebView == null || pickerUrl == null || pickerScrollY <= 0) return;
-            if (pickerTab != null && pickerTab != this.activeSocialTab) return;
-            if (!pickerUrl.equals(pickerWebView.getUrl())) return;
-            if (pickerWebView.getScrollY() >= pickerScrollY - dp(48)) return;
-            final int restoreGen = this.socialRestoreGen;
-            for (long delay : new long[]{0L, 250L, 600L, 1200L, 2000L}) {
-                pickerWebView.postDelayed(() -> {
-                    if (restoreGen != this.socialRestoreGen) return;
-                    if (!pickerUrl.equals(pickerWebView.getUrl())) return;
-                    if (pickerWebView.getScrollY() >= pickerScrollY) return;
-                    pickerWebView.scrollTo(0, pickerScrollY);
-                    pickerWebView.evaluateJavascript(
-                            "window.scrollTo(0," + pickerScrollY + ")", null);
-                }, delay);
-            }
-        });
-        create.show();
-        if (create.getWindow() != null) {
-            create.getWindow().setLayout(-1, (int) (getResources().getDisplayMetrics().heightPixels * 0.92f));
-        }
+        SocialBrowser.showWebImagePicker(this, list);
     }
 
     Button smallIconButton(String str, boolean z) { return UiChrome.smallIconButton(this, str, z); }
@@ -8056,171 +6732,15 @@ public class MainActivity extends Activity {
     }
 
     private WebChromeClient socialWebChromeClient(boolean z) {
-        return new AnonymousClass13(z);
+        return SocialBrowser.socialWebChromeClient(this, z);
     }
 
     private WebViewClient socialWebViewClient(final boolean z) {
-        return socialWebViewClient(z, null);
+        return SocialBrowser.socialWebViewClient(this, z);
     }
 
     private WebViewClient socialWebViewClient(final boolean z, final SocialTab tab) {
-        return new WebViewClient() { // from class: com.victor.victorcria.MainActivity.12
-            @Override // android.webkit.WebViewClient
-            public void onPageFinished(WebView webView, String str) {
-                try {
-                    webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
-                } catch (Exception ignored) { }
-                if (z) {
-                    MainActivity.this.socialPopupUrl = str == null ? "" : str;
-                    MainActivity.this.updateSocialPopupTitle(str, webView.getTitle());
-                    int denseColumnsFor = MainActivity.this.denseColumnsFor(str);
-                    if (denseColumnsFor > 2 && !MainActivity.this.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
-                        MainActivity.this.applyDenseGridCss(denseColumnsFor);
-                    }
-                } else {
-                    boolean isActiveTab = tab == null
-                            || tab == MainActivity.this.activeSocialTab;
-                    // página desta aba fica salva NELA, mesmo se o usuário
-                    // já trocou para outro site (sem sobrescrever o outro);
-                    // sem gravar rolagem: ela ainda vai ser restaurada
-                    if (tab != null) MainActivity.this.rememberSocialTab(tab, false);
-                    if (!isActiveTab) {
-                        if (tab != null) tab.loading = false;
-                        try { CookieManager.getInstance().flush(); } catch (Exception ignored) { }
-                        return;
-                    }
-                    if (MainActivity.this.socialWebProgress != null) {
-                        MainActivity.this.socialWebProgress.setVisibility(8);
-                    }
-                    MainActivity.this.updateSocialChrome(str, webView.getTitle());
-                    MainActivity.this.refreshDenseButton();
-                    int denseColumnsFor2 = MainActivity.this.denseColumnsFor(str);
-                    if (denseColumnsFor2 > 2 && MainActivity.this.socialPopupWebView == null && !MainActivity.this.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
-                        // grade ANTES de restaurar: o CSS muda a altura e o
-                        // mesmo y passaria a ser outro conteúdo (salto)
-                        MainActivity.this.applyDenseGridCss(denseColumnsFor2);
-                    }
-                    int savedScroll = MainActivity.this.savedSocialScroll(tab, str);
-                    if (savedScroll > 0) {
-                        final int sy = savedScroll;
-                        final String forUrl = str;
-                        final int restoreGen = MainActivity.this.socialRestoreGen;
-                        // lista infinita cresce aos poucos: tenta por mais
-                        // tempo, mas qualquer toque do usuário cancela
-                        // (socialRestoreGen muda no ACTION_DOWN)
-                        for (long delay : new long[]{0L, 200L, 500L, 1000L, 1800L, 2800L}) {
-                            webView.postDelayed(() -> {
-                                if (restoreGen != MainActivity.this.socialRestoreGen) return;
-                                if (tab != null && tab != MainActivity.this.activeSocialTab) return;
-                                if (!forUrl.equals(webView.getUrl())) return;
-                                if (webView.getScrollY() >= sy) return;
-                                webView.scrollTo(0, sy);
-                                webView.evaluateJavascript("window.scrollTo(0," + sy + ")", null);
-                            }, delay);
-                        }
-                        // só libera o salvamento contínuo depois do restore,
-                        // senão scrollTo clampado sobrescreve a posição salva
-                        webView.postDelayed(() -> {
-                            if (forUrl.equals(webView.getUrl())) {
-                                if (tab != null) tab.loading = false;
-                                MainActivity.this.socialMainLoading = false;
-                                MainActivity.this.rememberSocialTab(tab);
-                            }
-                        }, 2900L);
-                    } else {
-                        if (tab != null) tab.loading = false;
-                        MainActivity.this.socialMainLoading = false;
-                    }
-                }
-                try {
-                    CookieManager.getInstance().flush();
-                } catch (Exception unused) {
-                }
-            }
-
-            @Override // android.webkit.WebViewClient
-            public void onPageStarted(WebView webView, String str, Bitmap bitmap) {
-                if (!z && tab != null && tab != MainActivity.this.activeSocialTab) {
-                    tab.loading = true;
-                    return;
-                }
-                if (!z && tab != null) tab.loading = true;
-                if (!z && MainActivity.this.scrollCollectActive) {
-                    // navegar/recarregar/voltar mata o intervalo JS da página
-                    // antiga: sem cancelar, o estado ficava preso e a grade
-                    // abria depois com imagens da página errada
-                    MainActivity.this.cancelScrollCollect(false);
-                }
-                if (!z) MainActivity.this.socialMainLoading = true;
-                if (!z && MainActivity.this.socialWebProgress != null) {
-                    MainActivity.this.socialWebProgress.setVisibility(0);
-                }
-                if (!z) {
-                    MainActivity.this.updateSocialChrome(str, webView.getTitle());
-                    return;
-                }
-                MainActivity.this.socialPopupUrl = str == null ? "" : str;
-                MainActivity.this.updateSocialPopupTitle(str, webView.getTitle());
-            }
-
-            @Override // android.webkit.WebViewClient
-            public void doUpdateVisitedHistory(WebView webView, String str, boolean z2) {
-                // troca de tela SPA (pushState, ex.: Pinterest) nao dispara
-                // onPageStarted: sem isto a leitura misturava duas pastas
-                if (!z && MainActivity.this.scrollCollectActive && str != null
-                        && !str.equals(MainActivity.this.scrollCollectUrl)) {
-                    MainActivity.this.cancelScrollCollect(false);
-                }
-                // e sem isto o caminho SPA nunca era salvo: ao voltar, o
-                // site reabria na página inicial em vez de onde parou.
-                // Grava só na aba dona desta WebView.
-                if (!z && tab != null && str != null && NetUtil.isHttpUrl(str)
-                        && str.equals(webView.getUrl())) {
-                    MainActivity.this.rememberSocialTab(tab, false);
-                    if (tab == MainActivity.this.activeSocialTab) {
-                        MainActivity.this.updateSocialChrome(str, webView.getTitle());
-                    }
-                }
-            }
-
-            @Override // android.webkit.WebViewClient
-            public void onReceivedError(WebView webView, WebResourceRequest webResourceRequest, WebResourceError webResourceError) {
-                if (!z && tab != null && tab != MainActivity.this.activeSocialTab) return;
-                if (webResourceRequest.isForMainFrame()) {
-                    MainActivity.this.toast("Não consegui carregar a página. Confira a internet e toque em ⟳ para tentar de novo.");
-                }
-            }
-
-            @Override // android.webkit.WebViewClient
-            public void onReceivedSslError(WebView webView, SslErrorHandler sslErrorHandler, SslError sslError) {
-                sslErrorHandler.cancel();
-                MainActivity.this.toast("A página apresentou um erro de segurança (SSL) e foi bloqueada.");
-            }
-
-            @Override // android.webkit.WebViewClient
-            public android.webkit.WebResourceResponse shouldInterceptRequest(
-                    WebView webView, WebResourceRequest request) {
-                try {
-                    if (AdBlock.shouldBlock(request.getUrl().toString(),
-                            request.isForMainFrame())) {
-                        return new android.webkit.WebResourceResponse(
-                                "text/plain", "utf-8",
-                                new java.io.ByteArrayInputStream(new byte[0]));
-                    }
-                } catch (Exception ignored) { }
-                return super.shouldInterceptRequest(webView, request);
-            }
-
-            @Override // android.webkit.WebViewClient
-            public boolean shouldOverrideUrlLoading(WebView webView, WebResourceRequest webResourceRequest) {
-                return MainActivity.this.handleSocialNavigation(webView, webResourceRequest.getUrl().toString());
-            }
-
-            @Override // android.webkit.WebViewClient
-            public boolean shouldOverrideUrlLoading(WebView webView, String str) {
-                return MainActivity.this.handleSocialNavigation(webView, str);
-            }
-        };
+        return SocialBrowser.socialWebViewClient(this, z, tab);
     }
 
     void startFolderImagesImport() {
@@ -8706,14 +7226,8 @@ public class MainActivity extends Activity {
         Toast.makeText(this, str, 0).show();
     }
 
-    private void toggleDenseGrid() {
-        if (denseColumnsFor(currentSocialUrl()) > 2) {
-            setDenseColumns(2, false);
-            toast("Grade desligada. Se o layout ficar estranho, toque em ⟳ para recarregar a página.");
-        } else {
-            this.denseCssFailedDomains.remove(UrlUtil.denseDomainKey(currentSocialUrl()));
-            setDenseColumns(TAB_PROFILE, false);
-        }
+    void toggleDenseGrid() {
+        SocialBrowser.toggleDenseGrid(this);
     }
 
     void trackGridTouch(GridView gridView) {
@@ -9102,25 +7616,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void updateDenseHeader() {
-        TextView textView = this.denseGridHeader;
-        if (textView != null) {
-            StringBuilder sb = new StringBuilder("▦  Grade de ");
-            sb.append(this.denseGridColumns);
-            sb.append(" colunas — ");
-            sb.append(this.denseGridImages.size());
-            sb.append(this.denseGridImages.size() == 1 ? " imagem" : " imagens");
-            textView.setText(sb.toString());
-        }
+    void updateDenseHeader() {
+        SocialBrowser.updateDenseHeader(this);
     }
 
-    private void updateDenseLoadMoreButton() {
-        Button button = this.denseLoadMoreButton;
-        if (button != null) {
-            button.setEnabled(!this.denseGridLoading);
-            this.denseLoadMoreButton.setAlpha(this.denseGridLoading ? 0.5f : 1.0f);
-            this.denseLoadMoreButton.setText(this.denseGridLoading ? "Carregando…" : "Carregar mais");
-        }
+    void updateDenseLoadMoreButton() {
+        SocialBrowser.updateDenseLoadMoreButton(this);
     }
 
 
@@ -9130,35 +7631,12 @@ public class MainActivity extends Activity {
     }
 
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void updateSocialChrome(String str, String str2) {
-        TextView textView = this.socialWebTitle;
-        if (textView != null) {
-            textView.setText((str2 == null || str2.trim().isEmpty()) ? this.socialWebName : str2.trim());
-        }
-        TextView textView2 = this.socialWebDomain;
-        if (textView2 != null) {
-            if (str == null) {
-                str = this.socialWebHomeUrl;
-            }
-            textView2.setText(UrlUtil.domainOf(str));
-        }
+        SocialBrowser.updateSocialChrome(this, str, str2);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void updateSocialPopupTitle(String str, String str2) {
-        if (this.socialPopupTitle == null) {
-            return;
-        }
-        if (str == null) {
-            str = "";
-        }
-        String domainOf = UrlUtil.domainOf(str);
-        TextView textView = this.socialPopupTitle;
-        if (domainOf.isEmpty()) {
-            domainOf = "Janela do site";
-        }
-        textView.setText(domainOf);
+        SocialBrowser.updateSocialPopupTitle(this, str, str2);
     }
 
 
@@ -9477,23 +7955,8 @@ public class MainActivity extends Activity {
         addFolderSelectionToBoard(topic, arrayList);
     }
 
-    /* renamed from: lambda$closeSocialPopup$223$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m49lambda$closeSocialPopup$223$comvictorvictorcriaMainActivity() {
-        this.socialWebView.requestFocus();
-    }
 
-    /* renamed from: lambda$collectImagesFromPage$246$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m50x4b0c5063(int i) {
-        if (i == this.collectGeneration && this.collectPending) {
-            this.collectPending = false;
-            if (this.collectMode != 0) {
-                this.collectMode = 0;
-                this.denseGridLoading = false;
-                updateDenseLoadMoreButton();
-            }
-            if (this.socialWebOpen) toast("A página não respondeu à coleta. Role para carregar as imagens e tente de novo.");
-        }
-    }
+
 
     /* renamed from: lambda$confirmDelete$23$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m51lambda$confirmDelete$23$comvictorvictorcriaMainActivity(String str, final Runnable runnable, DialogInterface dialogInterface, int i) {
@@ -9552,52 +8015,12 @@ public class MainActivity extends Activity {
         toast("Pasta removida da biblioteca.");
     }
 
-    /* renamed from: lambda$createSocialWebView$216$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ Integer m59x781d32eb() {
-        return Integer.valueOf(denseColumnsFor(currentSocialUrl()));
-    }
 
-    /* renamed from: lambda$createSocialWebView$217$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m60xec5c6b4a(Integer num) {
-        setDenseColumns(num.intValue(), true);
-    }
 
-    /* renamed from: lambda$createSocialWebView$218$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m61x609ba3a9(String str, String str2, String str3, String str4, long j) {
-        NetUtil.WebImage webImageFromUrl;
-        if (!NetUtil.isHttpUrl(str) || ((!NetUtil.isDirectImageUrl(str) && (str4 == null || !str4.startsWith("image/"))) || (webImageFromUrl = NetUtil.webImageFromUrl(str)) == null)) {
-            toast("Download ignorado: não é uma imagem. Você continua aqui dentro do app.");
-        } else {
-            askFolderAndDownload(Collections.singletonList(webImageFromUrl), this.socialWebName);
-        }
-    }
 
-    /* renamed from: lambda$createSocialWebView$219$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m62xd4dadc08(NetUtil.WebImage webImage, String str, DialogInterface dialogInterface, int i) {
-        if (i == 0) {
-            askFolderAndDownload(Collections.singletonList(webImage), this.socialWebName);
-        } else {
-            copyToClipboard("Imagem", str);
-        }
-    }
 
-    /* renamed from: lambda$createSocialWebView$220$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m63xd249b432(WebView webView, View view) {
-        final NetUtil.WebImage webImageFromUrl;
-        WebView.HitTestResult hitTestResult = webView.getHitTestResult();
-        int type = hitTestResult.getType();
-        final String extra = hitTestResult.getExtra();
-        if ((type != 5 && type != 8) || extra == null || !NetUtil.isHttpUrl(extra) || (webImageFromUrl = NetUtil.webImageFromUrl(extra)) == null) {
-            return false;
-        }
-        themedDialog().setTitle("Imagem da página").setItems(new String[]{"⬇  Baixar para uma pasta do app", "Copiar link da imagem"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda169
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m62xd4dadc08(webImageFromUrl, extra, dialogInterface, i);
-            }
-        }).show();
-        return true;
-    }
+
+
 
     /* renamed from: lambda$downloadPinterestImages$307$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ boolean m64xb7e48bee(ViewHolders.ImportProgress importProgress) {
@@ -9850,49 +8273,7 @@ public class MainActivity extends Activity {
         finishImport(importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, (str2 == null || str2.isEmpty()) ? "Redes sociais" : str2);
     }
 
-    /* renamed from: lambda$editSocialLink$214$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m70lambda$editSocialLink$214$comvictorvictorcriaMainActivity(EditText editText, EditText editText2, boolean z, Store.SocialLink socialLink, DialogInterface dialogInterface, int i) {
-        String trim = editText.getText().toString().trim();
-        String normalizeSocialUrl = NetUtil.normalizeSocialUrl(editText2.getText().toString());
-        if (trim.isEmpty()) {
-            toast("Dê um nome para o site.");
-            return;
-        }
-        if (normalizeSocialUrl.isEmpty()) {
-            toast("Cole um link válido. Ex.: pinterest.com/seuusuario/");
-            return;
-        }
-        if (z) {
-            socialLink = new Store.SocialLink(UUID.randomUUID().toString(), trim, normalizeSocialUrl);
-            this.store.socialLinks.add(socialLink);
-        } else {
-            if (!normalizeSocialUrl.equals(socialLink.url)) {
-                socialLink.lastUrl = "";
-                dropSocialTabForLink(socialLink);
-                if (this.socialWebLink == socialLink) this.socialWebLink = null;
-            }
-            socialLink.name = trim;
-            socialLink.url = normalizeSocialUrl;
-        }
-        this.store.save();
-        if (z) {
-            openSocialLink(socialLink);
-        } else {
-            render();
-        }
-    }
 
-    /* renamed from: lambda$editSocialLink$215$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m71lambda$editSocialLink$215$comvictorvictorcriaMainActivity(Store.SocialLink socialLink, DialogInterface dialogInterface, int i) {
-        this.store.socialLinks.remove(socialLink);
-        dropSocialTabForLink(socialLink);
-        if (this.socialWebLink == socialLink) {
-            this.socialWebLink = null;
-        }
-        this.store.save();
-        render();
-        toast("Rede removida do perfil.");
-    }
 
     /* renamed from: lambda$editStudyItem$155$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(int[] iArr, Button[] buttonArr) {
@@ -10622,16 +9003,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$loadMoreDenseGrid$242$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m105lambda$loadMoreDenseGrid$242$comvictorvictorcriaMainActivity() {
-        AlertDialog alertDialog;
-        if (this.socialWebOpen && (alertDialog = this.denseGridDialog) != null && alertDialog.isShowing()) {
-            collectImagesFromPage(2);
-        } else {
-            this.denseGridLoading = false;
-            updateDenseLoadMoreButton();
-        }
-    }
 
     /* renamed from: lambda$loadProfilePhotoInto$122$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m106x318d2458(File file, final String str, final ImageView imageView, final TextView textView) {
@@ -11121,46 +9492,7 @@ public class MainActivity extends Activity {
         enrichPageCounts(i, arrayList);
     }
 
-    /* renamed from: lambda$scheduleDenseVerify$233$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m134x1f4afe9f(int i, int i2, String str, String str2) {
-        String str3 = "";
-        if (str2 != null) {
-            try {
-                str3 = str2.replace("\"", "").trim();
-            } catch (Exception unused) {
-                return;
-            }
-        }
-        String[] split = str3.split(",");
-        int parseInt, parseInt2, parseInt3;
-        try {
-            if (split.length < 3) return;
-            parseInt = Integer.parseInt(split[0].trim());
-            parseInt2 = Integer.parseInt(split[1].trim());
-            parseInt3 = Integer.parseInt(split[2].trim());
-        } catch (Exception unused) {
-            return;
-        }
-        int i3 = i <= TAB_LESSONS ? i : i - 1;
-        if ((parseInt2 >= 12 || parseInt3 >= 12) && parseInt < i3 && i2 == this.denseVerifyGeneration && this.socialWebOpen) {
-            this.denseCssFailedDomains.add(str);
-            removeDenseGridCss();
-            toast("A grade na página não pegou aqui — abrindo a grade do app.");
-            openDenseNativeGrid(i);
-        }
-    }
 
-    /* renamed from: lambda$scheduleDenseVerify$234$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m135x938a36fe(final int i, final int i2, WebView webView, final String str) {
-        if (i == this.denseVerifyGeneration && this.socialWebOpen && activeSocialWebView() != null && denseColumnsFor(currentSocialUrl()) == i2) {
-            webView.evaluateJavascript("(function(){try{var cards=document.querySelectorAll('.vc-pin');var lefts={};var total=0;for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();if(r.width<10)continue;total++;if(r.top<window.innerHeight*2&&r.bottom>0)lefts[Math.round(r.left/12)]=1;}var large=0;var imgs=document.images;for(var j=0;j<imgs.length;j++){if(imgs[j].naturalWidth>=200&&imgs[j].clientWidth>=40)large++;}return Object.keys(lefts).length+','+total+','+large;}catch(e){return '0,0,0';}})();", new ValueCallback() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda0
-                @Override // android.webkit.ValueCallback
-                public final void onReceiveValue(Object obj) {
-                    MainActivity.this.m134x1f4afe9f(i2, i, str, (String) obj);
-                }
-            });
-        }
-    }
 
     /* renamed from: lambda$searchLessons$204$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m136lambda$searchLessons$204$comvictorvictorcriaMainActivity(int i, List list, String str) {
@@ -11487,104 +9819,22 @@ public class MainActivity extends Activity {
         pickImageForColors();
     }
 
-    /* renamed from: lambda$showDenseIndicator$231$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m178lambda$showDenseIndicator$231$comvictorvictorcriaMainActivity() {
-        TextView textView = this.denseIndicator;
-        if (textView != null) {
-            textView.setVisibility(8);
-        }
-    }
 
-    /* renamed from: lambda$showDenseIndicator$232$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m179lambda$showDenseIndicator$232$comvictorvictorcriaMainActivity() {
-        TextView textView = this.denseIndicator;
-        if (textView != null) {
-            textView.animate().alpha(0.0f).setDuration(250L).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda174
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m178lambda$showDenseIndicator$231$comvictorvictorcriaMainActivity();
-                }
-            }).start();
-        }
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$235$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m180xdceed33f(AdapterView adapterView, View view, int i, long j) {
-        if (i < 0 || i >= this.denseGridImages.size()) {
-            return;
-        }
-        showDensePreview(this.denseGridImages.get(i));
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$236$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ Integer m181x512e0b9e() {
-        return Integer.valueOf(this.denseGridColumns);
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$237$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m182xc56d43fd(Integer num) {
-        this.denseGridColumns = num.intValue();
-        saveDenseColumns(UrlUtil.denseDomainKey(currentSocialUrl()), num.intValue());
-        refreshDenseButton();
-        GridView gridView = this.denseGridView;
-        if (gridView != null) {
-            gridView.setNumColumns(num.intValue());
-        }
-        BaseAdapter baseAdapter = this.denseGridAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        updateDenseHeader();
-        showDenseIndicator(num.intValue());
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$238$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m183x39ac7c5c(View view) {
-        this.denseGridDialog.dismiss();
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$239$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m184xadebb4bb(View view) {
-        loadMoreDenseGrid();
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$240$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m185xab5a8ce5(View view) {
-        if (this.denseGridImages.isEmpty()) {
-            return;
-        }
-        showWebImagePicker(new ArrayList(this.denseGridImages));
-    }
 
-    /* renamed from: lambda$showDenseNativeGrid$241$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m186x1f99c544(DialogInterface dialogInterface) {
-        this.denseGridWanted = false;
-        this.denseGridDialog = null;
-        this.denseGridView = null;
-        this.denseGridAdapter = null;
-        this.denseGridHeader = null;
-        this.denseLoadMoreButton = null;
-        this.denseGridLoading = false;
-    }
 
-    /* renamed from: lambda$showDensePreview$244$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m187lambda$showDensePreview$244$comvictorvictorcriaMainActivity(AlertDialog alertDialog, NetUtil.WebImage webImage, View view) {
-        alertDialog.dismiss();
-        askFolderAndDownload(Collections.singletonList(webImage), this.socialWebName);
-    }
 
-    /* renamed from: lambda$showDensePreview$245$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m188lambda$showDensePreview$245$comvictorvictorcriaMainActivity(AlertDialog alertDialog, NetUtil.WebImage webImage, View view) {
-        alertDialog.dismiss();
-        AlertDialog alertDialog2 = this.denseGridDialog;
-        if (alertDialog2 != null) {
-            alertDialog2.dismiss();
-        }
-        WebView activeSocialWebView = activeSocialWebView();
-        if (activeSocialWebView != null) {
-            activeSocialWebView.loadUrl(webImage.pageUrl);
-        }
-    }
+
+
+
+
+
+
 
 
 
@@ -11675,55 +9925,21 @@ public class MainActivity extends Activity {
 
 
 
-    /* renamed from: lambda$showSocialBrowser$224$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m230lambda$showSocialBrowser$224$comvictorvictorcriaMainActivity(View view) {
-        closeSocialBrowser();
-    }
 
-    /* renamed from: lambda$showSocialBrowser$225$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m231lambda$showSocialBrowser$225$comvictorvictorcriaMainActivity(View view) {
-        WebView webView = this.socialWebView;
-        if (webView != null) {
-            cancelScrollCollect(false);
-            webView.reload();
-        }
-    }
 
-    /* renamed from: lambda$showSocialBrowser$226$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m232lambda$showSocialBrowser$226$comvictorvictorcriaMainActivity(View view) {
-        WebView webView = this.socialWebView;
-        String url = webView == null ? this.socialWebHomeUrl : webView.getUrl();
-        if (url == null) {
-            url = this.socialWebHomeUrl;
-        }
-        openUrl(url);
-    }
 
-    /* renamed from: lambda$showSocialBrowser$227$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m233lambda$showSocialBrowser$227$comvictorvictorcriaMainActivity(View view) {
-        toggleDenseGrid();
-    }
 
-    /* renamed from: lambda$showSocialBrowser$228$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m234lambda$showSocialBrowser$228$comvictorvictorcriaMainActivity(View view) {
-        openDenseNativeGrid();
-        return true;
-    }
 
-    /* renamed from: lambda$showSocialBrowser$229$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m235lambda$showSocialBrowser$229$comvictorvictorcriaMainActivity(View view) {
-        collectImagesFromPage();
-    }
 
-    /* renamed from: lambda$showSocialBrowser$230$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m236lambda$showSocialBrowser$230$comvictorvictorcriaMainActivity() {
-        this.socialWebView.requestFocus();
-    }
 
-    /* renamed from: lambda$showSocialPopup$221$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m237lambda$showSocialPopup$221$comvictorvictorcriaMainActivity(View view) {
-        closeSocialPopup(shouldReloadAfterPopup());
-    }
+
+
+
+
+
+
+
+
 
     /* renamed from: lambda$showTrashScreen$146$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m238lambda$showTrashScreen$146$comvictorvictorcriaMainActivity(View view) {
@@ -11833,20 +10049,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$showWebImagePicker$253$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m246lambda$showWebImagePicker$253$comvictorvictorcriaMainActivity(Set set, List list, AlertDialog alertDialog, View view) {
-        if (set.isEmpty()) {
-            return;
-        }
-        ArrayList arrayList = new ArrayList();
-        for (int i = 0; i < list.size(); i++) {
-            if (set.contains(Integer.valueOf(i))) {
-                arrayList.add((NetUtil.WebImage) list.get(i));
-            }
-        }
-        alertDialog.dismiss();
-        askFolderAndDownload(arrayList, this.socialWebName);
-    }
 
     /* renamed from: lambda$snapMiniPlayerToEdge$290$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m247x783a4475(int i) {
