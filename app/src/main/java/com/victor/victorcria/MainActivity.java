@@ -187,8 +187,8 @@ public class MainActivity extends Activity {
     private boolean socialPopupClosing = false;
     private int socialRestoreGen = 0;
     private int chartGridScrollX = 0;
-    private Store.Board currentBoard;
-    private ScrollView currentScrollView;
+    Store.Board currentBoard;
+    ScrollView currentScrollView;
     Store.Topic currentTopic;
     private List<Integer> customColors;
     private BaseAdapter denseGridAdapter;
@@ -265,12 +265,12 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> webFileCallback;
     static final int TAB_LESSONS = 4;
     static final int TAB_PROFILE = 6;
-    private static final int TAB_HELP = 8;
+    static final int TAB_HELP = 8;
     private static final int TAB_PERSPECTIVE = 99; // Perspectiva pausada (2026-12-14): código guardado, fora do menu
     private static final int TAB_INSPIRATION = 7;
     private static final int TAB_HISTORY = 9;
     static final int TAB_BACKUP = 10;
-    private static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
+    static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
     private static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
     private static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
     private static final String[] HARMONY_NAMES = {"Complementar", "Análoga", "Triádica", "Tetrádica", "Comp. dividida", "Monocromática"};
@@ -293,7 +293,7 @@ public class MainActivity extends Activity {
     private boolean studyUnsaved = false;
     boolean miniPlayerPlaying = false;
     private final java.util.Set<String> thumbLoading = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
-    private int studyStatsPeriod = 1;
+    int studyStatsPeriod = 1;
     private final Runnable studyTicker = new Runnable() { // from class: com.victor.victorcria.MainActivity.1
         @Override // java.lang.Runnable
         public void run() {
@@ -486,7 +486,7 @@ public class MainActivity extends Activity {
     boolean onlyWithNotes = false;
     boolean selectionMode = false;
     final Set<String> selectedIds = new HashSet();
-    private boolean trashOpen = false;
+    boolean trashOpen = false;
     boolean viewerOpen = false;
     // Abertura da imagem com zoom a partir da miniatura + fundo
     // desfocado (mesmo vidro fosco do menu): retângulo de origem na
@@ -560,7 +560,7 @@ public class MainActivity extends Activity {
     private boolean denseGridLoading = false;
     private int denseGridColumns = TAB_PROFILE;
     final ExecutorService ioPool = Executors.newFixedThreadPool(3);
-    private final ExecutorService thumbPool = Executors.newFixedThreadPool(TAB_LESSONS);
+    final ExecutorService thumbPool = Executors.newFixedThreadPool(TAB_LESSONS);
     final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(CacheLimits.THUMB_BYTES) { // from class: com.victor.victorcria.MainActivity.4
         /* JADX INFO: Access modifiers changed from: protected */
         @Override // android.util.LruCache
@@ -821,130 +821,12 @@ public class MainActivity extends Activity {
         return "patoncio".equals(this.store.mascotId);
     }
 
-    private String mascotName() {
+    String mascotName() {
         return isPatoncio() ? "PATÔNCIO" : "XEREKA";
     }
 
-    private void addBreakReminderSection(LinearLayout linearLayout) {
-        String str = null;
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(0, dp(30), 0, dp(TAB_PROFILE));
-        if (isPatoncio()) {
-            GifView gv = new GifView(this, "mascotes/patoncio-timer.gif");
-            gv.setLayoutParams(new LinearLayout.LayoutParams(dp(84), dp(84)));
-            linearLayout2.addView(gv);
-        } else {
-            linearLayout2.addView(mascotImageView(84));
-        }
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(dp(12), 0, 0, 0);
-        linearLayout3.addView(text("🕐  Mascote de pausas — " + mascotName(), 22.0f, Ui.TEXT, true));
-        TextView text = text(isPatoncio() ? "Sou eu, o PATÔNCIO 🦆 Apareço de tempos em tempos pra te lembrar de pausar, beber água e relaxar." : "Sou eu, a XEREKA 😏 Apareço de tempos em tempos pra te lembrar de pausar, beber água e relaxar.", 13.0f, Ui.TEXT_DIM, false);
-        text.setPadding(0, dp(TAB_LESSONS), 0, 0);
-        linearLayout3.addView(text);
-        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout.addView(linearLayout2);
-        LinearLayout mascotRow = new LinearLayout(this);
-        mascotRow.setOrientation(0);
-        mascotRow.setPadding(0, dp(6), 0, dp(6));
-        Button xerekaBtn = chip("🐸 XEREKA", !isPatoncio());
-        xerekaBtn.setOnClickListener(v -> { this.store.mascotId = "xereka"; this.store.save(); renderPreservingScroll(); });
-        mascotRow.addView(xerekaBtn);
-        Button patoncioBtn = chip("🦆 PATÔNCIO", isPatoncio());
-        patoncioBtn.setOnClickListener(v -> { this.store.mascotId = "patoncio"; this.store.save(); renderPreservingScroll(); });
-        mascotRow.addView(patoncioBtn);
-        linearLayout.addView(mascotRow);
-        Switch r0 = new Switch(this);
-        r0.setText("Lembretes de pausa");
-        r0.setTextSize(16.0f);
-        r0.setTextColor(Ui.TEXT);
-        r0.setChecked(this.store.breakRemindersEnabled);
-        linearLayout.addView(r0);
-        long currentTimeMillis = System.currentTimeMillis();
-        if (!this.store.breakRemindersEnabled) {
-            str = "Desativados: eu não apareço. Liga aqui ou escolhe um tempo ao abrir uma prancheta.";
-        } else if (this.store.breakPauseEndsAt > currentTimeMillis) {
-            str = "Você está de pausa até " + FormatUtil.clockTime(this.store.breakPauseEndsAt) + ". Depois eu te lembro de novo em " + this.store.breakIntervalMinutes + " min.";
-        } else if (this.store.nextBreakReminderAt > currentTimeMillis) {
-            StringBuilder sb = new StringBuilder("Próximo lembrete em ");
-            sb.append(StudyUtil.minutesUntil(this.store.nextBreakReminderAt, currentTimeMillis));
-            sb.append(" min (");
-            sb.append(FormatUtil.clockTime(this.store.nextBreakReminderAt));
-            sb.append(")");
-            sb.append((this.store.breakBoardName == null || this.store.breakBoardName.isEmpty()) ? "." : ", estudando \"" + this.store.breakBoardName + "\".");
-            str = sb.toString();
-        } else {
-            str = "Nenhum lembrete agendado agora: ao abrir uma prancheta eu pergunto em quanto tempo devo aparecer.";
-        }
-        TextView text2 = text(str, 13.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(0, dp(TAB_PROFILE), 0, 0);
-        linearLayout.addView(text2);
-        TextView text3 = text("Intervalo padrão", 15.0f, Ui.TEXT, true);
-        text3.setPadding(0, dp(14), 0, dp(TAB_PROFILE));
-        linearLayout.addView(text3);
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(0);
-        int[] iArr = {15, 25, 45, 60};
-        for (int i = 0; i < TAB_LESSONS; i++) {
-            int i2 = iArr[i];
-            Button chip = chip(i2 + " min", i2 == this.store.breakIntervalMinutes);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(38));
-            layoutParams.rightMargin = dp(8);
-            chip.setLayoutParams(layoutParams);
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda313
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m4x19ddd2b(i2, view);
-                }
-            });
-            linearLayout4.addView(chip);
-        }
-        Button chip2 = chip("Outro…", false);
-        chip2.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(38)));
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda314
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m5x75dd158a(view);
-            }
-        });
-        linearLayout4.addView(chip2);
-        linearLayout.addView(linearLayout4);
-        Button bigButton = bigButton("😏  Chamar a mascote agora (testar)", false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams2.topMargin = dp(14);
-        bigButton.setLayoutParams(layoutParams2);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda315
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m6xea1c4de9(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        if (!hasNotificationPermission()) {
-            Button bigButton2 = bigButton("🔔  Permitir notificações de pausa", true);
-            LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, dp(54));
-            layoutParams3.topMargin = dp(8);
-            bigButton2.setLayoutParams(layoutParams3);
-            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda316
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m7xe78b2613(view);
-                }
-            });
-            linearLayout.addView(bigButton2);
-            TextView text4 = text("Sem a permissão, eu só apareço com o app aberto. Com ela, aviso também em segundo plano.", 12.0f, Ui.TEXT_DIM, false);
-            text4.setPadding(0, dp(8), 0, 0);
-            linearLayout.addView(text4);
-        }
-        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda317
-            @Override // android.widget.CompoundButton.OnCheckedChangeListener
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m8x5bca5e72(compoundButton, z);
-            }
-        });
+    void addBreakReminderSection(LinearLayout linearLayout) {
+        ProfileTab.addBreakReminderSection(this, linearLayout);
     }
 
     private void addFolderSelectionToBoard(Store.Topic topic, final List<Store.ImageItem> list) {
@@ -1055,291 +937,24 @@ public class MainActivity extends Activity {
 
 
 
-    private void addMiniPlayerSection(LinearLayout linearLayout) {
-        BackupViews.addSection(this, linearLayout);
-        TextView text = text("🎵  Mini player de música", 22.0f, Ui.TEXT, true);
-        text.setPadding(0, dp(30), 0, dp(TAB_PROFILE));
-        linearLayout.addView(text);
-        Switch r0 = new Switch(this);
-        r0.setText("Mini player discreto");
-        r0.setTextSize(16.0f);
-        r0.setTextColor(Ui.TEXT);
-        r0.setChecked(this.store.miniPlayerEnabled);
-        linearLayout.addView(r0);
-        final boolean hasNotificationListenerAccess = MiniPlayerViews.hasNotificationListenerAccess(this);
-        final TextView text2 = text("", 13.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(0, dp(TAB_PROFILE), 0, 0);
-        linearLayout.addView(text2);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda57
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m13x16901482(text2, hasNotificationListenerAccess);
-            }
-        };
-        runnable.run();
-        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda58
-            @Override // android.widget.CompoundButton.OnCheckedChangeListener
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m14x8acf4ce1(runnable, compoundButton, z);
-            }
-        });
-        TextView text3 = text("O acesso é o de \"ouvinte de notificações\" do Android — é a chave que o sistema exige para liberar a sessão de mídia. O VICTOR CRIA não lê, não guarda e não usa o conteúdo das suas notificações; o serviço declarado é mínimo e vazio. Você pode revogar quando quiser nas configurações do Android.", 12.0f, Ui.TEXT_DIM, false);
-        text3.setPadding(0, dp(8), 0, 0);
-        linearLayout.addView(text3);
-        if (hasNotificationListenerAccess) {
-            TextView text4 = text("✓  Acesso concedido. Toque uma música em outro app e volte para cá: o mini player aparece sozinho.", 13.0f, Ui.SELECT, true);
-            text4.setPadding(0, dp(10), 0, 0);
-            linearLayout.addView(text4);
-        } else {
-            Button bigButton = bigButton("🎵  Conceder acesso ao mini player", true);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(54));
-            layoutParams.topMargin = dp(12);
-            bigButton.setLayoutParams(layoutParams);
-            bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda59
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m15xff0e8540(view);
-                }
-            });
-            linearLayout.addView(bigButton);
-        }
+    void addMiniPlayerSection(LinearLayout linearLayout) {
+        ProfileTab.addMiniPlayerSection(this, linearLayout);
     }
 
-    private void addSocialLinksSection(LinearLayout linearLayout) {
-        TextView text = text("Redes sociais", 22.0f, Ui.TEXT, true);
-        text.setPadding(0, dp(30), 0, dp(TAB_PROFILE));
-        linearLayout.addView(text);
-        linearLayout.addView(text("Guarde o link de qualquer site — Pinterest, Instagram, galeria de referências ou outro — e abra aqui dentro do app, como um extensor, sem filtro de sites. Navegando por lá, toque em \"⬇ Baixar imagens desta tela\": você escolhe uma, várias ou todas as imagens carregadas — sem limite de quantidade — e elas são baixadas para a pasta do app que você escolher (dá para criar a pasta na hora), não para a galeria do celular. Depois funcionam offline e na Prancheta, coladas com suas outras ideias. Para ver muito mais imagens de uma vez, use o botão \"▦ Grade 6×6\" ou o gesto de pinça lá dentro: pinçar fechando aumenta as colunas (até 8), abrindo diminui.", 13.0f, Ui.TEXT_DIM, false));
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(0, dp(12), 0, 0);
-        Button chip = chip("📌 Pinterest", false);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda133
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m16x93e2321f(view);
-            }
-        });
-        linearLayout2.addView(chip);
-        Button chip2 = chip("📷 Instagram", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams.leftMargin = dp(8);
-        chip2.setLayoutParams(layoutParams);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda134
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m17x8216a7e(view);
-            }
-        });
-        linearLayout2.addView(chip2);
-        Button chip3 = chip("+ Outra rede", false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams2.leftMargin = dp(8);
-        chip3.setLayoutParams(layoutParams2);
-        chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda135
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m18x7c60a2dd(view);
-            }
-        });
-        linearLayout2.addView(chip3);
-        linearLayout.addView(linearLayout2);
-        if (this.store.socialLinks.isEmpty()) {
-            TextView text2 = text("Nenhuma rede salva ainda. Toque em Pinterest ou Instagram acima e cole o link do seu perfil.", 13.0f, Ui.TEXT_DIM, false);
-            text2.setPadding(0, dp(12), 0, 0);
-            linearLayout.addView(text2);
-        } else {
-            Iterator<Store.SocialLink> it = this.store.socialLinks.iterator();
-            while (it.hasNext()) {
-                linearLayout.addView(socialLinkRow(it.next()));
-            }
-        }
-        // bancos de referência prontos para estudo
-        TextView refTitle = text("🎯 Bancos de referência", 15.0f, Ui.TEXT, true);
-        refTitle.setPadding(0, dp(16), 0, dp(6));
-        linearLayout.addView(refTitle);
-        String[][] refs = {
-            {"🧍 Poses gestuais", "https://www.posemaniacs.com/"},
-            {"✋ Mãos e anatomia", "https://www.pinterest.com/search/pins/?q=hand%20anatomy%20reference"},
-            {"🙂 Rostos e expressões", "https://www.pinterest.com/search/pins/?q=face%20expressions%20reference%20drawing"},
-            {"🦴 Anatomia humana", "https://www.pinterest.com/search/pins/?q=human%20anatomy%20reference%20art"},
-            {"👗 Roupas e dobras", "https://www.pinterest.com/search/pins/?q=clothing%20folds%20reference%20drawing"},
-            {"🏙️ Perspectiva e cenários", "https://www.pinterest.com/search/pins/?q=perspective%20background%20reference%20anime"}
-        };
-        for (String[] r : refs) {
-            Button rb = chip(r[0], false);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(44));
-            rlp.bottomMargin = dp(6);
-            rb.setLayoutParams(rlp);
-            rb.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            rb.setPadding(dp(14), 0, dp(14), 0);
-            rb.setOnClickListener(v -> {
-                Store.SocialLink link = new Store.SocialLink(
-                        java.util.UUID.randomUUID().toString(), r[0], r[1]);
-                openSocialLink(link);
-            });
-            linearLayout.addView(rb);
-        }
-        TextView text3 = text("Precisa de internet para abrir as redes; as imagens já baixadas e o resto do app seguem offline. Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, para voltar logado — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com o email e a senha da rede (ex.: Pinterest) aqui dentro. O app não contorna CAPTCHA nem verificações.", 12.0f, Ui.TEXT_DIM, false);
-        text3.setPadding(0, dp(10), 0, 0);
-        linearLayout.addView(text3);
+    void addSocialLinksSection(LinearLayout linearLayout) {
+        ProfileTab.addSocialLinksSection(this, linearLayout);
     }
 
     /* JADX WARN: Multi-variable type inference failed */
     /* JADX WARN: Type inference failed for: r7v1 */
     /* JADX WARN: Type inference failed for: r7v2, types: [boolean, int] */
     /* JADX WARN: Type inference failed for: r7v7 */
-    private void addStudyTimeSection(LinearLayout linearLayout) {
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(0, dp(30), 0, dp(8));
-        linearLayout2.addView(mascotImageView(64));
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        int r7 = 1;
-        linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(dp(12), 0, 0, 0);
-        linearLayout3.addView(text("📊  Tempo de estudo", 22.0f, Ui.TEXT, true));
-        TextView text = text("Quanto você se dedicou a cada prancheta/tópico.", 13.0f, Ui.TEXT_DIM, false);
-        text.setPadding(0, dp(TAB_LESSONS), 0, 0);
-        linearLayout3.addView(text);
-        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout.addView(linearLayout2);
-        String[] strArr = {"Hoje", "7 dias", "Total"};
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(0);
-        int i = 0;
-        while (i < 3) {
-            Button chip = chip(strArr[i], i == this.studyStatsPeriod);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(38));
-            layoutParams.rightMargin = dp(8);
-            chip.setLayoutParams(layoutParams);
-            final int fi = i;
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda319
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m19xc69325b6(fi, view);
-                }
-            });
-            linearLayout4.addView(chip);
-            i++;
-        }
-        linearLayout.addView(linearLayout4);
-        HashMap hashMap = new HashMap();
-        for (Store.Board board : this.store.boards) {
-            hashMap.put(board.id, board.name);
-        }
-        ArrayList arrayList = new ArrayList();
-        for (StudyUtil.Entry entry : this.store.studyTime) {
-            arrayList.add(new StudyUtil.Entry(entry.day, entry.boardId, hashMap.containsKey(entry.boardId) ? (String) hashMap.get(entry.boardId) : entry.boardName, entry.seconds));
-        }
-        List<StudyUtil.Total> aggregate = StudyUtil.aggregate(arrayList, this.studyStatsPeriod, System.currentTimeMillis());
-        if (aggregate.isEmpty()) {
-            linearLayout.addView(emptyMessage("Ainda não registrei tempo de estudo neste período, safado.\n\nAbra uma prancheta e estude um pouco: eu conto o tempo com ela aberta e o app em primeiro plano (a pausa não conta)."));
-            return;
-        }
-        TextView text2 = text("Total do período: " + StudyUtil.formatDuration(StudyUtil.totalSeconds(aggregate)), 15.0f, Ui.TEXT, true);
-        text2.setPadding(0, dp(12), 0, dp(TAB_LESSONS));
-        linearLayout.addView(text2);
-        int[] iArr = {-19712, -11549705, -8271996, -749647, -4560696, -30107, -11684180, -6190977};
-        long max = Math.max(1L, aggregate.get(0).seconds);
-        int i2 = 0;
-        while (i2 < aggregate.size()) {
-            StudyUtil.Total total = aggregate.get(i2);
-            LinearLayout linearLayout5 = new LinearLayout(this);
-            linearLayout5.setOrientation(r7);
-            linearLayout5.setPadding(0, dp(10), 0, 0);
-            LinearLayout linearLayout6 = new LinearLayout(this);
-            linearLayout6.setOrientation(0);
-            linearLayout6.setGravity(16);
-            TextView text3 = text((total.boardName == null || total.boardName.isEmpty()) ? "Prancheta" : total.boardName, 14.0f, Ui.TEXT, true);
-            text3.setSingleLine(true);
-            text3.setEllipsize(TextUtils.TruncateAt.END);
-            linearLayout6.addView(text3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            linearLayout6.addView(text(StudyUtil.formatDuration(total.seconds), 14.0f, Ui.TEXT_DIM, true));
-            linearLayout5.addView(linearLayout6);
-            LinearLayout linearLayout7 = new LinearLayout(this);
-            linearLayout7.setOrientation(0);
-            linearLayout7.setBackground(roundedBg(Ui.SURFACE_ALT, 8));
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, dp(16));
-            layoutParams2.topMargin = dp(5);
-            linearLayout7.setLayoutParams(layoutParams2);
-            float max2 = Math.max(0.02f, total.seconds / max);
-            View view = new View(this);
-            view.setBackground(roundedBg(iArr[i2 % 8], 8));
-            linearLayout7.addView(view, new LinearLayout.LayoutParams(0, -1, max2));
-            linearLayout7.addView(new View(this), new LinearLayout.LayoutParams(0, -1, 1.0f - max2));
-            linearLayout5.addView(linearLayout7);
-            linearLayout.addView(linearLayout5);
-            i2++;
-            r7 = 1;
-        }
-        TextView text4 = text("Conta só o tempo com a prancheta aberta e o app em primeiro plano; a pausa do mascote fica de fora.", 12.0f, Ui.TEXT_DIM, false);
-        text4.setPadding(0, dp(12), 0, 0);
-        linearLayout.addView(text4);
-        Button chip2 = chip("Zerar estatísticas", false);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams3.topMargin = dp(10);
-        chip2.setLayoutParams(layoutParams3);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda320
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view2) {
-                MainActivity.this.m21xaf119674(view2);
-            }
-        });
-        linearLayout.addView(chip2);
+    void addStudyTimeSection(LinearLayout linearLayout) {
+        ProfileTab.addStudyTimeSection(this, linearLayout);
     }
 
-    private void addTrashSection(LinearLayout linearLayout) {
-        TextView text = text("🗑  Lixeira (30 dias)", 22.0f, Ui.TEXT, true);
-        text.setPadding(0, dp(30), 0, dp(TAB_PROFILE));
-        linearLayout.addView(text);
-        Switch r0 = new Switch(this);
-        r0.setText("Lixeira por 30 dias");
-        r0.setTextSize(16.0f);
-        r0.setTextColor(Ui.TEXT);
-        r0.setChecked(this.store.trashEnabled);
-        linearLayout.addView(r0);
-        String str = "";
-        final TextView text2 = text("", 13.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(0, dp(TAB_PROFILE), 0, 0);
-        linearLayout.addView(text2);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda81
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m22lambda$addTrashSection$134$comvictorvictorcriaMainActivity(text2);
-            }
-        };
-        runnable.run();
-        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda82
-            @Override // android.widget.CompoundButton.OnCheckedChangeListener
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m23lambda$addTrashSection$135$comvictorvictorcriaMainActivity(runnable, compoundButton, z);
-            }
-        });
-        int trashCount = this.store.trashCount();
-        StringBuilder sb = new StringBuilder("🗑  Abrir lixeira");
-        if (trashCount > 0) {
-            StringBuilder sb2 = new StringBuilder(" (");
-            sb2.append(trashCount);
-            sb2.append(trashCount == 1 ? " item)" : " itens)");
-            str = sb2.toString();
-        }
-        sb.append(str);
-        Button bigButton = bigButton(sb.toString(), false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams.topMargin = dp(12);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda83
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m24lambda$addTrashSection$136$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        TextView text3 = text("Entram na lixeira: imagens, pastas, pranchetas e livros. Paletas e itens de \"Estudando agora\" são excluídos direto. Sem limite de quantidade.", 12.0f, Ui.TEXT_DIM, false);
-        text3.setPadding(0, dp(8), 0, 0);
-        linearLayout.addView(text3);
+    void addTrashSection(LinearLayout linearLayout) {
+        ProfileTab.addTrashSection(this, linearLayout);
     }
 
 
@@ -1396,25 +1011,7 @@ public class MainActivity extends Activity {
 
 
     FrameLayout avatarView(int i, float f) {
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackground(roundedBg(Ui.SURFACE_ALT, i / 2));
-        frameLayout.setClipToOutline(true);
-        frameLayout.setOutlineProvider(new ViewOutlineProvider() { // from class: com.victor.victorcria.MainActivity.7
-            @Override // android.view.ViewOutlineProvider
-            public void getOutline(View view, Outline outline) {
-                outline.setOval(0, 0, view.getWidth(), view.getHeight());
-            }
-        });
-        String trim = this.store.profileName == null ? "" : this.store.profileName.trim();
-        TextView text = text(trim.isEmpty() ? "?" : trim.substring(0, 1).toUpperCase(Locale.ROOT), f, Ui.TEXT, true);
-        text.setGravity(17);
-        frameLayout.addView(text, new FrameLayout.LayoutParams(-1, -1));
-        ImageView imageView = new ImageView(this);
-        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1));
-        loadProfilePhotoInto(imageView, text);
-        frameLayout.setLayoutParams(new LinearLayout.LayoutParams(dp(i), dp(i)));
-        return frameLayout;
+        return ProfileTab.avatarView(this, i, f);
     }
 
     private int baseColor() {
@@ -2271,7 +1868,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private void disableBreakReminders(boolean z) {
+    void disableBreakReminders(boolean z) {
         this.store.breakRemindersEnabled = false;
         this.store.nextBreakReminderAt = 0L;
         this.store.breakPauseEndsAt = 0L;
@@ -2362,7 +1959,7 @@ public class MainActivity extends Activity {
         return Math.round(i * getResources().getDisplayMetrics().density * uiScale());
     }
 
-    private void editSocialLink(final Store.SocialLink socialLink, String str, String str2) {
+    void editSocialLink(final Store.SocialLink socialLink, String str, String str2) {
         boolean z = socialLink == null;
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
@@ -2403,7 +2000,7 @@ public class MainActivity extends Activity {
         negativeButton.show();
     }
 
-    private void editStudyItem(final Store.StudyItem studyItem) {
+    void editStudyItem(final Store.StudyItem studyItem) {
         boolean z = studyItem == null;
         final int[] iArr = new int[1];
         iArr[0] = z ? 1 : studyItem.priority;
@@ -2504,7 +2101,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void ensureNotificationPermission() {
+    void ensureNotificationPermission() {
         if (hasNotificationPermission()) {
             return;
         }
@@ -2854,7 +2451,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private boolean hasNotificationPermission() {
+    boolean hasNotificationPermission() {
         return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == 0;
     }
 
@@ -3331,11 +2928,11 @@ public class MainActivity extends Activity {
         return MascotCard.header(this, str, str2, i);
     }
 
-    private ImageView mascotImageView(int i) {
+    ImageView mascotImageView(int i) {
         return MascotCard.imageView(this, i);
     }
 
-    private ImageView mascotImageView(int i, int i2) {
+    ImageView mascotImageView(int i, int i2) {
         return MascotCard.imageView(this, i, i2);
     }
 
@@ -3363,7 +2960,7 @@ public class MainActivity extends Activity {
         MascotCard.stopIdle(this);
     }
 
-    private void loadProfilePhotoInto(final ImageView imageView, final TextView textView) {
+    void loadProfilePhotoInto(final ImageView imageView, final TextView textView) {
         ProfileViews.loadPhotoInto(this, imageView, textView);
     }
 
@@ -3377,15 +2974,15 @@ public class MainActivity extends Activity {
         return ProfileViews.trashSubtitle(str, j);
     }
 
-    private java.io.File pendingThemePhotoFile() {
+    java.io.File pendingThemePhotoFile() {
         return ThemePhotoFiles.pendingFile(this);
     }
 
-    private boolean hasPendingThemePhoto() {
+    boolean hasPendingThemePhoto() {
         return ThemePhotoFiles.hasPending(this);
     }
 
-    private java.io.File themePhotoSourceFile() {
+    java.io.File themePhotoSourceFile() {
         return ThemePhotoFiles.sourceFile(this);
     }
 
@@ -3578,7 +3175,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void openSocialLink(Store.SocialLink socialLink) {
+    void openSocialLink(Store.SocialLink socialLink) {
         openSocialUrl(socialLink.name, socialLink.url, socialLink);
     }
 
@@ -3831,7 +3428,7 @@ public class MainActivity extends Activity {
     }
 
     /** Foto de capa: galeria, pastas do app ou sites salvos. */
-    private void askCoverSource() {
+    void askCoverSource() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(1);
         box.setPadding(dp(16), dp(8), dp(16), dp(8));
@@ -3944,7 +3541,7 @@ public class MainActivity extends Activity {
             .setNegativeButton("✕ Fechar", null).show();
     }
 
-    private void pickProfilePhoto() {
+    void pickProfilePhoto() {
         Intent intent = new Intent("android.intent.action.PICK");
         intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
         intent.addFlags(1);
@@ -3965,7 +3562,7 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
 
 
-    private void presetSocialLink(String str, String str2, String str3) {
+    void presetSocialLink(String str, String str2, String str3) {
         for (Store.SocialLink socialLink : this.store.socialLinks) {
             if (socialLink.url.toLowerCase(Locale.ROOT).contains(str3)) {
                 openSocialLink(socialLink);
@@ -3975,7 +3572,7 @@ public class MainActivity extends Activity {
         editSocialLink(null, str, str2);
     }
 
-    private TextView priorityBadge(int i, String str) {
+    TextView priorityBadge(int i, String str) {
         TextView text = text(str, 12.0f, PRIORITY_TEXT_COLORS[i], true);
         text.setGravity(17);
         text.setBackground(roundedBg(PRIORITY_COLORS[i], 15));
@@ -3984,7 +3581,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private void promptCustomBreakInterval(final Store.Board board) {
+    void promptCustomBreakInterval(final Store.Board board) {
         final EditText profileInput = profileInput("Minutos (1 a 480)", String.valueOf(this.store.breakIntervalMinutes));
         profileInput.setInputType(2);
         profileInput.setSelection(profileInput.getText().length());
@@ -4025,20 +3622,7 @@ public class MainActivity extends Activity {
     }
 
     void promptName(String str, String str2, final boolean z, final Consumer<String> consumer) {
-        final EditText editText = new EditText(this);
-        editText.setHint("Nome");
-        editText.setSingleLine(true);
-        editText.setText(str2);
-        editText.setSelection(str2.length());
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setPadding(dp(16), dp(8), dp(16), 0);
-        frameLayout.addView(editText);
-        themedDialog().setTitle(str).setView(frameLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda8
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m121lambda$promptName$27$comvictorvictorcriaMainActivity(editText, z, consumer, dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+        ProfileTab.promptName(this, str, str2, z, consumer);
     }
 
     private void publishSharingShortcut() {
@@ -4396,7 +3980,7 @@ public class MainActivity extends Activity {
         if (this.currentScrollView == null) this.pendingScrollY = -1;
     }
 
-    private void applyPendingScroll(ScrollView scrollView) {
+    void applyPendingScroll(ScrollView scrollView) {
         final int y = this.pendingScrollY;
         this.pendingScrollY = -1; // consome: não vaza para a próxima tela
         if (y <= 0) {
@@ -4539,7 +4123,7 @@ public class MainActivity extends Activity {
         ThemeApplier.refreshFloating(this);
     }
 
-    private void saveTheme(String bg, String surface, String accent) {
+    void saveTheme(String bg, String surface, String accent) {
         ThemeApplier.saveColorTheme(this, bg, surface, accent);
         applySavedTheme();
         applyThemePhotoBackground();
@@ -5867,7 +5451,7 @@ public class MainActivity extends Activity {
         create.show();
     }
 
-    private void showBreakReminderCard(boolean z) {
+    void showBreakReminderCard(boolean z) {
         String str = null;
         if (this.mascotView == null) {
             return;
@@ -7783,298 +7367,7 @@ public class MainActivity extends Activity {
 
 
     private void showProfileTab() {
-        LinearLayout linearLayout;
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        ScrollView scrollView = new ElasticScrollView(this);
-        this.currentScrollView = scrollView;
-        applyPendingScroll(scrollView);
-        scrollView.setVerticalScrollBarEnabled(true);
-        scrollView.setScrollbarFadingEnabled(false);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(dp(16), dp(16), dp(16), dp(32));
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        if (isWide()) {
-            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            linearLayout = new LinearLayout(this);
-            linearLayout.setOrientation(1);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            layoutParams.leftMargin = dp(28);
-            linearLayout2.addView(linearLayout, layoutParams);
-        } else {
-            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(-1, -2));
-            linearLayout = null;
-        }
-        scrollView.setFillViewport(true);
-        scrollView.addView(linearLayout2, new FrameLayout.LayoutParams(-1, -2));
-        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(1);
-        linearLayout4.setGravity(1);
-        FrameLayout avatarView = avatarView(128, 52.0f);
-        avatarView.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda276
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        // foto de capa personalizável
-        FrameLayout coverFrame = new FrameLayout(this);
-        coverFrame.setBackground(roundedBg(Ui.SURFACE, 18));
-        coverFrame.setClipToOutline(true);
-        coverFrame.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(18));
-            }
-        });
-        LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(-1, dp(150));
-        coverLp.bottomMargin = dp(-46);
-        coverFrame.setLayoutParams(coverLp);
-        ImageView coverImg = new ImageView(this);
-        coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        if (this.store.hasProfileCover()) {
-            try {
-                java.io.File coverFile = this.store.profileCoverFile();
-                long stamp = coverFile.lastModified() ^ coverFile.length();
-                if (this.coverCache != null && this.coverCacheStamp == stamp) {
-                    coverImg.setImageBitmap(this.coverCache);
-                } else {
-                    // decode fora da thread de UI (não trava a abertura do Perfil)
-                    coverImg.setBackground(monoGradient(Ui.SURFACE, 0));
-                    this.thumbPool.execute(() -> {
-                        android.graphics.Bitmap bmp = ImageUtil.decodeSampled(coverFile, 720);
-                        if (bmp == null) return;
-                        // teto da capa dentro do orçamento de cache (~100 MB)
-                        while (bmp.getByteCount() > CacheLimits.COVER_BYTES
-                                && bmp.getWidth() > 64 && bmp.getHeight() > 64) {
-                            android.graphics.Bitmap menor = android.graphics.Bitmap.createScaledBitmap(
-                                    bmp, Math.max(64, bmp.getWidth() * 3 / 4),
-                                    Math.max(64, bmp.getHeight() * 3 / 4), true);
-                            if (menor == bmp) break;
-                            bmp.recycle();
-                            bmp = menor;
-                        }
-                        final android.graphics.Bitmap capaFinal = bmp;
-                        runOnUiThread(() -> {
-                            this.coverCache = capaFinal;
-                            this.coverCacheStamp = stamp;
-                            coverImg.setImageBitmap(capaFinal);
-                        });
-                    });
-                }
-            } catch (Exception ignored) { }
-        } else {
-            this.coverCache = null;
-            this.coverCacheStamp = -1L;
-            coverImg.setBackground(monoGradient(Ui.SURFACE, 0));
-        }
-        coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
-        Button coverBtn = chip("🖼️ Capa", false);
-        FrameLayout.LayoutParams coverBtnLp = new FrameLayout.LayoutParams(-2, -2);
-        coverBtnLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-        coverBtnLp.setMargins(0, 0, dp(10), dp(54));
-        coverBtn.setLayoutParams(coverBtnLp);
-        coverBtn.setOnClickListener(v -> askCoverSource());
-        coverFrame.addView(coverBtn);
-        linearLayout3.addView(coverFrame);
-        linearLayout4.addView(avatarView);
-        TextView text = text((this.store.profileName == null || this.store.profileName.trim().isEmpty()) ? "Seu nome" : this.store.profileName.trim(), 24.0f, Ui.TEXT, true);
-        text.setGravity(17);
-        text.setPadding(0, dp(12), 0, 0);
-        linearLayout4.addView(text);
-        if (this.store.profileFocus != null && !this.store.profileFocus.trim().isEmpty()) {
-            TextView text2 = text(this.store.profileFocus.trim(), 14.0f, Ui.TEXT_DIM, false);
-            text2.setGravity(17);
-            text2.setPadding(dp(12), dp(TAB_LESSONS), dp(12), 0);
-            linearLayout4.addView(text2);
-        }
-        linearLayout3.addView(linearLayout4);
-        LinearLayout linearLayout5 = new LinearLayout(this);
-        linearLayout5.setOrientation(0);
-        linearLayout5.setGravity(17);
-        linearLayout5.setPadding(0, dp(12), 0, 0);
-        Button chip = chip(this.store.hasProfilePhoto() ? "Trocar foto" : "Adicionar foto", false);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda277
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m223lambda$showProfileTab$126$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout5.addView(chip);
-        if (this.store.hasProfilePhoto()) {
-            Button chip2 = chip("Remover foto", false);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-            layoutParams2.leftMargin = dp(8);
-            chip2.setLayoutParams(layoutParams2);
-            chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda278
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m224lambda$showProfileTab$127$comvictorvictorcriaMainActivity(view);
-                }
-            });
-            linearLayout5.addView(chip2);
-        }
-        linearLayout3.addView(linearLayout5);
-        TextView text3 = text("Nome", 15.0f, Ui.TEXT, true);
-        text3.setPadding(0, dp(22), 0, dp(TAB_PROFILE));
-        linearLayout3.addView(text3);
-        EditText profileInput = profileInput("Seu nome", this.store.profileName);
-        profileInput.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.8
-            @Override // android.text.TextWatcher
-            public void afterTextChanged(Editable editable) {
-                MainActivity.this.store.profileName = editable.toString();
-                MainActivity.this.saveStoreAsyncCoalesced();
-            }
-
-            @Override // android.text.TextWatcher
-            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-
-            @Override // android.text.TextWatcher
-            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-        });
-        linearLayout3.addView(profileInput);
-        TextView text4 = text("Foco / objetivo atual", 15.0f, Ui.TEXT, true);
-        text4.setPadding(0, dp(16), 0, dp(TAB_PROFILE));
-        linearLayout3.addView(text4);
-        EditText profileInput2 = profileInput("Ex.: dominar gestual e perspectiva este mês", this.store.profileFocus);
-        profileInput2.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.9
-            @Override // android.text.TextWatcher
-            public void afterTextChanged(Editable editable) {
-                MainActivity.this.store.profileFocus = editable.toString();
-                MainActivity.this.saveStoreAsyncCoalesced();
-            }
-
-            @Override // android.text.TextWatcher
-            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-
-            @Override // android.text.TextWatcher
-            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-        });
-        linearLayout3.addView(profileInput2);
-        TextView text5 = text("Nome e foco são salvos automaticamente.", 12.0f, Ui.TEXT_DIM, false);
-        text5.setPadding(0, dp(TAB_PROFILE), 0, 0);
-        linearLayout3.addView(text5);
-        LinearLayout linearLayout6 = new LinearLayout(this);
-        linearLayout6.setOrientation(0);
-        linearLayout6.setGravity(16);
-        linearLayout6.setPadding(0, dp(26), 0, dp(8));
-        linearLayout6.addView(text("Estudando agora", 22.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button bigButton = bigButton("+  Adicionar", true);
-        bigButton.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(48)));
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda279
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m225lambda$showProfileTab$128$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout6.addView(bigButton);
-        linearLayout3.addView(linearLayout6);
-        if (this.store.studyItems.isEmpty()) {
-            linearLayout3.addView(emptyMessage("Nada por aqui ainda.\n\nAdicione o que você está estudando — ex.: Gestual, Perspectiva, Rosto — e marque a prioridade de cada um com cor."));
-        } else {
-            int[] iArr = new int[3];
-            Iterator<Store.StudyItem> it = this.store.studyItems.iterator();
-            while (it.hasNext()) {
-                int i = it.next().priority;
-                iArr[i] = iArr[i] + 1;
-            }
-            LinearLayout linearLayout7 = new LinearLayout(this);
-            linearLayout7.setOrientation(0);
-            int i2 = 0;
-            for (int i3 = 3; i2 < i3; i3 = 3) {
-                if (iArr[i2] != 0) {
-                    TextView priorityBadge = priorityBadge(i2, iArr[i2] + " " + PRIORITY_LABELS[i2].toLowerCase(Locale.ROOT));
-                    LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, dp(30));
-                    layoutParams3.rightMargin = dp(8);
-                    priorityBadge.setLayoutParams(layoutParams3);
-                    linearLayout7.addView(priorityBadge);
-                }
-                i2++;
-            }
-            Button chip3 = chip("Ordenar por prioridade", false);
-            chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda280
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(view);
-                }
-            });
-            linearLayout7.addView(chip3);
-            linearLayout3.addView(linearLayout7);
-            for (int i4 = 0; i4 < this.store.studyItems.size(); i4++) {
-                linearLayout3.addView(studyItemRow(this.store.studyItems.get(i4), i4));
-            }
-            TextView text6 = text("Use ↑ ↓ para reordenar · toque num item para editar", 12.0f, Ui.TEXT_DIM, false);
-            text6.setGravity(17);
-            text6.setPadding(0, dp(10), 0, 0);
-            linearLayout3.addView(text6);
-        }
-        addStudyTimeSection(linearLayout3);
-        LinearLayout linearLayout8 = linearLayout3;
-        if (linearLayout != null) {
-            linearLayout8 = linearLayout;
-        }
-        addBreakReminderSection(linearLayout8);
-        addMiniPlayerSection(linearLayout8);
-        addSocialLinksSection(linearLayout8);
-        TextView text7 = text("Trazer do Pinterest", 22.0f, Ui.TEXT, true);
-        text7.setPadding(0, dp(30), 0, dp(TAB_PROFILE));
-        linearLayout8.addView(text7);
-        linearLayout8.addView(text("Cole o link público do seu perfil ou de uma pasta (board) do Pinterest e escolha em qual pasta do app as imagens entram. O app BAIXA as imagens para dentro do celular, na maior resolução que o link público permitir — não são só links nem miniaturas. Depois elas viram imagens normais da pasta: funcionam 100% offline, dá para selecionar e enviar para a Prancheta e colar/arranjar junto com outras ideias, com notas e conexões.", 13.0f, Ui.TEXT_DIM, false));
-        final EditText profileInput3 = profileInput("Ex.: pinterest.com/seuusuario/minha-pasta/", this.store.pinterestUrl);
-        profileInput3.setInputType(16);
-        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams4.topMargin = dp(10);
-        profileInput3.setLayoutParams(layoutParams4);
-        linearLayout8.addView(profileInput3);
-        Button bigButton2 = bigButton("📌  Baixar imagens do Pinterest", true);
-        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams5.topMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams5);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda281
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m227lambda$showProfileTab$131$comvictorvictorcriaMainActivity(profileInput3, view);
-            }
-        });
-        linearLayout8.addView(bigButton2);
-        TextView text8 = text("Sem limite de quantidade: baixa a fila inteira em paralelo. Precisa de internet só para baixar. Funciona com pastas públicas, sem login e sem senha. O Pinterest pode entregar só parte dos pins por vez (aí é só repetir a importação — o app não duplica o que já baixou) e pastas privadas/secretas não entram. Link de perfil traz as imagens visíveis nele; para trazer uma pasta inteira, cole o link da pasta (board).", 12.0f, Ui.TEXT_DIM, false);
-        text8.setPadding(0, dp(8), 0, 0);
-        linearLayout8.addView(text8);
-        Button bigButton3 = bigButton("📁  Importar imagens de uma pasta do celular", false);
-        LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams6.topMargin = dp(14);
-        bigButton3.setLayoutParams(layoutParams6);
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda282
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m228lambda$showProfileTab$132$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout8.addView(bigButton3);
-        TextView text9 = text("Alternativa 100% offline: escolha uma pasta do celular (inclui subpastas) e só as imagens dela são copiadas para a pasta do app que você escolher.", 12.0f, Ui.TEXT_DIM, false);
-        text9.setPadding(0, dp(8), 0, 0);
-        linearLayout8.addView(text9);
-        addTrashSection(linearLayout8);
-        Button bigButton4 = bigButton("Como usar · o que funciona offline", false);
-        LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams7.topMargin = dp(22);
-        bigButton4.setLayoutParams(layoutParams7);
-        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda283
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m229lambda$showProfileTab$133$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout8.addView(bigButton4);
-        this.contentFrame.addView(screenLayout);
+        ProfileTab.showProfileTab(this);
     }
 
     private void showSocialBrowser() {
@@ -8704,7 +7997,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private LinearLayout socialLinkRow(final Store.SocialLink socialLink) {
+    LinearLayout socialLinkRow(final Store.SocialLink socialLink) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
@@ -8930,7 +8223,7 @@ public class MainActivity extends Activity {
         };
     }
 
-    private void startFolderImagesImport() {
+    void startFolderImagesImport() {
         chooseDestinationFolder(null, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda31
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
@@ -8941,7 +8234,7 @@ public class MainActivity extends Activity {
 
 
 
-    private void startPinterestImport(String str) {
+    void startPinterestImport(String str) {
         final String normalizePinterestUrl = NetUtil.normalizePinterestUrl(str);
         if (normalizePinterestUrl.isEmpty() || !NetUtil.isPinterestUrl(normalizePinterestUrl)) {
             toast("Cole um link do Pinterest. Ex.: pinterest.com/seuusuario/minha-pasta/");
@@ -8969,7 +8262,7 @@ public class MainActivity extends Activity {
 
 
 
-    private LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) {
+    LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
@@ -9073,27 +8366,7 @@ public class MainActivity extends Activity {
 
     /** Confirmação de saída com o mascote escolhido. */
     void confirmExit() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(20), dp(14), dp(20), dp(6));
-        if (isPatoncio()) {
-            GifView gv = new GifView(this, "mascotes/patoncio-sair.gif");
-            gv.setLayoutParams(new LinearLayout.LayoutParams(dp(170), dp(170)));
-            box.addView(gv);
-        } else {
-            box.addView(mascotImageView(170));
-        }
-        TextView q = text(isPatoncio()
-                ? "Tem certeza que quer sair? 🦆"
-                : "Tem certeza que quer sair, safado? 😏", 17.0f, Ui.TEXT, true);
-        q.setGravity(android.view.Gravity.CENTER);
-        q.setPadding(0, dp(10), 0, 0);
-        box.addView(q);
-        themedDialog().setView(box)
-            .setPositiveButton("Sim", (d, w) -> finish())
-            .setNegativeButton("Não", null)
-            .show();
+        ProfileTab.confirmExit(this);
     }
 
     @Override
@@ -9139,129 +8412,12 @@ public class MainActivity extends Activity {
 
     /** 🎨 Paleta do app: cores de fundo, superfícies/abas e destaque. */
     void showThemePicker() {
-        String[][] themes = {
-            {"⚫ Preto clássico", "#000000", "#161616", "#FFFFFF"},
-            {"🟣 Roxo necromante", "#12081F", "#241040", "#B388FF"},
-            {"🔵 Azul Telegram", "#0E1621", "#17212B", "#2AABEE"},
-            {"🟢 Verde menta", "#071410", "#10231B", "#3DDC97"},
-            {"🟠 Laranja quente", "#170D05", "#2A1A0C", "#FF9800"},
-            {"🔴 Vermelho vinho", "#170608", "#2A1014", "#EF5350"},
-            {"⚪ Claro papel", "#F5F1E8", "#FFFFFF", "#5D4037"},
-            {"🌸 Rosa suave", "#1A0B14", "#2E1524", "#F48FB1"},
-            {"🩵 Ciano gelo", "#04141A", "#0B2630", "#4DD0E1"},
-            {"🟡 Amarelo mostarda", "#171204", "#2B2108", "#FFCA28"},
-            {"🟤 Marrom café", "#140B06", "#28180E", "#BCAAA4"},
-            {"🩶 Cinza grafite", "#101114", "#1E2026", "#B0BEC5"},
-            {"🟪 Magenta neon", "#18041C", "#2E0A36", "#E040FB"},
-            {"🌊 Oceano profundo", "#020D1A", "#07203A", "#40C4FF"},
-            {"🌿 Floresta", "#061206", "#10240F", "#69F0AE"},
-            {"🍑 Pêssego claro", "#FFF3E8", "#FFFFFF", "#E65100"},
-            {"🪻 Lavanda clara", "#EDE7F6", "#FFFFFF", "#5E35B1"},
-            {"❄️ Branco gelo", "#ECEFF1", "#FFFFFF", "#0277BD"}
-        };
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(8), dp(16), dp(8));
-        final AlertDialog[] holder = new AlertDialog[1];
-        for (String[] t : themes) {
-            Button b = bigButton(t[0], false);
-            b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(dp(16), 0, dp(16), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52));
-            lp.bottomMargin = dp(6);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> {
-                saveTheme(t[1], t[2], t[3]);
-                if (holder[0] != null) holder[0].dismiss();
-                toast("Tema aplicado: " + t[0]);
-                render();
-            });
-            box.addView(b);
-        }
-        Button photoTheme = bigButton(this.themePhotoActive
-                ? "🖼️ Tema por foto (ativo)" : "🖼️ Tema por foto", true);
-        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, dp(52));
-        photoLp.bottomMargin = dp(6);
-        photoTheme.setLayoutParams(photoLp);
-        photoTheme.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            showPhotoTheme();
-        });
-        box.addView(photoTheme);
-        Button custom = bigButton("🎛️ Cor personalizada (saturação e exposição)", true);
-        custom.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            showCustomTheme();
-        });
-        box.addView(custom);
-        box.addView(text("O tema muda fundo, abas, sub-abas e botões do app inteiro e fica salvo. No tema por foto, a foto vira o fundo (nítida ou desfocada, você regula o borrão) e as cores combinam com ela.", 12.0f, Ui.TEXT_DIM, false));
-        ScrollView themeScroll = new ElasticScrollView(this);
-        themeScroll.addView(box);
-        holder[0] = themedDialog()
-            .setTitle("🎨 Cores do app")
-            .setView(themeScroll)
-            .setNegativeButton("✕ Fechar", null)
-            .show();
+        ThemeDialogs.showThemePicker(this);
     }
 
     /** Cor personalizada: matiz, saturação e exposição, com prévia ao vivo. */
     private void showCustomTheme() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(18), dp(10), dp(18), dp(10));
-        final float[] hsv = {265f, 0.75f, 0.85f};
-        View preview = new View(this);
-        preview.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(64)));
-        box.addView(preview);
-        TextView info = text("", 13.0f, Ui.TEXT_DIM, false);
-        info.setPadding(0, dp(8), 0, dp(4));
-        box.addView(info);
-        String[] labels = {"Matiz (cor)", "Saturação", "Exposição (brilho)"};
-        int[] maxes = {360, 100, 100};
-        Runnable[] refresh = new Runnable[1];
-        for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            box.addView(text(labels[i], 14.0f, Ui.TEXT, true));
-            android.widget.SeekBar bar = new android.widget.SeekBar(this);
-            bar.setMax(maxes[i]);
-            bar.setProgress(idx == 0 ? 265 : idx == 1 ? 75 : 85);
-            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(android.widget.SeekBar sb, int prog, boolean user) {
-                    hsv[idx] = idx == 0 ? prog : prog / 100f;
-                    refresh[0].run();
-                }
-                @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
-                @Override public void onStopTrackingTouch(android.widget.SeekBar sb) { }
-            });
-            box.addView(bar);
-        }
-        refresh[0] = () -> {
-            int accent = android.graphics.Color.HSVToColor(new float[]{hsv[0], hsv[1], hsv[2]});
-            int bg = android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.min(1f, hsv[1] * 0.85f), hsv[2] * 0.14f});
-            int surface = android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.min(1f, hsv[1] * 0.8f), hsv[2] * 0.26f});
-            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{bg, surface, accent});
-            gd.setCornerRadius(dp(16));
-            preview.setBackground(gd);
-            info.setText(String.format(java.util.Locale.US,
-                "Matiz %.0f° · Saturação %.0f%% · Exposição %.0f%%", hsv[0], hsv[1] * 100, hsv[2] * 100));
-        };
-        refresh[0].run();
-        themedDialog()
-            .setTitle("🎛️ Cor personalizada")
-            .setView(box)
-            .setPositiveButton("Aplicar tema", (d, w) -> {
-                int accent = android.graphics.Color.HSVToColor(new float[]{hsv[0], hsv[1], hsv[2]});
-                int bg = android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.min(1f, hsv[1] * 0.85f), hsv[2] * 0.14f});
-                int surface = android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.min(1f, hsv[1] * 0.8f), hsv[2] * 0.26f});
-                saveTheme(String.format("#%06X", bg & 0xFFFFFF),
-                          String.format("#%06X", surface & 0xFFFFFF),
-                          String.format("#%06X", accent & 0xFFFFFF));
-                toast("Tema personalizado aplicado 🎨");
-                render();
-            })
-            .setNegativeButton("✕ Cancelar", null)
-            .show();
+        ThemeDialogs.showCustomTheme(this);
     }
 
 
@@ -9277,169 +8433,10 @@ public class MainActivity extends Activity {
 
     /** Diálogo do tema por foto: prévia, nítida/desfocada e borrão. */
     private void showPhotoTheme() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(18), dp(10), dp(18), dp(10));
-        final int[] blur = {this.themePhotoActive ? this.themePhotoBlur : 35};
-        final android.graphics.Bitmap[] previewBase = {null};
-        final android.graphics.Bitmap[] previewShown = {null};
-        final int[] previewBg = {Ui.BG};
-        final boolean[] dismissed = {false};
-        // 0 = fechou sem aplicar (descarta a foto pendente);
-        // 1 = foi escolher foto (pendente fica); 2 = aplicou/removeu
-        final int[] outcome = {0};
-        FrameLayout previewFrame = new FrameLayout(this);
-        previewFrame.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(190)));
-        ImageView preview = new ImageView(this);
-        preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        preview.setBackground(roundedBg(Ui.SURFACE_ALT, 18));
-        previewFrame.addView(preview, new FrameLayout.LayoutParams(-1, -1));
-        // véu igual ao da tela por cima da prévia: o que ele vê aqui é
-        // o contraste que vai ter no app, não a foto crua
-        View previewVeil = new View(this);
-        previewVeil.setVisibility(android.view.View.GONE);
-        previewFrame.addView(previewVeil, new FrameLayout.LayoutParams(-1, -1));
-        box.addView(previewFrame);
-        TextView info = text("", 13.0f, Ui.TEXT_DIM, false);
-        info.setPadding(0, dp(8), 0, dp(4));
-        box.addView(info);
-        LinearLayout modeRow = new LinearLayout(this);
-        modeRow.setOrientation(0);
-        final android.widget.SeekBar bar = new android.widget.SeekBar(this);
-        bar.setMax(100);
-        bar.setProgress(blur[0]);
-        Button sharpBtn = chip("Nítida", blur[0] <= 0);
-        Button blurBtn = chip("Desfocada", blur[0] > 0);
-        LinearLayout.LayoutParams modeLp = new LinearLayout.LayoutParams(0, dp(48), 1.0f);
-        modeLp.rightMargin = dp(6);
-        sharpBtn.setLayoutParams(modeLp);
-        blurBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1.0f));
-        modeRow.addView(sharpBtn);
-        modeRow.addView(blurBtn);
-        box.addView(modeRow);
-        box.addView(text("Nível do borrão", 14.0f, Ui.TEXT, true));
-        box.addView(bar);
-        final AlertDialog[] holder = new AlertDialog[1];
-        final Runnable[] refreshPreview = new Runnable[1];
-        final Runnable[] pendingRefresh = new Runnable[1];
-        refreshPreview[0] = () -> {
-            sharpBtn.setBackground(roundedBg(blur[0] <= 0 ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
-            sharpBtn.setTextColor(blur[0] <= 0 ? Ui.ACCENT_TEXT : Ui.TEXT);
-            blurBtn.setBackground(roundedBg(blur[0] > 0 ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
-            blurBtn.setTextColor(blur[0] > 0 ? Ui.ACCENT_TEXT : Ui.TEXT);
-            info.setText(!hasPendingThemePhoto() && !this.store.hasThemePhoto()
-                    ? "Escolha uma foto: ela vira o fundo do app e as cores combinam com ela."
-                    : blur[0] <= 0
-                        ? "Foto nítida como fundo do tema."
-                        : "Foto desfocada · borrão " + blur[0] + "%");
-            if (previewBase[0] == null) return;
-            android.graphics.Bitmap shown = ThemeApplier.makeBlurredDisplay(previewBase[0], blur[0]);
-            if (previewShown[0] != null && previewShown[0] != previewBase[0]
-                    && previewShown[0] != shown) {
-                try { previewShown[0].recycle(); } catch (Exception ignored) { }
-            }
-            previewShown[0] = shown;
-            preview.setImageBitmap(shown);
-            previewVeil.setBackground(glassGradient(previewBg[0], 24,
-                    blur[0] <= 0 ? 180 : 150));
-            previewVeil.setVisibility(android.view.View.VISIBLE);
-        };
-        sharpBtn.setOnClickListener(v -> bar.setProgress(0));
-        blurBtn.setOnClickListener(v -> bar.setProgress(blur[0] > 0 ? blur[0] : 35));
-        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar sb, int prog, boolean user) {
-                blur[0] = prog;
-                info.setText(prog <= 0 ? "Foto nítida como fundo do tema."
-                        : "Foto desfocada · borrão " + prog + "%");
-                // prévia com pequena espera: arrastar a barra não gera
-                // um borrão novo a cada pixel do dedo
-                if (pendingRefresh[0] != null) {
-                    MainActivity.this.mainHandler.removeCallbacks(pendingRefresh[0]);
-                }
-                pendingRefresh[0] = () -> refreshPreview[0].run();
-                MainActivity.this.mainHandler.postDelayed(pendingRefresh[0], 90L);
-            }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {
-                refreshPreview[0].run();
-            }
-        });
-        Button galleryBtn = bigButton("📱 Escolher da galeria", false);
-        galleryBtn.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(52)));
-        galleryBtn.setOnClickListener(v -> {
-            outcome[0] = 1;
-            if (holder[0] != null) holder[0].dismiss();
-            pickThemePhotoFromPhone();
-        });
-        box.addView(galleryBtn);
-        Button foldersBtn = bigButton("🗂️ Das pastas do app", false);
-        LinearLayout.LayoutParams foldersLp = new LinearLayout.LayoutParams(-1, dp(52));
-        foldersLp.topMargin = dp(6);
-        foldersBtn.setLayoutParams(foldersLp);
-        foldersBtn.setOnClickListener(v -> {
-            outcome[0] = 1;
-            if (holder[0] != null) holder[0].dismiss();
-            askFolderForThemePhoto();
-        });
-        box.addView(foldersBtn);
-        if (hasPendingThemePhoto() || this.store.hasThemePhoto()) {
-            final java.io.File previewFile = themePhotoSourceFile();
-            this.ioPool.execute(() -> {
-                android.graphics.Bitmap bmp =
-                        ImageUtil.decodeSampled(previewFile, 720);
-                final int[] derived = bmp != null ? ColorUtil.deriveThemeColors(bmp) : null;
-                runOnUiThread(() -> {
-                    if (dismissed[0]) {
-                        if (bmp != null) {
-                            try { bmp.recycle(); } catch (Exception ignored) { }
-                        }
-                        return;
-                    }
-                    if (derived != null) previewBg[0] = derived[0];
-                    previewBase[0] = bmp;
-                    refreshPreview[0].run();
-                });
-            });
-        }
-        refreshPreview[0].run();
-        AlertDialog.Builder builder = themedDialog()
-            .setTitle("🖼️ Tema por foto")
-            .setView(box)
-            .setPositiveButton("Aplicar tema", (d, w) -> {
-                outcome[0] = 2;
-                applyPhotoTheme(blur[0]);
-            })
-            .setNegativeButton("✕ Fechar", null);
-        if (this.themePhotoActive) {
-            builder.setNeutralButton("Remover foto", (d, w) -> {
-                outcome[0] = 2;
-                removePhotoTheme();
-            });
-        }
-        holder[0] = builder.show();
-        holder[0].setOnDismissListener(d -> {
-            dismissed[0] = true;
-            if (pendingRefresh[0] != null) {
-                this.mainHandler.removeCallbacks(pendingRefresh[0]);
-            }
-            // fechou sem aplicar: a foto escolhida era só pendente e
-            // não troca a do tema (nem no próximo abrir, nem no backup)
-            if (outcome[0] == 0) {
-                try { pendingThemePhotoFile().delete(); } catch (Exception ignored) { }
-            }
-            preview.setImageBitmap(null);
-            if (previewShown[0] != null && previewShown[0] != previewBase[0]) {
-                try { previewShown[0].recycle(); } catch (Exception ignored) { }
-            }
-            if (previewBase[0] != null) {
-                try { previewBase[0].recycle(); } catch (Exception ignored) { }
-            }
-            previewShown[0] = null;
-            previewBase[0] = null;
-        });
+        ThemeDialogs.showPhotoTheme(this);
     }
 
-    private void pickThemePhotoFromPhone() {
+    void pickThemePhotoFromPhone() {
         Intent intent = new Intent("android.intent.action.PICK");
         intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
         intent.addFlags(1);
@@ -9454,7 +8451,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void askFolderForThemePhoto() {
+    void askFolderForThemePhoto() {
         if (this.store.topics.isEmpty()) {
             toast("Nenhuma pasta ainda.");
             showPhotoTheme();
@@ -9510,7 +8507,7 @@ public class MainActivity extends Activity {
     }
 
     /** Aplica: deriva fundo/superfície/destaque da foto e salva tudo. */
-    private void applyPhotoTheme(final int blur) {
+    void applyPhotoTheme(final int blur) {
         if (!hasPendingThemePhoto() && !this.store.hasThemePhoto()) {
             toast("Escolha uma foto primeiro.");
             showPhotoTheme();
@@ -9551,7 +8548,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void removePhotoTheme() {
+    void removePhotoTheme() {
         getSharedPreferences("victorcria", MODE_PRIVATE).edit()
             .putBoolean("theme_photo", false).apply();
         try { this.store.themePhotoFile().delete(); } catch (Exception ignored) { }
@@ -10249,47 +9246,10 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(keyEvent);
     }
 
-    /* renamed from: lambda$addBreakReminderSection$277$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m4x19ddd2b(int i, View view) {
-        this.store.breakIntervalMinutes = i;
-        if (this.store.breakRemindersEnabled && this.store.nextBreakReminderAt > System.currentTimeMillis()) {
-            long currentTimeMillis = System.currentTimeMillis();
-            this.store.nextBreakReminderAt = StudyUtil.nextReminderAt(currentTimeMillis, i);
-            this.store.breakSessionStartedAt = currentTimeMillis;
-        }
-        this.store.save();
-        toast("Intervalo padrão: " + i + " min.");
-        renderPreservingScroll();
-    }
 
-    /* renamed from: lambda$addBreakReminderSection$278$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m5x75dd158a(View view) {
-        promptCustomBreakInterval(this.currentBoard);
-    }
 
-    /* renamed from: lambda$addBreakReminderSection$279$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m6xea1c4de9(View view) {
-        showBreakReminderCard(true);
-    }
 
-    /* renamed from: lambda$addBreakReminderSection$280$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m7xe78b2613(View view) {
-        ensureNotificationPermission();
-    }
 
-    /* renamed from: lambda$addBreakReminderSection$281$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m8x5bca5e72(CompoundButton compoundButton, boolean z) {
-        if (z) {
-            this.store.breakRemindersEnabled = true;
-            this.store.save();
-            ensureNotificationPermission();
-            toast("Lembretes ligados, safado 😏");
-        } else {
-            disableBreakReminders(false);
-            toast("Lembretes de pausa desativados.");
-        }
-        renderPreservingScroll();
-    }
 
     /* renamed from: lambda$addFolderSelectionToBoard$54$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m9xec34a6df(List list, Store.Board board) {
@@ -10315,90 +9275,17 @@ public class MainActivity extends Activity {
         openBoard(board);
     }
 
-    /* renamed from: lambda$addMiniPlayerSection$291$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m13x16901482(TextView textView, boolean z) {
-        textView.setText(!this.store.miniPlayerEnabled ? "Desligado: nenhum player aparece dentro do app." : z ? "Ligado e com acesso concedido: quando uma música estiver tocando em outro app (Spotify, YouTube Music, player do aparelho…), um mini player discreto aparece aqui dentro com título, capa e botões de pausar/pular — sem sair do VICTOR CRIA e sem perder o foco. Arraste pela capa/título para mover (ele lembra o lugar), ▾ recolhe e ✕ fecha até a próxima faixa." : "Ligado, mas falta o acesso que o Android pede para o app enxergar a música tocando em outro app. Sem ele, o mini player mostra só controles rápidos (pausar/pular pelas teclas de mídia do sistema), sem título nem capa.");
-    }
 
-    /* renamed from: lambda$addMiniPlayerSection$292$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m14x8acf4ce1(Runnable runnable, CompoundButton compoundButton, boolean z) {
-        this.store.miniPlayerEnabled = z;
-        this.store.save();
-        runnable.run();
-        if (z) {
-            this.miniPlayerDismissedKey = "";
-            MiniPlayerController.startMonitoring(this);
-        }
-        refreshMiniPlayer();
-        toast(z ? "Mini player ligado." : "Mini player desligado.");
-    }
 
-    /* renamed from: lambda$addMiniPlayerSection$293$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m15xff0e8540(View view) {
-        try {
-            startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
-            toast("Ative o \"Mini player do VICTOR CRIA\" e volte.");
-        } catch (Exception unused) {
-            toast("Não consegui abrir as configurações. Procure por \"Acesso a notificações\" nas configurações do Android e ative o VICTOR CRIA.");
-        }
-    }
 
-    /* renamed from: lambda$addSocialLinksSection$207$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m16x93e2321f(View view) {
-        presetSocialLink("Pinterest", "https://www.pinterest.com/", "pinterest.");
-    }
 
-    /* renamed from: lambda$addSocialLinksSection$208$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m17x8216a7e(View view) {
-        presetSocialLink("Instagram", "https://www.instagram.com/", "instagram.");
-    }
 
-    /* renamed from: lambda$addSocialLinksSection$209$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m18x7c60a2dd(View view) {
-        editSocialLink(null, "", "");
-    }
 
-    /* renamed from: lambda$addStudyTimeSection$282$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m19xc69325b6(int i, View view) {
-        this.studyStatsPeriod = i;
-        renderPreservingScroll();
-    }
 
-    /* renamed from: lambda$addStudyTimeSection$283$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m20x3ad25e15(DialogInterface dialogInterface, int i) {
-        this.store.clearStudyTime();
-        toast("Estatísticas zeradas.");
-        renderPreservingScroll();
-    }
 
-    /* renamed from: lambda$addStudyTimeSection$284$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m21xaf119674(View view) {
-        themedDialog().setTitle("Zerar o tempo de estudo?").setMessage("Apaga todo o histórico do gráfico (hoje, 7 dias e total). Suas pranchetas e imagens não são tocadas.").setPositiveButton("Zerar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda140
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m20x3ad25e15(dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
-    }
 
-    /* renamed from: lambda$addTrashSection$134$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m22lambda$addTrashSection$134$comvictorvictorcriaMainActivity(TextView textView) {
-        textView.setText(this.store.trashEnabled ? "Ativada: ao excluir imagem, pasta, prancheta ou livro, ele vai para a lixeira e fica guardado por 30 dias para você restaurar se mudar de ideia. No diálogo de exclusão também dá para excluir definitivamente na hora. Passados os 30 dias, apaga de vez sozinho." : "Desativada: excluir apaga definitivamente na hora, sem passar pela lixeira. O que já estava na lixeira continua lá até você restaurar, excluir de vez ou vencer os 30 dias.");
-    }
 
-    /* renamed from: lambda$addTrashSection$135$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m23lambda$addTrashSection$135$comvictorvictorcriaMainActivity(Runnable runnable, CompoundButton compoundButton, boolean z) {
-        this.store.trashEnabled = z;
-        this.store.save();
-        runnable.run();
-        toast(z ? "Lixeira ativada (30 dias)." : "Lixeira desativada: excluir apaga na hora.");
-    }
 
-    /* renamed from: lambda$addTrashSection$136$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m24lambda$addTrashSection$136$comvictorvictorcriaMainActivity(View view) {
-        this.trashOpen = true;
-        render();
-    }
 
     /* renamed from: lambda$boardChooserRow$161$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m26lambda$boardChooserRow$161$comvictorvictorcriaMainActivity(Store.Board board, View view) {
@@ -11937,15 +10824,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: lambda$promptName$27$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m121lambda$promptName$27$comvictorvictorcriaMainActivity(EditText editText, boolean z, Consumer consumer, DialogInterface dialogInterface, int i) {
-        String trim = editText.getText().toString().trim();
-        if (!trim.isEmpty() || z) {
-            consumer.accept(trim);
-        } else {
-            toast("Dê um nome.");
-        }
-    }
 
     /* renamed from: lambda$renderReaderPage$118$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(int i, Bitmap bitmap, int i2) {
@@ -12789,58 +11667,13 @@ public class MainActivity extends Activity {
         disableBreakReminders(true);
     }
 
-    /* renamed from: lambda$showProfileTab$125$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(View view) {
-        pickProfilePhoto();
-    }
 
-    /* renamed from: lambda$showProfileTab$126$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m223lambda$showProfileTab$126$comvictorvictorcriaMainActivity(View view) {
-        pickProfilePhoto();
-    }
 
-    /* renamed from: lambda$showProfileTab$127$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m224lambda$showProfileTab$127$comvictorvictorcriaMainActivity(View view) {
-        this.store.profilePhotoFile().delete();
-        render();
-        toast("Foto removida.");
-    }
 
-    /* renamed from: lambda$showProfileTab$128$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m225lambda$showProfileTab$128$comvictorvictorcriaMainActivity(View view) {
-        editStudyItem(null);
-    }
 
-    /* renamed from: lambda$showProfileTab$130$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(View view) {
-        Collections.sort(this.store.studyItems, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda300
-            @Override // java.util.Comparator
-            public final int compare(Object obj, Object obj2) {
-                int compare;
-                compare = Integer.compare(((Store.StudyItem) obj).priority, ((Store.StudyItem) obj2).priority);
-                return compare;
-            }
-        });
-        this.store.save();
-        render();
-    }
 
-    /* renamed from: lambda$showProfileTab$131$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m227lambda$showProfileTab$131$comvictorvictorcriaMainActivity(EditText editText, View view) {
-        startPinterestImport(editText.getText().toString());
-    }
 
-    /* renamed from: lambda$showProfileTab$132$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m228lambda$showProfileTab$132$comvictorvictorcriaMainActivity(View view) {
-        startFolderImagesImport();
-    }
 
-    /* renamed from: lambda$showProfileTab$133$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m229lambda$showProfileTab$133$comvictorvictorcriaMainActivity(View view) {
-        this.tab = TAB_HELP;
-        this.currentTopic = null;
-        render();
-    }
 
     /* renamed from: lambda$showSocialBrowser$224$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m230lambda$showSocialBrowser$224$comvictorvictorcriaMainActivity(View view) {

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.1.5
+- Arquitetura: aba Perfil inteira e diálogos de tema em arquivos
+  próprios. Sem mudança de comportamento.
+
 ## 3.1.4
 - Arquitetura: chrome da UI (cabeçalhos, busca, chips, botão
   flutuante, diálogos do tema) e notas da imagem em arquivos

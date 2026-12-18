@@ -1,0 +1,1072 @@
+package com.victor.victorcria;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.UriPermission;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.content.res.Configuration;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.Point;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
+import android.media.AudioManager;
+import android.media.ExifInterface;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.net.http.SslError;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.os.ParcelFileDescriptor;
+import android.os.Parcelable;
+import android.os.SystemClock;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.util.LruCache;
+import android.view.DragEvent;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.MimeTypeMap;
+import android.webkit.SslErrorHandler;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.AbsListView;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListAdapter;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import com.victor.victorcria.BoardView;
+import com.victor.victorcria.ColorWheelView;
+import com.victor.victorcria.MainActivity;
+import com.victor.victorcria.NetUtil;
+import com.victor.victorcria.PdfUtil;
+import com.victor.victorcria.Store;
+import com.victor.victorcria.StudyUtil;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.IntBinaryOperator;
+import java.util.function.Supplier;
+import java.util.function.ToLongFunction;
+
+/** Aba Perfil inteira: tela, seções (pausas, mini player,
+ *  sites salvos, tempo de estudo, lixeira), avatar,
+ *  confirmação de saída e prompt de nome.
+ *  Extraído da MainActivity sem mudar comportamento;
+ *  estado continua na Activity (host). */
+final class ProfileTab {
+    private ProfileTab() { }
+
+    static void addBreakReminderSection(MainActivity host, LinearLayout linearLayout) {
+        String str = null;
+        LinearLayout linearLayout2 = new LinearLayout(host);
+        linearLayout2.setOrientation(0);
+        linearLayout2.setGravity(16);
+        linearLayout2.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
+        if (host.isPatoncio()) {
+            GifView gv = new GifView(host, "mascotes/patoncio-timer.gif");
+            gv.setLayoutParams(new LinearLayout.LayoutParams(host.dp(84), host.dp(84)));
+            linearLayout2.addView(gv);
+        } else {
+            linearLayout2.addView(host.mascotImageView(84));
+        }
+        LinearLayout linearLayout3 = new LinearLayout(host);
+        linearLayout3.setOrientation(1);
+        linearLayout3.setPadding(host.dp(12), 0, 0, 0);
+        linearLayout3.addView(host.text("🕐  Mascote de pausas — " + host.mascotName(), 22.0f, Ui.TEXT, true));
+        TextView text = host.text(host.isPatoncio() ? "Sou eu, o PATÔNCIO 🦆 Apareço de tempos em tempos pra te lembrar de pausar, beber água e relaxar." : "Sou eu, a XEREKA 😏 Apareço de tempos em tempos pra te lembrar de pausar, beber água e relaxar.", 13.0f, Ui.TEXT_DIM, false);
+        text.setPadding(0, host.dp(MainActivity.TAB_LESSONS), 0, 0);
+        linearLayout3.addView(text);
+        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        linearLayout.addView(linearLayout2);
+        LinearLayout mascotRow = new LinearLayout(host);
+        mascotRow.setOrientation(0);
+        mascotRow.setPadding(0, host.dp(6), 0, host.dp(6));
+        Button xerekaBtn = host.chip("🐸 XEREKA", !host.isPatoncio());
+        xerekaBtn.setOnClickListener(v -> { host.store.mascotId = "xereka"; host.store.save(); host.renderPreservingScroll(); });
+        mascotRow.addView(xerekaBtn);
+        Button patoncioBtn = host.chip("🦆 PATÔNCIO", host.isPatoncio());
+        patoncioBtn.setOnClickListener(v -> { host.store.mascotId = "patoncio"; host.store.save(); host.renderPreservingScroll(); });
+        mascotRow.addView(patoncioBtn);
+        linearLayout.addView(mascotRow);
+        Switch r0 = new Switch(host);
+        r0.setText("Lembretes de pausa");
+        r0.setTextSize(16.0f);
+        r0.setTextColor(Ui.TEXT);
+        r0.setChecked(host.store.breakRemindersEnabled);
+        linearLayout.addView(r0);
+        long currentTimeMillis = System.currentTimeMillis();
+        if (!host.store.breakRemindersEnabled) {
+            str = "Desativados: eu não apareço. Liga aqui ou escolhe um tempo ao abrir uma prancheta.";
+        } else if (host.store.breakPauseEndsAt > currentTimeMillis) {
+            str = "Você está de pausa até " + FormatUtil.clockTime(host.store.breakPauseEndsAt) + ". Depois eu te lembro de novo em " + host.store.breakIntervalMinutes + " min.";
+        } else if (host.store.nextBreakReminderAt > currentTimeMillis) {
+            StringBuilder sb = new StringBuilder("Próximo lembrete em ");
+            sb.append(StudyUtil.minutesUntil(host.store.nextBreakReminderAt, currentTimeMillis));
+            sb.append(" min (");
+            sb.append(FormatUtil.clockTime(host.store.nextBreakReminderAt));
+            sb.append(")");
+            sb.append((host.store.breakBoardName == null || host.store.breakBoardName.isEmpty()) ? "." : ", estudando \"" + host.store.breakBoardName + "\".");
+            str = sb.toString();
+        } else {
+            str = "Nenhum lembrete agendado agora: ao abrir uma prancheta eu pergunto em quanto tempo devo aparecer.";
+        }
+        TextView text2 = host.text(str, 13.0f, Ui.TEXT_DIM, false);
+        text2.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
+        linearLayout.addView(text2);
+        TextView text3 = host.text("Intervalo padrão", 15.0f, Ui.TEXT, true);
+        text3.setPadding(0, host.dp(14), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout.addView(text3);
+        LinearLayout linearLayout4 = new LinearLayout(host);
+        linearLayout4.setOrientation(0);
+        int[] iArr = {15, 25, 45, 60};
+        for (int i = 0; i < MainActivity.TAB_LESSONS; i++) {
+            int i2 = iArr[i];
+            Button chip = host.chip(i2 + " min", i2 == host.store.breakIntervalMinutes);
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+            layoutParams.rightMargin = host.dp(8);
+            chip.setLayoutParams(layoutParams);
+            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda313
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m4x19ddd2b(host, i2, view);
+                }
+            });
+            linearLayout4.addView(chip);
+        }
+        Button chip2 = host.chip("Outro…", false);
+        chip2.setLayoutParams(new LinearLayout.LayoutParams(-2, host.dp(38)));
+        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda314
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m5x75dd158a(host, view);
+            }
+        });
+        linearLayout4.addView(chip2);
+        linearLayout.addView(linearLayout4);
+        Button bigButton = host.bigButton("😏  Chamar a mascote agora (testar)", false);
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, host.dp(54));
+        layoutParams2.topMargin = host.dp(14);
+        bigButton.setLayoutParams(layoutParams2);
+        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda315
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m6xea1c4de9(host, view);
+            }
+        });
+        linearLayout.addView(bigButton);
+        if (!host.hasNotificationPermission()) {
+            Button bigButton2 = host.bigButton("🔔  Permitir notificações de pausa", true);
+            LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, host.dp(54));
+            layoutParams3.topMargin = host.dp(8);
+            bigButton2.setLayoutParams(layoutParams3);
+            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda316
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m7xe78b2613(host, view);
+                }
+            });
+            linearLayout.addView(bigButton2);
+            TextView text4 = host.text("Sem a permissão, eu só apareço com o app aberto. Com ela, aviso também em segundo plano.", 12.0f, Ui.TEXT_DIM, false);
+            text4.setPadding(0, host.dp(8), 0, 0);
+            linearLayout.addView(text4);
+        }
+        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda317
+            @Override // android.widget.CompoundButton.OnCheckedChangeListener
+            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                m8x5bca5e72(host, compoundButton, z);
+            }
+        });
+    }
+
+    static void m4x19ddd2b(MainActivity host, int i, View view) {
+        host.store.breakIntervalMinutes = i;
+        if (host.store.breakRemindersEnabled && host.store.nextBreakReminderAt > System.currentTimeMillis()) {
+            long currentTimeMillis = System.currentTimeMillis();
+            host.store.nextBreakReminderAt = StudyUtil.nextReminderAt(currentTimeMillis, i);
+            host.store.breakSessionStartedAt = currentTimeMillis;
+        }
+        host.store.save();
+        host.toast("Intervalo padrão: " + i + " min.");
+        host.renderPreservingScroll();
+    }
+
+    static void m5x75dd158a(MainActivity host, View view) {
+        host.promptCustomBreakInterval(host.currentBoard);
+    }
+
+    static void m6xea1c4de9(MainActivity host, View view) {
+        host.showBreakReminderCard(true);
+    }
+
+    static void m7xe78b2613(MainActivity host, View view) {
+        host.ensureNotificationPermission();
+    }
+
+    static void m8x5bca5e72(MainActivity host, CompoundButton compoundButton, boolean z) {
+        if (z) {
+            host.store.breakRemindersEnabled = true;
+            host.store.save();
+            host.ensureNotificationPermission();
+            host.toast("Lembretes ligados, safado 😏");
+        } else {
+            host.disableBreakReminders(false);
+            host.toast("Lembretes de pausa desativados.");
+        }
+        host.renderPreservingScroll();
+    }
+
+    static void addMiniPlayerSection(MainActivity host, LinearLayout linearLayout) {
+        BackupViews.addSection(host, linearLayout);
+        TextView text = host.text("🎵  Mini player de música", 22.0f, Ui.TEXT, true);
+        text.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout.addView(text);
+        Switch r0 = new Switch(host);
+        r0.setText("Mini player discreto");
+        r0.setTextSize(16.0f);
+        r0.setTextColor(Ui.TEXT);
+        r0.setChecked(host.store.miniPlayerEnabled);
+        linearLayout.addView(r0);
+        final boolean hasNotificationListenerAccess = MiniPlayerViews.hasNotificationListenerAccess(host);
+        final TextView text2 = host.text("", 13.0f, Ui.TEXT_DIM, false);
+        text2.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
+        linearLayout.addView(text2);
+        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda57
+            @Override // java.lang.Runnable
+            public final void run() {
+                m13x16901482(host, text2, hasNotificationListenerAccess);
+            }
+        };
+        runnable.run();
+        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda58
+            @Override // android.widget.CompoundButton.OnCheckedChangeListener
+            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                m14x8acf4ce1(host, runnable, compoundButton, z);
+            }
+        });
+        TextView text3 = host.text("O acesso é o de \"ouvinte de notificações\" do Android — é a chave que o sistema exige para liberar a sessão de mídia. O VICTOR CRIA não lê, não guarda e não usa o conteúdo das suas notificações; o serviço declarado é mínimo e vazio. Você pode revogar quando quiser nas configurações do Android.", 12.0f, Ui.TEXT_DIM, false);
+        text3.setPadding(0, host.dp(8), 0, 0);
+        linearLayout.addView(text3);
+        if (hasNotificationListenerAccess) {
+            TextView text4 = host.text("✓  Acesso concedido. Toque uma música em outro app e volte para cá: o mini player aparece sozinho.", 13.0f, Ui.SELECT, true);
+            text4.setPadding(0, host.dp(10), 0, 0);
+            linearLayout.addView(text4);
+        } else {
+            Button bigButton = host.bigButton("🎵  Conceder acesso ao mini player", true);
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
+            layoutParams.topMargin = host.dp(12);
+            bigButton.setLayoutParams(layoutParams);
+            bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda59
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m15xff0e8540(host, view);
+                }
+            });
+            linearLayout.addView(bigButton);
+        }
+    }
+
+    static void m13x16901482(MainActivity host, TextView textView, boolean z) {
+        textView.setText(!host.store.miniPlayerEnabled ? "Desligado: nenhum player aparece dentro do app." : z ? "Ligado e com acesso concedido: quando uma música estiver tocando em outro app (Spotify, YouTube Music, player do aparelho…), um mini player discreto aparece aqui dentro com título, capa e botões de pausar/pular — sem sair do VICTOR CRIA e sem perder o foco. Arraste pela capa/título para mover (ele lembra o lugar), ▾ recolhe e ✕ fecha até a próxima faixa." : "Ligado, mas falta o acesso que o Android pede para o app enxergar a música tocando em outro app. Sem ele, o mini player mostra só controles rápidos (pausar/pular pelas teclas de mídia do sistema), sem título nem capa.");
+    }
+
+    static void m14x8acf4ce1(MainActivity host, Runnable runnable, CompoundButton compoundButton, boolean z) {
+        host.store.miniPlayerEnabled = z;
+        host.store.save();
+        runnable.run();
+        if (z) {
+            host.miniPlayerDismissedKey = "";
+            MiniPlayerController.startMonitoring(host);
+        }
+        host.refreshMiniPlayer();
+        host.toast(z ? "Mini player ligado." : "Mini player desligado.");
+    }
+
+    static void m15xff0e8540(MainActivity host, View view) {
+        try {
+            host.startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+            host.toast("Ative o \"Mini player do VICTOR CRIA\" e volte.");
+        } catch (Exception unused) {
+            host.toast("Não consegui abrir as configurações. Procure por \"Acesso a notificações\" nas configurações do Android e ative o VICTOR CRIA.");
+        }
+    }
+
+    static void addSocialLinksSection(MainActivity host, LinearLayout linearLayout) {
+        TextView text = host.text("Redes sociais", 22.0f, Ui.TEXT, true);
+        text.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout.addView(text);
+        linearLayout.addView(host.text("Guarde o link de qualquer site — Pinterest, Instagram, galeria de referências ou outro — e abra aqui dentro do app, como um extensor, sem filtro de sites. Navegando por lá, toque em \"⬇ Baixar imagens desta tela\": você escolhe uma, várias ou todas as imagens carregadas — sem limite de quantidade — e elas são baixadas para a pasta do app que você escolher (dá para criar a pasta na hora), não para a galeria do celular. Depois funcionam offline e na Prancheta, coladas com suas outras ideias. Para ver muito mais imagens de uma vez, use o botão \"▦ Grade 6×6\" ou o gesto de pinça lá dentro: pinçar fechando aumenta as colunas (até 8), abrindo diminui.", 13.0f, Ui.TEXT_DIM, false));
+        LinearLayout linearLayout2 = new LinearLayout(host);
+        linearLayout2.setOrientation(0);
+        linearLayout2.setPadding(0, host.dp(12), 0, 0);
+        Button chip = host.chip("📌 Pinterest", false);
+        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda133
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m16x93e2321f(host, view);
+            }
+        });
+        linearLayout2.addView(chip);
+        Button chip2 = host.chip("📷 Instagram", false);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+        layoutParams.leftMargin = host.dp(8);
+        chip2.setLayoutParams(layoutParams);
+        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda134
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m17x8216a7e(host, view);
+            }
+        });
+        linearLayout2.addView(chip2);
+        Button chip3 = host.chip("+ Outra rede", false);
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        layoutParams2.leftMargin = host.dp(8);
+        chip3.setLayoutParams(layoutParams2);
+        chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda135
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m18x7c60a2dd(host, view);
+            }
+        });
+        linearLayout2.addView(chip3);
+        linearLayout.addView(linearLayout2);
+        if (host.store.socialLinks.isEmpty()) {
+            TextView text2 = host.text("Nenhuma rede salva ainda. Toque em Pinterest ou Instagram acima e cole o link do seu perfil.", 13.0f, Ui.TEXT_DIM, false);
+            text2.setPadding(0, host.dp(12), 0, 0);
+            linearLayout.addView(text2);
+        } else {
+            Iterator<Store.SocialLink> it = host.store.socialLinks.iterator();
+            while (it.hasNext()) {
+                linearLayout.addView(host.socialLinkRow(it.next()));
+            }
+        }
+        // bancos de referência prontos para estudo
+        TextView refTitle = host.text("🎯 Bancos de referência", 15.0f, Ui.TEXT, true);
+        refTitle.setPadding(0, host.dp(16), 0, host.dp(6));
+        linearLayout.addView(refTitle);
+        String[][] refs = {
+            {"🧍 Poses gestuais", "https://www.posemaniacs.com/"},
+            {"✋ Mãos e anatomia", "https://www.pinterest.com/search/pins/?q=hand%20anatomy%20reference"},
+            {"🙂 Rostos e expressões", "https://www.pinterest.com/search/pins/?q=face%20expressions%20reference%20drawing"},
+            {"🦴 Anatomia humana", "https://www.pinterest.com/search/pins/?q=human%20anatomy%20reference%20art"},
+            {"👗 Roupas e dobras", "https://www.pinterest.com/search/pins/?q=clothing%20folds%20reference%20drawing"},
+            {"🏙️ Perspectiva e cenários", "https://www.pinterest.com/search/pins/?q=perspective%20background%20reference%20anime"}
+        };
+        for (String[] r : refs) {
+            Button rb = host.chip(r[0], false);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, host.dp(44));
+            rlp.bottomMargin = host.dp(6);
+            rb.setLayoutParams(rlp);
+            rb.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            rb.setPadding(host.dp(14), 0, host.dp(14), 0);
+            rb.setOnClickListener(v -> {
+                Store.SocialLink link = new Store.SocialLink(
+                        java.util.UUID.randomUUID().toString(), r[0], r[1]);
+                host.openSocialLink(link);
+            });
+            linearLayout.addView(rb);
+        }
+        TextView text3 = host.text("Precisa de internet para abrir as redes; as imagens já baixadas e o resto do app seguem offline. Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, para voltar logado — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com o email e a senha da rede (ex.: Pinterest) aqui dentro. O app não contorna CAPTCHA nem verificações.", 12.0f, Ui.TEXT_DIM, false);
+        text3.setPadding(0, host.dp(10), 0, 0);
+        linearLayout.addView(text3);
+    }
+
+    static void m16x93e2321f(MainActivity host, View view) {
+        host.presetSocialLink("Pinterest", "https://www.pinterest.com/", "pinterest.");
+    }
+
+    static void m17x8216a7e(MainActivity host, View view) {
+        host.presetSocialLink("Instagram", "https://www.instagram.com/", "instagram.");
+    }
+
+    static void m18x7c60a2dd(MainActivity host, View view) {
+        host.editSocialLink(null, "", "");
+    }
+
+    static void addStudyTimeSection(MainActivity host, LinearLayout linearLayout) {
+        LinearLayout linearLayout2 = new LinearLayout(host);
+        linearLayout2.setOrientation(0);
+        linearLayout2.setGravity(16);
+        linearLayout2.setPadding(0, host.dp(30), 0, host.dp(8));
+        linearLayout2.addView(host.mascotImageView(64));
+        LinearLayout linearLayout3 = new LinearLayout(host);
+        int r7 = 1;
+        linearLayout3.setOrientation(1);
+        linearLayout3.setPadding(host.dp(12), 0, 0, 0);
+        linearLayout3.addView(host.text("📊  Tempo de estudo", 22.0f, Ui.TEXT, true));
+        TextView text = host.text("Quanto você se dedicou a cada prancheta/tópico.", 13.0f, Ui.TEXT_DIM, false);
+        text.setPadding(0, host.dp(MainActivity.TAB_LESSONS), 0, 0);
+        linearLayout3.addView(text);
+        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        linearLayout.addView(linearLayout2);
+        String[] strArr = {"Hoje", "7 dias", "Total"};
+        LinearLayout linearLayout4 = new LinearLayout(host);
+        linearLayout4.setOrientation(0);
+        int i = 0;
+        while (i < 3) {
+            Button chip = host.chip(strArr[i], i == host.studyStatsPeriod);
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+            layoutParams.rightMargin = host.dp(8);
+            chip.setLayoutParams(layoutParams);
+            final int fi = i;
+            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda319
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m19xc69325b6(host, fi, view);
+                }
+            });
+            linearLayout4.addView(chip);
+            i++;
+        }
+        linearLayout.addView(linearLayout4);
+        HashMap hashMap = new HashMap();
+        for (Store.Board board : host.store.boards) {
+            hashMap.put(board.id, board.name);
+        }
+        ArrayList arrayList = new ArrayList();
+        for (StudyUtil.Entry entry : host.store.studyTime) {
+            arrayList.add(new StudyUtil.Entry(entry.day, entry.boardId, hashMap.containsKey(entry.boardId) ? (String) hashMap.get(entry.boardId) : entry.boardName, entry.seconds));
+        }
+        List<StudyUtil.Total> aggregate = StudyUtil.aggregate(arrayList, host.studyStatsPeriod, System.currentTimeMillis());
+        if (aggregate.isEmpty()) {
+            linearLayout.addView(host.emptyMessage("Ainda não registrei tempo de estudo neste período, safado.\n\nAbra uma prancheta e estude um pouco: eu conto o tempo com ela aberta e o app em primeiro plano (a pausa não conta)."));
+            return;
+        }
+        TextView text2 = host.text("Total do período: " + StudyUtil.formatDuration(StudyUtil.totalSeconds(aggregate)), 15.0f, Ui.TEXT, true);
+        text2.setPadding(0, host.dp(12), 0, host.dp(MainActivity.TAB_LESSONS));
+        linearLayout.addView(text2);
+        int[] iArr = {-19712, -11549705, -8271996, -749647, -4560696, -30107, -11684180, -6190977};
+        long max = Math.max(1L, aggregate.get(0).seconds);
+        int i2 = 0;
+        while (i2 < aggregate.size()) {
+            StudyUtil.Total total = aggregate.get(i2);
+            LinearLayout linearLayout5 = new LinearLayout(host);
+            linearLayout5.setOrientation(r7);
+            linearLayout5.setPadding(0, host.dp(10), 0, 0);
+            LinearLayout linearLayout6 = new LinearLayout(host);
+            linearLayout6.setOrientation(0);
+            linearLayout6.setGravity(16);
+            TextView text3 = host.text((total.boardName == null || total.boardName.isEmpty()) ? "Prancheta" : total.boardName, 14.0f, Ui.TEXT, true);
+            text3.setSingleLine(true);
+            text3.setEllipsize(TextUtils.TruncateAt.END);
+            linearLayout6.addView(text3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            linearLayout6.addView(host.text(StudyUtil.formatDuration(total.seconds), 14.0f, Ui.TEXT_DIM, true));
+            linearLayout5.addView(linearLayout6);
+            LinearLayout linearLayout7 = new LinearLayout(host);
+            linearLayout7.setOrientation(0);
+            linearLayout7.setBackground(host.roundedBg(Ui.SURFACE_ALT, 8));
+            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, host.dp(16));
+            layoutParams2.topMargin = host.dp(5);
+            linearLayout7.setLayoutParams(layoutParams2);
+            float max2 = Math.max(0.02f, total.seconds / max);
+            View view = new View(host);
+            view.setBackground(host.roundedBg(iArr[i2 % 8], 8));
+            linearLayout7.addView(view, new LinearLayout.LayoutParams(0, -1, max2));
+            linearLayout7.addView(new View(host), new LinearLayout.LayoutParams(0, -1, 1.0f - max2));
+            linearLayout5.addView(linearLayout7);
+            linearLayout.addView(linearLayout5);
+            i2++;
+            r7 = 1;
+        }
+        TextView text4 = host.text("Conta só o tempo com a prancheta aberta e o app em primeiro plano; a pausa do mascote fica de fora.", 12.0f, Ui.TEXT_DIM, false);
+        text4.setPadding(0, host.dp(12), 0, 0);
+        linearLayout.addView(text4);
+        Button chip2 = host.chip("Zerar estatísticas", false);
+        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        layoutParams3.topMargin = host.dp(10);
+        chip2.setLayoutParams(layoutParams3);
+        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda320
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view2) {
+                m21xaf119674(host, view2);
+            }
+        });
+        linearLayout.addView(chip2);
+    }
+
+    static void m19xc69325b6(MainActivity host, int i, View view) {
+        host.studyStatsPeriod = i;
+        host.renderPreservingScroll();
+    }
+
+    static void m21xaf119674(MainActivity host, View view) {
+        host.themedDialog().setTitle("Zerar o tempo de estudo?").setMessage("Apaga todo o histórico do gráfico (hoje, 7 dias e total). Suas pranchetas e imagens não são tocadas.").setPositiveButton("Zerar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda140
+            @Override // android.content.DialogInterface.OnClickListener
+            public final void onClick(DialogInterface dialogInterface, int i) {
+                m20x3ad25e15(host, dialogInterface, i);
+            }
+        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+    }
+
+    static void m20x3ad25e15(MainActivity host, DialogInterface dialogInterface, int i) {
+        host.store.clearStudyTime();
+        host.toast("Estatísticas zeradas.");
+        host.renderPreservingScroll();
+    }
+
+    static void addTrashSection(MainActivity host, LinearLayout linearLayout) {
+        TextView text = host.text("🗑  Lixeira (30 dias)", 22.0f, Ui.TEXT, true);
+        text.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout.addView(text);
+        Switch r0 = new Switch(host);
+        r0.setText("Lixeira por 30 dias");
+        r0.setTextSize(16.0f);
+        r0.setTextColor(Ui.TEXT);
+        r0.setChecked(host.store.trashEnabled);
+        linearLayout.addView(r0);
+        String str = "";
+        final TextView text2 = host.text("", 13.0f, Ui.TEXT_DIM, false);
+        text2.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
+        linearLayout.addView(text2);
+        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda81
+            @Override // java.lang.Runnable
+            public final void run() {
+                m22lambda$addTrashSection$134$comvictorvictorcriaMainActivity(host, text2);
+            }
+        };
+        runnable.run();
+        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda82
+            @Override // android.widget.CompoundButton.OnCheckedChangeListener
+            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                m23lambda$addTrashSection$135$comvictorvictorcriaMainActivity(host, runnable, compoundButton, z);
+            }
+        });
+        int trashCount = host.store.trashCount();
+        StringBuilder sb = new StringBuilder("🗑  Abrir lixeira");
+        if (trashCount > 0) {
+            StringBuilder sb2 = new StringBuilder(" (");
+            sb2.append(trashCount);
+            sb2.append(trashCount == 1 ? " item)" : " itens)");
+            str = sb2.toString();
+        }
+        sb.append(str);
+        Button bigButton = host.bigButton(sb.toString(), false);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
+        layoutParams.topMargin = host.dp(12);
+        bigButton.setLayoutParams(layoutParams);
+        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda83
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m24lambda$addTrashSection$136$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        linearLayout.addView(bigButton);
+        TextView text3 = host.text("Entram na lixeira: imagens, pastas, pranchetas e livros. Paletas e itens de \"Estudando agora\" são excluídos direto. Sem limite de quantidade.", 12.0f, Ui.TEXT_DIM, false);
+        text3.setPadding(0, host.dp(8), 0, 0);
+        linearLayout.addView(text3);
+    }
+
+    static void m22lambda$addTrashSection$134$comvictorvictorcriaMainActivity(MainActivity host, TextView textView) {
+        textView.setText(host.store.trashEnabled ? "Ativada: ao excluir imagem, pasta, prancheta ou livro, ele vai para a lixeira e fica guardado por 30 dias para você restaurar se mudar de ideia. No diálogo de exclusão também dá para excluir definitivamente na hora. Passados os 30 dias, apaga de vez sozinho." : "Desativada: excluir apaga definitivamente na hora, sem passar pela lixeira. O que já estava na lixeira continua lá até você restaurar, excluir de vez ou vencer os 30 dias.");
+    }
+
+    static void m23lambda$addTrashSection$135$comvictorvictorcriaMainActivity(MainActivity host, Runnable runnable, CompoundButton compoundButton, boolean z) {
+        host.store.trashEnabled = z;
+        host.store.save();
+        runnable.run();
+        host.toast(z ? "Lixeira ativada (30 dias)." : "Lixeira desativada: excluir apaga na hora.");
+    }
+
+    static void m24lambda$addTrashSection$136$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.trashOpen = true;
+        host.render();
+    }
+
+    static FrameLayout avatarView(MainActivity host, int i, float f) {
+        FrameLayout frameLayout = new FrameLayout(host);
+        frameLayout.setBackground(host.roundedBg(Ui.SURFACE_ALT, i / 2));
+        frameLayout.setClipToOutline(true);
+        frameLayout.setOutlineProvider(new ViewOutlineProvider() { // from class: com.victor.victorcria.MainActivity.7
+            @Override // android.view.ViewOutlineProvider
+            public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        String trim = host.store.profileName == null ? "" : host.store.profileName.trim();
+        TextView text = host.text(trim.isEmpty() ? "?" : trim.substring(0, 1).toUpperCase(Locale.ROOT), f, Ui.TEXT, true);
+        text.setGravity(17);
+        frameLayout.addView(text, new FrameLayout.LayoutParams(-1, -1));
+        ImageView imageView = new ImageView(host);
+        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1));
+        host.loadProfilePhotoInto(imageView, text);
+        frameLayout.setLayoutParams(new LinearLayout.LayoutParams(host.dp(i), host.dp(i)));
+        return frameLayout;
+    }
+
+    static void showProfileTab(MainActivity host) {
+        LinearLayout linearLayout;
+        host.contentFrame.removeAllViews();
+        LinearLayout screenLayout = host.screenLayout();
+        screenLayout.addView(host.tabsHeader());
+        ScrollView scrollView = new ElasticScrollView(host);
+        host.currentScrollView = scrollView;
+        host.applyPendingScroll(scrollView);
+        scrollView.setVerticalScrollBarEnabled(true);
+        scrollView.setScrollbarFadingEnabled(false);
+        LinearLayout linearLayout2 = new LinearLayout(host);
+        linearLayout2.setOrientation(0);
+        linearLayout2.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(32));
+        LinearLayout linearLayout3 = new LinearLayout(host);
+        linearLayout3.setOrientation(1);
+        if (host.isWide()) {
+            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            linearLayout = new LinearLayout(host);
+            linearLayout.setOrientation(1);
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            layoutParams.leftMargin = host.dp(28);
+            linearLayout2.addView(linearLayout, layoutParams);
+        } else {
+            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(-1, -2));
+            linearLayout = null;
+        }
+        scrollView.setFillViewport(true);
+        scrollView.addView(linearLayout2, new FrameLayout.LayoutParams(-1, -2));
+        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        LinearLayout linearLayout4 = new LinearLayout(host);
+        linearLayout4.setOrientation(1);
+        linearLayout4.setGravity(1);
+        FrameLayout avatarView = avatarView(host, 128, 52.0f);
+        avatarView.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda276
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        // foto de capa personalizável
+        FrameLayout coverFrame = new FrameLayout(host);
+        coverFrame.setBackground(host.roundedBg(Ui.SURFACE, 18));
+        coverFrame.setClipToOutline(true);
+        coverFrame.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), host.dp(18));
+            }
+        });
+        LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(-1, host.dp(150));
+        coverLp.bottomMargin = host.dp(-46);
+        coverFrame.setLayoutParams(coverLp);
+        ImageView coverImg = new ImageView(host);
+        coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (host.store.hasProfileCover()) {
+            try {
+                java.io.File coverFile = host.store.profileCoverFile();
+                long stamp = coverFile.lastModified() ^ coverFile.length();
+                if (host.coverCache != null && host.coverCacheStamp == stamp) {
+                    coverImg.setImageBitmap(host.coverCache);
+                } else {
+                    // decode fora da thread de UI (não trava a abertura do Perfil)
+                    coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
+                    host.thumbPool.execute(() -> {
+                        android.graphics.Bitmap bmp = ImageUtil.decodeSampled(coverFile, 720);
+                        if (bmp == null) return;
+                        // teto da capa dentro do orçamento de cache (~100 MB)
+                        while (bmp.getByteCount() > CacheLimits.COVER_BYTES
+                                && bmp.getWidth() > 64 && bmp.getHeight() > 64) {
+                            android.graphics.Bitmap menor = android.graphics.Bitmap.createScaledBitmap(
+                                    bmp, Math.max(64, bmp.getWidth() * 3 / 4),
+                                    Math.max(64, bmp.getHeight() * 3 / 4), true);
+                            if (menor == bmp) break;
+                            bmp.recycle();
+                            bmp = menor;
+                        }
+                        final android.graphics.Bitmap capaFinal = bmp;
+                        host.runOnUiThread(() -> {
+                            host.coverCache = capaFinal;
+                            host.coverCacheStamp = stamp;
+                            coverImg.setImageBitmap(capaFinal);
+                        });
+                    });
+                }
+            } catch (Exception ignored) { }
+        } else {
+            host.coverCache = null;
+            host.coverCacheStamp = -1L;
+            coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
+        }
+        coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
+        Button coverBtn = host.chip("🖼️ Capa", false);
+        FrameLayout.LayoutParams coverBtnLp = new FrameLayout.LayoutParams(-2, -2);
+        coverBtnLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
+        coverBtnLp.setMargins(0, 0, host.dp(10), host.dp(54));
+        coverBtn.setLayoutParams(coverBtnLp);
+        coverBtn.setOnClickListener(v -> host.askCoverSource());
+        coverFrame.addView(coverBtn);
+        linearLayout3.addView(coverFrame);
+        linearLayout4.addView(avatarView);
+        TextView text = host.text((host.store.profileName == null || host.store.profileName.trim().isEmpty()) ? "Seu nome" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
+        text.setGravity(17);
+        text.setPadding(0, host.dp(12), 0, 0);
+        linearLayout4.addView(text);
+        if (host.store.profileFocus != null && !host.store.profileFocus.trim().isEmpty()) {
+            TextView text2 = host.text(host.store.profileFocus.trim(), 14.0f, Ui.TEXT_DIM, false);
+            text2.setGravity(17);
+            text2.setPadding(host.dp(12), host.dp(MainActivity.TAB_LESSONS), host.dp(12), 0);
+            linearLayout4.addView(text2);
+        }
+        linearLayout3.addView(linearLayout4);
+        LinearLayout linearLayout5 = new LinearLayout(host);
+        linearLayout5.setOrientation(0);
+        linearLayout5.setGravity(17);
+        linearLayout5.setPadding(0, host.dp(12), 0, 0);
+        Button chip = host.chip(host.store.hasProfilePhoto() ? "Trocar foto" : "Adicionar foto", false);
+        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda277
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m223lambda$showProfileTab$126$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        linearLayout5.addView(chip);
+        if (host.store.hasProfilePhoto()) {
+            Button chip2 = host.chip("Remover foto", false);
+            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+            layoutParams2.leftMargin = host.dp(8);
+            chip2.setLayoutParams(layoutParams2);
+            chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda278
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m224lambda$showProfileTab$127$comvictorvictorcriaMainActivity(host, view);
+                }
+            });
+            linearLayout5.addView(chip2);
+        }
+        linearLayout3.addView(linearLayout5);
+        TextView text3 = host.text("Nome", 15.0f, Ui.TEXT, true);
+        text3.setPadding(0, host.dp(22), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout3.addView(text3);
+        EditText profileInput = host.profileInput("Seu nome", host.store.profileName);
+        profileInput.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.8
+            @Override // android.text.TextWatcher
+            public void afterTextChanged(Editable editable) {
+                host.store.profileName = editable.toString();
+                host.saveStoreAsyncCoalesced();
+            }
+
+            @Override // android.text.TextWatcher
+            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+        });
+        linearLayout3.addView(profileInput);
+        TextView text4 = host.text("Foco / objetivo atual", 15.0f, Ui.TEXT, true);
+        text4.setPadding(0, host.dp(16), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout3.addView(text4);
+        EditText profileInput2 = host.profileInput("Ex.: dominar gestual e perspectiva este mês", host.store.profileFocus);
+        profileInput2.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.9
+            @Override // android.text.TextWatcher
+            public void afterTextChanged(Editable editable) {
+                host.store.profileFocus = editable.toString();
+                host.saveStoreAsyncCoalesced();
+            }
+
+            @Override // android.text.TextWatcher
+            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+        });
+        linearLayout3.addView(profileInput2);
+        TextView text5 = host.text("Nome e foco são salvos automaticamente.", 12.0f, Ui.TEXT_DIM, false);
+        text5.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
+        linearLayout3.addView(text5);
+        LinearLayout linearLayout6 = new LinearLayout(host);
+        linearLayout6.setOrientation(0);
+        linearLayout6.setGravity(16);
+        linearLayout6.setPadding(0, host.dp(26), 0, host.dp(8));
+        linearLayout6.addView(host.text("Estudando agora", 22.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        Button bigButton = host.bigButton("+  Adicionar", true);
+        bigButton.setLayoutParams(new LinearLayout.LayoutParams(-2, host.dp(48)));
+        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda279
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m225lambda$showProfileTab$128$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        linearLayout6.addView(bigButton);
+        linearLayout3.addView(linearLayout6);
+        if (host.store.studyItems.isEmpty()) {
+            linearLayout3.addView(host.emptyMessage("Nada por aqui ainda.\n\nAdicione o que você está estudando — ex.: Gestual, Perspectiva, Rosto — e marque a prioridade de cada um com cor."));
+        } else {
+            int[] iArr = new int[3];
+            Iterator<Store.StudyItem> it = host.store.studyItems.iterator();
+            while (it.hasNext()) {
+                int i = it.next().priority;
+                iArr[i] = iArr[i] + 1;
+            }
+            LinearLayout linearLayout7 = new LinearLayout(host);
+            linearLayout7.setOrientation(0);
+            int i2 = 0;
+            for (int i3 = 3; i2 < i3; i3 = 3) {
+                if (iArr[i2] != 0) {
+                    TextView priorityBadge = host.priorityBadge(i2, iArr[i2] + " " + MainActivity.PRIORITY_LABELS[i2].toLowerCase(Locale.ROOT));
+                    LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.dp(30));
+                    layoutParams3.rightMargin = host.dp(8);
+                    priorityBadge.setLayoutParams(layoutParams3);
+                    linearLayout7.addView(priorityBadge);
+                }
+                i2++;
+            }
+            Button chip3 = host.chip("Ordenar por prioridade", false);
+            chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda280
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(host, view);
+                }
+            });
+            linearLayout7.addView(chip3);
+            linearLayout3.addView(linearLayout7);
+            for (int i4 = 0; i4 < host.store.studyItems.size(); i4++) {
+                linearLayout3.addView(host.studyItemRow(host.store.studyItems.get(i4), i4));
+            }
+            TextView text6 = host.text("Use ↑ ↓ para reordenar · toque num item para editar", 12.0f, Ui.TEXT_DIM, false);
+            text6.setGravity(17);
+            text6.setPadding(0, host.dp(10), 0, 0);
+            linearLayout3.addView(text6);
+        }
+        addStudyTimeSection(host, linearLayout3);
+        LinearLayout linearLayout8 = linearLayout3;
+        if (linearLayout != null) {
+            linearLayout8 = linearLayout;
+        }
+        addBreakReminderSection(host, linearLayout8);
+        addMiniPlayerSection(host, linearLayout8);
+        addSocialLinksSection(host, linearLayout8);
+        TextView text7 = host.text("Trazer do Pinterest", 22.0f, Ui.TEXT, true);
+        text7.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout8.addView(text7);
+        linearLayout8.addView(host.text("Cole o link público do seu perfil ou de uma pasta (board) do Pinterest e escolha em qual pasta do app as imagens entram. O app BAIXA as imagens para dentro do celular, na maior resolução que o link público permitir — não são só links nem miniaturas. Depois elas viram imagens normais da pasta: funcionam 100% offline, dá para selecionar e enviar para a Prancheta e colar/arranjar junto com outras ideias, com notas e conexões.", 13.0f, Ui.TEXT_DIM, false));
+        final EditText profileInput3 = host.profileInput("Ex.: pinterest.com/seuusuario/minha-pasta/", host.store.pinterestUrl);
+        profileInput3.setInputType(16);
+        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams4.topMargin = host.dp(10);
+        profileInput3.setLayoutParams(layoutParams4);
+        linearLayout8.addView(profileInput3);
+        Button bigButton2 = host.bigButton("📌  Baixar imagens do Pinterest", true);
+        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-1, host.dp(54));
+        layoutParams5.topMargin = host.dp(8);
+        bigButton2.setLayoutParams(layoutParams5);
+        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda281
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m227lambda$showProfileTab$131$comvictorvictorcriaMainActivity(host, profileInput3, view);
+            }
+        });
+        linearLayout8.addView(bigButton2);
+        TextView text8 = host.text("Sem limite de quantidade: baixa a fila inteira em paralelo. Precisa de internet só para baixar. Funciona com pastas públicas, sem login e sem senha. O Pinterest pode entregar só parte dos pins por vez (aí é só repetir a importação — o app não duplica o que já baixou) e pastas privadas/secretas não entram. Link de perfil traz as imagens visíveis nele; para trazer uma pasta inteira, cole o link da pasta (board).", 12.0f, Ui.TEXT_DIM, false);
+        text8.setPadding(0, host.dp(8), 0, 0);
+        linearLayout8.addView(text8);
+        Button bigButton3 = host.bigButton("📁  Importar imagens de uma pasta do celular", false);
+        LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(-1, host.dp(54));
+        layoutParams6.topMargin = host.dp(14);
+        bigButton3.setLayoutParams(layoutParams6);
+        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda282
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m228lambda$showProfileTab$132$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        linearLayout8.addView(bigButton3);
+        TextView text9 = host.text("Alternativa 100% offline: escolha uma pasta do celular (inclui subpastas) e só as imagens dela são copiadas para a pasta do app que você escolher.", 12.0f, Ui.TEXT_DIM, false);
+        text9.setPadding(0, host.dp(8), 0, 0);
+        linearLayout8.addView(text9);
+        addTrashSection(host, linearLayout8);
+        Button bigButton4 = host.bigButton("Como usar · o que funciona offline", false);
+        LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(-1, host.dp(54));
+        layoutParams7.topMargin = host.dp(22);
+        bigButton4.setLayoutParams(layoutParams7);
+        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda283
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                m229lambda$showProfileTab$133$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        linearLayout8.addView(bigButton4);
+        host.contentFrame.addView(screenLayout);
+    }
+
+    static void m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.pickProfilePhoto();
+    }
+
+    static void m223lambda$showProfileTab$126$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.pickProfilePhoto();
+    }
+
+    static void m224lambda$showProfileTab$127$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.store.profilePhotoFile().delete();
+        host.render();
+        host.toast("Foto removida.");
+    }
+
+    static void m225lambda$showProfileTab$128$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.editStudyItem(null);
+    }
+
+    static void m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        Collections.sort(host.store.studyItems, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda300
+            @Override // java.util.Comparator
+            public final int compare(Object obj, Object obj2) {
+                int compare;
+                compare = Integer.compare(((Store.StudyItem) obj).priority, ((Store.StudyItem) obj2).priority);
+                return compare;
+            }
+        });
+        host.store.save();
+        host.render();
+    }
+
+    static void m227lambda$showProfileTab$131$comvictorvictorcriaMainActivity(MainActivity host, EditText editText, View view) {
+        host.startPinterestImport(editText.getText().toString());
+    }
+
+    static void m228lambda$showProfileTab$132$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.startFolderImagesImport();
+    }
+
+    static void m229lambda$showProfileTab$133$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        host.tab = MainActivity.TAB_HELP;
+        host.currentTopic = null;
+        host.render();
+    }
+
+    static void confirmExit(MainActivity host) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        box.setPadding(host.dp(20), host.dp(14), host.dp(20), host.dp(6));
+        if (host.isPatoncio()) {
+            GifView gv = new GifView(host, "mascotes/patoncio-sair.gif");
+            gv.setLayoutParams(new LinearLayout.LayoutParams(host.dp(170), host.dp(170)));
+            box.addView(gv);
+        } else {
+            box.addView(host.mascotImageView(170));
+        }
+        TextView q = host.text(host.isPatoncio()
+                ? "Tem certeza que quer sair? 🦆"
+                : "Tem certeza que quer sair, safado? 😏", 17.0f, Ui.TEXT, true);
+        q.setGravity(android.view.Gravity.CENTER);
+        q.setPadding(0, host.dp(10), 0, 0);
+        box.addView(q);
+        host.themedDialog().setView(box)
+            .setPositiveButton("Sim", (d, w) -> host.finish())
+            .setNegativeButton("Não", null)
+            .show();
+    }
+
+    static void promptName(MainActivity host, String str, String str2, final boolean z, final Consumer<String> consumer) {
+        final EditText editText = new EditText(host);
+        editText.setHint("Nome");
+        editText.setSingleLine(true);
+        editText.setText(str2);
+        editText.setSelection(str2.length());
+        FrameLayout frameLayout = new FrameLayout(host);
+        frameLayout.setPadding(host.dp(16), host.dp(8), host.dp(16), 0);
+        frameLayout.addView(editText);
+        host.themedDialog().setTitle(str).setView(frameLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda8
+            @Override // android.content.DialogInterface.OnClickListener
+            public final void onClick(DialogInterface dialogInterface, int i) {
+                m121lambda$promptName$27$comvictorvictorcriaMainActivity(host, editText, z, consumer, dialogInterface, i);
+            }
+        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+    }
+
+    static void m121lambda$promptName$27$comvictorvictorcriaMainActivity(MainActivity host, EditText editText, boolean z, Consumer consumer, DialogInterface dialogInterface, int i) {
+        String trim = editText.getText().toString().trim();
+        if (!trim.isEmpty() || z) {
+            consumer.accept(trim);
+        } else {
+            host.toast("Dê um nome.");
+        }
+    }
+
+}
