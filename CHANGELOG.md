@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.1.7
+- Arquitetura: núcleo do visualizador (estado, abrir/deslizar/
+  fechar, prévias, decode) em ViewerController.java. Sem mudança
+  de comportamento.
+
 ## 3.1.6
 - Arquitetura: núcleo do navegador de sites (abas, popup, clientes
   WebView, coleta de imagens, grade densa) em SocialBrowser.java.

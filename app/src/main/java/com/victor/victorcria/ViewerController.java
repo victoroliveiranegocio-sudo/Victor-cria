@@ -1,0 +1,370 @@
+package com.victor.victorcria;
+
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Núcleo do visualizador de imagem: estado, abertura com zoom a
+ *  partir da miniatura sobre fundo desfocado, camada sobre a grade
+ *  VIVA (fechar só remove a camada, sem render() nem recarregar a
+ *  grade), deslize próxima/anterior com prévias sincronizadas e
+ *  fechamento encolhendo de volta à miniatura.
+ *
+ *  Extraído da MainActivity sem mudar comportamento: a Activity
+ *  mantém só delegações finas (openViewer/showViewer/
+ *  closeViewerAnimated/dismissViewerOverlay) e o estado viewer*
+ *  mora aqui. */
+final class ViewerController {
+    private static final int VIEWER_MAX_SIZE = 2560;
+
+    private final MainActivity host;
+
+    Store.ImageItem image;
+    private Store.Topic topic;
+    private ZoomImageView zoom;
+    // Deslize próxima/anterior: sequência na ordem da grade de onde
+    // abriu (pasta ordenada ou aba Imagens filtrada).
+    private final List<ImageRef> list = new ArrayList<>();
+    private int index = -1;
+    private int enterDirection = 0;
+    private String enterBitmapId = null;
+    // Prévias das vizinhas (1280px) reveladas durante o deslize; só
+    // as da imagem atual e vizinhas ficam guardadas.
+    private final java.util.Map<String, Bitmap> previewCache =
+            new java.util.LinkedHashMap<>();
+    boolean open = false;
+    // Abertura com zoom da miniatura + fundo desfocado (mesmo vidro
+    // fosco do menu): retângulo de origem, captura borrada da tela
+    // anterior e miniatura para a animação começar já visível.
+    private Rect fromRect = null;
+    private Bitmap backdropBitmap = null;
+    private Bitmap fromBitmap = null;
+    private boolean openAnimPending = false;
+    private ImageView backdropView = null;
+    private View veilView = null;
+    private FrameLayout overlay = null;
+    private View topBar = null;
+    private View hint = null;
+    private float pendingZoom = 1.0f;
+    private float currentZoom = 1.0f;
+
+    ViewerController(MainActivity host) {
+        this.host = host;
+    }
+
+    /** Prévias só vivem no visualizador: fechado, o cache esvazia
+     *  no render() (mesma regra de antes da extração). */
+    void clearPreviewsIfClosed() {
+        if (!open && !previewCache.isEmpty()) previewCache.clear();
+    }
+
+    /** Rotação com o visualizador aberto: guarda o zoom atual para
+     *  reaplicar no decode da nova camada. */
+    void saveZoomForRotation() {
+        if (open && image != null) {
+            pendingZoom = zoom != null ? zoom.zoomFactor() : currentZoom;
+        }
+    }
+
+    void open(Store.Topic topic, Store.ImageItem imageItem, View fromView) {
+        // captura ANTES de trocar de tela: fundo desfocado + origem
+        fromRect = null;
+        fromBitmap = null;
+        if (backdropBitmap != null) {
+            try { backdropBitmap.recycle(); } catch (Exception ignored) { }
+            backdropBitmap = null;
+        }
+        backdropBitmap = host.captureBlurredBackdrop();
+        if (fromView != null && host.contentFrame != null
+                && fromView.getWidth() > 0 && fromView.getHeight() > 0) {
+            int[] loc = new int[2];
+            int[] base = new int[2];
+            fromView.getLocationOnScreen(loc);
+            host.contentFrame.getLocationOnScreen(base);
+            fromRect = new Rect(
+                    loc[0] - base[0], loc[1] - base[1],
+                    loc[0] - base[0] + fromView.getWidth(),
+                    loc[1] - base[1] + fromView.getHeight());
+            if (fromView.getTag() instanceof ViewHolders.ImageHolder) {
+                android.graphics.drawable.Drawable d =
+                        ((ViewHolders.ImageHolder) fromView.getTag())
+                                .image.getDrawable();
+                if (d instanceof android.graphics.drawable.BitmapDrawable) {
+                    fromBitmap = ((android.graphics.drawable
+                            .BitmapDrawable) d).getBitmap();
+                }
+            }
+        }
+        openAnimPending = true;
+        this.topic = topic;
+        image = imageItem;
+        // sequência do deslize: mesma ordem da grade de onde abriu
+        list.clear();
+        if (host.currentTopic != null && topic == host.currentTopic) {
+            list.addAll(host.folderImageRefs(topic));
+        } else if (host.tab == MainActivity.TAB_IMAGES
+                && !host.filteredImages.isEmpty()) {
+            list.addAll(host.filteredImages);
+        } else if (topic != null) {
+            for (Store.ImageItem item : topic.images) {
+                list.add(new ImageRef(topic, item));
+            }
+        }
+        index = ViewerSequence.indexOf(list, imageItem);
+        if (index < 0) {
+            list.clear();
+            list.add(new ImageRef(topic, imageItem));
+            index = 0;
+        }
+        enterDirection = 0;
+        enterBitmapId = null;
+        open = true;
+        host.render();
+    }
+
+    /** Troca para a próxima/anterior ao fim do deslize, sem piscada:
+     *  a prévia já está no lugar e vira a imagem enquanto a versão
+     *  em alta resolução carrega por cima. */
+    private void swipeTo(int direction) {
+        int target = index + direction;
+        if (target < 0 || target >= list.size()) return;
+        ImageRef ref = list.get(target);
+        index = target;
+        topic = ref.topic;
+        image = ref.item;
+        enterDirection = direction;
+        enterBitmapId = previewCache.containsKey(ref.item.id)
+                ? ref.item.id : null;
+        host.render();
+    }
+
+    /** Carrega (1280px) as prévias da anterior/próxima e poda o
+     *  cache para só atual + vizinhas, sem estourar a memória. */
+    private void loadPreviews(final ImageView prevPreview,
+                              final ImageView nextPreview) {
+        final String currentId = image.id;
+        java.util.Set<String> keep = new java.util.HashSet<>();
+        keep.add(currentId);
+        for (int direction = -1; direction <= 1; direction += 2) {
+            int target = index + direction;
+            if (target < 0 || target >= list.size()) continue;
+            final ImageRef ref = list.get(target);
+            keep.add(ref.item.id);
+            final ImageView preview =
+                    direction < 0 ? prevPreview : nextPreview;
+            Bitmap cached = previewCache.get(ref.item.id);
+            if (cached != null) {
+                preview.setImageBitmap(cached);
+                continue;
+            }
+            host.thumbPool.execute(() -> {
+                Bitmap bitmap = ImageUtil.decodeSampled(
+                        host.store.imageFile(ref.item), 1280);
+                if (bitmap == null) return;
+                host.runOnUiThread(() -> {
+                    if (!open || image == null
+                            || !currentId.equals(image.id)) return;
+                    previewCache.put(ref.item.id, bitmap);
+                    preview.setImageBitmap(bitmap);
+                });
+            });
+        }
+        previewCache.keySet().retainAll(keep);
+    }
+
+    void show() {
+        // camada sobre a grade VIVA: fechar só remove a camada e a
+        // grade já está lá, sem reconstruir/recarregar tudo (era a
+        // pausa/travada ao fechar a imagem)
+        if (overlay != null && overlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) overlay.getParent()).removeView(overlay);
+        }
+        FrameLayout frameLayout = new FrameLayout(host);
+        frameLayout.setClickable(true);
+        frameLayout.setFocusable(true);
+        overlay = frameLayout;
+        frameLayout.setBackgroundColor(-16777216);
+        // Fundo: tela anterior desfocada (vidro fosco do menu) com
+        // véu escuro, em vez de preto seco — a imagem abre "sobre"
+        // a grade.
+        ViewerViews.Backdrop backdrop = ViewerViews.addBackdrop(
+                host, frameLayout, backdropBitmap, openAnimPending);
+        if (backdrop != null) {
+            backdropView = backdrop.image;
+            veilView = backdrop.veil;
+        }
+        // Prévias da anterior/próxima atrás da atual: reveladas
+        // conforme o deslize, como nos apps sociais.
+        final ImageView prevPreview =
+                ViewerViews.addPreview(host, frameLayout);
+        final ImageView nextPreview =
+                ViewerViews.addPreview(host, frameLayout);
+        final ZoomImageView zoomImageView = new ZoomImageView(host);
+        zoom = zoomImageView;
+        frameLayout.addView(zoomImageView,
+                new FrameLayout.LayoutParams(-1, -1));
+        zoomImageView.setOnSwipePageListener(ViewerViews.swipeListener(
+                zoomImageView, prevPreview, nextPreview,
+                new ViewerViews.SwipeHost() {
+                    @Override public boolean canSwipe(int direction) {
+                        return ViewerSequence.canSwipe(
+                                list, index, direction);
+                    }
+                    @Override public void onSwipePage(int direction) {
+                        swipeTo(direction);
+                    }
+                }));
+        final ProgressBar progressBar = new ProgressBar(host);
+        FrameLayout.LayoutParams layoutParams =
+                new FrameLayout.LayoutParams(-2, -2);
+        layoutParams.gravity = 17;
+        frameLayout.addView(progressBar, layoutParams);
+        LinearLayout linearLayout = new LinearLayout(host);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(16);
+        FrameLayout.LayoutParams layoutParams2 =
+                new FrameLayout.LayoutParams(-1, -2);
+        layoutParams2.gravity = 48;
+        layoutParams2.setMargins(host.dp(16), host.dp(16), host.dp(16), 0);
+        linearLayout.setLayoutParams(layoutParams2);
+        String str = ViewerSequence.title(image, topic);
+        TextView text = host.text(str, 14.0f, Ui.TEXT_DIM, true);
+        text.setSingleLine(true);
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        linearLayout.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        Button bigButton = host.bigButton("+ Prancheta", false);
+        LinearLayout.LayoutParams layoutParams3 =
+                new LinearLayout.LayoutParams(-2, host.dp(52));
+        layoutParams3.rightMargin = host.dp(8);
+        bigButton.setLayoutParams(layoutParams3);
+        bigButton.setOnClickListener(
+                view -> host.chooseBoardForImage(image));
+        linearLayout.addView(bigButton);
+        Button bigButton2 = host.bigButton(
+                image.hasNote() ? "✎ Notas" : "+ Notas", false);
+        LinearLayout.LayoutParams layoutParams4 =
+                new LinearLayout.LayoutParams(-2, host.dp(52));
+        layoutParams4.rightMargin = host.dp(8);
+        bigButton2.setLayoutParams(layoutParams4);
+        bigButton2.setOnClickListener(view -> host.openNotes(
+                image, () -> host.render()));
+        linearLayout.addView(bigButton2);
+        Button bigButton3 = host.bigButton("✕ Fechar", false);
+        bigButton3.setLayoutParams(
+                new LinearLayout.LayoutParams(-2, host.dp(52)));
+        bigButton3.setOnClickListener(view -> closeAnimated());
+        linearLayout.addView(bigButton3);
+        frameLayout.addView(linearLayout);
+        topBar = linearLayout;
+        String hintText = ViewerSequence.hint(index, list.size());
+        TextView text2 = host.text(hintText, 13.0f, Ui.TEXT_DIM, false);
+        text2.setGravity(17);
+        FrameLayout.LayoutParams layoutParams5 =
+                new FrameLayout.LayoutParams(-1, -2);
+        layoutParams5.gravity = 80;
+        layoutParams5.setMargins(host.dp(16), 0, host.dp(16), host.dp(16));
+        frameLayout.addView(text2, layoutParams5);
+        hint = text2;
+        host.contentFrame.addView(frameLayout,
+                new FrameLayout.LayoutParams(-1, -1));
+        // Prévia já no lugar (veio do deslize): mostra na hora, sem
+        // piscada, enquanto a alta resolução carrega por cima.
+        Bitmap enterBitmap = enterBitmapId != null
+                && enterBitmapId.equals(image.id)
+                ? previewCache.get(enterBitmapId) : null;
+        if (enterBitmap != null) {
+            zoomImageView.setImageBitmap(enterBitmap);
+            zoomImageView.resetZoom();
+            progressBar.setVisibility(8);
+            enterBitmapId = null;
+            enterDirection = 0;
+        } else if (openAnimPending && fromBitmap != null
+                && !fromBitmap.isRecycled()) {
+            // miniatura já visível para o zoom de abertura não
+            // começar vazio; a alta resolução entra por cima
+            zoomImageView.setImageBitmap(fromBitmap);
+            zoomImageView.resetZoom();
+            progressBar.setVisibility(8);
+        }
+        if (openAnimPending) {
+            openAnimPending = false;
+            final Rect from = fromRect;
+            linearLayout.setAlpha(0f);
+            text2.setAlpha(0f);
+            linearLayout.animate().alpha(1f).setDuration(320L).start();
+            text2.animate().alpha(1f).setDuration(320L).start();
+            ViewerAnimation.animateOpen(zoomImageView, from);
+        }
+        loadPreviews(prevPreview, nextPreview);
+        final Store.ImageItem decodeItem = image;
+        host.thumbPool.execute(() -> {
+            Bitmap decodeSampled = ImageUtil.decodeSampled(
+                    host.store.imageFile(decodeItem), VIEWER_MAX_SIZE);
+            host.runOnUiThread(() -> onDecoded(
+                    progressBar, decodeSampled, zoomImageView, decodeItem));
+        });
+    }
+
+    private void onDecoded(ProgressBar progressBar, Bitmap bitmap,
+                           ZoomImageView zoomImageView,
+                           Store.ImageItem decodeItem) {
+        // deslize rápido troca a imagem: decode atrasado não
+        // sobrescreve a atual
+        if (!open || decodeItem != image || zoomImageView != zoom) return;
+        progressBar.setVisibility(8);
+        if (bitmap == null) {
+            host.toast("Não consegui abrir esta imagem.");
+            open = false;
+            host.render();
+            return;
+        }
+        zoomImageView.replaceBitmapPreservingFit(bitmap);
+        if (enterDirection != 0) {
+            // sem prévia pronta: entra deslizando do lado certo
+            zoomImageView.animateEnterFrom(enterDirection);
+            enterDirection = 0;
+        }
+        float f = pendingZoom;
+        if (f > 1.01f) {
+            zoomImageView.m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(f);
+            pendingZoom = 1.0f;
+        }
+        currentZoom = zoomImageView.zoomFactor();
+    }
+
+    /** Remove só a camada do visualizador; a grade embaixo continua
+     *  viva e intacta, sem recarregar (sem render()). */
+    void dismissOverlay() {
+        open = false;
+        host.suppressNextTransition = true;
+        if (overlay != null && overlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) overlay.getParent()).removeView(overlay);
+        }
+        overlay = null;
+        backdropView = null;
+        veilView = null;
+    }
+
+    /** Fecha encolhendo de volta para a miniatura de origem. */
+    void closeAnimated() {
+        final ZoomImageView zv = zoom;
+        final Rect from = fromRect;
+        if (zv == null || from == null || zv.getWidth() <= 0
+                || zv.getTranslationX() != 0f) {
+            dismissOverlay();
+            return;
+        }
+        ViewerAnimation.animateClose(zv, from, fromBitmap,
+                topBar, hint, () -> dismissOverlay());
+    }
+}

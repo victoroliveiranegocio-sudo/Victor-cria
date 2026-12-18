@@ -66,7 +66,7 @@ final class FolderImageSelection {
 
     static void refreshFilteredImages(MainActivity host) {
         if (host.currentGridView != null && host.currentTopic == null
-                && host.tab == MainActivity.TAB_IMAGES && !host.viewerOpen) {
+                && host.tab == MainActivity.TAB_IMAGES && !host.viewerController.open) {
             host.currentGridKey = host.gridScrollKey();
         }
         host.filteredImages.clear();

@@ -161,7 +161,6 @@ public class MainActivity extends Activity {
     static final int TAB_FOLDERS = 1;
     static final int TAB_IMAGES = 0;
     private static final int THUMB_SIZE = 512;
-    private static final int VIEWER_MAX_SIZE = 2560;
     private Store.Board activeStudyBoard;
     private Button boardConnectButton;
     private Button boardNotesButton;
@@ -249,19 +248,8 @@ public class MainActivity extends Activity {
             new java.util.LinkedHashMap<>();
     SocialTab activeSocialTab;
     Store store;
-    private Store.ImageItem viewerImage;
-    private Store.Topic viewerTopic;
-    private ZoomImageView viewerZoom;
-    // Deslize próxima/anterior no visualizador: sequência na ordem da
-    // grade de onde abriu (pasta ordenada ou aba Imagens filtrada).
-    private final List<ImageRef> viewerList = new ArrayList();
-    private int viewerIndex = -1;
-    private int viewerEnterDirection = 0;
-    private String viewerEnterBitmapId = null;
-    // Prévias das vizinhas (1280px) reveladas durante o deslize; só as
-    // da imagem atual e vizinhas ficam guardadas.
-    private final java.util.Map<String, Bitmap> viewerPreviewCache =
-            new java.util.LinkedHashMap<>();
+    // Núcleo do visualizador (estado viewer* mora no controlador)
+    final ViewerController viewerController = new ViewerController(this);
     ValueCallback<Uri[]> webFileCallback;
     static final int TAB_LESSONS = 4;
     static final int TAB_PROFILE = 6;
@@ -334,8 +322,6 @@ public class MainActivity extends Activity {
             MainActivity.this.refreshMiniPlayer();
         }
     };
-    private float pendingViewerZoom = 1.0f;
-    private float currentViewerZoom = 1.0f;
     private float pendingReaderZoom = 1.0f;
     private String boardSelectedItemId = null;
     private boolean boardConnectModeSaved = false;
@@ -416,7 +402,7 @@ public class MainActivity extends Activity {
         if (this.currentTopic != null || this.boardOpen) depth = Math.max(depth, 1);
         if (this.tab == TAB_COLORS && this.colorsTopic > 0) depth = Math.max(depth, 1);
         if (this.trashOpen) depth = Math.max(depth, 2);
-        if (this.viewerOpen || this.readerOpen || this.socialWebOpen) depth = 3;
+        if (this.viewerController.open || this.readerOpen || this.socialWebOpen) depth = 3;
         return depth;
     }
 
@@ -487,21 +473,7 @@ public class MainActivity extends Activity {
     boolean selectionMode = false;
     final Set<String> selectedIds = new HashSet();
     boolean trashOpen = false;
-    boolean viewerOpen = false;
-    // Abertura da imagem com zoom a partir da miniatura + fundo
-    // desfocado (mesmo vidro fosco do menu): retângulo de origem na
-    // grade, captura borrada da tela anterior e miniatura para a
-    // animação começar já com a imagem visível.
-    private android.graphics.Rect viewerFromRect = null;
-    private Bitmap viewerBackdropBitmap = null;
-    private Bitmap viewerFromBitmap = null;
-    private boolean viewerOpenAnimPending = false;
-    private ImageView viewerBackdropView = null;
-    private View viewerVeilView = null;
-    private FrameLayout viewerOverlay = null;
-    private boolean suppressNextTransition = false;
-    private View viewerTopBar = null;
-    private View viewerHint = null;
+    boolean suppressNextTransition = false;
 
     /** Escala para a imagem exibida (com letterbox) casar exatamente
      *  com o retângulo da miniatura: sem isso ela assentava menor que
@@ -756,7 +728,7 @@ public class MainActivity extends Activity {
         }
         this.store.save();
         exitSelection();
-        this.viewerOpen = false;
+        this.viewerController.open = false;
         this.currentTopic = null;
         openBoard(board);
         StringBuilder sb = new StringBuilder();
@@ -2025,7 +1997,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isStudyingNow() {
-        return this.appForeground && this.tab == 2 && this.boardOpen && this.currentBoard != null && this.currentTopic == null && !this.socialWebOpen && !this.readerOpen && !this.viewerOpen && !this.trashOpen && this.store.breakPauseEndsAt <= System.currentTimeMillis();
+        return this.appForeground && this.tab == 2 && this.boardOpen && this.currentBoard != null && this.currentTopic == null && !this.socialWebOpen && !this.readerOpen && !this.viewerController.open && !this.trashOpen && this.store.breakPauseEndsAt <= System.currentTimeMillis();
     }
 
     boolean isWide() {
@@ -2539,109 +2511,10 @@ public class MainActivity extends Activity {
         openViewer(topic, imageItem, null);
     }
 
-    void openViewer(Store.Topic topic, Store.ImageItem imageItem, View fromView) {
-        // captura ANTES de trocar de tela: fundo desfocado + origem
-        this.viewerFromRect = null;
-        this.viewerFromBitmap = null;
-        if (this.viewerBackdropBitmap != null) {
-            try { this.viewerBackdropBitmap.recycle(); } catch (Exception ignored) { }
-            this.viewerBackdropBitmap = null;
-        }
-        this.viewerBackdropBitmap = captureBlurredBackdrop();
-        if (fromView != null && this.contentFrame != null
-                && fromView.getWidth() > 0 && fromView.getHeight() > 0) {
-            int[] loc = new int[2];
-            int[] base = new int[2];
-            fromView.getLocationOnScreen(loc);
-            this.contentFrame.getLocationOnScreen(base);
-            this.viewerFromRect = new android.graphics.Rect(
-                    loc[0] - base[0], loc[1] - base[1],
-                    loc[0] - base[0] + fromView.getWidth(),
-                    loc[1] - base[1] + fromView.getHeight());
-            if (fromView.getTag() instanceof ViewHolders.ImageHolder) {
-                android.graphics.drawable.Drawable d =
-                        ((ViewHolders.ImageHolder) fromView.getTag()).image.getDrawable();
-                if (d instanceof android.graphics.drawable.BitmapDrawable) {
-                    this.viewerFromBitmap =
-                            ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
-                }
-            }
-        }
-        this.viewerOpenAnimPending = true;
-        this.viewerTopic = topic;
-        this.viewerImage = imageItem;
-        // sequência do deslize: mesma ordem da grade de onde abriu
-        this.viewerList.clear();
-        if (this.currentTopic != null && topic == this.currentTopic) {
-            this.viewerList.addAll(folderImageRefs(topic));
-        } else if (this.tab == TAB_IMAGES && !this.filteredImages.isEmpty()) {
-            this.viewerList.addAll(this.filteredImages);
-        } else if (topic != null) {
-            for (Store.ImageItem item : topic.images) {
-                this.viewerList.add(new ImageRef(topic, item));
-            }
-        }
-        this.viewerIndex = ViewerSequence.indexOf(this.viewerList, imageItem);
-        if (this.viewerIndex < 0) {
-            this.viewerList.clear();
-            this.viewerList.add(new ImageRef(topic, imageItem));
-            this.viewerIndex = 0;
-        }
-        this.viewerEnterDirection = 0;
-        this.viewerEnterBitmapId = null;
-        this.viewerOpen = true;
-        render();
+    void openViewer(Store.Topic topic, Store.ImageItem imageItem,
+                    View fromView) {
+        this.viewerController.open(topic, imageItem, fromView);
     }
-
-    /** Troca para a próxima/anterior ao fim do deslize, sem piscada:
-     *  a prévia já está no lugar e vira a imagem enquanto a versão
-     *  em alta resolução carrega por cima. */
-    private void viewerSwipeTo(int direction) {
-        int target = this.viewerIndex + direction;
-        if (target < 0 || target >= this.viewerList.size()) return;
-        ImageRef ref = this.viewerList.get(target);
-        this.viewerIndex = target;
-        this.viewerTopic = ref.topic;
-        this.viewerImage = ref.item;
-        this.viewerEnterDirection = direction;
-        this.viewerEnterBitmapId = this.viewerPreviewCache.containsKey(ref.item.id)
-                ? ref.item.id : null;
-        render();
-    }
-
-    /** Carrega (1280px) as prévias da anterior/próxima e poda o cache
-     *  para só atual + vizinhas, sem estourar o teto de memória. */
-    private void loadViewerPreviews(final ImageView prevPreview,
-                                    final ImageView nextPreview) {
-        final String currentId = this.viewerImage.id;
-        java.util.Set<String> keep = new java.util.HashSet<>();
-        keep.add(currentId);
-        for (int direction = -1; direction <= 1; direction += 2) {
-            int target = this.viewerIndex + direction;
-            if (target < 0 || target >= this.viewerList.size()) continue;
-            final ImageRef ref = this.viewerList.get(target);
-            keep.add(ref.item.id);
-            final ImageView preview = direction < 0 ? prevPreview : nextPreview;
-            Bitmap cached = this.viewerPreviewCache.get(ref.item.id);
-            if (cached != null) {
-                preview.setImageBitmap(cached);
-                continue;
-            }
-            this.thumbPool.execute(() -> {
-                Bitmap bitmap = ImageUtil.decodeSampled(
-                        this.store.imageFile(ref.item), 1280);
-                if (bitmap == null) return;
-                runOnUiThread(() -> {
-                    if (!this.viewerOpen || this.viewerImage == null
-                            || !currentId.equals(this.viewerImage.id)) return;
-                    this.viewerPreviewCache.put(ref.item.id, bitmap);
-                    preview.setImageBitmap(bitmap);
-                });
-            });
-        }
-        this.viewerPreviewCache.keySet().retainAll(keep);
-    }
-
 
 
     private void pickBookFolder() {
@@ -3014,10 +2887,8 @@ public class MainActivity extends Activity {
         getWindow().addFlags(
                 android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         accumulateStudyTime();
-        if (!this.viewerOpen && !this.viewerPreviewCache.isEmpty()) {
-            this.viewerPreviewCache.clear(); // prévias só vivem no visualizador
-        }
-        if ((this.socialWebOpen || this.readerOpen || this.viewerOpen) && this.root != null) {
+        this.viewerController.clearPreviewsIfClosed();
+        if ((this.socialWebOpen || this.readerOpen || this.viewerController.open) && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
                 if ("vc-eye".equals(this.root.getChildAt(i).getTag())) this.root.removeViewAt(i);
             }
@@ -3028,7 +2899,7 @@ public class MainActivity extends Activity {
         // usa um assentamento curto. Sem bloqueador de toque.
         String renderKey = this.tab + "|" + System.identityHashCode(this.currentTopic)
                 + "|" + this.boardOpen + "|" + System.identityHashCode(this.currentBoard)
-                + "|" + this.readerOpen + "|" + this.viewerOpen + "|" + this.trashOpen
+                + "|" + this.readerOpen + "|" + this.viewerController.open + "|" + this.trashOpen
                 + "|" + this.socialWebOpen + "|" + this.colorsTopic
                 + "|" + this.appFullscreen + "|" + this.boardFullscreen;
         boolean firstRender = this.lastRenderKey == null;
@@ -3051,7 +2922,7 @@ public class MainActivity extends Activity {
             }
             // site (WebView) e leitor de PDF só deslizam: alpha sobre eles
             // tremulava/engasgava; as demais telas deslizam + esmaecem
-            if (!this.viewerOpen && !this.suppressNextTransition) {
+            if (!this.viewerController.open && !this.suppressNextTransition) {
                 animateContentTransition(direction, this.socialWebOpen || this.readerOpen, soft);
             }
             this.suppressNextTransition = false;
@@ -3119,7 +2990,7 @@ public class MainActivity extends Activity {
             showBookReader();
             return;
         }
-        if (this.viewerOpen && this.viewerImage != null) {
+        if (this.viewerController.open && this.viewerController.image != null) {
             showViewer();
             return;
         }
@@ -6472,144 +6343,7 @@ public class MainActivity extends Activity {
     }
 
     private void showViewer() {
-        String str = null;
-        // camada sobre a grade VIVA: fechar só remove a camada e a
-        // grade já está lá, sem reconstruir/recarregar tudo (era a
-        // pausa/travada ao fechar a imagem)
-        if (this.viewerOverlay != null
-                && this.viewerOverlay.getParent() instanceof ViewGroup) {
-            ((ViewGroup) this.viewerOverlay.getParent())
-                    .removeView(this.viewerOverlay);
-        }
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setClickable(true);
-        frameLayout.setFocusable(true);
-        this.viewerOverlay = frameLayout;
-        frameLayout.setBackgroundColor(-16777216);
-        // Fundo: tela anterior desfocada (vidro fosco do menu) com véu
-        // escuro, em vez de preto seco — a imagem abre "sobre" a grade.
-        ViewerViews.Backdrop backdrop = ViewerViews.addBackdrop(
-                this, frameLayout, this.viewerBackdropBitmap,
-                this.viewerOpenAnimPending);
-        if (backdrop != null) {
-            this.viewerBackdropView = backdrop.image;
-            this.viewerVeilView = backdrop.veil;
-        }
-        // Prévias da anterior/próxima atrás da atual: são reveladas
-        // conforme o deslize, como nos apps sociais.
-        final ImageView prevPreview = ViewerViews.addPreview(this, frameLayout);
-        final ImageView nextPreview = ViewerViews.addPreview(this, frameLayout);
-        final ZoomImageView zoomImageView = new ZoomImageView(this);
-        this.viewerZoom = zoomImageView;
-        frameLayout.addView(zoomImageView, new FrameLayout.LayoutParams(-1, -1));
-        zoomImageView.setOnSwipePageListener(ViewerViews.swipeListener(
-                zoomImageView, prevPreview, nextPreview,
-                new ViewerViews.SwipeHost() {
-                    @Override public boolean canSwipe(int direction) {
-                        return ViewerSequence.canSwipe(
-                                MainActivity.this.viewerList,
-                                MainActivity.this.viewerIndex, direction);
-                    }
-                    @Override public void onSwipePage(int direction) {
-                        MainActivity.this.viewerSwipeTo(direction);
-                    }
-                }));
-        final ProgressBar progressBar = new ProgressBar(this);
-        FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
-        layoutParams.gravity = 17;
-        frameLayout.addView(progressBar, layoutParams);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        FrameLayout.LayoutParams layoutParams2 = new FrameLayout.LayoutParams(-1, -2);
-        layoutParams2.gravity = 48;
-        layoutParams2.setMargins(dp(16), dp(16), dp(16), 0);
-        linearLayout.setLayoutParams(layoutParams2);
-        str = ViewerSequence.title(this.viewerImage, this.viewerTopic);
-        TextView text = text(str, 14.0f, Ui.TEXT_DIM, true);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button bigButton = bigButton("+ Prancheta", false);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, dp(52));
-        layoutParams3.rightMargin = dp(8);
-        bigButton.setLayoutParams(layoutParams3);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda112
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m241lambda$showViewer$75$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        Button bigButton2 = bigButton(this.viewerImage.hasNote() ? "✎ Notas" : "+ Notas", false);
-        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-2, dp(52));
-        layoutParams4.rightMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams4);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda113
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m242lambda$showViewer$76$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton2);
-        Button bigButton3 = bigButton("✕ Fechar", false);
-        bigButton3.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(52)));
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda114
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m243lambda$showViewer$77$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton3);
-        frameLayout.addView(linearLayout);
-        this.viewerTopBar = linearLayout;
-        String hint = ViewerSequence.hint(this.viewerIndex,
-                this.viewerList.size());
-        TextView text2 = text(hint, 13.0f, Ui.TEXT_DIM, false);
-        text2.setGravity(17);
-        FrameLayout.LayoutParams layoutParams5 = new FrameLayout.LayoutParams(-1, -2);
-        layoutParams5.gravity = 80;
-        layoutParams5.setMargins(dp(16), 0, dp(16), dp(16));
-        frameLayout.addView(text2, layoutParams5);
-        this.viewerHint = text2;
-        this.contentFrame.addView(frameLayout,
-                new FrameLayout.LayoutParams(-1, -1));
-        // Prévia já no lugar (veio do deslize): mostra na hora, sem
-        // piscada, enquanto a alta resolução carrega por cima.
-        Bitmap enterBitmap = this.viewerEnterBitmapId != null
-                && this.viewerEnterBitmapId.equals(this.viewerImage.id)
-                ? this.viewerPreviewCache.get(this.viewerEnterBitmapId) : null;
-        if (enterBitmap != null) {
-            zoomImageView.setImageBitmap(enterBitmap);
-            zoomImageView.resetZoom();
-            progressBar.setVisibility(8);
-            this.viewerEnterBitmapId = null;
-            this.viewerEnterDirection = 0;
-        } else if (this.viewerOpenAnimPending && this.viewerFromBitmap != null
-                && !this.viewerFromBitmap.isRecycled()) {
-            // miniatura já visível para o zoom de abertura não começar
-            // vazio; a alta resolução entra por cima quando carregar
-            zoomImageView.setImageBitmap(this.viewerFromBitmap);
-            zoomImageView.resetZoom();
-            progressBar.setVisibility(8);
-        }
-        if (this.viewerOpenAnimPending) {
-            this.viewerOpenAnimPending = false;
-            final android.graphics.Rect from = this.viewerFromRect;
-            linearLayout.setAlpha(0f);
-            text2.setAlpha(0f);
-            linearLayout.animate().alpha(1f).setDuration(320L).start();
-            text2.animate().alpha(1f).setDuration(320L).start();
-            ViewerAnimation.animateOpen(zoomImageView, from);
-        }
-        loadViewerPreviews(prevPreview, nextPreview);
-        final Store.ImageItem decodeItem = this.viewerImage;
-        this.thumbPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda115
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m245lambda$showViewer$79$comvictorvictorcriaMainActivity(progressBar, zoomImageView, decodeItem);
-            }
-        });
+        this.viewerController.show();
     }
 
     public void showWebImagePicker(final List<NetUtil.WebImage> list) {
@@ -6891,7 +6625,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (this.viewerOpen) {
+        if (this.viewerController.open) {
             closeViewerAnimated();
             return;
         }
@@ -6900,7 +6634,7 @@ public class MainActivity extends Activity {
             return;
         }
         // voltar na tela principal = sair: pergunta com o mascote
-        if (this.currentTopic == null && !this.readerOpen && !this.viewerOpen
+        if (this.currentTopic == null && !this.readerOpen && !this.viewerController.open
                 && !this.trashOpen && !this.socialWebOpen && !this.boardOpen) {
             confirmExit();
         } else {
@@ -7680,8 +7414,8 @@ public class MainActivity extends Activity {
                 render();
                 return true;
             }
-            if (this.viewerOpen) {
-                this.viewerOpen = false;
+            if (this.viewerController.open) {
+                this.viewerController.open = false;
                 render();
                 return true;
             }
@@ -7741,14 +7475,14 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$addImageToBoard$60$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m11lambda$addImageToBoard$60$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) {
-        this.viewerOpen = false;
+        this.viewerController.open = false;
         this.currentTopic = null;
         openBoard(board);
     }
 
     /* renamed from: lambda$addImageToBoard$61$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m12lambda$addImageToBoard$61$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) {
-        this.viewerOpen = false;
+        this.viewerController.open = false;
         this.currentTopic = null;
         openBoard(board);
     }
@@ -9968,87 +9702,16 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
     }
 
-    /* renamed from: lambda$showViewer$75$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m241lambda$showViewer$75$comvictorvictorcriaMainActivity(View view) {
-        chooseBoardForImage(this.viewerImage);
-    }
-
-    /* renamed from: lambda$showViewer$76$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m242lambda$showViewer$76$comvictorvictorcriaMainActivity(View view) {
-        openNotes(this.viewerImage, new MainActivity$$ExternalSyntheticLambda56(this));
-    }
-
-    /* renamed from: lambda$showViewer$77$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m243lambda$showViewer$77$comvictorvictorcriaMainActivity(View view) {
-        closeViewerAnimated();
-    }
-
     /** Remove só a camada do visualizador; a grade embaixo continua
      *  viva e intacta, sem recarregar. */
     private void dismissViewerOverlay() {
-        this.viewerOpen = false;
-        this.suppressNextTransition = true;
-        if (this.viewerOverlay != null
-                && this.viewerOverlay.getParent() instanceof ViewGroup) {
-            ((ViewGroup) this.viewerOverlay.getParent())
-                    .removeView(this.viewerOverlay);
-        }
-        this.viewerOverlay = null;
-        this.viewerBackdropView = null;
-        this.viewerVeilView = null;
+        this.viewerController.dismissOverlay();
     }
 
     /** Fecha encolhendo de volta para a miniatura de origem. */
     private void closeViewerAnimated() {
-        final ZoomImageView zv = this.viewerZoom;
-        final android.graphics.Rect from = this.viewerFromRect;
-        if (zv == null || from == null || zv.getWidth() <= 0
-                || zv.getTranslationX() != 0f) {
-            dismissViewerOverlay();
-            return;
-        }
-        ViewerAnimation.animateClose(zv, from, this.viewerFromBitmap,
-                this.viewerTopBar, this.viewerHint,
-                () -> dismissViewerOverlay());
+        this.viewerController.closeAnimated();
     }
-
-    /* renamed from: lambda$showViewer$78$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m244lambda$showViewer$78$comvictorvictorcriaMainActivity(ProgressBar progressBar, Bitmap bitmap, ZoomImageView zoomImageView, Store.ImageItem decodeItem) {
-        // deslize rápido troca a imagem: decode atrasado não sobrescreve
-        if (!this.viewerOpen || decodeItem != this.viewerImage
-                || zoomImageView != this.viewerZoom) return;
-        progressBar.setVisibility(8);
-        if (bitmap == null) {
-            toast("Não consegui abrir esta imagem.");
-            this.viewerOpen = false;
-            render();
-            return;
-        }
-        zoomImageView.replaceBitmapPreservingFit(bitmap);
-        if (this.viewerEnterDirection != 0) {
-            // sem prévia pronta: entra deslizando do lado certo
-            zoomImageView.animateEnterFrom(this.viewerEnterDirection);
-            this.viewerEnterDirection = 0;
-        }
-        float f = this.pendingViewerZoom;
-        if (f > 1.01f) {
-            zoomImageView.m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(f);
-            this.pendingViewerZoom = 1.0f;
-        }
-        this.currentViewerZoom = zoomImageView.zoomFactor();
-    }
-
-    /* renamed from: lambda$showViewer$79$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m245lambda$showViewer$79$comvictorvictorcriaMainActivity(final ProgressBar progressBar, final ZoomImageView zoomImageView, final Store.ImageItem decodeItem) {
-        Bitmap decodeSampled = ImageUtil.decodeSampled(this.store.imageFile(decodeItem), VIEWER_MAX_SIZE);
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda163
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m244lambda$showViewer$78$comvictorvictorcriaMainActivity(progressBar, decodeSampled, zoomImageView, decodeItem);
-            }
-        });
-    }
-
 
     /* renamed from: lambda$snapMiniPlayerToEdge$290$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m247x783a4475(int i) {
@@ -10442,10 +10105,7 @@ public class MainActivity extends Activity {
         ZoomImageView zoomImageView;
         super.onConfigurationChanged(configuration);
         closeMainMenuImmediately();
-        if (this.viewerOpen && this.viewerImage != null) {
-            ZoomImageView zoomImageView2 = this.viewerZoom;
-            this.pendingViewerZoom = zoomImageView2 != null ? zoomImageView2.zoomFactor() : this.currentViewerZoom;
-        }
+        this.viewerController.saveZoomForRotation();
         if (this.readerOpen && (zoomImageView = this.readerZoom) != null) {
             this.pendingReaderZoom = zoomImageView.zoomFactor();
             closeReaderSession();
@@ -10705,7 +10365,7 @@ public class MainActivity extends Activity {
         checkBreakDue();
         MiniPlayerController.startMonitoring(this);
         boolean hasNotificationListenerAccess = MiniPlayerViews.hasNotificationListenerAccess(this);
-        if (this.miniPlayerAccessKnown && hasNotificationListenerAccess != this.miniPlayerHasAccess && this.tab == TAB_PROFILE && this.currentTopic == null && !this.trashOpen && !this.socialWebOpen && !this.readerOpen && !this.viewerOpen) {
+        if (this.miniPlayerAccessKnown && hasNotificationListenerAccess != this.miniPlayerHasAccess && this.tab == TAB_PROFILE && this.currentTopic == null && !this.trashOpen && !this.socialWebOpen && !this.readerOpen && !this.viewerController.open) {
             render();
         }
         this.miniPlayerHasAccess = hasNotificationListenerAccess;
