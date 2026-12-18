@@ -938,7 +938,7 @@ public class MainActivity extends Activity {
                 sb.append(book.pageCount);
             } else if (book.fileSize > 0) {
                 sb.append(" · ");
-                sb.append(MainActivity.formatSize(book.fileSize));
+                sb.append(FormatUtil.formatSize(book.fileSize));
             }
             if (book.folderPath != null && !book.folderPath.isEmpty() && book.lastPage == 0) {
                 sb.append(" · ");
@@ -1778,10 +1778,6 @@ public class MainActivity extends Activity {
         return freed;
     }
 
-    private static String formatMb(long bytes) {
-        return String.format(java.util.Locale.forLanguageTag("pt-BR"),
-                "%.1f MB", bytes / (1024.0 * 1024.0));
-    }
 
     /** 🧹 Limpar cache: confirma, apaga só caches temporários (memória +
      *  miniaturas em disco) e avisa quanto liberou. Nunca toca em pastas,
@@ -1790,7 +1786,7 @@ public class MainActivity extends Activity {
         long memory = memoryCacheBytes();
         themedDialog().setTitle("🧹 Limpar cache?")
                 .setMessage("Apaga só as cópias temporárias (miniaturas, páginas de PDF, prancheta e capa — teto de ~100 MB; agora ocupando cerca de "
-                        + formatMb(memory) + " na memória, mais as miniaturas guardadas no celular).\n\nSuas pastas, pranchetas, paletas, livros e backups NÃO são apagados. A próxima abertura fica um pouquinho mais lenta enquanto o app recria as cópias.")
+                        + FormatUtil.formatMb(memory) + " na memória, mais as miniaturas guardadas no celular).\n\nSuas pastas, pranchetas, paletas, livros e backups NÃO são apagados. A próxima abertura fica um pouquinho mais lenta enquanto o app recria as cópias.")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Limpar", (dialog, which) -> {
                     long before = memoryCacheBytes();
@@ -1817,7 +1813,7 @@ public class MainActivity extends Activity {
                         }
                         long total = freedMemory + freedDisk;
                         runOnUiThread(() -> toast(total > 0
-                                ? "🧹 Cache limpo: " + formatMb(total) + " liberados. Seus dados continuam intactos."
+                                ? "🧹 Cache limpo: " + FormatUtil.formatMb(total) + " liberados. Seus dados continuam intactos."
                                 : "🧹 Cache já estava limpo."));
                     }).start();
                 })
@@ -4035,25 +4031,7 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static String formatSize(long j) {
-        if (j <= 0) {
-            return "";
-        }
-        if (j < 1024) {
-            return j + " B";
-        }
-        double d = j / 1024.0d;
-        if (d < 1024.0d) {
-            return String.format(Locale.ROOT, "%.0f KB", Double.valueOf(d));
-        }
-        double d2 = d / 1024.0d;
-        return d2 < 1024.0d ? String.format(Locale.ROOT, "%.1f MB", Double.valueOf(d2)) : String.format(Locale.ROOT, "%.2f GB", Double.valueOf(d2 / 1024.0d));
-    }
 
-    private static String formatTrackTime(long j) {
-        long max = Math.max(0L, j / 1000);
-        return String.format(Locale.ROOT, "%d:%02d", Long.valueOf(max / 60), Long.valueOf(max % 60));
-    }
 
     private float[] freeBoardPosition(Store.Board board, float f, float f2) {
         boolean z;
@@ -6096,7 +6074,7 @@ public class MainActivity extends Activity {
             if (!this.miniPlayerSeeking) {
                 this.miniPlayerSeek.setProgress((int) ((1000 * max) / j));
             }
-            this.miniPlayerTime.setText(formatTrackTime(max) + " / " + formatTrackTime(j));
+            this.miniPlayerTime.setText(FormatUtil.formatTrackTime(max) + " / " + FormatUtil.formatTrackTime(j));
         }
         showMiniPlayer();
     }
