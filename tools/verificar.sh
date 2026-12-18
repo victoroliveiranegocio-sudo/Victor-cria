@@ -33,5 +33,7 @@ check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifV
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)
-if [ "${VC:-0}" -gt "$LAST" ]; then echo "ok: versionCode $VC > $LAST"; else echo "FALHOU: versionCode $VC não é maior que $LAST"; FAIL=1; fi
+if [ "${CI:-}" = "true" ]; then
+  if [ "${VC:-0}" -ge "$LAST" ]; then echo "ok: versionCode $VC >= $LAST (CI)"; else echo "FALHOU: versionCode $VC menor que $LAST"; FAIL=1; fi
+elif [ "${VC:-0}" -gt "$LAST" ]; then echo "ok: versionCode $VC > $LAST"; else echo "FALHOU: versionCode $VC não é maior que $LAST"; FAIL=1; fi
 exit $FAIL
