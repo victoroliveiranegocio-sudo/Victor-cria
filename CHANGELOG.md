@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.0.4
+- Arquitetura: tela de início (SplashScreen), arquivos (FileUtil),
+  matemática (MathUtil), compartilhamento (ShareUtil) e URLs sociais
+  (SocialUrlUtil) em arquivos próprios; helpers de cor/formato/URL
+  completados. Sem mudança de comportamento.
+
 ## 3.0.3
 - Segundo plano rigoroso: todas as abas de site pausam (JS/mídia/
   timers), além de mascote, monitoramento de mídia e relógio de

@@ -309,4 +309,33 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
               + 0.114f * android.graphics.Color.blue(c)) / 255f;
 
     }
+
+    public static String hexOf(int i) {
+        return String.format(Locale.ROOT, "#%02X%02X%02X", Integer.valueOf(Color.red(i)), Integer.valueOf(Color.green(i)), Integer.valueOf(Color.blue(i)));
+    }
+
+    public static int toneOf(int base, float lightnessDelta) {
+        float[] hsl = ColorUtil.rgbToHsl(base);
+        float h = ((hsl[0] % 360.0f) + 360.0f) % 360.0f;
+        float sat = hsl[1];
+        float lig = Math.max(0.0f, Math.min(1.0f, hsl[2] + lightnessDelta));
+        float c = (1.0f - Math.abs(2.0f * lig - 1.0f)) * sat;
+        float x = c * (1.0f - Math.abs((h / 60.0f) % 2.0f - 1.0f));
+        float m = lig - c / 2.0f;
+        float r, g, b;
+        if (h < 60.0f)       { r = c; g = x; b = 0.0f; }
+        else if (h < 120.0f) { r = x; g = c; b = 0.0f; }
+        else if (h < 180.0f) { r = 0.0f; g = c; b = x; }
+        else if (h < 240.0f) { r = 0.0f; g = x; b = c; }
+        else if (h < 300.0f) { r = x; g = 0.0f; b = c; }
+        else                 { r = c; g = 0.0f; b = x; }
+        return Color.argb(Color.alpha(base),
+                Math.round((r + m) * 255.0f),
+                Math.round((g + m) * 255.0f),
+                Math.round((b + m) * 255.0f));
+    }
+
+    public static int withAlpha(int color, int alpha) {
+        return (alpha << 24) | (color & 0x00FFFFFF);
+    }
 }

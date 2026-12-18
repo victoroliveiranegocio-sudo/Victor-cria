@@ -10,7 +10,11 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/AdBlockTest.java \
   app/src/main/java/com/victor/victorcria/UrlUtil.java \
   app/src/test/java/com/victor/victorcria/OrderUtilTest.java \
-  app/src/test/java/com/victor/victorcria/UrlUtilTest.java
+  app/src/main/java/com/victor/victorcria/StudyUtil.java \
+  app/src/main/java/com/victor/victorcria/FormatUtil.java \
+  app/src/test/java/com/victor/victorcria/UrlUtilTest.java \
+  app/src/test/java/com/victor/victorcria/FormatUtilTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FormatUtilTest

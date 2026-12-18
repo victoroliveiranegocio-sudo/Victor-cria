@@ -7,6 +7,8 @@ import java.util.Locale;
  *  se uma página salva pertence mesmo àquele site (anti-contaminação
  *  entre abas). Extraído da MainActivity na refatoração. */
 public final class UrlUtil {
+    static final int[] DENSE_LEVELS = {2, 3, 4, 6, 8};
+
     private UrlUtil() { }
 
     public static String domainOf(String str) {
@@ -38,5 +40,40 @@ public final class UrlUtil {
         if (home.equals("pin.it") && host.contains("pinterest.")) return true;
         if (home.contains("pinterest.") && host.equals("pin.it")) return true;
         return false;
+    }
+
+
+
+
+
+    public static String extensionOfUrl(String str) {
+        int lastIndexOf = str.lastIndexOf(46);
+        if (lastIndexOf < 0) {
+            return "jpg";
+        }
+        String lowerCase = str.substring(lastIndexOf + 1).toLowerCase(Locale.ROOT);
+        int indexOf = lowerCase.indexOf(63);
+        if (indexOf >= 0) {
+            lowerCase = lowerCase.substring(0, indexOf);
+        }
+        if (lowerCase.equals("jpeg")) {
+            lowerCase = "jpg";
+        }
+        return (lowerCase.equals("jpg") || lowerCase.equals("png") || lowerCase.equals("webp") || lowerCase.equals("gif")) ? lowerCase : "jpg";
+    }
+
+    public static int stepDenseLevel(int i, int i2) {
+        int i3 = 0;
+        int i4 = 0;
+        while (true) {
+            int[] iArr = DENSE_LEVELS;
+            if (i3 >= iArr.length) {
+                return iArr[Math.max(0, Math.min(iArr.length - 1, i4 + i2))];
+            }
+            if (iArr[i3] <= i) {
+                i4 = i3;
+            }
+            i3++;
+        }
     }
 }

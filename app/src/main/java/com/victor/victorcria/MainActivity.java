@@ -270,7 +270,6 @@ public class MainActivity extends Activity {
     private static final int TAB_INSPIRATION = 7;
     private static final int TAB_HISTORY = 9;
     private static final int TAB_BACKUP = 10;
-    private static final int[] DENSE_LEVELS = {2, 3, TAB_LESSONS, TAB_PROFILE, 8};
     private static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
     private static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
     private static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
@@ -620,24 +619,6 @@ public class MainActivity extends Activity {
     /** Escala para a imagem exibida (com letterbox) casar exatamente
      *  com o retângulo da miniatura: sem isso ela assentava menor que
      *  a célula e a troca para a grade piscava. */
-    private float[] viewerThumbScale(ZoomImageView zv,
-            android.graphics.Rect from) {
-        int w = zv.getWidth();
-        int h = zv.getHeight();
-        float dispW = w;
-        float dispH = h;
-        android.graphics.drawable.Drawable d = zv.getDrawable();
-        if (d != null && d.getIntrinsicWidth() > 0
-                && d.getIntrinsicHeight() > 0) {
-            float aspect = (float) d.getIntrinsicWidth()
-                    / d.getIntrinsicHeight();
-            dispW = Math.min(w, h * aspect);
-            dispH = dispW / aspect;
-        }
-        return new float[]{
-                Math.max(0.05f, from.width() / Math.max(1f, dispW)),
-                Math.max(0.05f, from.height() / Math.max(1f, dispH))};
-    }
     private float baseHue = 40.0f;
     private float baseSat = 0.85f;
     private float baseVal = 0.95f;
@@ -990,7 +971,7 @@ public class MainActivity extends Activity {
         /* JADX INFO: Access modifiers changed from: private */
         public void step(int i) {
             int intValue = this.currentColumns.get().intValue();
-            int stepDenseLevel = MainActivity.stepDenseLevel(intValue, i);
+            int stepDenseLevel = UrlUtil.stepDenseLevel(intValue, i);
             if (stepDenseLevel != intValue) {
                 this.onColumns.accept(Integer.valueOf(stepDenseLevel));
             }
@@ -1127,7 +1108,7 @@ public class MainActivity extends Activity {
             sb.append(size);
             sb.append(size == 1 ? " imagem" : " imagens");
             sb.append(" · ");
-            sb.append(MainActivity.relativeTime(topic.updatedAt));
+            sb.append(FormatUtil.relativeTime(topic.updatedAt));
             textView.setText(sb.toString());
             loadCover(folderHolder.big, topic, 0);
             loadCover(folderHolder.top, topic, 1);
@@ -1327,8 +1308,8 @@ public class MainActivity extends Activity {
                     if (this.moved) {
                         int max = Math.max(0, MainActivity.this.root.getWidth() - MainActivity.this.miniPlayerView.getWidth());
                         int max2 = Math.max(0, MainActivity.this.root.getHeight() - MainActivity.this.miniPlayerView.getHeight());
-                        layoutParams.leftMargin = MainActivity.clampInt(Math.round(this.startLeft + rawX), 0, max);
-                        layoutParams.topMargin = MainActivity.clampInt(Math.round(this.startTop + rawY), 0, max2);
+                        layoutParams.leftMargin = MathUtil.clampInt(Math.round(this.startLeft + rawX), 0, max);
+                        layoutParams.topMargin = MathUtil.clampInt(Math.round(this.startTop + rawY), 0, max2);
                         MainActivity.this.miniPlayerView.setLayoutParams(layoutParams);
                     }
                     return true;
@@ -1461,12 +1442,12 @@ public class MainActivity extends Activity {
         if (!this.store.breakRemindersEnabled) {
             str = "Desativados: eu não apareço. Liga aqui ou escolhe um tempo ao abrir uma prancheta.";
         } else if (this.store.breakPauseEndsAt > currentTimeMillis) {
-            str = "Você está de pausa até " + clockTime(this.store.breakPauseEndsAt) + ". Depois eu te lembro de novo em " + this.store.breakIntervalMinutes + " min.";
+            str = "Você está de pausa até " + FormatUtil.clockTime(this.store.breakPauseEndsAt) + ". Depois eu te lembro de novo em " + this.store.breakIntervalMinutes + " min.";
         } else if (this.store.nextBreakReminderAt > currentTimeMillis) {
             StringBuilder sb = new StringBuilder("Próximo lembrete em ");
             sb.append(StudyUtil.minutesUntil(this.store.nextBreakReminderAt, currentTimeMillis));
             sb.append(" min (");
-            sb.append(clockTime(this.store.nextBreakReminderAt));
+            sb.append(FormatUtil.clockTime(this.store.nextBreakReminderAt));
             sb.append(")");
             sb.append((this.store.breakBoardName == null || this.store.breakBoardName.isEmpty()) ? "." : ", estudando \"" + this.store.breakBoardName + "\".");
             str = sb.toString();
@@ -1752,31 +1733,7 @@ public class MainActivity extends Activity {
                 new java.io.File(base, "web-thumbs")};
     }
 
-    private static long dirBytes(java.io.File dir) {
-        long total = 0;
-        java.io.File[] files = dir != null ? dir.listFiles() : null;
-        if (files == null) return 0;
-        for (java.io.File f : files) {
-            total += f.isDirectory() ? dirBytes(f) : f.length();
-        }
-        return total;
-    }
 
-    private static long deleteDirContents(java.io.File dir) {
-        long freed = 0;
-        java.io.File[] files = dir != null ? dir.listFiles() : null;
-        if (files == null) return 0;
-        for (java.io.File f : files) {
-            if (f.isDirectory()) {
-                freed += deleteDirContents(f);
-                f.delete();
-            } else {
-                long len = f.length();
-                if (f.delete()) freed += len;
-            }
-        }
-        return freed;
-    }
 
 
     /** 🧹 Limpar cache: confirma, apaga só caches temporários (memória +
@@ -1808,7 +1765,7 @@ public class MainActivity extends Activity {
                     new Thread(() -> {
                         long freedDisk = 0;
                         for (java.io.File dir : diskCacheDirs()) {
-                            freedDisk += deleteDirContents(dir);
+                            freedDisk += FileUtil.deleteDirContents(dir);
                             dir.mkdirs();
                         }
                         long total = freedMemory + freedDisk;
@@ -2269,7 +2226,7 @@ public class MainActivity extends Activity {
         return Color.HSVToColor(new float[]{this.baseHue, this.baseSat, this.baseVal});
     }
 
-    private Button bigButton(String str, boolean z) {
+    Button bigButton(String str, boolean z) {
         Button button = new Button(this);
         applyAppIcon(button, str, 28);
         button.setTextSize(16.0f);
@@ -2344,7 +2301,7 @@ public class MainActivity extends Activity {
             sb3.append(board.connections.size() == 1 ? " ligação" : " ligações");
             sb2 = sb3.toString();
         }
-        TextView text3 = text(sb2 + " · criada " + relativeTime(board.createdAt), 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = text(sb2 + " · criada " + FormatUtil.relativeTime(board.createdAt), 12.0f, Ui.TEXT_DIM, false);
         text3.setSingleLine(true);
         text3.setEllipsize(TextUtils.TruncateAt.END);
         text3.setPadding(0, dp(TAB_LESSONS), 0, 0);
@@ -2945,18 +2902,9 @@ public class MainActivity extends Activity {
         toast("Sem lembrete agora. Bons estudos, safado 🎨");
     }
 
-    private static float clampFloat(float f) {
-        return Math.max(0.0f, Math.min(1.0f, f));
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static int clampInt(int i, int i2, int i3) {
-        return Math.max(i2, Math.min(i3, i));
-    }
 
-    private static String clockTime(long j) {
-        return new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(j));
-    }
 
     private void closeReader() {
         Store.Book book = this.readerBook;
@@ -3075,7 +3023,7 @@ public class MainActivity extends Activity {
             final int keepY = webView.getScrollY();
             final String keepUrl = webView.getUrl();
             if (keepUrl != null && keepY > 0) {
-                this.socialScrollByUrl.put(socialScrollKey(this.activeSocialTab, keepUrl), keepY);
+                this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(this.activeSocialTab, keepUrl), keepY);
             }
             webView.reload();
             this.socialWebView.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda120
@@ -3409,7 +3357,7 @@ public class MainActivity extends Activity {
                 // sites salvos não mistura as posições
                 boolean loading = tab != null ? tab.loading : this.socialMainLoading;
                 if (!loading && !this.scrollCollectActive && webView.getUrl() != null) {
-                    this.socialScrollByUrl.put(socialScrollKey(tab, webView.getUrl()), y);
+                    this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, webView.getUrl()), y);
                 }
             });
         }
@@ -3464,36 +3412,6 @@ public class MainActivity extends Activity {
         return (url == null || url.isEmpty()) ? this.socialWebHomeUrl : url;
     }
 
-    private static String deepLinkToWeb(String str) {
-        try {
-            Uri parse = Uri.parse(str);
-            String str2 = "";
-            String lowerCase = parse.getScheme() == null ? "" : parse.getScheme().toLowerCase(Locale.ROOT);
-            String host = parse.getHost() == null ? "" : parse.getHost();
-            if (parse.getPath() != null) {
-                str2 = parse.getPath();
-            }
-            if (!"pinterest".equals(lowerCase)) {
-                if (!"instagram".equals(lowerCase)) {
-                    return null;
-                }
-                StringBuilder sb = new StringBuilder("https://www.instagram.com");
-                if (str2.isEmpty()) {
-                    str2 = "/";
-                }
-                sb.append(str2);
-                return sb.toString();
-            }
-            StringBuilder sb2 = new StringBuilder("https://www.pinterest.com");
-            if (str2.isEmpty()) {
-                str2 = "/" + host + "/";
-            }
-            sb2.append(str2);
-            return sb2.toString();
-        } catch (Exception unused) {
-            return null;
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public int denseColumnsFor(String str) {
@@ -3771,19 +3689,7 @@ public class MainActivity extends Activity {
     /** Identidade estável da aba: link salvo usa o id (não muda se o
      *  usuário editar nome/URL); banco de referência e links avulsos
      *  usam a URL inicial exata — nunca hashCode, que pode colidir. */
-    private static String socialTabKey(String homeUrl, Store.SocialLink link) {
-        if (link != null && link.id != null && !link.id.isEmpty()
-                && link.url != null && link.url.equals(homeUrl)) {
-            // id de banco efêmero é aleatório a cada toque; ele só vale
-            // como identidade se o link estiver salvo (checado no open)
-            return "link:" + link.id;
-        }
-        return "url:" + (homeUrl == null ? "" : homeUrl);
-    }
 
-    private static String socialScrollKey(SocialTab tab, String url) {
-        return (tab == null ? "" : tab.key) + "\n" + (url == null ? "" : url);
-    }
 
     /** A página salva de um site só é retomada se for do mesmo site
      *  (ou do redirecionador oficial dele, ex.: pin.it -> Pinterest).
@@ -3809,12 +3715,12 @@ public class MainActivity extends Activity {
 
     private int savedSocialScroll(SocialTab tab, String url) {
         if (url == null) return 0;
-        Integer inMemory = this.socialScrollByUrl.get(socialScrollKey(tab, url));
+        Integer inMemory = this.socialScrollByUrl.get(SocialUrlUtil.socialScrollKey(tab, url));
         if (inMemory != null) return inMemory;
         int saved = getSharedPreferences("victorcria_ui", MODE_PRIVATE)
-                .getInt("tabscroll_v2_" + socialScrollKey(tab, url), 0);
+                .getInt("tabscroll_v2_" + SocialUrlUtil.socialScrollKey(tab, url), 0);
         if (saved > 0) {
-            this.socialScrollByUrl.put(socialScrollKey(tab, url), saved);
+            this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, url), saved);
         }
         return saved;
     }
@@ -3837,13 +3743,13 @@ public class MainActivity extends Activity {
         if (saveScroll) {
             int scrollY = tab.webView.getScrollY();
             if (!tab.loading && !this.scrollCollectActive) {
-                this.socialScrollByUrl.put(socialScrollKey(tab, url), scrollY);
+                this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, url), scrollY);
             } else {
-                Integer known = this.socialScrollByUrl.get(socialScrollKey(tab, url));
+                Integer known = this.socialScrollByUrl.get(SocialUrlUtil.socialScrollKey(tab, url));
                 if (known != null) scrollY = known;
                 else scrollY = savedSocialScroll(tab, url);
             }
-            editor.putInt("tabscroll_v2_" + socialScrollKey(tab, url), scrollY);
+            editor.putInt("tabscroll_v2_" + SocialUrlUtil.socialScrollKey(tab, url), scrollY);
         }
         editor.apply();
         if (tab.link != null && !url.equals(tab.link.lastUrl)) {
@@ -3934,21 +3840,6 @@ public class MainActivity extends Activity {
         this.selectedIds.clear();
     }
 
-    private static String extensionOfUrl(String str) {
-        int lastIndexOf = str.lastIndexOf(46);
-        if (lastIndexOf < 0) {
-            return "jpg";
-        }
-        String lowerCase = str.substring(lastIndexOf + 1).toLowerCase(Locale.ROOT);
-        int indexOf = lowerCase.indexOf(63);
-        if (indexOf >= 0) {
-            lowerCase = lowerCase.substring(0, indexOf);
-        }
-        if (lowerCase.equals("jpeg")) {
-            lowerCase = "jpg";
-        }
-        return (lowerCase.equals("jpg") || lowerCase.equals("png") || lowerCase.equals("webp") || lowerCase.equals("gif")) ? lowerCase : "jpg";
-    }
 
     private void extractColors(final Uri uri) {
         toast("Extraindo cores da imagem…");
@@ -4117,7 +4008,7 @@ public class MainActivity extends Activity {
             return;
         }
         if ("android.intent.action.SEND".equals(action) || "android.intent.action.SEND_MULTIPLE".equals(action)) {
-            final List<Uri> sharedImageUris = sharedImageUris(intent);
+            final List<Uri> sharedImageUris = ShareUtil.sharedImageUris(intent);
             if (!sharedImageUris.isEmpty()) {
                 chooseDestinationFolder(null, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda17
                     @Override // java.util.function.Consumer
@@ -4127,7 +4018,7 @@ public class MainActivity extends Activity {
                 });
                 return;
             }
-            String extractFirstUrl = NetUtil.extractFirstUrl(sharedText(intent));
+            String extractFirstUrl = NetUtil.extractFirstUrl(ShareUtil.sharedText(intent));
             if (extractFirstUrl.isEmpty()) {
                 return;
             }
@@ -4163,7 +4054,7 @@ public class MainActivity extends Activity {
             return false;
         }
         if (lowerCase.startsWith("intent://")) {
-            String intentFallbackUrl = intentFallbackUrl(str);
+            String intentFallbackUrl = SocialUrlUtil.intentFallbackUrl(str);
             if (intentFallbackUrl == null || !NetUtil.isHttpUrl(intentFallbackUrl)) {
                 toast("Continuando aqui dentro do app. Para logar, use \"Continuar com o email\" e sua senha da rede.");
             } else {
@@ -4175,7 +4066,7 @@ public class MainActivity extends Activity {
             toast("Você não precisa baixar outro aplicativo: entre com email e senha aqui dentro do VICTOR CRIA.");
             return true;
         }
-        String deepLinkToWeb = deepLinkToWeb(str);
+        String deepLinkToWeb = SocialUrlUtil.deepLinkToWeb(str);
         if (deepLinkToWeb != null) {
             webView.loadUrl(deepLinkToWeb);
             return true;
@@ -4226,9 +4117,6 @@ public class MainActivity extends Activity {
         return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == 0;
     }
 
-    private static String hexOf(int i) {
-        return String.format(Locale.ROOT, "#%02X%02X%02X", Integer.valueOf(Color.red(i)), Integer.valueOf(Color.green(i)), Integer.valueOf(Color.blue(i)));
-    }
 
     private void hideMascotCard() {
         this.mascotShowing = false;
@@ -4277,15 +4165,6 @@ public class MainActivity extends Activity {
         return gridView;
     }
 
-    private static int imageMaxDimension(File file) {
-        if (file == null || !file.exists() || file.length() == 0) {
-            return 0;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(file.getAbsolutePath(), options);
-        return Math.max(options.outWidth, options.outHeight);
-    }
 
     private void imageOptions(final Store.Topic topic, final Store.ImageItem imageItem, boolean z) {
         AlertDialog.Builder title = themedDialog().setTitle(imageItem.hasTitle() ? imageItem.title.trim() : "Imagem");
@@ -4366,50 +4245,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    private static String intentFallbackUrl(String str) {
-        try {
-            String queryParameter = Uri.parse(str).getQueryParameter("browser_fallback_url");
-            if (queryParameter != null) {
-                if (!queryParameter.isEmpty()) {
-                    return queryParameter;
-                }
-            }
-        } catch (Exception unused) {
-        }
-        try {
-            String stringExtra = Intent.parseUri(str, 1).getStringExtra("browser_fallback_url");
-            if (stringExtra == null) {
-                return null;
-            }
-            if (stringExtra.isEmpty()) {
-                return null;
-            }
-            return stringExtra;
-        } catch (Exception unused2) {
-            return null;
-        }
-    }
 
-    private static boolean isDecodableImage(File file) {
-        if (file == null || !file.exists() || file.length() == 0) {
-            return false;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(file.getAbsolutePath(), options);
-        return options.outWidth > 0 && options.outHeight > 0;
-    }
 
-    private static boolean isImageDocument(String str, String str2) {
-        if (str2 != null && str2.startsWith("image/")) {
-            return true;
-        }
-        if (str == null) {
-            return false;
-        }
-        String lowerCase = str.toLowerCase(Locale.ROOT);
-        return lowerCase.endsWith(".jpg") || lowerCase.endsWith(".jpeg") || lowerCase.endsWith(".png") || lowerCase.endsWith(".webp") || lowerCase.endsWith(".gif") || lowerCase.endsWith(".heic") || lowerCase.endsWith(".heif") || lowerCase.endsWith(".bmp");
-    }
 
     private boolean isLandscape() {
         return getResources().getConfiguration().orientation == 2;
@@ -5217,7 +5054,7 @@ public class MainActivity extends Activity {
         // toque) usa a URL inicial, então reabre a mesma aba/caminho.
         boolean savedLink = socialLink != null
                 && this.store.socialLinks.contains(socialLink);
-        String key = savedLink ? socialTabKey(str2, socialLink)
+        String key = savedLink ? SocialUrlUtil.socialTabKey(str2, socialLink)
                 : "url:" + (str2 == null ? "" : str2);
         SocialTab tab = this.socialTabs.remove(key); // remove+put = mais recente
         if (tab == null) {
@@ -5395,8 +5232,8 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) this.miniPlayerView.getLayoutParams();
         int max = Math.max(1, this.root.getWidth() - this.miniPlayerView.getWidth());
         int max2 = Math.max(1, this.root.getHeight() - this.miniPlayerView.getHeight());
-        this.store.miniPlayerPosX = clampFloat(layoutParams.leftMargin / max);
-        this.store.miniPlayerPosY = clampFloat(layoutParams.topMargin / max2);
+        this.store.miniPlayerPosX = MathUtil.clampFloat(layoutParams.leftMargin / max);
+        this.store.miniPlayerPosY = MathUtil.clampFloat(layoutParams.topMargin / max2);
         this.store.save();
     }
 
@@ -5693,10 +5530,10 @@ public class MainActivity extends Activity {
         int measuredHeight = this.miniPlayerView.getMeasuredHeight();
         int max = Math.max(0, this.root.getWidth() - dp);
         int max2 = Math.max(0, this.root.getHeight() - measuredHeight);
-        int round = Math.round(clampFloat(this.store.miniPlayerPosX < 0.0f ? 0.5f : this.store.miniPlayerPosX) * max);
-        int max3 = this.store.miniPlayerPosY < 0.0f ? Math.max(dp(8), max2 - dp(92)) : Math.round(clampFloat(this.store.miniPlayerPosY) * max2);
-        layoutParams.leftMargin = clampInt(round, 0, max);
-        layoutParams.topMargin = clampInt(max3, 0, max2);
+        int round = Math.round(MathUtil.clampFloat(this.store.miniPlayerPosX < 0.0f ? 0.5f : this.store.miniPlayerPosX) * max);
+        int max3 = this.store.miniPlayerPosY < 0.0f ? Math.max(dp(8), max2 - dp(92)) : Math.round(MathUtil.clampFloat(this.store.miniPlayerPosY) * max2);
+        layoutParams.leftMargin = MathUtil.clampInt(round, 0, max);
+        layoutParams.topMargin = MathUtil.clampInt(max3, 0, max2);
         this.miniPlayerView.setLayoutParams(layoutParams);
     }
 
@@ -6080,42 +5917,6 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static String relativeTime(long j) {
-        long currentTimeMillis = System.currentTimeMillis() - j;
-        if (currentTimeMillis < StudyUtil.MINUTE_MS) {
-            return "agora";
-        }
-        long j2 = currentTimeMillis / StudyUtil.MINUTE_MS;
-        if (j2 < 60) {
-            return j2 + "min";
-        }
-        long j3 = j2 / 60;
-        if (j3 < 24) {
-            return j3 + "h";
-        }
-        long j4 = j3 / 24;
-        if (j4 < 7) {
-            return j4 + "d";
-        }
-        long j5 = j4 / 7;
-        if (j5 < 5) {
-            return j5 + "sem";
-        }
-        long j6 = j4 / 30;
-        if (j6 < 12) {
-            StringBuilder sb = new StringBuilder();
-            sb.append(j6);
-            sb.append("mês");
-            sb.append(j6 > 1 ? "es" : "");
-            return sb.toString();
-        }
-        StringBuilder sb2 = new StringBuilder();
-        long j7 = j4 / 365;
-        sb2.append(j7);
-        sb2.append("ano");
-        sb2.append(j7 > 1 ? "s" : "");
-        return sb2.toString();
-    }
 
     private void releaseTreePermission(Uri uri) {
         if (uri.toString().equals(this.store.booksFolderUri)) {
@@ -6538,26 +6339,6 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
     /** Tom da própria cor: mesmo matiz/saturação, só a luminosidade HSL
      *  muda um pouco. Nunca mistura preto nem branco na cor do tema. */
-    private static int toneOf(int base, float lightnessDelta) {
-        float[] hsl = ColorUtil.rgbToHsl(base);
-        float h = ((hsl[0] % 360.0f) + 360.0f) % 360.0f;
-        float sat = hsl[1];
-        float lig = Math.max(0.0f, Math.min(1.0f, hsl[2] + lightnessDelta));
-        float c = (1.0f - Math.abs(2.0f * lig - 1.0f)) * sat;
-        float x = c * (1.0f - Math.abs((h / 60.0f) % 2.0f - 1.0f));
-        float m = lig - c / 2.0f;
-        float r, g, b;
-        if (h < 60.0f)       { r = c; g = x; b = 0.0f; }
-        else if (h < 120.0f) { r = x; g = c; b = 0.0f; }
-        else if (h < 180.0f) { r = 0.0f; g = c; b = x; }
-        else if (h < 240.0f) { r = 0.0f; g = x; b = c; }
-        else if (h < 300.0f) { r = x; g = 0.0f; b = c; }
-        else                 { r = c; g = 0.0f; b = x; }
-        return Color.argb(Color.alpha(base),
-                Math.round((r + m) * 255.0f),
-                Math.round((g + m) * 255.0f),
-                Math.round((b + m) * 255.0f));
-    }
 
     /** Gradiente monocromático do tom escuro da própria cor até o tom
      *  base, sem incidência de preto em nenhum ponto: escurecer é só
@@ -6569,8 +6350,8 @@ public class MainActivity extends Activity {
         float down = light ? 0.040f : 0.045f; // quanto o tom escuro desce do base
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
-                        toneOf(base, -down), toneOf(base, -down * 0.75f),
-                        toneOf(base, -down * 0.5f), toneOf(base, -down * 0.25f),
+                        ColorUtil.toneOf(base, -down), ColorUtil.toneOf(base, -down * 0.75f),
+                        ColorUtil.toneOf(base, -down * 0.5f), ColorUtil.toneOf(base, -down * 0.25f),
                         base});
         gd.setCornerRadius(dp(cornerDp));
         return gd;
@@ -6584,23 +6365,20 @@ public class MainActivity extends Activity {
         float down = light ? 0.040f : 0.045f;
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
-                        withAlpha(toneOf(base, -down), alpha),
-                        withAlpha(toneOf(base, -down * 0.75f), alpha),
-                        withAlpha(toneOf(base, -down * 0.5f), alpha),
-                        withAlpha(toneOf(base, -down * 0.25f), alpha),
-                        withAlpha(base, alpha)});
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down), alpha),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.75f), alpha),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.5f), alpha),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.25f), alpha),
+                        ColorUtil.withAlpha(base, alpha)});
         gd.setCornerRadius(dp(cornerDp));
         return gd;
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return (alpha << 24) | (color & 0x00FFFFFF);
-    }
 
     /** Captura leve do conteúdo atrás (1/6 da resolução) já desfocada, para
      *  o efeito vidro fosco da gaveta sem custo contínuo de GPU/memória:
      *  ~180x400 px, reciclada ao fechar. */
-    private Bitmap captureBlurredBackdrop() {
+    Bitmap captureBlurredBackdrop() {
         View src = this.contentFrame != null ? this.contentFrame : this.root;
         return BlurUtil.captureBlurred(src, Ui.BG);
     }
@@ -6827,7 +6605,7 @@ public class MainActivity extends Activity {
                                     if (string != null) {
                                         if ("vnd.android.document/directory".equals(str2)) {
                                             arrayDeque.push(string);
-                                        } else if (isImageDocument(string2, str2)) {
+                                        } else if (FileUtil.isImageDocument(string2, str2)) {
                                             Uri buildDocumentUriUsingTree = DocumentsContract.buildDocumentUriUsingTree(uri2, string);
                                             String[] strArr2 = new String[TAB_LESSONS];
                                             strArr2[0] = buildDocumentUriUsingTree.toString();
@@ -7190,60 +6968,7 @@ public class MainActivity extends Activity {
         ofFloat.start();
     }
 
-    private static List<Uri> sharedImageUris(Intent intent) {
-        LinkedHashSet linkedHashSet = new LinkedHashSet();
-        try {
-            Parcelable parcelableExtra = intent.getParcelableExtra("android.intent.extra.STREAM");
-            if (parcelableExtra instanceof Uri) {
-                linkedHashSet.add((Uri) parcelableExtra);
-            }
-        } catch (Exception unused) {
-        }
-        try {
-            ArrayList parcelableArrayListExtra = intent.getParcelableArrayListExtra("android.intent.extra.STREAM");
-            if (parcelableArrayListExtra != null) {
-                Iterator it = parcelableArrayListExtra.iterator();
-                while (it.hasNext()) {
-                    Uri uri = (Uri) it.next();
-                    if (uri != null) {
-                        linkedHashSet.add(uri);
-                    }
-                }
-            }
-        } catch (Exception unused2) {
-        }
-        ClipData clipData = intent.getClipData();
-        if (clipData != null) {
-            for (int i = 0; i < clipData.getItemCount(); i++) {
-                Uri uri2 = clipData.getItemAt(i).getUri();
-                if (uri2 != null) {
-                    linkedHashSet.add(uri2);
-                }
-            }
-        }
-        if (linkedHashSet.isEmpty() && intent.getData() != null && intent.getType() != null && intent.getType().startsWith("image/")) {
-            linkedHashSet.add(intent.getData());
-        }
-        return new ArrayList(linkedHashSet);
-    }
 
-    private static String sharedText(Intent intent) {
-        String stringExtra = intent.getStringExtra("android.intent.extra.TEXT");
-        if (stringExtra == null || stringExtra.trim().isEmpty()) {
-            stringExtra = intent.getStringExtra("android.intent.extra.HTML_TEXT");
-        }
-        if ((stringExtra != null && !stringExtra.trim().isEmpty()) || intent.getClipData() == null) {
-            return stringExtra;
-        }
-        ClipData clipData = intent.getClipData();
-        for (int i = 0; i < clipData.getItemCount(); i++) {
-            CharSequence text = clipData.getItemAt(i).getText();
-            if (text != null && text.length() > 0) {
-                return text.toString();
-            }
-        }
-        return stringExtra;
-    }
 
     private boolean shouldReloadAfterPopup() {
         String str = this.socialPopupUrl;
@@ -9942,7 +9667,7 @@ public class MainActivity extends Activity {
                 Button saveTable = chip("💾 Salvar tabela 800 como paleta (entra no backup)", false);
                 saveTable.setOnClickListener(v -> {
                     java.util.List<String> hex = new java.util.ArrayList<>();
-                    for (int c : generatedChart800()) hex.add(hexOf(c));
+                    for (int c : generatedChart800()) hex.add(ColorUtil.hexOf(c));
                     Store.Palette saved;
                     synchronized (this.store) { saved = this.store.addPalette("👤 Tabela 800 cores", hex); }
                     this.chartPaletteId = saved.id;
@@ -10111,7 +9836,7 @@ public class MainActivity extends Activity {
             head.addView(sw);
             String layerLabel = (i + 1) + "ª camada · nº "
                     + String.format(java.util.Locale.ROOT, "%03d", colorIndex + 1)
-                    + " · " + hexOf(color) + (i == 0 ? " (embaixo)" : i == this.chartLayers.size() - 1 ? " (por cima)" : "");
+                    + " · " + ColorUtil.hexOf(color) + (i == 0 ? " (embaixo)" : i == this.chartLayers.size() - 1 ? " (por cima)" : "");
             head.addView(text(layerLabel, 13.0f, Ui.TEXT, true),
                     new LinearLayout.LayoutParams(0, -2, 1.0f));
             Button up = chip("↑", false);
@@ -10197,7 +9922,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout chartResultCard(String label, int rawColor) {
         int adjusted = applyChartAdjust(rawColor);
-        final String hex = hexOf(adjusted);
+        final String hex = ColorUtil.hexOf(adjusted);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(1);
         card.setBackground(roundedBg(Ui.SURFACE, 14));
@@ -10214,7 +9939,7 @@ public class MainActivity extends Activity {
         card.addView(hexView);
         card.addView(text(label, 12.0f, Ui.TEXT, true));
         if (adjusted != rawColor) {
-            card.addView(text("sem ajustes: " + hexOf(rawColor), 11.0f, Ui.TEXT_DIM, false));
+            card.addView(text("sem ajustes: " + ColorUtil.hexOf(rawColor), 11.0f, Ui.TEXT_DIM, false));
         }
         card.setOnClickListener(v -> copyToClipboard("Cor", hex));
         return card;
@@ -10251,8 +9976,8 @@ public class MainActivity extends Activity {
 
     private void saveChartResult() {
         if (this.chartLayers.isEmpty()) return;
-        String overlayHex = hexOf(applyChartAdjust(chartOverlayColor()));
-        String pigmentHex = hexOf(applyChartAdjust(chartPigmentColor()));
+        String overlayHex = ColorUtil.hexOf(applyChartAdjust(chartOverlayColor()));
+        String pigmentHex = ColorUtil.hexOf(applyChartAdjust(chartPigmentColor()));
         java.util.List<String> colors = new java.util.ArrayList<>();
         colors.add(overlayHex);
         if (!pigmentHex.equals(overlayHex)) colors.add(pigmentHex);
@@ -11455,7 +11180,7 @@ public class MainActivity extends Activity {
                     // até o espaço natural da imagem na tela
                     zoomImageView.setPivotX(w / 2f);
                     zoomImageView.setPivotY(h / 2f);
-                    float[] sc = viewerThumbScale(zoomImageView, from);
+                    float[] sc = MathUtil.viewerThumbScale(zoomImageView, from);
                     zoomImageView.setScaleX(sc[0]);
                     zoomImageView.setScaleY(sc[1]);
                     zoomImageView.setTranslationX(from.centerX() - w / 2f);
@@ -11698,7 +11423,7 @@ public class MainActivity extends Activity {
             i = Math.max(0, max - dp(8));
         }
         int i2 = layoutParams.leftMargin;
-        final int clampInt = clampInt(i, 0, max);
+        final int clampInt = MathUtil.clampInt(i, 0, max);
         if (clampInt == i2) {
             persistMiniPlayerPosition();
             return;
@@ -12048,20 +11773,6 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static int stepDenseLevel(int i, int i2) {
-        int i3 = 0;
-        int i4 = 0;
-        while (true) {
-            int[] iArr = DENSE_LEVELS;
-            if (i3 >= iArr.length) {
-                return iArr[Math.max(0, Math.min(iArr.length - 1, i4 + i2))];
-            }
-            if (iArr[i3] <= i) {
-                i4 = i3;
-            }
-            i3++;
-        }
-    }
 
     private void stopMascotIdleAnimation() {
         AnimatorSet animatorSet = this.mascotIdleAnimator;
@@ -12084,16 +11795,6 @@ public class MainActivity extends Activity {
         attachMediaController(null);
     }
 
-    private static String stripPdfExtension(String str) {
-        if (str == null || str.trim().isEmpty()) {
-            return "Sem título";
-        }
-        String trim = str.trim();
-        if (trim.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            trim = trim.substring(0, trim.length() - 4).trim();
-        }
-        return trim.isEmpty() ? "Sem título" : trim;
-    }
 
     private LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) {
         LinearLayout linearLayout = new LinearLayout(this);
@@ -13583,7 +13284,7 @@ public class MainActivity extends Activity {
             float w = weights != null && i < weights.length ? weights[i] : 1f;
             if (i > 0) originHex.append(" + ");
             if (w != 1f) originHex.append(Math.round(w)).append("×");
-            originHex.append(hexOf(cols[i]));
+            originHex.append(ColorUtil.hexOf(cols[i]));
         }
         if (cols.length > shownOrigins) {
             int rest = cols.length - shownOrigins;
@@ -13606,7 +13307,7 @@ public class MainActivity extends Activity {
         if (this.colorInfo != null) {
             int baseColor = baseColor();
             float[] rgbToHsl = ColorUtil.rgbToHsl(baseColor);
-            this.colorInfo.setText("Base " + hexOf(baseColor) + " · RGB " + Color.red(baseColor) + ", " + Color.green(baseColor) + ", " + Color.blue(baseColor) + " · HSL " + Math.round(rgbToHsl[0]) + "°, " + Math.round(rgbToHsl[1] * 100.0f) + "%, " + Math.round(rgbToHsl[2] * 100.0f) + "%  (toque para copiar)");
+            this.colorInfo.setText("Base " + ColorUtil.hexOf(baseColor) + " · RGB " + Color.red(baseColor) + ", " + Color.green(baseColor) + ", " + Color.blue(baseColor) + " · HSL " + Math.round(rgbToHsl[0]) + "°, " + Math.round(rgbToHsl[1] * 100.0f) + "%, " + Math.round(rgbToHsl[2] * 100.0f) + "%  (toque para copiar)");
         }
         if (this.paletteLoadedLabel != null) {
             this.paletteLoadedLabel.setVisibility(this.customColors != null ? 0 : 8);
@@ -13706,7 +13407,7 @@ public class MainActivity extends Activity {
             view.setBackground(roundedBg(intValue, 12));
             view.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(72)));
             linearLayout2.addView(view);
-            TextView text = text(hexOf(intValue), 12.0f, Ui.TEXT, true);
+            TextView text = text(ColorUtil.hexOf(intValue), 12.0f, Ui.TEXT, true);
             text.setPadding(0, dp(5), 0, 0);
             linearLayout2.addView(text);
             linearLayout2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda229
@@ -13829,21 +13530,6 @@ public class MainActivity extends Activity {
         textView.setText(domainOf);
     }
 
-    private static List<Uri> urisFrom(Intent intent) {
-        ArrayList arrayList = new ArrayList();
-        ClipData clipData = intent.getClipData();
-        if (clipData != null) {
-            for (int i = 0; i < clipData.getItemCount(); i++) {
-                Uri uri = clipData.getItemAt(i).getUri();
-                if (uri != null) {
-                    arrayList.add(uri);
-                }
-            }
-        } else if (intent.getData() != null) {
-            arrayList.add(intent.getData());
-        }
-        return arrayList;
-    }
 
     private NetUtil.Video videoFromFavorite(Store.FavoriteLesson favoriteLesson) {
         NetUtil.Video video = new NetUtil.Video();
@@ -14476,7 +14162,7 @@ public class MainActivity extends Activity {
                         if (importProgress.cancelled) {
                             break;
                         }
-                        File newImageFile = this.store.newImageFile(extensionOfUrl(str2));
+                        File newImageFile = this.store.newImageFile(UrlUtil.extensionOfUrl(str2));
                         try {
                             NetUtil.downloadToFile(str2, newImageFile, new NetUtil.CancelFlag() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda150
                                 @Override // com.victor.victorcria.NetUtil.CancelFlag
@@ -14487,7 +14173,7 @@ public class MainActivity extends Activity {
                         } catch (Exception unused) {
                             newImageFile.delete();
                         }
-                        if (isDecodableImage(newImageFile)) {
+                        if (FileUtil.isDecodableImage(newImageFile)) {
                             Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
                             imageItem.sourceKey = str;
                             imageItem.sourceOrigin = "web:" + str2;
@@ -14612,7 +14298,7 @@ public class MainActivity extends Activity {
                                         return MainActivity.this.m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(importProgress);
                                     }
                                 }, str2, str);
-                                if (isDecodableImage(newImageFile) && (z2 || imageMaxDimension(newImageFile) >= 180)) {
+                                if (FileUtil.isDecodableImage(newImageFile) && (z2 || FileUtil.imageMaxDimension(newImageFile) >= 180)) {
                                     Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
                                     imageItem.sourceKey = webImage.sourceKey;
                                     imageItem.sourceOrigin = "web:" + str3;
@@ -15112,7 +14798,7 @@ public class MainActivity extends Activity {
                     newBookFile.delete();
                     i2++;
                 } else {
-                    Store.Book book = new Store.Book(Store.idOf(newBookFile), stripPdfExtension(displayName(uri)), newBookFile.getName(), System.currentTimeMillis());
+                    Store.Book book = new Store.Book(Store.idOf(newBookFile), FileUtil.stripPdfExtension(displayName(uri)), newBookFile.getName(), System.currentTimeMillis());
                     book.pageCount = pageCount;
                     book.fileSize = newBookFile.length();
                     synchronized (this.store) {
@@ -15206,7 +14892,7 @@ public class MainActivity extends Activity {
         if (openInputStream != null) {
             openInputStream.close();
         }
-        if (!isDecodableImage(newImageFile)) {
+        if (!FileUtil.isDecodableImage(newImageFile)) {
             newImageFile.delete();
             atomicInteger2.incrementAndGet();
             int doneBad = atomicInteger3.incrementAndGet();
@@ -15325,7 +15011,7 @@ public class MainActivity extends Activity {
                 byte[] buf = new byte[65536]; int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             }
-            if (!isDecodableImage(newImageFile)) throw new IllegalStateException("não é imagem legível");
+            if (!FileUtil.isDecodableImage(newImageFile)) throw new IllegalStateException("não é imagem legível");
             Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
             imageItem.sourceKey = key;
             imageItem.sourceOrigin = key;
@@ -16459,7 +16145,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$showColorsTab$180$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m173lambda$showColorsTab$180$comvictorvictorcriaMainActivity(View view) {
-        copyToClipboard("Cor", hexOf(baseColor()));
+        copyToClipboard("Cor", ColorUtil.hexOf(baseColor()));
     }
 
     /* renamed from: lambda$showColorsTab$181$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -16481,7 +16167,7 @@ public class MainActivity extends Activity {
         ArrayList arrayList = new ArrayList();
         Iterator<Integer> it = currentPaletteColors().iterator();
         while (it.hasNext()) {
-            arrayList.add(hexOf(it.next().intValue()));
+            arrayList.add(ColorUtil.hexOf(it.next().intValue()));
         }
         promptName("Nome da paleta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda89
             @Override // java.util.function.Consumer
@@ -17032,7 +16718,7 @@ public class MainActivity extends Activity {
         // fundo NÃO esmaece: esmaecer revelava o preto atrás e a tela
         // piscava; a camada sai de uma vez com a imagem já assentada
         // exatamente sobre a miniatura
-        float[] sc = viewerThumbScale(zv, from);
+        float[] sc = MathUtil.viewerThumbScale(zv, from);
         zv.animate()
                 .scaleX(sc[0])
                 .scaleY(sc[1])
@@ -17323,7 +17009,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$updateColorUi$188$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m276lambda$updateColorUi$188$comvictorvictorcriaMainActivity(int i, View view) {
-        copyToClipboard("Cor", hexOf(i));
+        copyToClipboard("Cor", ColorUtil.hexOf(i));
     }
 
     @Override // android.app.Activity
@@ -17334,7 +17020,7 @@ public class MainActivity extends Activity {
         if (i == REQ_WEB_FILE_CHOOSER) {
             if (this.webFileCallback != null) {
                 if (i2 == -1 && intent != null) {
-                    List<Uri> urisFrom = urisFrom(intent);
+                    List<Uri> urisFrom = ShareUtil.urisFrom(intent);
                     if (!urisFrom.isEmpty()) {
                         uriArr = (Uri[]) urisFrom.toArray(new Uri[0]);
                         this.webFileCallback.onReceiveValue(uriArr);
@@ -17457,7 +17143,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (i == REQ_PICK_BOOKS) {
-            List<Uri> urisFrom2 = urisFrom(intent);
+            List<Uri> urisFrom2 = ShareUtil.urisFrom(intent);
             if (urisFrom2.isEmpty()) {
                 return;
             }
@@ -17472,7 +17158,7 @@ public class MainActivity extends Activity {
             return;
         }
         if ((i == REQ_PICK_IMAGES || i == REQ_PICK_IMAGES_FILES) && this.importTarget != null) {
-            List<Uri> urisFrom3 = urisFrom(intent);
+            List<Uri> urisFrom3 = ShareUtil.urisFrom(intent);
             if (!urisFrom3.isEmpty()) {
                 m85lambda$handleShareIntent$294$comvictorvictorcriaMainActivity(this.importTarget, urisFrom3);
             } else if (i == REQ_PICK_IMAGES) {
@@ -17667,138 +17353,7 @@ public class MainActivity extends Activity {
      *  VICTOR CRIA, nome do usuário, versão no topo e data/hora
      *  discretas embaixo, estilo barra do sistema. */
     private void showSplashScreen() {
-        try {
-            FrameLayout splash = new FrameLayout(this);
-            // já nasce pronta e opaca no primeiro quadro (sem a tela
-            // do app piscar antes); o fundo desfocado entra logo
-            // depois do layout, atrás do conteúdo já visível
-            splash.setBackgroundColor(Ui.BG);
-            splash.setClickable(true);
-            splash.setFocusable(true);
-
-            String versao = "";
-            try {
-                versao = "v" + getPackageManager()
-                        .getPackageInfo(getPackageName(), 0).versionName;
-            } catch (Exception ignored) { }
-            TextView versionText = text(versao, 12.0f, Ui.TEXT_DIM, false);
-            versionText.setGravity(17);
-            FrameLayout.LayoutParams versionLp =
-                    new FrameLayout.LayoutParams(-1, -2);
-            versionLp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
-            versionLp.topMargin = dp(28);
-            splash.addView(versionText, versionLp);
-
-            LinearLayout center = new LinearLayout(this);
-            center.setOrientation(1);
-            center.setGravity(17);
-            FrameLayout photo = new FrameLayout(this);
-            photo.setBackground(roundedBg(Ui.SURFACE_ALT, 28));
-            photo.setClipToOutline(true);
-            photo.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(),
-                            view.getHeight(), dp(28));
-                }
-            });
-            String nome = this.store.profileName == null ? ""
-                    : this.store.profileName.trim();
-            TextView initial = text(nome.isEmpty() ? "?"
-                    : nome.substring(0, 1).toUpperCase(Locale.ROOT),
-                    64.0f, Ui.TEXT, true);
-            initial.setGravity(17);
-            photo.addView(initial, new FrameLayout.LayoutParams(-1, -1));
-            ImageView photoImg = new ImageView(this);
-            photoImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            photo.addView(photoImg, new FrameLayout.LayoutParams(-1, -1));
-            // foto atual do perfil, lida na hora: trocou no perfil,
-            // a tela de início acompanha na próxima abertura
-            if (this.store.hasProfilePhoto()) {
-                android.graphics.Bitmap bmp = ImageUtil.decodeSampled(
-                        this.store.profilePhotoFile(), 384);
-                if (bmp != null) {
-                    photoImg.setImageBitmap(bmp);
-                    initial.setVisibility(8);
-                }
-            }
-            LinearLayout.LayoutParams photoLp =
-                    new LinearLayout.LayoutParams(dp(168), dp(168));
-            photoLp.gravity = 17;
-            center.addView(photo, photoLp);
-
-            TextView appName = text("VICTOR CRIA", 15.0f, Ui.TEXT_DIM, true);
-            appName.setGravity(17);
-            appName.setLetterSpacing(0.18f);
-            appName.setPadding(0, dp(20), 0, 0);
-            center.addView(appName);
-
-            TextView userName = text(nome.isEmpty() ? "Seu nome" : nome,
-                    24.0f, Ui.TEXT, true);
-            userName.setGravity(17);
-            userName.setPadding(0, dp(6), 0, 0);
-            center.addView(userName);
-
-            FrameLayout.LayoutParams centerLp =
-                    new FrameLayout.LayoutParams(-1, -2);
-            centerLp.gravity = 17;
-            splash.addView(center, centerLp);
-
-            LinearLayout bottom = new LinearLayout(this);
-            bottom.setOrientation(1);
-            bottom.setGravity(17);
-            Button startBtn = bigButton("Iniciar", true);
-            LinearLayout.LayoutParams btnLp =
-                    new LinearLayout.LayoutParams(dp(200), dp(56));
-            btnLp.gravity = 17;
-            bottom.addView(startBtn, btnLp);
-            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat(
-                    "EEEE, d 'de' MMMM \u2022 HH:mm", new Locale("pt", "BR"));
-            TextView dateText = text(fmt.format(new java.util.Date()),
-                    12.0f, Ui.TEXT_DIM, false);
-            dateText.setGravity(17);
-            dateText.setPadding(0, dp(14), 0, 0);
-            bottom.addView(dateText);
-            FrameLayout.LayoutParams bottomLp =
-                    new FrameLayout.LayoutParams(-1, -2);
-            bottomLp.gravity = android.view.Gravity.BOTTOM
-                    | android.view.Gravity.CENTER_HORIZONTAL;
-            bottomLp.bottomMargin = dp(36);
-            splash.addView(bottom, bottomLp);
-
-            this.root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
-            splash.post(() -> {
-                android.graphics.Bitmap backdrop = captureBlurredBackdrop();
-                if (backdrop == null) return;
-                BlurUtil.boxBlur(backdrop, 5);
-                ImageView backdropView = new ImageView(this);
-                backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                backdropView.setImageBitmap(backdrop);
-                backdropView.setAlpha(0f);
-                splash.addView(backdropView, 0,
-                        new FrameLayout.LayoutParams(-1, -1));
-                View veil = new View(this);
-                veil.setBackgroundColor(0x59000000);
-                veil.setAlpha(0f);
-                splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
-                backdropView.animate().alpha(1f).setDuration(350L).start();
-                veil.animate().alpha(1f).setDuration(350L).start();
-            });
-
-            final boolean[] dismissed = {false};
-            Runnable dismiss = () -> {
-                if (dismissed[0]) return;
-                dismissed[0] = true;
-                splash.animate().alpha(0f).setDuration(400L)
-                        .withEndAction(() -> {
-                            if (splash.getParent() instanceof ViewGroup) {
-                                ((ViewGroup) splash.getParent()).removeView(splash);
-                            }
-                        }).start();
-            };
-            // o app só inicia ao tocar em Iniciar
-            startBtn.setOnClickListener(v -> dismiss.run());
-        } catch (Exception ignored) { }
+        SplashScreen.show(this, this.root, this.store);
     }
 
     @Override // android.app.Activity
