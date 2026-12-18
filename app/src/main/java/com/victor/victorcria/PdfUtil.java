@@ -1,0 +1,133 @@
+package com.victor.victorcria;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.pdf.PdfRenderer;
+import android.os.ParcelFileDescriptor;
+import java.io.Closeable;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+
+public final class PdfUtil {
+
+    public interface FdSupplier {
+        ParcelFileDescriptor open() throws IOException;
+    }
+
+    public static final class Session implements Closeable {
+        private boolean closed;
+        private final ParcelFileDescriptor fd;
+        private final PdfRenderer renderer;
+
+        public Session(ParcelFileDescriptor parcelFileDescriptor) throws IOException {
+            this.fd = parcelFileDescriptor;
+            try {
+                this.renderer = new PdfRenderer(parcelFileDescriptor);
+            } catch (IOException | RuntimeException e) {
+                try { this.fd.close(); } catch (IOException unused) { }
+                if (e instanceof IOException) throw (IOException) e;
+                throw new IOException(e);
+            }
+        }
+
+        public Session(File file) throws IOException {
+            this(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY));
+        }
+
+        @Override
+        public void close() {
+            synchronized (this) {
+                if (this.closed) return;
+                this.closed = true;
+                try { this.renderer.close(); } catch (Exception unused) { }
+                try { this.fd.close(); } catch (Exception unused) { }
+            }
+        }
+
+        public int pageCount() {
+            synchronized (this) {
+                return this.closed ? 0 : this.renderer.getPageCount();
+            }
+        }
+
+        public Bitmap renderPage(int i, int i2, int i3, long j) {
+            synchronized (this) {
+                if (this.closed || i < 0 || i >= this.renderer.getPageCount()) return null;
+                PdfRenderer.Page page = null;
+                try {
+                    page = this.renderer.openPage(i);
+                    float max = Math.max(1, page.getWidth());
+                    float f = i2 / max;
+                    float max2 = Math.max(1, page.getHeight());
+                    if (max2 * f > i3) f = i3 / max2;
+                    long j2 = ((long) (max * f)) * ((long) (max2 * f));
+                    if (j2 > j) f *= (float) Math.sqrt((double) j / j2);
+                    Bitmap bmp = Bitmap.createBitmap(Math.max(1, Math.round(max * f)),
+                            Math.max(1, Math.round(max2 * f)), Bitmap.Config.ARGB_8888); // PdfRenderer exige ARGB_8888: em RGB_565 o render() lança exceção e a página não carrega (regressão 2.7.3)
+                    bmp.eraseColor(-1);
+                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                    return bmp;
+                } catch (Exception | OutOfMemoryError unused) {
+                    return null;
+                } finally {
+                    if (page != null) try { page.close(); } catch (Exception unused) { }
+                }
+            }
+        }
+    }
+
+    private PdfUtil() { }
+
+    public static Bitmap loadOrCreateThumb(FdSupplier fdSupplier, File file, int i) {
+        if (file.exists() && file.length() > 0) {
+            Bitmap decodeFile = ImageUtil.decodeSampled(file, i);
+            if (decodeFile != null) return decodeFile;
+        }
+        Session session = null;
+        try {
+            ParcelFileDescriptor open = fdSupplier.open();
+            if (open == null) return null;
+            session = new Session(open);
+            long j = i;
+            Bitmap renderPage = session.renderPage(0, i, (i * 3) / 2, ((j * j) * 3) / 2);
+            if (renderPage == null) return null;
+            try {
+                File parentFile = file.getParentFile();
+                if (parentFile != null) parentFile.mkdirs();
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    renderPage.compress(Bitmap.CompressFormat.JPEG, 82, out);
+                }
+            } catch (Exception unused) { }
+            return renderPage;
+        } catch (Exception unused) {
+            return null;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
+    public static Bitmap loadOrCreateThumb(final File file, File file2, int i) {
+        return loadOrCreateThumb(() -> ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), file2, i);
+    }
+
+    public static int pageCount(FdSupplier fdSupplier) {
+        Session session = null;
+        try {
+            ParcelFileDescriptor open = fdSupplier.open();
+            if (open == null) return -1;
+            session = new Session(open);
+            int pageCount = session.pageCount();
+            return pageCount > 0 ? pageCount : -1;
+        } catch (Exception unused) {
+            return -1;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
+    public static int pageCount(final File file) {
+        if (file == null || !file.exists() || file.length() == 0) return -1;
+        return pageCount(() -> ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY));
+    }
+}

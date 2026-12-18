@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.victor.victorcria.MainActivity">
+        <data android:mimeType="image/*"/>
+        <category android:name="com.victor.victorcria.category.SHARE_IMAGE"/>
+    </share-target>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:enabled="true"
+        android:shortcutId="guardar_imagem"
+        android:shortcutShortLabel="@string/share_shortcut_short"
+        android:shortcutLongLabel="@string/share_shortcut_long">
+        <intent
+            android:targetPackage="com.victor.victorcria"
+            android:action="com.victor.victorcria.action.SHARE_SHORTCUT"
+            android:targetClass="com.victor.victorcria.MainActivity"/>
+        <categories>
+            <category android:name="com.victor.victorcria.category.SHARE_IMAGE"/>
+        </categories>
+    </shortcut>
+</shortcuts>

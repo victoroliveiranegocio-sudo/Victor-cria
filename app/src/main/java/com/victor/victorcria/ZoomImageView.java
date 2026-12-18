@@ -1,0 +1,554 @@
+package com.victor.victorcria;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Matrix;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.VelocityTracker;
+import android.view.ViewConfiguration;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
+import android.widget.ImageView;
+import android.widget.OverScroller;
+
+/** Zoom com pinça + arraste fluido 1:1 com o dedo, inércia e limites nas bordas. */
+public class ZoomImageView extends ImageView {
+    private float baseScale = 1f;
+    private boolean fitted = false;
+    private final Matrix matrix = new Matrix();
+    private final ScaleGestureDetector scaleDetector;
+    private final GestureDetector gestureDetector;
+    private final OverScroller scroller;
+    private VelocityTracker velocity;
+    private float lastX, lastY;
+    private boolean dragging = false;
+    // Leitura contínua de PDF: 0 = imagem inteira, 1 = largura da tela (rola na vertical),
+    // 2 = altura da tela (rola na horizontal). focus = ponto do bitmap que abre no canto.
+    private int fitMode = 0;
+    private float focusX = 0f, focusY = 0f;
+    private Runnable panListener;
+    private boolean pinching = false;
+    private ValueAnimator zoomAnimator;
+    private boolean pinchedThisGesture = false;
+    private float lastSpan = 0f, lastFocusX = 0f, lastFocusY = 0f;
+    public boolean isPinching() { return pinching; }
+
+    // Deslize para próxima/anterior (visualizador de imagens): só sem zoom.
+    // direction: +1 = próxima (deslizar para a esquerda), -1 = anterior.
+    public interface OnSwipePageListener {
+        boolean canSwipe(int direction);
+        void onSwipeProgress(float dx);
+        void onSwipePage(int direction);
+    }
+    private OnSwipePageListener swipeListener;
+    private float swipeDownX = 0f, swipeDownY = 0f, swipeDx = 0f;
+    // deslocamento já percorrido quando o deslize é reconhecido:
+    // sem descontar, a imagem dava um salto (tremulação) ao começar
+    private float swipeOriginDx = 0f;
+    private boolean swipeTracking = false;
+    private boolean swipeSettling = false;
+    private ValueAnimator swipeAnimator;
+
+    public void setOnSwipePageListener(OnSwipePageListener listener) {
+        swipeListener = listener;
+        // camada de hardware no visualizador: o deslize só translada a
+        // camada, sem redesenhar o bitmap grande a cada quadro
+        if (listener != null) setLayerType(LAYER_TYPE_HARDWARE, null);
+    }
+
+    /** Troca pela versão em alta resolução sem cancelar o deslize nem
+     *  zerar a translação (resetZoom aqui fazia a imagem tremer). */
+    public void replaceBitmapPreservingFit(android.graphics.Bitmap bitmap) {
+        if (bitmap == null) return;
+        float keepTranslationX = getTranslationX();
+        setImageBitmap(bitmap);
+        fitted = false;
+        if (getWidth() > 0 && getHeight() > 0) {
+            fitToScreen();
+            fitted = true;
+        }
+        setTranslationX(keepTranslationX);
+        if (swipeListener != null && keepTranslationX != 0f) {
+            swipeListener.onSwipeProgress(keepTranslationX);
+        }
+    }
+
+    private boolean swipeEnabled() {
+        return swipeListener != null && fitMode == 0 && !isZoomed();
+    }
+
+    /** Assenta o deslize: sai da tela (troca) ou volta ao lugar (curto). */
+    private void animateSwipeTo(float target, long duration, Runnable endAction) {
+        if (swipeAnimator != null) swipeAnimator.cancel();
+        swipeSettling = true;
+        final float from = getTranslationX();
+        final ValueAnimator animator = ValueAnimator.ofFloat(from, target);
+        swipeAnimator = animator;
+        animator.setDuration(duration);
+        animator.setInterpolator(new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f));
+        animator.addUpdateListener(animation -> {
+            float value = (Float) animation.getAnimatedValue();
+            setTranslationX(value);
+            if (swipeListener != null) swipeListener.onSwipeProgress(value);
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled = false;
+            @Override public void onAnimationEnd(Animator animation) {
+                if (swipeAnimator == animator) swipeAnimator = null;
+                swipeSettling = false;
+                if (cancelled) return;
+                setTranslationX(target);
+                if (endAction != null) endAction.run();
+            }
+            @Override public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+                if (swipeAnimator == animator) swipeAnimator = null;
+                swipeSettling = false;
+            }
+        });
+        animator.start();
+    }
+
+    private void cancelSwipeTracking(boolean animateBack) {
+        if (!swipeTracking) return;
+        swipeTracking = false;
+        swipeDx = 0f;
+        swipeOriginDx = 0f;
+        if (animateBack && getTranslationX() != 0f) {
+            animateSwipeTo(0f, 220L, null);
+        } else {
+            setTranslationX(0f);
+            if (swipeListener != null) swipeListener.onSwipeProgress(0f);
+        }
+    }
+
+    /** Entrada deslizando do lado (quando não há prévia já no lugar). */
+    public void animateEnterFrom(int direction) {
+        if (direction == 0 || getWidth() == 0) return;
+        setTranslationX(direction * getWidth());
+        if (swipeListener != null) swipeListener.onSwipeProgress(getTranslationX());
+        animateSwipeTo(0f, 280L, null);
+    }
+
+    public void setContinuous(int mode, float fx, float fy) {
+        fitMode = mode; focusX = fx; focusY = fy;
+    }
+    public void setOnPanListener(Runnable r) { panListener = r; }
+    public float translationX() { float[] v=new float[9]; matrix.getValues(v); return v[Matrix.MTRANS_X]; }
+    public float translationY() { float[] v=new float[9]; matrix.getValues(v); return v[Matrix.MTRANS_Y]; }
+    private void notifyPan() { if (panListener != null) panListener.run(); }
+    /** Troca o bitmap mantendo escala/posição visual, só deslocando (avanço contínuo de página). */
+    public void keepViewWithShift(float dx, float dy) {
+        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) { resetZoom(); return; }
+        float iw = getDrawable().getIntrinsicWidth(), ih = getDrawable().getIntrinsicHeight();
+        if (fitMode == 1) baseScale = getWidth() / iw;
+        else if (fitMode == 2) baseScale = getHeight() / ih;
+        else baseScale = Math.min(getWidth() / iw, getHeight() / ih);
+        // preserva a inércia: captura a velocidade e relança no composto novo,
+        // senão a rolagem "morre" a cada avanço de página
+        float flingVx = 0f, flingVy = 0f;
+        boolean wasFlinging = !scroller.isFinished();
+        if (wasFlinging) {
+            float vel = scroller.getCurrVelocity();
+            float ddx = scroller.getFinalX() - scroller.getStartX();
+            float ddy = scroller.getFinalY() - scroller.getStartY();
+            float len = (float) Math.hypot(ddx, ddy);
+            if (len > 0f && vel > 0f) { flingVx = vel * ddx / len; flingVy = vel * ddy / len; }
+        }
+        scroller.forceFinished(true);
+        matrix.postTranslate(dx, dy);
+        clampTranslation();
+        setImageMatrix(matrix);
+        fitted = true;
+        if (wasFlinging && (flingVx != 0f || flingVy != 0f)) {
+            float[] v = new float[9]; matrix.getValues(v);
+            float iw2 = getDrawable().getIntrinsicWidth() * v[Matrix.MSCALE_X];
+            float ih2 = getDrawable().getIntrinsicHeight() * v[Matrix.MSCALE_X];
+            int minX = (int) Math.min(0, getWidth() - iw2);
+            int minY = (int) Math.min(0, getHeight() - ih2);
+            scroller.fling((int) v[Matrix.MTRANS_X], (int) v[Matrix.MTRANS_Y],
+                    (int) flingVx, (int) flingVy, minX, 0, minY, 0);
+            postInvalidateOnAnimation();
+        }
+    }
+
+    public ZoomImageView(Context context) {
+        super(context);
+        setScaleType(ImageView.ScaleType.MATRIX);
+        scroller = new OverScroller(context);
+        scaleDetector = new ScaleGestureDetector(context,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScale(ScaleGestureDetector d) {
+                        if (baseScale <= 0f || getDrawable() == null) fitToScreen();
+                        float factor = d.getScaleFactor();
+                        float cur = currentScale();
+                        float target = cur * factor;
+                        float min = baseScale, max = baseScale * 8f;
+                        if (target < min) factor = min / cur;
+                        if (target > max) factor = max / cur;
+                        matrix.postScale(factor, factor, d.getFocusX(), d.getFocusY());
+                        clampTranslation();
+                        setImageMatrix(matrix);
+                        notifyPan();
+                        return true;
+                    }
+                });
+        gestureDetector = new GestureDetector(context,
+                new GestureDetector.SimpleOnGestureListener() {
+                    @Override
+                    public boolean onDoubleTap(MotionEvent e) {
+                        if (currentScale() > baseScale * 1.05f) {
+                            animateFitToScreen();
+                        } else {
+                            Matrix target = new Matrix(matrix);
+                            target.postScale(2.5f, 2.5f, e.getX(), e.getY());
+                            clampTranslation(target);
+                            animateMatrixTo(target);
+                        }
+                        return true;
+                    }
+                });
+    }
+
+    public float currentScale() {
+        float[] v = new float[9];
+        matrix.getValues(v);
+        return v[Matrix.MSCALE_X];
+    }
+
+    public boolean isZoomed() {
+        return currentScale() > baseScale * 1.05f;
+    }
+
+    public float zoomFactor() {
+        return baseScale > 0 ? currentScale() / baseScale : 1f;
+    }
+
+    private Matrix fitMatrix() {
+        Matrix target = new Matrix();
+        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) return target;
+        float iw = getDrawable().getIntrinsicWidth();
+        float ih = getDrawable().getIntrinsicHeight();
+        if (fitMode == 1) baseScale = getWidth() / iw;
+        else if (fitMode == 2) baseScale = getHeight() / ih;
+        else baseScale = Math.min(getWidth() / iw, getHeight() / ih);
+        target.postScale(baseScale, baseScale);
+        float tx = fitMode == 2 ? -focusX * baseScale : (getWidth() - iw * baseScale) / 2f;
+        float ty = fitMode == 1 ? -focusY * baseScale : (getHeight() - ih * baseScale) / 2f;
+        target.postTranslate(tx, ty);
+        clampTranslation(target);
+        return target;
+    }
+
+    public void fitToScreen() {
+        cancelZoomAnimation();
+        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) return;
+        matrix.set(fitMatrix());
+        setImageMatrix(matrix);
+    }
+
+    private void animateFitToScreen() {
+        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) return;
+        animateMatrixTo(fitMatrix());
+    }
+
+    private void cancelZoomAnimation() {
+        if (zoomAnimator != null) {
+            zoomAnimator.cancel();
+            zoomAnimator = null;
+        }
+    }
+
+    /** Zoom do toque duplo deslizando até o alvo, sem salto seco. */
+    private void animateMatrixTo(Matrix target) {
+        cancelZoomAnimation();
+        scroller.forceFinished(true);
+        final float[] from = new float[9];
+        final float[] to = new float[9];
+        matrix.getValues(from);
+        target.getValues(to);
+        final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        zoomAnimator = animator;
+        animator.setDuration(280L);
+        animator.setInterpolator(new DecelerateInterpolator(1.6f));
+        animator.addUpdateListener(animation -> {
+            float fraction = animation.getAnimatedFraction();
+            float[] values = new float[9];
+            for (int i = 0; i < 9; i++) {
+                values[i] = from[i] + (to[i] - from[i]) * fraction;
+            }
+            matrix.setValues(values);
+            setImageMatrix(matrix);
+            notifyPan();
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled = false;
+            @Override public void onAnimationEnd(Animator animation) {
+                if (zoomAnimator == animator) zoomAnimator = null;
+                if (cancelled) return; // toque interrompeu: fica onde está
+                matrix.set(target);
+                setImageMatrix(matrix);
+                notifyPan(); // avanço contínuo reavalia após o double-tap
+            }
+            @Override public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+                if (zoomAnimator == animator) zoomAnimator = null;
+            }
+        });
+        animator.start();
+    }
+
+    /** Mantém a imagem dentro da tela: sem buracos nas bordas. */
+    private void clampTranslation() {
+        clampTranslation(matrix);
+    }
+
+    private void clampTranslation(Matrix target) {
+        if (getDrawable() == null) return;
+        float[] v = new float[9];
+        target.getValues(v);
+        float scale = v[Matrix.MSCALE_X];
+        float iw = getDrawable().getIntrinsicWidth() * scale;
+        float ih = getDrawable().getIntrinsicHeight() * scale;
+        float tx = v[Matrix.MTRANS_X], ty = v[Matrix.MTRANS_Y];
+        float newTx = iw <= getWidth() ? (getWidth() - iw) / 2f
+                : Math.max(getWidth() - iw, Math.min(0, tx));
+        float newTy = ih <= getHeight() ? (getHeight() - ih) / 2f
+                : Math.max(getHeight() - ih, Math.min(0, ty));
+        if (newTx != tx || newTy != ty) target.postTranslate(newTx - tx, newTy - ty);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (!fitted && getDrawable() != null && getWidth() > 0) {
+            fitToScreen();
+            fitted = true;
+        }
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN
+                || e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
+            cancelZoomAnimation();
+        }
+        // Pinça manual (distância entre os dois dedos): determinística em todos
+        // os modos, sem depender do detector de escala do sistema.
+        if (e.getPointerCount() >= 2) {
+            cancelSwipeTracking(true); // pinça cancela o deslize de página
+            float x0 = e.getX(0), y0 = e.getY(0), x1 = e.getX(1), y1 = e.getY(1);
+            float span = (float) Math.hypot(x1 - x0, y1 - y0);
+            float fx = (x0 + x1) / 2f, fy = (y0 + y1) / 2f;
+            if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN || lastSpan <= 0f) {
+                lastSpan = span; lastFocusX = fx; lastFocusY = fy;
+                pinching = true; pinchedThisGesture = true; dragging = false;
+                scroller.forceFinished(true);
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && span > 0f) {
+                if (baseScale <= 0f || getDrawable() == null) fitToScreen();
+                float factor = span / lastSpan;
+                float cur = currentScale();
+                if (cur > 0f) {
+                    float target = cur * factor;
+                    float min = baseScale, max = baseScale * 8f;
+                    if (target < min) factor = min / cur;
+                    if (target > max) factor = max / cur;
+                    matrix.postScale(factor, factor, fx, fy);
+                    matrix.postTranslate(fx - lastFocusX, fy - lastFocusY);
+                    clampTranslation();
+                    setImageMatrix(matrix);
+                }
+                lastSpan = span; lastFocusX = fx; lastFocusY = fy;
+            }
+            if (e.getActionMasked() == MotionEvent.ACTION_POINTER_UP) {
+                int idx = e.getActionIndex() == 0 ? 1 : 0;
+                if (idx < e.getPointerCount()) { lastX = e.getX(idx); lastY = e.getY(idx); }
+                dragging = true; pinching = false; lastSpan = 0f;
+                notifyPan();
+            }
+            if (velocity == null) velocity = VelocityTracker.obtain();
+            velocity.addMovement(e);
+            return true;
+        }
+        if (pinching && e.getPointerCount() < 2) {
+            pinching = false; lastSpan = 0f;
+            notifyPan(); // só agora o avanço contínuo pode reavaliar a posição
+        }
+        gestureDetector.onTouchEvent(e);
+        if (velocity == null) velocity = VelocityTracker.obtain();
+        velocity.addMovement(e);
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                scroller.forceFinished(true);
+                pinchedThisGesture = false;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                lastX = e.getX();
+                lastY = e.getY();
+                swipeDownX = e.getX();
+                swipeDownY = e.getY();
+                swipeDx = 0f;
+                swipeOriginDx = 0f;
+                swipeTracking = false;
+                dragging = true;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (dragging && e.getPointerCount() == 1 && !pinching) {
+                    float totalDx = e.getX() - swipeDownX;
+                    float totalDy = e.getY() - swipeDownY;
+                    if (!swipeTracking && swipeEnabled() && !pinchedThisGesture
+                            && !swipeSettling) {
+                        int slop = ViewConfiguration.get(getContext())
+                                .getScaledTouchSlop();
+                        // deslize horizontal claro vira passagem de imagem;
+                        // vertical continua sendo arraste normal
+                        if (Math.abs(totalDx) > slop
+                                && Math.abs(totalDx) > Math.abs(totalDy) * 1.2f) {
+                            swipeTracking = true;
+                            swipeOriginDx = totalDx;
+                        }
+                    }
+                    if (swipeTracking) {
+                        // a imagem acompanha o dedo a partir de onde o
+                        // deslize foi reconhecido (sem salto inicial);
+                        // nas pontas há resistência elástica
+                        swipeDx = totalDx;
+                        float effectiveDx = totalDx - swipeOriginDx;
+                        int direction = totalDx < 0 ? 1 : -1;
+                        float shown = swipeListener.canSwipe(direction)
+                                ? effectiveDx : effectiveDx * 0.35f;
+                        setTranslationX(shown);
+                        swipeListener.onSwipeProgress(shown);
+                    } else if (!swipeSettling && !swipeEnabled()) {
+                        float dx = e.getX() - lastX;
+                        float dy = e.getY() - lastY;
+                        // 1:1 com o dedo, sem suavização que atrasa
+                        matrix.postTranslate(dx, dy);
+                        clampTranslation();
+                        setImageMatrix(matrix);
+                        notifyPan();
+                    }
+                }
+                lastX = e.getX();
+                lastY = e.getY();
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                dragging = false;
+                break;
+            case MotionEvent.ACTION_POINTER_UP:
+                // dedo restante continua de onde está, sem salto
+                int idx = e.getActionIndex() == 0 ? 1 : 0;
+                if (idx < e.getPointerCount()) {
+                    lastX = e.getX(idx);
+                    lastY = e.getY(idx);
+                }
+                dragging = true;
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                // cancelar não é soltar: sem fling; deslize volta ao lugar
+                dragging = false;
+                cancelSwipeTracking(true);
+                if (velocity != null) { velocity.recycle(); velocity = null; }
+                break;
+            case MotionEvent.ACTION_UP:
+                dragging = false;
+                if (swipeTracking) {
+                    swipeTracking = false;
+                    velocity.computeCurrentVelocity(1000);
+                    float vx = velocity.getXVelocity();
+                    int direction = swipeDx < 0 ? 1 : -1;
+                    float density = getResources().getDisplayMetrics().density;
+                    float effectiveDx = swipeDx - swipeOriginDx;
+                    boolean farEnough = Math.abs(effectiveDx) > getWidth() * 0.22f;
+                    boolean flung = Math.abs(vx) > 800f
+                            && Math.signum(vx) == Math.signum(swipeDx)
+                            && Math.abs(effectiveDx) > 48f * density;
+                    if ((farEnough || flung) && swipeListener.canSwipe(direction)) {
+                        // assenta saindo da tela e troca de imagem
+                        final int dir = direction;
+                        animateSwipeTo(-dir * getWidth(), 240L,
+                                () -> swipeListener.onSwipePage(dir));
+                    } else {
+                        // deslize curto: volta deslizando para o lugar
+                        animateSwipeTo(0f, 240L, null);
+                    }
+                    swipeDx = 0f;
+                    swipeOriginDx = 0f;
+                } else if (currentScale() < baseScale) {
+                    fitToScreen();
+                    notifyPan();
+                } else if (!pinchedThisGesture && (isZoomed() || fitMode != 0)) {
+                    velocity.computeCurrentVelocity(1000);
+                    float vx = velocity.getXVelocity(), vy = velocity.getYVelocity();
+                    float[] v = new float[9];
+                    matrix.getValues(v);
+                    float iw = getDrawable() == null ? 0
+                            : getDrawable().getIntrinsicWidth() * v[Matrix.MSCALE_X];
+                    float ih = getDrawable() == null ? 0
+                            : getDrawable().getIntrinsicHeight() * v[Matrix.MSCALE_X];
+                    int minX = (int) Math.min(0, getWidth() - iw);
+                    int minY = (int) Math.min(0, getHeight() - ih);
+                    scroller.fling((int) v[Matrix.MTRANS_X], (int) v[Matrix.MTRANS_Y],
+                            (int) vx, (int) vy, minX, 0, minY, 0);
+                    postInvalidateOnAnimation();
+                }
+                if (pinchedThisGesture) notifyPan();
+                if (velocity != null) {
+                    velocity.recycle();
+                    velocity = null;
+                }
+                break;
+        }
+        return true;
+    }
+
+    @Override
+    public void computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            float[] v = new float[9];
+            matrix.getValues(v);
+            matrix.postTranslate(scroller.getCurrX() - v[Matrix.MTRANS_X],
+                    scroller.getCurrY() - v[Matrix.MTRANS_Y]);
+            clampTranslation();
+            setImageMatrix(matrix);
+            notifyPan();
+            postInvalidateOnAnimation();
+        }
+    }
+
+    public void resetZoom() {
+        cancelZoomAnimation();
+        if (swipeAnimator != null) swipeAnimator.cancel();
+        swipeTracking = false;
+        swipeSettling = false;
+        swipeDx = 0f;
+        swipeOriginDx = 0f;
+        setTranslationX(0f);
+        fitted = false;
+        if (getWidth() > 0 && getDrawable() != null) {
+            fitToScreen();
+            fitted = true;
+        }
+    }
+
+    public void m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(final float f) {
+        if (f <= 1.01f || getDrawable() == null) return;
+        if (getWidth() == 0 || getHeight() == 0) {
+            post(() -> m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(f));
+            return;
+        }
+        if (!fitted) {
+            fitToScreen();
+            fitted = true;
+        }
+        float min = Math.min(f, 6f);
+        matrix.postScale(min, min, getWidth() / 2f, getHeight() / 2f);
+        clampTranslation();
+        setImageMatrix(matrix);
+    }
+}
