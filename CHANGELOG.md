@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.0.2
+- Bateria: tela acesa só estudando (prancheta/leitor/imagem/site),
+  mascote descansa após alguns ciclos, cache dimensionado pelo aparelho.
+- Arquitetura: desfoque extraído para BlurUtil; testes e trava
+  anti-regressão rodando no CI antes de compilar.
+
 ## 3.0.1
 - Bloqueador de anúncios e rastreadores nos sites salvos (rede + visual).
 

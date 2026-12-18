@@ -6448,6 +6448,16 @@ public class MainActivity extends Activity {
     private String lastRenderKey = null;
 
     public void render() {
+        // tela sempre acesa só estudando: prancheta, leitor, imagem
+        // ou site; nas demais telas o sistema pode apagar (bateria)
+        if (this.boardOpen || this.readerOpen || this.viewerOpen
+                || this.socialWebOpen) {
+            getWindow().addFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
         accumulateStudyTime();
         if (!this.viewerOpen && !this.viewerPreviewCache.isEmpty()) {
             this.viewerPreviewCache.clear(); // prévias só vivem no visualizador
@@ -12301,11 +12311,11 @@ public class MainActivity extends Activity {
         }
         ObjectAnimator ofFloat = ObjectAnimator.ofFloat(view, "translationY", 0.0f, -dp(7), 0.0f);
         ofFloat.setDuration(1700L);
-        ofFloat.setRepeatCount(-1);
+        ofFloat.setRepeatCount(5);
         ofFloat.setInterpolator(new AccelerateDecelerateInterpolator());
         ObjectAnimator ofFloat2 = ObjectAnimator.ofFloat(view, "rotation", -1.6f, 1.6f, -1.6f);
         ofFloat2.setDuration(2300L);
-        ofFloat2.setRepeatCount(-1);
+        ofFloat2.setRepeatCount(4);
         ofFloat2.setInterpolator(new AccelerateDecelerateInterpolator());
         AnimatorSet animatorSet = new AnimatorSet();
         this.mascotIdleAnimator = animatorSet;
@@ -17986,9 +17996,15 @@ public class MainActivity extends Activity {
     @Override // android.app.Activity
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        // tela sempre ativa enquanto o app estiver aberto (só apaga se o usuário bloquear)
-        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // tela acesa é decidida no render() conforme a tela atual
         applySavedTheme();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    getSystemService(ACTIVITY_SERVICE);
+            int heapMb = am == null ? 256 : am.getMemoryClass();
+            int thumbMb = Math.max(12, Math.min(27, heapMb / 10));
+            this.thumbCache.resize(thumbMb * 1024 * 1024);
+        } catch (Exception ignored) { }
         Store store = new Store(this);
         this.store = store;
         // foto escolhida e não aplicada não sobrevive a fechar o app:
