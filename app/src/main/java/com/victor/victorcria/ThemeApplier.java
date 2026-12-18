@@ -1,0 +1,112 @@
+package com.victor.victorcria;
+
+import android.graphics.drawable.GradientDrawable;
+
+/** Tema do perfil: cores salvas aplicadas ao Ui, gradientes das
+ *  superfícies (monocromático e vidro fosco) e atualização das
+ *  superfícies flutuantes ao trocar de tema. Extraído da
+ *  MainActivity sem mudar comportamento: tema corrompido mantém o
+ *  padrão e não trava a abertura. */
+final class ThemeApplier {
+    private ThemeApplier() { }
+
+    /** Gradiente monocromático do tom escuro da própria cor até o
+     *  tom base, sem misturar preto: escurecer é só reduzir o brilho
+     *  (luminosidade HSL) da cor do tema. */
+    static GradientDrawable monoGradient(MainActivity host, int base, int cornerDp) {
+        boolean light = ColorUtil.luminance(base) > 0.55f;
+        float down = light ? 0.040f : 0.045f; // quanto o tom escuro desce do base
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{
+                        ColorUtil.toneOf(base, -down), ColorUtil.toneOf(base, -down * 0.75f),
+                        ColorUtil.toneOf(base, -down * 0.5f), ColorUtil.toneOf(base, -down * 0.25f),
+                        base});
+        gd.setCornerRadius(host.dp(cornerDp));
+        return gd;
+    }
+
+    /** Vidro fosco estilo iOS: mesmo gradiente de tons do tema,
+     *  translúcido, para popups e gaveta deixarem o fundo desfocado
+     *  aparecer atrás. */
+    static GradientDrawable glassGradient(MainActivity host, int base, int cornerDp, int alpha) {
+        boolean light = ColorUtil.luminance(base) > 0.55f;
+        float down = light ? 0.040f : 0.045f;
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down), alpha),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.75f), alpha),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.5f), alpha),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.25f), alpha),
+                        ColorUtil.withAlpha(base, alpha)});
+        gd.setCornerRadius(host.dp(cornerDp));
+        return gd;
+    }
+
+    static int[] applySaved(MainActivity host) {
+        android.content.SharedPreferences prefs = host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE);
+        boolean photoActive = prefs.getBoolean("theme_photo", false);
+        int photoBlur = Math.max(0, Math.min(100, prefs.getInt("theme_photo_blur", 35)));
+        String bg = prefs.getString("theme_bg", null);
+        if (bg == null) return new int[]{photoActive ? 1 : 0, photoBlur};
+        String surface = prefs.getString("theme_surface", "#161616");
+        String accent = prefs.getString("theme_accent", "#FFFFFF");
+        try {
+            Ui.BG = android.graphics.Color.parseColor(bg);
+            Ui.SURFACE = android.graphics.Color.parseColor(surface);
+            Ui.ACCENT = android.graphics.Color.parseColor(accent);
+        } catch (Exception e) {
+            return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
+        }
+        Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.45f);
+        Ui.SEARCH_BG = Ui.SURFACE_ALT;
+        Ui.SELECT = Ui.ACCENT;
+        boolean light = ColorUtil.luminance(Ui.BG) > 0.55f;
+        Ui.TEXT = light ? android.graphics.Color.parseColor("#1A1A1A") : android.graphics.Color.WHITE;
+        Ui.TEXT_DIM = light ? android.graphics.Color.parseColor("#5A5A5A") : android.graphics.Color.parseColor("#A8A8A8");
+        Ui.ACCENT_TEXT = ColorUtil.luminance(Ui.ACCENT) > 0.55f ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
+        return new int[]{photoActive ? 1 : 0, photoBlur};
+    }
+
+    static void refreshFloating(MainActivity host) {
+        if (host.root != null) host.root.setBackground(host.screenBg());
+        if (host.miniPlayerExpanded != null)
+            host.miniPlayerExpanded.setBackground(glassGradient(host, Ui.SURFACE, 24, 242));
+        if (host.miniPlayerPill != null)
+            host.miniPlayerPill.setBackground(glassGradient(host, Ui.SURFACE, 26, 242));
+        if (host.mascotContent != null)
+            host.mascotContent.setBackground(glassGradient(host, Ui.SURFACE, 26, 242));
+        if (host.miniPlayerTitle != null) host.miniPlayerTitle.setTextColor(Ui.TEXT);
+        if (host.miniPlayerArtist != null) host.miniPlayerArtist.setTextColor(Ui.TEXT_DIM);
+        if (host.miniPlayerTime != null) host.miniPlayerTime.setTextColor(Ui.TEXT_DIM);
+        if (host.miniPlayerPill != null) host.miniPlayerPill.setTextColor(Ui.TEXT);
+    }
+
+    static void saveColorTheme(MainActivity host, String bg, String surface, String accent) {
+        // tema de cor (pronto ou personalizado) desliga a foto de fundo
+        host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
+            .putString("theme_bg", bg).putString("theme_surface", surface)
+            .putString("theme_accent", accent)
+            .putBoolean("theme_photo", false).apply();
+    }
+
+    /** Borrão leve: reduz a cópia conforme o nível e passa box blur;
+     *  ao esticar para a tela o próprio Android suaviza o resto.
+     *  Nível 0 devolve a foto nítida, sem cópia. */
+    static android.graphics.Bitmap makeBlurredDisplay(
+            android.graphics.Bitmap base, int blur) {
+        if (base == null || blur <= 0) return base;
+        int maxDim = Math.max(120, 720 - blur * 5);
+        float scale = Math.min(1.0f, (float) maxDim
+                / Math.max(base.getWidth(), base.getHeight()));
+        android.graphics.Bitmap small = scale < 1.0f
+                ? android.graphics.Bitmap.createScaledBitmap(base,
+                        Math.max(1, Math.round(base.getWidth() * scale)),
+                        Math.max(1, Math.round(base.getHeight() * scale)), true)
+                : base.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
+        if (small == null) return base;
+        int radius = 1 + blur / 12;
+        BlurUtil.boxBlur(small, radius);
+        BlurUtil.boxBlur(small, radius);
+        return small;
+    }
+}

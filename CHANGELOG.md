@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.0.8
+- Correção: prévias da anterior/próxima não vazam mais nos cantos
+  do visualizador ao trocar de imagem.
+- Arquitetura (perfil): tema (ThemeApplier), mascote (MascotCard),
+  peças do perfil (ProfileViews) e foto do tema (ThemePhotoFiles)
+  em arquivos próprios.
+
 ## 3.0.7
 - Arquitetura (visualizador): sequência da grade (ViewerSequence),
   animação de abrir/fechar (ViewerAnimation) e fundo/prévias/deslize

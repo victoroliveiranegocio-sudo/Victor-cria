@@ -41,11 +41,14 @@ final class ViewerViews {
         return b;
     }
 
-    /** Prévia da anterior/próxima atrás da atual, revelada no deslize. */
+    /** Prévia da anterior/próxima atrás da atual, revelada no deslize.
+     *  Nasce escondida E fora da tela: prévia visível com
+     *  translationX 0 aparecia nos cantos de letterbox da atual. */
     static ImageView addPreview(Context ctx, FrameLayout parent) {
         ImageView preview = new ImageView(ctx);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setVisibility(8);
+        preview.setTranslationX(100000f);
         preview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         parent.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         return preview;
@@ -63,34 +66,40 @@ final class ViewerViews {
             @Override public boolean canSwipe(int direction) {
                 return host.canSwipe(direction);
             }
+            private void hide(ImageView preview) {
+                if (preview.getVisibility() != 8) {
+                    preview.setVisibility(8);
+                }
+                // escondida sempre fora da tela: se voltar a ficar
+                // visível sem novo progresso, não aparece no letterbox
+                preview.setTranslationX(100000f);
+            }
             @Override public void onSwipeProgress(float dx) {
                 int width = zoom.getWidth();
                 if (width == 0 || dx == 0f) {
-                    if (prevPreview.getVisibility() != 8) {
-                        prevPreview.setVisibility(8);
-                    }
-                    if (nextPreview.getVisibility() != 8) {
-                        nextPreview.setVisibility(8);
-                    }
+                    hide(prevPreview);
+                    hide(nextPreview);
                 } else if (dx < 0) {
-                    if (prevPreview.getVisibility() != 8) {
-                        prevPreview.setVisibility(8);
-                    }
+                    hide(prevPreview);
+                    // posição fora da tela ANTES de mostrar
+                    nextPreview.setTranslationX(width + dx);
                     if (nextPreview.getVisibility() != 0) {
                         nextPreview.setVisibility(0);
                     }
-                    nextPreview.setTranslationX(width + dx);
                 } else {
-                    if (nextPreview.getVisibility() != 8) {
-                        nextPreview.setVisibility(8);
-                    }
+                    hide(nextPreview);
+                    prevPreview.setTranslationX(-width + dx);
                     if (prevPreview.getVisibility() != 0) {
                         prevPreview.setVisibility(0);
                     }
-                    prevPreview.setTranslationX(-width + dx);
                 }
             }
             @Override public void onSwipePage(int direction) {
+                // trocou de página: as prévias somem na hora (o
+                // progresso pode não voltar a 0, e a prévia visível
+                // com translationX antigo vazava atrás da nova atual)
+                hide(prevPreview);
+                hide(nextPreview);
                 host.onSwipePage(direction);
             }
         };

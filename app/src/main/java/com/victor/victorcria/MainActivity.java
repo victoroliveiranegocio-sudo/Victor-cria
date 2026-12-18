@@ -205,22 +205,22 @@ public class MainActivity extends Activity {
     private TextView imageEmpty;
     private Store.Topic importFolderTarget;
     private Store.Topic importTarget;
-    private ImageView mascotCardImage;
-    private LinearLayout mascotContent;
-    private AnimatorSet mascotIdleAnimator;
-    private FrameLayout mascotView;
+    ImageView mascotCardImage;
+    LinearLayout mascotContent;
+    AnimatorSet mascotIdleAnimator;
+    FrameLayout mascotView;
     private MediaController mediaController;
     private MediaSessionManager mediaSessionManager;
-    private TextView miniPlayerArtist;
+    TextView miniPlayerArtist;
     private ImageView miniPlayerCover;
-    private LinearLayout miniPlayerExpanded;
+    LinearLayout miniPlayerExpanded;
     private Button miniPlayerNext;
-    private TextView miniPlayerPill;
+    TextView miniPlayerPill;
     private Button miniPlayerPlayPause;
     private Button miniPlayerPrev;
     private SeekBar miniPlayerSeek;
-    private TextView miniPlayerTime;
-    private TextView miniPlayerTitle;
+    TextView miniPlayerTime;
+    TextView miniPlayerTitle;
     private FrameLayout miniPlayerView;
     private Store.Book readerBook;
     private ProgressBar readerLoading;
@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
     private Button readerPrevButton;
     private PdfUtil.Session readerSession;
     private ZoomImageView readerZoom;
-    private FrameLayout root;
+    FrameLayout root;
     private TextView selectionCounterView;
     private Button sendToBoardButton;
     private Button socialDenseButton;
@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, SocialTab> socialTabs =
             new java.util.LinkedHashMap<>();
     private SocialTab activeSocialTab;
-    private Store store;
+    Store store;
     private Store.ImageItem viewerImage;
     private Store.Topic viewerTopic;
     private ZoomImageView viewerZoom;
@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
             new java.util.LinkedHashMap<>();
     private ValueCallback<Uri[]> webFileCallback;
     private static final int TAB_LESSONS = 4;
-    private static final int TAB_PROFILE = 6;
+    static final int TAB_PROFILE = 6;
     private static final int TAB_HELP = 8;
     private static final int TAB_PERSPECTIVE = 99; // Perspectiva pausada (2026-12-14): código guardado, fora do menu
     private static final int TAB_INSPIRATION = 7;
@@ -281,10 +281,10 @@ public class MainActivity extends Activity {
     private String miniPlayerDismissedKey = "";
     private String miniPlayerTrackKey = "";
     private boolean miniPlayerSeeking = false;
-    private boolean mascotShowing = false;
+    boolean mascotShowing = false;
     private boolean mascotPauseDoneMode = false;
-    private int currentMascotSide = 0;
-    private boolean mascotExiting = false;
+    int currentMascotSide = 0;
+    boolean mascotExiting = false;
     private boolean appForeground = false;
     private final Set<String> breakPromptedBoardIds = new HashSet();
     private long lastStudyTickElapsed = 0;
@@ -674,7 +674,7 @@ public class MainActivity extends Activity {
     private int denseGridColumns = TAB_PROFILE;
     private final ExecutorService ioPool = Executors.newFixedThreadPool(3);
     private final ExecutorService thumbPool = Executors.newFixedThreadPool(TAB_LESSONS);
-    private final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(CacheLimits.THUMB_BYTES) { // from class: com.victor.victorcria.MainActivity.4
+    final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(CacheLimits.THUMB_BYTES) { // from class: com.victor.victorcria.MainActivity.4
         /* JADX INFO: Access modifiers changed from: protected */
         @Override // android.util.LruCache
         public int sizeOf(String str, Bitmap bitmap) {
@@ -1395,7 +1395,7 @@ public class MainActivity extends Activity {
         return (isLandscape() || isWide()) ? Math.min(i3, Math.max(i, (screenWidthDp() - 32) / Math.max(48, i2))) : i;
     }
 
-    private boolean isPatoncio() {
+    boolean isPatoncio() {
         return "patoncio".equals(this.store.mascotId);
     }
 
@@ -2067,35 +2067,8 @@ public class MainActivity extends Activity {
         linearLayout.addView(text3);
     }
 
-    private void animateMascotEntrance(LinearLayout linearLayout) {
-        stopMascotIdleAnimation();
-        this.mascotExiting = false;
-        int i = this.store.breakLastEntrySide == 0 ? 1 : 0;
-        this.currentMascotSide = i;
-        this.store.breakLastEntrySide = i;
-        this.store.save();
-        if (animationsReduced() || this.mascotView == null) {
-            return;
-        }
-        float width = (this.currentMascotSide == 0 ? -1.0f : 1.0f) * ((this.root.getWidth() * 0.75f) + dp(80));
-        this.mascotView.setAlpha(0.0f);
-        this.mascotView.setTranslationX(width);
-        this.mascotView.setTranslationY(dp(44));
-        this.mascotView.setRotation(this.currentMascotSide == 0 ? -3.0f : 3.0f);
-        this.mascotView.animate().alpha(1.0f).translationX(0.0f).translationY(0.0f).rotation(0.0f).setDuration(640L).setInterpolator(new OvershootInterpolator(1.25f)).start();
-        if (linearLayout == null || linearLayout.getChildCount() < 2) {
-            return;
-        }
-        View childAt = linearLayout.getChildAt(0);
-        View childAt2 = linearLayout.getChildAt(1);
-        childAt2.setScaleX(0.82f);
-        childAt2.setScaleY(0.82f);
-        childAt2.setAlpha(0.0f);
-        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(140L).setDuration(380L).setInterpolator(new OvershootInterpolator(2.2f)).start();
-        startMascotIdle(childAt);
-    }
 
-    private boolean animationsReduced() {
+    boolean animationsReduced() {
         try {
             return Settings.Global.getFloat(getContentResolver(), "animator_duration_scale", 1.0f) == 0.0f;
         } catch (Exception unused) {
@@ -4052,32 +4025,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private void hideMascotCard() {
-        this.mascotShowing = false;
-        stopMascotIdleAnimation();
-        FrameLayout frameLayout = this.mascotView;
-        if (frameLayout == null || frameLayout.getVisibility() != 0) {
-            return;
-        }
-        if (!animationsReduced() && !this.mascotExiting) {
-            this.mascotExiting = true;
-            float width = (this.currentMascotSide == 0 ? -1.0f : 1.0f) * ((this.root.getWidth() * 0.75f) + dp(80));
-            this.mascotView.animate().cancel();
-            this.mascotView.animate().translationX(width).translationY(dp(36)).alpha(0.0f).setDuration(420L).setInterpolator(new AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda286
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m86lambda$hideMascotCard$260$comvictorvictorcriaMainActivity();
-                }
-            }).start();
-            return;
-        }
-        this.mascotExiting = false;
-        this.mascotView.animate().cancel();
-        this.mascotView.setTranslationX(0.0f);
-        this.mascotView.setTranslationY(0.0f);
-        this.mascotView.setAlpha(1.0f);
-        this.mascotView.setVisibility(8);
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public int imageColumns() {
@@ -4182,7 +4129,7 @@ public class MainActivity extends Activity {
 
 
 
-    private boolean isLandscape() {
+    boolean isLandscape() {
         return getResources().getConfiguration().orientation == 2;
     }
 
@@ -4506,35 +4453,6 @@ public class MainActivity extends Activity {
         }, 1600L);
     }
 
-    private void loadProfilePhotoInto(final ImageView imageView, final TextView textView) {
-        if (!this.store.hasProfilePhoto()) {
-            imageView.setImageBitmap(null);
-            if (textView != null) {
-                textView.setVisibility(0);
-                return;
-            }
-            return;
-        }
-        final File profilePhotoFile = this.store.profilePhotoFile();
-        String str = "profile:" + profilePhotoFile.lastModified() + ":" + profilePhotoFile.length();
-        imageView.setTag(str);
-        Bitmap bitmap = this.thumbCache.get(str);
-        if (bitmap == null) {
-            // avatar é pequeno: decodifica na hora em 256px em vez de
-            // esperar atrás da fila de miniaturas da grade (era por
-            // isso que a foto só aparecia bem depois de abrir o app)
-            bitmap = ImageUtil.decodeSampled(profilePhotoFile, 256);
-            if (bitmap != null) this.thumbCache.put(str, bitmap);
-        }
-        if (bitmap == null) {
-            if (textView != null) textView.setVisibility(0);
-            return;
-        }
-        imageView.setImageBitmap(bitmap);
-        if (textView != null) {
-            textView.setVisibility(8);
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
@@ -4579,62 +4497,97 @@ public class MainActivity extends Activity {
         });
     }
 
+
+
+
+
+
     private Button mascotButton(String str, boolean z, final Runnable runnable) {
-        Button bigButton = bigButton(str, z);
-        bigButton.setTextSize(14.0f);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda291
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                runnable.run();
-            }
-        });
-        return bigButton;
+        return MascotCard.button(this, str, z, runnable);
     }
 
     private LinearLayout mascotCardHeader(String str, String str2) {
-        return mascotCardHeader(str, str2, R.drawable.mascot);
+        return MascotCard.header(this, str, str2);
     }
 
     private LinearLayout mascotCardHeader(String str, String str2, int i) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        if (isPatoncio()) {
-            String gif = i == R.drawable.mascot_angry ? "mascotes/patoncio-bravo.gif"
-                    : i == R.drawable.mascot_annoyed ? "mascotes/patoncio-impaciente.gif"
-                    : i == R.drawable.mascot_worried ? "mascotes/patoncio-impaciente.gif"
-                    : "mascotes/patoncio-cafe.gif";
-            GifView gv = new GifView(this, gif);
-            int mh = isLandscape() ? 118 : 148;
-            gv.setLayoutParams(new LinearLayout.LayoutParams(dp(Math.round(mh * 0.9f)), dp(mh)));
-            linearLayout.addView(gv);
-        } else {
-            ImageView mascotImageView = mascotImageView(isLandscape() ? 118 : 148, i);
-            this.mascotCardImage = mascotImageView;
-            linearLayout.addView(mascotImageView);
-        }
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        linearLayout2.setBackground(roundedBg(Ui.SURFACE_ALT, 16));
-        linearLayout2.setPadding(dp(14), dp(12), dp(14), dp(12));
-        linearLayout2.addView(text(str, 18.0f, Ui.TEXT, true));
-        TextView text = text(str2, 14.0f, Ui.TEXT, false);
-        text.setPadding(0, dp(TAB_PROFILE), 0, 0);
-        linearLayout2.addView(text);
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        return linearLayout;
+        return MascotCard.header(this, str, str2, i);
     }
 
     private ImageView mascotImageView(int i) {
-        return mascotImageView(i, R.drawable.mascot);
+        return MascotCard.imageView(this, i);
     }
 
     private ImageView mascotImageView(int i, int i2) {
-        ImageView imageView = new ImageView(this);
-        imageView.setImageResource(i2);
-        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        imageView.setLayoutParams(new LinearLayout.LayoutParams(dp(Math.round(i * 0.72f)), dp(i)));
-        return imageView;
+        return MascotCard.imageView(this, i, i2);
+    }
+
+    private void animateMascotEntrance(LinearLayout linearLayout) {
+        MascotCard.animateEntrance(this, linearLayout);
+    }
+
+    private void hideMascotCard() {
+        MascotCard.hide(this);
+    }
+
+    public void positionMascotCard() {
+        MascotCard.position(this);
+    }
+
+    private void shakeMascotCard(int i, final Runnable runnable) {
+        MascotCard.shake(this, i, runnable);
+    }
+
+    private void startMascotIdle(View view) {
+        MascotCard.startIdle(this, view);
+    }
+
+    private void stopMascotIdleAnimation() {
+        MascotCard.stopIdle(this);
+    }
+
+    private void loadProfilePhotoInto(final ImageView imageView, final TextView textView) {
+        ProfileViews.loadPhotoInto(this, imageView, textView);
+    }
+
+    private EditText profileInput(String str, String str2) {
+        return ProfileViews.input(this, str, str2);
+    }
+
+    private String trashNote() {
+        return ProfileViews.trashNote(this);
+    }
+
+    private String trashSubtitle(String str, long j) {
+        return ProfileViews.trashSubtitle(str, j);
+    }
+
+    private java.io.File pendingThemePhotoFile() {
+        return ThemePhotoFiles.pendingFile(this);
+    }
+
+    private boolean hasPendingThemePhoto() {
+        return ThemePhotoFiles.hasPending(this);
+    }
+
+    private java.io.File themePhotoSourceFile() {
+        return ThemePhotoFiles.sourceFile(this);
+    }
+
+    private boolean installThemePhoto(java.io.File tmp) {
+        return ThemePhotoFiles.install(this, tmp);
+    }
+
+    private boolean copyThemePhotoFromUri(Uri uri) {
+        return ThemePhotoFiles.copyFromUri(this, uri);
+    }
+
+    private boolean copyThemePhotoFromFile(java.io.File src) {
+        return ThemePhotoFiles.copyFromFile(this, src);
+    }
+
+    private boolean installPendingThemePhoto() {
+        return ThemePhotoFiles.installPending(this);
     }
 
     private void maybePromptBreakReminder(final Store.Board board) {
@@ -5399,27 +5352,6 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void positionMascotCard() {
-        FrameLayout frameLayout;
-        if (this.mascotView == null || (frameLayout = this.root) == null) {
-            return;
-        }
-        if (frameLayout.getWidth() == 0) {
-            this.root.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda136
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.positionMascotCard();
-                }
-            });
-            return;
-        }
-        FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) this.mascotView.getLayoutParams();
-        layoutParams.width = Math.min(dp(isLandscape() ? 560 : 460), this.root.getWidth() - dp(16));
-        layoutParams.height = -2;
-        layoutParams.gravity = 81;
-        layoutParams.bottomMargin = dp(isLandscape() ? 64 : 84);
-        this.mascotView.setLayoutParams(layoutParams);
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void positionMiniPlayer() {
@@ -5471,21 +5403,6 @@ public class MainActivity extends Activity {
         return text;
     }
 
-    private EditText profileInput(String str, String str2) {
-        EditText editText = new EditText(this);
-        editText.setHint(str);
-        editText.setHintTextColor(Ui.TEXT_DIM);
-        editText.setTextColor(Ui.TEXT);
-        editText.setTextSize(16.0f);
-        editText.setSingleLine(true);
-        editText.setBackground(roundedBg(Ui.SEARCH_BG, 16));
-        editText.setPadding(dp(16), dp(13), dp(16), dp(13));
-        if (str2 != null) {
-            editText.setText(str2);
-            editText.setSelection(editText.getText().length());
-        }
-        return editText;
-    }
 
     private void promptCustomBreakInterval(final Store.Board board) {
         final EditText profileInput = profileInput("Minutos (1 a 480)", String.valueOf(this.store.breakIntervalMinutes));
@@ -6253,41 +6170,6 @@ public class MainActivity extends Activity {
     /** Tom da própria cor: mesmo matiz/saturação, só a luminosidade HSL
      *  muda um pouco. Nunca mistura preto nem branco na cor do tema. */
 
-    /** Gradiente monocromático do tom escuro da própria cor até o tom
-     *  base, sem incidência de preto em nenhum ponto: escurecer é só
-     *  reduzir o brilho (luminosidade HSL) da cor do tema, nunca
-     *  misturar preto. Parte escura com pouca intensidade e transição
-     *  suave/clara em vez de cor chapada. */
-    private GradientDrawable monoGradient(int base, int cornerDp) {
-        boolean light = ColorUtil.luminance(base) > 0.55f;
-        float down = light ? 0.040f : 0.045f; // quanto o tom escuro desce do base
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.toneOf(base, -down), ColorUtil.toneOf(base, -down * 0.75f),
-                        ColorUtil.toneOf(base, -down * 0.5f), ColorUtil.toneOf(base, -down * 0.25f),
-                        base});
-        gd.setCornerRadius(dp(cornerDp));
-        return gd;
-    }
-
-    /** Vidro fosco estilo iOS: mesmo gradiente de tons do tema,
-     *  translúcido, para popups e gaveta deixarem o fundo desfocado
-     *  aparecer atrás. */
-    private GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
-        boolean light = ColorUtil.luminance(base) > 0.55f;
-        float down = light ? 0.040f : 0.045f;
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down), alpha),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.75f), alpha),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.5f), alpha),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.25f), alpha),
-                        ColorUtil.withAlpha(base, alpha)});
-        gd.setCornerRadius(dp(cornerDp));
-        return gd;
-    }
-
-
     /** Captura leve do conteúdo atrás (1/6 da resolução) já desfocada, para
      *  o efeito vidro fosco da gaveta sem custo contínuo de GPU/memória:
      *  ~180x400 px, reciclada ao fechar. */
@@ -6310,7 +6192,7 @@ public class MainActivity extends Activity {
         return this.themePhotoActive && !this.themePhotoLoadFailed;
     }
 
-    private GradientDrawable screenBg() {
+    GradientDrawable screenBg() {
         // com foto de tema, o fundo da tela vira um véu translúcido na
         // cor derivada da foto: a foto aparece atrás e o texto continua
         // legível (véu mais forte se a foto está nítida, mais leve se
@@ -6321,6 +6203,31 @@ public class MainActivity extends Activity {
             return glassGradient(Ui.BG, 0, this.themePhotoBlur <= 0 ? 180 : 150);
         }
         return monoGradient(Ui.BG, 0);
+    }
+
+    private GradientDrawable monoGradient(int base, int cornerDp) {
+        return ThemeApplier.monoGradient(this, base, cornerDp);
+    }
+
+    private GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
+        return ThemeApplier.glassGradient(this, base, cornerDp, alpha);
+    }
+
+    private void applySavedTheme() {
+        int[] photo = ThemeApplier.applySaved(this);
+        this.themePhotoActive = photo[0] != 0;
+        this.themePhotoBlur = photo[1];
+    }
+
+    private void refreshFloatingThemeSurfaces() {
+        ThemeApplier.refreshFloating(this);
+    }
+
+    private void saveTheme(String bg, String surface, String accent) {
+        ThemeApplier.saveColorTheme(this, bg, surface, accent);
+        applySavedTheme();
+        applyThemePhotoBackground();
+        refreshFloatingThemeSurfaces();
     }
 
     public GradientDrawable roundedBg(int i, int i2) {
@@ -6862,24 +6769,6 @@ public class MainActivity extends Activity {
         positionMiniPlayer();
     }
 
-    private void shakeMascotCard(int i, final Runnable runnable) {
-        FrameLayout frameLayout;
-        if (animationsReduced() || (frameLayout = this.mascotView) == null || frameLayout.getVisibility() != 0) {
-            runnable.run();
-            return;
-        }
-        float dp = dp((i * 5) + 5);
-        float f = -dp;
-        ObjectAnimator ofFloat = ObjectAnimator.ofFloat(this.mascotView, "translationX", 0.0f, f, dp, f * 0.7f, dp * 0.7f, f * 0.35f, 0.0f);
-        ofFloat.setDuration((i * 90) + 340);
-        ofFloat.addListener(new AnimatorListenerAdapter() { // from class: com.victor.victorcria.MainActivity.16
-            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
-            public void onAnimationEnd(Animator animator) {
-                runnable.run();
-            }
-        });
-        ofFloat.start();
-    }
 
 
 
@@ -11540,25 +11429,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void startMascotIdle(View view) {
-        stopMascotIdleAnimation();
-        if (animationsReduced() || view == null) {
-            return;
-        }
-        ObjectAnimator ofFloat = ObjectAnimator.ofFloat(view, "translationY", 0.0f, -dp(7), 0.0f);
-        ofFloat.setDuration(1700L);
-        ofFloat.setRepeatCount(5);
-        ofFloat.setInterpolator(new AccelerateDecelerateInterpolator());
-        ObjectAnimator ofFloat2 = ObjectAnimator.ofFloat(view, "rotation", -1.6f, 1.6f, -1.6f);
-        ofFloat2.setDuration(2300L);
-        ofFloat2.setRepeatCount(4);
-        ofFloat2.setInterpolator(new AccelerateDecelerateInterpolator());
-        AnimatorSet animatorSet = new AnimatorSet();
-        this.mascotIdleAnimator = animatorSet;
-        animatorSet.playTogether(ofFloat, ofFloat2);
-        this.mascotIdleAnimator.setStartDelay(480L);
-        this.mascotIdleAnimator.start();
-    }
 
     private void startMediaMonitoring() {
         if (this.mediaSessionManager == null) {
@@ -11612,13 +11482,6 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
 
-    private void stopMascotIdleAnimation() {
-        AnimatorSet animatorSet = this.mascotIdleAnimator;
-        if (animatorSet != null) {
-            animatorSet.cancel();
-            this.mascotIdleAnimator = null;
-        }
-    }
 
     private void stopMediaMonitoring() {
         this.mainHandler.removeCallbacks(this.miniPlayerTicker);
@@ -12204,54 +12067,8 @@ public class MainActivity extends Activity {
             .show();
     }
 
-    private void saveTheme(String bg, String surface, String accent) {
-        // tema de cor (pronto ou personalizado) desliga a foto de fundo
-        getSharedPreferences("victorcria", MODE_PRIVATE).edit()
-            .putString("theme_bg", bg).putString("theme_surface", surface)
-            .putString("theme_accent", accent)
-            .putBoolean("theme_photo", false).apply();
-        applySavedTheme();
-        applyThemePhotoBackground();
-        refreshFloatingThemeSurfaces();
-    }
 
-    private void refreshFloatingThemeSurfaces() {
-        if (this.root != null) this.root.setBackground(screenBg());
-        if (this.miniPlayerExpanded != null)
-            this.miniPlayerExpanded.setBackground(glassGradient(Ui.SURFACE, 24, 242));
-        if (this.miniPlayerPill != null)
-            this.miniPlayerPill.setBackground(glassGradient(Ui.SURFACE, 26, 242));
-        if (this.mascotContent != null)
-            this.mascotContent.setBackground(glassGradient(Ui.SURFACE, 26, 242));
-        if (this.miniPlayerTitle != null) this.miniPlayerTitle.setTextColor(Ui.TEXT);
-        if (this.miniPlayerArtist != null) this.miniPlayerArtist.setTextColor(Ui.TEXT_DIM);
-        if (this.miniPlayerTime != null) this.miniPlayerTime.setTextColor(Ui.TEXT_DIM);
-        if (this.miniPlayerPill != null) this.miniPlayerPill.setTextColor(Ui.TEXT);
-    }
 
-    private void applySavedTheme() {
-        android.content.SharedPreferences prefs = getSharedPreferences("victorcria", MODE_PRIVATE);
-        this.themePhotoActive = prefs.getBoolean("theme_photo", false);
-        this.themePhotoBlur = Math.max(0, Math.min(100, prefs.getInt("theme_photo_blur", 35)));
-        String bg = prefs.getString("theme_bg", null);
-        if (bg == null) return;
-        String surface = prefs.getString("theme_surface", "#161616");
-        String accent = prefs.getString("theme_accent", "#FFFFFF");
-        try {
-            Ui.BG = android.graphics.Color.parseColor(bg);
-            Ui.SURFACE = android.graphics.Color.parseColor(surface);
-            Ui.ACCENT = android.graphics.Color.parseColor(accent);
-        } catch (Exception e) {
-            return; // tema salvo corrompido: mantém o padrão, não trava a abertura
-        }
-        Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.45f);
-        Ui.SEARCH_BG = Ui.SURFACE_ALT;
-        Ui.SELECT = Ui.ACCENT;
-        boolean light = ColorUtil.luminance(Ui.BG) > 0.55f;
-        Ui.TEXT = light ? android.graphics.Color.parseColor("#1A1A1A") : android.graphics.Color.WHITE;
-        Ui.TEXT_DIM = light ? android.graphics.Color.parseColor("#5A5A5A") : android.graphics.Color.parseColor("#A8A8A8");
-        Ui.ACCENT_TEXT = ColorUtil.luminance(Ui.ACCENT) > 0.55f ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
-    }
 
 
     // ---------- Tema por foto ----------
@@ -12319,7 +12136,7 @@ public class MainActivity extends Activity {
                         ? "Foto nítida como fundo do tema."
                         : "Foto desfocada · borrão " + blur[0] + "%");
             if (previewBase[0] == null) return;
-            android.graphics.Bitmap shown = makeBlurredDisplay(previewBase[0], blur[0]);
+            android.graphics.Bitmap shown = ThemeApplier.makeBlurredDisplay(previewBase[0], blur[0]);
             if (previewShown[0] != null && previewShown[0] != previewBase[0]
                     && previewShown[0] != shown) {
                 try { previewShown[0].recycle(); } catch (Exception ignored) { }
@@ -12495,78 +12312,6 @@ public class MainActivity extends Activity {
             .setNegativeButton("✕ Fechar", (d, w) -> showPhotoTheme()).show();
     }
 
-    /** Foto escolhida e ainda não aplicada: fica separada da foto do
-     *  tema, então fechar o diálogo sem aplicar (ou fechar o app)
-     *  não troca o tema por baixo, nem entra no backup. */
-    private java.io.File pendingThemePhotoFile() {
-        return new java.io.File(getFilesDir(), "theme-photo-pending.img");
-    }
-
-    private boolean hasPendingThemePhoto() {
-        java.io.File f = pendingThemePhotoFile();
-        return f.exists() && f.length() > 0;
-    }
-
-    private java.io.File themePhotoSourceFile() {
-        return hasPendingThemePhoto() ? pendingThemePhotoFile()
-                : this.store.themePhotoFile();
-    }
-
-    /** Copia para arquivo temporário, valida que é imagem e só então
-     *  guarda como foto pendente (foto ruim não apaga a anterior;
-     *  quem substitui a foto do tema é o botão Aplicar). */
-    private boolean installThemePhoto(java.io.File tmp) {
-        try {
-            android.graphics.Bitmap probe = ImageUtil.decodeSampled(tmp, 256);
-            if (probe == null) {
-                tmp.delete();
-                return false;
-            }
-            try { probe.recycle(); } catch (Exception ignored) { }
-            java.io.File dest = pendingThemePhotoFile();
-            if (dest.exists()) dest.delete();
-            if (!tmp.renameTo(dest)) {
-                try (java.io.InputStream in = new java.io.FileInputStream(tmp);
-                     java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
-                    byte[] buf = new byte[65536]; int r;
-                    while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-                }
-                tmp.delete();
-            }
-            return true;
-        } catch (Exception e) {
-            try { tmp.delete(); } catch (Exception ignored) { }
-            return false;
-        }
-    }
-
-    private boolean copyThemePhotoFromUri(Uri uri) {
-        java.io.File tmp = new java.io.File(getFilesDir(), "theme-photo.tmp");
-        try (java.io.InputStream in = getContentResolver().openInputStream(uri);
-             java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
-            if (in == null) return false;
-            byte[] buf = new byte[65536]; int r;
-            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-        } catch (Exception e) {
-            try { tmp.delete(); } catch (Exception ignored) { }
-            return false;
-        }
-        return installThemePhoto(tmp);
-    }
-
-    private boolean copyThemePhotoFromFile(java.io.File src) {
-        java.io.File tmp = new java.io.File(getFilesDir(), "theme-photo.tmp");
-        try (java.io.InputStream in = new java.io.FileInputStream(src);
-             java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
-            byte[] buf = new byte[65536]; int r;
-            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-        } catch (Exception e) {
-            try { tmp.delete(); } catch (Exception ignored) { }
-            return false;
-        }
-        return installThemePhoto(tmp);
-    }
-
     /** Aplica: deriva fundo/superfície/destaque da foto e salva tudo. */
     private void applyPhotoTheme(final int blur) {
         if (!hasPendingThemePhoto() && !this.store.hasThemePhoto()) {
@@ -12607,26 +12352,6 @@ public class MainActivity extends Activity {
                 render();
             });
         });
-    }
-
-    /** Move a foto pendente para o lugar da foto do tema. */
-    private boolean installPendingThemePhoto() {
-        if (!hasPendingThemePhoto()) return true;
-        try {
-            java.io.File src = pendingThemePhotoFile();
-            java.io.File dest = this.store.themePhotoFile();
-            if (dest.exists()) dest.delete();
-            if (src.renameTo(dest)) return true;
-            try (java.io.InputStream in = new java.io.FileInputStream(src);
-                 java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
-                byte[] buf = new byte[65536]; int r;
-                while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-            }
-            src.delete();
-            return dest.exists() && dest.length() > 0;
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private void removePhotoTheme() {
@@ -12693,7 +12418,7 @@ public class MainActivity extends Activity {
             }
             final android.graphics.Bitmap baseFinal = base;
             final android.graphics.Bitmap display =
-                    baseFinal != null ? makeBlurredDisplay(baseFinal, blur) : null;
+                    baseFinal != null ? ThemeApplier.makeBlurredDisplay(baseFinal, blur) : null;
             runOnUiThread(() -> {
                 if (gen != this.themePhotoLoadGen) {
                     // pedido mais novo já assumiu (outra foto/borrão ou
@@ -12779,36 +12504,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Borrão leve: reduz a cópia conforme o nível e passa box blur;
-     *  ao esticar para a tela o próprio Android suaviza o resto.
-     *  Nível 0 devolve a foto nítida, sem cópia. */
-    private static android.graphics.Bitmap makeBlurredDisplay(
-            android.graphics.Bitmap base, int blur) {
-        if (base == null || blur <= 0) return base;
-        int maxDim = Math.max(120, 720 - blur * 5);
-        float scale = Math.min(1.0f, (float) maxDim
-                / Math.max(base.getWidth(), base.getHeight()));
-        android.graphics.Bitmap small = scale < 1.0f
-                ? android.graphics.Bitmap.createScaledBitmap(base,
-                        Math.max(1, Math.round(base.getWidth() * scale)),
-                        Math.max(1, Math.round(base.getHeight() * scale)), true)
-                : base.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
-        if (small == null) return base;
-        int radius = 1 + blur / 12;
-        BlurUtil.boxBlur(small, radius);
-        BlurUtil.boxBlur(small, radius);
-        return small;
-    }
-
-    /** Cor com matiz da base, saturação e luminosidade escolhidas. */
-
-    /** Fundo, superfície e destaque derivados da foto: média da foto
-     *  manda no claro/escuro e no tom do fundo; a cor viva mais
-     *  presente vira o destaque. Texto segue a luminância do fundo
-     *  (applySavedTheme), então continua legível. */
-
-
-
     /* JADX INFO: Access modifiers changed from: private */
     public TextView text(String str, float f, int i, boolean z) {
         TextView textView = new TextView(this);
@@ -12850,9 +12545,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private String trashNote() {
-        return this.store.trashEnabled ? " Na lixeira, fica guardado por 30 dias e dá para restaurar no Perfil → Lixeira." : "";
-    }
 
     private LinearLayout trashRowView(final ViewHolders.TrashRow trashRow) {
         LinearLayout linearLayout = new LinearLayout(this);
@@ -13049,19 +12741,6 @@ public class MainActivity extends Activity {
         return arrayList;
     }
 
-    private String trashSubtitle(String str, long j) {
-        String str2 = null;
-        String format = new SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(new Date(j));
-        long daysRemaining = TrashUtil.daysRemaining(j, System.currentTimeMillis());
-        if (daysRemaining <= 0) {
-            str2 = "vence hoje";
-        } else if (daysRemaining == 1) {
-            str2 = "resta 1 dia";
-        } else {
-            str2 = "restam " + daysRemaining + " dias";
-        }
-        return str + " · excluído em " + format + " · " + str2;
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void updateBoardToolbar() {
@@ -14524,14 +14203,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: lambda$hideMascotCard$260$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m86lambda$hideMascotCard$260$comvictorvictorcriaMainActivity() {
-        this.mascotExiting = false;
-        this.mascotView.setVisibility(8);
-        this.mascotView.setTranslationX(0.0f);
-        this.mascotView.setTranslationY(0.0f);
-        this.mascotView.setAlpha(1.0f);
-    }
 
     /* renamed from: lambda$imageOptions$62$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m87lambda$imageOptions$62$comvictorvictorcriaMainActivity(Store.ImageItem imageItem, String str) {
