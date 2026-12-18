@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
     static final int REQ_IMPORT_BACKUP = 1011;
     private static final int REQ_EXPORT_BACKUP_LEVE = 1012;
     private static final int REQ_PHOTO_MATERIAL = 1013;
-    private static final int REQ_BOARD_PHONE = 1014;
+    static final int REQ_BOARD_PHONE = 1014;
     private static final int REQ_PICK_COVER = 1015;
     private static final int REQ_PICK_THEME_PHOTO = 1016;
     private static final int TAB_BOARD = 2;
@@ -162,9 +162,9 @@ public class MainActivity extends Activity {
     static final int TAB_IMAGES = 0;
     private static final int THUMB_SIZE = 512;
     private Store.Board activeStudyBoard;
-    private Button boardConnectButton;
-    private Button boardNotesButton;
-    private Button boardRemoveButton;
+    Button boardConnectButton;
+    Button boardNotesButton;
+    Button boardRemoveButton;
     BoardView boardView;
     private BaseAdapter bookAdapter;
     private TextView bookEmpty;
@@ -323,14 +323,14 @@ public class MainActivity extends Activity {
         }
     };
     private float pendingReaderZoom = 1.0f;
-    private String boardSelectedItemId = null;
-    private boolean boardConnectModeSaved = false;
+    String boardSelectedItemId = null;
+    boolean boardConnectModeSaved = false;
     private int savedScrollY = 0;
     int tab = TAB_PROFILE; // abre por padrão na aba Perfil
     boolean boardOpen = false;
     String query = "";
     int sortMode = 0;
-    private boolean boardFullscreen = false;
+    boolean boardFullscreen = false;
     boolean appFullscreen = false;
     private boolean perspectiveControlsOpen = false;
     private int colorsTopic = 0; // Cores abre na roda
@@ -541,48 +541,6 @@ public class MainActivity extends Activity {
         }
     };
 
-    /* renamed from: com.victor.victorcria.MainActivity$10, reason: invalid class name */
-    class AnonymousClass10 implements BoardView.Listener {
-        AnonymousClass10() {
-        }
-
-        /* renamed from: lambda$onOpenNotes$0$com-victor-victorcria-MainActivity$10, reason: not valid java name */
-        /* synthetic */ void m277lambda$onOpenNotes$0$comvictorvictorcriaMainActivity$10() {
-            if (MainActivity.this.boardView != null) {
-                MainActivity.this.boardView.refreshIndex();
-            }
-        }
-
-        @Override // com.victor.victorcria.BoardView.Listener
-        public void onChanged() {
-            // assíncrono e coalescido: gesto na prancheta não serializa o
-            // data.json inteiro na thread de UI
-            MainActivity.this.saveStoreAsyncCoalesced();
-        }
-
-        @Override // com.victor.victorcria.BoardView.Listener
-        public void onOpenNotes(Store.ImageItem imageItem) {
-            MainActivity.this.openNotes(imageItem, new Runnable() { // from class: com.victor.victorcria.MainActivity$10$$ExternalSyntheticLambda0
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.AnonymousClass10.this.m277lambda$onOpenNotes$0$comvictorvictorcriaMainActivity$10();
-                }
-            });
-        }
-
-        @Override // com.victor.victorcria.BoardView.Listener
-        public void onSelectionChanged(Store.BoardItem boardItem) {
-            MainActivity.this.updateBoardToolbar();
-        }
-    }
-
-
-
-
-
-
-
-
     /* JADX INFO: Access modifiers changed from: private */
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -669,81 +627,13 @@ public class MainActivity extends Activity {
         ProfileTab.addBreakReminderSection(this, linearLayout);
     }
 
-    private void addFolderSelectionToBoard(Store.Topic topic, final List<Store.ImageItem> list) {
-        if (list.isEmpty()) {
-            return;
-        }
-        if (this.store.boards.size() == 1) {
-            addImagesToBoardAndOpen(list, this.store.boards.get(0), true);
-        } else if (this.store.boards.size() > 1) {
-            boardPickerDialog("Adicionar a qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda128
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m9xec34a6df(list, (Store.Board) obj);
-                }
-            });
-        } else {
-            promptName("Nova prancheta", topic.name, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda129
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m10x6073df3e(list, (String) obj);
-                }
-            });
-        }
-    }
+    void addFolderSelectionToBoard(Store.Topic topic, final List<Store.ImageItem> list) { BoardController.addFolderSelectionToBoard(this, topic, list); }
 
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: addImageToBoard, reason: merged with bridge method [inline-methods] */
-    public void m44lambda$chooseBoardForImage$59$comvictorvictorcriaMainActivity(Store.ImageItem imageItem, final Store.Board board) {
-        Iterator<Store.BoardItem> it = board.items.iterator();
-        while (it.hasNext()) {
-            if (it.next().imageId.equals(imageItem.id)) {
-                themedDialog().setTitle("Já está lá").setMessage("Esta imagem já está na prancheta \"" + board.name + "\", então não dupliquei.").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda181
-                    @Override // android.content.DialogInterface.OnClickListener
-                    public final void onClick(DialogInterface dialogInterface, int i) {
-                        MainActivity.this.m11lambda$addImageToBoard$60$comvictorvictorcriaMainActivity(board, dialogInterface, i);
-                    }
-                }).setNegativeButton("Continuar aqui", (DialogInterface.OnClickListener) null).show();
-                return;
-            }
-        }
-        float aspectHeight = aspectHeight(this.store.imageFile(imageItem), 240.0f);
-        float[] freeBoardPosition = freeBoardPosition(board, 240.0f, aspectHeight);
-        board.items.add(new Store.BoardItem(UUID.randomUUID().toString(), imageItem.id, freeBoardPosition[0], freeBoardPosition[1], 240.0f, aspectHeight));
-        this.store.save();
-        themedDialog().setTitle("Adicionada à prancheta").setMessage("Imagem adicionada à prancheta \"" + board.name + "\".").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda182
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m12lambda$addImageToBoard$61$comvictorvictorcriaMainActivity(board, dialogInterface, i);
-            }
-        }).setNegativeButton("Continuar aqui", (DialogInterface.OnClickListener) null).show();
-    }
 
-    private void addImagesToBoardAndOpen(List<Store.ImageItem> list, Store.Board board, boolean z) {
-        BoardLayout.Placement placement = BoardLayout.placeImages(board, list,
-                imageItem -> aspectHeight(this.store.imageFile(imageItem), 240.0f));
-        if (z && placement.added > 0) {
-            BoardLayout.frameNewImages(board, placement.startY,
-                    getResources().getDisplayMetrics().widthPixels, dp(16), dp(32));
-        }
-        this.store.save();
-        exitSelection();
-        this.viewerController.open = false;
-        this.currentTopic = null;
-        openBoard(board);
-        StringBuilder sb = new StringBuilder();
-        sb.append(placement.added);
-        sb.append(placement.added == 1 ? " imagem adicionada" : " imagens adicionadas");
-        sb.append(" à prancheta \"");
-        sb.append(board.name);
-        sb.append("\".");
-        if (placement.duplicates > 0) {
-            sb.append(" ");
-            sb.append(placement.duplicates);
-            sb.append(placement.duplicates == 1 ? " já estava lá." : " já estavam lá.");
-        }
-        toast(sb.toString());
-    }
+
+    void addImagesToBoardAndOpen(List<Store.ImageItem> list, Store.Board board, boolean z) { BoardController.addImagesToBoardAndOpen(this, list, board, z); }
 
     private void addLessonCards(LinearLayout linearLayout, List<NetUtil.Video> list) {
         if (!isWide()) {
@@ -823,7 +713,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private float aspectHeight(File file, float f) {
+    float aspectHeight(File file, float f) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
@@ -865,16 +755,9 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void boardOptions(final Store.Board board) {
-        themedDialog().setTitle(board.name).setItems(new String[]{"Renomear prancheta", "Como usar (gestos)", "Excluir prancheta"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda225
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m32lambda$boardOptions$178$comvictorvictorcriaMainActivity(board, dialogInterface, i);
-            }
-        }).show();
-    }
+    void boardOptions(final Store.Board board) { BoardController.boardOptions(this, board); }
 
-    private void boardPickerDialog(String str, final Consumer<Store.Board> consumer) {
+    void boardPickerDialog(String str, final Consumer<Store.Board> consumer) {
         BoardViews.pickerDialog(this, str, consumer);
     }
 
@@ -963,26 +846,9 @@ public class MainActivity extends Activity {
 
     View chipsRow(String[] strArr, int i, final Consumer<Integer> consumer) { return UiChrome.chipsRow(this, strArr, i, consumer); }
 
-    void chooseBoardForImage(final Store.ImageItem imageItem) {
-        boardPickerDialog("Adicionar a qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda111
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m44lambda$chooseBoardForImage$59$comvictorvictorcriaMainActivity(imageItem, (Store.Board) obj);
-            }
-        });
-    }
+    void chooseBoardForImage(final Store.ImageItem imageItem) { BoardController.chooseBoardForImage(this, imageItem); }
 
-    void chooseBoardForSelection(final Store.Topic topic) {
-        if (this.selectedIds.isEmpty()) {
-            return;
-        }
-        boardPickerDialog("Enviar para qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda180
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m45x9c82491f(topic, (Store.Board) obj);
-            }
-        });
-    }
+    void chooseBoardForSelection(final Store.Topic topic) { BoardController.chooseBoardForSelection(this, topic); }
 
     private void chooseBreakInterval(Store.Board board, int i) {
         long currentTimeMillis = System.currentTimeMillis();
@@ -1029,187 +895,7 @@ public class MainActivity extends Activity {
         FolderImageDialogs.pickFolderThenImages(this);
     }
 
-    void chooseFolderImagesForBoard(final Store.Topic topic) {
-        if (topic.images.isEmpty()) {
-            toast("Esta pasta ainda não tem imagens.");
-            return;
-        }
-        ArrayList arrayList = new ArrayList(topic.images);
-        final HashSet hashSet = new HashSet();
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setBackground(screenBg());
-        linearLayout.setPadding(dp(16), dp(16), dp(16), dp(8));
-        linearLayout.addView(text("Adicionar à prancheta", 20.0f, Ui.TEXT, true));
-        StringBuilder sb = new StringBuilder();
-        sb.append(topic.name);
-        sb.append(" · ");
-        sb.append(arrayList.size());
-        sb.append(arrayList.size() == 1 ? " imagem" : " imagens");
-        sb.append("\nToque curto seleciona · arraste para rolar.");
-        TextView text = text(sb.toString(), 13.0f, Ui.TEXT_DIM, false);
-        text.setPadding(0, dp(TAB_LESSONS), 0, dp(10));
-        linearLayout.addView(text);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        Button chip = chip("Selecionar todas", false);
-        Button chip2 = chip("Nenhuma", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams.leftMargin = dp(8);
-        chip2.setLayoutParams(layoutParams);
-        TextView text2 = text("↕ rolar", 12.0f, Ui.TEXT_DIM, true);
-        text2.setGravity(8388613);
-        linearLayout2.addView(chip);
-        linearLayout2.addView(chip2);
-        linearLayout2.addView(text2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout.addView(linearLayout2);
-        final int min = Math.min(Math.max(dp(56), ((getResources().getDisplayMetrics().widthPixels - dp(32)) - dp(12)) / TAB_LESSONS), Math.max(dp(36), (Math.max(dp(156), ((int) (getResources().getDisplayMetrics().heightPixels * 0.96f)) - dp(208)) - dp(12)) / TAB_LESSONS));
-        int min2 = Math.min(TAB_LESSONS, (arrayList.size() + 3) / TAB_LESSONS);
-        GridView gridView = new ElasticGridView(this);
-        gridView.setNumColumns(TAB_LESSONS);
-        gridView.setHorizontalSpacing(dp(TAB_LESSONS));
-        gridView.setVerticalSpacing(dp(TAB_LESSONS));
-        gridView.setStretchMode(2);
-        gridView.setVerticalScrollBarEnabled(true);
-        gridView.setScrollbarFadingEnabled(false);
-        gridView.setSmoothScrollbarEnabled(true);
-        gridView.setFastScrollEnabled(true);
-        gridView.setOverScrollMode(0);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, (min2 * min) + (Math.max(0, min2 - 1) * dp(TAB_LESSONS)));
-        layoutParams2.topMargin = dp(8);
-        gridView.setLayoutParams(layoutParams2);
-        linearLayout.addView(gridView);
-        final TextView text3 = text("0 selecionadas", 13.0f, Ui.TEXT_DIM, true);
-        text3.setGravity(16);
-        final Button bigButton = bigButton("OK", true);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda252
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$chooseFolderImagesForBoard$48(text3, hashSet, bigButton);
-            }
-        };
-        final BaseAdapter baseAdapter = new BaseAdapter() { // from class: com.victor.victorcria.MainActivity.6
-            @Override // android.widget.Adapter
-            public int getCount() {
-                return arrayList.size();
-            }
-
-            @Override // android.widget.Adapter
-            public Object getItem(int i) {
-                return arrayList.get(i);
-            }
-
-            @Override // android.widget.Adapter
-            public long getItemId(int i) {
-                return i;
-            }
-
-            @Override // android.widget.Adapter
-            public View getView(int i, View view, ViewGroup viewGroup) {
-                FrameLayout frameLayout;
-                ImageView imageView;
-                View view2;
-                TextView text4;
-                String str = null;
-                if ((view instanceof FrameLayout) && (view.getTag() instanceof Object[])) {
-                    frameLayout = (FrameLayout) view;
-                    Object[] objArr = (Object[]) frameLayout.getTag();
-                    imageView = (ImageView) objArr[0];
-                    text4 = (TextView) objArr[1];
-                    view2 = (View) objArr[2];
-                } else {
-                    frameLayout = new FrameLayout(MainActivity.this);
-                    imageView = new ImageView(MainActivity.this);
-                    imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    imageView.setBackground(MainActivity.this.roundedBg(Ui.SURFACE_ALT, 8));
-                    frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1));
-                    view2 = new View(MainActivity.this);
-                    view2.setBackgroundColor(1426063360);
-                    frameLayout.addView(view2, new FrameLayout.LayoutParams(-1, -1));
-                    text4 = MainActivity.this.text("✓", 16.0f, Ui.ACCENT_TEXT, true);
-                    text4.setGravity(17);
-                    text4.setBackground(MainActivity.this.roundedBg(Ui.SELECT, 14));
-                    FrameLayout.LayoutParams layoutParams3 = new FrameLayout.LayoutParams(MainActivity.this.dp(28), MainActivity.this.dp(28));
-                    layoutParams3.gravity = 8388661;
-                    layoutParams3.setMargins(0, MainActivity.this.dp(MainActivity.TAB_LESSONS), MainActivity.this.dp(MainActivity.TAB_LESSONS), 0);
-                    frameLayout.addView(text4, layoutParams3);
-                    frameLayout.setTag(new Object[]{imageView, text4, view2});
-                }
-                frameLayout.setLayoutParams(new AbsListView.LayoutParams(-1, min));
-                Store.ImageItem imageItem = (Store.ImageItem) arrayList.get(i);
-                boolean contains = hashSet.contains(imageItem.id);
-                MainActivity.this.loadThumbInto(imageView, imageItem);
-                imageView.setAlpha(contains ? 1.0f : 0.72f);
-                view2.setVisibility(contains ? 8 : 0);
-                text4.setVisibility(contains ? 0 : 8);
-                frameLayout.setPadding(contains ? MainActivity.this.dp(3) : 0, contains ? MainActivity.this.dp(3) : 0, contains ? MainActivity.this.dp(3) : 0, contains ? MainActivity.this.dp(3) : 0);
-                frameLayout.setBackground(contains ? MainActivity.this.roundedBg(Ui.SELECT, 10) : null);
-                StringBuilder sb2 = new StringBuilder();
-                sb2.append(contains ? "Imagem selecionada" : "Imagem não selecionada");
-                if (imageItem.hasTitle()) {
-                    str = ": " + imageItem.title.trim();
-                } else {
-                    str = "";
-                }
-                sb2.append(str);
-                frameLayout.setContentDescription(sb2.toString());
-                return frameLayout;
-            }
-        };
-        gridView.setAdapter((ListAdapter) baseAdapter);
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda253
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                MainActivity.lambda$chooseFolderImagesForBoard$49(arrayList, hashSet, baseAdapter, runnable, adapterView, view, i, j);
-            }
-        });
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda254
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.lambda$chooseFolderImagesForBoard$50(arrayList, hashSet, baseAdapter, runnable, view);
-            }
-        });
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda255
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.lambda$chooseFolderImagesForBoard$51(hashSet, baseAdapter, runnable, view);
-            }
-        });
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(0);
-        linearLayout3.setGravity(16);
-        linearLayout3.setPadding(0, dp(8), 0, 0);
-        linearLayout3.addView(text3, new LinearLayout.LayoutParams(-2, dp(52)));
-        Button bigButton2 = bigButton("Cancelar", false);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(0, dp(52), 1.0f);
-        layoutParams3.leftMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams3);
-        linearLayout3.addView(bigButton2);
-        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(0, dp(52), 1.0f);
-        layoutParams4.leftMargin = dp(8);
-        bigButton.setLayoutParams(layoutParams4);
-        linearLayout3.addView(bigButton);
-        linearLayout.addView(linearLayout3);
-        runnable.run();
-        final AlertDialog create = themedDialog().setView(linearLayout).create();
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda256
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                create.dismiss();
-            }
-        });
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda257
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m48xf2727206(hashSet, arrayList, create, topic, view);
-            }
-        });
-        create.show();
-        if (create.getWindow() != null) {
-            create.getWindow().setLayout(-1, -2);
-        }
-    }
+    void chooseFolderImagesForBoard(final Store.Topic topic) { BoardController.chooseFolderImagesForBoard(this, topic); }
 
     private void chooseNoBreakReminder(Store.Board board) {
         this.store.nextBreakReminderAt = 0L;
@@ -1767,7 +1453,7 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
 
 
-    private float[] freeBoardPosition(Store.Board board, float f, float f2) {
+    float[] freeBoardPosition(Store.Board board, float f, float f2) {
         return BoardLayout.freePosition(board, f, f2);
     }
 
@@ -2012,38 +1698,13 @@ public class MainActivity extends Activity {
         consumer.accept(board);
     }
 
-    static /* synthetic */ void lambda$chooseFolderImagesForBoard$48(TextView textView, Set set, Button button) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(set.size());
-        sb.append(set.size() == 1 ? " selecionada" : " selecionadas");
-        textView.setText(sb.toString());
-        button.setEnabled(!set.isEmpty());
-        button.setAlpha(set.isEmpty() ? 0.45f : 1.0f);
-    }
 
-    static /* synthetic */ void lambda$chooseFolderImagesForBoard$49(List list, Set set, BaseAdapter baseAdapter, Runnable runnable, AdapterView adapterView, View view, int i, long j) {
-        String str = ((Store.ImageItem) list.get(i)).id;
-        if (!set.remove(str)) {
-            set.add(str);
-        }
-        baseAdapter.notifyDataSetChanged();
-        runnable.run();
-    }
 
-    static /* synthetic */ void lambda$chooseFolderImagesForBoard$50(List list, Set set, BaseAdapter baseAdapter, Runnable runnable, View view) {
-        Iterator it = list.iterator();
-        while (it.hasNext()) {
-            set.add(((Store.ImageItem) it.next()).id);
-        }
-        baseAdapter.notifyDataSetChanged();
-        runnable.run();
-    }
 
-    static /* synthetic */ void lambda$chooseFolderImagesForBoard$51(Set set, BaseAdapter baseAdapter, Runnable runnable, View view) {
-        set.clear();
-        baseAdapter.notifyDataSetChanged();
-        runnable.run();
-    }
+
+
+
+
 
     static /* synthetic */ void lambda$editStudyItem$156(int[] iArr, int i, Runnable runnable, View view) {
         iArr[0] = i;
@@ -2371,7 +2032,7 @@ public class MainActivity extends Activity {
         return ThemePhotoFiles.installPending(this);
     }
 
-    private void maybePromptBreakReminder(final Store.Board board) {
+    void maybePromptBreakReminder(final Store.Board board) {
         if (StudyUtil.shouldPrompt(this.store.breakRemindersEnabled, board.id, this.breakPromptedBoardIds, this.store.nextBreakReminderAt, this.store.breakBoardId, System.currentTimeMillis())) {
             this.breakPromptedBoardIds.add(board.id);
             this.mainHandler.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda30
@@ -2435,16 +2096,7 @@ public class MainActivity extends Activity {
         SocialBrowser.onDenseImagesCollected(this, list, z);
     }
 
-    private void openBoard(Store.Board board) {
-        if (board == null) {
-            return;
-        }
-        this.currentBoard = board;
-        this.boardOpen = true;
-        this.tab = 2;
-        render();
-        maybePromptBreakReminder(board);
-    }
+    void openBoard(Store.Board board) { BoardController.openBoard(this, board); }
 
     void openDenseNativeGrid() {
         SocialBrowser.openDenseNativeGrid(this);
@@ -3621,15 +3273,7 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: sendSelectionToBoard, reason: merged with bridge method [inline-methods] */
-    public void m45x9c82491f(Store.Topic topic, Store.Board board) {
-        ArrayList arrayList = new ArrayList();
-        for (Store.ImageItem imageItem : topic.images) {
-            if (this.selectedIds.contains(imageItem.id)) {
-                arrayList.add(imageItem);
-            }
-        }
-        addImagesToBoardAndOpen(arrayList, board, false);
-    }
+
 
     void setDenseColumns(int i, boolean z) {
         SocialBrowser.setDenseColumns(this, i, z);
@@ -3647,7 +3291,7 @@ public class MainActivity extends Activity {
         themedDialog().setTitle("Como usar · offline").setMessage("Funciona 100% OFFLINE: Imagens, Pastas, Prancheta, Livros, Cores e Perfil. Suas imagens, notas, paletas, livros e perfil ficam salvos no celular.\n\nPrecisa de internet só para:\n• Aulas — pesquisar vídeos no YouTube (as aulas favoritas ficam listadas offline, mas assistir é no YouTube);\n• Trazer do Pinterest — baixar as imagens. Depois de baixadas, elas são imagens normais do app: offline, selecionáveis na pasta e enviáveis para a Prancheta;\n• Redes sociais (no Perfil) — abrir seu Pinterest/Instagram dentro do app, como um extensor, e baixar as imagens da tela para uma pasta do app (não para a galeria). Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, e cada rede reabre onde você estava — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com email e senha da rede aqui dentro.\n\nDownloads e importações não têm limite de quantidade: selecione uma, várias ou todas — a fila inteira baixa em paralelo, com progresso e sem duplicar. Na grade de seleção são 6 colunas em retrato e 8/10 em paisagem para caber mais por tela (botão \"Grade\" alterna para uma grade maior).\n\nMini player de música (no Perfil): com uma música tocando em outro app, um player discreto aparece aqui dentro para pausar e pular de faixa sem sair do VICTOR CRIA. Arraste pela capa/título para mover (ele lembra o lugar, inclusive ao girar a tela), ▾ recolhe numa pílula ♪ e ✕ fecha até a próxima faixa. Para ver título e capa, conceda o acesso que o Android pede em Perfil → Mini player — o app não lê suas notificações.\n\nO layout se adapta à orientação: girar o aparelho aproveita a tela larga (grades com mais colunas, Perfil e Cores em duas colunas) sem perder pasta, prancheta, página do livro nem login da rede social.\n\nMascote de pausas: ao abrir uma prancheta, a XEREKA anime pergunta em quanto tempo deve aparecer para lembrar da pausa (água, olhos, andar, alongar). Dá para adiar 5/10/20 min, aceitar a pausa de 5 min ou desativar em Perfil → Mascote de pausas; em segundo plano ela avisa por notificação, se você permitir. O tempo com a prancheta aberta vira o gráfico em Perfil → Tempo de estudo (hoje/7 dias/total), sem contar a pausa.\n\nLixeira de 30 dias (no Perfil): com ela ativada, excluir imagem, pasta, prancheta ou livro manda para a lixeira por 30 dias, com opção de excluir definitivamente na hora; dá para restaurar ou esvaziar em Perfil → Lixeira. Desativada, excluir apaga de vez na hora (o que já estava na lixeira continua lá até restaurar ou vencer o prazo).\n\nCompartilhar de outro app: envie uma imagem ou link para o VICTOR CRIA e ele pergunta em qual pasta guardar (dá para criar a pasta na hora).\n\nA aba Prancheta sempre pergunta qual prancheta abrir; dentro dela, \"‹ Pranchetas\" volta para a lista.\n\nAdicionar imagens abre a galeria padrão do seu aparelho. Se o seu Android mostrar o seletor de fotos do sistema, é o padrão dele; o botão \"Arquivos\" na pasta é a alternativa para selecionar várias de uma vez.\n\nVídeo gringo com áudio em português: abra o vídeo e toque na engrenagem ⚙ do YouTube → Faixa de áudio → Português, quando o vídeo tem a dublagem automática do YouTube. Nem todo vídeo tem; nesse caso, ative as legendas em português. O app já abre pedindo legenda em pt.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
     }
 
-    private void showBoardChooser(LinearLayout linearLayout) {
+    void showBoardChooser(LinearLayout linearLayout) {
         ScrollView scrollView = BoardViews.chooser(this, linearLayout,
                 () -> promptName("Nova prancheta", "",
                         name -> openBoard(this.store.addBoard(name))));
@@ -3655,97 +3299,16 @@ public class MainActivity extends Activity {
         applyPendingScroll(scrollView);
     }
 
-    private void showBoardHelp() {
+    void showBoardHelp() {
         BoardViews.help(this);
     }
 
     /** Importar imagens das pastas do app para a prancheta: pergunta a pasta, depois as imagens. */
-    private void askFolderToImportToBoard(Store.Board board) {
-        if (this.store.topics.isEmpty()) { toast("Você ainda não tem pastas de imagens."); return; }
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(8), dp(16), dp(8));
-        box.setBackground(popupBg());
-        final AlertDialog[] holder = new AlertDialog[1];
-        box.addView(text("De qual pasta você quer importar?", 15.0f, Ui.TEXT, true));
-        for (Store.Topic topic : this.store.topics) {
-            Button b = bigButton("🗂️ " + topic.name + " (" + topic.images.size() + " imagens)", false);
-            b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(dp(16), 0, dp(16), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52));
-            lp.topMargin = dp(6);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> {
-                if (holder[0] != null) holder[0].dismiss();
-                askImagesToImportToBoard(board, topic);
-            });
-            box.addView(b);
-        }
-        holder[0] = themedDialog().setView(box)
-            .setNegativeButton("✕ Cancelar", null).show();
-        stylePopup(holder[0]);
-    }
+    void askFolderToImportToBoard(Store.Board board) { BoardController.askFolderToImportToBoard(this, board); }
 
-    private void askImagesToImportToBoard(Store.Board board, Store.Topic topic) {
-        askImagesListToImportToBoard(board, topic, topic.images,
-            "Toque nas imagens de \"" + topic.name + "\" para selecionar:");
-    }
+    void askImagesToImportToBoard(Store.Board board, Store.Topic topic) { BoardController.askImagesToImportToBoard(this, board, topic); }
 
-    private void askImagesListToImportToBoard(Store.Board board, Store.Topic topic,
-            java.util.List<Store.ImageItem> images, String title) {
-        if (images.isEmpty()) { toast("Nenhuma imagem nova para escolher."); return; }
-        java.util.Set<String> selected = new java.util.HashSet<>();
-        ScrollView scroll = new ElasticScrollView(this);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(8), dp(16), dp(8));
-        box.setBackground(popupBg());
-        box.addView(text(title, 15.0f, Ui.TEXT, true));
-        LinearLayout row = null;
-        for (int i = 0; i < images.size(); i++) {
-            if (i % 3 == 0) { row = new LinearLayout(this); row.setOrientation(0); box.addView(row); }
-            Store.ImageItem img = images.get(i);
-            // thumb assíncrona com cache (antes: decode da pasta inteira na
-            // thread de UI, retendo todos os bitmaps no diálogo)
-            FrameLayout cell = new FrameLayout(this);
-            ImageView cellImg = new ImageView(this);
-            cellImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cellImg.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
-            cell.addView(cellImg, new FrameLayout.LayoutParams(-1, -1));
-            loadThumbInto(cellImg, img);
-            TextView cellCheck = text("", 28.0f, Ui.ACCENT, true);
-            cellCheck.setGravity(17);
-            cell.addView(cellCheck, new FrameLayout.LayoutParams(-1, -1));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(110), 1.0f);
-            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-            cell.setLayoutParams(lp);
-            cell.setOnClickListener(v -> {
-                if (selected.contains(img.id)) { selected.remove(img.id); cellCheck.setText(""); }
-                else { selected.add(img.id); cellCheck.setText("✓"); }
-            });
-            row.addView(cell);
-        }
-        scroll.addView(box);
-        AlertDialog dialog = themedDialog().setView(scroll)
-            .setPositiveButton("Importar selecionadas", (d, w) -> {
-                int added = 0;
-                for (Store.ImageItem img : images) {
-                    if (!selected.contains(img.id)) continue;
-                    float[] pos = freeBoardPosition(board, 240.0f, 240.0f);
-                    board.items.add(new Store.BoardItem(java.util.UUID.randomUUID().toString(), img.id, pos[0], pos[1], 240.0f, 240.0f));
-                    added++;
-                }
-                if (added > 0) {
-                    this.store.save();
-                    toast(added + " imagem(ns) importada(s) para a prancheta!");
-                } else {
-                    toast("Nenhuma imagem selecionada.");
-                }
-                render();
-            })
-            .setNegativeButton("✕ Cancelar", null).show();
-        stylePopup(dialog);
-    }
+    void askImagesListToImportToBoard(Store.Board board, Store.Topic topic, java.util.List<Store.ImageItem> images, String title) { BoardController.askImagesListToImportToBoard(this, board, topic, images, title); }
 
 
     /** Fundo de popup na cor do tema, suave e arredondado. */
@@ -3759,340 +3322,23 @@ public class MainActivity extends Activity {
     void stylePopup(AlertDialog dialog) { UiChrome.stylePopup(this, dialog); }
 
     /** Botão + da prancheta: de onde adicionar imagens. */
-    private void askAddImageSource(Store.Board board) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(8), dp(16), dp(8));
-        box.setBackground(popupBg());
-        final AlertDialog[] holder = new AlertDialog[1];
-        box.addView(text("Adicionar imagens de onde?", 16.0f, Ui.TEXT, true));
-        String[][] options = {
-            {"🗂️ Das pastas do app", "folders"},
-            {"📱 Do celular (galeria/arquivos)", "phone"},
-            {"📌 Do Pinterest", "pinterest"},
-            {"🌐 Dos sites salvos no meu perfil", "sites"},
-            {"➕ Nova prancheta", "newboard"}
-        };
-        for (String[] opt : options) {
-            Button b = bigButton(opt[0], false);
-            b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(dp(16), 0, dp(16), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(54));
-            lp.topMargin = dp(6);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> {
-                if (holder[0] != null) holder[0].dismiss();
-                switch (opt[1]) {
-                    case "folders": askFolderToImportToBoard(board); break;
-                    case "phone": pickImagesForBoard(board); break;
-                    case "pinterest": askPinterestForBoard(board); break;
-                    case "sites": askSavedSiteForBoard(board); break;
-                    default: m144lambda$showBoardTab$168$comvictorvictorcriaMainActivity(null); break;
-                }
-            });
-            box.addView(b);
-        }
-        holder[0] = themedDialog().setView(box)
-            .setNegativeButton("✕ Cancelar", null).show();
-        stylePopup(holder[0]);
-    }
+    void askAddImageSource(Store.Board board) { BoardController.askAddImageSource(this, board); }
 
-    private Store.Board pendingBoardImport;
-    private Store.Board pendingPinterestBoard;
-    private java.util.Set<String> pendingPinterestBeforeIds;
+    Store.Board pendingBoardImport;
+    Store.Board pendingPinterestBoard;
+    java.util.Set<String> pendingPinterestBeforeIds;
 
-    private void pickImagesForBoard(Store.Board board) {
-        this.pendingBoardImport = board;
-        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.setType("image/*");
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        startActivityForResult(Intent.createChooser(intent, "Imagens do celular"), REQ_BOARD_PHONE);
-    }
+    void pickImagesForBoard(Store.Board board) { BoardController.pickImagesForBoard(this, board); }
 
-    private void askPinterestForBoard(Store.Board board) {
-        EditText input = profileInput("Cole o link do perfil/álbum do Pinterest", this.store.pinterestUrl);
-        AlertDialog dialog = themedDialog()
-            .setTitle("📌 Pinterest")
-            .setMessage("Cole o link e as imagens serão baixadas para uma pasta e adicionadas a esta prancheta.")
-            .setView(input)
-            .setPositiveButton("Baixar", (d, w) -> {
-                String url = input.getText().toString().trim();
-                if (url.isEmpty()) { toast("Cole o link do Pinterest."); return; }
-                toast("Baixando do Pinterest... ao terminar, você escolhe quais vão pra prancheta.");
-                downloadPinterestToBoard(board, url);
-            })
-            .setNegativeButton("✕ Cancelar", null).show();
-        stylePopup(dialog);
-    }
+    void askPinterestForBoard(Store.Board board) { BoardController.askPinterestForBoard(this, board); }
 
-    private void downloadPinterestToBoard(Store.Board board, String url) {
-        // reaproveita o fluxo existente: baixa para pasta "Pinterest"
-        Store.Topic topic = null;
-        for (Store.Topic t : this.store.topics) {
-            if ("Pinterest".equalsIgnoreCase(t.name)) { topic = t; break; }
-        }
-        if (topic == null) {
-            topic = new Store.Topic(java.util.UUID.randomUUID().toString(), "Pinterest");
-            this.store.topics.add(topic);
-            this.store.save();
-        }
-        final Store.Topic target = topic;
-        this.pendingPinterestBoard = board;
-        this.pendingPinterestBeforeIds = new java.util.HashSet<>();
-        for (Store.ImageItem img : target.images) this.pendingPinterestBeforeIds.add(img.id);
-        toast("Baixando para a pasta Pinterest...");
-        this.ioPool.execute(() -> {
-            try {
-                NetUtil.PinterestPage page = NetUtil.fetchPinterest(url);
-                runOnUiThread(() -> m255xbdaf8d25(target, page));
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    this.pendingPinterestBoard = null;
-                    this.pendingPinterestBeforeIds = null;
-                    toast("Não consegui baixar do Pinterest: " + e.getMessage());
-                });
-            }
-        });
-    }
+    void downloadPinterestToBoard(Store.Board board, String url) { BoardController.downloadPinterestToBoard(this, board, url); }
 
-    private void askSavedSiteForBoard(Store.Board board) {
-        if (this.store.socialLinks.isEmpty()) {
-            toast("Nenhum site salvo no perfil ainda. Salve em Perfil → redes sociais.");
-            return;
-        }
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(8), dp(16), dp(8));
-        box.setBackground(popupBg());
-        final AlertDialog[] holder = new AlertDialog[1];
-        box.addView(text("Qual site salvo você quer abrir?", 15.0f, Ui.TEXT, true));
-        box.addView(text("Ao abrir, baixe as imagens da tela para uma pasta e depois importe com 📥 Pastas.", 13.0f, Ui.TEXT_DIM, false));
-        for (Store.SocialLink link : this.store.socialLinks) {
-            Button b = bigButton("🌐 " + link.name, false);
-            b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(dp(16), 0, dp(16), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52));
-            lp.topMargin = dp(6);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> {
-                if (holder[0] != null) holder[0].dismiss();
-                openSocialLink(link);
-            });
-            box.addView(b);
-        }
-        holder[0] = themedDialog().setView(box)
-            .setNegativeButton("✕ Cancelar", null).show();
-        stylePopup(holder[0]);
-    }
+    void askSavedSiteForBoard(Store.Board board) { BoardController.askSavedSiteForBoard(this, board); }
 
-    private void importPhoneImagesToBoard(Store.Board board, java.util.List<android.net.Uri> uris) {
-        if (uris.isEmpty()) return;
-        // garante pasta "Do celular" para as imagens importadas
-        Store.Topic topic = null;
-        for (Store.Topic t : this.store.topics) {
-            if ("Do celular".equalsIgnoreCase(t.name)) { topic = t; break; }
-        }
-        if (topic == null) {
-            topic = new Store.Topic(java.util.UUID.randomUUID().toString(), "Do celular");
-            this.store.topics.add(topic);
-        }
-        final Store.Topic target = topic;
-        this.ioPool.execute(() -> {
-            int added = 0;
-            for (android.net.Uri uri : uris) {
-                try {
-                    String id = java.util.UUID.randomUUID().toString();
-                    Store.ImageItem item = new Store.ImageItem(id, id + ".img", System.currentTimeMillis());
-                    item.sourceOrigin = "local:" + uri.toString();
-                    java.io.File dest = this.store.imageFile(item);
-                    dest.getParentFile().mkdirs();
-                    try (java.io.InputStream in = getContentResolver().openInputStream(uri);
-                         java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    }
-                    synchronized (this.store) {
-                        target.images.add(item);
-                        float[] pos = freeBoardPosition(board, 240.0f, 240.0f);
-                        board.items.add(new Store.BoardItem(java.util.UUID.randomUUID().toString(), id, pos[0], pos[1], 240.0f, 240.0f));
-                    }
-                    added++;
-                } catch (Exception ignored) { }
-            }
-            synchronized (this.store) { this.store.save(); }
-            final int total = added;
-            runOnUiThread(() -> {
-                toast(total + " imagem(ns) do celular adicionada(s) à prancheta!");
-                render();
-            });
-        });
-    }
+    void importPhoneImagesToBoard(Store.Board board, java.util.List<android.net.Uri> uris) { BoardController.importPhoneImagesToBoard(this, board, uris); }
 
-    private void showBoardTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        if (!this.boardFullscreen) screenLayout.addView(tabsHeader());
-        if (!this.boardOpen || this.currentBoard == null || !this.store.boards.contains(this.currentBoard)) {
-            this.boardOpen = false;
-            showBoardChooser(screenLayout);
-            this.contentFrame.addView(screenLayout);
-            return;
-        }
-        final Store.Board board = this.currentBoard;
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(16), dp(12), dp(16), dp(8));
-        Button bigButton = bigButton("‹ Pranchetas", false);
-        bigButton.setTextSize(14.0f);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda199
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m141lambda$showBoardTab$165$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton, new LinearLayout.LayoutParams(-2, dp(52)));
-        Button bigButton2 = bigButton(board.name + "  ▾", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, dp(52), 1.0f);
-        layoutParams.leftMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda200
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m142lambda$showBoardTab$166$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton2);
-        Button bigButton3 = bigButton("+", true);
-        bigButton3.setTextSize(24.0f);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams2.leftMargin = dp(8);
-        bigButton3.setLayoutParams(layoutParams2);
-        bigButton3.setOnClickListener(v -> askAddImageSource(board));
-        linearLayout.addView(bigButton3);
-        Button bigButton4 = bigButton("⋮", false);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams3.leftMargin = dp(8);
-        bigButton4.setLayoutParams(layoutParams3);
-        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda202
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m145lambda$showBoardTab$169$comvictorvictorcriaMainActivity(board, view);
-            }
-        });
-        linearLayout.addView(bigButton4);
-        Button fsButton = bigButton(this.boardFullscreen ? "⛶ Sair da tela cheia" : "⛶ Tela cheia", false);
-        fsButton.setTextSize(14.0f);
-        LinearLayout.LayoutParams fsParams = new LinearLayout.LayoutParams(-2, dp(52));
-        fsParams.leftMargin = dp(8);
-        fsButton.setLayoutParams(fsParams);
-        fsButton.setOnClickListener(v -> { this.boardFullscreen = !this.boardFullscreen; render(); });
-        linearLayout.addView(fsButton);
-        if (!this.boardFullscreen && this.openMenus.contains("prancheta")) screenLayout.addView(linearLayout);
-        FrameLayout frameLayout = new FrameLayout(this);
-        // reutiliza a mesma BoardView entre renders: sem vazar pool de
-        // threads a cada render e sem perder o cache de thumbs
-        if (this.boardView == null) this.boardView = new BoardView(this);
-        if (this.boardView.getParent() instanceof ViewGroup) {
-            ((ViewGroup) this.boardView.getParent()).removeView(this.boardView);
-        }
-        BoardView boardView = this.boardView;
-        boardView.setBoard(this.store, board, new AnonymousClass10());
-        frameLayout.addView(this.boardView, new FrameLayout.LayoutParams(-1, -1));
-        String str = this.boardSelectedItemId;
-        if (str != null || this.boardConnectModeSaved) {
-            this.boardView.restoreSelection(str, this.boardConnectModeSaved);
-            this.boardSelectedItemId = null;
-            this.boardConnectModeSaved = false;
-        }
-        if (board.items.isEmpty()) {
-            TextView emptyMessage = emptyMessage("Prancheta vazia.\n\nAbra uma pasta, toque em \"Selecionar\", escolha as imagens e envie para esta prancheta.");
-            emptyMessage.setClickable(false);
-            FrameLayout.LayoutParams layoutParams4 = new FrameLayout.LayoutParams(-1, -2);
-            layoutParams4.gravity = 17;
-            frameLayout.addView(emptyMessage, layoutParams4);
-        }
-        if (this.boardFullscreen) {
-            Button exitFs = bigButton("⛶", true);
-            exitFs.setTextSize(18.0f);
-            FrameLayout.LayoutParams exitParams = new FrameLayout.LayoutParams(dp(52), dp(52));
-            exitParams.gravity = 53;
-            exitParams.setMargins(0, dp(12), dp(12), 0);
-            exitFs.setLayoutParams(exitParams);
-            exitFs.setOnClickListener(v -> { this.boardFullscreen = false; render(); });
-            frameLayout.addView(exitFs);
-        }
-        screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        TextView text = text("Um dedo move a imagem · dois dedos passeiam pela tela · pinça = zoom · alça ⤡ redimensiona · toque duplo = notas", 12.0f, Ui.TEXT_DIM, false);
-        text.setGravity(17);
-        text.setPadding(dp(16), dp(TAB_PROFILE), dp(16), 0);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(dp(16), dp(8), dp(16), dp(16));
-        Button bigButton5 = bigButton("✎ Notas", false);
-        this.boardNotesButton = bigButton5;
-        bigButton5.setTextSize(14.0f);
-        this.boardNotesButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda203
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m147lambda$showBoardTab$171$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(this.boardNotesButton, new LinearLayout.LayoutParams(0, dp(52), 1.0f));
-        Button bigButton6 = bigButton("🔗 Conectar", false);
-        this.boardConnectButton = bigButton6;
-        bigButton6.setTextSize(14.0f);
-        this.boardConnectButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda204
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m148lambda$showBoardTab$172$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, dp(52), 1.2f);
-        layoutParams5.leftMargin = dp(8);
-        this.boardConnectButton.setLayoutParams(layoutParams5);
-        linearLayout2.addView(this.boardConnectButton);
-        Button importFromFolders = bigButton("📥 Pastas", false);
-        importFromFolders.setTextSize(14.0f);
-        importFromFolders.setOnClickListener(v -> askFolderToImportToBoard(board));
-        LinearLayout.LayoutParams importLp = new LinearLayout.LayoutParams(0, dp(52), 1.0f);
-        importLp.leftMargin = dp(8);
-        importFromFolders.setLayoutParams(importLp);
-        linearLayout2.addView(importFromFolders);
-        Button bigButton7 = bigButton("Tirar", false);
-        this.boardRemoveButton = bigButton7;
-        bigButton7.setTextSize(14.0f);
-        this.boardRemoveButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda205
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m149lambda$showBoardTab$173$comvictorvictorcriaMainActivity(board, view);
-            }
-        });
-        LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(0, dp(52), 0.8f);
-        layoutParams6.leftMargin = dp(8);
-        this.boardRemoveButton.setLayoutParams(layoutParams6);
-        linearLayout2.addView(this.boardRemoveButton);
-        Button bigButton8 = bigButton("⌖", false);
-        bigButton8.setTextSize(20.0f);
-        LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams7.leftMargin = dp(8);
-        bigButton8.setLayoutParams(layoutParams7);
-        bigButton8.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda206
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m150lambda$showBoardTab$174$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(bigButton8);
-        if (!this.boardFullscreen && this.openMenus.contains("prancheta")) {
-            screenLayout.addView(text);
-            screenLayout.addView(linearLayout2);
-        }
-        addFloatingToggle(frameLayout, "prancheta");
-        this.contentFrame.addView(screenLayout);
-        updateBoardToolbar();
-    }
+    void showBoardTab() { BoardController.showBoardTab(this); }
 
     private void showBookReader() {
         this.readerBuilt = true;
@@ -7463,29 +6709,6 @@ public class MainActivity extends Activity {
 
 
 
-    /* renamed from: lambda$addFolderSelectionToBoard$54$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m9xec34a6df(List list, Store.Board board) {
-        addImagesToBoardAndOpen(list, board, true);
-    }
-
-    /* renamed from: lambda$addFolderSelectionToBoard$55$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m10x6073df3e(List list, String str) {
-        addImagesToBoardAndOpen(list, this.store.addBoard(str), true);
-    }
-
-    /* renamed from: lambda$addImageToBoard$60$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m11lambda$addImageToBoard$60$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) {
-        this.viewerController.open = false;
-        this.currentTopic = null;
-        openBoard(board);
-    }
-
-    /* renamed from: lambda$addImageToBoard$61$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m12lambda$addImageToBoard$61$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) {
-        this.viewerController.open = false;
-        this.currentTopic = null;
-        openBoard(board);
-    }
 
 
 
@@ -7499,79 +6722,26 @@ public class MainActivity extends Activity {
 
 
 
-    /* renamed from: lambda$boardChooserRow$161$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m26lambda$boardChooserRow$161$comvictorvictorcriaMainActivity(Store.Board board, View view) {
-        boardOptions(board);
-    }
 
-    /* renamed from: lambda$boardChooserRow$162$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m27lambda$boardChooserRow$162$comvictorvictorcriaMainActivity(Store.Board board, View view) {
-        openBoard(board);
-    }
 
-    /* renamed from: lambda$boardChooserRow$163$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m28lambda$boardChooserRow$163$comvictorvictorcriaMainActivity(Store.Board board, View view) {
-        boardOptions(board);
-        return true;
-    }
 
-    /* renamed from: lambda$boardOptions$175$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m29lambda$boardOptions$175$comvictorvictorcriaMainActivity(Store.Board board, String str) {
-        board.name = str;
-        this.store.save();
-        render();
-    }
 
-    /* renamed from: lambda$boardOptions$176$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m30lambda$boardOptions$176$comvictorvictorcriaMainActivity(Store.Board board) {
-        this.store.trashBoard(board);
-        if (this.currentBoard == board) {
-            this.currentBoard = null;
-        }
-        this.boardOpen = false;
-        render();
-        toast("Prancheta movida para a lixeira (30 dias).");
-    }
 
-    /* renamed from: lambda$boardOptions$177$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m31lambda$boardOptions$177$comvictorvictorcriaMainActivity(Store.Board board) {
-        this.store.boards.remove(board);
-        this.store.save();
-        if (this.currentBoard == board) {
-            this.currentBoard = null;
-        }
-        this.boardOpen = false;
-        render();
-        toast("Prancheta excluída.");
-    }
 
-    /* renamed from: lambda$boardOptions$178$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m32lambda$boardOptions$178$comvictorvictorcriaMainActivity(final Store.Board board, DialogInterface dialogInterface, int i) {
-        if (i == 0) {
-            promptName("Renomear prancheta", board.name, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda96
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m29lambda$boardOptions$175$comvictorvictorcriaMainActivity(board, (String) obj);
-                }
-            });
-            return;
-        }
-        if (i == 1) {
-            showBoardHelp();
-            return;
-        }
-        confirmDelete("Excluir prancheta?", "\"" + board.name + "\" sai do app. As imagens continuam nas pastas." + trashNote(), "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda97
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m30lambda$boardOptions$176$comvictorvictorcriaMainActivity(board);
-            }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda98
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m31lambda$boardOptions$177$comvictorvictorcriaMainActivity(board);
-            }
-        });
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     /* renamed from: lambda$boardPickerDialog$56$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m33lambda$boardPickerDialog$56$comvictorvictorcriaMainActivity(Consumer consumer, String str) {
@@ -7672,22 +6842,7 @@ public class MainActivity extends Activity {
 
 
 
-    /* renamed from: lambda$chooseFolderImagesForBoard$53$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m48xf2727206(Set set, List list, AlertDialog alertDialog, Store.Topic topic, View view) {
-        if (set.isEmpty()) {
-            return;
-        }
-        ArrayList arrayList = new ArrayList();
-        Iterator it = list.iterator();
-        while (it.hasNext()) {
-            Store.ImageItem imageItem = (Store.ImageItem) it.next();
-            if (set.contains(imageItem.id)) {
-                arrayList.add(imageItem);
-            }
-        }
-        alertDialog.dismiss();
-        addFolderSelectionToBoard(topic, arrayList);
-    }
+
 
 
 
@@ -9292,98 +8447,25 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$showBoardTab$165$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m141lambda$showBoardTab$165$comvictorvictorcriaMainActivity(View view) {
-        this.boardOpen = false;
-        render();
-    }
 
-    /* renamed from: lambda$showBoardTab$166$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m142lambda$showBoardTab$166$comvictorvictorcriaMainActivity(View view) {
-        this.boardOpen = false;
-        render();
-    }
 
-    /* renamed from: lambda$showBoardTab$167$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m143lambda$showBoardTab$167$comvictorvictorcriaMainActivity(String str) {
-        openBoard(this.store.addBoard(str));
-    }
 
-    /* renamed from: lambda$showBoardTab$168$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m144lambda$showBoardTab$168$comvictorvictorcriaMainActivity(View view) {
-        promptName("Nova prancheta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda148
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m143lambda$showBoardTab$167$comvictorvictorcriaMainActivity((String) obj);
-            }
-        });
-    }
 
-    /* renamed from: lambda$showBoardTab$169$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m145lambda$showBoardTab$169$comvictorvictorcriaMainActivity(Store.Board board, View view) {
-        boardOptions(board);
-    }
 
-    /* renamed from: lambda$showBoardTab$170$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m146lambda$showBoardTab$170$comvictorvictorcriaMainActivity() {
-        BoardView boardView = this.boardView;
-        if (boardView != null) {
-            boardView.refreshIndex();
-        }
-    }
 
-    /* renamed from: lambda$showBoardTab$171$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m147lambda$showBoardTab$171$comvictorvictorcriaMainActivity(View view) {
-        BoardView boardView = this.boardView;
-        if (boardView == null || boardView.selected == null) {
-            toast("Toque numa imagem para selecionar primeiro.");
-            return;
-        }
-        Store.ImageItem imageItem = this.store.imageIndex().get(this.boardView.selected.imageId);
-        if (imageItem != null) {
-            openNotes(imageItem, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda179
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m146lambda$showBoardTab$170$comvictorvictorcriaMainActivity();
-                }
-            });
-        }
-    }
 
-    /* renamed from: lambda$showBoardTab$172$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m148lambda$showBoardTab$172$comvictorvictorcriaMainActivity(View view) {
-        BoardView boardView = this.boardView;
-        boolean z = (boardView == null || boardView.connectMode) ? false : true;
-        BoardView boardView2 = this.boardView;
-        if (boardView2 != null) {
-            boardView2.setConnectMode(z);
-        }
-        updateBoardToolbar();
-        toast(z ? "Modo conectar: toque numa imagem e depois em outra." : "Modo conectar desligado.");
-    }
 
-    /* renamed from: lambda$showBoardTab$173$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m149lambda$showBoardTab$173$comvictorvictorcriaMainActivity(Store.Board board, View view) {
-        BoardView boardView = this.boardView;
-        if (boardView == null || boardView.selected == null) {
-            toast("Toque numa imagem para selecionar primeiro.");
-            return;
-        }
-        board.removeItem(this.boardView.selected);
-        this.store.save();
-        this.boardView.clearSelection();
-        this.boardView.invalidate();
-        updateBoardToolbar();
-        toast("Imagem tirada da prancheta (continua na pasta).");
-    }
 
-    /* renamed from: lambda$showBoardTab$174$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m150lambda$showBoardTab$174$comvictorvictorcriaMainActivity(View view) {
-        BoardView boardView = this.boardView;
-        if (boardView != null) {
-            boardView.resetView();
-        }
-    }
+
+
+
+
+
+
+
+
+
+
 
     /* renamed from: lambda$showBookReader$109$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ boolean m151lambda$showBookReader$109$comvictorvictorcriaMainActivity(float[] fArr, View view, MotionEvent motionEvent) {

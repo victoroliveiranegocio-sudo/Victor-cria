@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.1.8
+- Arquitetura: núcleo da prancheta (tela do quadro, importações,
+  opções, listener) em BoardController.java. Sem mudança de
+  comportamento.
+
 ## 3.1.7
 - Arquitetura: núcleo do visualizador (estado, abrir/deslizar/
   fechar, prévias, decode) em ViewerController.java. Sem mudança
