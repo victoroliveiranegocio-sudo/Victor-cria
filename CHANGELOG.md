@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.1.4
+- Arquitetura: chrome da UI (cabeçalhos, busca, chips, botão
+  flutuante, diálogos do tema) e notas da imagem em arquivos
+  próprios. Sem mudança de comportamento.
+
 ## 3.1.3
 - Arquitetura (pastas/imagens): abas, diálogos, seleção/reorganização,
   menu principal e tela da pasta em arquivos próprios. Sem mudança

@@ -345,7 +345,7 @@ public class MainActivity extends Activity {
     String query = "";
     int sortMode = 0;
     private boolean boardFullscreen = false;
-    private boolean appFullscreen = false;
+    boolean appFullscreen = false;
     private boolean perspectiveControlsOpen = false;
     private int colorsTopic = 0; // Cores abre na roda
     // Tabela numerada (Paletas do usuário): fonte, camadas e ajustes
@@ -365,9 +365,9 @@ public class MainActivity extends Activity {
     private int socialReturnTab = -1;
     private Object socialReturnTopic;
     private boolean socialReturnBoardOpen = false;
-    private View readerTopBar;
-    private View readerBottomBar;
-    private View readerHint;
+    View readerTopBar;
+    View readerBottomBar;
+    View readerHint;
     private final java.util.List<Button> harmonyChips = new java.util.ArrayList<>();
     private TextView paletteLoadedLabel;
     private String inspirationTopic = "";
@@ -390,14 +390,14 @@ public class MainActivity extends Activity {
     long coverCacheStamp = -1L;
     // Tema por foto: foto do usuário como fundo do app, nítida ou
     // desfocada (barra de borrão 0-100), cores derivadas da foto.
-    private boolean themePhotoActive = false;
-    private int themePhotoBlur = 35;
+    boolean themePhotoActive = false;
+    int themePhotoBlur = 35;
     private ImageView themePhotoView;
     android.graphics.Bitmap themePhotoBase;
     android.graphics.Bitmap themePhotoDisplay;
     private long themePhotoStamp = -1L;
     private int themePhotoBlurApplied = -1;
-    private boolean themePhotoLoadFailed = false;
+    boolean themePhotoLoadFailed = false;
     private int themePhotoLoadGen = 0;
     final java.util.Set<String> openMenus = new java.util.HashSet<>();
 
@@ -466,133 +466,16 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void animatePopupIn(View view) {
-        if (view == null) return;
-        view.animate().cancel();
-        view.setAlpha(0.0f);
-        view.setTranslationY(dp(18));
-        view.setScaleX(0.985f);
-        view.setScaleY(0.985f);
-        view.animate().alpha(1.0f).translationY(0.0f).scaleX(1.0f).scaleY(1.0f)
-                .setDuration(240L).setInterpolator(motionDecelerate()).start();
-    }
+    void animatePopupIn(View view) { UiChrome.animatePopupIn(this, view); }
 
-    private void dismissPopupAnimated(android.widget.PopupWindow popup, View content, Runnable after) {
-        if (popup == null || !popup.isShowing() || content == null) {
-            if (popup != null) popup.dismiss();
-            if (after != null) after.run();
-            return;
-        }
-        content.animate().cancel();
-        content.animate().alpha(0.0f).translationY(dp(12)).scaleX(0.985f).scaleY(0.985f)
-                .setDuration(180L).setInterpolator(motionAccelerate())
-                .withEndAction(() -> {
-                    popup.dismiss();
-                    content.setAlpha(1.0f);
-                    content.setTranslationY(0.0f);
-                    content.setScaleX(1.0f);
-                    content.setScaleY(1.0f);
-                    if (after != null) after.run();
-                }).start();
-    }
+    void dismissPopupAnimated(android.widget.PopupWindow popup, View content, Runnable after) { UiChrome.dismissPopupAnimated(this, popup, content, after); }
 
-    private void animateBarVisibility(View view, boolean show) {
-        if (view == null) return;
-        view.animate().cancel();
-        if (show) {
-            if (view.getVisibility() == View.VISIBLE && view.getAlpha() >= 1.0f) return;
-            view.setVisibility(View.VISIBLE);
-            view.setAlpha(0.0f);
-            view.setTranslationY(-dp(8));
-            view.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(220L).setInterpolator(motionDecelerate()).start();
-        } else {
-            if (view.getVisibility() != View.VISIBLE) return;
-            view.animate().alpha(0.0f).translationY(-dp(8))
-                    .setDuration(180L).setInterpolator(motionAccelerate())
-                    .withEndAction(() -> {
-                        view.setVisibility(View.GONE);
-                        view.setAlpha(1.0f);
-                        view.setTranslationY(0.0f);
-                    }).start();
-        }
-    }
+    void animateBarVisibility(View view, boolean show) { UiChrome.animateBarVisibility(this, view, show); }
 
     /** Botão flutuante ＋/✕ móvel: mostra/esconde os menus da tela (arrastar para posicionar). */
-    private Button floatingMenuToggle(String key) {
-        boolean open = this.openMenus.contains(key);
-        Button b = bigButton(open ? "✕" : "＋", true);
-        b.setTextSize(20.0f);
-        final float[] down = new float[4];
-        final boolean[] moved = {false};
-        b.setOnTouchListener((v, e) -> {
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    down[0] = e.getRawX(); down[1] = e.getRawY();
-                    down[2] = v.getX(); down[3] = v.getY();
-                    moved[0] = false;
-                    v.animate().cancel();
-                    v.animate().scaleX(0.92f).scaleY(0.92f).alpha(0.92f)
-                            .setDuration(90L).setInterpolator(motionDecelerate()).start();
-                    return true;
-                case android.view.MotionEvent.ACTION_MOVE:
-                    float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
-                    if (Math.hypot(dx, dy) > 14) moved[0] = true;
-                    if (moved[0]) { v.setX(down[2] + dx); v.setY(down[3] + dy); }
-                    return true;
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    v.animate().cancel();
-                    v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(140L).setInterpolator(motionDecelerate()).start();
-                    return true;
-                case android.view.MotionEvent.ACTION_UP:
-                    v.animate().cancel();
-                    v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(160L).setInterpolator(motionDecelerate()).start();
-                    if (moved[0]) {
-                        // Guarda onde o usuário deixou o botão, para ele não voltar ao canto ao abrir/fechar.
-                        getSharedPreferences("victorcria_ui", MODE_PRIVATE).edit()
-                                .putFloat("toggle_" + key + "_x", Math.max(0, v.getX()))
-                                .putFloat("toggle_" + key + "_y", Math.max(0, v.getY()))
-                                .apply();
-                    } else {
-                        if (this.openMenus.contains(key)) this.openMenus.remove(key);
-                        else this.openMenus.add(key);
-                        applyAppIcon((Button) v, this.openMenus.contains(key) ? "✕" : "＋", 28);
-                        if (key.equals("livro") && this.readerOpen) {
-                            // render() retorna cedo com readerBuilt: alterna a
-                            // visibilidade das barras sem reabrir a sessão do PDF
-                            boolean showBars = this.openMenus.contains(key);
-                            animateBarVisibility(this.readerTopBar, showBars);
-                            animateBarVisibility(this.readerBottomBar, showBars);
-                            animateBarVisibility(this.readerHint, showBars);
-                        } else {
-                            render();
-                        }
-                    }
-                    return true;
-            }
-            return false;
-        });
-        return b;
-    }
+    Button floatingMenuToggle(String key) { return UiChrome.floatingMenuToggle(this, key); }
 
-    void addFloatingToggle(FrameLayout parent, String key) {
-        Button b = floatingMenuToggle(key);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(52), dp(52));
-        android.content.SharedPreferences prefs = getSharedPreferences("victorcria_ui", MODE_PRIVATE);
-        if (prefs.contains("toggle_" + key + "_x")) {
-            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-            int maxX = Math.max(0, getResources().getDisplayMetrics().widthPixels - dp(52));
-            int maxY = Math.max(0, getResources().getDisplayMetrics().heightPixels - dp(52));
-            lp.setMargins(Math.min(maxX, (int) prefs.getFloat("toggle_" + key + "_x", 0)),
-                    Math.min(maxY, (int) prefs.getFloat("toggle_" + key + "_y", 0)), 0, 0);
-        } else {
-            lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-            lp.setMargins(0, 0, dp(14), dp(86));
-        }
-        parent.addView(b, lp);
-    }
+    void addFloatingToggle(FrameLayout parent, String key) { UiChrome.addFloatingToggle(this, parent, key); }
     int imageSortMode = 0; // 0 minha ordem, 1 A-Z, 2 Z-A, 3 criação crescente, 4 criação decrescente, 5 data crescente, 6 data decrescente
     boolean reorderFoldersMode = false;
     boolean reorderImagesMode = false;
@@ -633,7 +516,7 @@ public class MainActivity extends Activity {
     private int bookSortMode = 0;
     private String bookFolderWarning = "";
     private volatile int bookScanGeneration = 0;
-    private boolean readerOpen = false;
+    boolean readerOpen = false;
     private boolean readerBuilt = false;
     private int readerPage = 0;
     private int readerPageCount = 0;
@@ -1538,19 +1421,7 @@ public class MainActivity extends Activity {
         return Color.HSVToColor(new float[]{this.baseHue, this.baseSat, this.baseVal});
     }
 
-    Button bigButton(String str, boolean z) {
-        Button button = new Button(this);
-        applyAppIcon(button, str, 28);
-        button.setTextSize(16.0f);
-        button.setAllCaps(false);
-        button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
-        button.setBackground(roundedBg(z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
-        button.setElevation(dp(2));
-        button.setStateListAnimator(null);
-        button.setMinHeight(dp(56));
-        button.setPadding(dp(16), 0, dp(16), 0);
-        return button;
-    }
+    Button bigButton(String str, boolean z) { return UiChrome.bigButton(this, str, z); }
 
     LinearLayout boardChooserRow(final Store.Board board, Map<String, Store.ImageItem> map, final Consumer<Store.Board> consumer) {
         return BoardViews.chooserRow(this, board, map, consumer, new BoardViews.RowHost() {
@@ -1649,62 +1520,13 @@ public class MainActivity extends Activity {
      *  Com compound drawable o ícone ficava colado na borda e o texto
      *  centralizava sozinho (ícone deslocado/duplicado nas molduras). */
 
-    private CharSequence iconText(String label, int iconDp) {
-        String clean = AppIcons.clean(label);
-        android.graphics.drawable.Drawable icon = AppIcons.forLabel(label, dp(iconDp));
-        if (icon == null) return clean;
-        android.text.SpannableString ss =
-                new android.text.SpannableString("\uFFFC" + clean);
-        ss.setSpan(new IconSpan(icon, clean.isEmpty() ? 0 : dp(10)),
-                0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return ss;
-    }
+    CharSequence iconText(String label, int iconDp) { return UiChrome.iconText(this, label, iconDp); }
 
-    void applyAppIcon(Button button, String label, int iconDp) {
-        button.setCompoundDrawables(null, null, null, null);
-        button.setGravity(android.view.Gravity.CENTER);
-        button.setText(iconText(label, iconDp));
-    }
+    void applyAppIcon(Button button, String label, int iconDp) { UiChrome.applyAppIcon(this, button, label, iconDp); }
 
-    Button chip(String str, boolean z) {
-        Button button = new Button(this);
-        applyAppIcon(button, str, 20);
-        button.setTextSize(13.0f);
-        button.setAllCaps(false);
-        button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
-        button.setBackground(roundedBg(z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
-        button.setElevation(dp(1));
-        button.setStateListAnimator(null);
-        button.setMinHeight(dp(38));
-        button.setPadding(dp(14), 0, dp(14), 0);
-        return button;
-    }
+    Button chip(String str, boolean z) { return UiChrome.chip(this, str, z); }
 
-    View chipsRow(String[] strArr, int i, final Consumer<Integer> consumer) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setPadding(dp(16), dp(TAB_LESSONS), dp(16), dp(8));
-        int i2 = 0;
-        while (i2 < strArr.length) {
-            Button chip = chip(strArr[i2], i2 == i);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(38));
-            layoutParams.rightMargin = dp(8);
-            chip.setLayoutParams(layoutParams);
-            final int fi2 = i2;
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda151
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    consumer.accept(Integer.valueOf(fi2));
-                }
-            });
-            linearLayout.addView(chip);
-            i2++;
-        }
-        HorizontalScrollView horizontalScrollView = new ElasticHorizontalScrollView(this);
-        horizontalScrollView.setHorizontalScrollBarEnabled(false);
-        horizontalScrollView.addView(linearLayout);
-        return horizontalScrollView;
-    }
+    View chipsRow(String[] strArr, int i, final Consumer<Integer> consumer) { return UiChrome.chipsRow(this, strArr, i, consumer); }
 
     void chooseBoardForImage(final Store.ImageItem imageItem) {
         boardPickerDialog("Adicionar a qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda111
@@ -2648,12 +2470,7 @@ public class MainActivity extends Activity {
         negativeButton.show();
     }
 
-    TextView emptyMessage(String str) {
-        TextView text = text(str, 15.0f, Ui.TEXT_DIM, false);
-        text.setGravity(17);
-        text.setPadding(dp(28), dp(28), dp(28), dp(28));
-        return text;
-    }
+    TextView emptyMessage(String str) { return UiChrome.emptyMessage(this, str); }
 
     private void enrichPageCounts(int i, List<Store.Book> list) {
         int i2 = 0;
@@ -3550,9 +3367,7 @@ public class MainActivity extends Activity {
         ProfileViews.loadPhotoInto(this, imageView, textView);
     }
 
-    private EditText profileInput(String str, String str2) {
-        return ProfileViews.input(this, str, str2);
-    }
+    EditText profileInput(String str, String str2) { return UiChrome.profileInput(this, str, str2); }
 
     String trashNote() {
         return ProfileViews.trashNote(this);
@@ -3736,94 +3551,9 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void openNotes(final Store.ImageItem imageItem, final Runnable runnable) {
-        final EditText editText = new EditText(this);
-        editText.setHint("Escreva suas observações e ideias sobre esta imagem…");
-        editText.setText(imageItem.note == null ? "" : imageItem.note);
-        editText.setSelection(editText.getText().length());
-        editText.setMinLines(5);
-        editText.setGravity(48);
-        editText.setTextColor(Ui.TEXT);
-        editText.setHintTextColor(Ui.TEXT_DIM);
-        android.graphics.drawable.GradientDrawable fieldBg = monoGradient(Ui.SURFACE_ALT, 16);
-        editText.setBackground(fieldBg);
-        editText.setPadding(dp(12), dp(10), dp(12), dp(10));
-        // Janela popup móvel embaixo, com ✕ para fechar (mesmo padrão do menu da articulação):
-        // a imagem/prancheta continua visível atrás enquanto ele anota.
-        if (this.notesPopup != null && this.notesPopup.isShowing()) this.notesPopup.dismiss();
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(10), dp(16), dp(14));
-        android.graphics.drawable.GradientDrawable bg = monoGradient(Ui.SURFACE, 26);
-        box.setBackground(bg);
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.addView(text("⠿  ✎ Notas da imagem", 16.0f, Ui.TEXT, true),
-                new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button close = chip("✕", false);
-        header.addView(close);
-        box.addView(header);
-        box.addView(editText);
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(android.view.Gravity.END);
-        if (imageItem.hasNote()) {
-            Button delete = chip("Apagar nota", false);
-            actions.addView(delete);
-            delete.setOnClickListener(v -> {
-                imageItem.note = "";
-                this.store.save();
-                toast("Nota apagada.");
-                dismissPopupAnimated(this.notesPopup, box, runnable);
-            });
-        }
-        Button cancel = chip("Cancelar", false);
-        actions.addView(cancel);
-        Button save = chip("Salvar", true);
-        actions.addView(save);
-        box.addView(actions);
-        box.addView(text("Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar sem salvar.", 11.0f, Ui.TEXT_DIM, false));
-        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
-        android.widget.PopupWindow popup = new android.widget.PopupWindow(
-                box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popup.setOutsideTouchable(false);
-        popup.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        close.setOnClickListener(v -> dismissPopupAnimated(popup, box, null));
-        cancel.setOnClickListener(v -> dismissPopupAnimated(popup, box, null));
-        save.setOnClickListener(v -> {
-            imageItem.note = editText.getText().toString().trim();
-            this.store.save();
-            toast(imageItem.hasNote() ? "Nota salva." : "Nota apagada.");
-            dismissPopupAnimated(popup, box, runnable);
-        });
-        final float[] drag = new float[4];
-        header.setOnTouchListener((v, e) -> {
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    drag[0] = e.getRawX(); drag[1] = e.getRawY();
-                    break;
-                case android.view.MotionEvent.ACTION_MOVE:
-                    int dx = (int) (e.getRawX() - drag[0]);
-                    int dy = (int) (e.getRawY() - drag[1]);
-                    drag[0] = e.getRawX(); drag[1] = e.getRawY();
-                    popup.update((int) drag[2] + dx, (int) drag[3] + dy, -1, -1);
-                    drag[2] += dx; drag[3] += dy;
-                    break;
-            }
-            return true;
-        });
-        int xOff = (getResources().getDisplayMetrics().widthPixels - width) / 2;
-        int yOff = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
-        drag[2] = xOff;
-        drag[3] = yOff;
-        popup.showAtLocation(this.contentFrame, android.view.Gravity.TOP | android.view.Gravity.START, xOff, yOff);
-        this.notesPopup = popup;
-        animatePopupIn(box);
-        editText.requestFocus();
-    }
+    public void openNotes(final Store.ImageItem imageItem, final Runnable runnable) { NotesDialog.open(this, imageItem, runnable); }
 
-    private android.widget.PopupWindow notesPopup;
+    android.widget.PopupWindow notesPopup;
 
     private void openReader(Store.Book book) {
         closeReaderSession();
@@ -4787,22 +4517,9 @@ public class MainActivity extends Activity {
     /** Foto do tema valendo na tela: ativa e carregou. Se o arquivo
      *  sumiu/corrompeu, volta o fundo opaco normal (sem véu sobre o
      *  fundo da janela deixando a tela cinza e o texto ilegível). */
-    private boolean themePhotoOn() {
-        return this.themePhotoActive && !this.themePhotoLoadFailed;
-    }
+    boolean themePhotoOn() { return UiChrome.themePhotoOn(this); }
 
-    GradientDrawable screenBg() {
-        // com foto de tema, o fundo da tela vira um véu translúcido na
-        // cor derivada da foto: a foto aparece atrás e o texto continua
-        // legível (véu mais forte se a foto está nítida, mais leve se
-        // está desfocada, porque o borrão já suaviza o contraste).
-        // Alphas 180/150: com 168/118 o texto direto no fundo sumia
-        // sobre trecho claro da foto (tema escuro) ou escuro (claro).
-        if (themePhotoOn()) {
-            return glassGradient(Ui.BG, 0, this.themePhotoBlur <= 0 ? 180 : 150);
-        }
-        return monoGradient(Ui.BG, 0);
-    }
+    GradientDrawable screenBg() { return UiChrome.screenBg(this); }
 
     GradientDrawable monoGradient(int base, int cornerDp) {
         return ThemeApplier.monoGradient(this, base, cornerDp);
@@ -4829,26 +4546,7 @@ public class MainActivity extends Activity {
         refreshFloatingThemeSurfaces();
     }
 
-    public GradientDrawable roundedBg(int i, int i2) {
-        // cantos contínuos generosos estilo iOS recente
-        int radius = i2 <= 0 ? 0 : Math.min(30, i2 + (i2 >= 14 ? 6 : 3));
-        // superfícies do tema ganham gradiente monocromático; amostras de
-        // cor/prioridade (outras cores) continuam chapadas para não
-        // distorcer o tom mostrado
-        if (i == Ui.BG || i == Ui.SURFACE || i == Ui.SURFACE_ALT
-                || i == Ui.SEARCH_BG || i == Ui.ACCENT || i == Ui.SELECT) {
-            // superfícies translúcidas sobre a foto do tema (vidro iOS);
-            // destaque continua opaco para o botão principal não sumir
-            if (themePhotoOn() && i != Ui.ACCENT && i != Ui.SELECT) {
-                return glassGradient(i, radius, 226);
-            }
-            return monoGradient(i, radius);
-        }
-        GradientDrawable gradientDrawable = new GradientDrawable();
-        gradientDrawable.setColor(i);
-        gradientDrawable.setCornerRadius(dp(radius));
-        return gradientDrawable;
-    }
+    public GradientDrawable roundedBg(int i, int i2) { return UiChrome.roundedBg(this, i, i2); }
 
     private void saveDenseColumns(String str, int i) {
         if (i <= 2) {
@@ -5184,12 +4882,7 @@ public class MainActivity extends Activity {
         return Math.round(getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density);
     }
 
-    LinearLayout screenLayout() {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setBackground(screenBg());
-        return linearLayout;
-    }
+    LinearLayout screenLayout() { return UiChrome.screenLayout(this); }
 
     private int screenWidthDp() {
         return Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
@@ -5227,58 +4920,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    LinearLayout searchRow(String str, final Runnable runnable, final Consumer<String> consumer) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(16), dp(14), dp(16), dp(8));
-        EditText editText = new EditText(this);
-        editText.setHint(str);
-        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, dp(22)), null, null, null);
-        editText.setCompoundDrawablePadding(dp(10));
-        editText.setHintTextColor(Ui.TEXT_DIM);
-        editText.setTextColor(Ui.TEXT);
-        editText.setTextSize(16.0f);
-        editText.setSingleLine(true);
-        editText.setBackground(roundedBg(Ui.SEARCH_BG, 26));
-        editText.setPadding(dp(18), dp(12), dp(18), dp(12));
-        if (!this.query.isEmpty()) {
-            editText.setText(this.query);
-        }
-        editText.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.5
-            @Override // android.text.TextWatcher
-            public void afterTextChanged(Editable editable) {
-                MainActivity.this.query = editable.toString();
-                consumer.accept(MainActivity.this.query);
-            }
-
-            @Override // android.text.TextWatcher
-            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-
-            @Override // android.text.TextWatcher
-            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-        });
-        linearLayout.addView(editText, new LinearLayout.LayoutParams(0, dp(52), 1.0f));
-        Button button = new Button(this);
-        applyAppIcon(button, "+", 26);
-        button.setTextSize(28.0f);
-        button.setTextColor(Ui.ACCENT_TEXT);
-        button.setBackground(roundedBg(Ui.ACCENT, 26));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams.leftMargin = dp(10);
-        button.setLayoutParams(layoutParams);
-        button.setPadding(0, 0, 0, 0);
-        button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda195
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                runnable.run();
-            }
-        });
-        linearLayout.addView(button);
-        return linearLayout;
-    }
+    LinearLayout searchRow(String str, final Runnable runnable, final Consumer<String> consumer) { return UiChrome.searchRow(this, str, runnable, consumer); }
 
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: sendSelectionToBoard, reason: merged with bridge method [inline-methods] */
@@ -5426,106 +5068,14 @@ public class MainActivity extends Activity {
 
 
     /** Fundo de popup na cor do tema, suave e arredondado. */
-    private android.graphics.drawable.GradientDrawable popupBg() {
-        // vidro fosco: translúcido para o desfoque de fundo aparecer
-        return glassGradient(Ui.SURFACE, 30, 224);
-    }
+    android.graphics.drawable.GradientDrawable popupBg() { return UiChrome.popupBg(this); }
 
-    private void prepareDialogWindow(AlertDialog dialog) {
-        try {
-            if (dialog.getWindow() != null) {
-                // fundo vidro já antes do primeiro frame (sem flash)
-                dialog.getWindow().setBackgroundDrawable(popupBg());
-                // entrada e saída animadas pela janela: vale para botão,
-                // toque fora e voltar, sem cada tela precisar lembrar
-                dialog.getWindow().setWindowAnimations(R.style.VcDialogWindowAnimation);
-                // desfoque leve do conteúdo atrás do popup (vidro fosco iOS);
-                // feito pelo sistema, sem custo de cache do app
-                if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    dialog.getWindow().addFlags(
-                            android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                    // blurBehindRadius via reflexão: o android.jar do build
-                    // manual não expõe o campo, mas ele existe no aparelho
-                    try {
-                        android.view.WindowManager.LayoutParams attrs =
-                                dialog.getWindow().getAttributes();
-                        attrs.getClass().getField("blurBehindRadius")
-                                .setInt(attrs, dp(28));
-                        dialog.getWindow().setAttributes(attrs);
-                    } catch (Exception ignored2) { }
-                    dialog.getWindow().setDimAmount(0.28f);
-                }
-            }
-        } catch (Exception ignored) { }
-    }
+    void prepareDialogWindow(AlertDialog dialog) { UiChrome.prepareDialogWindow(this, dialog); }
 
     /** Builder de diálogo já com o visual do app (arredondado, cor do tema). */
-    AlertDialog.Builder themedDialog() {
-        return new AlertDialog.Builder(this, ColorUtil.luminance(Ui.BG) > 0.55f
-                    ? android.R.style.Theme_Material_Light_Dialog_Alert
-                    : android.R.style.Theme_Material_Dialog_Alert) {
-            @Override
-            public AlertDialog.Builder setTitle(CharSequence title) {
-                return super.setTitle(title == null ? null : AppIcons.clean(title.toString()));
-            }
+    AlertDialog.Builder themedDialog() { return UiChrome.themedDialog(this); }
 
-            @Override
-            public AlertDialog.Builder setItems(CharSequence[] items,
-                    DialogInterface.OnClickListener listener) {
-                CharSequence[] clean = new CharSequence[items.length];
-                for (int i = 0; i < items.length; i++) {
-                    clean[i] = items[i] == null ? null : AppIcons.clean(items[i].toString());
-                }
-                return super.setItems(clean, listener);
-            }
-
-            @Override
-            public AlertDialog.Builder setPositiveButton(CharSequence text,
-                    DialogInterface.OnClickListener listener) {
-                return super.setPositiveButton(
-                        text == null ? null : AppIcons.clean(text.toString()), listener);
-            }
-
-            @Override
-            public AlertDialog.Builder setNegativeButton(CharSequence text,
-                    DialogInterface.OnClickListener listener) {
-                return super.setNegativeButton(
-                        text == null ? null : AppIcons.clean(text.toString()), listener);
-            }
-
-            @Override
-            public AlertDialog.Builder setNeutralButton(CharSequence text,
-                    DialogInterface.OnClickListener listener) {
-                return super.setNeutralButton(
-                        text == null ? null : AppIcons.clean(text.toString()), listener);
-            }
-
-            @Override
-            public AlertDialog show() {
-                AlertDialog d = super.create();
-                prepareDialogWindow(d);
-                d.show();
-                stylePopup(d);
-                return d;
-            }
-
-            @Override
-            public AlertDialog create() {
-                AlertDialog d = super.create();
-                prepareDialogWindow(d);
-                d.setOnShowListener(dlg -> stylePopup(d));
-                return d;
-            }
-        };
-    }
-
-    private void stylePopup(AlertDialog dialog) {
-        try {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(popupBg());
-            }
-        } catch (Exception ignored) { }
-    }
+    void stylePopup(AlertDialog dialog) { UiChrome.stylePopup(this, dialog); }
 
     /** Botão + da prancheta: de onde adicionar imagens. */
     private void askAddImageSource(Store.Board board) {
@@ -9097,20 +8647,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    Button smallIconButton(String str, boolean z) {
-        Button button = new Button(this);
-        applyAppIcon(button, str, 22);
-        button.setTextSize(16.0f);
-        button.setTextColor(Ui.TEXT);
-        button.setBackground(roundedBg(Ui.SURFACE_ALT, 14));
-        button.setPadding(0, 0, 0, 0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(dp(40), dp(44));
-        layoutParams.leftMargin = dp(TAB_PROFILE);
-        button.setLayoutParams(layoutParams);
-        button.setEnabled(z);
-        button.setAlpha(z ? 1.0f : 0.35f);
-        return button;
-    }
+    Button smallIconButton(String str, boolean z) { return UiChrome.smallIconButton(this, str, z); }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void snapMiniPlayerToEdge() {
@@ -9514,7 +9051,7 @@ public class MainActivity extends Activity {
         if (hasFocus) applySystemBars();
     }
 
-    private void toggleAppFullscreen() {
+    void toggleAppFullscreen() {
         this.appFullscreen = !this.appFullscreen;
         if (!this.appFullscreen && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
@@ -9532,81 +9069,10 @@ public class MainActivity extends Activity {
         render();
     }
 
-    LinearLayout tabsHeader() {
-        if (this.appFullscreen) {
-            // sem barra: o 🙈 flutua sobre o conteúdo (prancheta em 100% da tela)
-            this.root.post(() -> {
-                if (!this.appFullscreen) return; // desligou antes do post rodar
-                // mesmo 👁️, na mesma posição, com 50% de opacidade no tela cheia
-                for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
-                    if ("vc-eye".equals(this.root.getChildAt(i).getTag())) this.root.removeViewAt(i);
-                }
-                Button eyeOff = chip("👁️", true);
-                eyeOff.setTag("vc-eye");
-                eyeOff.setAlpha(0.5f);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54),
-                        android.view.Gravity.TOP | android.view.Gravity.END);
-                lp.setMargins(0, dp(10), dp(12), 0);
-                eyeOff.setLayoutParams(lp);
-                eyeOff.setOnClickListener(v -> toggleAppFullscreen());
-                this.root.addView(eyeOff);
-            });
-            LinearLayout empty = new LinearLayout(this);
-            empty.setLayoutParams(new LinearLayout.LayoutParams(-1, 0));
-            return empty;
-        }
-        // Layout estilo Telegram: foto de perfil + ☰ menu + título da aba + 🎨 tema + 👁️
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(0);
-        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(12), dp(10), dp(12), dp(10));
-        android.graphics.drawable.GradientDrawable barBg = themePhotoOn()
-                ? glassGradient(Ui.SURFACE, 0, 226) : monoGradient(Ui.SURFACE, 0);
-        barBg.setCornerRadii(new float[]{0, 0, 0, 0, dp(24), dp(24), dp(24), dp(24)});
-        bar.setBackground(barBg);
-        bar.setElevation(dp(3));
-        FrameLayout avatar = avatarView(42, 18.0f);
-        avatar.setOnClickListener(v -> { this.tab = TAB_PROFILE; this.currentTopic = null; render(); });
-        bar.addView(avatar);
-        Button menu = chip("☰", false);
-        menu.setTextSize(20.0f);
-        LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(dp(52), dp(52));
-        menuLp.leftMargin = dp(10);
-        menu.setLayoutParams(menuLp);
-        menu.setOnClickListener(v -> showMainMenu());
-        bar.addView(menu);
-        if (this.tab == TAB_PROFILE) {
-            Button exit = chip("🚪", false);
-            exit.setTextSize(20.0f);
-            LinearLayout.LayoutParams exitLp = new LinearLayout.LayoutParams(dp(52), dp(52));
-            exitLp.leftMargin = dp(8);
-            exit.setLayoutParams(exitLp);
-            exit.setOnClickListener(v -> confirmExit());
-            bar.addView(exit);
-        }
-        String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores", "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup"};
-        String title = (this.tab >= 0 && this.tab < names.length) ? names[this.tab] : "VICTOR CRIA";
-        LinearLayout titleBox = new LinearLayout(this);
-        titleBox.setOrientation(1);
-        titleBox.setPadding(dp(12), 0, 0, 0);
-        titleBox.addView(text(title, 19.0f, Ui.TEXT, true));
-        titleBox.addView(text("VICTOR CRIA", 11.0f, Ui.TEXT_DIM, true));
-        bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button palette = chip("🎨", false);
-        palette.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
-        palette.setOnClickListener(v -> showThemePicker());
-        bar.addView(palette);
-        Button eye = chip("👁️", false);
-        eye.setOnClickListener(v -> toggleAppFullscreen());
-        LinearLayout.LayoutParams eyeLp = new LinearLayout.LayoutParams(dp(52), dp(52));
-        eyeLp.leftMargin = dp(8);
-        eye.setLayoutParams(eyeLp);
-        bar.addView(eye);
-        return bar;
-    }
+    LinearLayout tabsHeader() { return UiChrome.tabsHeader(this); }
 
     /** Confirmação de saída com o mascote escolhido. */
-    private void confirmExit() {
+    void confirmExit() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(1);
         box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
@@ -9667,12 +9133,12 @@ public class MainActivity extends Activity {
         MainMenuViews.closeMainMenuAnimated(this, after);
     }
 
-    private void showMainMenu() {
+    void showMainMenu() {
         MainMenuViews.showMainMenu(this);
     }
 
     /** 🎨 Paleta do app: cores de fundo, superfícies/abas e destaque. */
-    private void showThemePicker() {
+    void showThemePicker() {
         String[][] themes = {
             {"⚫ Preto clássico", "#000000", "#161616", "#FFFFFF"},
             {"🟣 Roxo necromante", "#12081F", "#241040", "#B388FF"},
@@ -10236,21 +9702,7 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public TextView text(String str, float f, int i, boolean z) {
-        TextView textView = new TextView(this);
-        if (f >= 14.5f && AppIcons.hasLeadingIcon(str)) {
-            textView.setText(iconText(str, Math.round(f * 1.35f)));
-        } else {
-            textView.setText(str);
-        }
-        textView.setTextSize(f * uiScale());
-        if (f >= 17.0f) textView.setLetterSpacing(-0.015f);
-        textView.setTextColor(i);
-        if (z) {
-            textView.setTypeface(Typeface.DEFAULT_BOLD);
-        }
-        return textView;
-    }
+    public TextView text(String str, float f, int i, boolean z) { return UiChrome.text(this, str, f, i, z); }
 
     /* JADX INFO: Access modifiers changed from: private */
     public void toast(String str) {
