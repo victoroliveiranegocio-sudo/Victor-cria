@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.1.9
+- Correção: botões da barra inferior da prancheta inteiros
+  (altura e respiro inferior maiores).
+- Arquitetura: aulas e livros/leitor em controladores próprios.
+
 ## 3.1.8
 - Arquitetura: núcleo da prancheta (tela do quadro, importações,
   opções, listener) em BoardController.java. Sem mudança de

@@ -1,0 +1,2683 @@
+package com.victor.victorcria;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.UriPermission;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.text.TextUtils;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListAdapter;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import com.victor.victorcria.MainActivity;
+import com.victor.victorcria.PdfUtil;
+import com.victor.victorcria.Store;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/** Núcleo de Livros + leitor de PDF: aba de livros, importação,
+ *  varredura da pasta, abertura/renderização de páginas (contínuo
+ *  e página inteira) e estado reader*. Extraído da MainActivity
+ *  sem mudar comportamento; a Activity mantém delegações finas. */
+final class ReaderController {
+    private final MainActivity host;
+
+    ReaderController(MainActivity host) { this.host = host; }
+
+    BaseAdapter bookAdapter;
+
+    TextView bookEmpty;
+
+    Store.Book readerBook;
+
+    ProgressBar readerLoading;
+
+    Button readerNextButton;
+
+    TextView readerPageLabel;
+
+    Button readerPrevButton;
+
+    PdfUtil.Session readerSession;
+
+    ZoomImageView readerZoom;
+
+    View readerTopBar;
+
+    View readerBottomBar;
+
+    View readerHint;
+
+    int readerAdvanceFrom = -1;
+
+    final List<Store.Book> filteredBooks = new ArrayList();
+
+    int bookSortMode = 0;
+
+    String bookFolderWarning = "";
+
+    volatile int bookScanGeneration = 0;
+
+    boolean readerOpen = false;
+
+    boolean readerBuilt = false;
+
+    int readerPage = 0;
+
+    int readerPageCount = 0;
+
+    int readerMode = 1; // rolagem contínua por padrão // 0 página inteira, 1 uma abaixo da outra, 2 lado a lado
+
+    // Leitura contínua: geometria do composto (anterior+atual+próxima) e avanço sem corte
+
+    int readerPrevSize = 0;
+
+    int readerCurrSize = 0;
+
+    int readerNextSize = 0;
+
+    boolean readerAdvancing = false;
+
+    float pendingReaderShiftX = 0f;
+
+    float pendingReaderShiftY = 0f;
+
+    boolean pendingReaderSeamless = false;
+
+    final java.util.Map<String, Bitmap> readerPageCache = new java.util.LinkedHashMap<>(16, 0.75f, true); // LRU: get renova, voltar não expulsa o trio
+
+    volatile int readerRenderToken = 0;
+
+    /* JADX INFO: Access modifiers changed from: private */
+
+    public void bookAddOptions() {
+
+        host.themedDialog().setTitle("Adicionar livros").setItems(new String[]{"📁  Escolher pasta de PDFs", "+  Adicionar PDFs individuais"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda95
+
+            @Override // android.content.DialogInterface.OnClickListener
+
+            public final void onClick(DialogInterface dialogInterface, int i) {
+
+                m35lambda$bookAddOptions$92$comvictorvictorcriaMainActivity(dialogInterface, i);
+
+            }
+
+        }).show();
+
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+
+    public int bookColumns() {
+
+        return host.adaptiveColumns(3, 150, 5);
+
+    }
+
+    PdfUtil.FdSupplier bookFdSupplier(final Store.Book book) {
+
+        return new PdfUtil.FdSupplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda247
+
+            @Override // com.victor.victorcria.PdfUtil.FdSupplier
+
+            public final ParcelFileDescriptor open() throws java.io.IOException {
+
+                return m36lambda$bookFdSupplier$80$comvictorvictorcriaMainActivity(book);
+
+            }
+
+        };
+
+    }
+
+    void bookOptions(final Store.Book book) {
+
+        boolean z = (book.sourceFolderUri == null || book.sourceFolderUri.isEmpty()) ? false : true;
+
+        ArrayList arrayList = new ArrayList();
+
+        arrayList.add("Abrir livro");
+
+        if (book.lastPage > 0) {
+
+            arrayList.add("Recomeçar do início");
+
+        }
+
+        arrayList.add("Renomear");
+
+        arrayList.add(z ? "Remover da biblioteca" : "Excluir livro");
+
+        host.themedDialog().setTitle(book.title).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda165
+
+            @Override // android.content.DialogInterface.OnClickListener
+
+            public final void onClick(DialogInterface dialogInterface, int i) {
+
+                m38lambda$bookOptions$96$comvictorvictorcriaMainActivity(arrayList, book, dialogInterface, i);
+
+            }
+
+        }).show();
+
+    }
+
+    void closeReader() {
+
+        Store.Book book = this.readerBook;
+
+        if (book != null) {
+
+            book.lastPage = this.readerPage;
+
+            host.store.save();
+
+        }
+
+        closeReaderSession();
+
+        this.readerOpen = false;
+
+        this.readerBuilt = false;
+
+        this.readerBook = null;
+
+        host.tab = 3;
+
+        host.render();
+
+    }
+
+    void closeReaderSession() {
+
+        this.readerAdvanceFrom = -1;
+
+        this.readerPrevSize = 0;
+
+        this.readerCurrSize = 0;
+
+        this.readerNextSize = 0;
+
+        this.readerRenderToken++;
+
+        synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
+
+        this.readerAdvancing = false;
+
+        this.pendingReaderShiftX = 0f;
+
+        this.pendingReaderShiftY = 0f;
+
+                this.pendingReaderSeamless = false;
+
+        PdfUtil.Session session = this.readerSession;
+
+        if (session != null) {
+
+            session.close();
+
+            this.readerSession = null;
+
+        }
+
+    }
+
+    void confirmDeleteBook(final Store.Book book) {
+
+        String str = null;
+
+        boolean z = (book.sourceFolderUri == null || book.sourceFolderUri.isEmpty()) ? false : true;
+
+        String str2 = z ? "Remover da biblioteca?" : "Excluir livro?";
+
+        StringBuilder sb = new StringBuilder();
+
+        if (z) {
+
+            str = "\"" + book.title + "\" sai da biblioteca. O arquivo PDF na sua pasta NÃO é apagado.";
+
+        } else {
+
+            str = "\"" + book.title + "\" sai do app. O arquivo original no celular não é afetado.";
+
+        }
+
+        sb.append(str);
+
+        sb.append(host.trashNote());
+
+        String str3 = "";
+
+        if (!host.store.trashEnabled && z) {
+
+            str3 = " Ele não volta ao atualizar a pasta.";
+
+        }
+
+        sb.append(str3);
+
+        host.confirmDelete(str2, sb.toString(), z ? "Remover" : "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda116
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m52lambda$confirmDeleteBook$97$comvictorvictorcriaMainActivity(book);
+
+            }
+
+        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda117
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m53lambda$confirmDeleteBook$98$comvictorvictorcriaMainActivity(book, z);
+
+            }
+
+        });
+
+    }
+
+    void confirmRemoveBookFolder() {
+
+        host.themedDialog().setTitle("Remover pasta escolhida?").setMessage("Os livros dessa pasta saem da biblioteca. Nenhum arquivo é apagado do celular, e você pode escolher a pasta de novo quando quiser.").setPositiveButton("Remover", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda196
+
+            @Override // android.content.DialogInterface.OnClickListener
+
+            public final void onClick(DialogInterface dialogInterface, int i) {
+
+                m58xb9ddcc6b(dialogInterface, i);
+
+            }
+
+        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+
+    }
+
+    void enrichPageCounts(int i, List<Store.Book> list) {
+
+        int i2 = 0;
+
+        for (Store.Book book : list) {
+
+            if (i != this.bookScanGeneration) {
+
+                return;
+
+            }
+
+            if (book.pageCount == 0) {
+
+                book.pageCount = PdfUtil.pageCount(bookFdSupplier(book));
+
+                i2++;
+
+                if (i2 % 20 == 0) {
+
+                    host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda197
+
+                        @Override // java.lang.Runnable
+
+                        public final void run() {
+
+                            m75lambda$enrichPageCounts$104$comvictorvictorcriaMainActivity();
+
+                        }
+
+                    });
+
+                }
+
+            }
+
+        }
+
+        if (i2 > 0) {
+
+            synchronized (host.store) {
+
+                host.store.save();
+
+            }
+
+            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda198
+
+                @Override // java.lang.Runnable
+
+                public final void run() {
+
+                    m76lambda$enrichPageCounts$105$comvictorvictorcriaMainActivity();
+
+                }
+
+            });
+
+        }
+
+    }
+
+    void goToReaderPage(int i) {
+
+        int i2 = this.readerPageCount;
+
+        int max = i2 > 0 ? Math.max(0, Math.min(i, i2 - 1)) : Math.max(0, i);
+
+        if (max == this.readerPage && this.readerSession != null) {
+
+            updateReaderChrome();
+
+            return;
+
+        }
+
+        this.readerPage = max;
+
+        this.readerAdvanceFrom = -1;
+
+        this.readerAdvancing = false;
+
+        this.pendingReaderShiftX = 0f;
+
+        this.pendingReaderShiftY = 0f;
+
+                this.pendingReaderSeamless = false;
+
+        Store.Book book = this.readerBook;
+
+        if (book != null) {
+
+            book.lastPage = max;
+
+            host.saveStoreAsyncCoalesced();
+
+        }
+
+        renderReaderPage();
+
+    }
+
+    boolean hasBookFolderPermission() {
+
+        if (host.store.booksFolderUri != null && !host.store.booksFolderUri.isEmpty()) {
+
+            Uri parse = Uri.parse(host.store.booksFolderUri);
+
+            for (UriPermission uriPermission : host.getContentResolver().getPersistedUriPermissions()) {
+
+                if (uriPermission.isReadPermission() && parse.equals(uriPermission.getUri())) {
+
+                    return true;
+
+                }
+
+            }
+
+        }
+
+        return false;
+
+    }
+
+    void importBooks(final List<Uri> list) {
+
+        LinearLayout linearLayout = new LinearLayout(host);
+
+        linearLayout.setOrientation(0);
+
+        linearLayout.setGravity(16);
+
+        linearLayout.setPadding(host.dp(24), host.dp(24), host.dp(24), host.dp(24));
+
+        linearLayout.addView(new ProgressBar(host));
+
+        linearLayout.addView(host.text("  Importando livros…", 16.0f, Ui.TEXT, false));
+
+        final AlertDialog create = host.themedDialog().setView(linearLayout).setCancelable(false).create();
+
+        create.show();
+
+        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda118
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                try { m90lambda$importBooks$107$comvictorvictorcriaMainActivity(list, create); } catch (Exception e) { }
+
+            }
+
+        });
+
+    }
+
+    public void loadBookThumbInto(final ImageView imageView, final TextView textView, final Store.Book book) {
+
+        String str = "book:" + book.id;
+
+        imageView.setTag(str);
+
+        Bitmap bitmap = host.thumbCache.get(str);
+
+        if (bitmap != null) {
+
+            imageView.setImageBitmap(bitmap);
+
+            textView.setVisibility(8);
+
+        } else {
+
+            imageView.setImageBitmap(null);
+
+            textView.setVisibility(0);
+
+            if (!host.beginThumbLoad(str, imageView, str)) return;
+
+            host.thumbPool.execute(() -> {
+
+                try { m103lambda$loadBookThumbInto$94$comvictorvictorcriaMainActivity(book, str, imageView, textView); }
+
+                finally { host.thumbLoading.remove(str); }
+
+            });
+
+        }
+
+    }
+
+    void onBookFolderPicked(Uri uri) {
+
+        String str = null;
+
+        try {
+
+            host.getContentResolver().takePersistableUriPermission(uri, 1);
+
+        } catch (Exception unused) {
+
+        }
+
+        String str2 = host.store.booksFolderUri;
+
+        if (str2 != null && !str2.isEmpty() && !str2.equals(uri.toString())) {
+
+            try {
+
+                host.getContentResolver().releasePersistableUriPermission(Uri.parse(str2), 1);
+
+            } catch (Exception unused2) {
+
+            }
+
+        }
+
+        if (str2 == null || !str2.equals(uri.toString())) {
+
+            host.suppressGridRestore = true; // pasta nova: começa do início
+
+        }
+
+        host.store.booksFolderUri = uri.toString();
+
+        try {
+
+            str = host.displayName(DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)));
+
+        } catch (Exception unused3) {
+
+            str = null;
+
+        }
+
+        Store store = host.store;
+
+        if (str == null) {
+
+            str = "Pasta de PDFs";
+
+        }
+
+        host.store.booksFolderName = str;
+
+        this.bookFolderWarning = "";
+
+        host.store.save();
+
+        host.tab = 3;
+
+        host.currentTopic = null;
+
+        scanBookFolder();
+
+    }
+
+    void openReader(Store.Book book) {
+
+        closeReaderSession();
+
+        this.readerBook = book;
+
+        this.readerPage = Math.max(0, book.lastPage);
+
+        this.readerPageCount = Math.max(0, book.pageCount);
+
+        this.readerOpen = true;
+
+        this.readerBuilt = false;
+
+        host.render();
+
+    }
+
+    void openReaderSession() {
+
+        final Store.Book book = this.readerBook;
+
+        int i = this.readerRenderToken + 1;
+
+        this.readerRenderToken = i;
+
+        this.readerLoading.setVisibility(0);
+
+        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda40
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m116lambda$openReaderSession$117$comvictorvictorcriaMainActivity(book, i);
+
+            }
+
+        });
+
+    }
+
+    void pickBookFolder() {
+
+        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT_TREE");
+
+        intent.addFlags(65);
+
+        try {
+
+            host.startActivityForResult(intent, host.REQ_PICK_BOOK_FOLDER);
+
+        } catch (Exception unused) {
+
+            host.toast("Nenhum seletor de pastas encontrado no celular.");
+
+        }
+
+    }
+
+    void pickBooks() {
+
+        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
+
+        intent.addCategory("android.intent.category.OPENABLE");
+
+        intent.setType("application/pdf");
+
+        intent.putExtra("android.intent.extra.ALLOW_MULTIPLE", true);
+
+        try {
+
+            host.startActivityForResult(intent, host.REQ_PICK_BOOKS);
+
+        } catch (Exception unused) {
+
+            host.toast("Nenhum seletor de arquivos encontrado no celular.");
+
+        }
+
+    }
+
+    void promptGoToPage() {
+
+        if (this.readerPageCount <= 0) {
+
+            return;
+
+        }
+
+        final EditText editText = new EditText(host);
+
+        editText.setInputType(2);
+
+        editText.setHint("1 a " + this.readerPageCount);
+
+        editText.setText(String.valueOf(this.readerPage + 1));
+
+        editText.setSelection(editText.getText().length());
+
+        FrameLayout frameLayout = new FrameLayout(host);
+
+        frameLayout.setPadding(host.dp(16), host.dp(8), host.dp(16), 0);
+
+        frameLayout.addView(editText);
+
+        host.themedDialog().setTitle("Ir para a página").setView(frameLayout).setPositiveButton("Ir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda154
+
+            @Override // android.content.DialogInterface.OnClickListener
+
+            public final void onClick(DialogInterface dialogInterface, int i) {
+
+                m120lambda$promptGoToPage$120$comvictorvictorcriaMainActivity(editText, dialogInterface, i);
+
+            }
+
+        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+
+    }
+
+    void refreshFilteredBooks() {
+
+        if (host.currentGridView != null && host.currentTopic == null
+
+                && host.tab == host.TAB_BOOKS && !this.readerOpen) {
+
+            host.currentGridKey = host.gridScrollKey();
+
+        }
+
+        this.filteredBooks.clear();
+
+        String lowerCase = host.query.trim().toLowerCase(Locale.ROOT);
+
+        synchronized (host.store) {
+
+            for (Store.Book book : host.store.books) {
+
+                if (lowerCase.isEmpty() || book.title.toLowerCase(Locale.ROOT).contains(lowerCase) || (book.folderPath != null && book.folderPath.toLowerCase(Locale.ROOT).contains(lowerCase))) {
+
+                    this.filteredBooks.add(book);
+
+                }
+
+            }
+
+        }
+
+        int i = this.bookSortMode;
+
+        if (i == 0) {
+
+            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda36
+
+                @Override // java.util.Comparator
+
+                public final int compare(Object obj, Object obj2) {
+
+                    int compare;
+
+                    compare = Long.compare(((Store.Book) obj2).addedAt, ((Store.Book) obj).addedAt);
+
+                    return compare;
+
+                }
+
+            });
+
+        } else if (i == 1) {
+
+            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda37
+
+                @Override // java.util.Comparator
+
+                public final int compare(Object obj, Object obj2) {
+
+                    int compareToIgnoreCase;
+
+                    compareToIgnoreCase = ((Store.Book) obj).title.compareToIgnoreCase(((Store.Book) obj2).title);
+
+                    return compareToIgnoreCase;
+
+                }
+
+            });
+
+        } else {
+
+            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda38
+
+                @Override // java.util.Comparator
+
+                public final int compare(Object obj, Object obj2) {
+
+                    int compare;
+
+                    compare = Integer.compare(((Store.Book) obj2).pageCount, ((Store.Book) obj).pageCount);
+
+                    return compare;
+
+                }
+
+            });
+
+        }
+
+        BaseAdapter baseAdapter = this.bookAdapter;
+
+        if (baseAdapter != null) {
+
+            baseAdapter.notifyDataSetChanged();
+
+        }
+
+        TextView textView = this.bookEmpty;
+
+        if (textView != null) {
+
+            textView.setVisibility(this.filteredBooks.isEmpty() ? 0 : 8);
+
+        }
+
+    }
+
+    void releaseTreePermission(Uri uri) {
+
+        if (uri.toString().equals(host.store.booksFolderUri)) {
+
+            return;
+
+        }
+
+        try {
+
+            host.getContentResolver().releasePersistableUriPermission(uri, 1);
+
+        } catch (Exception unused) {
+
+        }
+
+    }
+
+    /** Rolagem contínua de verdade: ao passar da página atual, o composto avança
+
+     *  uma página mantendo exatamente o mesmo ponto visual (sem corte nem volta). */
+
+    void checkReaderContinuousEdge() {
+
+        if (this.readerMode == 0 || this.readerAdvancing || !this.readerOpen
+
+                || this.readerSession == null
+
+                || this.readerZoom == null || this.readerCurrSize <= 0
+
+                || this.readerZoom.isPinching()) return;
+
+        float scale = this.readerZoom.currentScale();
+
+        if (scale <= 0f) return;
+
+        int gap = 24;
+
+        boolean vertical = this.readerMode == 1;
+
+        float top = (vertical ? -this.readerZoom.translationY() : -this.readerZoom.translationX()) / scale;
+
+        float viewSize = (vertical ? this.readerZoom.getHeight() : this.readerZoom.getWidth()) / scale;
+
+        int currStart = this.readerPrevSize + (this.readerPrevSize > 0 ? gap : 0);
+
+        int nextSize = this.readerNextSize > 0 ? this.readerNextSize : this.readerCurrSize;
+
+        // A tela do POCO é mais alta que uma página: o limiar antigo (topo a 75%
+
+        // da página atual) ficava além do fim da rolagem do composto de 3 páginas,
+
+        // então o avanço nunca disparava e a rolagem morria no fim do composto.
+
+        // Agora o avanço dispara num ponto alcançável (a) e o retorno bem antes
+
+        // (b), com a+b>1 para não oscilar entre avançar e voltar.
+
+        float a = (this.readerCurrSize + nextSize + gap - viewSize) / (float) this.readerCurrSize - 0.40f; // margem maior: render termina antes de bater no fim do composto (inércia não morre)
+
+        a = Math.max(0.15f, Math.min(0.6f, a));
+
+        float b = Math.min(1.15f - a, currStart / (float) this.readerCurrSize); // limiar de recuo sempre alcançável (>=0)
+
+        if (this.readerPage + 1 < this.readerPageCount
+
+                && top >= currStart + a * this.readerCurrSize) {
+
+            float shift = (this.readerPrevSize + (this.readerPrevSize > 0 ? gap : 0)) * scale;
+
+            advanceReaderContinuous(1, vertical ? 0f : shift, vertical ? shift : 0f);
+
+        } else if (this.readerPage > 0 && this.readerPrevSize > 0
+
+                && top <= currStart - b * this.readerCurrSize) {
+
+            // voltando p/ a página 1 o composto novo começa nela: deslocamento zero
+
+            float shift = this.readerPage - 1 == 0 ? 0f : -(this.readerPrevSize + gap) * scale;
+
+            advanceReaderContinuous(-1, vertical ? 0f : shift, vertical ? shift : 0f);
+
+        }
+
+    }
+
+    void advanceReaderContinuous(int delta, float shiftX, float shiftY) {
+
+        int target = this.readerPage + delta;
+
+        if (target < 0 || (this.readerPageCount > 0 && target >= this.readerPageCount)) return;
+
+        this.readerAdvancing = true;
+
+        this.readerAdvanceFrom = this.readerPage;
+
+        this.pendingReaderSeamless = true;
+
+        this.pendingReaderShiftX = shiftX;
+
+        this.pendingReaderShiftY = shiftY;
+
+        this.readerPage = target;
+
+        if (this.readerBook != null) {
+
+            this.readerBook.lastPage = target;
+
+            host.saveStoreAsyncCoalesced();
+
+        }
+
+        renderReaderPage(false);
+
+    }
+
+    void renderReaderPage() { renderReaderPage(true); }
+
+    void renderReaderPage(boolean showLoading) {
+
+        updateReaderChrome();
+
+        final PdfUtil.Session session = this.readerSession;
+
+        if (session == null) {
+
+            return;
+
+        }
+
+        int i = this.readerPage;
+
+        int i2 = this.readerRenderToken + 1;
+
+        this.readerRenderToken = i2;
+
+        if (showLoading) this.readerLoading.setVisibility(0);
+
+        int wp = host.getResources().getDisplayMetrics().widthPixels;
+
+        // contínuo: resolução um pouco menor = página nova entra sem travar a rolagem
+
+        final int min = this.readerMode == 0
+
+                ? Math.min(2048, Math.max(800, wp * 2))
+
+                : Math.min(1280, Math.max(900, wp * 3 / 2));
+
+        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m123lambda$renderReaderPage$119$comvictorvictorcriaMainActivity(session, i, min, i2);
+
+            }
+
+        });
+
+    }
+
+    void scanBookFolder() {
+
+        if (host.store.booksFolderUri == null || host.store.booksFolderUri.isEmpty()) {
+
+            pickBookFolder();
+
+            return;
+
+        }
+
+        if (!hasBookFolderPermission()) {
+
+            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
+
+            host.render();
+
+            host.toast("Sem acesso à pasta. Escolha a pasta de novo, por favor.");
+
+            return;
+
+        }
+
+        final Uri parse = Uri.parse(host.store.booksFolderUri);
+
+        int i = this.bookScanGeneration + 1;
+
+        this.bookScanGeneration = i;
+
+        LinearLayout linearLayout = new LinearLayout(host);
+
+        linearLayout.setOrientation(0);
+
+        linearLayout.setGravity(16);
+
+        linearLayout.setPadding(host.dp(24), host.dp(24), host.dp(24), host.dp(24));
+
+        linearLayout.addView(new ProgressBar(host));
+
+        linearLayout.addView(host.text("  Procurando PDFs na pasta…", 16.0f, Ui.TEXT, false));
+
+        final AlertDialog create = host.themedDialog().setView(linearLayout).setCancelable(false).setNegativeButton("Cancelar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda84
+
+            @Override // android.content.DialogInterface.OnClickListener
+
+            public final void onClick(DialogInterface dialogInterface, int i2) {
+
+                m130lambda$scanBookFolder$100$comvictorvictorcriaMainActivity(dialogInterface, i2);
+
+            }
+
+        }).create();
+
+        create.show();
+
+        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda85
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m133lambda$scanBookFolder$103$comvictorvictorcriaMainActivity(parse, i, create);
+
+            }
+
+        });
+
+    }
+
+    void showBookReader() {
+
+        this.readerBuilt = true;
+
+        host.contentFrame.removeAllViews();
+
+        FrameLayout frameLayout = new FrameLayout(host);
+
+        frameLayout.setBackgroundColor(-16777216);
+
+        ZoomImageView zoomImageView = new ZoomImageView(host);
+
+        this.readerZoom = zoomImageView;
+
+        this.readerZoom.setOnPanListener(() -> checkReaderContinuousEdge());
+
+        frameLayout.addView(zoomImageView, new FrameLayout.LayoutParams(-1, -1));
+
+        final float[] fArr = new float[2];
+
+        this.readerZoom.setOnTouchListener(new View.OnTouchListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda230
+
+            @Override // android.view.View.OnTouchListener
+
+            public final boolean onTouch(View view, MotionEvent motionEvent) {
+
+                return m151lambda$showBookReader$109$comvictorvictorcriaMainActivity(fArr, view, motionEvent);
+
+            }
+
+        });
+
+        this.readerLoading = new ProgressBar(host);
+
+        FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
+
+        layoutParams.gravity = 17;
+
+        frameLayout.addView(this.readerLoading, layoutParams);
+
+        LinearLayout linearLayout = new LinearLayout(host);
+
+        linearLayout.setOrientation(0);
+
+        linearLayout.setGravity(16);
+
+        FrameLayout.LayoutParams layoutParams2 = new FrameLayout.LayoutParams(-1, -2);
+
+        layoutParams2.gravity = 48;
+
+        layoutParams2.setMargins(host.dp(16), host.dp(16), host.dp(16), 0);
+
+        linearLayout.setLayoutParams(layoutParams2);
+
+        Button bigButton = host.bigButton("‹", false);
+
+        bigButton.setTextSize(26.0f);
+
+        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
+
+        layoutParams3.rightMargin = host.dp(10);
+
+        bigButton.setLayoutParams(layoutParams3);
+
+        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda231
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m152lambda$showBookReader$110$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout.addView(bigButton);
+
+        TextView text = host.text(this.readerBook.title, 15.0f, Ui.TEXT, true);
+
+        text.setSingleLine(true);
+
+        text.setEllipsize(TextUtils.TruncateAt.END);
+
+        linearLayout.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+
+        TextView text2 = host.text("…", 14.0f, Ui.TEXT_DIM, true);
+
+        this.readerPageLabel = text2;
+
+        text2.setPadding(host.dp(10), host.dp(8), host.dp(host.TAB_LESSONS), host.dp(8));
+
+        this.readerPageLabel.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda232
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m153lambda$showBookReader$111$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout.addView(this.readerPageLabel);
+
+        this.readerTopBar = linearLayout;
+
+        linearLayout.setVisibility(host.openMenus.contains("livro") ? 0 : 8);
+
+        frameLayout.addView(linearLayout);
+
+        LinearLayout linearLayout2 = new LinearLayout(host);
+
+        linearLayout2.setOrientation(0);
+
+        linearLayout2.setGravity(16);
+
+        FrameLayout.LayoutParams layoutParams4 = new FrameLayout.LayoutParams(-1, -2);
+
+        layoutParams4.gravity = 80;
+
+        layoutParams4.setMargins(host.dp(16), 0, host.dp(16), host.dp(16));
+
+        linearLayout2.setLayoutParams(layoutParams4);
+
+        Button bigButton2 = host.bigButton("‹  Anterior", false);
+
+        this.readerPrevButton = bigButton2;
+
+        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda233
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m154lambda$showBookReader$112$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout2.addView(this.readerPrevButton, new LinearLayout.LayoutParams(0, host.dp(54), 1.0f));
+
+        Button bigButton3 = host.bigButton("Ir para…", false);
+
+        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-2, host.dp(54));
+
+        layoutParams5.setMargins(host.dp(8), 0, host.dp(8), 0);
+
+        bigButton3.setLayoutParams(layoutParams5);
+
+        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda234
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m155lambda$showBookReader$113$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout2.addView(bigButton3);
+
+        Button bigButton4 = host.bigButton("Próxima  ›", true);
+
+        this.readerNextButton = bigButton4;
+
+        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda235
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m156lambda$showBookReader$114$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout2.addView(this.readerNextButton, new LinearLayout.LayoutParams(0, host.dp(54), 1.0f));
+
+        this.readerBottomBar = linearLayout2;
+
+        linearLayout2.setVisibility(host.openMenus.contains("livro") ? 0 : 8);
+
+        frameLayout.addView(linearLayout2);
+
+        TextView text3 = host.text("Arraste para rolar as páginas sem corte · pinça para zoom · toque duplo alterna · toque no número da página para pular", 12.0f, Ui.TEXT_DIM, false);
+
+        text3.setGravity(17);
+
+        FrameLayout.LayoutParams layoutParams6 = new FrameLayout.LayoutParams(-1, -2);
+
+        layoutParams6.gravity = 80;
+
+        layoutParams6.setMargins(host.dp(16), 0, host.dp(16), host.dp(76));
+
+        this.readerHint = text3;
+
+        text3.setVisibility(host.openMenus.contains("livro") ? 0 : 8);
+
+        frameLayout.addView(text3, layoutParams6);
+
+        host.addFloatingToggle(frameLayout, "livro");
+
+        Button readerOptions = host.bigButton("📖", true);
+
+        readerOptions.setTextSize(18.0f);
+
+        FrameLayout.LayoutParams optLp = new FrameLayout.LayoutParams(host.dp(52), host.dp(52));
+
+        optLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
+
+        optLp.setMargins(host.dp(14), 0, 0, host.dp(86));
+
+        readerOptions.setLayoutParams(optLp);
+
+        readerOptions.setOnClickListener(v -> showReaderOptions());
+
+        frameLayout.addView(readerOptions);
+
+        host.contentFrame.addView(frameLayout);
+
+        updateReaderChrome();
+
+        openReaderSession();
+
+    }
+
+    /** Opções do leitor: modo de página + ir para página. Pinça = zoom em todos os modos. */
+
+    void showReaderOptions() {
+
+        LinearLayout box = new LinearLayout(host);
+
+        box.setOrientation(1);
+
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+
+        final AlertDialog[] holder = new AlertDialog[1];
+
+        String[] modes = {"📄 Página inteira", "⬇️ Uma abaixo da outra", "↔️ Uma ao lado da outra"};
+
+        for (int m = 0; m < modes.length; m++) {
+
+            final int mode = m;
+
+            Button b = host.bigButton((this.readerMode == m ? "✓ " : "") + modes[m], this.readerMode == m);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
+
+            lp.bottomMargin = host.dp(6);
+
+            b.setLayoutParams(lp);
+
+            b.setOnClickListener(v -> {
+
+                if (this.readerMode == mode) { // já ativo: não re-renderiza nem perde a posição
+
+                    if (holder[0] != null) holder[0].dismiss();
+
+                    return;
+
+                }
+
+                this.readerMode = mode;
+
+                this.readerAdvanceFrom = -1;
+
+                this.readerAdvancing = false;
+
+                this.pendingReaderShiftX = 0f;
+
+                this.pendingReaderShiftY = 0f;
+
+                this.pendingReaderSeamless = false;
+
+                if (holder[0] != null) holder[0].dismiss();
+
+                renderReaderPage();
+
+            });
+
+            box.addView(b);
+
+        }
+
+        Button goPage = host.bigButton("🔢 Selecionar página…", false);
+
+        goPage.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(52)));
+
+        goPage.setOnClickListener(v -> {
+
+            if (holder[0] != null) holder[0].dismiss();
+
+            promptGoToPage();
+
+        });
+
+        box.addView(goPage);
+
+        box.addView(host.text("Pinça na tela dá zoom em qualquer modo; arraste para passear pela página.", 12.0f, Ui.TEXT_DIM, false));
+
+        holder[0] = host.themedDialog().setTitle("📖 Leitura").setView(box)
+
+            .setNegativeButton("✕ Fechar", null).show();
+
+    }
+
+    void showBooksTab() {
+
+        host.contentFrame.removeAllViews();
+
+        LinearLayout screenLayout = host.screenLayout();
+
+        screenLayout.addView(host.tabsHeader());
+
+        screenLayout.addView(host.searchRow("Buscar nos seus livros", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda212
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                bookAddOptions();
+
+            }
+
+        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda213
+
+            @Override // java.util.function.Consumer
+
+            public final void accept(Object obj) {
+
+                m157lambda$showBooksTab$84$comvictorvictorcriaMainActivity((String) obj);
+
+            }
+
+        }));
+
+        boolean z = (host.store.booksFolderUri == null || host.store.booksFolderUri.isEmpty()) ? false : true;
+
+        if (z && !hasBookFolderPermission() && this.bookFolderWarning.isEmpty()) {
+
+            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
+
+        }
+
+        LinearLayout linearLayout = new LinearLayout(host);
+
+        linearLayout.setOrientation(1);
+
+        linearLayout.setPadding(host.dp(16), host.dp(2), host.dp(16), host.dp(8));
+
+        if (z) {
+
+            StringBuilder sb = new StringBuilder("📁  ");
+
+            sb.append(host.store.booksFolderName.isEmpty() ? "Pasta de PDFs" : host.store.booksFolderName);
+
+            TextView text = host.text(sb.toString(), 15.0f, Ui.TEXT, true);
+
+            text.setSingleLine(true);
+
+            text.setEllipsize(TextUtils.TruncateAt.END);
+
+            linearLayout.addView(text);
+
+        } else {
+
+            linearLayout.addView(host.text("Escolha a pasta onde seus PDFs já estão no celular. Eles são lidos direto de lá, sem copiar nem ocupar espaço extra.", 13.0f, Ui.TEXT_DIM, false));
+
+        }
+
+        if (!this.bookFolderWarning.isEmpty()) {
+
+            TextView text2 = host.text("⚠  " + this.bookFolderWarning, 13.0f, Ui.SELECT, false);
+
+            text2.setPadding(0, host.dp(host.TAB_PROFILE), 0, 0);
+
+            linearLayout.addView(text2);
+
+        }
+
+        LinearLayout linearLayout2 = new LinearLayout(host);
+
+        linearLayout2.setOrientation(0);
+
+        linearLayout2.setPadding(0, host.dp(8), 0, 0);
+
+        Button bigButton = host.bigButton(z ? "📁  Trocar pasta" : "📁  Escolher pasta", true);
+
+        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda214
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m158lambda$showBooksTab$85$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout2.addView(bigButton, new LinearLayout.LayoutParams(0, host.dp(54), 1.0f));
+
+        if (z) {
+
+            Button bigButton2 = host.bigButton("↻  Atualizar", false);
+
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(54));
+
+            layoutParams.leftMargin = host.dp(8);
+
+            bigButton2.setLayoutParams(layoutParams);
+
+            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda215
+
+                @Override // android.view.View.OnClickListener
+
+                public final void onClick(View view) {
+
+                    m159lambda$showBooksTab$86$comvictorvictorcriaMainActivity(view);
+
+                }
+
+            });
+
+            linearLayout2.addView(bigButton2);
+
+        }
+
+        linearLayout.addView(linearLayout2);
+
+        LinearLayout linearLayout3 = new LinearLayout(host);
+
+        linearLayout3.setOrientation(0);
+
+        linearLayout3.setPadding(0, host.dp(8), 0, 0);
+
+        Button chip = host.chip("+ PDFs individuais", false);
+
+        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda216
+
+            @Override // android.view.View.OnClickListener
+
+            public final void onClick(View view) {
+
+                m160lambda$showBooksTab$87$comvictorvictorcriaMainActivity(view);
+
+            }
+
+        });
+
+        linearLayout3.addView(chip);
+
+        if (z) {
+
+            Button chip2 = host.chip("Remover pasta", false);
+
+            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+
+            layoutParams2.leftMargin = host.dp(8);
+
+            chip2.setLayoutParams(layoutParams2);
+
+            chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda217
+
+                @Override // android.view.View.OnClickListener
+
+                public final void onClick(View view) {
+
+                    m161lambda$showBooksTab$88$comvictorvictorcriaMainActivity(view);
+
+                }
+
+            });
+
+            linearLayout3.addView(chip2);
+
+        }
+
+        linearLayout.addView(linearLayout3);
+
+        screenLayout.addView(linearLayout);
+
+        screenLayout.addView(host.chipsRow(new String[]{"Recentes", "A–Z", "Mais páginas"}, this.bookSortMode, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda218
+
+            @Override // java.util.function.Consumer
+
+            public final void accept(Object obj) {
+
+                m162lambda$showBooksTab$89$comvictorvictorcriaMainActivity((Integer) obj);
+
+            }
+
+        }));
+
+        FrameLayout frameLayout = new FrameLayout(host);
+
+        GridView gridView = new ElasticGridView(host);
+
+        gridView.setNumColumns(bookColumns());
+
+        gridView.setHorizontalSpacing(host.dp(8));
+
+        gridView.setVerticalSpacing(host.dp(12));
+
+        gridView.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
+
+        gridView.setClipToPadding(false);
+
+        gridView.setVerticalScrollBarEnabled(true);
+
+        gridView.setScrollbarFadingEnabled(false);
+
+        gridView.setScrollBarStyle(33554432);
+
+        gridView.setFastScrollEnabled(true);
+
+        BookGridAdapter bookGridAdapter = new BookGridAdapter(host);
+
+        this.bookAdapter = bookGridAdapter;
+
+        gridView.setAdapter((ListAdapter) bookGridAdapter);
+
+        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda219
+
+            @Override // android.widget.AdapterView.OnItemClickListener
+
+            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
+
+                m163lambda$showBooksTab$90$comvictorvictorcriaMainActivity(adapterView, view, i, j);
+
+            }
+
+        });
+
+        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda220
+
+            @Override // android.widget.AdapterView.OnItemLongClickListener
+
+            public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
+
+                return m164lambda$showBooksTab$91$comvictorvictorcriaMainActivity(adapterView, view, i, j);
+
+            }
+
+        });
+
+        frameLayout.addView(gridView, new FrameLayout.LayoutParams(-1, -1));
+
+        host.registerGrid(gridView);
+
+        TextView emptyMessage = host.emptyMessage(z ? "Nenhum PDF encontrado nesta pasta.\n\nSe você colocou livros novos nela, toque em \"↻ Atualizar\"." : "Nenhum livro ainda.\n\nToque em \"Escolher pasta\" e aponte para a pasta onde estão seus PDFs de arte — incluindo subpastas, sem limite de quantidade.");
+
+        this.bookEmpty = emptyMessage;
+
+        frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
+
+        screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        host.contentFrame.addView(screenLayout);
+
+        refreshFilteredBooks();
+
+    }
+
+    void updateReaderChrome() {
+
+        ReaderChrome.update(this.readerPageLabel, this.readerPrevButton,
+
+                this.readerNextButton, this.readerPage, this.readerPageCount);
+
+    }
+
+    void scanBookFolderInner(Uri uri, final int i, final AlertDialog alertDialog) {
+
+        Iterator<ViewHolders.ScannedBook> it;
+
+        List<ViewHolders.ScannedBook> scanTree = BookScanner.scanTree(host, uri, () -> this.bookScanGeneration, i);
+
+        if (i != this.bookScanGeneration) {
+
+            Objects.requireNonNull(alertDialog);
+
+            host.runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));
+
+            return;
+
+        }
+
+        if (scanTree == null) {
+
+            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda51
+
+                @Override // java.lang.Runnable
+
+                public final void run() {
+
+                    m131lambda$scanBookFolder$101$comvictorvictorcriaMainActivity(alertDialog);
+
+                }
+
+            });
+
+            return;
+
+        }
+
+        ArrayList arrayList = new ArrayList();
+
+        synchronized (host.store) {
+
+            HashMap hashMap = new HashMap();
+
+            for (Store.Book book : host.store.books) {
+
+                hashMap.put(book.id, book);
+
+            }
+
+            for (Store.Book book2 : host.store.books) {
+
+                if (book2.sourceFolderUri == null || book2.sourceFolderUri.isEmpty()) {
+
+                    arrayList.add(book2);
+
+                }
+
+            }
+
+            Iterator<ViewHolders.ScannedBook> it2 = scanTree.iterator();
+
+            while (it2.hasNext()) {
+
+                ViewHolders.ScannedBook next = it2.next();
+
+                if (!host.store.excludedBookIds.contains(next.id) && !host.store.isBookInTrash(next.id)) {
+
+                    Store.Book book3 = (Store.Book) hashMap.get(next.id);
+
+                    if (book3 == null) {
+
+                        it = it2;
+
+                        book3 = new Store.Book(next.id, next.title, "", next.modified > 0 ? next.modified : System.currentTimeMillis());
+
+                    } else {
+
+                        it = it2;
+
+                        if (!book3.titleCustom) {
+
+                            book3.title = next.title;
+
+                        }
+
+                    }
+
+                    book3.fileName = "";
+
+                    book3.uri = next.uri;
+
+                    book3.documentId = next.documentId;
+
+                    book3.sourceFolderUri = uri.toString();
+
+                    book3.folderPath = next.folderPath;
+
+                    book3.fileSize = next.size;
+
+                    if (next.modified > 0) {
+
+                        book3.addedAt = next.modified;
+
+                    }
+
+                    arrayList.add(book3);
+
+                    it2 = it;
+
+                }
+
+            }
+
+            host.store.books.clear();
+
+            host.store.books.addAll(arrayList);
+
+            host.store.save();
+
+        }
+
+        final int size = arrayList.size();
+
+        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda52
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m132lambda$scanBookFolder$102$comvictorvictorcriaMainActivity(alertDialog, i, size);
+
+            }
+
+        });
+
+        enrichPageCounts(i, arrayList);
+
+    }
+
+    static /* synthetic */ void lambda$loadBookThumbInto$93(String str, ImageView imageView, Bitmap bitmap, TextView textView) {
+
+        if (str.equals(imageView.getTag())) {
+
+            imageView.setImageBitmap(bitmap);
+
+            textView.setVisibility(8);
+
+        }
+
+    }
+
+    /* renamed from: lambda$bookAddOptions$92$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m35lambda$bookAddOptions$92$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
+
+        if (i == 0) {
+
+            pickBookFolder();
+
+        } else {
+
+            pickBooks();
+
+        }
+
+    }
+
+    /* renamed from: lambda$bookFdSupplier$80$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ ParcelFileDescriptor m36lambda$bookFdSupplier$80$comvictorvictorcriaMainActivity(Store.Book book) throws IOException {
+
+        if (book.uri == null || book.uri.isEmpty()) {
+
+            return ParcelFileDescriptor.open(host.store.bookFile(book), 268435456);
+
+        }
+
+        ParcelFileDescriptor openFileDescriptor = host.getContentResolver().openFileDescriptor(Uri.parse(book.uri), "r");
+
+        if (openFileDescriptor != null) {
+
+            return openFileDescriptor;
+
+        }
+
+        throw new IOException("sem acesso ao arquivo");
+
+    }
+
+    /* renamed from: lambda$bookOptions$95$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m37lambda$bookOptions$95$comvictorvictorcriaMainActivity(Store.Book book, String str) {
+
+        book.title = str;
+
+        book.titleCustom = true;
+
+        host.store.save();
+
+        refreshFilteredBooks();
+
+    }
+
+    /* renamed from: lambda$bookOptions$96$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m38lambda$bookOptions$96$comvictorvictorcriaMainActivity(List list, final Store.Book book, DialogInterface dialogInterface, int i) {
+
+        String str = (String) list.get(i);
+
+        if (str.equals("Abrir livro")) {
+
+            openReader(book);
+
+            return;
+
+        }
+
+        if (str.equals("Recomeçar do início")) {
+
+            book.lastPage = 0;
+
+            host.store.save();
+
+            refreshFilteredBooks();
+
+        } else if (str.equals("Renomear")) {
+
+            host.promptName("Renomear livro", book.title, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda50
+
+                @Override // java.util.function.Consumer
+
+                public final void accept(Object obj) {
+
+                    m37lambda$bookOptions$95$comvictorvictorcriaMainActivity(book, (String) obj);
+
+                }
+
+            });
+
+        } else {
+
+            confirmDeleteBook(book);
+
+        }
+
+    }
+
+    /* renamed from: lambda$confirmDeleteBook$97$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m52lambda$confirmDeleteBook$97$comvictorvictorcriaMainActivity(Store.Book book) {
+
+        synchronized (host.store) {
+
+            host.store.trashBook(book);
+
+        }
+
+        refreshFilteredBooks();
+
+        host.toast("Livro movido para a lixeira (30 dias).");
+
+    }
+
+    /* renamed from: lambda$confirmDeleteBook$98$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m53lambda$confirmDeleteBook$98$comvictorvictorcriaMainActivity(Store.Book book, boolean z) {
+
+        host.thumbCache.remove("book:" + book.id);
+
+        synchronized (host.store) {
+
+            host.store.deleteBook(book);
+
+        }
+
+        refreshFilteredBooks();
+
+        host.toast(z ? "Livro removido da biblioteca." : "Livro excluído.");
+
+    }
+
+    /* renamed from: lambda$enrichPageCounts$104$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m75lambda$enrichPageCounts$104$comvictorvictorcriaMainActivity() {
+
+        if (host.tab != 3 || readerOpen) {
+
+            return;
+
+        }
+
+        refreshFilteredBooks();
+
+    }
+
+    /* renamed from: lambda$enrichPageCounts$105$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m76lambda$enrichPageCounts$105$comvictorvictorcriaMainActivity() {
+
+        if (host.tab != 3 || readerOpen) {
+
+            return;
+
+        }
+
+        refreshFilteredBooks();
+
+    }
+
+    /* renamed from: lambda$importBooks$106$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m89lambda$importBooks$106$comvictorvictorcriaMainActivity(AlertDialog alertDialog, int i, int i2) {
+
+        alertDialog.dismiss();
+
+        host.tab = 3;
+
+        host.currentTopic = null;
+
+        host.render();
+
+        if (i == 0) {
+
+            StringBuilder sb = new StringBuilder();
+
+            sb.append(i2);
+
+            sb.append(i2 == 1 ? " livro adicionado." : " livros adicionados.");
+
+            host.toast(sb.toString());
+
+            return;
+
+        }
+
+        host.toast(i2 + " adicionados, " + i + " não abriram (protegido por senha, corrompido ou sem espaço livre).");
+
+    }
+
+    /* renamed from: lambda$importBooks$107$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m90lambda$importBooks$107$comvictorvictorcriaMainActivity(List list, final AlertDialog alertDialog) throws Exception {
+
+        InputStream openInputStream = null;
+
+        FileOutputStream fileOutputStream = null;
+
+        Iterator it = list.iterator();
+
+        int i = 0;
+
+        int i2 = 0;
+
+        while (it.hasNext()) {
+
+            Uri uri = (Uri) it.next();
+
+            File newBookFile = host.store.newBookFile();
+
+            try {
+
+                openInputStream = host.getContentResolver().openInputStream(uri);
+
+                try {
+
+                    fileOutputStream = new FileOutputStream(newBookFile);
+
+                } finally {
+
+                }
+
+            } catch (Exception unused) {
+
+                newBookFile.delete();
+
+            }
+
+            if (openInputStream == null) {
+
+                throw new IllegalStateException("sem acesso");
+
+            }
+
+            try {
+
+                byte[] bArr = new byte[65536];
+
+                while (true) {
+
+                    int read = openInputStream.read(bArr);
+
+                    if (read <= 0) {
+
+                        break;
+
+                    } else {
+
+                        fileOutputStream.write(bArr, 0, read);
+
+                    }
+
+                }
+
+                fileOutputStream.close();
+
+                if (openInputStream != null) {
+
+                    openInputStream.close();
+
+                }
+
+                int pageCount = PdfUtil.pageCount(newBookFile);
+
+                if (pageCount <= 0) {
+
+                    newBookFile.delete();
+
+                    i2++;
+
+                } else {
+
+                    Store.Book book = new Store.Book(Store.idOf(newBookFile), FileUtil.stripPdfExtension(host.displayName(uri)), newBookFile.getName(), System.currentTimeMillis());
+
+                    book.pageCount = pageCount;
+
+                    book.fileSize = newBookFile.length();
+
+                    synchronized (host.store) {
+
+                        host.store.books.add(book);
+
+                    }
+
+                    i++;
+
+                }
+
+            } finally {
+
+            }
+
+        }
+
+        synchronized (host.store) {
+
+            host.store.save();
+
+        }
+
+        final int fi2b = i2; final int fib = i;
+
+        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda223
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                m89lambda$importBooks$106$comvictorvictorcriaMainActivity(alertDialog, fi2b, fib);
+
+            }
+
+        });
+
+    }
+
+    /* renamed from: lambda$loadBookThumbInto$94$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m103lambda$loadBookThumbInto$94$comvictorvictorcriaMainActivity(Store.Book book, final String str, final ImageView imageView, final TextView textView) {
+
+        final Bitmap loadOrCreateThumb = PdfUtil.loadOrCreateThumb(bookFdSupplier(book), host.store.bookThumbFile(book), 360);
+
+        if (loadOrCreateThumb == null) {
+
+            return;
+
+        }
+
+        host.thumbCache.put(str, loadOrCreateThumb);
+
+        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda86
+
+            @Override // java.lang.Runnable
+
+            public final void run() {
+
+                lambda$loadBookThumbInto$93(str, imageView, loadOrCreateThumb, textView);
+
+            }
+
+        });
+
+    }
+
+    /* renamed from: lambda$openReaderSession$115$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m114lambda$openReaderSession$115$comvictorvictorcriaMainActivity(int i, Store.Book book, PdfUtil.Session session, int i2) {
+
+        if (i != readerRenderToken || !readerOpen || readerBook != book) {
+
+            session.close();
+
+            return;
+
+        }
+
+        readerSession = session;
+
+        readerPageCount = i2;
+
+        book.pageCount = i2;
+
+        readerPage = Math.min(readerPage, i2 - 1);
+
+        renderReaderPage();
+
+    }
+
+    /* renamed from: lambda$openReaderSession$116$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m115lambda$openReaderSession$116$comvictorvictorcriaMainActivity(int i) {
+
+        if (i == readerRenderToken && readerOpen) {
+
+            readerLoading.setVisibility(8);
+
+            host.toast("Não consegui abrir este PDF. Ele pode estar protegido por senha, corrompido ou ter sido movido da pasta.");
+
+            closeReader();
+
+        }
+
+    }
+
+    /* renamed from: lambda$openReaderSession$117$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m116lambda$openReaderSession$117$comvictorvictorcriaMainActivity(final Store.Book book, final int i) {
+
+        PdfUtil.Session session = null;
+
+        PdfUtil.Session session2 = null;
+
+        try {
+
+            session = new PdfUtil.Session(bookFdSupplier(book).open());
+
+        } catch (Exception unused) {
+
+        }
+
+        try {
+
+            final int pageCount = session.pageCount();
+
+            if (pageCount <= 0) {
+
+                throw new IOException("sem páginas");
+
+            }
+
+            final PdfUtil.Session fSession = session;
+
+            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda166
+
+                @Override // java.lang.Runnable
+
+                public final void run() {
+
+                    m114lambda$openReaderSession$115$comvictorvictorcriaMainActivity(i, book, fSession, pageCount);
+
+                }
+
+            });
+
+        } catch (Exception unused2) {
+
+            session2 = session;
+
+            if (session2 != null) {
+
+                session2.close();
+
+            }
+
+            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda167
+
+                @Override // java.lang.Runnable
+
+                public final void run() {
+
+                    m115lambda$openReaderSession$116$comvictorvictorcriaMainActivity(i);
+
+                }
+
+            });
+
+        }
+
+    }
+
+    /* renamed from: lambda$promptGoToPage$120$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m120lambda$promptGoToPage$120$comvictorvictorcriaMainActivity(EditText editText, DialogInterface dialogInterface, int i) {
+
+        try {
+
+            int parseInt = Integer.parseInt(editText.getText().toString().trim());
+
+            if (parseInt >= 1 && parseInt <= readerPageCount) {
+
+                goToReaderPage(parseInt - 1);
+
+                return;
+
+            }
+
+            host.toast("Digite uma página entre 1 e " + readerPageCount + ".");
+
+        } catch (NumberFormatException unused) {
+
+            host.toast("Digite o número da página.");
+
+        }
+
+    }
+
+    /* renamed from: lambda$renderReaderPage$118$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(int i, Bitmap bitmap, int i2) {
+
+        m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i, bitmap, i2, 0, 0);
+
+    }
+
+    /* renamed from: lambda$renderReaderPage$119$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m123lambda$renderReaderPage$119$comvictorvictorcriaMainActivity(PdfUtil.Session session, final int i, int i2, final int i3) {
+
+        // render obsoleto (toque rápido em Próxima/troca de modo/livro):
+
+        // nem começa, para não atrasar a página final nem poluir o cache
+
+        if (i3 != readerRenderToken) return;
+
+        final int mode = readerMode;
+
+        if (mode == 0) {
+
+            final Bitmap single = session.renderPage(i, i2, 3072, 7000000L);
+
+            host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, single, i, 0, 0));
+
+            return;
+
+        }
+
+        boolean vertical = mode == 1;
+
+        // anterior só existe se houver página anterior (a 1ª página não se duplica)
+
+        Bitmap a = i > 0 ? ReaderPageCache.cachedPage(readerPageCache, session, i - 1, i2) : null;
+
+        if (i3 != readerRenderToken) return;
+
+        Bitmap b = ReaderPageCache.cachedPage(readerPageCache, session, i, i2);
+
+        if (i3 != readerRenderToken) return;
+
+        Bitmap c3 = ReaderPageCache.cachedPage(readerPageCache, session, i + 1, i2);
+
+        if (b == null) {
+
+            host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, null, i, 0, 0));
+
+            return;
+
+        }
+
+        Bitmap[] parts = {a, b, c3};
+
+        int gap = 24;
+
+        int total = 0, cross = 0, count = 0;
+
+        for (Bitmap p : parts) {
+
+            if (p == null) continue;
+
+            total += (vertical ? p.getHeight() : p.getWidth()) + (count > 0 ? gap : 0);
+
+            cross = Math.max(cross, vertical ? p.getWidth() : p.getHeight());
+
+            count++;
+
+        }
+
+        final Bitmap composite;
+
+        try {
+
+            composite = Bitmap.createBitmap(
+
+                    vertical ? cross : total, vertical ? total : cross, Bitmap.Config.RGB_565);
+
+        } catch (OutOfMemoryError oom) {
+
+            synchronized (readerPageCache) { readerPageCache.clear(); }
+
+            host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, null, i, 0, 0));
+
+            return;
+
+        }
+
+        android.graphics.Canvas cv = new android.graphics.Canvas(composite);
+
+        cv.drawColor(-16777216);
+
+        int pos = 0;
+
+        for (Bitmap p : parts) {
+
+            if (p == null) continue;
+
+            if (vertical) {
+
+                cv.drawBitmap(p, (cross - p.getWidth()) / 2f, pos, null);
+
+                pos += p.getHeight() + gap;
+
+            } else {
+
+                cv.drawBitmap(p, pos, (cross - p.getHeight()) / 2f, null);
+
+                pos += p.getWidth() + gap;
+
+            }
+
+        }
+
+        final int prevSize = a == null ? 0 : (vertical ? a.getHeight() : a.getWidth());
+
+        final int currSize = vertical ? b.getHeight() : b.getWidth();
+
+        final int nextSize = c3 == null ? 0 : (vertical ? c3.getHeight() : c3.getWidth());
+
+        host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
+
+                i3, composite, i, prevSize, currSize, nextSize));
+
+    }
+
+    /* renamed from: lambda$scanBookFolder$100$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m130lambda$scanBookFolder$100$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
+
+        bookScanGeneration++;
+
+    }
+
+    /* renamed from: lambda$scanBookFolder$101$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m131lambda$scanBookFolder$101$comvictorvictorcriaMainActivity(AlertDialog alertDialog) {
+
+        alertDialog.dismiss();
+
+        bookFolderWarning = "Não consegui ler a pasta escolhida (ela pode ter sido movida ou apagada). Toque em \"Trocar pasta\" e escolha de novo.";
+
+        host.tab = 3;
+
+        host.render();
+
+    }
+
+    /* renamed from: lambda$scanBookFolder$102$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m132lambda$scanBookFolder$102$comvictorvictorcriaMainActivity(AlertDialog alertDialog, int i, int i2) {
+
+        String sb = null;
+
+        alertDialog.dismiss();
+
+        if (i != bookScanGeneration) {
+
+            return;
+
+        }
+
+        bookFolderWarning = "";
+
+        host.tab = 3;
+
+        host.currentTopic = null;
+
+        host.render();
+
+        if (i2 == 0) {
+
+            sb = "Nenhum PDF encontrado nessa pasta.";
+
+        } else {
+
+            StringBuilder sb2 = new StringBuilder();
+
+            sb2.append(i2);
+
+            sb2.append(i2 == 1 ? " livro na biblioteca." : " livros na biblioteca.");
+
+            sb = sb2.toString();
+
+        }
+
+        host.toast(sb);
+
+    }
+
+    /* renamed from: lambda$scanBookFolder$103$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m133lambda$scanBookFolder$103$comvictorvictorcriaMainActivity(Uri uri, final int i, final AlertDialog alertDialog) {
+
+        try {
+
+            scanBookFolderInner(uri, i, alertDialog);
+
+        } catch (Throwable t) {
+
+            host.runOnUiThread(() -> {
+
+                try { alertDialog.dismiss(); } catch (Exception ignored) { }
+
+                host.toast("Erro ao ler a pasta de PDFs. Tente uma pasta menor ou só com os PDFs.");
+
+                host.render();
+
+            });
+
+        }
+
+    }
+
+    /* renamed from: lambda$showBookReader$109$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ boolean m151lambda$showBookReader$109$comvictorvictorcriaMainActivity(float[] fArr, View view, MotionEvent motionEvent) {
+
+        if (motionEvent.getActionMasked() == 0) {
+
+            fArr[0] = motionEvent.getX();
+
+            fArr[1] = motionEvent.getY();
+
+        } else if (motionEvent.getActionMasked() == 1 && readerMode == 0 && !readerZoom.isZoomed()) {
+
+            float x = motionEvent.getX() - fArr[0];
+
+            float y = motionEvent.getY() - fArr[1];
+
+            if (Math.abs(x) > host.dp(80) && Math.abs(y) < host.dp(70)) {
+
+                goToReaderPage(readerPage + (x >= 0.0f ? -1 : 1));
+
+            }
+
+        }
+
+        return false;
+
+    }
+
+    /* renamed from: lambda$showBookReader$110$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m152lambda$showBookReader$110$comvictorvictorcriaMainActivity(View view) {
+
+        closeReader();
+
+    }
+
+    /* renamed from: lambda$showBookReader$111$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m153lambda$showBookReader$111$comvictorvictorcriaMainActivity(View view) {
+
+        promptGoToPage();
+
+    }
+
+    /* renamed from: lambda$showBookReader$112$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m154lambda$showBookReader$112$comvictorvictorcriaMainActivity(View view) {
+
+        goToReaderPage(readerPage - 1);
+
+    }
+
+    /* renamed from: lambda$showBookReader$113$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m155lambda$showBookReader$113$comvictorvictorcriaMainActivity(View view) {
+
+        promptGoToPage();
+
+    }
+
+    /* renamed from: lambda$showBookReader$114$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m156lambda$showBookReader$114$comvictorvictorcriaMainActivity(View view) {
+
+        goToReaderPage(readerPage + 1);
+
+    }
+
+    /* renamed from: lambda$showBooksTab$84$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m157lambda$showBooksTab$84$comvictorvictorcriaMainActivity(String str) {
+
+        refreshFilteredBooks();
+
+    }
+
+    /* renamed from: lambda$showBooksTab$85$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m158lambda$showBooksTab$85$comvictorvictorcriaMainActivity(View view) {
+
+        pickBookFolder();
+
+    }
+
+    /* renamed from: lambda$showBooksTab$86$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m159lambda$showBooksTab$86$comvictorvictorcriaMainActivity(View view) {
+
+        scanBookFolder();
+
+    }
+
+    /* renamed from: lambda$showBooksTab$87$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m160lambda$showBooksTab$87$comvictorvictorcriaMainActivity(View view) {
+
+        pickBooks();
+
+    }
+
+    /* renamed from: lambda$showBooksTab$88$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m161lambda$showBooksTab$88$comvictorvictorcriaMainActivity(View view) {
+
+        confirmRemoveBookFolder();
+
+    }
+
+    /* renamed from: lambda$showBooksTab$89$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m162lambda$showBooksTab$89$comvictorvictorcriaMainActivity(Integer num) {
+
+        bookSortMode = num.intValue();
+
+        refreshFilteredBooks();
+
+        host.render();
+
+    }
+
+    /* renamed from: lambda$showBooksTab$90$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ void m163lambda$showBooksTab$90$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
+
+        if (i < filteredBooks.size()) {
+
+            openReader(filteredBooks.get(i));
+
+        }
+
+    }
+
+    /* renamed from: lambda$showBooksTab$91$com-victor-victorcria-MainActivity, reason: not valid java name */
+
+    /* synthetic */ boolean m164lambda$showBooksTab$91$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
+
+        if (i >= filteredBooks.size()) {
+
+            return true;
+
+        }
+
+        bookOptions(filteredBooks.get(i));
+
+        return true;
+
+    }
+
+    /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
+            int i, Bitmap bitmap, int i2, int prevSize, int currSize) {
+        m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i, bitmap, i2, prevSize, currSize, 0);
+    }
+
+    /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
+            int i, Bitmap bitmap, int i2, int prevSize, int currSize, int nextSize) {
+        if (i != readerRenderToken) {
+            // renderização antiga: quem manda no estado é a mais nova; não
+            // destravar nem apagar o deslocamento pendente dela
+            return;
+        }
+        if (i == readerRenderToken && readerOpen) {
+            readerLoading.setVisibility(8);
+            if (bitmap == null) {
+                // avanço falhou: volta p/ página de origem, não pula a que falhou
+                if (readerAdvanceFrom >= 0 && readerAdvanceFrom != readerPage) {
+                    readerPage = readerAdvanceFrom;
+                    if (readerBook != null) {
+                        readerBook.lastPage = readerPage;
+                        host.saveStoreAsyncCoalesced();
+                    }
+                    updateReaderChrome();
+                }
+                readerAdvanceFrom = -1;
+                readerAdvancing = false;
+                pendingReaderShiftX = 0f;
+                pendingReaderShiftY = 0f;
+                pendingReaderSeamless = false;
+                host.toast("Não consegui mostrar a página " + (i2 + 1) + " deste PDF.");
+                return;
+            }
+            readerPrevSize = prevSize;
+            readerCurrSize = currSize;
+            readerNextSize = nextSize;
+            boolean seamless = readerAdvancing && pendingReaderSeamless;
+            float focus = prevSize > 0 ? prevSize + 24 : 0;
+            readerZoom.setContinuous(readerMode,
+                    readerMode == 2 ? focus : 0f,
+                    readerMode == 1 ? focus : 0f);
+            readerZoom.setImageBitmap(bitmap);
+            if (seamless) {
+                // mesmo ponto visual, sem corte: só desloca o composto novo
+                readerZoom.keepViewWithShift(pendingReaderShiftX, pendingReaderShiftY);
+            } else {
+                readerZoom.resetZoom();
+                float f = host.pendingReaderZoom;
+                if (f > 1.01f) {
+                    readerZoom.m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(f);
+                    host.pendingReaderZoom = 1.0f;
+                }
+            }
+            readerAdvancing = false;
+            readerAdvanceFrom = -1;
+            pendingReaderShiftX = 0f;
+            pendingReaderShiftY = 0f;
+                pendingReaderSeamless = false;
+            // se o dedo/inércia continuou durante a renderização, já reavalia
+            checkReaderContinuousEdge();
+        }
+    }
+
+    /* renamed from: lambda$confirmRemoveBookFolder$99$com-victor-victorcria-MainActivity, reason: not valid java name */
+    /* synthetic */ void m58xb9ddcc6b(DialogInterface dialogInterface, int i) {
+        bookScanGeneration++;
+        try {
+            host.getContentResolver().releasePersistableUriPermission(Uri.parse(host.store.booksFolderUri), 1);
+        } catch (Exception unused) {
+        }
+        synchronized (host.store) {
+            for (int size = host.store.books.size() - 1; size >= 0; size--) {
+                Store.Book book = host.store.books.get(size);
+                if (book.sourceFolderUri != null && !book.sourceFolderUri.isEmpty()) {
+                    host.store.books.remove(size);
+                }
+            }
+            host.store.booksFolderUri = "";
+            host.store.booksFolderName = "";
+            host.store.save();
+        }
+        bookFolderWarning = "";
+        host.suppressGridRestore = true; // sem a pasta: começa do início
+        host.render();
+        host.toast("Pasta removida da biblioteca.");
+    }
+}

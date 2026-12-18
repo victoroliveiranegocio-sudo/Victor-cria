@@ -18,12 +18,12 @@ final class BookGridAdapter extends BaseAdapter {
 
     @Override // android.widget.Adapter
     public int getCount() {
-        return host.filteredBooks.size();
+        return host.readerController.filteredBooks.size();
     }
 
     @Override // android.widget.Adapter
     public Object getItem(int i) {
-        return host.filteredBooks.get(i);
+        return host.readerController.filteredBooks.get(i);
     }
 
     @Override // android.widget.Adapter
@@ -66,7 +66,7 @@ final class BookGridAdapter extends BaseAdapter {
             linearLayout.setTag(bookHolder);
         }
         linearLayout.setLayoutParams(new AbsListView.LayoutParams(dp, i2 + host.dp(62)));
-        Store.Book book = (Store.Book) host.filteredBooks.get(i);
+        Store.Book book = (Store.Book) host.readerController.filteredBooks.get(i);
         bookHolder.title.setText(book.title);
         StringBuilder sb = new StringBuilder();
         if (book.pageCount > 0) {

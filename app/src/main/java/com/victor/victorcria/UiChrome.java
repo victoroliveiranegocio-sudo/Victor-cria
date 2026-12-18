@@ -306,13 +306,13 @@ final class UiChrome {
                         if (host.openMenus.contains(key)) host.openMenus.remove(key);
                         else host.openMenus.add(key);
                         applyAppIcon(host, (Button) v, host.openMenus.contains(key) ? "✕" : "＋", 28);
-                        if (key.equals("livro") && host.readerOpen) {
+                        if (key.equals("livro") && host.readerController.readerOpen) {
                             // host.render() retorna cedo com readerBuilt: alterna a
                             // visibilidade das barras sem reabrir a sessão do PDF
                             boolean showBars = host.openMenus.contains(key);
-                            animateBarVisibility(host, host.readerTopBar, showBars);
-                            animateBarVisibility(host, host.readerBottomBar, showBars);
-                            animateBarVisibility(host, host.readerHint, showBars);
+                            animateBarVisibility(host, host.readerController.readerTopBar, showBars);
+                            animateBarVisibility(host, host.readerController.readerBottomBar, showBars);
+                            animateBarVisibility(host, host.readerController.readerHint, showBars);
                         } else {
                             host.render();
                         }

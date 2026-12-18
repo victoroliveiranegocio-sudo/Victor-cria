@@ -62,8 +62,8 @@ final class BackupViews {
     /** Bytes dos caches em memória (miniaturas + PDF + prancheta + capa + roda). */
     static long memoryCacheBytes(MainActivity host) {
         long total = host.thumbCache.size() + ColorWheelView.cachedWheelBytes();
-        synchronized (host.readerPageCache) {
-            for (Bitmap b : host.readerPageCache.values()) total += b.getByteCount();
+        synchronized (host.readerController.readerPageCache) {
+            for (Bitmap b : host.readerController.readerPageCache.values()) total += b.getByteCount();
         }
         if (host.boardView != null) total += host.boardView.cacheBytes();
         if (host.coverCache != null) total += host.coverCache.getByteCount();
@@ -95,7 +95,7 @@ final class BackupViews {
                 .setPositiveButton("Limpar", (dialog, which) -> {
                     long before = memoryCacheBytes(host);
                     host.thumbCache.evictAll();
-                    synchronized (host.readerPageCache) { host.readerPageCache.clear(); }
+                    synchronized (host.readerController.readerPageCache) { host.readerController.readerPageCache.clear(); }
                     if (host.boardView != null) host.boardView.clearCache();
                     host.coverCache = null;
                     host.coverCacheStamp = -1L;

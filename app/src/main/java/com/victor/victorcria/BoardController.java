@@ -856,7 +856,9 @@ final class BoardController {
         text.setPadding(host.dp(16), host.dp(host.TAB_PROFILE), host.dp(16), 0);
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
+        // respiro inferior maior: ícone+rótulo inteiros, sem encostar
+        // na borda/barra de navegação (rótulos cortados embaixo)
+        linearLayout2.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(24));
         Button bigButton5 = host.bigButton("✎ Notas", false);
         host.boardNotesButton = bigButton5;
         bigButton5.setTextSize(14.0f);
@@ -866,7 +868,7 @@ final class BoardController {
                 m147lambda$showBoardTab$171$comvictorvictorcriaMainActivity(host, view);
             }
         });
-        linearLayout2.addView(host.boardNotesButton, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
+        linearLayout2.addView(host.boardNotesButton, new LinearLayout.LayoutParams(0, host.dp(64), 1.0f));
         Button bigButton6 = host.bigButton("🔗 Conectar", false);
         host.boardConnectButton = bigButton6;
         bigButton6.setTextSize(14.0f);
@@ -876,14 +878,14 @@ final class BoardController {
                 m148lambda$showBoardTab$172$comvictorvictorcriaMainActivity(host, view);
             }
         });
-        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, host.dp(52), 1.2f);
+        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, host.dp(64), 1.2f);
         layoutParams5.leftMargin = host.dp(8);
         host.boardConnectButton.setLayoutParams(layoutParams5);
         linearLayout2.addView(host.boardConnectButton);
         Button importFromFolders = host.bigButton("📥 Pastas", false);
         importFromFolders.setTextSize(14.0f);
         importFromFolders.setOnClickListener(v -> host.askFolderToImportToBoard(board));
-        LinearLayout.LayoutParams importLp = new LinearLayout.LayoutParams(0, host.dp(52), 1.0f);
+        LinearLayout.LayoutParams importLp = new LinearLayout.LayoutParams(0, host.dp(64), 1.0f);
         importLp.leftMargin = host.dp(8);
         importFromFolders.setLayoutParams(importLp);
         linearLayout2.addView(importFromFolders);
@@ -896,13 +898,13 @@ final class BoardController {
                 m149lambda$showBoardTab$173$comvictorvictorcriaMainActivity(host, board, view);
             }
         });
-        LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(0, host.dp(52), 0.8f);
+        LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(0, host.dp(64), 0.8f);
         layoutParams6.leftMargin = host.dp(8);
         host.boardRemoveButton.setLayoutParams(layoutParams6);
         linearLayout2.addView(host.boardRemoveButton);
         Button bigButton8 = host.bigButton("⌖", false);
         bigButton8.setTextSize(20.0f);
-        LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
+        LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(host.dp(64), host.dp(64));
         layoutParams7.leftMargin = host.dp(8);
         bigButton8.setLayoutParams(layoutParams7);
         bigButton8.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda206
@@ -912,6 +914,15 @@ final class BoardController {
             }
         });
         linearLayout2.addView(bigButton8);
+        for (int i = 0; i < linearLayout2.getChildCount(); i++) {
+            View child = linearLayout2.getChildAt(i);
+            child.setPadding(child.getPaddingLeft(), host.dp(6),
+                    child.getPaddingRight(), host.dp(6));
+            if (child instanceof Button) {
+                ((Button) child).setSingleLine(true);
+                ((Button) child).setMinHeight(host.dp(64));
+            }
+        }
         if (!host.boardFullscreen && host.openMenus.contains("prancheta")) {
             screenLayout.addView(text);
             screenLayout.addView(linearLayout2);

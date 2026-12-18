@@ -139,8 +139,8 @@ public class MainActivity extends Activity {
     private static final int COLLECT_DENSE = 1;
     private static final int COLLECT_DENSE_MORE = 2;
     private static final int COLLECT_PICKER = 0;
-    private static final int REQ_PICK_BOOKS = 1003;
-    private static final int REQ_PICK_BOOK_FOLDER = 1004;
+    static final int REQ_PICK_BOOKS = 1003;
+    static final int REQ_PICK_BOOK_FOLDER = 1004;
     private static final int REQ_PICK_COLOR_IMAGE = 1002;
     private static final int REQ_PICK_IMAGES = 1001;
     private static final int REQ_PICK_IMAGES_FILES = 1007;
@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_COVER = 1015;
     private static final int REQ_PICK_THEME_PHOTO = 1016;
     private static final int TAB_BOARD = 2;
-    private static final int TAB_BOOKS = 3;
+    static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
     static final int TAB_FOLDERS = 1;
     static final int TAB_IMAGES = 0;
@@ -166,8 +166,6 @@ public class MainActivity extends Activity {
     Button boardNotesButton;
     Button boardRemoveButton;
     BoardView boardView;
-    private BaseAdapter bookAdapter;
-    private TextView bookEmpty;
     private TextView colorInfo;
     private LinearLayout colorSwatchRow;
     private TextView harmonyMixTitle;
@@ -221,13 +219,6 @@ public class MainActivity extends Activity {
     TextView miniPlayerTime;
     TextView miniPlayerTitle;
     FrameLayout miniPlayerView;
-    private Store.Book readerBook;
-    private ProgressBar readerLoading;
-    private Button readerNextButton;
-    private TextView readerPageLabel;
-    private Button readerPrevButton;
-    private PdfUtil.Session readerSession;
-    private ZoomImageView readerZoom;
     FrameLayout root;
     TextView selectionCounterView;
     Button sendToBoardButton;
@@ -250,6 +241,25 @@ public class MainActivity extends Activity {
     Store store;
     // Núcleo do visualizador (estado viewer* mora no controlador)
     final ViewerController viewerController = new ViewerController(this);
+    // Núcleo de aulas (estado lesson* mora no controlador)
+    final LessonsController lessonsController = new LessonsController(this);
+    // Núcleo de livros/leitor (estado reader* mora no controlador)
+    final ReaderController readerController = new ReaderController(this);
+
+    void showLessonsTab() { lessonsController.showLessonsTab(); }
+    void showBooksTab() { readerController.showBooksTab(); }
+    void showBookReader() { readerController.showBookReader(); }
+    void closeReader() { readerController.closeReader(); }
+    void closeReaderSession() { readerController.closeReaderSession(); }
+    void importBooks(List<Uri> list) { readerController.importBooks(list); }
+    void onBookFolderPicked(Uri uri) { readerController.onBookFolderPicked(uri); }
+    public int bookColumns() { return readerController.bookColumns(); }
+    public void loadBookThumbInto(ImageView imageView, TextView textView, Store.Book book) {
+        readerController.loadBookThumbInto(imageView, textView, book);
+    }
+    void renderReaderPage() { readerController.renderReaderPage(); }
+    void updateReaderChrome() { readerController.updateReaderChrome(); }
+    void releaseTreePermission(Uri uri) { readerController.releaseTreePermission(uri); }
     ValueCallback<Uri[]> webFileCallback;
     static final int TAB_LESSONS = 4;
     static final int TAB_PROFILE = 6;
@@ -280,7 +290,7 @@ public class MainActivity extends Activity {
     private long lastStudySaveElapsed = 0;
     private boolean studyUnsaved = false;
     boolean miniPlayerPlaying = false;
-    private final java.util.Set<String> thumbLoading = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    final java.util.Set<String> thumbLoading = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     int studyStatsPeriod = 1;
     private final Runnable studyTicker = new Runnable() { // from class: com.victor.victorcria.MainActivity.1
         @Override // java.lang.Runnable
@@ -322,7 +332,7 @@ public class MainActivity extends Activity {
             MainActivity.this.refreshMiniPlayer();
         }
     };
-    private float pendingReaderZoom = 1.0f;
+    float pendingReaderZoom = 1.0f;
     String boardSelectedItemId = null;
     boolean boardConnectModeSaved = false;
     private int savedScrollY = 0;
@@ -351,9 +361,6 @@ public class MainActivity extends Activity {
     int socialReturnTab = -1;
     Object socialReturnTopic;
     boolean socialReturnBoardOpen = false;
-    View readerTopBar;
-    View readerBottomBar;
-    View readerHint;
     private final java.util.List<Button> harmonyChips = new java.util.ArrayList<>();
     private TextView paletteLoadedLabel;
     private String inspirationTopic = "";
@@ -370,8 +377,7 @@ public class MainActivity extends Activity {
     // de onde o usuário parou, sem recomeçar do início.
     private final java.util.Map<String, int[]> gridScrollByKey = new java.util.LinkedHashMap<>();
     String currentGridKey = null;
-    private boolean suppressGridRestore = false;
-    private int readerAdvanceFrom = -1;
+    boolean suppressGridRestore = false;
     android.graphics.Bitmap coverCache;
     long coverCacheStamp = -1L;
     // Tema por foto: foto do usuário como fundo do app, nítida ou
@@ -402,7 +408,7 @@ public class MainActivity extends Activity {
         if (this.currentTopic != null || this.boardOpen) depth = Math.max(depth, 1);
         if (this.tab == TAB_COLORS && this.colorsTopic > 0) depth = Math.max(depth, 1);
         if (this.trashOpen) depth = Math.max(depth, 2);
-        if (this.viewerController.open || this.readerOpen || this.socialWebOpen) depth = 3;
+        if (this.viewerController.open || this.readerController.readerOpen || this.socialWebOpen) depth = 3;
         return depth;
     }
 
@@ -484,33 +490,7 @@ public class MainActivity extends Activity {
     private int harmonyIndex = 2;
     final List<Store.Topic> filteredTopics = new ArrayList();
     final List<ImageRef> filteredImages = new ArrayList();
-    final List<Store.Book> filteredBooks = new ArrayList();
-    private int bookSortMode = 0;
-    private String bookFolderWarning = "";
-    private volatile int bookScanGeneration = 0;
-    boolean readerOpen = false;
-    private boolean readerBuilt = false;
-    private int readerPage = 0;
-    private int readerPageCount = 0;
-    private int readerMode = 1; // rolagem contínua por padrão // 0 página inteira, 1 uma abaixo da outra, 2 lado a lado
-    // Leitura contínua: geometria do composto (anterior+atual+próxima) e avanço sem corte
-    private int readerPrevSize = 0;
-    private int readerCurrSize = 0;
-    private int readerNextSize = 0;
-    private boolean readerAdvancing = false;
-    private float pendingReaderShiftX = 0f;
-    private float pendingReaderShiftY = 0f;
-    private boolean pendingReaderSeamless = false;
-    final java.util.Map<String, Bitmap> readerPageCache = new java.util.LinkedHashMap<>(16, 0.75f, true); // LRU: get renova, voltar não expulsa o trio
-    private volatile int readerRenderToken = 0;
     private boolean savePending = false;
-    private String lessonQuery = "";
-    private final List<NetUtil.Video> lessonResults = new ArrayList();
-    private String lessonStatus = "";
-    private boolean lessonSearching = false;
-    private boolean prioritizePt = true;
-    private boolean showFavoriteLessons = false;
-    private volatile int lessonSearchGeneration = 0;
     volatile boolean importCancelled = false;
     boolean socialWebOpen = false;
     String socialWebName = "";
@@ -549,8 +529,6 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
 
     /* JADX INFO: Access modifiers changed from: private */
-
-
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -634,37 +612,6 @@ public class MainActivity extends Activity {
 
 
     void addImagesToBoardAndOpen(List<Store.ImageItem> list, Store.Board board, boolean z) { BoardController.addImagesToBoardAndOpen(this, list, board, z); }
-
-    private void addLessonCards(LinearLayout linearLayout, List<NetUtil.Video> list) {
-        if (!isWide()) {
-            Iterator<NetUtil.Video> it = list.iterator();
-            while (it.hasNext()) {
-                linearLayout.addView(lessonCard(it.next()));
-            }
-            return;
-        }
-        for (int i = 0; i < list.size(); i += 2) {
-            LinearLayout linearLayout2 = new LinearLayout(this);
-            linearLayout2.setOrientation(0);
-            linearLayout2.addView(lessonCard(list.get(i)), new LinearLayout.LayoutParams(0, -2, 1.0f));
-            int i2 = i + 1;
-            if (i2 < list.size()) {
-                LinearLayout lessonCard = lessonCard(list.get(i2));
-                LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-                layoutParams.leftMargin = dp(12);
-                linearLayout2.addView(lessonCard, layoutParams);
-            } else {
-                linearLayout2.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
-            }
-            linearLayout.addView(linearLayout2);
-        }
-    }
-
-
-
-
-
-
 
 
     void addMiniPlayerSection(LinearLayout linearLayout) {
@@ -761,46 +708,6 @@ public class MainActivity extends Activity {
         BoardViews.pickerDialog(this, str, consumer);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void bookAddOptions() {
-        themedDialog().setTitle("Adicionar livros").setItems(new String[]{"📁  Escolher pasta de PDFs", "+  Adicionar PDFs individuais"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda95
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m35lambda$bookAddOptions$92$comvictorvictorcriaMainActivity(dialogInterface, i);
-            }
-        }).show();
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public int bookColumns() {
-        return adaptiveColumns(3, 150, 5);
-    }
-
-    private PdfUtil.FdSupplier bookFdSupplier(final Store.Book book) {
-        return new PdfUtil.FdSupplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda247
-            @Override // com.victor.victorcria.PdfUtil.FdSupplier
-            public final ParcelFileDescriptor open() throws java.io.IOException {
-                return MainActivity.this.m36lambda$bookFdSupplier$80$comvictorvictorcriaMainActivity(book);
-            }
-        };
-    }
-
-    private void bookOptions(final Store.Book book) {
-        boolean z = (book.sourceFolderUri == null || book.sourceFolderUri.isEmpty()) ? false : true;
-        ArrayList arrayList = new ArrayList();
-        arrayList.add("Abrir livro");
-        if (book.lastPage > 0) {
-            arrayList.add("Recomeçar do início");
-        }
-        arrayList.add("Renomear");
-        arrayList.add(z ? "Remover da biblioteca" : "Excluir livro");
-        themedDialog().setTitle(book.title).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda165
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m38lambda$bookOptions$96$comvictorvictorcriaMainActivity(arrayList, book, dialogInterface, i);
-            }
-        }).show();
-    }
 
     private void buildMascotCard() {
         FrameLayout frameLayout = new FrameLayout(this);
@@ -912,38 +819,6 @@ public class MainActivity extends Activity {
     /* JADX INFO: Access modifiers changed from: private */
 
 
-    private void closeReader() {
-        Store.Book book = this.readerBook;
-        if (book != null) {
-            book.lastPage = this.readerPage;
-            this.store.save();
-        }
-        closeReaderSession();
-        this.readerOpen = false;
-        this.readerBuilt = false;
-        this.readerBook = null;
-        this.tab = 3;
-        render();
-    }
-
-    private void closeReaderSession() {
-        this.readerAdvanceFrom = -1;
-        this.readerPrevSize = 0;
-        this.readerCurrSize = 0;
-        this.readerNextSize = 0;
-        this.readerRenderToken++;
-        synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
-        this.readerAdvancing = false;
-        this.pendingReaderShiftX = 0f;
-        this.pendingReaderShiftY = 0f;
-                this.pendingReaderSeamless = false;
-        PdfUtil.Session session = this.readerSession;
-        if (session != null) {
-            session.close();
-            this.readerSession = null;
-        }
-    }
-
     void closeSocialBrowser() {
         SocialBrowser.closeSocialBrowser(this);
     }
@@ -1009,46 +884,6 @@ public class MainActivity extends Activity {
         negativeButton.show();
     }
 
-    private void confirmDeleteBook(final Store.Book book) {
-        String str = null;
-        boolean z = (book.sourceFolderUri == null || book.sourceFolderUri.isEmpty()) ? false : true;
-        String str2 = z ? "Remover da biblioteca?" : "Excluir livro?";
-        StringBuilder sb = new StringBuilder();
-        if (z) {
-            str = "\"" + book.title + "\" sai da biblioteca. O arquivo PDF na sua pasta NÃO é apagado.";
-        } else {
-            str = "\"" + book.title + "\" sai do app. O arquivo original no celular não é afetado.";
-        }
-        sb.append(str);
-        sb.append(trashNote());
-        String str3 = "";
-        if (!this.store.trashEnabled && z) {
-            str3 = " Ele não volta ao atualizar a pasta.";
-        }
-        sb.append(str3);
-        confirmDelete(str2, sb.toString(), z ? "Remover" : "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda116
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m52lambda$confirmDeleteBook$97$comvictorvictorcriaMainActivity(book);
-            }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda117
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m53lambda$confirmDeleteBook$98$comvictorvictorcriaMainActivity(book, z);
-            }
-        });
-    }
-
-
-
-    private void confirmRemoveBookFolder() {
-        themedDialog().setTitle("Remover pasta escolhida?").setMessage("Os livros dessa pasta saem da biblioteca. Nenhum arquivo é apagado do celular, e você pode escolher a pasta de novo quando quiser.").setPositiveButton("Remover", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda196
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m58xb9ddcc6b(dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
-    }
 
     void copyToClipboard(String str, String str2) {
         ClipboardManager clipboardManager = (ClipboardManager) getSystemService("clipboard");
@@ -1136,7 +971,7 @@ public class MainActivity extends Activity {
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct add '--show-bad-code' argument
     */
-    private java.lang.String displayName(android.net.Uri uri) {
+    java.lang.String displayName(android.net.Uri uri) {
         android.database.Cursor cursor = null;
         try {
             cursor = getContentResolver().query(uri, new String[]{"_display_name"}, null, null, null);
@@ -1266,37 +1101,6 @@ public class MainActivity extends Activity {
 
     TextView emptyMessage(String str) { return UiChrome.emptyMessage(this, str); }
 
-    private void enrichPageCounts(int i, List<Store.Book> list) {
-        int i2 = 0;
-        for (Store.Book book : list) {
-            if (i != this.bookScanGeneration) {
-                return;
-            }
-            if (book.pageCount == 0) {
-                book.pageCount = PdfUtil.pageCount(bookFdSupplier(book));
-                i2++;
-                if (i2 % 20 == 0) {
-                    runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda197
-                        @Override // java.lang.Runnable
-                        public final void run() {
-                            MainActivity.this.m75lambda$enrichPageCounts$104$comvictorvictorcriaMainActivity();
-                        }
-                    });
-                }
-            }
-        }
-        if (i2 > 0) {
-            synchronized (this.store) {
-                this.store.save();
-            }
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda198
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m76lambda$enrichPageCounts$105$comvictorvictorcriaMainActivity();
-                }
-            });
-        }
-    }
 
     void ensureNotificationPermission() {
         if (hasNotificationPermission()) {
@@ -1321,7 +1125,6 @@ public class MainActivity extends Activity {
      *  (ou do redirecionador oficial dele, ex.: pin.it -> Pinterest).
      *  Isso também cura dados já contaminados pelo bug antigo, em que
      *  a página de um site era gravada no link de outro. */
-
 
 
     private SocialSessionStore socialSession;
@@ -1359,9 +1162,6 @@ public class MainActivity extends Activity {
     void trimSocialTabs() {
         SocialBrowser.trimSocialTabs(this);
     }
-
-
-
 
 
     void enterFolderReorder() {
@@ -1457,26 +1257,6 @@ public class MainActivity extends Activity {
         return BoardLayout.freePosition(board, f, f2);
     }
 
-    private void goToReaderPage(int i) {
-        int i2 = this.readerPageCount;
-        int max = i2 > 0 ? Math.max(0, Math.min(i, i2 - 1)) : Math.max(0, i);
-        if (max == this.readerPage && this.readerSession != null) {
-            updateReaderChrome();
-            return;
-        }
-        this.readerPage = max;
-        this.readerAdvanceFrom = -1;
-        this.readerAdvancing = false;
-        this.pendingReaderShiftX = 0f;
-        this.pendingReaderShiftY = 0f;
-                this.pendingReaderSeamless = false;
-        Store.Book book = this.readerBook;
-        if (book != null) {
-            book.lastPage = max;
-            saveStoreAsyncCoalesced();
-        }
-        renderReaderPage();
-    }
 
     private void handleBreakIntent(Intent intent) {
         String stringExtra = null;
@@ -1551,23 +1331,10 @@ public class MainActivity extends Activity {
         return SocialBrowser.handleSocialNavigation(this, webView, str);
     }
 
-    private boolean hasBookFolderPermission() {
-        if (this.store.booksFolderUri != null && !this.store.booksFolderUri.isEmpty()) {
-            Uri parse = Uri.parse(this.store.booksFolderUri);
-            for (UriPermission uriPermission : getContentResolver().getPersistedUriPermissions()) {
-                if (uriPermission.isReadPermission() && parse.equals(uriPermission.getUri())) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
 
     boolean hasNotificationPermission() {
         return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == 0;
     }
-
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1590,24 +1357,6 @@ public class MainActivity extends Activity {
         return gridView;
     }
 
-
-
-    private void importBooks(final List<Uri> list) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(24), dp(24), dp(24), dp(24));
-        linearLayout.addView(new ProgressBar(this));
-        linearLayout.addView(text("  Importando livros…", 16.0f, Ui.TEXT, false));
-        final AlertDialog create = themedDialog().setView(linearLayout).setCancelable(false).create();
-        create.show();
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda118
-            @Override // java.lang.Runnable
-            public final void run() {
-                try { MainActivity.this.m90lambda$importBooks$107$comvictorvictorcriaMainActivity(list, create); } catch (Exception e) { }
-            }
-        });
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: importImages, reason: merged with bridge method [inline-methods] */
@@ -1654,8 +1403,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
     boolean isLandscape() {
         return getResources().getConfiguration().orientation == 2;
     }
@@ -1683,7 +1430,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isStudyingNow() {
-        return this.appForeground && this.tab == 2 && this.boardOpen && this.currentBoard != null && this.currentTopic == null && !this.socialWebOpen && !this.readerOpen && !this.viewerController.open && !this.trashOpen && this.store.breakPauseEndsAt <= System.currentTimeMillis();
+        return this.appForeground && this.tab == 2 && this.boardOpen && this.currentBoard != null && this.currentTopic == null && !this.socialWebOpen && !this.readerController.readerOpen && !this.viewerController.open && !this.trashOpen && this.store.breakPauseEndsAt <= System.currentTimeMillis();
     }
 
     boolean isWide() {
@@ -1699,30 +1446,11 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
-
-
-
-
     static /* synthetic */ void lambda$editStudyItem$156(int[] iArr, int i, Runnable runnable, View view) {
         iArr[0] = i;
         runnable.run();
     }
 
-    static /* synthetic */ void lambda$loadBookThumbInto$93(String str, ImageView imageView, Bitmap bitmap, TextView textView) {
-        if (str.equals(imageView.getTag())) {
-            imageView.setImageBitmap(bitmap);
-            textView.setVisibility(8);
-        }
-    }
-
-    static /* synthetic */ void lambda$loadLessonThumbInto$202(String str, ImageView imageView, Bitmap bitmap) {
-        if (str.equals(imageView.getTag())) {
-            imageView.setImageBitmap(bitmap);
-        }
-    }
 
     static /* synthetic */ void lambda$loadProfilePhotoInto$121(String str, ImageView imageView, Bitmap bitmap, TextView textView) {
         if (str.equals(imageView.getTag())) {
@@ -1746,12 +1474,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
-
-
-
     static /* synthetic */ void lambda$updateImportProgress$298(ViewHolders.ImportProgress importProgress, String str, int i, int i2) {
         importProgress.label.setText(str);
         if (i > 0) {
@@ -1761,92 +1483,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout lessonCard(final NetUtil.Video video) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setBackground(roundedBg(Ui.SURFACE, 18));
-        linearLayout.setPadding(dp(10), dp(10), dp(10), dp(10));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = dp(10);
-        linearLayout.setLayoutParams(layoutParams);
-        ImageView imageView = new ImageView(this);
-        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        imageView.setBackground(roundedBg(Ui.SURFACE_ALT, 10));
-        imageView.setLayoutParams(new LinearLayout.LayoutParams(dp(144), dp(81)));
-        linearLayout.addView(imageView);
-        loadLessonThumbInto(imageView, video);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        linearLayout2.setPadding(dp(12), 0, dp(TAB_LESSONS), 0);
-        TextView text = text(video.title, 15.0f, Ui.TEXT, true);
-        text.setMaxLines(3);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(text);
-        if (!video.channel.isEmpty()) {
-            TextView text2 = text(video.channel, 13.0f, Ui.TEXT_DIM, false);
-            text2.setSingleLine(true);
-            text2.setEllipsize(TextUtils.TruncateAt.END);
-            text2.setPadding(0, dp(TAB_LESSONS), 0, 0);
-            linearLayout2.addView(text2);
-        }
-        StringBuilder sb = new StringBuilder();
-        if (!video.durationText.isEmpty()) {
-            sb.append("⏱ ");
-            sb.append(video.durationText);
-        }
-        if (!video.viewsText.isEmpty()) {
-            if (sb.length() > 0) {
-                sb.append("  ·  ");
-            }
-            sb.append(video.viewsText);
-        }
-        if (sb.length() > 0) {
-            TextView text3 = text(sb.toString(), 12.0f, Ui.TEXT_DIM, false);
-            text3.setSingleLine(true);
-            text3.setEllipsize(TextUtils.TruncateAt.END);
-            text3.setPadding(0, dp(TAB_LESSONS), 0, 0);
-            linearLayout2.addView(text3);
-        }
-        if ("pt".equals(video.lang) || "en".equals(video.lang)) {
-            TextView text4 = text("pt".equals(video.lang) ? "🇧🇷 em português" : "🌎 gringo · veja dublagem/legenda", 12.0f, "pt".equals(video.lang) ? Ui.TEXT : Ui.SELECT, true);
-            text4.setPadding(0, dp(TAB_PROFILE), 0, 0);
-            linearLayout2.addView(text4);
-        }
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        boolean isFavoriteLesson = this.store.isFavoriteLesson(video.id);
-        Button button = new Button(this);
-        applyAppIcon(button, "★", 26);
-        button.setAlpha(isFavoriteLesson ? 1.0f : 0.45f);
-        button.setTextSize(24.0f);
-        button.setTextColor(isFavoriteLesson ? Ui.SELECT : Ui.TEXT_DIM);
-        button.setBackground(roundedBg(Ui.SURFACE_ALT, 14));
-        button.setPadding(0, 0, 0, 0);
-        button.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(52)));
-        button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda137
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m99lambda$lessonCard$198$comvictorvictorcriaMainActivity(video, view);
-            }
-        });
-        linearLayout.addView(button);
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda138
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m100lambda$lessonCard$199$comvictorvictorcriaMainActivity(video, view);
-            }
-        });
-        linearLayout.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda139
-            @Override // android.view.View.OnLongClickListener
-            public final boolean onLongClick(View view) {
-                return MainActivity.this.m102lambda$lessonCard$201$comvictorvictorcriaMainActivity(video, view);
-            }
-        });
-        return linearLayout;
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     /** Dedup de thumbs em voo: rolagem rápida não enfileira o mesmo decode dezenas de vezes. */
-    private boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
+    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
         if (this.thumbLoading.add(key)) return true;
         // outra célula já está carregando: quando terminar, preenche esta do cache
         this.mainHandler.postDelayed(() -> {
@@ -1856,42 +1496,6 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    public void loadBookThumbInto(final ImageView imageView, final TextView textView, final Store.Book book) {
-        String str = "book:" + book.id;
-        imageView.setTag(str);
-        Bitmap bitmap = this.thumbCache.get(str);
-        if (bitmap != null) {
-            imageView.setImageBitmap(bitmap);
-            textView.setVisibility(8);
-        } else {
-            imageView.setImageBitmap(null);
-            textView.setVisibility(0);
-            if (!beginThumbLoad(str, imageView, str)) return;
-            this.thumbPool.execute(() -> {
-                try { m103lambda$loadBookThumbInto$94$comvictorvictorcriaMainActivity(book, str, imageView, textView); }
-                finally { this.thumbLoading.remove(str); }
-            });
-        }
-    }
-
-    private void loadLessonThumbInto(final ImageView imageView, final NetUtil.Video video) {
-        String str = "yt:" + video.id;
-        imageView.setTag(str);
-        Bitmap bitmap = this.thumbCache.get(str);
-        if (bitmap != null) {
-            imageView.setImageBitmap(bitmap);
-            return;
-        }
-        imageView.setImageBitmap(null);
-        if (video.thumbUrl == null || video.thumbUrl.isEmpty()) {
-            return;
-        }
-        if (!beginThumbLoad(str, imageView, str)) return;
-        this.thumbPool.execute(() -> {
-            try { m104xd9fd2865(video, str, imageView); }
-            finally { this.thumbLoading.remove(str); }
-        });
-    }
 
     private void loadMoreDenseGrid() {
         SocialBrowser.loadMoreDenseGrid(this);
@@ -1940,10 +1544,6 @@ public class MainActivity extends Activity {
             finally { this.thumbLoading.remove(str); }
         });
     }
-
-
-
-
 
 
     private Button mascotButton(String str, boolean z, final Runnable runnable) {
@@ -2045,9 +1645,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
     private void moveStudyItem(int i, int i2) {
         int i3 = i2 + i;
         if (i < 0 || i >= this.store.studyItems.size() || i3 < 0 || i3 >= this.store.studyItems.size()) {
@@ -2058,39 +1655,6 @@ public class MainActivity extends Activity {
         render();
     }
 
-    private void onBookFolderPicked(Uri uri) {
-        String str = null;
-        try {
-            getContentResolver().takePersistableUriPermission(uri, 1);
-        } catch (Exception unused) {
-        }
-        String str2 = this.store.booksFolderUri;
-        if (str2 != null && !str2.isEmpty() && !str2.equals(uri.toString())) {
-            try {
-                getContentResolver().releasePersistableUriPermission(Uri.parse(str2), 1);
-            } catch (Exception unused2) {
-            }
-        }
-        if (str2 == null || !str2.equals(uri.toString())) {
-            this.suppressGridRestore = true; // pasta nova: começa do início
-        }
-        this.store.booksFolderUri = uri.toString();
-        try {
-            str = displayName(DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)));
-        } catch (Exception unused3) {
-            str = null;
-        }
-        Store store = this.store;
-        if (str == null) {
-            str = "Pasta de PDFs";
-        }
-        store.booksFolderName = str;
-        this.bookFolderWarning = "";
-        this.store.save();
-        this.tab = 3;
-        this.currentTopic = null;
-        scanBookFolder();
-    }
 
     public void onDenseImagesCollected(List<NetUtil.WebImage> list, boolean z) {
         SocialBrowser.onDenseImagesCollected(this, list, z);
@@ -2111,28 +1675,6 @@ public class MainActivity extends Activity {
 
     android.widget.PopupWindow notesPopup;
 
-    private void openReader(Store.Book book) {
-        closeReaderSession();
-        this.readerBook = book;
-        this.readerPage = Math.max(0, book.lastPage);
-        this.readerPageCount = Math.max(0, book.pageCount);
-        this.readerOpen = true;
-        this.readerBuilt = false;
-        render();
-    }
-
-    private void openReaderSession() {
-        final Store.Book book = this.readerBook;
-        int i = this.readerRenderToken + 1;
-        this.readerRenderToken = i;
-        this.readerLoading.setVisibility(0);
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda40
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m116lambda$openReaderSession$117$comvictorvictorcriaMainActivity(book, i);
-            }
-        });
-    }
 
     void openSocialLink(Store.SocialLink socialLink) {
         SocialBrowser.openSocialLink(this, socialLink);
@@ -2168,28 +1710,6 @@ public class MainActivity extends Activity {
         this.viewerController.open(topic, imageItem, fromView);
     }
 
-
-    private void pickBookFolder() {
-        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT_TREE");
-        intent.addFlags(65);
-        try {
-            startActivityForResult(intent, REQ_PICK_BOOK_FOLDER);
-        } catch (Exception unused) {
-            toast("Nenhum seletor de pastas encontrado no celular.");
-        }
-    }
-
-    private void pickBooks() {
-        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
-        intent.addCategory("android.intent.category.OPENABLE");
-        intent.setType("application/pdf");
-        intent.putExtra("android.intent.extra.ALLOW_MULTIPLE", true);
-        try {
-            startActivityForResult(intent, REQ_PICK_BOOKS);
-        } catch (Exception unused) {
-            toast("Nenhum seletor de arquivos encontrado no celular.");
-        }
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
 
@@ -2401,25 +1921,6 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
     }
 
-    private void promptGoToPage() {
-        if (this.readerPageCount <= 0) {
-            return;
-        }
-        final EditText editText = new EditText(this);
-        editText.setInputType(2);
-        editText.setHint("1 a " + this.readerPageCount);
-        editText.setText(String.valueOf(this.readerPage + 1));
-        editText.setSelection(editText.getText().length());
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setPadding(dp(16), dp(8), dp(16), 0);
-        frameLayout.addView(editText);
-        themedDialog().setTitle("Ir para a página").setView(frameLayout).setPositiveButton("Ir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda154
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m120lambda$promptGoToPage$120$comvictorvictorcriaMainActivity(editText, dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
-    }
 
     void promptName(String str, String str2, Consumer<String> consumer) {
         promptName(str, str2, false, consumer);
@@ -2446,73 +1947,9 @@ public class MainActivity extends Activity {
         SocialBrowser.refreshDenseButton(this);
     }
 
-    private void refreshFilteredBooks() {
-        if (this.currentGridView != null && this.currentTopic == null
-                && this.tab == TAB_BOOKS && !this.readerOpen) {
-            this.currentGridKey = gridScrollKey();
-        }
-        this.filteredBooks.clear();
-        String lowerCase = this.query.trim().toLowerCase(Locale.ROOT);
-        synchronized (this.store) {
-            for (Store.Book book : this.store.books) {
-                if (lowerCase.isEmpty() || book.title.toLowerCase(Locale.ROOT).contains(lowerCase) || (book.folderPath != null && book.folderPath.toLowerCase(Locale.ROOT).contains(lowerCase))) {
-                    this.filteredBooks.add(book);
-                }
-            }
-        }
-        int i = this.bookSortMode;
-        if (i == 0) {
-            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda36
-                @Override // java.util.Comparator
-                public final int compare(Object obj, Object obj2) {
-                    int compare;
-                    compare = Long.compare(((Store.Book) obj2).addedAt, ((Store.Book) obj).addedAt);
-                    return compare;
-                }
-            });
-        } else if (i == 1) {
-            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda37
-                @Override // java.util.Comparator
-                public final int compare(Object obj, Object obj2) {
-                    int compareToIgnoreCase;
-                    compareToIgnoreCase = ((Store.Book) obj).title.compareToIgnoreCase(((Store.Book) obj2).title);
-                    return compareToIgnoreCase;
-                }
-            });
-        } else {
-            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda38
-                @Override // java.util.Comparator
-                public final int compare(Object obj, Object obj2) {
-                    int compare;
-                    compare = Integer.compare(((Store.Book) obj2).pageCount, ((Store.Book) obj).pageCount);
-                    return compare;
-                }
-            });
-        }
-        BaseAdapter baseAdapter = this.bookAdapter;
-        if (baseAdapter != null) {
-            baseAdapter.notifyDataSetChanged();
-        }
-        TextView textView = this.bookEmpty;
-        if (textView != null) {
-            textView.setVisibility(this.filteredBooks.isEmpty() ? 0 : 8);
-        }
-    }
-
-
-
 
     /* JADX INFO: Access modifiers changed from: private */
 
-    private void releaseTreePermission(Uri uri) {
-        if (uri.toString().equals(this.store.booksFolderUri)) {
-            return;
-        }
-        try {
-            getContentResolver().releasePersistableUriPermission(uri, 1);
-        } catch (Exception unused) {
-        }
-    }
 
     void rememberSocialPage() {
         SocialBrowser.rememberSocialPage(this);
@@ -2540,7 +1977,7 @@ public class MainActivity extends Activity {
                 android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         accumulateStudyTime();
         this.viewerController.clearPreviewsIfClosed();
-        if ((this.socialWebOpen || this.readerOpen || this.viewerController.open) && this.root != null) {
+        if ((this.socialWebOpen || this.readerController.readerOpen || this.viewerController.open) && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
                 if ("vc-eye".equals(this.root.getChildAt(i).getTag())) this.root.removeViewAt(i);
             }
@@ -2551,7 +1988,7 @@ public class MainActivity extends Activity {
         // usa um assentamento curto. Sem bloqueador de toque.
         String renderKey = this.tab + "|" + System.identityHashCode(this.currentTopic)
                 + "|" + this.boardOpen + "|" + System.identityHashCode(this.currentBoard)
-                + "|" + this.readerOpen + "|" + this.viewerController.open + "|" + this.trashOpen
+                + "|" + this.readerController.readerOpen + "|" + this.viewerController.open + "|" + this.trashOpen
                 + "|" + this.socialWebOpen + "|" + this.colorsTopic
                 + "|" + this.appFullscreen + "|" + this.boardFullscreen;
         boolean firstRender = this.lastRenderKey == null;
@@ -2575,7 +2012,7 @@ public class MainActivity extends Activity {
             // site (WebView) e leitor de PDF só deslizam: alpha sobre eles
             // tremulava/engasgava; as demais telas deslizam + esmaecem
             if (!this.viewerController.open && !this.suppressNextTransition) {
-                animateContentTransition(direction, this.socialWebOpen || this.readerOpen, soft);
+                animateContentTransition(direction, this.socialWebOpen || this.readerController.readerOpen, soft);
             }
             this.suppressNextTransition = false;
         }
@@ -2635,8 +2072,8 @@ public class MainActivity extends Activity {
             showSocialBrowser();
             return;
         }
-        if (this.readerOpen && this.readerBook != null) {
-            if (this.readerBuilt) {
+        if (this.readerController.readerOpen && this.readerController.readerBook != null) {
+            if (this.readerController.readerBuilt) {
                 return;
             }
             showBookReader();
@@ -2702,7 +2139,7 @@ public class MainActivity extends Activity {
         if (this.tab == TAB_BOOKS) {
             String folder = this.store == null || this.store.booksFolderUri == null
                     ? "" : this.store.booksFolderUri;
-            return "livros:" + folder + "|q:" + q + "|sort:" + this.bookSortMode;
+            return "livros:" + folder + "|q:" + q + "|sort:" + this.readerController.bookSortMode;
         }
         if (this.tab == TAB_FOLDERS) {
             return "pastas|q:" + q + "|sort:" + this.sortMode;
@@ -2780,84 +2217,6 @@ public class MainActivity extends Activity {
     }
 
     /** Página do cache (anterior/atual já renderizadas não são refeitas no avanço). */
-
-    /** Rolagem contínua de verdade: ao passar da página atual, o composto avança
-     *  uma página mantendo exatamente o mesmo ponto visual (sem corte nem volta). */
-    private void checkReaderContinuousEdge() {
-        if (this.readerMode == 0 || this.readerAdvancing || !this.readerOpen
-                || this.readerSession == null
-                || this.readerZoom == null || this.readerCurrSize <= 0
-                || this.readerZoom.isPinching()) return;
-        float scale = this.readerZoom.currentScale();
-        if (scale <= 0f) return;
-        int gap = 24;
-        boolean vertical = this.readerMode == 1;
-        float top = (vertical ? -this.readerZoom.translationY() : -this.readerZoom.translationX()) / scale;
-        float viewSize = (vertical ? this.readerZoom.getHeight() : this.readerZoom.getWidth()) / scale;
-        int currStart = this.readerPrevSize + (this.readerPrevSize > 0 ? gap : 0);
-        int nextSize = this.readerNextSize > 0 ? this.readerNextSize : this.readerCurrSize;
-        // A tela do POCO é mais alta que uma página: o limiar antigo (topo a 75%
-        // da página atual) ficava além do fim da rolagem do composto de 3 páginas,
-        // então o avanço nunca disparava e a rolagem morria no fim do composto.
-        // Agora o avanço dispara num ponto alcançável (a) e o retorno bem antes
-        // (b), com a+b>1 para não oscilar entre avançar e voltar.
-        float a = (this.readerCurrSize + nextSize + gap - viewSize) / (float) this.readerCurrSize - 0.40f; // margem maior: render termina antes de bater no fim do composto (inércia não morre)
-        a = Math.max(0.15f, Math.min(0.6f, a));
-        float b = Math.min(1.15f - a, currStart / (float) this.readerCurrSize); // limiar de recuo sempre alcançável (>=0)
-        if (this.readerPage + 1 < this.readerPageCount
-                && top >= currStart + a * this.readerCurrSize) {
-            float shift = (this.readerPrevSize + (this.readerPrevSize > 0 ? gap : 0)) * scale;
-            advanceReaderContinuous(1, vertical ? 0f : shift, vertical ? shift : 0f);
-        } else if (this.readerPage > 0 && this.readerPrevSize > 0
-                && top <= currStart - b * this.readerCurrSize) {
-            // voltando p/ a página 1 o composto novo começa nela: deslocamento zero
-            float shift = this.readerPage - 1 == 0 ? 0f : -(this.readerPrevSize + gap) * scale;
-            advanceReaderContinuous(-1, vertical ? 0f : shift, vertical ? shift : 0f);
-        }
-    }
-
-    private void advanceReaderContinuous(int delta, float shiftX, float shiftY) {
-        int target = this.readerPage + delta;
-        if (target < 0 || (this.readerPageCount > 0 && target >= this.readerPageCount)) return;
-        this.readerAdvancing = true;
-        this.readerAdvanceFrom = this.readerPage;
-        this.pendingReaderSeamless = true;
-        this.pendingReaderShiftX = shiftX;
-        this.pendingReaderShiftY = shiftY;
-        this.readerPage = target;
-        if (this.readerBook != null) {
-            this.readerBook.lastPage = target;
-            saveStoreAsyncCoalesced();
-        }
-        renderReaderPage(false);
-    }
-
-    private void renderReaderPage() { renderReaderPage(true); }
-
-    private void renderReaderPage(boolean showLoading) {
-        updateReaderChrome();
-        final PdfUtil.Session session = this.readerSession;
-        if (session == null) {
-            return;
-        }
-        int i = this.readerPage;
-        int i2 = this.readerRenderToken + 1;
-        this.readerRenderToken = i2;
-        if (showLoading) this.readerLoading.setVisibility(0);
-        int wp = getResources().getDisplayMetrics().widthPixels;
-        // contínuo: resolução um pouco menor = página nova entra sem travar a rolagem
-        final int min = this.readerMode == 0
-                ? Math.min(2048, Math.max(800, wp * 2))
-                : Math.min(1280, Math.max(900, wp * 3 / 2));
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m123lambda$renderReaderPage$119$comvictorvictorcriaMainActivity(session, i, min, i2);
-            }
-        });
-    }
-
-
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -3000,40 +2359,6 @@ public class MainActivity extends Activity {
         return linearLayout;
     }
 
-    private void scanBookFolder() {
-        if (this.store.booksFolderUri == null || this.store.booksFolderUri.isEmpty()) {
-            pickBookFolder();
-            return;
-        }
-        if (!hasBookFolderPermission()) {
-            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
-            render();
-            toast("Sem acesso à pasta. Escolha a pasta de novo, por favor.");
-            return;
-        }
-        final Uri parse = Uri.parse(this.store.booksFolderUri);
-        int i = this.bookScanGeneration + 1;
-        this.bookScanGeneration = i;
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(24), dp(24), dp(24), dp(24));
-        linearLayout.addView(new ProgressBar(this));
-        linearLayout.addView(text("  Procurando PDFs na pasta…", 16.0f, Ui.TEXT, false));
-        final AlertDialog create = themedDialog().setView(linearLayout).setCancelable(false).setNegativeButton("Cancelar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda84
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i2) {
-                MainActivity.this.m130lambda$scanBookFolder$100$comvictorvictorcriaMainActivity(dialogInterface, i2);
-            }
-        }).create();
-        create.show();
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda85
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m133lambda$scanBookFolder$103$comvictorvictorcriaMainActivity(parse, i, create);
-            }
-        });
-    }
 
     /* JADX WARN: Multi-variable type inference failed */
     /* JADX WARN: Type inference failed for: r4v0 */
@@ -3237,37 +2562,6 @@ public class MainActivity extends Activity {
         return Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
     }
 
-    private void searchLessons(String str) {
-        final String trim = str == null ? "" : str.trim();
-        if (trim.isEmpty()) {
-            toast("Digite o assunto da aula. Ex.: fundamentos do desenho");
-            return;
-        }
-        this.lessonQuery = trim;
-        this.showFavoriteLessons = false;
-        if (!isOnline()) {
-            this.lessonSearching = false;
-            this.lessonStatus = "⚠ Sem internet agora. A busca de aulas precisa de internet — o resto do app (pastas, prancheta, livros, cores) continua funcionando offline, e suas aulas favoritas ficam listadas no botão ★ Favoritas.";
-            this.tab = TAB_LESSONS;
-            this.currentTopic = null;
-            render();
-            return;
-        }
-        this.lessonSearching = true;
-        this.lessonStatus = "Pesquisando aulas de \"" + trim + "\" no YouTube…";
-        this.tab = TAB_LESSONS;
-        this.currentTopic = null;
-        render();
-        int i = this.lessonSearchGeneration + 1;
-        this.lessonSearchGeneration = i;
-        boolean z = this.prioritizePt;
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda246
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m138lambda$searchLessons$206$comvictorvictorcriaMainActivity(trim, z, i);
-            }
-        });
-    }
 
     LinearLayout searchRow(String str, final Runnable runnable, final Consumer<String> consumer) { return UiChrome.searchRow(this, str, runnable, consumer); }
 
@@ -3278,9 +2572,6 @@ public class MainActivity extends Activity {
     void setDenseColumns(int i, boolean z) {
         SocialBrowser.setDenseColumns(this, i, z);
     }
-
-
-
 
 
     boolean shouldReloadAfterPopup() {
@@ -3340,163 +2631,6 @@ public class MainActivity extends Activity {
 
     void showBoardTab() { BoardController.showBoardTab(this); }
 
-    private void showBookReader() {
-        this.readerBuilt = true;
-        this.contentFrame.removeAllViews();
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackgroundColor(-16777216);
-        ZoomImageView zoomImageView = new ZoomImageView(this);
-        this.readerZoom = zoomImageView;
-        this.readerZoom.setOnPanListener(() -> checkReaderContinuousEdge());
-        frameLayout.addView(zoomImageView, new FrameLayout.LayoutParams(-1, -1));
-        final float[] fArr = new float[2];
-        this.readerZoom.setOnTouchListener(new View.OnTouchListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda230
-            @Override // android.view.View.OnTouchListener
-            public final boolean onTouch(View view, MotionEvent motionEvent) {
-                return MainActivity.this.m151lambda$showBookReader$109$comvictorvictorcriaMainActivity(fArr, view, motionEvent);
-            }
-        });
-        this.readerLoading = new ProgressBar(this);
-        FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
-        layoutParams.gravity = 17;
-        frameLayout.addView(this.readerLoading, layoutParams);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        FrameLayout.LayoutParams layoutParams2 = new FrameLayout.LayoutParams(-1, -2);
-        layoutParams2.gravity = 48;
-        layoutParams2.setMargins(dp(16), dp(16), dp(16), 0);
-        linearLayout.setLayoutParams(layoutParams2);
-        Button bigButton = bigButton("‹", false);
-        bigButton.setTextSize(26.0f);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(dp(52), dp(52));
-        layoutParams3.rightMargin = dp(10);
-        bigButton.setLayoutParams(layoutParams3);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda231
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m152lambda$showBookReader$110$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        TextView text = text(this.readerBook.title, 15.0f, Ui.TEXT, true);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView text2 = text("…", 14.0f, Ui.TEXT_DIM, true);
-        this.readerPageLabel = text2;
-        text2.setPadding(dp(10), dp(8), dp(TAB_LESSONS), dp(8));
-        this.readerPageLabel.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda232
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m153lambda$showBookReader$111$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout.addView(this.readerPageLabel);
-        this.readerTopBar = linearLayout;
-        linearLayout.setVisibility(this.openMenus.contains("livro") ? 0 : 8);
-        frameLayout.addView(linearLayout);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        FrameLayout.LayoutParams layoutParams4 = new FrameLayout.LayoutParams(-1, -2);
-        layoutParams4.gravity = 80;
-        layoutParams4.setMargins(dp(16), 0, dp(16), dp(16));
-        linearLayout2.setLayoutParams(layoutParams4);
-        Button bigButton2 = bigButton("‹  Anterior", false);
-        this.readerPrevButton = bigButton2;
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda233
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m154lambda$showBookReader$112$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(this.readerPrevButton, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
-        Button bigButton3 = bigButton("Ir para…", false);
-        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-2, dp(54));
-        layoutParams5.setMargins(dp(8), 0, dp(8), 0);
-        bigButton3.setLayoutParams(layoutParams5);
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda234
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m155lambda$showBookReader$113$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(bigButton3);
-        Button bigButton4 = bigButton("Próxima  ›", true);
-        this.readerNextButton = bigButton4;
-        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda235
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m156lambda$showBookReader$114$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(this.readerNextButton, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
-        this.readerBottomBar = linearLayout2;
-        linearLayout2.setVisibility(this.openMenus.contains("livro") ? 0 : 8);
-        frameLayout.addView(linearLayout2);
-        TextView text3 = text("Arraste para rolar as páginas sem corte · pinça para zoom · toque duplo alterna · toque no número da página para pular", 12.0f, Ui.TEXT_DIM, false);
-        text3.setGravity(17);
-        FrameLayout.LayoutParams layoutParams6 = new FrameLayout.LayoutParams(-1, -2);
-        layoutParams6.gravity = 80;
-        layoutParams6.setMargins(dp(16), 0, dp(16), dp(76));
-        this.readerHint = text3;
-        text3.setVisibility(this.openMenus.contains("livro") ? 0 : 8);
-        frameLayout.addView(text3, layoutParams6);
-        addFloatingToggle(frameLayout, "livro");
-        Button readerOptions = bigButton("📖", true);
-        readerOptions.setTextSize(18.0f);
-        FrameLayout.LayoutParams optLp = new FrameLayout.LayoutParams(dp(52), dp(52));
-        optLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
-        optLp.setMargins(dp(14), 0, 0, dp(86));
-        readerOptions.setLayoutParams(optLp);
-        readerOptions.setOnClickListener(v -> showReaderOptions());
-        frameLayout.addView(readerOptions);
-        this.contentFrame.addView(frameLayout);
-        updateReaderChrome();
-        openReaderSession();
-    }
-
-    /** Opções do leitor: modo de página + ir para página. Pinça = zoom em todos os modos. */
-    private void showReaderOptions() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(16), dp(8), dp(16), dp(8));
-        final AlertDialog[] holder = new AlertDialog[1];
-        String[] modes = {"📄 Página inteira", "⬇️ Uma abaixo da outra", "↔️ Uma ao lado da outra"};
-        for (int m = 0; m < modes.length; m++) {
-            final int mode = m;
-            Button b = bigButton((this.readerMode == m ? "✓ " : "") + modes[m], this.readerMode == m);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52));
-            lp.bottomMargin = dp(6);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> {
-                if (this.readerMode == mode) { // já ativo: não re-renderiza nem perde a posição
-                    if (holder[0] != null) holder[0].dismiss();
-                    return;
-                }
-                this.readerMode = mode;
-                this.readerAdvanceFrom = -1;
-                this.readerAdvancing = false;
-                this.pendingReaderShiftX = 0f;
-                this.pendingReaderShiftY = 0f;
-                this.pendingReaderSeamless = false;
-                if (holder[0] != null) holder[0].dismiss();
-                renderReaderPage();
-            });
-            box.addView(b);
-        }
-        Button goPage = bigButton("🔢 Selecionar página…", false);
-        goPage.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(52)));
-        goPage.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            promptGoToPage();
-        });
-        box.addView(goPage);
-        box.addView(text("Pinça na tela dá zoom em qualquer modo; arraste para passear pela página.", 12.0f, Ui.TEXT_DIM, false));
-        holder[0] = themedDialog().setTitle("📖 Leitura").setView(box)
-            .setNegativeButton("✕ Fechar", null).show();
-    }
 
     /** Histórico de links: fontes das imagens baixadas, separadas por tipo. */
     private void showHistoryTab() {
@@ -3596,135 +2730,6 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private void showBooksTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        screenLayout.addView(searchRow("Buscar nos seus livros", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda212
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.bookAddOptions();
-            }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda213
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m157lambda$showBooksTab$84$comvictorvictorcriaMainActivity((String) obj);
-            }
-        }));
-        boolean z = (this.store.booksFolderUri == null || this.store.booksFolderUri.isEmpty()) ? false : true;
-        if (z && !hasBookFolderPermission() && this.bookFolderWarning.isEmpty()) {
-            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
-        }
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(2), dp(16), dp(8));
-        if (z) {
-            StringBuilder sb = new StringBuilder("📁  ");
-            sb.append(this.store.booksFolderName.isEmpty() ? "Pasta de PDFs" : this.store.booksFolderName);
-            TextView text = text(sb.toString(), 15.0f, Ui.TEXT, true);
-            text.setSingleLine(true);
-            text.setEllipsize(TextUtils.TruncateAt.END);
-            linearLayout.addView(text);
-        } else {
-            linearLayout.addView(text("Escolha a pasta onde seus PDFs já estão no celular. Eles são lidos direto de lá, sem copiar nem ocupar espaço extra.", 13.0f, Ui.TEXT_DIM, false));
-        }
-        if (!this.bookFolderWarning.isEmpty()) {
-            TextView text2 = text("⚠  " + this.bookFolderWarning, 13.0f, Ui.SELECT, false);
-            text2.setPadding(0, dp(TAB_PROFILE), 0, 0);
-            linearLayout.addView(text2);
-        }
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(0, dp(8), 0, 0);
-        Button bigButton = bigButton(z ? "📁  Trocar pasta" : "📁  Escolher pasta", true);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda214
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m158lambda$showBooksTab$85$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(bigButton, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
-        if (z) {
-            Button bigButton2 = bigButton("↻  Atualizar", false);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, dp(54));
-            layoutParams.leftMargin = dp(8);
-            bigButton2.setLayoutParams(layoutParams);
-            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda215
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m159lambda$showBooksTab$86$comvictorvictorcriaMainActivity(view);
-                }
-            });
-            linearLayout2.addView(bigButton2);
-        }
-        linearLayout.addView(linearLayout2);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(0);
-        linearLayout3.setPadding(0, dp(8), 0, 0);
-        Button chip = chip("+ PDFs individuais", false);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda216
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m160lambda$showBooksTab$87$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout3.addView(chip);
-        if (z) {
-            Button chip2 = chip("Remover pasta", false);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-            layoutParams2.leftMargin = dp(8);
-            chip2.setLayoutParams(layoutParams2);
-            chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda217
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m161lambda$showBooksTab$88$comvictorvictorcriaMainActivity(view);
-                }
-            });
-            linearLayout3.addView(chip2);
-        }
-        linearLayout.addView(linearLayout3);
-        screenLayout.addView(linearLayout);
-        screenLayout.addView(chipsRow(new String[]{"Recentes", "A–Z", "Mais páginas"}, this.bookSortMode, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda218
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m162lambda$showBooksTab$89$comvictorvictorcriaMainActivity((Integer) obj);
-            }
-        }));
-        FrameLayout frameLayout = new FrameLayout(this);
-        GridView gridView = new ElasticGridView(this);
-        gridView.setNumColumns(bookColumns());
-        gridView.setHorizontalSpacing(dp(8));
-        gridView.setVerticalSpacing(dp(12));
-        gridView.setPadding(dp(16), dp(8), dp(16), dp(16));
-        gridView.setClipToPadding(false);
-        gridView.setVerticalScrollBarEnabled(true);
-        gridView.setScrollbarFadingEnabled(false);
-        gridView.setScrollBarStyle(33554432);
-        gridView.setFastScrollEnabled(true);
-        BookGridAdapter bookGridAdapter = new BookGridAdapter(this);
-        this.bookAdapter = bookGridAdapter;
-        gridView.setAdapter((ListAdapter) bookGridAdapter);
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda219
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                MainActivity.this.m163lambda$showBooksTab$90$comvictorvictorcriaMainActivity(adapterView, view, i, j);
-            }
-        });
-        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda220
-            @Override // android.widget.AdapterView.OnItemLongClickListener
-            public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
-                return MainActivity.this.m164lambda$showBooksTab$91$comvictorvictorcriaMainActivity(adapterView, view, i, j);
-            }
-        });
-        frameLayout.addView(gridView, new FrameLayout.LayoutParams(-1, -1));
-        registerGrid(gridView);
-        TextView emptyMessage = emptyMessage(z ? "Nenhum PDF encontrado nesta pasta.\n\nSe você colocou livros novos nela, toque em \"↻ Atualizar\"." : "Nenhum livro ainda.\n\nToque em \"Escolher pasta\" e aponte para a pasta onde estão seus PDFs de arte — incluindo subpastas, sem limite de quantidade.");
-        this.bookEmpty = emptyMessage;
-        frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
-        screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.contentFrame.addView(screenLayout);
-        refreshFilteredBooks();
-    }
 
     private void showBreakPrompt(final Store.Board board) {
         LinearLayout linearLayout = new LinearLayout(this);
@@ -4170,9 +3175,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
     private void showFolderDetail() {
         FolderDetailViews.showFolderDetail(this);
     }
@@ -4187,130 +3189,6 @@ public class MainActivity extends Activity {
 
     private void showImagesTab() {
         FolderImageTabs.showImagesTab(this);
-    }
-
-    private void showLessonsTab() {
-        this.contentFrame.removeAllViews();
-        LinearLayout screenLayout = screenLayout();
-        screenLayout.addView(tabsHeader());
-        ScrollView scrollView = new ElasticScrollView(this);
-        this.currentScrollView = scrollView;
-        applyPendingScroll(scrollView);
-        scrollView.setVerticalScrollBarEnabled(true);
-        scrollView.setScrollbarFadingEnabled(false);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), dp(32));
-        scrollView.addView(linearLayout);
-        screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout.addView(text("Aulas em vídeo", 22.0f, Ui.TEXT, true));
-        TextView text = text("Digite um assunto e o app recomenda aulas do YouTube sobre ele — em português primeiro (se você quiser) e também vídeos gringos bons do mesmo tema. Esta aba precisa de internet; o resto do app continua offline.", 13.0f, Ui.TEXT_DIM, false);
-        text.setPadding(0, dp(TAB_PROFILE), 0, dp(12));
-        linearLayout.addView(text);
-        final EditText profileInput = profileInput("Ex.: fundamentos do desenho", this.lessonQuery);
-        linearLayout.addView(profileInput);
-        Button bigButton = bigButton(this.lessonSearching ? "Pesquisando…" : "🔎  Pesquisar por aulas", true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams.topMargin = dp(8);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setEnabled(!this.lessonSearching);
-        bigButton.setAlpha(this.lessonSearching ? 0.6f : 1.0f);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda122
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m213lambda$showLessonsTab$192$comvictorvictorcriaMainActivity(profileInput, view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        profileInput.setOnEditorActionListener(new TextView.OnEditorActionListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda123
-            @Override // android.widget.TextView.OnEditorActionListener
-            public final boolean onEditorAction(TextView textView, int i, KeyEvent keyEvent) {
-                return MainActivity.this.m214lambda$showLessonsTab$193$comvictorvictorcriaMainActivity(profileInput, textView, i, keyEvent);
-            }
-        });
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(0, dp(10), 0, dp(TAB_LESSONS));
-        Button chip = chip((this.prioritizePt ? "✓ " : "").concat("Priorizar português"), this.prioritizePt);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda124
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m215lambda$showLessonsTab$194$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(chip);
-        StringBuilder sb = new StringBuilder();
-        sb.append(this.showFavoriteLessons ? "✓ " : "");
-        sb.append("★ Favoritas (");
-        sb.append(this.store.favoriteLessons.size());
-        sb.append(")");
-        Button chip2 = chip(sb.toString(), this.showFavoriteLessons);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, dp(38));
-        layoutParams2.leftMargin = dp(8);
-        chip2.setLayoutParams(layoutParams2);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda125
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m216lambda$showLessonsTab$195$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(chip2);
-        linearLayout.addView(linearLayout2);
-        if (!this.lessonStatus.isEmpty()) {
-            TextView text2 = text(this.lessonStatus, 13.0f, Ui.SELECT, false);
-            text2.setPadding(0, dp(8), 0, dp(TAB_LESSONS));
-            linearLayout.addView(text2);
-        }
-        TextView text3 = text("🎧 Vídeo gringo em português: abra o vídeo e toque na engrenagem ⚙ do YouTube → Faixa de áudio → Português, quando o vídeo tem a dublagem automática (IA) do próprio YouTube. Nem todo vídeo tem essa faixa — aí, ative as legendas em português (o app já abre pedindo legenda em pt).", 12.0f, Ui.TEXT_DIM, false);
-        text3.setPadding(0, dp(8), 0, dp(8));
-        linearLayout.addView(text3);
-        if (this.showFavoriteLessons) {
-            if (this.store.favoriteLessons.isEmpty()) {
-                linearLayout.addView(emptyMessage("Nenhuma aula favoritada ainda.\n\nPesquise um assunto e toque na ★ de uma aula para ela ficar listada aqui, mesmo offline."));
-            } else {
-                List<NetUtil.Video> arrayList = new ArrayList<>();
-                Iterator<Store.FavoriteLesson> it = this.store.favoriteLessons.iterator();
-                while (it.hasNext()) {
-                    arrayList.add(LessonConvert.videoFromFavorite(it.next()));
-                }
-                addLessonCards(linearLayout, arrayList);
-            }
-        } else if (!this.lessonResults.isEmpty()) {
-            addLessonCards(linearLayout, this.lessonResults);
-        } else if (!this.lessonSearching) {
-            TextView text4 = text("Ideias para pesquisar", 15.0f, Ui.TEXT, true);
-            text4.setPadding(0, dp(10), 0, dp(8));
-            linearLayout.addView(text4);
-            String[] strArr = {"fundamentos do desenho", "anatomia para desenho", "perspectiva no desenho", "desenho gestual", "teoria das cores", "pintura digital para iniciantes"};
-            for (int i = 0; i < TAB_PROFILE; i++) {
-                String str = strArr[i];
-                Button chip3 = chip(str, false);
-                LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, dp(38));
-                layoutParams3.bottomMargin = dp(8);
-                chip3.setLayoutParams(layoutParams3);
-                chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda126
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        MainActivity.this.m217lambda$showLessonsTab$196$comvictorvictorcriaMainActivity(str, view);
-                    }
-                });
-                linearLayout.addView(chip3);
-            }
-        }
-        if (!this.lessonQuery.trim().isEmpty()) {
-            Button bigButton2 = bigButton("Abrir esta busca direto no YouTube", false);
-            LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, dp(54));
-            layoutParams4.topMargin = dp(14);
-            bigButton2.setLayoutParams(layoutParams4);
-            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda127
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m218lambda$showLessonsTab$197$comvictorvictorcriaMainActivity(view);
-                }
-            });
-            linearLayout.addView(bigButton2);
-        }
-        this.contentFrame.addView(screenLayout);
     }
 
 
@@ -5495,12 +4373,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
-
-
-
     private void showProfileTab() {
         ProfileTab.showProfileTab(this);
     }
@@ -5733,7 +4605,6 @@ public class MainActivity extends Activity {
     }
 
 
-
     void startPinterestImport(String str) {
         final String normalizePinterestUrl = NetUtil.normalizePinterestUrl(str);
         if (normalizePinterestUrl.isEmpty() || !NetUtil.isPinterestUrl(normalizePinterestUrl)) {
@@ -5758,8 +4629,6 @@ public class MainActivity extends Activity {
 
 
     /* JADX INFO: Access modifiers changed from: private */
-
-
 
 
     LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) {
@@ -5880,7 +4749,7 @@ public class MainActivity extends Activity {
             return;
         }
         // voltar na tela principal = sair: pergunta com o mascote
-        if (this.currentTopic == null && !this.readerOpen && !this.viewerController.open
+        if (this.currentTopic == null && !this.readerController.readerOpen && !this.viewerController.open
                 && !this.trashOpen && !this.socialWebOpen && !this.boardOpen) {
             confirmExit();
         } else {
@@ -5889,9 +4758,6 @@ public class MainActivity extends Activity {
     }
 
     /** Menu ☰ estilo Telegram: gaveta com todas as abas; tocar abre a aba em tela cheia. */
-
-
-
 
 
     private java.util.List<Integer> menuOrder() {
@@ -5919,9 +4785,6 @@ public class MainActivity extends Activity {
     private void showCustomTheme() {
         ThemeDialogs.showCustomTheme(this);
     }
-
-
-
 
 
     // ---------- Tema por foto ----------
@@ -6605,12 +5468,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private void updateReaderChrome() {
-        ReaderChrome.update(this.readerPageLabel, this.readerPrevButton,
-                this.readerNextButton, this.readerPage, this.readerPageCount);
-    }
-
-
     public void updateSocialChrome(String str, String str2) {
         SocialBrowser.updateSocialChrome(this, str, str2);
     }
@@ -6618,7 +5475,6 @@ public class MainActivity extends Activity {
     public void updateSocialPopupTitle(String str, String str2) {
         SocialBrowser.updateSocialPopupTitle(this, str, str2);
     }
-
 
 
     @Override // android.app.Activity, android.view.Window.Callback
@@ -6650,7 +5506,7 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
-            if (this.readerOpen) {
+            if (this.readerController.readerOpen) {
                 closeReader();
                 return true;
             }
@@ -6705,44 +5561,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /* renamed from: lambda$boardPickerDialog$56$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m33lambda$boardPickerDialog$56$comvictorvictorcriaMainActivity(Consumer consumer, String str) {
         consumer.accept(this.store.addBoard(str));
@@ -6762,57 +5580,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$bookAddOptions$92$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m35lambda$bookAddOptions$92$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
-        if (i == 0) {
-            pickBookFolder();
-        } else {
-            pickBooks();
-        }
-    }
-
-    /* renamed from: lambda$bookFdSupplier$80$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ ParcelFileDescriptor m36lambda$bookFdSupplier$80$comvictorvictorcriaMainActivity(Store.Book book) throws IOException {
-        if (book.uri == null || book.uri.isEmpty()) {
-            return ParcelFileDescriptor.open(this.store.bookFile(book), 268435456);
-        }
-        ParcelFileDescriptor openFileDescriptor = getContentResolver().openFileDescriptor(Uri.parse(book.uri), "r");
-        if (openFileDescriptor != null) {
-            return openFileDescriptor;
-        }
-        throw new IOException("sem acesso ao arquivo");
-    }
-
-    /* renamed from: lambda$bookOptions$95$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m37lambda$bookOptions$95$comvictorvictorcriaMainActivity(Store.Book book, String str) {
-        book.title = str;
-        book.titleCustom = true;
-        this.store.save();
-        refreshFilteredBooks();
-    }
-
-    /* renamed from: lambda$bookOptions$96$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m38lambda$bookOptions$96$comvictorvictorcriaMainActivity(List list, final Store.Book book, DialogInterface dialogInterface, int i) {
-        String str = (String) list.get(i);
-        if (str.equals("Abrir livro")) {
-            openReader(book);
-            return;
-        }
-        if (str.equals("Recomeçar do início")) {
-            book.lastPage = 0;
-            this.store.save();
-            refreshFilteredBooks();
-        } else if (str.equals("Renomear")) {
-            promptName("Renomear livro", book.title, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda50
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    MainActivity.this.m37lambda$bookOptions$95$comvictorvictorcriaMainActivity(book, (String) obj);
-                }
-            });
-        } else {
-            confirmDeleteBook(book);
-        }
-    }
 
     /* renamed from: lambda$buildMiniPlayer$285$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m39lambda$buildMiniPlayer$285$comvictorvictorcriaMainActivity(View view) {
@@ -6841,12 +5608,6 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
-
-
-
     /* renamed from: lambda$confirmDelete$23$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m51lambda$confirmDelete$23$comvictorvictorcriaMainActivity(String str, final Runnable runnable, DialogInterface dialogInterface, int i) {
         themedDialog().setTitle("Excluir definitivamente?").setMessage("Sem volta: não vai para a lixeira e não dá para restaurar depois.").setPositiveButton("Remover".equals(str) ? "Remover de vez" : "Excluir definitivamente", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda285
@@ -6856,59 +5617,6 @@ public class MainActivity extends Activity {
             }
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
     }
-
-    /* renamed from: lambda$confirmDeleteBook$97$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m52lambda$confirmDeleteBook$97$comvictorvictorcriaMainActivity(Store.Book book) {
-        synchronized (this.store) {
-            this.store.trashBook(book);
-        }
-        refreshFilteredBooks();
-        toast("Livro movido para a lixeira (30 dias).");
-    }
-
-    /* renamed from: lambda$confirmDeleteBook$98$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m53lambda$confirmDeleteBook$98$comvictorvictorcriaMainActivity(Store.Book book, boolean z) {
-        this.thumbCache.remove("book:" + book.id);
-        synchronized (this.store) {
-            this.store.deleteBook(book);
-        }
-        refreshFilteredBooks();
-        toast(z ? "Livro removido da biblioteca." : "Livro excluído.");
-    }
-
-
-
-
-
-    /* renamed from: lambda$confirmRemoveBookFolder$99$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m58xb9ddcc6b(DialogInterface dialogInterface, int i) {
-        this.bookScanGeneration++;
-        try {
-            getContentResolver().releasePersistableUriPermission(Uri.parse(this.store.booksFolderUri), 1);
-        } catch (Exception unused) {
-        }
-        synchronized (this.store) {
-            for (int size = this.store.books.size() - 1; size >= 0; size--) {
-                Store.Book book = this.store.books.get(size);
-                if (book.sourceFolderUri != null && !book.sourceFolderUri.isEmpty()) {
-                    this.store.books.remove(size);
-                }
-            }
-            this.store.booksFolderUri = "";
-            this.store.booksFolderName = "";
-            this.store.save();
-        }
-        this.bookFolderWarning = "";
-        this.suppressGridRestore = true; // sem a pasta: começa do início
-        render();
-        toast("Pasta removida da biblioteca.");
-    }
-
-
-
-
-
-
 
 
     /* renamed from: lambda$downloadPinterestImages$307$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -7163,7 +5871,6 @@ public class MainActivity extends Activity {
     }
 
 
-
     /* renamed from: lambda$editStudyItem$155$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(int[] iArr, Button[] buttonArr) {
         int i = 0;
@@ -7205,21 +5912,6 @@ public class MainActivity extends Activity {
         toast("Estudo removido.");
     }
 
-    /* renamed from: lambda$enrichPageCounts$104$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m75lambda$enrichPageCounts$104$comvictorvictorcriaMainActivity() {
-        if (this.tab != 3 || this.readerOpen) {
-            return;
-        }
-        refreshFilteredBooks();
-    }
-
-    /* renamed from: lambda$enrichPageCounts$105$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m76lambda$enrichPageCounts$105$comvictorvictorcriaMainActivity() {
-        if (this.tab != 3 || this.readerOpen) {
-            return;
-        }
-        refreshFilteredBooks();
-    }
 
     /* renamed from: lambda$extractColors$189$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m77lambda$extractColors$189$comvictorvictorcriaMainActivity(List list) {
@@ -7371,7 +6063,6 @@ public class MainActivity extends Activity {
     }
 
 
-
     /* renamed from: lambda$handleBreakIntent$275$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(String str) {
         if (this.appForeground) {
@@ -7383,88 +6074,6 @@ public class MainActivity extends Activity {
         }
     }
 
-
-
-
-    /* renamed from: lambda$importBooks$106$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m89lambda$importBooks$106$comvictorvictorcriaMainActivity(AlertDialog alertDialog, int i, int i2) {
-        alertDialog.dismiss();
-        this.tab = 3;
-        this.currentTopic = null;
-        render();
-        if (i == 0) {
-            StringBuilder sb = new StringBuilder();
-            sb.append(i2);
-            sb.append(i2 == 1 ? " livro adicionado." : " livros adicionados.");
-            toast(sb.toString());
-            return;
-        }
-        toast(i2 + " adicionados, " + i + " não abriram (protegido por senha, corrompido ou sem espaço livre).");
-    }
-
-    /* renamed from: lambda$importBooks$107$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m90lambda$importBooks$107$comvictorvictorcriaMainActivity(List list, final AlertDialog alertDialog) throws Exception {
-        InputStream openInputStream = null;
-        FileOutputStream fileOutputStream = null;
-        Iterator it = list.iterator();
-        int i = 0;
-        int i2 = 0;
-        while (it.hasNext()) {
-            Uri uri = (Uri) it.next();
-            File newBookFile = this.store.newBookFile();
-            try {
-                openInputStream = getContentResolver().openInputStream(uri);
-                try {
-                    fileOutputStream = new FileOutputStream(newBookFile);
-                } finally {
-                }
-            } catch (Exception unused) {
-                newBookFile.delete();
-            }
-            if (openInputStream == null) {
-                throw new IllegalStateException("sem acesso");
-            }
-            try {
-                byte[] bArr = new byte[65536];
-                while (true) {
-                    int read = openInputStream.read(bArr);
-                    if (read <= 0) {
-                        break;
-                    } else {
-                        fileOutputStream.write(bArr, 0, read);
-                    }
-                }
-                fileOutputStream.close();
-                if (openInputStream != null) {
-                    openInputStream.close();
-                }
-                int pageCount = PdfUtil.pageCount(newBookFile);
-                if (pageCount <= 0) {
-                    newBookFile.delete();
-                    i2++;
-                } else {
-                    Store.Book book = new Store.Book(Store.idOf(newBookFile), FileUtil.stripPdfExtension(displayName(uri)), newBookFile.getName(), System.currentTimeMillis());
-                    book.pageCount = pageCount;
-                    book.fileSize = newBookFile.length();
-                    synchronized (this.store) {
-                        this.store.books.add(book);
-                    }
-                    i++;
-                }
-            } finally {
-            }
-        }
-        synchronized (this.store) {
-            this.store.save();
-        }
-        final int fi2b = i2; final int fib = i;
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda223
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m89lambda$importBooks$106$comvictorvictorcriaMainActivity(alertDialog, fi2b, fib);
-            }
-        });
-    }
 
     /* renamed from: lambda$importImages$72$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m91lambda$importImages$72$comvictorvictorcriaMainActivity(Uri uri, Store.Topic topic, AtomicInteger atomicInteger, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, final TextView textView, final int i, CountDownLatch countDownLatch) throws Exception {
@@ -7810,88 +6419,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$lessonCard$198$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m99lambda$lessonCard$198$comvictorvictorcriaMainActivity(NetUtil.Video video, View view) {
-        toast(this.store.toggleFavoriteLesson(LessonConvert.favoriteFromVideo(video)) ? "Aula favoritada. Ela fica listada aqui mesmo offline." : "Aula removida das favoritas.");
-        render();
-    }
-
-    /* renamed from: lambda$lessonCard$199$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m100lambda$lessonCard$199$comvictorvictorcriaMainActivity(NetUtil.Video video, View view) {
-        openUrl(video.watchUrl());
-    }
-
-    /* renamed from: lambda$lessonCard$200$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m101lambda$lessonCard$200$comvictorvictorcriaMainActivity(NetUtil.Video video, DialogInterface dialogInterface, int i) {
-        if (i == 0) {
-            openUrl(video.watchUrl());
-            return;
-        }
-        if (i == 1) {
-            this.store.toggleFavoriteLesson(LessonConvert.favoriteFromVideo(video));
-            render();
-        } else {
-            copyToClipboard("Vídeo", "https://www.youtube.com/watch?v=" + video.id);
-        }
-    }
-
-    /* renamed from: lambda$lessonCard$201$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m102lambda$lessonCard$201$comvictorvictorcriaMainActivity(final NetUtil.Video video, View view) {
-        AlertDialog.Builder title = themedDialog().setTitle(video.title);
-        String[] strArr = new String[3];
-        strArr[0] = "▶  Assistir no YouTube";
-        strArr[1] = this.store.isFavoriteLesson(video.id) ? "★  Tirar das favoritas" : "☆  Favoritar aula";
-        strArr[2] = "Copiar link do vídeo";
-        title.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda130
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m101lambda$lessonCard$200$comvictorvictorcriaMainActivity(video, dialogInterface, i);
-            }
-        }).show();
-        return true;
-    }
-
-    /* renamed from: lambda$loadBookThumbInto$94$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m103lambda$loadBookThumbInto$94$comvictorvictorcriaMainActivity(Store.Book book, final String str, final ImageView imageView, final TextView textView) {
-        final Bitmap loadOrCreateThumb = PdfUtil.loadOrCreateThumb(bookFdSupplier(book), this.store.bookThumbFile(book), 360);
-        if (loadOrCreateThumb == null) {
-            return;
-        }
-        this.thumbCache.put(str, loadOrCreateThumb);
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda86
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$loadBookThumbInto$93(str, imageView, loadOrCreateThumb, textView);
-            }
-        });
-    }
-
-    /* renamed from: lambda$loadLessonThumbInto$203$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m104xd9fd2865(NetUtil.Video video, final String str, final ImageView imageView) {
-        File file = new File(getCacheDir(), "yt-thumbs");
-        file.mkdirs();
-        File file2 = new File(file, video.id + ".jpg");
-        Bitmap decodeSampled = (!file2.exists() || file2.length() <= 0) ? null : ImageUtil.decodeSampled(file2, 480);
-        if (decodeSampled == null && isOnline()) {
-            try {
-                NetUtil.downloadToFile(video.thumbUrl, file2, null);
-                decodeSampled = ImageUtil.decodeSampled(file2, 480);
-            } catch (Exception unused) {
-            }
-        }
-        if (decodeSampled == null) {
-            return;
-        }
-        this.thumbCache.put(str, decodeSampled);
-        final Bitmap fDecode = decodeSampled;
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda321
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.lambda$loadLessonThumbInto$202(str, imageView, fDecode);
-            }
-        });
-    }
-
 
     /* renamed from: lambda$loadProfilePhotoInto$122$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m106x318d2458(File file, final String str, final ImageView imageView, final TextView textView) {
@@ -7990,63 +6517,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* renamed from: lambda$openReaderSession$115$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m114lambda$openReaderSession$115$comvictorvictorcriaMainActivity(int i, Store.Book book, PdfUtil.Session session, int i2) {
-        if (i != this.readerRenderToken || !this.readerOpen || this.readerBook != book) {
-            session.close();
-            return;
-        }
-        this.readerSession = session;
-        this.readerPageCount = i2;
-        book.pageCount = i2;
-        this.readerPage = Math.min(this.readerPage, i2 - 1);
-        renderReaderPage();
-    }
-
-    /* renamed from: lambda$openReaderSession$116$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m115lambda$openReaderSession$116$comvictorvictorcriaMainActivity(int i) {
-        if (i == this.readerRenderToken && this.readerOpen) {
-            this.readerLoading.setVisibility(8);
-            toast("Não consegui abrir este PDF. Ele pode estar protegido por senha, corrompido ou ter sido movido da pasta.");
-            closeReader();
-        }
-    }
-
-    /* renamed from: lambda$openReaderSession$117$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m116lambda$openReaderSession$117$comvictorvictorcriaMainActivity(final Store.Book book, final int i) {
-        PdfUtil.Session session = null;
-        PdfUtil.Session session2 = null;
-        try {
-            session = new PdfUtil.Session(bookFdSupplier(book).open());
-        } catch (Exception unused) {
-        }
-        try {
-            final int pageCount = session.pageCount();
-            if (pageCount <= 0) {
-                throw new IOException("sem páginas");
-            }
-            final PdfUtil.Session fSession = session;
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda166
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m114lambda$openReaderSession$115$comvictorvictorcriaMainActivity(i, book, fSession, pageCount);
-                }
-            });
-        } catch (Exception unused2) {
-            session2 = session;
-            if (session2 != null) {
-                session2.close();
-            }
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda167
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m115lambda$openReaderSession$116$comvictorvictorcriaMainActivity(i);
-                }
-            });
-        }
-    }
-
-
 
     /* renamed from: lambda$promptCustomBreakInterval$266$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m119x20cb6f31(EditText editText, Store.Board board, DialogInterface dialogInterface, int i) {
@@ -8069,149 +6539,6 @@ public class MainActivity extends Activity {
         toast("Intervalo padrão: " + i2 + " min.");
         renderPreservingScroll();
     }
-
-    /* renamed from: lambda$promptGoToPage$120$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m120lambda$promptGoToPage$120$comvictorvictorcriaMainActivity(EditText editText, DialogInterface dialogInterface, int i) {
-        try {
-            int parseInt = Integer.parseInt(editText.getText().toString().trim());
-            if (parseInt >= 1 && parseInt <= this.readerPageCount) {
-                goToReaderPage(parseInt - 1);
-                return;
-            }
-            toast("Digite uma página entre 1 e " + this.readerPageCount + ".");
-        } catch (NumberFormatException unused) {
-            toast("Digite o número da página.");
-        }
-    }
-
-
-    /* renamed from: lambda$renderReaderPage$118$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(int i, Bitmap bitmap, int i2) {
-        m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i, bitmap, i2, 0, 0);
-    }
-
-    /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
-            int i, Bitmap bitmap, int i2, int prevSize, int currSize) {
-        m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i, bitmap, i2, prevSize, currSize, 0);
-    }
-
-    /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
-            int i, Bitmap bitmap, int i2, int prevSize, int currSize, int nextSize) {
-        if (i != this.readerRenderToken) {
-            // renderização antiga: quem manda no estado é a mais nova; não
-            // destravar nem apagar o deslocamento pendente dela
-            return;
-        }
-        if (i == this.readerRenderToken && this.readerOpen) {
-            this.readerLoading.setVisibility(8);
-            if (bitmap == null) {
-                // avanço falhou: volta p/ página de origem, não pula a que falhou
-                if (this.readerAdvanceFrom >= 0 && this.readerAdvanceFrom != this.readerPage) {
-                    this.readerPage = this.readerAdvanceFrom;
-                    if (this.readerBook != null) {
-                        this.readerBook.lastPage = this.readerPage;
-                        saveStoreAsyncCoalesced();
-                    }
-                    updateReaderChrome();
-                }
-                this.readerAdvanceFrom = -1;
-                this.readerAdvancing = false;
-                this.pendingReaderShiftX = 0f;
-                this.pendingReaderShiftY = 0f;
-                this.pendingReaderSeamless = false;
-                toast("Não consegui mostrar a página " + (i2 + 1) + " deste PDF.");
-                return;
-            }
-            this.readerPrevSize = prevSize;
-            this.readerCurrSize = currSize;
-            this.readerNextSize = nextSize;
-            boolean seamless = this.readerAdvancing && this.pendingReaderSeamless;
-            float focus = prevSize > 0 ? prevSize + 24 : 0;
-            this.readerZoom.setContinuous(this.readerMode,
-                    this.readerMode == 2 ? focus : 0f,
-                    this.readerMode == 1 ? focus : 0f);
-            this.readerZoom.setImageBitmap(bitmap);
-            if (seamless) {
-                // mesmo ponto visual, sem corte: só desloca o composto novo
-                this.readerZoom.keepViewWithShift(this.pendingReaderShiftX, this.pendingReaderShiftY);
-            } else {
-                this.readerZoom.resetZoom();
-                float f = this.pendingReaderZoom;
-                if (f > 1.01f) {
-                    this.readerZoom.m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(f);
-                    this.pendingReaderZoom = 1.0f;
-                }
-            }
-            this.readerAdvancing = false;
-            this.readerAdvanceFrom = -1;
-            this.pendingReaderShiftX = 0f;
-            this.pendingReaderShiftY = 0f;
-                this.pendingReaderSeamless = false;
-            // se o dedo/inércia continuou durante a renderização, já reavalia
-            checkReaderContinuousEdge();
-        }
-    }
-
-    /* renamed from: lambda$renderReaderPage$119$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m123lambda$renderReaderPage$119$comvictorvictorcriaMainActivity(PdfUtil.Session session, final int i, int i2, final int i3) {
-        // render obsoleto (toque rápido em Próxima/troca de modo/livro):
-        // nem começa, para não atrasar a página final nem poluir o cache
-        if (i3 != this.readerRenderToken) return;
-        final int mode = this.readerMode;
-        if (mode == 0) {
-            final Bitmap single = session.renderPage(i, i2, 3072, 7000000L);
-            runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, single, i, 0, 0));
-            return;
-        }
-        boolean vertical = mode == 1;
-        // anterior só existe se houver página anterior (a 1ª página não se duplica)
-        Bitmap a = i > 0 ? ReaderPageCache.cachedPage(this.readerPageCache, session, i - 1, i2) : null;
-        if (i3 != this.readerRenderToken) return;
-        Bitmap b = ReaderPageCache.cachedPage(this.readerPageCache, session, i, i2);
-        if (i3 != this.readerRenderToken) return;
-        Bitmap c3 = ReaderPageCache.cachedPage(this.readerPageCache, session, i + 1, i2);
-        if (b == null) {
-            runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, null, i, 0, 0));
-            return;
-        }
-        Bitmap[] parts = {a, b, c3};
-        int gap = 24;
-        int total = 0, cross = 0, count = 0;
-        for (Bitmap p : parts) {
-            if (p == null) continue;
-            total += (vertical ? p.getHeight() : p.getWidth()) + (count > 0 ? gap : 0);
-            cross = Math.max(cross, vertical ? p.getWidth() : p.getHeight());
-            count++;
-        }
-        final Bitmap composite;
-        try {
-            composite = Bitmap.createBitmap(
-                    vertical ? cross : total, vertical ? total : cross, Bitmap.Config.RGB_565);
-        } catch (OutOfMemoryError oom) {
-            synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
-            runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, null, i, 0, 0));
-            return;
-        }
-        android.graphics.Canvas cv = new android.graphics.Canvas(composite);
-        cv.drawColor(-16777216);
-        int pos = 0;
-        for (Bitmap p : parts) {
-            if (p == null) continue;
-            if (vertical) {
-                cv.drawBitmap(p, (cross - p.getWidth()) / 2f, pos, null);
-                pos += p.getHeight() + gap;
-            } else {
-                cv.drawBitmap(p, pos, (cross - p.getHeight()) / 2f, null);
-                pos += p.getWidth() + gap;
-            }
-        }
-        final int prevSize = a == null ? 0 : (vertical ? a.getHeight() : a.getWidth());
-        final int currSize = vertical ? b.getHeight() : b.getWidth();
-        final int nextSize = c3 == null ? 0 : (vertical ? c3.getHeight() : c3.getWidth());
-        runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
-                i3, composite, i, prevSize, currSize, nextSize));
-    }
-
 
 
     /* renamed from: lambda$saveStoreAsyncCoalesced$108$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -8264,173 +6591,6 @@ public class MainActivity extends Activity {
         toast("Paleta \"" + palette.name + "\" carregada. Toque numa cor para copiar.");
     }
 
-    /* renamed from: lambda$scanBookFolder$100$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m130lambda$scanBookFolder$100$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
-        this.bookScanGeneration++;
-    }
-
-    /* renamed from: lambda$scanBookFolder$101$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m131lambda$scanBookFolder$101$comvictorvictorcriaMainActivity(AlertDialog alertDialog) {
-        alertDialog.dismiss();
-        this.bookFolderWarning = "Não consegui ler a pasta escolhida (ela pode ter sido movida ou apagada). Toque em \"Trocar pasta\" e escolha de novo.";
-        this.tab = 3;
-        render();
-    }
-
-    /* renamed from: lambda$scanBookFolder$102$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m132lambda$scanBookFolder$102$comvictorvictorcriaMainActivity(AlertDialog alertDialog, int i, int i2) {
-        String sb = null;
-        alertDialog.dismiss();
-        if (i != this.bookScanGeneration) {
-            return;
-        }
-        this.bookFolderWarning = "";
-        this.tab = 3;
-        this.currentTopic = null;
-        render();
-        if (i2 == 0) {
-            sb = "Nenhum PDF encontrado nessa pasta.";
-        } else {
-            StringBuilder sb2 = new StringBuilder();
-            sb2.append(i2);
-            sb2.append(i2 == 1 ? " livro na biblioteca." : " livros na biblioteca.");
-            sb = sb2.toString();
-        }
-        toast(sb);
-    }
-
-    /* renamed from: lambda$scanBookFolder$103$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m133lambda$scanBookFolder$103$comvictorvictorcriaMainActivity(Uri uri, final int i, final AlertDialog alertDialog) {
-        try {
-            scanBookFolderInner(uri, i, alertDialog);
-        } catch (Throwable t) {
-            runOnUiThread(() -> {
-                try { alertDialog.dismiss(); } catch (Exception ignored) { }
-                toast("Erro ao ler a pasta de PDFs. Tente uma pasta menor ou só com os PDFs.");
-                render();
-            });
-        }
-    }
-
-    private void scanBookFolderInner(Uri uri, final int i, final AlertDialog alertDialog) {
-        Iterator<ViewHolders.ScannedBook> it;
-        List<ViewHolders.ScannedBook> scanTree = BookScanner.scanTree(this, uri, () -> this.bookScanGeneration, i);
-        if (i != this.bookScanGeneration) {
-            Objects.requireNonNull(alertDialog);
-            runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));
-            return;
-        }
-        if (scanTree == null) {
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda51
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m131lambda$scanBookFolder$101$comvictorvictorcriaMainActivity(alertDialog);
-                }
-            });
-            return;
-        }
-        ArrayList arrayList = new ArrayList();
-        synchronized (this.store) {
-            HashMap hashMap = new HashMap();
-            for (Store.Book book : this.store.books) {
-                hashMap.put(book.id, book);
-            }
-            for (Store.Book book2 : this.store.books) {
-                if (book2.sourceFolderUri == null || book2.sourceFolderUri.isEmpty()) {
-                    arrayList.add(book2);
-                }
-            }
-            Iterator<ViewHolders.ScannedBook> it2 = scanTree.iterator();
-            while (it2.hasNext()) {
-                ViewHolders.ScannedBook next = it2.next();
-                if (!this.store.excludedBookIds.contains(next.id) && !this.store.isBookInTrash(next.id)) {
-                    Store.Book book3 = (Store.Book) hashMap.get(next.id);
-                    if (book3 == null) {
-                        it = it2;
-                        book3 = new Store.Book(next.id, next.title, "", next.modified > 0 ? next.modified : System.currentTimeMillis());
-                    } else {
-                        it = it2;
-                        if (!book3.titleCustom) {
-                            book3.title = next.title;
-                        }
-                    }
-                    book3.fileName = "";
-                    book3.uri = next.uri;
-                    book3.documentId = next.documentId;
-                    book3.sourceFolderUri = uri.toString();
-                    book3.folderPath = next.folderPath;
-                    book3.fileSize = next.size;
-                    if (next.modified > 0) {
-                        book3.addedAt = next.modified;
-                    }
-                    arrayList.add(book3);
-                    it2 = it;
-                }
-            }
-            this.store.books.clear();
-            this.store.books.addAll(arrayList);
-            this.store.save();
-        }
-        final int size = arrayList.size();
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda52
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m132lambda$scanBookFolder$102$comvictorvictorcriaMainActivity(alertDialog, i, size);
-            }
-        });
-        enrichPageCounts(i, arrayList);
-    }
-
-
-
-    /* renamed from: lambda$searchLessons$204$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m136lambda$searchLessons$204$comvictorvictorcriaMainActivity(int i, List list, String str) {
-        String str2 = null;
-        if (i != this.lessonSearchGeneration) {
-            return;
-        }
-        this.lessonSearching = false;
-        this.lessonResults.clear();
-        this.lessonResults.addAll(list);
-        if (list.isEmpty()) {
-            str2 = "Não achei aulas para \"" + str + "\" agora. Tente outras palavras ou abra a busca direto no YouTube no botão abaixo.";
-        } else {
-            str2 = list.size() + " aulas recomendadas para \"" + str + "\" — toque numa para assistir.";
-        }
-        this.lessonStatus = str2;
-        render();
-    }
-
-    /* renamed from: lambda$searchLessons$205$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m137lambda$searchLessons$205$comvictorvictorcriaMainActivity(int i) {
-        if (i != this.lessonSearchGeneration) {
-            return;
-        }
-        this.lessonSearching = false;
-        this.lessonResults.clear();
-        this.lessonStatus = "⚠ Não consegui buscar no YouTube agora (sem conexão ou o YouTube bloqueou a busca). Use o botão abaixo para abrir a mesma busca direto no YouTube — o resto do app segue offline.";
-        render();
-    }
-
-    /* renamed from: lambda$searchLessons$206$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m138lambda$searchLessons$206$comvictorvictorcriaMainActivity(final String str, boolean z, final int i) {
-        try {
-            final List<NetUtil.Video> searchLessons = NetUtil.searchLessons(str, z);
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda258
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m136lambda$searchLessons$204$comvictorvictorcriaMainActivity(i, searchLessons, str);
-                }
-            });
-        } catch (Exception unused) {
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda259
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m137lambda$searchLessons$205$comvictorvictorcriaMainActivity(i);
-                }
-            });
-        }
-    }
 
     /* renamed from: lambda$showBoardChooser$159$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m139lambda$showBoardChooser$159$comvictorvictorcriaMainActivity(String str) {
@@ -8447,113 +6607,6 @@ public class MainActivity extends Activity {
         });
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    /* renamed from: lambda$showBookReader$109$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m151lambda$showBookReader$109$comvictorvictorcriaMainActivity(float[] fArr, View view, MotionEvent motionEvent) {
-        if (motionEvent.getActionMasked() == 0) {
-            fArr[0] = motionEvent.getX();
-            fArr[1] = motionEvent.getY();
-        } else if (motionEvent.getActionMasked() == 1 && this.readerMode == 0 && !this.readerZoom.isZoomed()) {
-            float x = motionEvent.getX() - fArr[0];
-            float y = motionEvent.getY() - fArr[1];
-            if (Math.abs(x) > dp(80) && Math.abs(y) < dp(70)) {
-                goToReaderPage(this.readerPage + (x >= 0.0f ? -1 : 1));
-            }
-        }
-        return false;
-    }
-
-    /* renamed from: lambda$showBookReader$110$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m152lambda$showBookReader$110$comvictorvictorcriaMainActivity(View view) {
-        closeReader();
-    }
-
-    /* renamed from: lambda$showBookReader$111$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m153lambda$showBookReader$111$comvictorvictorcriaMainActivity(View view) {
-        promptGoToPage();
-    }
-
-    /* renamed from: lambda$showBookReader$112$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m154lambda$showBookReader$112$comvictorvictorcriaMainActivity(View view) {
-        goToReaderPage(this.readerPage - 1);
-    }
-
-    /* renamed from: lambda$showBookReader$113$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m155lambda$showBookReader$113$comvictorvictorcriaMainActivity(View view) {
-        promptGoToPage();
-    }
-
-    /* renamed from: lambda$showBookReader$114$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m156lambda$showBookReader$114$comvictorvictorcriaMainActivity(View view) {
-        goToReaderPage(this.readerPage + 1);
-    }
-
-    /* renamed from: lambda$showBooksTab$84$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m157lambda$showBooksTab$84$comvictorvictorcriaMainActivity(String str) {
-        refreshFilteredBooks();
-    }
-
-    /* renamed from: lambda$showBooksTab$85$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m158lambda$showBooksTab$85$comvictorvictorcriaMainActivity(View view) {
-        pickBookFolder();
-    }
-
-    /* renamed from: lambda$showBooksTab$86$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m159lambda$showBooksTab$86$comvictorvictorcriaMainActivity(View view) {
-        scanBookFolder();
-    }
-
-    /* renamed from: lambda$showBooksTab$87$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m160lambda$showBooksTab$87$comvictorvictorcriaMainActivity(View view) {
-        pickBooks();
-    }
-
-    /* renamed from: lambda$showBooksTab$88$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m161lambda$showBooksTab$88$comvictorvictorcriaMainActivity(View view) {
-        confirmRemoveBookFolder();
-    }
-
-    /* renamed from: lambda$showBooksTab$89$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m162lambda$showBooksTab$89$comvictorvictorcriaMainActivity(Integer num) {
-        this.bookSortMode = num.intValue();
-        refreshFilteredBooks();
-        render();
-    }
-
-    /* renamed from: lambda$showBooksTab$90$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m163lambda$showBooksTab$90$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
-        if (i < this.filteredBooks.size()) {
-            openReader(this.filteredBooks.get(i));
-        }
-    }
-
-    /* renamed from: lambda$showBooksTab$91$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m164lambda$showBooksTab$91$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
-        if (i >= this.filteredBooks.size()) {
-            return true;
-        }
-        bookOptions(this.filteredBooks.get(i));
-        return true;
-    }
 
     /* renamed from: lambda$showBreakPrompt$262$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m165lambda$showBreakPrompt$262$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) {
@@ -8636,87 +6689,11 @@ public class MainActivity extends Activity {
     }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /* renamed from: lambda$showImportProgress$297$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
         this.importCancelled = true;
     }
 
-    /* renamed from: lambda$showLessonsTab$192$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m213lambda$showLessonsTab$192$comvictorvictorcriaMainActivity(EditText editText, View view) {
-        searchLessons(editText.getText().toString());
-    }
-
-    /* renamed from: lambda$showLessonsTab$193$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m214lambda$showLessonsTab$193$comvictorvictorcriaMainActivity(EditText editText, TextView textView, int i, KeyEvent keyEvent) {
-        searchLessons(editText.getText().toString());
-        return true;
-    }
-
-    /* renamed from: lambda$showLessonsTab$194$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m215lambda$showLessonsTab$194$comvictorvictorcriaMainActivity(View view) {
-        this.prioritizePt = !this.prioritizePt;
-        if (!this.lessonResults.isEmpty()) {
-            List<NetUtil.Video> filterAndRank = NetUtil.filterAndRank(new ArrayList(this.lessonResults), this.lessonQuery, this.prioritizePt);
-            this.lessonResults.clear();
-            this.lessonResults.addAll(filterAndRank);
-        }
-        render();
-    }
-
-    /* renamed from: lambda$showLessonsTab$195$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m216lambda$showLessonsTab$195$comvictorvictorcriaMainActivity(View view) {
-        this.showFavoriteLessons = !this.showFavoriteLessons;
-        render();
-    }
-
-    /* renamed from: lambda$showLessonsTab$196$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m217lambda$showLessonsTab$196$comvictorvictorcriaMainActivity(String str, View view) {
-        searchLessons(str);
-    }
-
-    /* renamed from: lambda$showLessonsTab$197$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m218lambda$showLessonsTab$197$comvictorvictorcriaMainActivity(View view) {
-        openUrl(NetUtil.youtubeSearchFallbackUrl(this.lessonQuery));
-    }
 
     /* renamed from: lambda$showPauseDoneCard$271$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m219lambda$showPauseDoneCard$271$comvictorvictorcriaMainActivity() {
@@ -8732,29 +6709,6 @@ public class MainActivity extends Activity {
     /* synthetic */ void m221lambda$showPauseDoneCard$273$comvictorvictorcriaMainActivity() {
         disableBreakReminders(true);
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
     /* renamed from: lambda$showTrashScreen$146$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -9188,10 +7142,10 @@ public class MainActivity extends Activity {
         super.onConfigurationChanged(configuration);
         closeMainMenuImmediately();
         this.viewerController.saveZoomForRotation();
-        if (this.readerOpen && (zoomImageView = this.readerZoom) != null) {
+        if (this.readerController.readerOpen && (zoomImageView = this.readerController.readerZoom) != null) {
             this.pendingReaderZoom = zoomImageView.zoomFactor();
             closeReaderSession();
-            this.readerBuilt = false;
+            this.readerController.readerBuilt = false;
         }
         BoardView boardView = this.boardView;
         if (boardView != null && boardView.selected != null) {
@@ -9218,7 +7172,6 @@ public class MainActivity extends Activity {
         }
         positionMiniPlayer();
     }
-
 
 
     @Override // android.app.Activity
@@ -9382,10 +7335,10 @@ public class MainActivity extends Activity {
             CookieManager.getInstance().flush();
         } catch (Exception unused) {
         }
-        if (!this.readerOpen || (book = this.readerBook) == null) {
+        if (!this.readerController.readerOpen || (book = this.readerController.readerBook) == null) {
             return;
         }
-        book.lastPage = this.readerPage;
+        book.lastPage = this.readerController.readerPage;
         this.store.save();
     }
 
@@ -9419,7 +7372,7 @@ public class MainActivity extends Activity {
                 }
             }
             this.thumbCache.evictAll();
-            synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
+            synchronized (this.readerController.readerPageCache) { this.readerController.readerPageCache.clear(); }
             this.coverCache = null;
             this.coverCacheStamp = -1L;
         }
@@ -9447,7 +7400,7 @@ public class MainActivity extends Activity {
         checkBreakDue();
         MiniPlayerController.startMonitoring(this);
         boolean hasNotificationListenerAccess = MiniPlayerViews.hasNotificationListenerAccess(this);
-        if (this.miniPlayerAccessKnown && hasNotificationListenerAccess != this.miniPlayerHasAccess && this.tab == TAB_PROFILE && this.currentTopic == null && !this.trashOpen && !this.socialWebOpen && !this.readerOpen && !this.viewerController.open) {
+        if (this.miniPlayerAccessKnown && hasNotificationListenerAccess != this.miniPlayerHasAccess && this.tab == TAB_PROFILE && this.currentTopic == null && !this.trashOpen && !this.socialWebOpen && !this.readerController.readerOpen && !this.viewerController.open) {
             render();
         }
         this.miniPlayerHasAccess = hasNotificationListenerAccess;
