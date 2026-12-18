@@ -657,6 +657,9 @@ public class MainActivity extends Activity {
     private String socialWebName = "";
     private String socialWebHomeUrl = "";
     private String socialPopupUrl = "";
+    private int popupKeepScrollX = 0;
+    private int popupKeepScrollY = 0;
+    private String popupKeepUrl = null;
     private volatile int collectGeneration = 0;
     private volatile boolean collectPending = false;
     private volatile int collectMode = 0;
@@ -2990,6 +2993,25 @@ public class MainActivity extends Activity {
         // login/autenticação (shouldReloadAfterPopup/onCloseWindow com
         // domínio de auth). Fechar uma imagem/janela do mesmo site NÃO
         // recarrega: recarregar zerava a rolagem e a lista infinita.
+        if (!z && this.socialWebOpen && this.socialWebView != null
+                && this.popupKeepScrollY > 0) {
+            final int kx = this.popupKeepScrollX;
+            final int ky = this.popupKeepScrollY;
+            final String kUrl = this.popupKeepUrl;
+            final int gen = this.socialRestoreGen;
+            for (long delay : new long[]{0L, 120L, 350L, 700L, 1200L}) {
+                this.socialWebView.postDelayed(() -> {
+                    if (gen != this.socialRestoreGen) return;
+                    if (this.socialWebView == null) return;
+                    if (kUrl != null && !kUrl.equals(this.socialWebView.getUrl())) return;
+                    if (this.socialWebView.getScrollY() < ky - 40) {
+                        this.socialWebView.scrollTo(kx, ky);
+                        this.socialWebView.evaluateJavascript(
+                                "window.scrollTo(" + kx + "," + ky + ")", null);
+                    }
+                }, delay);
+            }
+        }
         if (z && this.socialWebOpen && (webView = this.socialWebView) != null) {
             rememberSocialPage();
             final int keepY = webView.getScrollY();
@@ -10780,6 +10802,11 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void showSocialPopup(final WebView webView) {
+        if (this.socialWebView != null) {
+            this.popupKeepScrollX = this.socialWebView.getScrollX();
+            this.popupKeepScrollY = this.socialWebView.getScrollY();
+            this.popupKeepUrl = this.socialWebView.getUrl();
+        }
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setBackground(screenBg());

@@ -97,7 +97,7 @@ public final class AdBlock {
         + "if(document.getElementById('vc-adblock'))return;"
         + "var s=document.createElement('style');s.id='vc-adblock';"
         + "s.textContent="
-        + "'ins.adsbygoogle,.adsbygoogle,[id^=\"google_ads\"],"
+        + "'ins.adsbygoogle,.adsbygoogle,.ads,#ads,[class*=\"ads-\"],[id*=\"ads-\"],[id^=\"google_ads\"],"
         + "[id*=\"taboola\"],[class*=\"taboola\"],[id*=\"outbrain\"],"
         + "[class*=\"outbrain\"],[class*=\"advert\"],[id*=\"advert\"],"
         + "[class*=\"ad-banner\"],[id*=\"ad-banner\"],[class*=\"banner-ad\"],"

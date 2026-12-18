@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.0.6
+- Correção: fechar a janela do site (imagem aberta) restaura a
+  rolagem da página onde estava, em vez de voltar ao topo.
+- Adblock cosmético cobre também caixas .ads/#ads.
+
 ## 3.0.5
 - Arquitetura (área sites): persistência de página/rolagem das abas
   (SocialSessionStore), CSS da grade densa (DenseGridCss) e scripts
