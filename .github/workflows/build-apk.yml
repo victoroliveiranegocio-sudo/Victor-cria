@@ -1,0 +1,88 @@
+name: Gerar APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restaurar imagens do projeto base
+        run: |
+          if [ -f APP_VIC_-_PROJETO_GITHUB.zip ]; then
+            mkdir -p "$RUNNER_TEMP/base"
+            unzip -q -o APP_VIC_-_PROJETO_GITHUB.zip -d "$RUNNER_TEMP/base"
+            cd "$RUNNER_TEMP/base"
+            find . -type f \( -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.jpg' -o -iname '*.jpeg' \) -print0 |
+            while IFS= read -r -d '' f; do
+              mkdir -p "$GITHUB_WORKSPACE/$(dirname "$f")"
+              cp -n "$f" "$GITHUB_WORKSPACE/$f"
+            done
+          fi
+          ls app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/assets/mascotes/patoncio-cafe.gif
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Conferir tag e secrets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KS_B64: ${{ secrets.VICTORCRIA_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.VICTORCRIA_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.VICTORCRIA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.VICTORCRIA_KEY_PASSWORD }}
+        run: |
+          VN=$(grep -oP "versionName '[^']+'" app/build.gradle | cut -d"'" -f2)
+          if [ "$GITHUB_REF_NAME" != "v$VN" ]; then
+            echo "Tag $GITHUB_REF_NAME difere do versionName $VN em app/build.gradle."
+            exit 1
+          fi
+          for v in KS_B64 KS_PASS KS_ALIAS KEY_PASS; do
+            if [ -z "${!v}" ]; then echo "Falta um secret de assinatura ($v)."; exit 1; fi
+          done
+      - name: Preparar assinatura definitiva
+        env:
+          KEYSTORE_BASE64: ${{ secrets.VICTORCRIA_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.VICTORCRIA_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.VICTORCRIA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.VICTORCRIA_KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_BASE64 KS_PASS KS_ALIAS KEY_PASS; do
+            if [ -z "${!v}" ]; then echo "Falta um secret de assinatura ($v)."; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/victorcria.keystore"
+      - name: Compilar APK assinado
+        env:
+          VICTORCRIA_KEYSTORE_PATH: ${{ runner.temp }}/victorcria.keystore
+          VICTORCRIA_KEYSTORE_PASSWORD: ${{ secrets.VICTORCRIA_KEYSTORE_PASSWORD }}
+          VICTORCRIA_KEY_ALIAS: ${{ secrets.VICTORCRIA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.VICTORCRIA_KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
+      - name: Verificar assinatura do APK
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+      - name: Publicar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: VictorCria-APK
+          path: app/build/outputs/apk/release/app-release.apk
+      - name: Ler versao do app
+        id: versao
+        run: |
+          VN=$(grep -oP "versionName '[^']+'" app/build.gradle | cut -d"'" -f2)
+          echo "vn=$VN" >> "$GITHUB_OUTPUT"
+      - name: Publicar Release (o app avisa os usuários)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.versao.outputs.vn }}
+          name: VICTOR CRIA ${{ steps.versao.outputs.vn }}
+          files: app/build/outputs/apk/release/app-release.apk
