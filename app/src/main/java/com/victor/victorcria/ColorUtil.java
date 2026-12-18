@@ -56,10 +56,10 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
             int red = Color.red(pixel);
             int green = Color.green(pixel);
             int blue = Color.blue(pixel);
-            int i5 = ((red >> 5) << TAB_PROFILE) | ((green >> 5) << 3) | (blue >> 5);
+            int i5 = ((red >> 5) << 6) | ((green >> 5) << 3) | (blue >> 5);
             long[] jArr = (long[]) hashMap.get(Integer.valueOf(i5));
             if (jArr == null) {
-                jArr = new long[TAB_LESSONS];
+                jArr = new long[4];
                 hashMap.put(Integer.valueOf(i5), jArr);
             }
             jArr[i2] = jArr[i2] + 1;
