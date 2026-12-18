@@ -165,6 +165,12 @@ public class ZoomImageView extends ImageView {
                 cancelled = true;
                 if (swipeAnimator == animator) swipeAnimator = null;
                 swipeSettling = false;
+                // cancelado no meio: sincroniza a prévia com a
+                // posição real (sem isso ela ficava visível e
+                // deslocada atrás da imagem, vazando no letterbox)
+                if (swipeListener != null) {
+                    swipeListener.onSwipeProgress(getTranslationX());
+                }
             }
         });
         animator.start();
@@ -595,6 +601,9 @@ public class ZoomImageView extends ImageView {
         swipeShownX = 0f;
         swipeTargetX = 0f;
         setTranslationX(0f);
+        // reset também esconde as prévias: zerar a translação sem
+        // avisar deixava a prévia congelada atrás da imagem
+        if (swipeListener != null) swipeListener.onSwipeProgress(0f);
         fitted = false;
         if (getWidth() > 0 && getDrawable() != null) {
             fitToScreen();

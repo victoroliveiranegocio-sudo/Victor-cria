@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.0.9
+- Correção (causa raiz): prévia do deslize não congela mais atrás
+  da imagem — reset/cancelamento do deslize sincronizam as prévias,
+  prévia escondida sem camada de hardware e camada do visualizador
+  ocupando a tela inteira.
+- Arquitetura (prancheta): layout/colocação (BoardLayout) e seletor/
+  ajuda/barra (BoardViews) em arquivos próprios.
+
 ## 3.0.8
 - Correção: prévias da anterior/próxima não vazam mais nos cantos
   do visualizador ao trocar de imagem.

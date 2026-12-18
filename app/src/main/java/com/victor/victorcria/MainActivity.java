@@ -1576,47 +1576,11 @@ public class MainActivity extends Activity {
     }
 
     private void addImagesToBoardAndOpen(List<Store.ImageItem> list, Store.Board board, boolean z) {
-        String str = null;
-        float f;
-        HashSet hashSet = new HashSet();
-        float f2 = 40.0f;
-        float f3 = 40.0f;
-        for (Store.BoardItem boardItem : board.items) {
-            hashSet.add(boardItem.imageId);
-            f3 = Math.max(f3, boardItem.y + boardItem.h + 40.0f);
-        }
-        ArrayList arrayList = new ArrayList();
-        int i = 0;
-        for (Store.ImageItem imageItem : list) {
-            if (hashSet.contains(imageItem.id)) {
-                i++;
-            } else {
-                arrayList.add(imageItem);
-                hashSet.add(imageItem.id);
-            }
-        }
-        float f4 = f3;
-        int i2 = 0;
-        float f5 = 0.0f;
-        while (i2 < arrayList.size()) {
-            if (i2 <= 0 || i2 % TAB_LESSONS != 0) {
-                f = f5;
-            } else {
-                f4 += f5 + f2;
-                f = 0.0f;
-            }
-            Store.ImageItem imageItem2 = (Store.ImageItem) arrayList.get(i2);
-            float aspectHeight = aspectHeight(this.store.imageFile(imageItem2), 240.0f);
-            board.items.add(new Store.BoardItem(UUID.randomUUID().toString(), imageItem2.id, ((i2 % TAB_LESSONS) * 280.0f) + f2, f4, 240.0f, aspectHeight));
-            f5 = Math.max(f, aspectHeight);
-            i2++;
-            f2 = 40.0f;
-        }
-        if (z && !arrayList.isEmpty()) {
-            float min = Math.min(1.0f, Math.max(0.35f, (getResources().getDisplayMetrics().widthPixels - dp(32)) / 1120.0f));
-            board.scale = min;
-            board.tx = dp(16) - (40.0f * min);
-            board.ty = dp(16) - (f3 * min);
+        BoardLayout.Placement placement = BoardLayout.placeImages(board, list,
+                imageItem -> aspectHeight(this.store.imageFile(imageItem), 240.0f));
+        if (z && placement.added > 0) {
+            BoardLayout.frameNewImages(board, placement.startY,
+                    getResources().getDisplayMetrics().widthPixels, dp(16), dp(32));
         }
         this.store.save();
         exitSelection();
@@ -1624,20 +1588,16 @@ public class MainActivity extends Activity {
         this.currentTopic = null;
         openBoard(board);
         StringBuilder sb = new StringBuilder();
-        sb.append(arrayList.size());
-        sb.append(arrayList.size() == 1 ? " imagem adicionada" : " imagens adicionadas");
+        sb.append(placement.added);
+        sb.append(placement.added == 1 ? " imagem adicionada" : " imagens adicionadas");
         sb.append(" à prancheta \"");
         sb.append(board.name);
         sb.append("\".");
-        if (i > 0) {
-            StringBuilder sb2 = new StringBuilder(" ");
-            sb2.append(i);
-            sb2.append(i == 1 ? " já estava lá." : " já estavam lá.");
-            str = sb2.toString();
-        } else {
-            str = "";
+        if (placement.duplicates > 0) {
+            sb.append(" ");
+            sb.append(placement.duplicates);
+            sb.append(placement.duplicates == 1 ? " já estava lá." : " já estavam lá.");
         }
-        sb.append(str);
         toast(sb.toString());
     }
 
@@ -2188,103 +2148,11 @@ public class MainActivity extends Activity {
         return button;
     }
 
-    private LinearLayout boardChooserRow(final Store.Board board, Map<String, Store.ImageItem> map, final Consumer<Store.Board> consumer) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setBackground(roundedBg(Ui.SURFACE, 18));
-        int i = 8;
-        linearLayout.setPadding(dp(10), dp(10), dp(8), dp(10));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = dp(10);
-        linearLayout.setLayoutParams(layoutParams);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setBackground(roundedBg(Ui.SURFACE_ALT, 12));
-        linearLayout2.setPadding(dp(TAB_LESSONS), dp(TAB_LESSONS), dp(TAB_LESSONS), dp(TAB_LESSONS));
-        int i2 = 0;
-        for (Store.BoardItem boardItem : board.items) {
-            if (i2 >= 3) {
-                break;
-            }
-            Store.ImageItem imageItem = map.get(boardItem.imageId);
-            if (imageItem != null) {
-                ImageView imageView = new ImageView(this);
-                imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                imageView.setBackground(roundedBg(Ui.SURFACE, i));
-                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(dp(34), dp(52));
-                if (i2 > 0) {
-                    layoutParams2.leftMargin = dp(TAB_LESSONS);
-                }
-                imageView.setLayoutParams(layoutParams2);
-                linearLayout2.addView(imageView);
-                loadThumbInto(imageView, imageItem);
-                i2++;
-                i = 8;
-            }
-        }
-        if (i2 == 0) {
-            TextView text = text("vazia", 12.0f, Ui.TEXT_DIM, false);
-            text.setGravity(17);
-            text.setLayoutParams(new LinearLayout.LayoutParams(dp(110), dp(52)));
-            linearLayout2.addView(text);
-        }
-        linearLayout.addView(linearLayout2);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(dp(12), 0, dp(TAB_LESSONS), 0);
-        TextView text2 = text(board.name, 17.0f, Ui.TEXT, true);
-        text2.setSingleLine(true);
-        text2.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout3.addView(text2);
-        StringBuilder sb = new StringBuilder();
-        sb.append(board.items.size());
-        sb.append(board.items.size() == 1 ? " imagem" : " imagens");
-        String sb2 = sb.toString();
-        if (!board.connections.isEmpty()) {
-            StringBuilder sb3 = new StringBuilder();
-            sb3.append(sb2);
-            sb3.append(" · ");
-            sb3.append(board.connections.size());
-            sb3.append(board.connections.size() == 1 ? " ligação" : " ligações");
-            sb2 = sb3.toString();
-        }
-        TextView text3 = text(sb2 + " · criada " + FormatUtil.relativeTime(board.createdAt), 12.0f, Ui.TEXT_DIM, false);
-        text3.setSingleLine(true);
-        text3.setEllipsize(TextUtils.TruncateAt.END);
-        text3.setPadding(0, dp(TAB_LESSONS), 0, 0);
-        linearLayout3.addView(text3);
-        linearLayout.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        if (consumer == null) {
-            Button smallIconButton = smallIconButton("⋮", true);
-            smallIconButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda240
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m26lambda$boardChooserRow$161$comvictorvictorcriaMainActivity(board, view);
-                }
-            });
-            linearLayout.addView(smallIconButton);
-            linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda241
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m27lambda$boardChooserRow$162$comvictorvictorcriaMainActivity(board, view);
-                }
-            });
-            linearLayout.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda242
-                @Override // android.view.View.OnLongClickListener
-                public final boolean onLongClick(View view) {
-                    return MainActivity.this.m28lambda$boardChooserRow$163$comvictorvictorcriaMainActivity(board, view);
-                }
-            });
-        } else {
-            linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda243
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    consumer.accept(board);
-                }
-            });
-        }
-        return linearLayout;
+    LinearLayout boardChooserRow(final Store.Board board, Map<String, Store.ImageItem> map, final Consumer<Store.Board> consumer) {
+        return BoardViews.chooserRow(this, board, map, consumer, new BoardViews.RowHost() {
+            @Override public void onOpen(Store.Board b) { openBoard(b); }
+            @Override public void onOptions(Store.Board b) { boardOptions(b); }
+        });
     }
 
     private void boardOptions(final Store.Board board) {
@@ -2297,39 +2165,7 @@ public class MainActivity extends Activity {
     }
 
     private void boardPickerDialog(String str, final Consumer<Store.Board> consumer) {
-        ScrollView scrollView = new ElasticScrollView(this);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), dp(16));
-        scrollView.addView(linearLayout);
-        final AlertDialog[] alertDialogArr = new AlertDialog[1];
-        Button bigButton = bigButton("+  Nova prancheta", true);
-        bigButton.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(54)));
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda269
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m34lambda$boardPickerDialog$57$comvictorvictorcriaMainActivity(alertDialogArr, consumer, view);
-            }
-        });
-        linearLayout.addView(bigButton);
-        if (this.store.boards.isEmpty()) {
-            TextView text = text("Nenhuma prancheta ainda. Crie a primeira acima e a imagem já entra nela.", 13.0f, Ui.TEXT_DIM, false);
-            text.setGravity(17);
-            text.setPadding(0, dp(16), 0, dp(8));
-            linearLayout.addView(text);
-        } else {
-            Map<String, Store.ImageItem> imageIndex = this.store.imageIndex();
-            Iterator<Store.Board> it = this.store.boards.iterator();
-            while (it.hasNext()) {
-                linearLayout.addView(boardChooserRow(it.next(), imageIndex, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda270
-                    @Override // java.util.function.Consumer
-                    public final void accept(Object obj) {
-                        MainActivity.lambda$boardPickerDialog$58(alertDialogArr, consumer, (Store.Board) obj);
-                    }
-                }));
-            }
-        }
-        alertDialogArr[0] = themedDialog().setTitle(str).setView(scrollView).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+        BoardViews.pickerDialog(this, str, consumer);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -2555,7 +2391,7 @@ public class MainActivity extends Activity {
         return ss;
     }
 
-    private void applyAppIcon(Button button, String label, int iconDp) {
+    void applyAppIcon(Button button, String label, int iconDp) {
         button.setCompoundDrawables(null, null, null, null);
         button.setGravity(android.view.Gravity.CENTER);
         button.setText(iconText(label, iconDp));
@@ -3567,7 +3403,7 @@ public class MainActivity extends Activity {
         negativeButton.show();
     }
 
-    private TextView emptyMessage(String str) {
+    TextView emptyMessage(String str) {
         TextView text = text(str, 15.0f, Ui.TEXT_DIM, false);
         text.setGravity(17);
         text.setPadding(dp(28), dp(28), dp(28), dp(28));
@@ -3832,33 +3668,7 @@ public class MainActivity extends Activity {
 
 
     private float[] freeBoardPosition(Store.Board board, float f, float f2) {
-        boolean z;
-        for (int i = 0; i < 200; i++) {
-            for (int i2 = 0; i2 < TAB_LESSONS; i2++) {
-                float f3 = (i2 * 280.0f) + 40.0f;
-                float f4 = (i * 340.0f) + 40.0f;
-                Iterator<Store.BoardItem> it = board.items.iterator();
-                while (true) {
-                    if (!it.hasNext()) {
-                        z = true;
-                        break;
-                    }
-                    Store.BoardItem next = it.next();
-                    if (f3 < next.x + next.w + 16.0f && f3 + f + 16.0f > next.x && f4 < next.y + next.h + 16.0f && f4 + f2 + 16.0f > next.y) {
-                        z = false;
-                        break;
-                    }
-                }
-                if (z) {
-                    return new float[]{f3, f4};
-                }
-            }
-        }
-        float f5 = 40.0f;
-        for (Store.BoardItem boardItem : board.items) {
-            f5 = Math.max(f5, boardItem.y + boardItem.h + 40.0f);
-        }
-        return new float[]{40.0f, f5};
+        return BoardLayout.freePosition(board, f, f2);
     }
 
     private void goToReaderPage(int i) {
@@ -4159,7 +3969,7 @@ public class MainActivity extends Activity {
         return this.appForeground && this.tab == 2 && this.boardOpen && this.currentBoard != null && this.currentTopic == null && !this.socialWebOpen && !this.readerOpen && !this.viewerOpen && !this.trashOpen && this.store.breakPauseEndsAt <= System.currentTimeMillis();
     }
 
-    private boolean isWide() {
+    boolean isWide() {
         return screenWidthDp() >= 600;
     }
 
@@ -5440,7 +5250,7 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
     }
 
-    private void promptName(String str, String str2, Consumer<String> consumer) {
+    void promptName(String str, String str2, Consumer<String> consumer) {
         promptName(str, str2, false, consumer);
     }
 
@@ -6781,66 +6591,15 @@ public class MainActivity extends Activity {
     }
 
     private void showBoardChooser(LinearLayout linearLayout) {
-        ScrollView scrollView = new ElasticScrollView(this);
+        ScrollView scrollView = BoardViews.chooser(this, linearLayout,
+                () -> promptName("Nova prancheta", "",
+                        name -> openBoard(this.store.addBoard(name))));
         this.currentScrollView = scrollView;
         applyPendingScroll(scrollView);
-        scrollView.setVerticalScrollBarEnabled(true);
-        scrollView.setScrollbarFadingEnabled(false);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        linearLayout2.setPadding(dp(16), dp(8), dp(16), dp(32));
-        scrollView.addView(linearLayout2);
-        linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout2.addView(text("Qual prancheta você quer abrir?", 22.0f, Ui.TEXT, true));
-        TextView text = text(this.store.boards.isEmpty() ? "Você pode criar várias pranchetas, uma para cada estudo, e montar sua árvore de ideias em cada uma." : "Toque numa prancheta para abrir. Você pode ter várias, uma para cada estudo.", 13.0f, Ui.TEXT_DIM, false);
-        text.setPadding(0, dp(TAB_PROFILE), 0, dp(TAB_LESSONS));
-        linearLayout2.addView(text);
-        Button bigButton = bigButton("+  Nova prancheta", true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(54));
-        layoutParams.topMargin = dp(8);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda90
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m140lambda$showBoardChooser$160$comvictorvictorcriaMainActivity(view);
-            }
-        });
-        linearLayout2.addView(bigButton);
-        if (this.store.boards.isEmpty()) {
-            linearLayout2.addView(emptyMessage("Nenhuma prancheta ainda.\n\nCrie a primeira, depois abra uma pasta, toque em \"Selecionar\", escolha as imagens e envie para ela."));
-            return;
-        }
-        Map<String, Store.ImageItem> imageIndex = this.store.imageIndex();
-        if (isWide()) {
-            for (int i = 0; i < this.store.boards.size(); i += 2) {
-                LinearLayout linearLayout3 = new LinearLayout(this);
-                linearLayout3.setOrientation(0);
-                linearLayout3.addView(boardChooserRow(this.store.boards.get(i), imageIndex, null), new LinearLayout.LayoutParams(0, -2, 1.0f));
-                int i2 = i + 1;
-                if (i2 < this.store.boards.size()) {
-                    LinearLayout boardChooserRow = boardChooserRow(this.store.boards.get(i2), imageIndex, null);
-                    LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(0, -2, 1.0f);
-                    layoutParams2.leftMargin = dp(12);
-                    linearLayout3.addView(boardChooserRow, layoutParams2);
-                } else {
-                    linearLayout3.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
-                }
-                linearLayout2.addView(linearLayout3);
-            }
-        } else {
-            Iterator<Store.Board> it = this.store.boards.iterator();
-            while (it.hasNext()) {
-                linearLayout2.addView(boardChooserRow(it.next(), imageIndex, null));
-            }
-        }
-        TextView text2 = text("Segure numa prancheta (ou toque em ⋮) para renomear ou excluir.", 12.0f, Ui.TEXT_DIM, false);
-        text2.setGravity(17);
-        text2.setPadding(0, dp(14), 0, 0);
-        linearLayout2.addView(text2);
     }
 
     private void showBoardHelp() {
-        themedDialog().setTitle("Como usar a prancheta").setMessage("• Um dedo arrastando uma imagem: move só ela de lugar.\n• Pinça (aproximar/afastar os dedos): só zoom, suave.\n• Dois dedos arrastando juntos: passeia pela tela sem tirar as imagens do lugar.\n• Toque numa imagem para selecionar; arraste a alça ⤡ no canto para aumentar/diminuir só ela.\n• Botão +: adicionar imagens das pastas do app, do celular, do Pinterest ou dos sites salvos no Perfil.\n• Toque duplo numa imagem (ou botão ✎ Notas): abre as notas dela numa janela popup móvel com ✕.\n• Botão Conectar: toque numa imagem e depois em outra para criar a linha da árvore de ideias. Repetir o par remove a linha.\n• Botão Tirar: remove a imagem selecionada da prancheta (ela continua na pasta).\n• Botão ⌖: volta o zoom/posição ao normal.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
+        BoardViews.help(this);
     }
 
     /** Importar imagens das pastas do app para a prancheta: pergunta a pasta, depois as imagens. */
@@ -6967,7 +6726,7 @@ public class MainActivity extends Activity {
     }
 
     /** Builder de diálogo já com o visual do app (arredondado, cor do tema). */
-    private AlertDialog.Builder themedDialog() {
+    AlertDialog.Builder themedDialog() {
         return new AlertDialog.Builder(this, ColorUtil.luminance(Ui.BG) > 0.55f
                     ? android.R.style.Theme_Material_Light_Dialog_Alert
                     : android.R.style.Theme_Material_Dialog_Alert) {
@@ -10896,7 +10655,8 @@ public class MainActivity extends Activity {
         layoutParams5.setMargins(dp(16), 0, dp(16), dp(16));
         frameLayout.addView(text2, layoutParams5);
         this.viewerHint = text2;
-        this.contentFrame.addView(frameLayout);
+        this.contentFrame.addView(frameLayout,
+                new FrameLayout.LayoutParams(-1, -1));
         // Prévia já no lugar (veio do deslize): mostra na hora, sem
         // piscada, enquanto a alta resolução carrega por cima.
         Bitmap enterBitmap = this.viewerEnterBitmapId != null
@@ -11124,7 +10884,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private Button smallIconButton(String str, boolean z) {
+    Button smallIconButton(String str, boolean z) {
         Button button = new Button(this);
         applyAppIcon(button, str, 22);
         button.setTextSize(16.0f);
@@ -12744,26 +12504,8 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void updateBoardToolbar() {
-        BoardView boardView;
-        BoardView boardView2 = this.boardView;
-        boolean z = (boardView2 == null || boardView2.selected == null) ? false : true;
-        Button button = this.boardNotesButton;
-        if (button != null) {
-            button.setEnabled(z);
-            this.boardNotesButton.setAlpha(z ? 1.0f : 0.45f);
-        }
-        Button button2 = this.boardRemoveButton;
-        if (button2 != null) {
-            button2.setEnabled(z);
-            this.boardRemoveButton.setAlpha(z ? 1.0f : 0.45f);
-        }
-        if (this.boardConnectButton == null || (boardView = this.boardView) == null) {
-            return;
-        }
-        boolean z2 = boardView.connectMode;
-        applyAppIcon(this.boardConnectButton, z2 ? "🔗 Conectando…" : "🔗 Conectar", 20);
-        this.boardConnectButton.setBackground(roundedBg(z2 ? Ui.SELECT : Ui.SURFACE_ALT, 18));
-        this.boardConnectButton.setTextColor(z2 ? Ui.ACCENT_TEXT : Ui.TEXT);
+        BoardViews.updateToolbar(this, this.boardView, this.boardNotesButton,
+                this.boardRemoveButton, this.boardConnectButton);
     }
 
     /** Quadro de mescla: cor resultante, HEX e as cores de origem combinadas. */

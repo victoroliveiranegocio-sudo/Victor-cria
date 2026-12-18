@@ -48,8 +48,8 @@ final class ViewerViews {
         ImageView preview = new ImageView(ctx);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setVisibility(8);
+        preview.setAlpha(0f);
         preview.setTranslationX(100000f);
-        preview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         parent.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         return preview;
     }
@@ -67,12 +67,24 @@ final class ViewerViews {
                 return host.canSwipe(direction);
             }
             private void hide(ImageView preview) {
+                // defesa em profundidade: GONE + alpha 0 + fora da
+                // tela + sem camada de hardware (camada cacheada já
+                // vazou fragmento nítido no letterbox mesmo GONE)
                 if (preview.getVisibility() != 8) {
                     preview.setVisibility(8);
                 }
-                // escondida sempre fora da tela: se voltar a ficar
-                // visível sem novo progresso, não aparece no letterbox
+                preview.setAlpha(0f);
                 preview.setTranslationX(100000f);
+                preview.setLayerType(View.LAYER_TYPE_NONE, null);
+            }
+            private void show(ImageView preview, float translationX) {
+                // posição fora da tela ANTES de mostrar
+                preview.setTranslationX(translationX);
+                preview.setAlpha(1f);
+                preview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                if (preview.getVisibility() != 0) {
+                    preview.setVisibility(0);
+                }
             }
             @Override public void onSwipeProgress(float dx) {
                 int width = zoom.getWidth();
@@ -81,17 +93,10 @@ final class ViewerViews {
                     hide(nextPreview);
                 } else if (dx < 0) {
                     hide(prevPreview);
-                    // posição fora da tela ANTES de mostrar
-                    nextPreview.setTranslationX(width + dx);
-                    if (nextPreview.getVisibility() != 0) {
-                        nextPreview.setVisibility(0);
-                    }
+                    show(nextPreview, width + dx);
                 } else {
                     hide(nextPreview);
-                    prevPreview.setTranslationX(-width + dx);
-                    if (prevPreview.getVisibility() != 0) {
-                        prevPreview.setVisibility(0);
-                    }
+                    show(prevPreview, -width + dx);
                 }
             }
             @Override public void onSwipePage(int direction) {
