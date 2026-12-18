@@ -1,0 +1,274 @@
+package com.victor.victorcria;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.provider.MediaStore;
+import android.widget.ImageView;
+
+/** Foto de tema: escolher (celular/pasta), aplicar cores derivadas,
+ *  remover e mostrar o fundo com borrão. Extraído da MainActivity
+ *  sem mudar comportamento; estado themePhoto* continua na Activity. */
+final class ThemePhotoController {
+    private ThemePhotoController() { }
+
+    static void pickThemePhotoFromPhone(MainActivity host) {
+        Intent intent = new Intent("android.intent.action.PICK");
+        intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
+        intent.addFlags(1);
+        try {
+            host.startActivityForResult(intent, host.REQ_PICK_THEME_PHOTO);
+        } catch (Exception unused) {
+            Intent intent2 = new Intent("android.intent.action.OPEN_DOCUMENT");
+            intent2.addCategory("android.intent.category.OPENABLE");
+            intent2.setType("image/*");
+            try { host.startActivityForResult(intent2, host.REQ_PICK_THEME_PHOTO); }
+            catch (Exception unused2) { host.toast("Nenhum seletor de imagens encontrado no celular."); }
+        }
+    }
+
+    static void askFolderForThemePhoto(MainActivity host) {
+        if (host.store.topics.isEmpty()) {
+            host.toast("Nenhuma pasta ainda.");
+            host.showPhotoTheme();
+            return;
+        }
+        String[] names = new String[host.store.topics.size()];
+        for (int i = 0; i < names.length; i++) {
+            Store.Topic tp = host.store.topics.get(i);
+            names[i] = tp.name + " (" + tp.images.size() + ")";
+        }
+        host.themedDialog().setTitle("🗂️ Qual pasta?")
+            .setItems(names, (d, which) -> askImageForThemePhoto(host, host.store.topics.get(which)))
+            .setNegativeButton("✕ Fechar", (d, w) -> host.showPhotoTheme()).show();
+    }
+
+    static void askImageForThemePhoto(MainActivity host, Store.Topic topic) {
+        if (topic.images.isEmpty()) {
+            host.toast("Essa pasta está vazia.");
+            host.showPhotoTheme();
+            return;
+        }
+        android.widget.GridView grid = new ElasticGridView(host);
+        grid.setNumColumns(3);
+        grid.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
+        grid.setHorizontalSpacing(host.dp(6));
+        grid.setVerticalSpacing(host.dp(6));
+        grid.setAdapter(new android.widget.BaseAdapter() {
+            @Override public int getCount() { return topic.images.size(); }
+            @Override public Object getItem(int i) { return topic.images.get(i); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public android.view.View getView(int i, android.view.View cv, android.view.ViewGroup parent) {
+                ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(host);
+                iv.setLayoutParams(new android.widget.GridView.LayoutParams(-1, host.dp(96)));
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                host.loadThumbInto(iv, topic.images.get(i));
+                return iv;
+            }
+        });
+        final AlertDialog[] holder = new AlertDialog[1];
+        grid.setOnItemClickListener((parent, view, pos, id) -> {
+            if (holder[0] != null) holder[0].dismiss();
+            final java.io.File src = host.store.imageFile(topic.images.get(pos));
+            host.ioPool.execute(() -> {
+                boolean ok = host.copyThemePhotoFromFile(src);
+                host.runOnUiThread(() -> {
+                    if (ok) host.showPhotoTheme();
+                    else host.toast("Não consegui usar essa foto como tema.");
+                });
+            });
+        });
+        holder[0] = host.themedDialog().setTitle("🖼️ Escolha a foto do tema").setView(grid)
+            .setNegativeButton("✕ Fechar", (d, w) -> host.showPhotoTheme()).show();
+    }
+
+    static void applyPhotoTheme(MainActivity host, final int blur) {
+        if (!host.hasPendingThemePhoto() && !host.store.hasThemePhoto()) {
+            host.toast("Escolha uma foto primeiro.");
+            host.showPhotoTheme();
+            return;
+        }
+        host.ioPool.execute(() -> {
+            android.graphics.Bitmap small =
+                    ImageUtil.decodeSampled(host.themePhotoSourceFile(), 320);
+            final int[] colors = small != null ? ColorUtil.deriveThemeColors(small) : null;
+            if (small != null) {
+                try { small.recycle(); } catch (Exception ignored) { }
+            }
+            // cores lidas: a pendente vira a foto do tema de verdade
+            boolean moved = colors != null && host.installPendingThemePhoto();
+            final int[] finalColors = moved ? colors : null;
+            host.runOnUiThread(() -> {
+                if (finalColors == null) {
+                    host.toast("Não consegui ler as cores dessa foto.");
+                    return;
+                }
+                final int[] colors2 = finalColors;
+                host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
+                    .putString("theme_bg", String.format("#%06X", colors2[0] & 0xFFFFFF))
+                    .putString("theme_surface", String.format("#%06X", colors2[1] & 0xFFFFFF))
+                    .putString("theme_accent", String.format("#%06X", colors2[2] & 0xFFFFFF))
+                    .putBoolean("theme_photo", true)
+                    .putInt("theme_photo_blur", Math.max(0, Math.min(100, blur)))
+                    .apply();
+                host.themePhotoStamp = -1L;
+                host.themePhotoLoadFailed = false;
+                host.applySavedTheme();
+                applyThemePhotoBackground(host);
+                host.refreshFloatingThemeSurfaces();
+                host.toast(blur <= 0 ? "Tema por foto aplicado, nítido 🖼️"
+                        : "Tema por foto aplicado, borrão " + blur + "% 🖼️");
+                host.render();
+            });
+        });
+    }
+
+    static void removePhotoTheme(MainActivity host) {
+        host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
+            .putBoolean("theme_photo", false).apply();
+        try { host.store.themePhotoFile().delete(); } catch (Exception ignored) { }
+        try { host.pendingThemePhotoFile().delete(); } catch (Exception ignored) { }
+        host.themePhotoStamp = -1L;
+        host.themePhotoLoadFailed = false;
+        host.applySavedTheme();
+        applyThemePhotoBackground(host);
+        host.refreshFloatingThemeSurfaces();
+        host.toast("Foto do tema removida; as cores dela ficaram como tema.");
+        host.render();
+    }
+
+    /** Mostra/esconde a foto atrás do conteúdo, no nível de borrão
+     *  salvo. Decode amostrado com teto de bytes (CacheLimits) e
+     *  borrão sobre cópia reduzida: não estoura a memória. */
+    static void applyThemePhotoBackground(MainActivity host) {
+        if (host.themePhotoView == null || host.store == null) return;
+        // qualquer pedido novo invalida decode anterior ainda em voo:
+        // sem isso, aplicar duas vezes rápido podia terminar mostrando
+        // a foto/borrão anterior com as preferências já na nova
+        final int gen = ++host.themePhotoLoadGen;
+        if (!host.themePhotoActive || !host.store.hasThemePhoto()) {
+            // ativa mas sem arquivo: fundo opaco normal, sem véu cinza
+            host.themePhotoLoadFailed = host.themePhotoActive;
+            host.themePhotoView.setVisibility(android.view.View.GONE);
+            host.themePhotoView.setImageBitmap(null);
+            if (host.themePhotoDisplay != null && host.themePhotoDisplay != host.themePhotoBase) {
+                try { host.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
+            }
+            if (host.themePhotoBase != null) {
+                try { host.themePhotoBase.recycle(); } catch (Exception ignored) { }
+            }
+            host.themePhotoDisplay = null;
+            host.themePhotoBase = null;
+            host.themePhotoStamp = -1L;
+            host.themePhotoBlurApplied = -1;
+            return;
+        }
+        java.io.File file = host.store.themePhotoFile();
+        final long stamp = file.lastModified() ^ file.length();
+        final int blur = host.themePhotoBlur;
+        if (host.themePhotoBase != null && host.themePhotoStamp == stamp
+                && host.themePhotoBlurApplied == blur) {
+            host.themePhotoLoadFailed = false;
+            host.themePhotoView.setVisibility(android.view.View.VISIBLE);
+            return;
+        }
+        host.ioPool.execute(() -> {
+            android.graphics.Bitmap base = ImageUtil.decodeSampled(file, 1600);
+            if (base != null) {
+                while (base.getByteCount() > CacheLimits.THEME_PHOTO_BYTES
+                        && base.getWidth() > 240 && base.getHeight() > 240) {
+                    android.graphics.Bitmap smaller = android.graphics.Bitmap.createScaledBitmap(
+                            base, Math.max(1, (int) (base.getWidth() * 0.8f)),
+                            Math.max(1, (int) (base.getHeight() * 0.8f)), true);
+                    if (smaller == base) break;
+                    base.recycle();
+                    base = smaller;
+                }
+            }
+            final android.graphics.Bitmap baseFinal = base;
+            final android.graphics.Bitmap display =
+                    baseFinal != null ? ThemeApplier.makeBlurredDisplay(baseFinal, blur) : null;
+            host.runOnUiThread(() -> {
+                if (gen != host.themePhotoLoadGen) {
+                    // pedido mais novo já assumiu (outra foto/borrão ou
+                    // tema normal): este decode velho não pinta nada
+                    if (display != null && display != baseFinal) {
+                        try { display.recycle(); } catch (Exception ignored) { }
+                    }
+                    if (baseFinal != null) {
+                        try { baseFinal.recycle(); } catch (Exception ignored) { }
+                    }
+                    return;
+                }
+                if (!host.themePhotoActive || host.themePhotoView == null) {
+                    if (host.themePhotoView != null) {
+                        host.themePhotoView.setVisibility(android.view.View.GONE);
+                    }
+                    if (display != null && display != baseFinal) {
+                        try { display.recycle(); } catch (Exception ignored) { }
+                    }
+                    if (baseFinal != null) {
+                        try { baseFinal.recycle(); } catch (Exception ignored) { }
+                    }
+                    return;
+                }
+                long curStamp = file.lastModified() ^ file.length();
+                if (curStamp != stamp || blur != host.themePhotoBlur) {
+                    if (display != null && display != baseFinal) {
+                        try { display.recycle(); } catch (Exception ignored) { }
+                    }
+                    if (baseFinal != null) {
+                        try { baseFinal.recycle(); } catch (Exception ignored) { }
+                    }
+                    applyThemePhotoBackground(host);
+                    return;
+                }
+                if (baseFinal == null) {
+                    // foto corrompida/ilegível: some o fundo de foto e
+                    // volta o tema opaco (cores derivadas ficam), em
+                    // vez de véu translúcido sobre a janela
+                    host.themePhotoLoadFailed = true;
+                    host.themePhotoView.setImageBitmap(null);
+                    host.themePhotoView.setVisibility(android.view.View.GONE);
+                    if (host.themePhotoDisplay != null
+                            && host.themePhotoDisplay != host.themePhotoBase) {
+                        try { host.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
+                    }
+                    if (host.themePhotoBase != null) {
+                        try { host.themePhotoBase.recycle(); } catch (Exception ignored) { }
+                    }
+                    host.themePhotoDisplay = null;
+                    host.themePhotoBase = null;
+                    host.themePhotoStamp = -1L;
+                    host.themePhotoBlurApplied = -1;
+                    host.refreshFloatingThemeSurfaces();
+                    host.render();
+                    return;
+                }
+                host.themePhotoLoadFailed = false;
+                if (host.themePhotoDisplay != null
+                        && host.themePhotoDisplay != host.themePhotoBase
+                        && host.themePhotoDisplay != display) {
+                    try { host.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
+                }
+                if (host.themePhotoBase != null && host.themePhotoBase != baseFinal
+                        && host.themePhotoBase != display) {
+                    try { host.themePhotoBase.recycle(); } catch (Exception ignored) { }
+                }
+                // desfocada, quem fica é só a cópia pequena borrada: a
+                // base grande (até 5 MB) não precisa morar na memória,
+                // trocar o borrão relê do arquivo. Nítida: base=display.
+                if (display != null && display != baseFinal) {
+                    try { baseFinal.recycle(); } catch (Exception ignored) { }
+                    host.themePhotoBase = display;
+                } else {
+                    host.themePhotoBase = baseFinal;
+                }
+                host.themePhotoDisplay = display;
+                host.themePhotoStamp = stamp;
+                host.themePhotoBlurApplied = blur;
+                host.themePhotoView.setImageBitmap(display);
+                host.themePhotoView.setVisibility(android.view.View.VISIBLE);
+            });
+        });
+    }
+}

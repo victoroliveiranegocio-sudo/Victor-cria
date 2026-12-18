@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.2.0
+- Arquitetura: importação/download, estudo/pausas do mascote e
+  foto de tema em controladores próprios. Sem mudança de
+  comportamento.
+
 ## 3.1.9
 - Correção: botões da barra inferior da prancheta inteiros
   (altura e respiro inferior maiores).

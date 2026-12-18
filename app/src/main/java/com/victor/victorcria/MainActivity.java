@@ -142,9 +142,9 @@ public class MainActivity extends Activity {
     static final int REQ_PICK_BOOKS = 1003;
     static final int REQ_PICK_BOOK_FOLDER = 1004;
     private static final int REQ_PICK_COLOR_IMAGE = 1002;
-    private static final int REQ_PICK_IMAGES = 1001;
-    private static final int REQ_PICK_IMAGES_FILES = 1007;
-    private static final int REQ_PICK_IMPORT_FOLDER = 1006;
+    static final int REQ_PICK_IMAGES = 1001;
+    static final int REQ_PICK_IMAGES_FILES = 1007;
+    static final int REQ_PICK_IMPORT_FOLDER = 1006;
     private static final int REQ_PICK_PROFILE_PHOTO = 1005;
     private static final int REQ_POST_NOTIFICATIONS = 1009;
     static final int REQ_WEB_FILE_CHOOSER = 1008;
@@ -154,14 +154,14 @@ public class MainActivity extends Activity {
     private static final int REQ_PHOTO_MATERIAL = 1013;
     static final int REQ_BOARD_PHONE = 1014;
     private static final int REQ_PICK_COVER = 1015;
-    private static final int REQ_PICK_THEME_PHOTO = 1016;
+    static final int REQ_PICK_THEME_PHOTO = 1016;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
     static final int TAB_FOLDERS = 1;
     static final int TAB_IMAGES = 0;
     private static final int THUMB_SIZE = 512;
-    private Store.Board activeStudyBoard;
+    Store.Board activeStudyBoard;
     Button boardConnectButton;
     Button boardNotesButton;
     Button boardRemoveButton;
@@ -200,8 +200,8 @@ public class MainActivity extends Activity {
     TextView folderEmpty;
     BaseAdapter imageAdapter;
     TextView imageEmpty;
-    private Store.Topic importFolderTarget;
-    private Store.Topic importTarget;
+    Store.Topic importFolderTarget;
+    Store.Topic importTarget;
     ImageView mascotCardImage;
     LinearLayout mascotContent;
     AnimatorSet mascotIdleAnimator;
@@ -269,8 +269,8 @@ public class MainActivity extends Activity {
     private static final int TAB_HISTORY = 9;
     static final int TAB_BACKUP = 10;
     static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
-    private static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
-    private static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
+    static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
+    static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
     private static final String[] HARMONY_NAMES = {"Complementar", "Análoga", "Triádica", "Tetrádica", "Comp. dividida", "Monocromática"};
     boolean mediaMonitoring = false;
     private boolean miniPlayerHasAccess = false;
@@ -280,15 +280,15 @@ public class MainActivity extends Activity {
     String miniPlayerTrackKey = "";
     boolean miniPlayerSeeking = false;
     boolean mascotShowing = false;
-    private boolean mascotPauseDoneMode = false;
+    boolean mascotPauseDoneMode = false;
     int currentMascotSide = 0;
     boolean mascotExiting = false;
     boolean appForeground = false;
-    private final Set<String> breakPromptedBoardIds = new HashSet();
-    private long lastStudyTickElapsed = 0;
-    private long studyRemainderMs = 0;
-    private long lastStudySaveElapsed = 0;
-    private boolean studyUnsaved = false;
+    final Set<String> breakPromptedBoardIds = new HashSet();
+    long lastStudyTickElapsed = 0;
+    long studyRemainderMs = 0;
+    long lastStudySaveElapsed = 0;
+    boolean studyUnsaved = false;
     boolean miniPlayerPlaying = false;
     final java.util.Set<String> thumbLoading = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     int studyStatsPeriod = 1;
@@ -384,13 +384,13 @@ public class MainActivity extends Activity {
     // desfocada (barra de borrão 0-100), cores derivadas da foto.
     boolean themePhotoActive = false;
     int themePhotoBlur = 35;
-    private ImageView themePhotoView;
+    ImageView themePhotoView;
     android.graphics.Bitmap themePhotoBase;
     android.graphics.Bitmap themePhotoDisplay;
-    private long themePhotoStamp = -1L;
-    private int themePhotoBlurApplied = -1;
+    long themePhotoStamp = -1L;
+    int themePhotoBlurApplied = -1;
     boolean themePhotoLoadFailed = false;
-    private int themePhotoLoadGen = 0;
+    int themePhotoLoadGen = 0;
     final java.util.Set<String> openMenus = new java.util.HashSet<>();
 
     // Linguagem única de movimento (aparência): curta, direcional e sem
@@ -533,57 +533,11 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void acceptBreakPause() {
-        accumulateStudyTime();
-        long currentTimeMillis = System.currentTimeMillis();
-        this.store.breakPauseEndsAt = StudyUtil.pauseEndsAt(currentTimeMillis);
-        Store store = this.store;
-        store.nextBreakReminderAt = StudyUtil.nextAfterPause(store.breakPauseEndsAt, this.store.breakIntervalMinutes);
-        Store store2 = this.store;
-        store2.breakSessionStartedAt = store2.breakPauseEndsAt;
-        this.store.breakSnoozeCount = 0;
-        this.store.save();
-        this.activeStudyBoard = null;
-        hideMascotCard();
-        scheduleBreakAlarms();
-        toast("Pausa de 5 min, safado 💧 Eu te chamo quando acabar.");
-    }
+    public void acceptBreakPause() { StudyController.acceptBreakPause(this); }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void accumulateStudyTime() {
-        if (this.store == null) {
-            return;
-        }
-        long elapsedRealtime = SystemClock.elapsedRealtime();
-        long j = this.lastStudyTickElapsed;
-        if (j == 0) {
-            this.lastStudyTickElapsed = elapsedRealtime;
-            this.activeStudyBoard = isStudyingNow() ? this.currentBoard : null;
-            return;
-        }
-        long j2 = elapsedRealtime - j;
-        this.lastStudyTickElapsed = elapsedRealtime;
-        if (this.activeStudyBoard == null || !this.appForeground || j2 <= 0 || this.store.breakPauseEndsAt > System.currentTimeMillis()) {
-            this.studyRemainderMs = 0L;
-        } else {
-            long j3 = j2 + this.studyRemainderMs;
-            long j4 = j3 / 1000;
-            this.studyRemainderMs = j3 % 1000;
-            if (j4 > 0) {
-                this.store.addStudySeconds(this.activeStudyBoard, j4, System.currentTimeMillis());
-                // não reescreve o data.json inteiro a cada 15s: persiste a
-                // cada 90s e no onPause (que força zerando lastStudySaveElapsed)
-                this.studyUnsaved = true;
-                if (elapsedRealtime - this.lastStudySaveElapsed >= 90000L) {
-                    this.lastStudySaveElapsed = elapsedRealtime;
-                    this.studyUnsaved = false;
-                    saveStoreAsyncCoalesced();
-                }
-            }
-        }
-        this.activeStudyBoard = isStudyingNow() ? this.currentBoard : null;
-    }
+
+    public void accumulateStudyTime() { StudyController.accumulateStudyTime(this); }
+
 
     WebView activeSocialWebView() {
         return SocialBrowser.activeSocialWebView(this);
@@ -648,17 +602,8 @@ public class MainActivity extends Activity {
     }
 
 
-    void askFolderAndDownload(final List<NetUtil.WebImage> list, final String str) {
-        if (list == null || list.isEmpty()) {
-            return;
-        }
-        chooseDestinationFolder((str == null || str.trim().isEmpty()) ? null : str.trim(), new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda158
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m25x9459f12d((Store.Topic) obj, list, str);
-            }
-        });
-    }
+    void askFolderAndDownload(final List<NetUtil.WebImage> list, final String str) { ImportController.askFolderAndDownload(this, list, str); }
+
 
     float aspectHeight(File file, float f) {
         try {
@@ -709,35 +654,12 @@ public class MainActivity extends Activity {
     }
 
 
-    private void buildMascotCard() {
-        FrameLayout frameLayout = new FrameLayout(this);
-        this.mascotView = frameLayout;
-        frameLayout.setVisibility(8);
-        this.mascotView.setElevation(dp(12));
-        LinearLayout linearLayout = new LinearLayout(this);
-        this.mascotContent = linearLayout;
-        linearLayout.setOrientation(1);
-        this.mascotContent.setBackground(glassGradient(Ui.SURFACE, 26, 242));
-        this.mascotContent.setPadding(dp(14), dp(12), dp(14), dp(12));
-        this.mascotView.addView(this.mascotContent, new FrameLayout.LayoutParams(-1, -2));
-        FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2, 81);
-        layoutParams.bottomMargin = dp(84);
-        this.root.addView(this.mascotView, layoutParams);
-    }
+    void buildMascotCard() { StudyController.buildMascotCard(this); }
 
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void checkBreakDue() {
-        if (this.store == null || !this.appForeground || this.mascotShowing) {
-            return;
-        }
-        long currentTimeMillis = System.currentTimeMillis();
-        if (this.store.breakPauseEndsAt > 0 && currentTimeMillis >= this.store.breakPauseEndsAt) {
-            showPauseDoneCard();
-        } else if (this.store.breakRemindersEnabled && StudyUtil.isDue(this.store.nextBreakReminderAt, currentTimeMillis)) {
-            showBreakReminderCard(false);
-        }
-    }
+
+    public void checkBreakDue() { StudyController.checkBreakDue(this); }
+
 
     /** Ícone desenhado (quadrado arredondado colorido + glifo branco, estilo
      *  ícone de app) no lugar do emoji do rótulo; texto fica limpo e padronizado. */
@@ -757,21 +679,8 @@ public class MainActivity extends Activity {
 
     void chooseBoardForSelection(final Store.Topic topic) { BoardController.chooseBoardForSelection(this, topic); }
 
-    private void chooseBreakInterval(Store.Board board, int i) {
-        long currentTimeMillis = System.currentTimeMillis();
-        this.store.breakRemindersEnabled = true;
-        this.store.breakIntervalMinutes = i;
-        this.store.nextBreakReminderAt = StudyUtil.nextReminderAt(currentTimeMillis, i);
-        this.store.breakBoardId = board == null ? "" : board.id;
-        this.store.breakBoardName = board != null ? board.name : "";
-        this.store.breakSessionStartedAt = currentTimeMillis;
-        this.store.breakPauseEndsAt = 0L;
-        this.store.breakSnoozeCount = 0;
-        this.store.save();
-        scheduleBreakAlarms();
-        ensureNotificationPermission();
-        toast("Combinado, safado 😏 Apareço em " + i + " min pra te lembrar da pausa.");
-    }
+    void chooseBreakInterval(Store.Board board, int i) { StudyController.chooseBreakInterval(this, board, i); }
+
 
 
     void chooseDestinationFolder(final String str, final Consumer<Store.Topic> consumer) {
@@ -804,16 +713,8 @@ public class MainActivity extends Activity {
 
     void chooseFolderImagesForBoard(final Store.Topic topic) { BoardController.chooseFolderImagesForBoard(this, topic); }
 
-    private void chooseNoBreakReminder(Store.Board board) {
-        this.store.nextBreakReminderAt = 0L;
-        this.store.breakBoardId = board == null ? "" : board.id;
-        this.store.breakBoardName = board != null ? board.name : "";
-        this.store.breakPauseEndsAt = 0L;
-        this.store.breakSnoozeCount = 0;
-        this.store.save();
-        BreakReminderReceiver.cancel(this);
-        toast("Sem lembrete agora. Bons estudos, safado 🎨");
-    }
+    void chooseNoBreakReminder(Store.Board board) { StudyController.chooseNoBreakReminder(this, board); }
+
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -937,18 +838,8 @@ public class MainActivity extends Activity {
     }
 
 
-    void disableBreakReminders(boolean z) {
-        this.store.breakRemindersEnabled = false;
-        this.store.nextBreakReminderAt = 0L;
-        this.store.breakPauseEndsAt = 0L;
-        this.store.breakSnoozeCount = 0;
-        this.store.save();
-        BreakReminderReceiver.cancel(this);
-        hideMascotCard();
-        if (z) {
-            toast("Lembretes de pausa desativados. Dá para religar em Perfil → Mascote de pausas.");
-        }
-    }
+    void disableBreakReminders(boolean z) { StudyController.disableBreakReminders(this, z); }
+
 
 
     /* JADX WARN: Code restructure failed: missing block: B:20:0x003b, code lost:
@@ -990,29 +881,12 @@ public class MainActivity extends Activity {
 
 
     /* JADX INFO: Access modifiers changed from: private */
-    /* renamed from: downloadPinterestImages, reason: merged with bridge method [inline-methods] */
-    public void m255xbdaf8d25(final Store.Topic topic, final NetUtil.PinterestPage pinterestPage) {
-        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Baixando do Pinterest");
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda264
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m66xa062fcac(topic, pinterestPage, showImportProgress);
-            }
-        });
-    }
+    public void m255xbdaf8d25(final Store.Topic topic, final NetUtil.PinterestPage pinterestPage) { ImportController.m255xbdaf8d25(this, topic, pinterestPage); }
+
 
     /* JADX INFO: Access modifiers changed from: private */
-    /* renamed from: downloadWebImages, reason: merged with bridge method [inline-methods] */
-    public void m25x9459f12d(final Store.Topic topic, final List<NetUtil.WebImage> list, final String str) {
-        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Baixando para \"" + topic.name + "\"");
-        final String currentSocialUrl = currentSocialUrl();
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda290
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(topic, list, showImportProgress, currentSocialUrl, str);
-            }
-        });
-    }
+    public void m25x9459f12d(final Store.Topic topic, final List<NetUtil.WebImage> list, final String str) { ImportController.m25x9459f12d(this, topic, list, str); }
+
 
     /* JADX INFO: Access modifiers changed from: private */
     /** Escala adaptativa: referência Poco M6 Pro 4G (6,67" 1080x2400, ~393dp de largura).
@@ -1032,72 +906,8 @@ public class MainActivity extends Activity {
         SocialBrowser.editSocialLink(this, socialLink, str, str2);
     }
 
-    void editStudyItem(final Store.StudyItem studyItem) {
-        boolean z = studyItem == null;
-        final int[] iArr = new int[1];
-        iArr[0] = z ? 1 : studyItem.priority;
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(16), dp(8), dp(16), 0);
-        final EditText profileInput = profileInput("Ex.: Gestual, Perspectiva, Rosto…", z ? "" : studyItem.title);
-        linearLayout.addView(profileInput);
-        float f = 14.0f;
-        TextView text = text("Prioridade de estudo", 14.0f, Ui.TEXT_DIM, true);
-        text.setPadding(0, dp(16), 0, dp(8));
-        linearLayout.addView(text);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        int i = 3;
-        final Button[] buttonArr = new Button[3];
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda91
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(iArr, buttonArr);
-            }
-        };
-        int i2 = 0;
-        while (i2 < i) {
-            Button button = new Button(this);
-            button.setTextSize(f);
-            button.setAllCaps(false);
-            button.setMinHeight(dp(46));
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, dp(46), 1.0f);
-            if (i2 > 0) {
-                layoutParams.leftMargin = dp(8);
-            }
-            button.setLayoutParams(layoutParams);
-            final int fi2 = i2;
-            button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda92
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.lambda$editStudyItem$156(iArr, fi2, runnable, view);
-                }
-            });
-            buttonArr[i2] = button;
-            linearLayout2.addView(button);
-            i2++;
-            i = 3;
-            f = 14.0f;
-        }
-        runnable.run();
-        linearLayout.addView(linearLayout2);
-        final boolean z2 = z;
-        AlertDialog.Builder negativeButton = themedDialog().setTitle(z ? "Novo estudo" : "Editar estudo").setView(linearLayout).setPositiveButton(z ? "Adicionar" : "Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda93
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i3) {
-                MainActivity.this.m73lambda$editStudyItem$157$comvictorvictorcriaMainActivity(profileInput, z2, iArr, studyItem, dialogInterface, i3);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null);
-        if (!z) {
-            negativeButton.setNeutralButton("Excluir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda94
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i3) {
-                    MainActivity.this.m74lambda$editStudyItem$158$comvictorvictorcriaMainActivity(studyItem, dialogInterface, i3);
-                }
-            });
-        }
-        negativeButton.show();
-    }
+    void editStudyItem(final Store.StudyItem studyItem) { StudyController.editStudyItem(this, studyItem); }
+
 
     TextView emptyMessage(String str) { return UiChrome.emptyMessage(this, str); }
 
@@ -1211,37 +1021,11 @@ public class MainActivity extends Activity {
     }
 
 
-    private void finishBreakPause(boolean z) {
-        long currentTimeMillis = System.currentTimeMillis();
-        if (z) {
-            this.store.breakPauseEndsAt = StudyUtil.pauseEndsAt(currentTimeMillis);
-            Store store = this.store;
-            store.nextBreakReminderAt = StudyUtil.nextAfterPause(store.breakPauseEndsAt, this.store.breakIntervalMinutes);
-            Store store2 = this.store;
-            store2.breakSessionStartedAt = store2.breakPauseEndsAt;
-            toast("Mais 5 min de pausa, safado.");
-        } else {
-            this.store.breakPauseEndsAt = 0L;
-            this.store.breakSessionStartedAt = currentTimeMillis;
-            Store store3 = this.store;
-            store3.nextBreakReminderAt = StudyUtil.nextReminderAt(currentTimeMillis, store3.breakIntervalMinutes);
-            toast("Bora criar, safado 🎨");
-        }
-        this.store.save();
-        hideMascotCard();
-        this.lastStudyTickElapsed = SystemClock.elapsedRealtime();
-        this.activeStudyBoard = isStudyingNow() ? this.currentBoard : null;
-        scheduleBreakAlarms();
-    }
+    void finishBreakPause(boolean z) { StudyController.finishBreakPause(this, z); }
 
-    private void finishImport(final ViewHolders.ImportProgress importProgress, final Store.Topic topic, final int i, final int i2, final int i3, final boolean z, final String str) {
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda187
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m81lambda$finishImport$301$comvictorvictorcriaMainActivity(importProgress, z, i, topic, i2, i3, str);
-            }
-        });
-    }
+
+    void finishImport(final ViewHolders.ImportProgress importProgress, final Store.Topic topic, final int i, final int i2, final int i3, final boolean z, final String str) { ImportController.finishImport(this, importProgress, topic, i, i2, i3, z, str); }
+
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1258,28 +1042,8 @@ public class MainActivity extends Activity {
     }
 
 
-    private void handleBreakIntent(Intent intent) {
-        String stringExtra = null;
-        if (intent == null || (stringExtra = intent.getStringExtra(BreakReminderReceiver.EXTRA_KIND)) == null) {
-            return;
-        }
-        intent.removeExtra(BreakReminderReceiver.EXTRA_KIND);
-        try {
-            NotificationManager notificationManager = (NotificationManager) getSystemService("notification");
-            if (notificationManager != null) {
-                notificationManager.cancel(BreakReminderReceiver.NOTIFICATION_REMINDER);
-                notificationManager.cancel(BreakReminderReceiver.NOTIFICATION_PAUSE_DONE);
-            }
-        } catch (Exception unused) {
-        }
-        final String fStringExtra = stringExtra;
-        this.mainHandler.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda4
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(fStringExtra);
-            }
-        }, 350L);
-    }
+    void handleBreakIntent(Intent intent) { StudyController.handleBreakIntent(this, intent); }
+
 
     private void handleShareIntent(Intent intent) {
         if (intent == null || intent.getAction() == null) {
@@ -1359,39 +1123,11 @@ public class MainActivity extends Activity {
 
 
     /* JADX INFO: Access modifiers changed from: private */
-    /* renamed from: importImages, reason: merged with bridge method [inline-methods] */
-    public void m85lambda$handleShareIntent$294$comvictorvictorcriaMainActivity(final Store.Topic topic, final List<Uri> list) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setPadding(dp(24), dp(24), dp(24), dp(24));
-        linearLayout.addView(new ProgressBar(this));
-        final TextView text = text("  Importando 0 de " + list.size() + "…", 16.0f, Ui.TEXT, false);
-        linearLayout.addView(text);
-        final AlertDialog create = themedDialog().setView(linearLayout).setCancelable(false).create();
-        create.show();
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda162
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m93lambda$importImages$74$comvictorvictorcriaMainActivity(list, topic, text, create);
-            }
-        });
-    }
+    public void m85lambda$handleShareIntent$294$comvictorvictorcriaMainActivity(final Store.Topic topic, final List<Uri> list) { ImportController.m85lambda$handleShareIntent$294$comvictorvictorcriaMainActivity(this, topic, list); }
 
-    private void importImagesFromFolder(final Store.Topic topic, final Uri uri) {
-        try {
-            getContentResolver().takePersistableUriPermission(uri, 1);
-        } catch (Exception unused) {
-        }
-        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Importando da pasta");
-        ImportProgressViews.update(this, showImportProgress, "Procurando imagens na pasta e subpastas…", 0, 0);
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda168
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m96x24a9ecee(uri, showImportProgress, topic);
-            }
-        });
-    }
+
+    void importImagesFromFolder(final Store.Topic topic, final Uri uri) { ImportController.importImagesFromFolder(this, topic, uri); }
+
 
     private void importProfilePhoto(final Uri uri) {
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda164
@@ -1429,9 +1165,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private boolean isStudyingNow() {
-        return this.appForeground && this.tab == 2 && this.boardOpen && this.currentBoard != null && this.currentTopic == null && !this.socialWebOpen && !this.readerController.readerOpen && !this.viewerController.open && !this.trashOpen && this.store.breakPauseEndsAt <= System.currentTimeMillis();
-    }
+    boolean isStudyingNow() { return StudyController.isStudyingNow(this); }
+
 
     boolean isWide() {
         return screenWidthDp() >= 600;
@@ -1474,14 +1209,8 @@ public class MainActivity extends Activity {
     }
 
 
-    static /* synthetic */ void lambda$updateImportProgress$298(ViewHolders.ImportProgress importProgress, String str, int i, int i2) {
-        importProgress.label.setText(str);
-        if (i > 0) {
-            importProgress.bar.setIndeterminate(false);
-            importProgress.bar.setMax(i);
-            importProgress.bar.setProgress(Math.min(i2, i));
-        }
-    }
+    void lambda$updateImportProgress$298(ViewHolders.ImportProgress importProgress, String str, int i, int i2) { ImportController.lambda$updateImportProgress$298(this, importProgress, str, i, i2); }
+
 
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1546,15 +1275,15 @@ public class MainActivity extends Activity {
     }
 
 
-    private Button mascotButton(String str, boolean z, final Runnable runnable) {
+    Button mascotButton(String str, boolean z, final Runnable runnable) {
         return MascotCard.button(this, str, z, runnable);
     }
 
-    private LinearLayout mascotCardHeader(String str, String str2) {
+    LinearLayout mascotCardHeader(String str, String str2) {
         return MascotCard.header(this, str, str2);
     }
 
-    private LinearLayout mascotCardHeader(String str, String str2, int i) {
+    LinearLayout mascotCardHeader(String str, String str2, int i) {
         return MascotCard.header(this, str, str2, i);
     }
 
@@ -1566,11 +1295,11 @@ public class MainActivity extends Activity {
         return MascotCard.imageView(this, i, i2);
     }
 
-    private void animateMascotEntrance(LinearLayout linearLayout) {
+    void animateMascotEntrance(LinearLayout linearLayout) {
         MascotCard.animateEntrance(this, linearLayout);
     }
 
-    private void hideMascotCard() {
+    void hideMascotCard() {
         MascotCard.hide(this);
     }
 
@@ -1578,7 +1307,7 @@ public class MainActivity extends Activity {
         MascotCard.position(this);
     }
 
-    private void shakeMascotCard(int i, final Runnable runnable) {
+    void shakeMascotCard(int i, final Runnable runnable) {
         MascotCard.shake(this, i, runnable);
     }
 
@@ -1624,36 +1353,20 @@ public class MainActivity extends Activity {
         return ThemePhotoFiles.copyFromUri(this, uri);
     }
 
-    private boolean copyThemePhotoFromFile(java.io.File src) {
+    boolean copyThemePhotoFromFile(java.io.File src) {
         return ThemePhotoFiles.copyFromFile(this, src);
     }
 
-    private boolean installPendingThemePhoto() {
+    boolean installPendingThemePhoto() {
         return ThemePhotoFiles.installPending(this);
     }
 
-    void maybePromptBreakReminder(final Store.Board board) {
-        if (StudyUtil.shouldPrompt(this.store.breakRemindersEnabled, board.id, this.breakPromptedBoardIds, this.store.nextBreakReminderAt, this.store.breakBoardId, System.currentTimeMillis())) {
-            this.breakPromptedBoardIds.add(board.id);
-            this.mainHandler.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda30
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m109x124a1b66(board);
-                }
-            }, 400L);
-        }
-    }
+    void maybePromptBreakReminder(final Store.Board board) { StudyController.maybePromptBreakReminder(this, board); }
 
 
-    private void moveStudyItem(int i, int i2) {
-        int i3 = i2 + i;
-        if (i < 0 || i >= this.store.studyItems.size() || i3 < 0 || i3 >= this.store.studyItems.size()) {
-            return;
-        }
-        Collections.swap(this.store.studyItems, i, i3);
-        this.store.save();
-        render();
-    }
+
+    void moveStudyItem(int i, int i2) { StudyController.moveStudyItem(this, i, i2); }
+
 
 
     public void onDenseImagesCollected(List<NetUtil.WebImage> list, boolean z) {
@@ -1724,32 +1437,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    void pickImagesFor(Store.Topic topic) {
-        this.importTarget = topic;
-        Intent intent = new Intent("android.intent.action.PICK");
-        intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
-        intent.putExtra("android.intent.extra.ALLOW_MULTIPLE", true);
-        intent.addFlags(1);
-        try {
-            startActivityForResult(intent, REQ_PICK_IMAGES);
-        } catch (Exception unused) {
-            pickImagesFromFiles(topic);
-        }
-    }
+    void pickImagesFor(Store.Topic topic) { ImportController.pickImagesFor(this, topic); }
 
-    void pickImagesFromFiles(Store.Topic topic) {
-        this.importTarget = topic;
-        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
-        intent.addCategory("android.intent.category.OPENABLE");
-        intent.setType("image/*");
-        intent.putExtra("android.intent.extra.ALLOW_MULTIPLE", true);
-        intent.addFlags(1);
-        try {
-            startActivityForResult(intent, REQ_PICK_IMAGES_FILES);
-        } catch (Exception unused) {
-            toast("Nenhum seletor de imagens encontrado no celular.");
-        }
-    }
+
+    void pickImagesFromFiles(Store.Topic topic) { ImportController.pickImagesFromFiles(this, topic); }
+
 
     /** Foto de capa: galeria, pastas do app ou sites salvos. */
     void askCoverSource() {
@@ -1905,21 +1597,8 @@ public class MainActivity extends Activity {
     }
 
 
-    void promptCustomBreakInterval(final Store.Board board) {
-        final EditText profileInput = profileInput("Minutos (1 a 480)", String.valueOf(this.store.breakIntervalMinutes));
-        profileInput.setInputType(2);
-        profileInput.setSelection(profileInput.getText().length());
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(20), dp(8), dp(20), 0);
-        linearLayout.addView(profileInput);
-        themedDialog().setTitle("Em quantos minutos eu apareço, safado?").setView(linearLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda298
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m119x20cb6f31(profileInput, board, dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
-    }
+    void promptCustomBreakInterval(final Store.Board board) { StudyController.promptCustomBreakInterval(this, board); }
+
 
 
     void promptName(String str, String str2, Consumer<String> consumer) {
@@ -2253,13 +1932,13 @@ public class MainActivity extends Activity {
         return ThemeApplier.glassGradient(this, base, cornerDp, alpha);
     }
 
-    private void applySavedTheme() {
+    void applySavedTheme() {
         int[] photo = ThemeApplier.applySaved(this);
         this.themePhotoActive = photo[0] != 0;
         this.themePhotoBlur = photo[1];
     }
 
-    private void refreshFloatingThemeSurfaces() {
+    void refreshFloatingThemeSurfaces() {
         ThemeApplier.refreshFloating(this);
     }
 
@@ -2367,118 +2046,8 @@ public class MainActivity extends Activity {
     /* JADX WARN: Type inference failed for: r4v17 */
     /* JADX WARN: Type inference failed for: r4v2 */
     /* JADX WARN: Type inference failed for: r4v5 */
-    /* JADX WARN: Type inference failed for: r4v8 */
-    private List<String[]> scanImageTree(Uri uri) {
-        Cursor cursor = null;
-        Cursor cursor2 = null;
-        Uri uri2 = uri;
-        ArrayList arrayList = new ArrayList();
-        HashSet hashSet = new HashSet();
-        ArrayDeque arrayDeque = new ArrayDeque();
-        List<String[]> r4 = arrayList;
-        try {
-            arrayDeque.push(DocumentsContract.getTreeDocumentId(uri));
-            String[] strArr = {"document_id", "_display_name", "mime_type"};
-            boolean z = true;
-            while (!arrayDeque.isEmpty() && !this.importCancelled) {
-                String str = (String) arrayDeque.pop();
-                if (hashSet.add(str)) {
-                    try {
-                        cursor2 = getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(uri2, str), strArr, null, null, null);
-                    } catch (Exception unused) {
-                        cursor2 = null;
-                    } catch (Throwable th) {
-                        th = th;
-                        cursor = null;
-                    }
-                    if (cursor2 != null) {
-                        try {
-                            try {
-                                int columnIndex = cursor2.getColumnIndex("document_id");
-                                int columnIndex2 = cursor2.getColumnIndex("_display_name");
-                                int columnIndex3 = cursor2.getColumnIndex("mime_type");
-                                String str2 = null;
-                                while (cursor2.moveToNext()) {
-                                    String string = columnIndex >= 0 ? cursor2.getString(columnIndex) : str2;
-                                    String string2 = columnIndex2 >= 0 ? cursor2.getString(columnIndex2) : str2;
-                                    if (columnIndex3 >= 0) {
-                                        str2 = cursor2.getString(columnIndex3);
-                                    }
-                                    if (string != null) {
-                                        if ("vnd.android.document/directory".equals(str2)) {
-                                            arrayDeque.push(string);
-                                        } else if (FileUtil.isImageDocument(string2, str2)) {
-                                            Uri buildDocumentUriUsingTree = DocumentsContract.buildDocumentUriUsingTree(uri2, string);
-                                            String[] strArr2 = new String[TAB_LESSONS];
-                                            strArr2[0] = buildDocumentUriUsingTree.toString();
-                                            try {
-                                                strArr2[1] = string;
-                                                if (string2 == null) {
-                                                    string2 = "";
-                                                }
-                                                strArr2[2] = string2;
-                                                String str3 = str2;
-                                                if (str2 == null) {
-                                                    str3 = "";
-                                                }
-                                                strArr2[3] = str3;
-                                                arrayList.add(strArr2);
-                                                uri2 = uri;
-                                            } catch (Exception unused2) {
-                                                if (z) {
-                                                    if (cursor2 == null) {
-                                                        return null;
-                                                    }
-                                                    cursor2.close();
-                                                    return null;
-                                                }
-                                                r4 = arrayList;
-                                                r4 = arrayList;
-                                                if (cursor2 != null) {
-                                                    cursor2.close();
-                                                }
-                                                uri2 = uri;
-                                                z = false;
-                                            }
-                                        }
-                                        uri2 = uri;
-                                    }
-                                    str2 = null;
-                                }
-                                if (cursor2 != null) {
-                                    cursor2.close();
-                                }
-                                r4 = arrayList;
-                            } catch (Throwable th2) {
-                                Throwable th = th2;
-                                cursor = cursor2;
-                                if (cursor != null) {
-                                    cursor.close();
-                                }
-                                throw new RuntimeException(th);
-                            }
-                        } catch (Exception unused3) {
-                        }
-                        uri2 = uri;
-                        z = false;
-                    } else {
-                        if (z) {
-                            if (cursor2 != null) {
-                                cursor2.close();
-                            }
-                            return r4;
-                        }
-                        if (cursor2 != null) {
-                            cursor2.close();
-                        }
-                    }
-                }
-            }
-            return arrayList;
-        } catch (Exception unused4) {
-            return null;
-        }
-    }
+    List<String[]> scanImageTree(Uri uri) { return ImportController.scanImageTree(this, uri); }
+
 
     /* JADX WARN: Code restructure failed: missing block: B:123:0x01ce, code lost:
     
@@ -2534,19 +2103,8 @@ public class MainActivity extends Activity {
     */
     /** Varre a pasta de PDFs (incl. subpastas), sem limite de quantidade. */
 
-    private void scheduleBreakAlarms() {
-        if (this.store == null || this.appForeground) {
-            return;
-        }
-        long currentTimeMillis = System.currentTimeMillis();
-        if (this.store.breakPauseEndsAt > currentTimeMillis) {
-            BreakReminderReceiver.schedule(this, this.store.breakPauseEndsAt, BreakReminderReceiver.KIND_PAUSE_DONE, this.store.breakBoardName, "");
-        }
-        if (!this.store.breakRemindersEnabled || this.store.nextBreakReminderAt <= currentTimeMillis) {
-            return;
-        }
-        BreakReminderReceiver.schedule(this, this.store.nextBreakReminderAt, BreakReminderReceiver.KIND_REMINDER, this.store.breakBoardName, StudyUtil.suggestion(this.store.breakSuggestionIndex));
-    }
+    void scheduleBreakAlarms() { StudyController.scheduleBreakAlarms(this); }
+
 
     private void scheduleDenseVerify(final int i, final String str) {
         SocialBrowser.scheduleDenseVerify(this, i, str);
@@ -2731,157 +2289,11 @@ public class MainActivity extends Activity {
     }
 
 
-    private void showBreakPrompt(final Store.Board board) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(dp(20), dp(16), dp(20), dp(8));
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.addView(mascotImageView(isLandscape() ? 110 : 150));
-        TextView text = text("E aí, safado 😏\n\nDaqui a quanto tempo você quer que eu apareça pra te lembrar de pausar, beber água e relaxar um pouco?\n\nPrancheta: \"" + board.name + "\"", 15.0f, Ui.TEXT, false);
-        text.setBackground(roundedBg(Ui.SURFACE_ALT, 16));
-        text.setPadding(dp(14), dp(12), dp(14), dp(12));
-        linearLayout2.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout.addView(linearLayout2);
-        ScrollView scrollView = new ElasticScrollView(this);
-        scrollView.addView(linearLayout);
-        final AlertDialog create = themedDialog().setView(scrollView).setNegativeButton("Agora não", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda294
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m165lambda$showBreakPrompt$262$comvictorvictorcriaMainActivity(board, dialogInterface, i);
-            }
-        }).create();
-        int[] iArr = {15, 25, 45, 60};
-        for (int i = 0; i < TAB_LESSONS; i++) {
-            int i2 = iArr[i];
-            StringBuilder sb = new StringBuilder("🕐  Em ");
-            sb.append(i2);
-            sb.append(" min");
-            sb.append(i2 == this.store.breakIntervalMinutes ? "  ·  seu padrão" : "");
-            Button bigButton = bigButton(sb.toString(), i2 == this.store.breakIntervalMinutes);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(52));
-            layoutParams.topMargin = dp(8);
-            bigButton.setLayoutParams(layoutParams);
-            bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda295
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    MainActivity.this.m166lambda$showBreakPrompt$263$comvictorvictorcriaMainActivity(create, board, i2, view);
-                }
-            });
-            linearLayout.addView(bigButton);
-        }
-        Button bigButton2 = bigButton("Outro tempo…", false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, dp(52));
-        layoutParams2.topMargin = dp(8);
-        bigButton2.setLayoutParams(layoutParams2);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda296
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m167lambda$showBreakPrompt$264$comvictorvictorcriaMainActivity(create, board, view);
-            }
-        });
-        linearLayout.addView(bigButton2);
-        Button bigButton3 = bigButton("Sem lembrete agora", false);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, dp(52));
-        layoutParams3.topMargin = dp(8);
-        bigButton3.setLayoutParams(layoutParams3);
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda297
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.m168lambda$showBreakPrompt$265$comvictorvictorcriaMainActivity(create, board, view);
-            }
-        });
-        linearLayout.addView(bigButton3);
-        TextView text2 = text("Dá para mudar o padrão e desligar quando quiser em Perfil → Mascote de pausas. Se você sair do app, eu aviso por notificação (se você permitir).", 12.0f, Ui.TEXT_DIM, false);
-        text2.setPadding(0, dp(10), 0, 0);
-        linearLayout.addView(text2);
-        create.show();
-    }
+    void showBreakPrompt(final Store.Board board) { StudyController.showBreakPrompt(this, board); }
 
-    void showBreakReminderCard(boolean z) {
-        String str = null;
-        if (this.mascotView == null) {
-            return;
-        }
-        this.mascotShowing = true;
-        this.mascotPauseDoneMode = false;
-        String suggestion = StudyUtil.suggestion(this.store.breakSuggestionIndex);
-        if (!z) {
-            this.store.breakSuggestionIndex++;
-            this.store.save();
-        }
-        long currentTimeMillis = System.currentTimeMillis();
-        if (this.store.breakSessionStartedAt > 0) {
-            long max = Math.max(1L, (currentTimeMillis - this.store.breakSessionStartedAt) / StudyUtil.MINUTE_MS);
-            StringBuilder sb = new StringBuilder("\n\n🕐 Você está há ");
-            sb.append(max);
-            sb.append(" min nesse trecho de estudo");
-            sb.append((this.store.breakBoardName == null || this.store.breakBoardName.isEmpty()) ? "." : " em \"" + this.store.breakBoardName + "\".");
-            str = sb.toString();
-        } else {
-            str = "";
-        }
-        int moodForSnoozes = StudyUtil.moodForSnoozes(this.store.breakSnoozeCount);
-        int i = moodForSnoozes == 2 ? R.drawable.mascot_angry : moodForSnoozes == 1 ? R.drawable.mascot_annoyed : R.drawable.mascot_worried;
-        this.mascotContent.removeAllViews();
-        LinearLayout mascotCardHeader = mascotCardHeader(StudyUtil.reminderTitle(this.store.breakSnoozeCount), StudyUtil.reminderOpening(this.store.breakSnoozeCount) + suggestion + str, i);
-        this.mascotContent.addView(mascotCardHeader);
-        Button mascotButton = mascotButton("Ok, pausar (5 min)", true, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda61
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.acceptBreakPause();
-            }
-        });
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(52));
-        layoutParams.topMargin = dp(10);
-        mascotButton.setLayoutParams(layoutParams);
-        this.mascotContent.addView(mascotButton);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setPadding(0, dp(8), 0, 0);
-        int[] iArr = {5, 10, 20};
-        for (int i2 = 0; i2 < 3; i2++) {
-            int i3 = iArr[i2];
-            Button mascotButton2 = mascotButton("Adiar " + i3 + " min", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda62
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m169x123547fa(i3);
-                }
-            });
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(0, dp(48), 1.0f);
-            if (i2 > 0) {
-                layoutParams2.leftMargin = dp(8);
-            }
-            mascotButton2.setLayoutParams(layoutParams2);
-            linearLayout.addView(mascotButton2);
-        }
-        this.mascotContent.addView(linearLayout);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(0, dp(8), 0, 0);
-        linearLayout2.addView(mascotButton("Desativar lembretes", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda63
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m170x86748059();
-            }
-        }), new LinearLayout.LayoutParams(0, dp(48), 1.4f));
-        Button mascotButton3 = mascotButton("✕ Fechar", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda64
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m171x83e35883();
-            }
-        });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(0, dp(48), 1.0f);
-        layoutParams3.leftMargin = dp(8);
-        mascotButton3.setLayoutParams(layoutParams3);
-        linearLayout2.addView(mascotButton3);
-        this.mascotContent.addView(linearLayout2);
-        this.mascotView.setVisibility(0);
-        positionMascotCard();
-        this.mascotView.bringToFront();
-        animateMascotEntrance(mascotCardHeader);
-    }
+
+    public void showBreakReminderCard(boolean z) { StudyController.showBreakReminderCard(this, z); }
+
 
     private void showColorsTab() {
         LinearLayout linearLayout;
@@ -3192,50 +2604,8 @@ public class MainActivity extends Activity {
     }
 
 
-    private void showPauseDoneCard() {
-        if (this.mascotView == null) {
-            return;
-        }
-        this.mascotShowing = true;
-        this.mascotPauseDoneMode = true;
-        this.mascotContent.removeAllViews();
-        LinearLayout mascotCardHeader = mascotCardHeader("Pausa feita, safado 🎨", "Seus 5 min acabaram. Bora voltar pra prancheta? Eu te lembro de novo em " + this.store.breakIntervalMinutes + " min.", R.drawable.mascot);
-        this.mascotContent.addView(mascotCardHeader);
-        Button mascotButton = mascotButton("Voltar ao estudo", true, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda249
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m219lambda$showPauseDoneCard$271$comvictorvictorcriaMainActivity();
-            }
-        });
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, dp(52));
-        layoutParams.topMargin = dp(10);
-        mascotButton.setLayoutParams(layoutParams);
-        this.mascotContent.addView(mascotButton);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setPadding(0, dp(8), 0, 0);
-        linearLayout.addView(mascotButton("+5 min de pausa", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda250
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m220lambda$showPauseDoneCard$272$comvictorvictorcriaMainActivity();
-            }
-        }), new LinearLayout.LayoutParams(0, dp(48), 1.0f));
-        Button mascotButton2 = mascotButton("Desativar lembretes", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda251
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m221lambda$showPauseDoneCard$273$comvictorvictorcriaMainActivity();
-            }
-        });
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(0, dp(48), 1.2f);
-        layoutParams2.leftMargin = dp(8);
-        mascotButton2.setLayoutParams(layoutParams2);
-        linearLayout.addView(mascotButton2);
-        this.mascotContent.addView(linearLayout);
-        this.mascotView.setVisibility(0);
-        positionMascotCard();
-        this.mascotView.bringToFront();
-        animateMascotEntrance(mascotCardHeader);
-    }
+    void showPauseDoneCard() { StudyController.showPauseDoneCard(this); }
+
 
     private void createKitFromPhoto(android.net.Uri uri) {
         new Thread(() -> {
@@ -4497,33 +3867,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    /* renamed from: snoozeBreakReminder, reason: merged with bridge method [inline-methods] */
-    public void m169x123547fa(int i) {
-        String str = null;
-        long currentTimeMillis = System.currentTimeMillis();
-        this.store.breakRemindersEnabled = true;
-        this.store.nextBreakReminderAt = StudyUtil.snoozeAt(currentTimeMillis, i);
-        this.store.breakPauseEndsAt = 0L;
-        this.store.breakSnoozeCount++;
-        this.store.save();
-        int moodForSnoozes = StudyUtil.moodForSnoozes(this.store.breakSnoozeCount);
-        this.mascotShowing = false;
-        scheduleBreakAlarms();
-        if (moodForSnoozes == 2) {
-            str = "Tá bom, safado… mas volto em " + i + " min e volto brava 😡";
-        } else if (moodForSnoozes == 1) {
-            str = "Hmm… volto em " + i + " min, safado 😤";
-        } else {
-            str = "Beleza, volto em " + i + " min 😏";
-        }
-        final String fStr = str;
-        shakeMascotCard(moodForSnoozes, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda183
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m248x16d140d8(fStr);
-            }
-        });
-    }
+    public void m169x123547fa(int i) { StudyController.m169x123547fa(this, i); }
+
 
     LinearLayout socialLinkRow(final Store.SocialLink socialLink) {
         LinearLayout linearLayout = new LinearLayout(this);
@@ -4595,93 +3940,19 @@ public class MainActivity extends Activity {
         return SocialBrowser.socialWebViewClient(this, z, tab);
     }
 
-    void startFolderImagesImport() {
-        chooseDestinationFolder(null, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda31
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m253xaab118b3((Store.Topic) obj);
-            }
-        });
-    }
+    void startFolderImagesImport() { ImportController.startFolderImagesImport(this); }
 
 
-    void startPinterestImport(String str) {
-        final String normalizePinterestUrl = NetUtil.normalizePinterestUrl(str);
-        if (normalizePinterestUrl.isEmpty() || !NetUtil.isPinterestUrl(normalizePinterestUrl)) {
-            toast("Cole um link do Pinterest. Ex.: pinterest.com/seuusuario/minha-pasta/");
-            return;
-        }
-        this.store.pinterestUrl = normalizePinterestUrl;
-        this.store.save();
-        if (!isOnline()) {
-            themedDialog().setTitle("Sem internet").setMessage("Baixar do Pinterest precisa de internet. Depois de baixadas, as imagens ficam salvas no app e funcionam 100% offline, inclusive na Prancheta.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-            return;
-        }
-        final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(this, "Pinterest");
-        ImportProgressViews.update(this, showImportProgress, "Abrindo a página pública e procurando as imagens…", 0, 0);
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda173
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m258x1a6d3642(normalizePinterestUrl, showImportProgress);
-            }
-        });
-    }
+
+    void startPinterestImport(String str) { ImportController.startPinterestImport(this, str); }
+
 
 
     /* JADX INFO: Access modifiers changed from: private */
 
 
-    LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.setBackground(roundedBg(Ui.SURFACE, 16));
-        linearLayout.setPadding(dp(12), dp(10), dp(8), dp(10));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = dp(8);
-        linearLayout.setLayoutParams(layoutParams);
-        View view = new View(this);
-        view.setBackground(roundedBg(PRIORITY_COLORS[studyItem.priority], TAB_LESSONS));
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(dp(TAB_PROFILE), dp(44));
-        layoutParams2.rightMargin = dp(12);
-        view.setLayoutParams(layoutParams2);
-        linearLayout.addView(view);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        TextView text = text(studyItem.title, 17.0f, Ui.TEXT, true);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(text);
-        StringBuilder sb = new StringBuilder("Prioridade ");
-        String[] strArr = PRIORITY_LABELS;
-        sb.append(strArr[studyItem.priority].toLowerCase(Locale.ROOT));
-        linearLayout2.addView(text(sb.toString(), 12.0f, Ui.TEXT_DIM, false));
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayout.addView(priorityBadge(studyItem.priority, strArr[studyItem.priority]));
-        Button smallIconButton = smallIconButton("↑", i > 0);
-        smallIconButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda261
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view2) {
-                MainActivity.this.m259lambda$studyItemRow$152$comvictorvictorcriaMainActivity(i, view2);
-            }
-        });
-        linearLayout.addView(smallIconButton);
-        Button smallIconButton2 = smallIconButton("↓", i < this.store.studyItems.size() - 1);
-        smallIconButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda262
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view2) {
-                MainActivity.this.m260lambda$studyItemRow$153$comvictorvictorcriaMainActivity(i, view2);
-            }
-        });
-        linearLayout.addView(smallIconButton2);
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda263
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view2) {
-                MainActivity.this.m261lambda$studyItemRow$154$comvictorvictorcriaMainActivity(studyItem, view2);
-            }
-        });
-        return linearLayout;
-    }
+    LinearLayout studyItemRow(final Store.StudyItem studyItem, final int i) { return StudyController.studyItemRow(this, studyItem, i); }
+
 
     /* JADX WARN: Multi-variable type inference failed */
     /* JADX WARN: Type inference failed for: r13v1, types: [android.view.View, android.widget.LinearLayout] */
@@ -4795,271 +4066,28 @@ public class MainActivity extends Activity {
     // todos os dados (prefs.json + theme-photo.img).
 
     /** Diálogo do tema por foto: prévia, nítida/desfocada e borrão. */
-    private void showPhotoTheme() {
+    void showPhotoTheme() {
         ThemeDialogs.showPhotoTheme(this);
     }
 
-    void pickThemePhotoFromPhone() {
-        Intent intent = new Intent("android.intent.action.PICK");
-        intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
-        intent.addFlags(1);
-        try {
-            startActivityForResult(intent, REQ_PICK_THEME_PHOTO);
-        } catch (Exception unused) {
-            Intent intent2 = new Intent("android.intent.action.OPEN_DOCUMENT");
-            intent2.addCategory("android.intent.category.OPENABLE");
-            intent2.setType("image/*");
-            try { startActivityForResult(intent2, REQ_PICK_THEME_PHOTO); }
-            catch (Exception unused2) { toast("Nenhum seletor de imagens encontrado no celular."); }
-        }
-    }
+    void pickThemePhotoFromPhone() { ThemePhotoController.pickThemePhotoFromPhone(this); }
 
-    void askFolderForThemePhoto() {
-        if (this.store.topics.isEmpty()) {
-            toast("Nenhuma pasta ainda.");
-            showPhotoTheme();
-            return;
-        }
-        String[] names = new String[this.store.topics.size()];
-        for (int i = 0; i < names.length; i++) {
-            Store.Topic tp = this.store.topics.get(i);
-            names[i] = tp.name + " (" + tp.images.size() + ")";
-        }
-        themedDialog().setTitle("🗂️ Qual pasta?")
-            .setItems(names, (d, which) -> askImageForThemePhoto(this.store.topics.get(which)))
-            .setNegativeButton("✕ Fechar", (d, w) -> showPhotoTheme()).show();
-    }
 
-    private void askImageForThemePhoto(Store.Topic topic) {
-        if (topic.images.isEmpty()) {
-            toast("Essa pasta está vazia.");
-            showPhotoTheme();
-            return;
-        }
-        android.widget.GridView grid = new ElasticGridView(this);
-        grid.setNumColumns(3);
-        grid.setPadding(dp(10), dp(10), dp(10), dp(10));
-        grid.setHorizontalSpacing(dp(6));
-        grid.setVerticalSpacing(dp(6));
-        grid.setAdapter(new android.widget.BaseAdapter() {
-            @Override public int getCount() { return topic.images.size(); }
-            @Override public Object getItem(int i) { return topic.images.get(i); }
-            @Override public long getItemId(int i) { return i; }
-            @Override public android.view.View getView(int i, android.view.View cv, android.view.ViewGroup parent) {
-                ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(MainActivity.this);
-                iv.setLayoutParams(new android.widget.GridView.LayoutParams(-1, dp(96)));
-                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                loadThumbInto(iv, topic.images.get(i));
-                return iv;
-            }
-        });
-        final AlertDialog[] holder = new AlertDialog[1];
-        grid.setOnItemClickListener((parent, view, pos, id) -> {
-            if (holder[0] != null) holder[0].dismiss();
-            final java.io.File src = this.store.imageFile(topic.images.get(pos));
-            this.ioPool.execute(() -> {
-                boolean ok = copyThemePhotoFromFile(src);
-                runOnUiThread(() -> {
-                    if (ok) showPhotoTheme();
-                    else toast("Não consegui usar essa foto como tema.");
-                });
-            });
-        });
-        holder[0] = themedDialog().setTitle("🖼️ Escolha a foto do tema").setView(grid)
-            .setNegativeButton("✕ Fechar", (d, w) -> showPhotoTheme()).show();
-    }
+    void askFolderForThemePhoto() { ThemePhotoController.askFolderForThemePhoto(this); }
+
+
+    private void askImageForThemePhoto(Store.Topic topic) { ThemePhotoController.askImageForThemePhoto(this, topic); }
+
 
     /** Aplica: deriva fundo/superfície/destaque da foto e salva tudo. */
-    void applyPhotoTheme(final int blur) {
-        if (!hasPendingThemePhoto() && !this.store.hasThemePhoto()) {
-            toast("Escolha uma foto primeiro.");
-            showPhotoTheme();
-            return;
-        }
-        this.ioPool.execute(() -> {
-            android.graphics.Bitmap small =
-                    ImageUtil.decodeSampled(themePhotoSourceFile(), 320);
-            final int[] colors = small != null ? ColorUtil.deriveThemeColors(small) : null;
-            if (small != null) {
-                try { small.recycle(); } catch (Exception ignored) { }
-            }
-            // cores lidas: a pendente vira a foto do tema de verdade
-            boolean moved = colors != null && installPendingThemePhoto();
-            final int[] finalColors = moved ? colors : null;
-            runOnUiThread(() -> {
-                if (finalColors == null) {
-                    toast("Não consegui ler as cores dessa foto.");
-                    return;
-                }
-                final int[] colors2 = finalColors;
-                getSharedPreferences("victorcria", MODE_PRIVATE).edit()
-                    .putString("theme_bg", String.format("#%06X", colors2[0] & 0xFFFFFF))
-                    .putString("theme_surface", String.format("#%06X", colors2[1] & 0xFFFFFF))
-                    .putString("theme_accent", String.format("#%06X", colors2[2] & 0xFFFFFF))
-                    .putBoolean("theme_photo", true)
-                    .putInt("theme_photo_blur", Math.max(0, Math.min(100, blur)))
-                    .apply();
-                this.themePhotoStamp = -1L;
-                this.themePhotoLoadFailed = false;
-                applySavedTheme();
-                applyThemePhotoBackground();
-                refreshFloatingThemeSurfaces();
-                toast(blur <= 0 ? "Tema por foto aplicado, nítido 🖼️"
-                        : "Tema por foto aplicado, borrão " + blur + "% 🖼️");
-                render();
-            });
-        });
-    }
+    void applyPhotoTheme(final int blur) { ThemePhotoController.applyPhotoTheme(this, blur); }
 
-    void removePhotoTheme() {
-        getSharedPreferences("victorcria", MODE_PRIVATE).edit()
-            .putBoolean("theme_photo", false).apply();
-        try { this.store.themePhotoFile().delete(); } catch (Exception ignored) { }
-        try { pendingThemePhotoFile().delete(); } catch (Exception ignored) { }
-        this.themePhotoStamp = -1L;
-        this.themePhotoLoadFailed = false;
-        applySavedTheme();
-        applyThemePhotoBackground();
-        refreshFloatingThemeSurfaces();
-        toast("Foto do tema removida; as cores dela ficaram como tema.");
-        render();
-    }
 
-    /** Mostra/esconde a foto atrás do conteúdo, no nível de borrão
-     *  salvo. Decode amostrado com teto de bytes (CacheLimits) e
-     *  borrão sobre cópia reduzida: não estoura a memória. */
-    private void applyThemePhotoBackground() {
-        if (this.themePhotoView == null || this.store == null) return;
-        // qualquer pedido novo invalida decode anterior ainda em voo:
-        // sem isso, aplicar duas vezes rápido podia terminar mostrando
-        // a foto/borrão anterior com as preferências já na nova
-        final int gen = ++this.themePhotoLoadGen;
-        if (!this.themePhotoActive || !this.store.hasThemePhoto()) {
-            // ativa mas sem arquivo: fundo opaco normal, sem véu cinza
-            this.themePhotoLoadFailed = this.themePhotoActive;
-            this.themePhotoView.setVisibility(android.view.View.GONE);
-            this.themePhotoView.setImageBitmap(null);
-            if (this.themePhotoDisplay != null && this.themePhotoDisplay != this.themePhotoBase) {
-                try { this.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
-            }
-            if (this.themePhotoBase != null) {
-                try { this.themePhotoBase.recycle(); } catch (Exception ignored) { }
-            }
-            this.themePhotoDisplay = null;
-            this.themePhotoBase = null;
-            this.themePhotoStamp = -1L;
-            this.themePhotoBlurApplied = -1;
-            return;
-        }
-        java.io.File file = this.store.themePhotoFile();
-        final long stamp = file.lastModified() ^ file.length();
-        final int blur = this.themePhotoBlur;
-        if (this.themePhotoBase != null && this.themePhotoStamp == stamp
-                && this.themePhotoBlurApplied == blur) {
-            this.themePhotoLoadFailed = false;
-            this.themePhotoView.setVisibility(android.view.View.VISIBLE);
-            return;
-        }
-        this.ioPool.execute(() -> {
-            android.graphics.Bitmap base = ImageUtil.decodeSampled(file, 1600);
-            if (base != null) {
-                while (base.getByteCount() > CacheLimits.THEME_PHOTO_BYTES
-                        && base.getWidth() > 240 && base.getHeight() > 240) {
-                    android.graphics.Bitmap smaller = android.graphics.Bitmap.createScaledBitmap(
-                            base, Math.max(1, (int) (base.getWidth() * 0.8f)),
-                            Math.max(1, (int) (base.getHeight() * 0.8f)), true);
-                    if (smaller == base) break;
-                    base.recycle();
-                    base = smaller;
-                }
-            }
-            final android.graphics.Bitmap baseFinal = base;
-            final android.graphics.Bitmap display =
-                    baseFinal != null ? ThemeApplier.makeBlurredDisplay(baseFinal, blur) : null;
-            runOnUiThread(() -> {
-                if (gen != this.themePhotoLoadGen) {
-                    // pedido mais novo já assumiu (outra foto/borrão ou
-                    // tema normal): este decode velho não pinta nada
-                    if (display != null && display != baseFinal) {
-                        try { display.recycle(); } catch (Exception ignored) { }
-                    }
-                    if (baseFinal != null) {
-                        try { baseFinal.recycle(); } catch (Exception ignored) { }
-                    }
-                    return;
-                }
-                if (!this.themePhotoActive || this.themePhotoView == null) {
-                    if (this.themePhotoView != null) {
-                        this.themePhotoView.setVisibility(android.view.View.GONE);
-                    }
-                    if (display != null && display != baseFinal) {
-                        try { display.recycle(); } catch (Exception ignored) { }
-                    }
-                    if (baseFinal != null) {
-                        try { baseFinal.recycle(); } catch (Exception ignored) { }
-                    }
-                    return;
-                }
-                long curStamp = file.lastModified() ^ file.length();
-                if (curStamp != stamp || blur != this.themePhotoBlur) {
-                    if (display != null && display != baseFinal) {
-                        try { display.recycle(); } catch (Exception ignored) { }
-                    }
-                    if (baseFinal != null) {
-                        try { baseFinal.recycle(); } catch (Exception ignored) { }
-                    }
-                    applyThemePhotoBackground();
-                    return;
-                }
-                if (baseFinal == null) {
-                    // foto corrompida/ilegível: some o fundo de foto e
-                    // volta o tema opaco (cores derivadas ficam), em
-                    // vez de véu translúcido sobre a janela
-                    this.themePhotoLoadFailed = true;
-                    this.themePhotoView.setImageBitmap(null);
-                    this.themePhotoView.setVisibility(android.view.View.GONE);
-                    if (this.themePhotoDisplay != null
-                            && this.themePhotoDisplay != this.themePhotoBase) {
-                        try { this.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
-                    }
-                    if (this.themePhotoBase != null) {
-                        try { this.themePhotoBase.recycle(); } catch (Exception ignored) { }
-                    }
-                    this.themePhotoDisplay = null;
-                    this.themePhotoBase = null;
-                    this.themePhotoStamp = -1L;
-                    this.themePhotoBlurApplied = -1;
-                    refreshFloatingThemeSurfaces();
-                    render();
-                    return;
-                }
-                this.themePhotoLoadFailed = false;
-                if (this.themePhotoDisplay != null
-                        && this.themePhotoDisplay != this.themePhotoBase
-                        && this.themePhotoDisplay != display) {
-                    try { this.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
-                }
-                if (this.themePhotoBase != null && this.themePhotoBase != baseFinal
-                        && this.themePhotoBase != display) {
-                    try { this.themePhotoBase.recycle(); } catch (Exception ignored) { }
-                }
-                // desfocada, quem fica é só a cópia pequena borrada: a
-                // base grande (até 5 MB) não precisa morar na memória,
-                // trocar o borrão relê do arquivo. Nítida: base=display.
-                if (display != null && display != baseFinal) {
-                    try { baseFinal.recycle(); } catch (Exception ignored) { }
-                    this.themePhotoBase = display;
-                } else {
-                    this.themePhotoBase = baseFinal;
-                }
-                this.themePhotoDisplay = display;
-                this.themePhotoStamp = stamp;
-                this.themePhotoBlurApplied = blur;
-                this.themePhotoView.setImageBitmap(display);
-                this.themePhotoView.setVisibility(android.view.View.VISIBLE);
-            });
-        });
-    }
+    void removePhotoTheme() { ThemePhotoController.removePhotoTheme(this); }
+
+
+    private void applyThemePhotoBackground() { ThemePhotoController.applyThemePhotoBackground(this); }
+
 
     /* JADX INFO: Access modifiers changed from: private */
     public TextView text(String str, float f, int i, boolean z) { return UiChrome.text(this, str, f, i, z); }
@@ -5619,298 +4647,33 @@ public class MainActivity extends Activity {
     }
 
 
-    /* renamed from: lambda$downloadPinterestImages$307$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m64xb7e48bee(ViewHolders.ImportProgress importProgress) {
-        return importProgress.cancelled;
-    }
-
-    /* renamed from: lambda$downloadPinterestImages$308$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m65x2c23c44d(NetUtil.PinImage pinImage, Set set, AtomicInteger atomicInteger, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ViewHolders.ImportProgress importProgress, int i, CountDownLatch countDownLatch) {
-        boolean z;
-        int incrementAndGet;
-        StringBuilder sb;
-        try {
-            if (importProgress.cancelled) {
-                incrementAndGet = atomicInteger4.get();
-                sb = new StringBuilder("Baixando ");
-            } else {
-                String str = "pin:" + pinImage.key;
-                if (set.add(str)) {
-                    for (String str2 : pinImage.candidateUrls) {
-                        if (importProgress.cancelled) {
-                            break;
-                        }
-                        File newImageFile = this.store.newImageFile(UrlUtil.extensionOfUrl(str2));
-                        try {
-                            NetUtil.downloadToFile(str2, newImageFile, new NetUtil.CancelFlag() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda150
-                                @Override // com.victor.victorcria.NetUtil.CancelFlag
-                                public final boolean isCancelled() {
-                                    return MainActivity.this.m64xb7e48bee(importProgress);
-                                }
-                            });
-                        } catch (Exception unused) {
-                            newImageFile.delete();
-                        }
-                        if (FileUtil.isDecodableImage(newImageFile)) {
-                            Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
-                            imageItem.sourceKey = str;
-                            imageItem.sourceOrigin = "web:" + str2;
-                            synchronized (this.store) {
-                                topic.images.add(imageItem);
-                            }
-                            if (atomicInteger2.incrementAndGet() % 20 == 0) {
-                                synchronized (this.store) {
-                                    topic.touch();
-                                    this.store.save();
-                                }
-                            }
-                            z = true;
-                            return;
-                        }
-                        newImageFile.delete();
-                    }
-                    z = false;
-                    if (!z && !importProgress.cancelled) {
-                        atomicInteger3.incrementAndGet();
-                    }
-                    return;
-                }
-                atomicInteger.incrementAndGet();
-                incrementAndGet = atomicInteger4.get();
-                sb = new StringBuilder("Baixando ");
-            }
-            sb.append(incrementAndGet);
-            sb.append(" de ");
-            sb.append(i);
-            sb.append(" para \"");
-            sb.append(topic.name);
-            sb.append("\"…");
-        } finally {
-            int incrementAndGet2 = atomicInteger4.incrementAndGet();
-            ImportProgressViews.update(this, importProgress, "Baixando " + incrementAndGet2 + " de " + i + " para \"" + topic.name + "\"…", incrementAndGet2, i);
-            countDownLatch.countDown();
-        }
-    }
-
-    /* renamed from: lambda$downloadPinterestImages$309$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m66xa062fcac(final Store.Topic topic, NetUtil.PinterestPage pinterestPage, final ViewHolders.ImportProgress importProgress) {
-        Set<String> sourceKeysFor;
-        synchronized (this.store) {
-            sourceKeysFor = this.store.sourceKeysFor(topic);
-        }
-        Set synchronizedSet = Collections.synchronizedSet(sourceKeysFor);
-        final AtomicInteger atomicInteger = new AtomicInteger();
-        final AtomicInteger atomicInteger2 = new AtomicInteger();
-        final AtomicInteger atomicInteger3 = new AtomicInteger();
-        final AtomicInteger atomicInteger4 = new AtomicInteger();
-        int size = pinterestPage.images.size();
-        ImportProgressViews.update(this, importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
-        ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
-        CountDownLatch countDownLatch = new CountDownLatch(size);
-        for (final NetUtil.PinImage pinImage : pinterestPage.images) {
-            final Set set = synchronizedSet;
-            final CountDownLatch countDownLatch2 = countDownLatch;
-            Set set2 = synchronizedSet;
-            ExecutorService executorService = newFixedThreadPool;
-            int i = size;
-            executorService.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda6
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m65x2c23c44d(pinImage, set, atomicInteger2, topic, atomicInteger, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch2);
-                }
-            });
-            newFixedThreadPool = executorService;
-            countDownLatch = countDownLatch2;
-            synchronizedSet = set2;
-            size = size;
-        }
-        ExecutorService executorService2 = newFixedThreadPool;
-        try {
-            countDownLatch.await();
-        } catch (InterruptedException unused) {
-            Thread.currentThread().interrupt();
-        }
-        executorService2.shutdownNow();
-        synchronized (this.store) {
-            topic.touch();
-            this.store.save();
-        }
-        finishImport(importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, "Pinterest");
-    }
-
-    /* renamed from: lambda$downloadWebImages$257$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ boolean m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(ViewHolders.ImportProgress importProgress) {
-        return importProgress.cancelled;
-    }
-
-    /* renamed from: lambda$downloadWebImages$258$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(Set set, NetUtil.WebImage webImage, AtomicInteger atomicInteger, String str, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ViewHolders.ImportProgress importProgress, int i, CountDownLatch countDownLatch) {
-        String str2 = null;
-        int incrementAndGet;
-        StringBuilder sb;
-        try {
-            if (importProgress.cancelled) {
-                incrementAndGet = atomicInteger4.get();
-                sb = new StringBuilder("Baixando ");
-            } else {
-                if (set.add(webImage.sourceKey)) {
-                    boolean z = false;
-                    int i2 = 0;
-                    while (i2 < webImage.candidateUrls.size()) {
-                        String str3 = webImage.candidateUrls.get(i2);
-                        boolean z2 = i2 == webImage.candidateUrls.size() - 1;
-                        if (importProgress.cancelled) {
-                            break;
-                        }
-                        File newImageFile = this.store.newImageFile(webImage.extension());
-                        try {
-                            str2 = CookieManager.getInstance().getCookie(str3);
-                        } catch (Exception unused) {
-                            str2 = null;
-                        }
-                        try {
-                            try {
-                                NetUtil.downloadToFile(str3, newImageFile, new NetUtil.CancelFlag() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda35
-                                    @Override // com.victor.victorcria.NetUtil.CancelFlag
-                                    public final boolean isCancelled() {
-                                        return MainActivity.this.m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(importProgress);
-                                    }
-                                }, str2, str);
-                                if (FileUtil.isDecodableImage(newImageFile) && (z2 || FileUtil.imageMaxDimension(newImageFile) >= 180)) {
-                                    Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
-                                    imageItem.sourceKey = webImage.sourceKey;
-                                    imageItem.sourceOrigin = "web:" + str3;
-                                    synchronized (this.store) {
-                                        topic.images.add(imageItem);
-                                    }
-                                    if (atomicInteger2.incrementAndGet() % 20 == 0) {
-                                        synchronized (this.store) {
-                                            topic.touch();
-                                            this.store.save();
-                                        }
-                                    }
-                                    z = true;
-                                    break;
-                                }
-                                newImageFile.delete();
-                            } catch (Exception unused2) {
-                                newImageFile.delete();
-                            }
-                        } catch (Exception unused3) {
-                        }
-                        i2++;
-                    }
-                    if (!z && !importProgress.cancelled) {
-                        atomicInteger3.incrementAndGet();
-                    }
-                    return;
-                }
-                atomicInteger.incrementAndGet();
-                incrementAndGet = atomicInteger4.get();
-                sb = new StringBuilder("Baixando ");
-            }
-            sb.append(incrementAndGet);
-            sb.append(" de ");
-            sb.append(i);
-            sb.append(" para \"");
-            sb.append(topic.name);
-            sb.append("\"…");
-        } finally {
-            int incrementAndGet2 = atomicInteger4.incrementAndGet();
-            ImportProgressViews.update(this, importProgress, "Baixando " + incrementAndGet2 + " de " + i + " para \"" + topic.name + "\"…", incrementAndGet2, i);
-            countDownLatch.countDown();
-        }
-    }
-
-    /* renamed from: lambda$downloadWebImages$259$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(final Store.Topic topic, List list, final ViewHolders.ImportProgress importProgress, final String str, String str2) {
-        Set<String> sourceKeysFor;
-        synchronized (this.store) {
-            sourceKeysFor = this.store.sourceKeysFor(topic);
-        }
-        Set synchronizedSet = Collections.synchronizedSet(sourceKeysFor);
-        final AtomicInteger atomicInteger = new AtomicInteger();
-        final AtomicInteger atomicInteger2 = new AtomicInteger();
-        final AtomicInteger atomicInteger3 = new AtomicInteger();
-        final AtomicInteger atomicInteger4 = new AtomicInteger();
-        int size = list.size();
-        ImportProgressViews.update(this, importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
-        ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
-        CountDownLatch countDownLatch = new CountDownLatch(size);
-        Iterator it = list.iterator();
-        while (it.hasNext()) {
-            final NetUtil.WebImage webImage = (NetUtil.WebImage) it.next();
-            final Set set = synchronizedSet;
-            final CountDownLatch countDownLatch2 = countDownLatch;
-            Set set2 = synchronizedSet;
-            ExecutorService executorService = newFixedThreadPool;
-            int i = size;
-            executorService.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda244
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(set, webImage, atomicInteger2, str, topic, atomicInteger, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch2);
-                }
-            });
-            newFixedThreadPool = executorService;
-            countDownLatch = countDownLatch2;
-            synchronizedSet = set2;
-            size = size;
-        }
-        ExecutorService executorService2 = newFixedThreadPool;
-        try {
-            countDownLatch.await();
-        } catch (InterruptedException unused) {
-            Thread.currentThread().interrupt();
-        }
-        executorService2.shutdownNow();
-        synchronized (this.store) {
-            topic.touch();
-            this.store.save();
-        }
-        finishImport(importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, (str2 == null || str2.isEmpty()) ? "Redes sociais" : str2);
-    }
+    boolean m64xb7e48bee(ViewHolders.ImportProgress importProgress) { return ImportController.m64xb7e48bee(this, importProgress); }
 
 
-    /* renamed from: lambda$editStudyItem$155$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(int[] iArr, Button[] buttonArr) {
-        int i = 0;
-        while (i < 3) {
-            boolean z = iArr[0] == i;
-            buttonArr[i].setBackground(roundedBg(z ? PRIORITY_COLORS[i] : Ui.SURFACE_ALT, 18));
-            buttonArr[i].setTextColor(z ? PRIORITY_TEXT_COLORS[i] : Ui.TEXT_DIM);
-            Button button = buttonArr[i];
-            StringBuilder sb = new StringBuilder();
-            sb.append(z ? "● " : "○ ");
-            sb.append(PRIORITY_LABELS[i]);
-            button.setText(sb.toString());
-            i++;
-        }
-    }
+    void m65x2c23c44d(NetUtil.PinImage pinImage, Set set, AtomicInteger atomicInteger, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ViewHolders.ImportProgress importProgress, int i, CountDownLatch countDownLatch) { ImportController.m65x2c23c44d(this, pinImage, set, atomicInteger, topic, atomicInteger2, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch); }
 
-    /* renamed from: lambda$editStudyItem$157$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m73lambda$editStudyItem$157$comvictorvictorcriaMainActivity(EditText editText, boolean z, int[] iArr, Store.StudyItem studyItem, DialogInterface dialogInterface, int i) {
-        String trim = editText.getText().toString().trim();
-        if (trim.isEmpty()) {
-            toast("Dê um nome ao estudo.");
-            return;
-        }
-        if (z) {
-            this.store.studyItems.add(new Store.StudyItem(UUID.randomUUID().toString(), trim, iArr[0]));
-        } else {
-            studyItem.title = trim;
-            studyItem.priority = iArr[0];
-        }
-        this.store.save();
-        render();
-    }
 
-    /* renamed from: lambda$editStudyItem$158$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m74lambda$editStudyItem$158$comvictorvictorcriaMainActivity(Store.StudyItem studyItem, DialogInterface dialogInterface, int i) {
-        this.store.studyItems.remove(studyItem);
-        this.store.save();
-        render();
-        toast("Estudo removido.");
-    }
+    void m66xa062fcac(final Store.Topic topic, NetUtil.PinterestPage pinterestPage, final ViewHolders.ImportProgress importProgress) { ImportController.m66xa062fcac(this, topic, pinterestPage, importProgress); }
+
+
+    boolean m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(ViewHolders.ImportProgress importProgress) { return ImportController.m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(this, importProgress); }
+
+
+    void m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(Set set, NetUtil.WebImage webImage, AtomicInteger atomicInteger, String str, Store.Topic topic, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, AtomicInteger atomicInteger4, ViewHolders.ImportProgress importProgress, int i, CountDownLatch countDownLatch) { ImportController.m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(this, set, webImage, atomicInteger, str, topic, atomicInteger2, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch); }
+
+
+    void m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(final Store.Topic topic, List list, final ViewHolders.ImportProgress importProgress, final String str, String str2) { ImportController.m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(this, topic, list, importProgress, str, str2); }
+
+
+
+    /* synthetic */ void m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(int[] iArr, Button[] buttonArr) { StudyController.m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(this, iArr, buttonArr); }
+
+
+    /* synthetic */ void m73lambda$editStudyItem$157$comvictorvictorcriaMainActivity(EditText editText, boolean z, int[] iArr, Store.StudyItem studyItem, DialogInterface dialogInterface, int i) { StudyController.m73lambda$editStudyItem$157$comvictorvictorcriaMainActivity(this, editText, z, iArr, studyItem, dialogInterface, i); }
+
+
+    /* synthetic */ void m74lambda$editStudyItem$158$comvictorvictorcriaMainActivity(Store.StudyItem studyItem, DialogInterface dialogInterface, int i) { StudyController.m74lambda$editStudyItem$158$comvictorvictorcriaMainActivity(this, studyItem, dialogInterface, i); }
+
 
 
     /* renamed from: lambda$extractColors$189$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -5980,363 +4743,41 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$finishImport$299$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m79lambda$finishImport$299$comvictorvictorcriaMainActivity(Store.Topic topic, DialogInterface dialogInterface, int i) {
-        this.socialWebOpen = false;
-        // fora do site a página não roda JS/timers/mídia em segundo plano
-        if (this.socialWebView != null) {
-            try { this.socialWebView.onPause(); } catch (Exception ignored) { }
-        }
-        this.currentTopic = topic;
-        this.tab = 1;
-        exitSelection();
-        render();
-    }
-
-    /* renamed from: lambda$finishImport$300$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m80lambda$finishImport$300$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
-        // Dentro de um site, nao reconstruir a tela: o WebView fica onde
-        // Victor estava (reconstruir jogava a pagina de volta ao topo).
-        if (!this.socialWebOpen) {
-            render();
-        }
-    }
-
-    /* renamed from: lambda$finishImport$301$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m81lambda$finishImport$301$comvictorvictorcriaMainActivity(ViewHolders.ImportProgress importProgress, boolean z, int i, final Store.Topic topic, int i2, int i3, String str) {
-        importProgress.dialog.dismiss();
-        StringBuilder sb = new StringBuilder();
-        if (z) {
-            sb.append("Importação cancelada.\n\n");
-        }
-        sb.append(i);
-        sb.append(i == 1 ? " imagem baixada e salva" : " imagens baixadas e salvas");
-        sb.append(" na pasta \"");
-        sb.append(topic.name);
-        sb.append("\".");
-        if (i2 > 0) {
-            sb.append("\n");
-            sb.append(i2);
-            sb.append(" já estavam na pasta (não duplicou).");
-        }
-        if (i3 > 0) {
-            sb.append("\n");
-            sb.append(i3);
-            sb.append(" não deu para baixar/copiar.");
-        }
-        sb.append("\n\nElas já estão no celular: funcionam offline, dá para selecionar na pasta e enviar para a Prancheta, colar com outras ideias, notas e conexões.");
-        final Store.Board pinBoard = this.pendingPinterestBoard;
-        final java.util.Set<String> pinBefore = this.pendingPinterestBeforeIds;
-        if (pinBoard != null) {
-            this.pendingPinterestBoard = null;
-            this.pendingPinterestBeforeIds = null;
-        }
-        if (pinBoard != null && "Pinterest".equals(str)) {
-            java.util.List<Store.ImageItem> novas = new java.util.ArrayList<>();
-            for (Store.ImageItem img : topic.images) {
-                if (pinBefore == null || !pinBefore.contains(img.id)) novas.add(img);
-            }
-            if (!novas.isEmpty()) {
-                sb.append("\n\nToque em \"Escolher pra prancheta\" para selecionar quais das novas entram na prancheta agora.");
-                AlertDialog pinDialog = themedDialog().setTitle(str).setMessage(sb.toString())
-                    .setPositiveButton("Escolher pra prancheta", (d, w) ->
-                        askImagesListToImportToBoard(pinBoard, topic, novas,
-                            "Imagens novas do Pinterest — toque nas que vão pra prancheta:"))
-                    .setNeutralButton("Abrir a pasta", (d, w) ->
-                        m79lambda$finishImport$299$comvictorvictorcriaMainActivity(topic, d, w))
-                    .setNegativeButton("Agora não", null).show();
-                stylePopup(pinDialog);
-                return;
-            }
-        }
-        themedDialog().setTitle(str).setMessage(sb.toString()).setPositiveButton("Abrir a pasta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda184
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i4) {
-                MainActivity.this.m79lambda$finishImport$299$comvictorvictorcriaMainActivity(topic, dialogInterface, i4);
-            }
-        }).setNegativeButton("Agora não", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda185
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i4) {
-                MainActivity.this.m80lambda$finishImport$300$comvictorvictorcriaMainActivity(dialogInterface, i4);
-            }
-        }).show();
-    }
+    void m79lambda$finishImport$299$comvictorvictorcriaMainActivity(Store.Topic topic, DialogInterface dialogInterface, int i) { ImportController.m79lambda$finishImport$299$comvictorvictorcriaMainActivity(this, topic, dialogInterface, i); }
 
 
-    /* renamed from: lambda$handleBreakIntent$275$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(String str) {
-        if (this.appForeground) {
-            if (BreakReminderReceiver.KIND_PAUSE_DONE.equals(str)) {
-                showPauseDoneCard();
-            } else {
-                showBreakReminderCard(false);
-            }
-        }
-    }
+    void m80lambda$finishImport$300$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) { ImportController.m80lambda$finishImport$300$comvictorvictorcriaMainActivity(this, dialogInterface, i); }
 
 
-    /* renamed from: lambda$importImages$72$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m91lambda$importImages$72$comvictorvictorcriaMainActivity(Uri uri, Store.Topic topic, AtomicInteger atomicInteger, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, final TextView textView, final int i, CountDownLatch countDownLatch) throws Exception {
-        Runnable runnable;
-        File newImageFile = null;
-        InputStream openInputStream = null;
-        FileOutputStream fileOutputStream = null;
-        File file = null;
-        try {
-            try {
-                String type = getContentResolver().getType(uri);
-                String extensionFromMimeType = type != null ? MimeTypeMap.getSingleton().getExtensionFromMimeType(type) : null;
-                if (extensionFromMimeType == null || extensionFromMimeType.isEmpty()) {
-                    extensionFromMimeType = "jpg";
-                }
-                newImageFile = this.store.newImageFile(extensionFromMimeType);
-                openInputStream = getContentResolver().openInputStream(uri);
-                try {
-                    fileOutputStream = new FileOutputStream(newImageFile);
-                    try {
-                    } finally {
-                    }
-                } catch (Throwable th) {
-                    if (openInputStream != null) {
-                        try {
-                            openInputStream.close();
-                        } catch (Throwable th2) {
-                            th.addSuppressed(th2);
-                        }
-                    }
-                    throw new RuntimeException(th);
-                }
-            } catch (Throwable th3) {
-                final int incrementAndGet = atomicInteger3.incrementAndGet();
-                runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda186
-                    @Override // java.lang.Runnable
-                    public final void run() {
-                        textView.setText("  Importando " + incrementAndGet + " de " + i + "…");
-                    }
-                });
-                countDownLatch.countDown();
-                throw th3;
-            }
-        } catch (Exception unused) {
-            if (0 != 0) {
-                file.delete();
-            }
-            atomicInteger2.incrementAndGet();
-            final int incrementAndGet2 = atomicInteger3.incrementAndGet();
-            runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda186
-                @Override // java.lang.Runnable
-                public final void run() {
-                    textView.setText("  Importando " + incrementAndGet2 + " de " + i + "…");
-                }
-            };
-        }
-        if (openInputStream == null) {
-            throw new IllegalStateException("sem acesso");
-        }
-        byte[] bArr = new byte[65536];
-        while (true) {
-            int read = openInputStream.read(bArr);
-            if (read <= 0) {
-                break;
-            } else {
-                fileOutputStream.write(bArr, 0, read);
-            }
-        }
-        fileOutputStream.close();
-        if (openInputStream != null) {
-            openInputStream.close();
-        }
-        if (!FileUtil.isDecodableImage(newImageFile)) {
-            newImageFile.delete();
-            atomicInteger2.incrementAndGet();
-            int doneBad = atomicInteger3.incrementAndGet();
-            runOnUiThread(() -> textView.setText("  Importando " + doneBad + " de " + i + "…"));
-            countDownLatch.countDown();
-            return;
-        }
-        Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
-        imageItem.sourceOrigin = "local:" + uri.toString();
-        synchronized (this.store) {
-            topic.images.add(imageItem);
-        }
-        atomicInteger.incrementAndGet();
-        final int incrementAndGet3 = atomicInteger3.incrementAndGet();
-        runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda186
-            @Override // java.lang.Runnable
-            public final void run() {
-                textView.setText("  Importando " + incrementAndGet3 + " de " + i + "…");
-            }
-        };
-        runOnUiThread(runnable);
-        countDownLatch.countDown();
-    }
+    void m81lambda$finishImport$301$comvictorvictorcriaMainActivity(ViewHolders.ImportProgress importProgress, boolean z, int i, final Store.Topic topic, int i2, int i3, String str) { ImportController.m81lambda$finishImport$301$comvictorvictorcriaMainActivity(this, importProgress, z, i, topic, i2, i3, str); }
 
-    /* renamed from: lambda$importImages$73$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m92lambda$importImages$73$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Topic topic, int i, int i2) {
-        alertDialog.dismiss();
-        this.socialWebOpen = false;
-        // fora do site a página não roda JS/timers/mídia em segundo plano
-        if (this.socialWebView != null) {
-            try { this.socialWebView.onPause(); } catch (Exception ignored) { }
-        }
-        this.currentTopic = topic;
-        this.tab = 1;
-        render();
-        if (i == 0) {
-            StringBuilder sb = new StringBuilder();
-            sb.append(i2);
-            sb.append(i2 == 1 ? " imagem adicionada." : " imagens adicionadas.");
-            toast(sb.toString());
-            return;
-        }
-        toast(i2 + " adicionadas, " + i + " falharam (talvez sem espaço livre).");
-    }
 
-    /* renamed from: lambda$importImages$74$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m93lambda$importImages$74$comvictorvictorcriaMainActivity(List list, final Store.Topic topic, final TextView textView, final AlertDialog alertDialog) {
-        final AtomicInteger atomicInteger = new AtomicInteger();
-        final AtomicInteger atomicInteger2 = new AtomicInteger();
-        AtomicInteger atomicInteger3 = new AtomicInteger();
-        final int size = list.size();
-        ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
-        final CountDownLatch countDownLatch = new CountDownLatch(size);
-        Iterator it = list.iterator();
-        while (it.hasNext()) {
-            final Uri uri = (Uri) it.next();
-            final AtomicInteger atomicInteger4 = atomicInteger3;
-            newFixedThreadPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda221
-                @Override // java.lang.Runnable
-                public final void run() {
-                    try { MainActivity.this.m91lambda$importImages$72$comvictorvictorcriaMainActivity(uri, topic, atomicInteger, atomicInteger2, atomicInteger4, textView, size, countDownLatch); } catch (Exception e) { }
-                }
-            });
-            atomicInteger3 = atomicInteger3;
-        }
-        try {
-            countDownLatch.await();
-        } catch (InterruptedException unused) {
-            Thread.currentThread().interrupt();
-        }
-        newFixedThreadPool.shutdownNow();
-        synchronized (this.store) {
-            topic.touch();
-            this.store.save();
-        }
-        int i = atomicInteger.get();
-        int i2 = atomicInteger2.get();
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda222
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m92lambda$importImages$73$comvictorvictorcriaMainActivity(alertDialog, topic, i2, i);
-            }
-        });
-    }
 
-    /* renamed from: lambda$importImagesFromFolder$311$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m94x3c2b7c30(ViewHolders.ImportProgress importProgress) {
-        importProgress.dialog.dismiss();
-        toast("Não consegui ler essa pasta. Tente escolher de novo.");
-    }
+    /* synthetic */ void m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(String str) { StudyController.m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(this, str); }
+
+
+
+    void m91lambda$importImages$72$comvictorvictorcriaMainActivity(Uri uri, Store.Topic topic, AtomicInteger atomicInteger, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, final TextView textView, final int i, CountDownLatch countDownLatch) throws Exception { ImportController.m91lambda$importImages$72$comvictorvictorcriaMainActivity(this, uri, topic, atomicInteger, atomicInteger2, atomicInteger3, textView, i, countDownLatch); }
+
+
+    void m92lambda$importImages$73$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Topic topic, int i, int i2) { ImportController.m92lambda$importImages$73$comvictorvictorcriaMainActivity(this, alertDialog, topic, i, i2); }
+
+
+    void m93lambda$importImages$74$comvictorvictorcriaMainActivity(List list, final Store.Topic topic, final TextView textView, final AlertDialog alertDialog) { ImportController.m93lambda$importImages$74$comvictorvictorcriaMainActivity(this, list, topic, textView, alertDialog); }
+
+
+    void m94x3c2b7c30(ViewHolders.ImportProgress importProgress) { ImportController.m94x3c2b7c30(this, importProgress); }
+
 
     /* JADX WARN: Code restructure failed: missing block: B:63:0x015b, code lost:
     
         return;
      */
-    /*
-        Code decompiled incorrectly, please refer to instructions dump.
-        To view partially-correct add '--show-bad-code' argument
-    */
-    /* synthetic */ void m95xb06ab48f(String[] strArr, java.util.Set set, AtomicInteger dup, Store.Topic topic, AtomicInteger saved, AtomicInteger failed, AtomicInteger progress, ViewHolders.ImportProgress importProgress, int total, CountDownLatch countDownLatch) {
-        File newImageFile = null;
-        try {
-            if (importProgress.cancelled) return;
-            String uriStr = strArr != null && strArr.length > 0 ? strArr[0] : "";
-            String key = "local:" + uriStr;
-            if (!set.add(key)) { dup.incrementAndGet(); return; }
-            Uri uri = Uri.parse(uriStr);
-            String mime = strArr.length > 3 ? strArr[3] : "";
-            String ext = mime != null && mime.contains("/") ? mime.substring(mime.lastIndexOf('/') + 1) : "jpg";
-            if (ext.isEmpty() || ext.length() > 5) ext = "jpg";
-            newImageFile = this.store.newImageFile(ext);
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 FileOutputStream out = new FileOutputStream(newImageFile)) {
-                if (in == null) throw new IllegalStateException("sem acesso");
-                byte[] buf = new byte[65536]; int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            }
-            if (!FileUtil.isDecodableImage(newImageFile)) throw new IllegalStateException("não é imagem legível");
-            Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
-            imageItem.sourceKey = key;
-            imageItem.sourceOrigin = key;
-            synchronized (this.store) { topic.images.add(imageItem); }
-            if (saved.incrementAndGet() % 20 == 0) {
-                synchronized (this.store) { topic.touch(); this.store.save(); }
-            }
-            newImageFile = null;
-        } catch (Exception e) {
-            if (newImageFile != null) newImageFile.delete();
-            if (!importProgress.cancelled) failed.incrementAndGet();
-        } finally {
-            int done = progress.incrementAndGet();
-            ImportProgressViews.update(this, importProgress, "Copiando " + done + " de " + total + " para \"" + topic.name + "\"…", done, total);
-            countDownLatch.countDown();
-        }
-    }
+    void m95xb06ab48f(String[] strArr, java.util.Set set, AtomicInteger dup, Store.Topic topic, AtomicInteger saved, AtomicInteger failed, AtomicInteger progress, ViewHolders.ImportProgress importProgress, int total, CountDownLatch countDownLatch) { ImportController.m95xb06ab48f(this, strArr, set, dup, topic, saved, failed, progress, importProgress, total, countDownLatch); }
 
-    /* renamed from: lambda$importImagesFromFolder$313$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m96x24a9ecee(Uri uri, final ViewHolders.ImportProgress importProgress, final Store.Topic topic) {
-        Set<String> sourceKeysFor;
-        List<String[]> scanImageTree = scanImageTree(uri);
-        if (scanImageTree == null) {
-            releaseTreePermission(uri);
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda272
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m94x3c2b7c30(importProgress);
-                }
-            });
-            return;
-        }
-        synchronized (this.store) {
-            sourceKeysFor = this.store.sourceKeysFor(topic);
-        }
-        final Set synchronizedSet = Collections.synchronizedSet(sourceKeysFor);
-        final AtomicInteger atomicInteger = new AtomicInteger();
-        final AtomicInteger atomicInteger2 = new AtomicInteger();
-        final AtomicInteger atomicInteger3 = new AtomicInteger();
-        final AtomicInteger atomicInteger4 = new AtomicInteger();
-        int size = scanImageTree.size();
-        ImportProgressViews.update(this, importProgress, "Copiando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
-        ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(TAB_LESSONS);
-        CountDownLatch countDownLatch = new CountDownLatch(size);
-        for (final String[] strArr : scanImageTree) {
-            final CountDownLatch countDownLatch2 = countDownLatch;
-            ExecutorService executorService = newFixedThreadPool;
-            int i = size;
-            executorService.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda273
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m95xb06ab48f(strArr, synchronizedSet, atomicInteger2, topic, atomicInteger, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch2);
-                }
-            });
-            newFixedThreadPool = executorService;
-            countDownLatch = countDownLatch2;
-            size = size;
-        }
-        ExecutorService executorService2 = newFixedThreadPool;
-        try {
-            countDownLatch.await();
-        } catch (InterruptedException unused) {
-            Thread.currentThread().interrupt();
-        }
-        executorService2.shutdownNow();
-        synchronized (this.store) {
-            topic.touch();
-            this.store.save();
-        }
-        releaseTreePermission(uri);
-        finishImport(importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, "Pasta do celular");
-    }
+
+    void m96x24a9ecee(Uri uri, final ViewHolders.ImportProgress importProgress, final Store.Topic topic) { ImportController.m96x24a9ecee(this, uri, importProgress, topic); }
+
 
     /* renamed from: lambda$importProfilePhoto$123$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m97lambda$importProfilePhoto$123$comvictorvictorcriaMainActivity(boolean z) {
@@ -6485,12 +4926,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    /* renamed from: lambda$maybePromptBreakReminder$261$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m109x124a1b66(Store.Board board) {
-        if (this.appForeground && this.boardOpen && this.currentBoard == board && this.tab == 2 && !this.mascotShowing) {
-            showBreakPrompt(board);
-        }
-    }
+    /* synthetic */ void m109x124a1b66(Store.Board board) { StudyController.m109x124a1b66(this, board); }
+
 
 
     /* renamed from: lambda$new$0$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -6518,27 +4955,8 @@ public class MainActivity extends Activity {
     }
 
 
-    /* renamed from: lambda$promptCustomBreakInterval$266$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m119x20cb6f31(EditText editText, Store.Board board, DialogInterface dialogInterface, int i) {
-        int i2;
-        try {
-            i2 = Integer.parseInt(editText.getText().toString().trim());
-        } catch (Exception unused) {
-            i2 = 0;
-        }
-        if (i2 < 1 || i2 > 480) {
-            toast("Escolha de 1 a 480 minutos.");
-            return;
-        }
-        if (board != null && this.tab == 2 && this.boardOpen) {
-            chooseBreakInterval(board, i2);
-            return;
-        }
-        this.store.breakIntervalMinutes = i2;
-        this.store.save();
-        toast("Intervalo padrão: " + i2 + " min.");
-        renderPreservingScroll();
-    }
+    /* synthetic */ void m119x20cb6f31(EditText editText, Store.Board board, DialogInterface dialogInterface, int i) { StudyController.m119x20cb6f31(this, editText, board, dialogInterface, i); }
+
 
 
     /* renamed from: lambda$saveStoreAsyncCoalesced$108$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -6608,38 +5026,23 @@ public class MainActivity extends Activity {
     }
 
 
-    /* renamed from: lambda$showBreakPrompt$262$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m165lambda$showBreakPrompt$262$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) {
-        chooseNoBreakReminder(board);
-    }
+    /* synthetic */ void m165lambda$showBreakPrompt$262$comvictorvictorcriaMainActivity(Store.Board board, DialogInterface dialogInterface, int i) { StudyController.m165lambda$showBreakPrompt$262$comvictorvictorcriaMainActivity(this, board, dialogInterface, i); }
 
-    /* renamed from: lambda$showBreakPrompt$263$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m166lambda$showBreakPrompt$263$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Board board, int i, View view) {
-        alertDialog.dismiss();
-        chooseBreakInterval(board, i);
-    }
 
-    /* renamed from: lambda$showBreakPrompt$264$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m167lambda$showBreakPrompt$264$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Board board, View view) {
-        alertDialog.dismiss();
-        promptCustomBreakInterval(board);
-    }
+    /* synthetic */ void m166lambda$showBreakPrompt$263$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Board board, int i, View view) { StudyController.m166lambda$showBreakPrompt$263$comvictorvictorcriaMainActivity(this, alertDialog, board, i, view); }
 
-    /* renamed from: lambda$showBreakPrompt$265$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m168lambda$showBreakPrompt$265$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Board board, View view) {
-        alertDialog.dismiss();
-        chooseNoBreakReminder(board);
-    }
 
-    /* renamed from: lambda$showBreakReminderCard$269$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m170x86748059() {
-        disableBreakReminders(true);
-    }
+    /* synthetic */ void m167lambda$showBreakPrompt$264$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Board board, View view) { StudyController.m167lambda$showBreakPrompt$264$comvictorvictorcriaMainActivity(this, alertDialog, board, view); }
 
-    /* renamed from: lambda$showBreakReminderCard$270$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m171x83e35883() {
-        m169x123547fa(5);
-    }
+
+    /* synthetic */ void m168lambda$showBreakPrompt$265$comvictorvictorcriaMainActivity(AlertDialog alertDialog, Store.Board board, View view) { StudyController.m168lambda$showBreakPrompt$265$comvictorvictorcriaMainActivity(this, alertDialog, board, view); }
+
+
+    /* synthetic */ void m170x86748059() { StudyController.m170x86748059(this); }
+
+
+    /* synthetic */ void m171x83e35883() { StudyController.m171x83e35883(this); }
+
 
     /* renamed from: lambda$showColorsTab$179$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m172lambda$showColorsTab$179$comvictorvictorcriaMainActivity(float f, float f2) {
@@ -6689,26 +5092,18 @@ public class MainActivity extends Activity {
     }
 
 
-    /* renamed from: lambda$showImportProgress$297$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {
-        this.importCancelled = true;
-    }
+    void m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) { ImportController.m212lambda$showImportProgress$297$comvictorvictorcriaMainActivity(this, dialogInterface, i); }
 
 
-    /* renamed from: lambda$showPauseDoneCard$271$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m219lambda$showPauseDoneCard$271$comvictorvictorcriaMainActivity() {
-        finishBreakPause(false);
-    }
 
-    /* renamed from: lambda$showPauseDoneCard$272$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m220lambda$showPauseDoneCard$272$comvictorvictorcriaMainActivity() {
-        finishBreakPause(true);
-    }
+    /* synthetic */ void m219lambda$showPauseDoneCard$271$comvictorvictorcriaMainActivity() { StudyController.m219lambda$showPauseDoneCard$271$comvictorvictorcriaMainActivity(this); }
 
-    /* renamed from: lambda$showPauseDoneCard$273$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m221lambda$showPauseDoneCard$273$comvictorvictorcriaMainActivity() {
-        disableBreakReminders(true);
-    }
+
+    /* synthetic */ void m220lambda$showPauseDoneCard$272$comvictorvictorcriaMainActivity() { StudyController.m220lambda$showPauseDoneCard$272$comvictorvictorcriaMainActivity(this); }
+
+
+    /* synthetic */ void m221lambda$showPauseDoneCard$273$comvictorvictorcriaMainActivity() { StudyController.m221lambda$showPauseDoneCard$273$comvictorvictorcriaMainActivity(this); }
+
 
 
     /* renamed from: lambda$showTrashScreen$146$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -6785,91 +5180,29 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    /* renamed from: lambda$startFolderImagesImport$310$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m253xaab118b3(Store.Topic topic) {
-        this.importFolderTarget = topic;
-        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT_TREE");
-        intent.addFlags(65);
-        try {
-            startActivityForResult(intent, REQ_PICK_IMPORT_FOLDER);
-        } catch (Exception unused) {
-            toast("Nenhum seletor de pastas encontrado no celular.");
-        }
-    }
+    void m253xaab118b3(Store.Topic topic) { ImportController.m253xaab118b3(this, topic); }
 
-    /* renamed from: lambda$startPinterestImport$302$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m254x497054c6(ViewHolders.ImportProgress importProgress) {
-        importProgress.dialog.dismiss();
-        themedDialog().setTitle("Não consegui abrir esse link").setMessage("O Pinterest pode ter bloqueado a leitura ou o link não é de uma pasta pública. Confira se a pasta é pública e tente de novo — ou use \"Importar imagens de uma pasta do celular\", que é 100% offline.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-    }
 
-    /* renamed from: lambda$startPinterestImport$304$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m256x31eec584(String str, final NetUtil.PinterestPage pinterestPage, DialogInterface dialogInterface, int i) {
-        chooseDestinationFolder(str, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda121
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                MainActivity.this.m255xbdaf8d25((Store.Topic) obj, pinterestPage);
-            }
-        });
-    }
+    void m254x497054c6(ViewHolders.ImportProgress importProgress) { ImportController.m254x497054c6(this, importProgress); }
 
-    /* renamed from: lambda$startPinterestImport$305$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m257xa62dfde3(ViewHolders.ImportProgress importProgress, final NetUtil.PinterestPage pinterestPage) {
-        importProgress.dialog.dismiss();
-        if (pinterestPage.images.isEmpty()) {
-            themedDialog().setTitle("Nenhuma imagem encontrada").setMessage("Não achei imagens públicas nesse link. Pastas privadas/secretas não entram sem login (o app nunca pede sua senha). Se a pasta é pública, tente colar o link direto dela (board), não só o do perfil.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-            return;
-        }
-        final String boardNameFromUrl = pinterestPage.title.isEmpty() ? NetUtil.boardNameFromUrl(pinterestPage.finalUrl) : pinterestPage.title;
-        String str = pinterestPage.profileUrl ? "\n\n⚠ Esse é link de perfil: vêm as imagens visíveis nele. Para uma pasta inteira, cole o link da pasta (board)." : "";
-        themedDialog().setTitle("Baixar " + pinterestPage.images.size() + " imagens?").setMessage("As imagens serão BAIXADAS para dentro do app, na maior resolução que o link público permitir, e viram imagens normais da pasta escolhida — offline e usáveis na Prancheta.".concat(str)).setPositiveButton("Escolher pasta e baixar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda34
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m256x31eec584(boardNameFromUrl, pinterestPage, dialogInterface, i);
-            }
-        }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
-    }
 
-    /* renamed from: lambda$startPinterestImport$306$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m258x1a6d3642(String str, final ViewHolders.ImportProgress importProgress) {
-        try {
-            final NetUtil.PinterestPage fetchPinterest = NetUtil.fetchPinterest(str);
-            if (!importProgress.cancelled) {
-                runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda16
-                    @Override // java.lang.Runnable
-                    public final void run() {
-                        MainActivity.this.m257xa62dfde3(importProgress, fetchPinterest);
-                    }
-                });
-                return;
-            }
-            AlertDialog alertDialog = importProgress.dialog;
-            Objects.requireNonNull(alertDialog);
-            runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));
-        } catch (Exception unused) {
-            runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda14
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MainActivity.this.m254x497054c6(importProgress);
-                }
-            });
-        }
-    }
+    void m256x31eec584(String str, final NetUtil.PinterestPage pinterestPage, DialogInterface dialogInterface, int i) { ImportController.m256x31eec584(this, str, pinterestPage, dialogInterface, i); }
 
-    /* renamed from: lambda$studyItemRow$152$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m259lambda$studyItemRow$152$comvictorvictorcriaMainActivity(int i, View view) {
-        moveStudyItem(i, -1);
-    }
 
-    /* renamed from: lambda$studyItemRow$153$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m260lambda$studyItemRow$153$comvictorvictorcriaMainActivity(int i, View view) {
-        moveStudyItem(i, 1);
-    }
+    void m257xa62dfde3(ViewHolders.ImportProgress importProgress, final NetUtil.PinterestPage pinterestPage) { ImportController.m257xa62dfde3(this, importProgress, pinterestPage); }
 
-    /* renamed from: lambda$studyItemRow$154$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m261lambda$studyItemRow$154$comvictorvictorcriaMainActivity(Store.StudyItem studyItem, View view) {
-        editStudyItem(studyItem);
-    }
+
+    void m258x1a6d3642(String str, final ViewHolders.ImportProgress importProgress) { ImportController.m258x1a6d3642(this, str, importProgress); }
+
+
+    /* synthetic */ void m259lambda$studyItemRow$152$comvictorvictorcriaMainActivity(int i, View view) { StudyController.m259lambda$studyItemRow$152$comvictorvictorcriaMainActivity(this, i, view); }
+
+
+    /* synthetic */ void m260lambda$studyItemRow$153$comvictorvictorcriaMainActivity(int i, View view) { StudyController.m260lambda$studyItemRow$153$comvictorvictorcriaMainActivity(this, i, view); }
+
+
+    /* synthetic */ void m261lambda$studyItemRow$154$comvictorvictorcriaMainActivity(Store.StudyItem studyItem, View view) { StudyController.m261lambda$studyItemRow$154$comvictorvictorcriaMainActivity(this, studyItem, view); }
+
 
     /* renamed from: lambda$tabsHeader$2$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m262lambda$tabsHeader$2$comvictorvictorcriaMainActivity(View view) {
