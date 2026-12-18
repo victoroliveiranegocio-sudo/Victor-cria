@@ -64,7 +64,7 @@ jobs:
           VICTORCRIA_KEYSTORE_PATH: ${{ runner.temp }}/victorcria.keystore
           VICTORCRIA_KEYSTORE_PASSWORD: ${{ secrets.VICTORCRIA_KEYSTORE_PASSWORD }}
           VICTORCRIA_KEY_ALIAS: ${{ secrets.VICTORCRIA_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.VICTORCRIA_KEY_PASSWORD }}
+          VICTORCRIA_KEY_PASSWORD: ${{ secrets.VICTORCRIA_KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
       - name: Verificar assinatura do APK
         run: |
