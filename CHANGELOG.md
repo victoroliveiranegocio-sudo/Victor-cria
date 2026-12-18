@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.0.5
+- Arquitetura (área sites): persistência de página/rolagem das abas
+  (SocialSessionStore), CSS da grade densa (DenseGridCss) e scripts
+  de coleta (SocialCollectScripts) em arquivos próprios. Sem
+  mudança de comportamento.
+
 ## 3.0.4
 - Arquitetura: tela de início (SplashScreen), arquivos (FileUtil),
   matemática (MathUtil), compartilhamento (ShareUtil) e URLs sociais

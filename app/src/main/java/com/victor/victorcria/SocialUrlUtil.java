@@ -75,4 +75,19 @@ public final class SocialUrlUtil {
             return null;
         }
     }
+
+    /** Só recarrega a página principal após popup de login/autenticação.
+     *  Janela do mesmo site (abrir imagem) NÃO recarrega: era isso que
+     *  fazia a rolagem voltar ao topo e a lista infinita recomeçar. */
+    static boolean shouldReloadAfterPopup(String popupUrl) {
+        String domain = UrlUtil.domainOf(popupUrl == null ? "" : popupUrl)
+                .toLowerCase(java.util.Locale.ROOT);
+        if (domain.isEmpty()) return false;
+        return domain.contains("accounts.google.")
+                || domain.contains("facebook.")
+                || domain.contains("appleid.apple.")
+                || domain.contains("login.")
+                || domain.contains("auth.")
+                || domain.contains("oauth");
+    }
 }

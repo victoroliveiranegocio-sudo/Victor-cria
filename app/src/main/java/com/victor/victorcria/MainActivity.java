@@ -2101,37 +2101,9 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
+
     public void applyDenseGridCss(int i) {
-        WebView activeSocialWebView = activeSocialWebView();
-        if (activeSocialWebView == null) {
-            return;
-        }
-        // grade estável ocupando 100% da largura da tela (Poco M6 Pro 4G e outros)
-        String pct = String.format(Locale.US, "%.4f", 100.0d / i);
-        String css = "html,body{width:100%!important;max-width:100vw!important;overflow-x:hidden!important;margin:0!important;padding:0!important}"
-            + ".vc-grid{display:flex!important;flex-wrap:wrap!important;height:auto!important;min-height:0!important;position:relative!important;align-items:flex-start!important;width:100vw!important;max-width:100vw!important;margin:0!important;padding:0!important;box-sizing:border-box!important}"
-            + ".vc-grid>.vc-pin{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:" + pct + "vw!important;max-width:" + pct + "vw!important;flex:0 0 " + pct + "vw!important;height:auto!important;min-height:0!important;margin:0!important;padding:1.5px!important;box-sizing:border-box!important;overflow:hidden!important}"
-            + ".vc-pin img{width:100%!important;height:auto!important;max-height:none!important;position:static!important;display:block!important}"
-            + ".vc-pin div:has(>img){padding-bottom:0!important;height:auto!important;position:relative!important;width:100%!important}"
-            + ".vc-pin a{display:block!important;width:100%!important}"
-            + ".vc-pin button{display:none!important}"
-            + ".vc-pin [data-test-id=\"pinrep-title\"],.vc-pin [data-test-id=\"pin-title\"],.vc-pin [data-test-id=\"description\"],.vc-pin [data-test-id=\"pinrep-footer\"],.vc-pin [data-test-id=\"pin-footer\"]{display:none!important}";
-        String js = "(function(){try{"
-            + "var style=document.getElementById('vc-dense-style');"
-            + "if(!style){style=document.createElement('style');style.id='vc-dense-style';(document.head||document.documentElement).appendChild(style);}"
-            + "style.textContent='" + css + "';"
-            + "if(window.__vcDense&&window.__vcDense.on){window.__vcDense.classify();return 'on';}"
-            + "function cardOf(im){var c=im.closest?im.closest('[data-test-id=\"pin\"],[data-test-id=\"pinWrapper\"],[data-test-id=\"pinrep-image\"]'):null;"
-            + "if(c){var p=c.parentElement;while(p&&p.children.length<6&&c.parentElement&&c.parentElement.parentElement&&c.parentElement.tagName!=='BODY'){c=c.parentElement;p=c.parentElement;}return c.parentElement?c:null;}"
-            + "var el=im;for(var i=0;i<9&&el.parentElement;i++){el=el.parentElement;var par=el.parentElement;if(!par)break;"
-            + "if(par.children.length>=6&&el.clientWidth>=70){var withImg=0;for(var j=0;j<par.children.length&&j<24;j++){if(par.children[j].querySelector&&par.children[j].querySelector('img'))withImg++;}if(withImg>=6)return el;}}return null;}"
-            + "function classify(){var imgs=document.images;for(var i=0;i<imgs.length;i++){var im=imgs[i];"
-            + "if(im.clientWidth<60||im.clientHeight<40)continue;var card=cardOf(im);if(!card||!card.parentElement)continue;"
-            + "if(card.classList.contains('vc-pin'))continue;card.classList.add('vc-pin');card.parentElement.classList.add('vc-grid');}}"
-            + "var timer=null;var obs=new MutationObserver(function(){if(timer)return;timer=setTimeout(function(){timer=null;classify();},350);});"
-            + "obs.observe(document.documentElement,{childList:true,subtree:true});"
-            + "window.__vcDense={on:true,obs:obs,classify:classify};classify();return 'ok';}catch(e){return 'err';}})();";
-        activeSocialWebView.evaluateJavascript(js, null);
+        DenseGridCss.apply(activeSocialWebView(), i);
     }
 
     private void applyMiniPlayerCollapsed() {
@@ -3080,42 +3052,14 @@ public class MainActivity extends Activity {
             this.scrollCollectUrl = activeSocialWebView.getUrl() == null ? "" : activeSocialWebView.getUrl();
             showScrollStopButton();
             activeSocialWebView.evaluateJavascript(
-                "(function(){if(window.__vcIv)clearInterval(window.__vcIv);window.__vcSeen={};var startY=window.scrollY;window.__vcStartY=startY;"
-                + "function grab(){var ims=document.images;var cutY=1e9;"
-                + "var heads=document.querySelectorAll('h1,h2,h3,h4');"
-                + "for(var h=0;h<heads.length;h++){var t=(heads[h].textContent||'').trim().toLowerCase();"
-                + "if(t.length<60&&(/related|relacionad|you may also|more like|recomendad|suggested|sugerid/.test(t))){"
-                + "var r=heads[h].getBoundingClientRect();var yy=r.top+window.scrollY;if(yy>200&&yy<cutY)cutY=yy;}}"
-                + "for(var k=0;k<ims.length;k++){var im=ims[k];var u=im.currentSrc||im.src;"
-                + "if(!u||im.clientWidth<80)continue;"
-                + "var ir=im.getBoundingClientRect();if(ir.top+window.scrollY>=cutY)continue;"
-                + "var blob=(u+' '+(im.alt||'')+' '+(im.className||'')).toLowerCase();"
-                + "if(/\\blive\\b|\\bads?\\b|advert|banner|promo|sponsored|patrocinad/.test(blob))continue;"
-                + "var a=im.closest?im.closest('a'):null;"
-                + "if(a&&a.href){try{var ah=new URL(a.href).hostname;var ch=location.hostname;"
-                + "var base=function(x){var p=x.split('.');return p.slice(-2).join('.');};"
-                + "if(base(ah)!==base(ch))continue;}catch(e){}}"
-                + "window.__vcSeen[u]=1;}}"
-                + "function seenCount(){var n=0;for(var u in window.__vcSeen)n++;return n;}"
-                + "window.__vcGrab=grab;grab();var y=0;var step=Math.max(300,window.innerHeight*0.45);var rounds=0;var lastH=0;var lastCount=0;var stable=0;"
-                + "window.__vcIv=setInterval(function(){grab();rounds++;"
-                + "var h=document.body.scrollHeight;var count=seenCount();"
-                + "var atBottom=(y+window.innerHeight>=h-50);"
-                + "if(atBottom){if(h===lastH&&count===lastCount)stable++;else stable=0;"
-                + "lastH=h;lastCount=count;window.scrollTo(0,h);}"
-                + "else{y+=step;window.scrollTo(0,y);stable=0;lastH=h;lastCount=count;}"
-                + "if((atBottom&&stable>=12)||rounds>700){clearInterval(window.__vcIv);window.__vcIv=null;grab();"
-                + "setTimeout(function(){window.scrollTo(0,startY);"
-                + "if(window.VictorCriaImages&&VictorCriaImages.onScrollDone)VictorCriaImages.onScrollDone();},800);}},850);})();", null);
+                SocialCollectScripts.SCROLL_COLLECT_JS, null);
             // Rede de seguranca so se a pagina nunca avisar que terminou; com a
             // trava de geracao ela nao reabre a janela depois da leitura normal.
             activeSocialWebView.postDelayed(() -> {
                 if (this.scrollCollectActive && this.scrollCollectGeneration == scrollGen) {
                     this.scrollCollectActive = false;
                     activeSocialWebView.evaluateJavascript(
-                        "if(window.__vcIv){clearInterval(window.__vcIv);window.__vcIv=null;}"
-                        + "if(window.__vcGrab)window.__vcGrab();"
-                        + "window.scrollTo(0,window.__vcStartY||0);",
+                        SocialCollectScripts.STOP_AND_GRAB_JS,
                         value -> collectImagesFromPageNow(i));
                 }
             }, 300000L);
@@ -3147,9 +3091,7 @@ public class MainActivity extends Activity {
                 // Última coleta do que está na tela e volta pra onde o
                 // usuário estava antes da leitura (antes a página ficava
                 // parada lá embaixo, onde a leitura foi interrompida).
-                wv.evaluateJavascript("if(window.__vcIv){clearInterval(window.__vcIv);window.__vcIv=null;}"
-                        + "if(window.__vcGrab)window.__vcGrab();"
-                        + "window.scrollTo(0,window.__vcStartY||0);",
+                wv.evaluateJavascript(SocialCollectScripts.STOP_AND_GRAB_JS,
                         value -> collectImagesFromPageNow(0));
             } else {
                 collectImagesFromPageNow(0);
@@ -3696,33 +3638,25 @@ public class MainActivity extends Activity {
      *  Isso também cura dados já contaminados pelo bug antigo, em que
      *  a página de um site era gravada no link de outro. */
 
+
+
+    private SocialSessionStore socialSession;
+
+    private SocialSessionStore socialSession() {
+        if (this.socialSession == null) {
+            this.socialSession = new SocialSessionStore(this,
+                    this.socialScrollByUrl,
+                    () -> this.scrollCollectActive, () -> this.store);
+        }
+        return this.socialSession;
+    }
+
     private String savedSocialLastUrl(SocialTab tab) {
-        if (tab == null) return null;
-        android.content.SharedPreferences prefs =
-                getSharedPreferences("victorcria_ui", MODE_PRIVATE);
-        String saved = prefs.getString("lasturl_v2_" + tab.key, null);
-        if (UrlUtil.plausibleResumeUrl(tab.homeUrl, saved)) return saved;
-        if (tab.link != null && UrlUtil.plausibleResumeUrl(tab.homeUrl, tab.link.lastUrl)) {
-            return tab.link.lastUrl;
-        }
-        // migração suave da chave antiga (hashCode da URL inicial)
-        if (tab.homeUrl != null) {
-            saved = prefs.getString("lasturl_" + tab.homeUrl.hashCode(), null);
-            if (UrlUtil.plausibleResumeUrl(tab.homeUrl, saved)) return saved;
-        }
-        return null;
+        return socialSession().savedLastUrl(tab);
     }
 
     private int savedSocialScroll(SocialTab tab, String url) {
-        if (url == null) return 0;
-        Integer inMemory = this.socialScrollByUrl.get(SocialUrlUtil.socialScrollKey(tab, url));
-        if (inMemory != null) return inMemory;
-        int saved = getSharedPreferences("victorcria_ui", MODE_PRIVATE)
-                .getInt("tabscroll_v2_" + SocialUrlUtil.socialScrollKey(tab, url), 0);
-        if (saved > 0) {
-            this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, url), saved);
-        }
-        return saved;
+        return socialSession().savedScroll(tab, url);
     }
 
     /** Guarda página + rolagem DESTA aba, sem tocar nas outras. */
@@ -3730,35 +3664,13 @@ public class MainActivity extends Activity {
         rememberSocialTab(tab, true);
     }
 
+    private void rememberSocialTab(SocialTab tab, boolean saveScroll) {
+        socialSession().remember(tab, saveScroll);
+    }
+
     /** saveScroll=false nos callbacks de navegação: a página acabou de
      *  abrir (rolagem ainda 0/clampada) e gravar isso apagaria a
      *  posição salva que ainda vai ser restaurada. */
-    private void rememberSocialTab(SocialTab tab, boolean saveScroll) {
-        if (tab == null || tab.webView == null) return;
-        String url = tab.webView.getUrl();
-        if (url == null || !NetUtil.isHttpUrl(url)) return;
-        android.content.SharedPreferences.Editor editor =
-                getSharedPreferences("victorcria_ui", MODE_PRIVATE).edit();
-        editor.putString("lasturl_v2_" + tab.key, url);
-        if (saveScroll) {
-            int scrollY = tab.webView.getScrollY();
-            if (!tab.loading && !this.scrollCollectActive) {
-                this.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, url), scrollY);
-            } else {
-                Integer known = this.socialScrollByUrl.get(SocialUrlUtil.socialScrollKey(tab, url));
-                if (known != null) scrollY = known;
-                else scrollY = savedSocialScroll(tab, url);
-            }
-            editor.putInt("tabscroll_v2_" + SocialUrlUtil.socialScrollKey(tab, url), scrollY);
-        }
-        editor.apply();
-        if (tab.link != null && !url.equals(tab.link.lastUrl)) {
-            tab.link.lastUrl = url;
-            if (this.store != null && this.store.socialLinks.contains(tab.link)) {
-                this.store.save();
-            }
-        }
-    }
 
     /** Link editado (URL nova) ou removido: a aba antiga não pode
      *  reabrir o caminho do endereço anterior. */
@@ -5943,19 +5855,16 @@ public class MainActivity extends Activity {
         rememberSocialTab(this.activeSocialTab);
     }
 
-    private void removeDenseGridCss() {
-        WebView activeSocialWebView = activeSocialWebView();
-        if (activeSocialWebView == null) {
-            return;
-        }
-        activeSocialWebView.evaluateJavascript("(function(){try{if(window.__vcDense){window.__vcDense.obs.disconnect();window.__vcDense=null;}var s=document.getElementById('vc-dense-style');if(s)s.remove();var els=document.querySelectorAll('.vc-pin,.vc-grid');for(var i=0;i<els.length;i++){els[i].classList.remove('vc-pin','vc-grid');}return 'off';}catch(e){return 'err';}})();", null);
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     private int lastRenderTab = -1;
     private Object lastRenderTopic;
 
     private String lastRenderKey = null;
+
+    private void removeDenseGridCss() {
+        DenseGridCss.remove(activeSocialWebView());
+    }
 
     public void render() {
         // em primeiro plano a tela fica acesa (preferência do usuário);
@@ -6971,21 +6880,7 @@ public class MainActivity extends Activity {
 
 
     private boolean shouldReloadAfterPopup() {
-        String str = this.socialPopupUrl;
-        if (str == null) {
-            str = "";
-        }
-        String lowerCase = UrlUtil.domainOf(str).toLowerCase(Locale.ROOT);
-        if (lowerCase.isEmpty()) {
-            return false;
-        }
-        if (lowerCase.contains("accounts.google.") || lowerCase.contains("facebook.") || lowerCase.contains("appleid.apple.") || lowerCase.contains("login.") || lowerCase.contains("auth.") || lowerCase.contains("oauth")) {
-            return true;
-        }
-        // Janela do mesmo site (abrir imagem, por exemplo) NÃO recarrega
-        // a página principal: era isso que fazia a rolagem voltar ao topo
-        // e a lista infinita recomeçar ao fechar a imagem.
-        return false;
+        return SocialUrlUtil.shouldReloadAfterPopup(this.socialPopupUrl);
     }
 
     private void showAppHelp() {
