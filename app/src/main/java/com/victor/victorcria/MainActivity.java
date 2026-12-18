@@ -6157,16 +6157,10 @@ public class MainActivity extends Activity {
     private String lastRenderKey = null;
 
     public void render() {
-        // tela sempre acesa só estudando: prancheta, leitor, imagem
-        // ou site; nas demais telas o sistema pode apagar (bateria)
-        if (this.boardOpen || this.readerOpen || this.viewerOpen
-                || this.socialWebOpen) {
-            getWindow().addFlags(
-                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        } else {
-            getWindow().clearFlags(
-                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }
+        // em primeiro plano a tela fica acesa (preferência do usuário);
+        // o cuidado é segundo plano, tratado no onPause
+        getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         accumulateStudyTime();
         if (!this.viewerOpen && !this.viewerPreviewCache.isEmpty()) {
             this.viewerPreviewCache.clear(); // prévias só vivem no visualizador
@@ -17874,7 +17868,12 @@ public class MainActivity extends Activity {
             this.studyUnsaved = false;
             saveStoreAsyncCoalesced();
         }
-        // app em segundo plano: página do site não roda JS/mídia
+        // app em segundo plano: nenhuma aba roda JS/mídia/timers
+        for (SocialTab t : this.socialTabs.values()) {
+            if (t.webView != null) {
+                try { t.webView.onPause(); } catch (Exception ignored) { }
+            }
+        }
         if (this.socialWebView != null) {
             try { this.socialWebView.onPause(); } catch (Exception ignored) { }
         }

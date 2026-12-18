@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.0.3
+- Segundo plano rigoroso: todas as abas de site pausam (JS/mídia/
+  timers), além de mascote, monitoramento de mídia e relógio de
+  estudo já parados. Em primeiro plano a tela segue acesa.
+
 ## 3.0.2
 - Bateria: tela acesa só estudando (prancheta/leitor/imagem/site),
   mascote descansa após alguns ciclos, cache dimensionado pelo aparelho.
