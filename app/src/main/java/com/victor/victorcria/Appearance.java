@@ -95,6 +95,11 @@ final class Appearance {
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
     static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
     static int preset = 0; // índice do último preset aplicado (-1 = mescla manual)
+    // fonte/tema instalados pelo usuário ("+ fontes"): ID no registro
+    // de InstalledThemes; vazio = nenhum. installedFontId manda sobre
+    // o valor numérico de font enquanto a fonte existir no aparelho
+    static String installedFontId = "";
+    static String installedPresetId = "";
     private static boolean loaded = false;
 
     private static SharedPreferences prefs(Context ctx) {
@@ -123,6 +128,8 @@ final class Appearance {
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
             transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, 4);
             preset = clamp(p.getInt("preset", 0), -1, 64);
+            installedFontId = safeId(p.getString("font_installed_id", ""));
+            installedPresetId = safeId(p.getString("preset_installed_id", ""));
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
@@ -153,8 +160,14 @@ final class Appearance {
                     .putInt("splash_clock", splashClock)
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
+                    .putString("font_installed_id", installedFontId)
+                    .putString("preset_installed_id", installedPresetId)
                     .apply();
         } catch (Exception ignored) { }
+    }
+
+    private static String safeId(String id) {
+        return ThemePack.isSafeId(id) ? id : "";
     }
 
     private static int clamp(int v, int min, int max) {
@@ -190,6 +203,13 @@ final class Appearance {
 
     /** Fonte dos textos principais conforme a dimensão escolhida. */
     static Typeface typeface(boolean bold) {
+        if (!installedFontId.isEmpty() && appContext != null) {
+            Typeface installed = InstalledThemes.typeface(
+                    appContext, installedFontId, bold);
+            if (installed != null) return installed;
+            // fonte instalada sumiu (backup antigo/remoção): cai para
+            // a dimensão numérica, nunca texto invisível
+        }
         String asset = embeddedFontAsset(font);
         if (asset != null) {
             Typeface embedded = embeddedTypeface(font, asset, bold);
@@ -358,6 +378,8 @@ final class Appearance {
         backdrop = p.backdrop;
         splashClock = p.clock ? 1 : 0;
         preset = index;
+        installedFontId = "";
+        installedPresetId = "";
         save(host);
         host.saveTheme(p.bg, p.surface, p.accent);
     }
@@ -368,7 +390,8 @@ final class Appearance {
         switch (which) {
             case 0: shape = clamp(value, 0, 2); break;
             case 1: iconStyle = clamp(value, 0, 8); break;
-            case 2: font = clamp(value, 0, FONT_MAX); break;
+            case 2: font = clamp(value, 0, FONT_MAX);
+                installedFontId = ""; break;
             case 3: folder = clamp(value, 0, 3); break;
             case 4: transition = clamp(value, 0, 4); break;
             case 5: backdrop = clamp(value, 0, 4); break;
@@ -377,6 +400,7 @@ final class Appearance {
             default: return;
         }
         preset = -1;
+        installedPresetId = "";
         save(host);
     }
 

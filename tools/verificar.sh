@@ -206,6 +206,21 @@ must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
 must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
 must "refill da faixa não morre na pinça" "não perde o refill" ReaderController.java
 check "sem detector de escala morto" "ScaleGestureDetector" ZoomImageView.java
+# "+ fontes": instalar fonte/tema do celular e online, com validação
+must "botão + fontes na loja" '"+ fontes"' ThemeStore.java
+check "sem botão + temas (rótulo antigo)" '"+ temas"' ThemeStore.java
+must "instalar do celular na loja" "Instalar do celular" ThemeStore.java
+must "buscar online Google Fonts" "fonts.google.com" InstalledThemes.java
+must "download cai no instalar validado" "downloadAndInstall" SocialBrowser.java
+must "fonte instalada manda na aparência" "installedFontId" Appearance.java
+must "validação magic de fonte" "isFontMagic" InstalledThemes.java
+must "pacote de tema parse estrito" "victor-cria-tema" ThemePack.java
+must "zip de tema whitelist" "isThemeZipEntry" InstalledThemes.java
+must "remover fonte volta ao sistema" "FONT_SYSTEM" InstalledThemes.java
+must "backup leva temas instalados" "addInstalledThemes" BackupUtil.java
+must "whitelist themes no backup" 'startsWith("themes/")' FileUtil.java
+must "restauração valida registro de temas" "validateInstalledThemes" BackupUtil.java
+must "prefs fonte/tema instalado" "font_installed_id" BackupUtil.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

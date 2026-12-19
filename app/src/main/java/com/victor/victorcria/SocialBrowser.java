@@ -1166,6 +1166,30 @@ final class SocialBrowser {
 
     /* renamed from: lambda$createSocialWebView$218$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void onSocialDownload(MainActivity host, String str, String str2, String str3, String str4, long j) {
+        // fonte/tema baixado (ex.: Google Fonts) cai no fluxo de
+        // instalar do "+ fontes", validado igual ao seletor do celular
+        if (InstalledThemes.looksLikeThemeDownload(str, str3, str4)) {
+            host.toast("Baixando e instalando…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledThemes.downloadAndInstall(host, str, null);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "download inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    host.toast(done);
+                    if (done.startsWith("Fonte") || done.contains("fontes instaladas")
+                            || done.startsWith("Tema")) {
+                        ThemeStore.show(host);
+                    }
+                });
+            });
+            return;
+        }
         NetUtil.WebImage webImageFromUrl;
         if (!NetUtil.isHttpUrl(str) || ((!NetUtil.isDirectImageUrl(str) && (str4 == null || !str4.startsWith("image/"))) || (webImageFromUrl = NetUtil.webImageFromUrl(str)) == null)) {
             host.toast("Download ignorado: não é uma imagem. Você continua aqui dentro do app.");

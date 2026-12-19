@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.7.0
+- Botão "+ fontes" na loja: instalar fonte (.ttf/.otf), tema
+  (.vctema/.json) ou pacote (.zip) do celular, com validação antes
+  de aplicar e remoção segura; buscar online abre o Google Fonts
+  no app e o download instala pelo mesmo fluxo. Instalados entram
+  no backup completo.
+
 ## 3.6.1
 - Zoom do PDF refeito: pinça contínua e responsiva nos dois
   sentidos, sem travar, sem página congelada por cima, sem corte

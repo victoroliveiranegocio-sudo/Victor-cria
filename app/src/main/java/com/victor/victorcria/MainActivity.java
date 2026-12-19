@@ -155,6 +155,7 @@ public class MainActivity extends Activity {
     static final int REQ_BOARD_PHONE = 1014;
     private static final int REQ_PICK_COVER = 1015;
     static final int REQ_PICK_THEME_PHOTO = 1016;
+    static final int REQ_INSTALL_THEME = 1017;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
@@ -1982,7 +1983,8 @@ public class MainActivity extends Activity {
      *  ficam fora daqui: o refresh ao revelar atualiza no lugar. */
     String retainedSignatureCore(String extra) {
         return Appearance.shape + "," + Appearance.iconStyle + ","
-                + Appearance.font + "," + Appearance.folder + ","
+                + Appearance.font + ":" + Appearance.installedFontId + ","
+                + Appearance.folder + ","
                 + Appearance.backdrop + "," + Appearance.backdropBlurLevel
                 + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.SURFACE_ALT
                 + "," + Ui.ACCENT + "," + Ui.TEXT + "," + Ui.TEXT_DIM
@@ -3799,7 +3801,30 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (i == REQ_INSTALL_THEME && i2 != -1) {
+            ThemeStore.show(this); // cancelou: volta à loja, nada muda
+            return;
+        }
         if (i2 != -1 || intent == null) {
+            return;
+        }
+        if (i == REQ_INSTALL_THEME && intent.getData() != null) {
+            final Uri themeUri = intent.getData();
+            this.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledThemes.install(this, themeUri);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "arquivo inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                runOnUiThread(() -> {
+                    toast(done);
+                    ThemeStore.show(this);
+                });
+            });
             return;
         }
         if (i == REQ_PHOTO_MATERIAL && intent.getData() != null) {

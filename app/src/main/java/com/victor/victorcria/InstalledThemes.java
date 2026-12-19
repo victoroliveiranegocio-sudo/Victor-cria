@@ -1,0 +1,723 @@
+package com.victor.victorcria;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.net.Uri;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Temas e fontes instalados pelo usuário (botão "+ fontes" da loja).
+ * Vivem em filesDir/installed-themes/ (registry.json + <id>.ttf/.otf),
+ * entram no backup completo (pasta themes/ do ZIP) e voltam na
+ * restauração. Instalação é transacional: valida tudo num temporário
+ * antes de mexer no registro/aparência — arquivo inválido, corrompido
+ * ou grande demais é recusado sem tocar em nada.
+ */
+final class InstalledThemes {
+    private InstalledThemes() { }
+
+    static final String DIR = "installed-themes";
+    static final String GOOGLE_FONTS_URL = "https://fonts.google.com/";
+
+    static final class InstalledFont {
+        String id, name, file;
+    }
+
+    static final class InstalledPreset {
+        String id, name, desc, bg, surface, accent, fontId;
+        int shape, icon, font, folder, transition, backdrop;
+        boolean clock;
+    }
+
+    private static List<InstalledFont> fonts;
+    private static List<InstalledPreset> presets;
+    private static final java.util.Map<String, Typeface[]> typefaceCache =
+            new java.util.HashMap<>();
+
+    static File dir(Context ctx) {
+        return new File(ctx.getFilesDir(), DIR);
+    }
+
+    static synchronized List<InstalledFont> fonts(Context ctx) {
+        load(ctx);
+        return new ArrayList<>(fonts);
+    }
+
+    static synchronized List<InstalledPreset> presets(Context ctx) {
+        load(ctx);
+        return new ArrayList<>(presets);
+    }
+
+    static synchronized InstalledFont fontById(Context ctx, String id) {
+        if (id == null || id.isEmpty()) return null;
+        load(ctx);
+        for (InstalledFont f : fonts) if (id.equals(f.id)) return f;
+        return null;
+    }
+
+    static synchronized InstalledPreset presetById(Context ctx, String id) {
+        if (id == null || id.isEmpty()) return null;
+        load(ctx);
+        for (InstalledPreset p : presets) if (id.equals(p.id)) return p;
+        return null;
+    }
+
+    /** Força reler o registro (após restaurar backup). */
+    static synchronized void invalidate() {
+        fonts = null;
+        presets = null;
+        typefaceCache.clear();
+    }
+
+    private static void load(Context ctx) {
+        if (fonts != null && presets != null) return;
+        fonts = new ArrayList<>();
+        presets = new ArrayList<>();
+        File registry = new File(dir(ctx), "registry.json");
+        if (!registry.isFile() || registry.length() > ThemePack.MAX_JSON_BYTES) {
+            return;
+        }
+        try {
+            String text = new String(readAll(registry),
+                    StandardCharsets.UTF_8);
+            org.json.JSONObject root = new org.json.JSONObject(text);
+            org.json.JSONArray fa = root.optJSONArray("fonts");
+            if (fa != null) for (int i = 0; i < fa.length()
+                    && fonts.size() < ThemePack.MAX_INSTALLED_FONTS; i++) {
+                org.json.JSONObject o = fa.optJSONObject(i);
+                if (o == null) continue;
+                InstalledFont f = new InstalledFont();
+                f.id = o.optString("id", "");
+                f.name = ThemePack.cleanName(o.optString("name", ""), 40);
+                f.file = o.optString("file", "");
+                // registro adulterado não aponta para fora da pasta
+                if (!ThemePack.isSafeId(f.id) || f.name == null
+                        || !FileUtil.isSafeFlatFileName(f.file)
+                        || !ThemePack.isFontExtension(
+                                FileUtil.extensionOf(f.file))) continue;
+                if (new File(dir(ctx), f.file).isFile()) fonts.add(f);
+            }
+            org.json.JSONArray pa = root.optJSONArray("presets");
+            if (pa != null) for (int i = 0; i < pa.length()
+                    && presets.size() < ThemePack.MAX_INSTALLED_PRESETS; i++) {
+                org.json.JSONObject o = pa.optJSONObject(i);
+                if (o == null) continue;
+                InstalledPreset p = new InstalledPreset();
+                p.id = o.optString("id", "");
+                p.name = ThemePack.cleanName(o.optString("name", ""), 40);
+                p.desc = ThemePack.cleanName(o.optString("desc", ""), 120);
+                p.shape = o.optInt("shape", -1);
+                p.icon = o.optInt("icon", -1);
+                p.font = o.optInt("font", -1);
+                p.folder = o.optInt("folder", -1);
+                p.transition = o.optInt("transition", -1);
+                p.backdrop = o.optInt("backdrop", -1);
+                p.clock = o.optBoolean("clock", false);
+                p.bg = o.optString("bg", "");
+                p.surface = o.optString("surface", "");
+                p.accent = o.optString("accent", "");
+                p.fontId = o.optString("fontId", "");
+                if (!ThemePack.isSafeId(p.id) || p.name == null
+                        || p.shape < 0 || p.shape > 2
+                        || p.icon < 0 || p.icon > 8
+                        || p.font < 0 || p.font > 9
+                        || p.folder < 0 || p.folder > 3
+                        || p.transition < 0 || p.transition > 4
+                        || p.backdrop < 0 || p.backdrop > 4
+                        || !ThemePack.isColor(p.bg)
+                        || !ThemePack.isColor(p.surface)
+                        || !ThemePack.isColor(p.accent)) continue;
+                if (p.desc == null) p.desc = "Tema instalado do celular.";
+                if (!p.fontId.isEmpty() && fontByIdLoaded(p.fontId) == null) {
+                    p.fontId = ""; // fonte sumiu: preset cai p/ fonte numérica
+                }
+                presets.add(p);
+            }
+        } catch (Exception ignored) {
+            // registro corrompido: loja abre sem instalados, app não trava
+            fonts = new ArrayList<>();
+            presets = new ArrayList<>();
+        }
+    }
+
+    private static InstalledFont fontByIdLoaded(String id) {
+        for (InstalledFont f : fonts) if (id.equals(f.id)) return f;
+        return null;
+    }
+
+    private static void saveRegistry(Context ctx) throws Exception {
+        org.json.JSONObject root = new org.json.JSONObject();
+        org.json.JSONArray fa = new org.json.JSONArray();
+        for (InstalledFont f : fonts) {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("id", f.id); o.put("name", f.name); o.put("file", f.file);
+            fa.put(o);
+        }
+        root.put("fonts", fa);
+        org.json.JSONArray pa = new org.json.JSONArray();
+        for (InstalledPreset p : presets) {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("id", p.id); o.put("name", p.name); o.put("desc", p.desc);
+            o.put("shape", p.shape); o.put("icon", p.icon);
+            o.put("font", p.font); o.put("folder", p.folder);
+            o.put("transition", p.transition); o.put("backdrop", p.backdrop);
+            o.put("clock", p.clock);
+            o.put("bg", p.bg); o.put("surface", p.surface);
+            o.put("accent", p.accent); o.put("fontId", p.fontId);
+            pa.put(o);
+        }
+        root.put("presets", pa);
+        File d = dir(ctx);
+        d.mkdirs();
+        File tmp = new File(d, "registry.json.tmp-install");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        }
+        FileUtil.atomicReplace(tmp, new File(d, "registry.json"));
+    }
+
+    // ---- instalação --------------------------------------------------
+
+    /** Instala fonte (.ttf/.otf), tema JSON (.json/.vctema) ou pacote
+     *  ZIP (tema.json + fonte opcional). Devolve mensagem de sucesso;
+     *  lança com motivo legível sem ter tocado em nada. */
+    static synchronized String install(MainActivity host, Uri uri)
+            throws Exception {
+        String display = host.displayName(uri);
+        String ext = FileUtil.extensionOf(display == null ? "" : display);
+        File d = dir(host);
+        d.mkdirs();
+        File tmp = new File(d, "install.tmp-install");
+        tmp.delete();
+        try {
+            try (InputStream in = host.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException(
+                        "sem acesso ao arquivo escolhido");
+                FileUtil.copyLimitedToFile(in, tmp,
+                        ThemePack.MAX_PACK_BYTES, null);
+            }
+            return installFile(host, tmp, display, ext);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    /** Mesmo fluxo para arquivo já baixado dentro do app (online). */
+    static synchronized String installDownloaded(MainActivity host, File file,
+                                                 String displayName)
+            throws Exception {
+        String ext = FileUtil.extensionOf(displayName == null ? "" : displayName);
+        return installFile(host, file, displayName, ext);
+    }
+
+    private static String installFile(MainActivity host, File tmp,
+                                      String display, String ext)
+            throws Exception {
+        load(host);
+        if (tmp.length() == 0) {
+            throw new java.io.IOException("arquivo vazio");
+        }
+        if (ThemePack.isFontExtension(ext)) {
+            InstalledFont f = installFont(host, tmp, display, ext);
+            return "Fonte instalada: " + f.name
+                    + ". Ela já aparece na dimensão Fonte da loja.";
+        }
+        if ("json".equals(ext) || "vctema".equals(ext)) {
+            if (tmp.length() > ThemePack.MAX_JSON_BYTES) {
+                throw new java.io.IOException("pacote de tema grande demais");
+            }
+            String json = new String(readAll(tmp), StandardCharsets.UTF_8);
+            ThemePack.Parsed parsed = ThemePack.parse(json);
+            if (parsed == null) {
+                throw new java.io.IOException(
+                        "esse arquivo não é um tema do VICTOR CRIA válido");
+            }
+            InstalledPreset p = addPreset(host, parsed, "",
+                    FileUtil.sha256Hex(tmp));
+            return "Tema instalado: " + p.name
+                    + ". Ele já aparece nos temas prontos da loja.";
+        }
+        if ("zip".equals(ext)) {
+            return installZip(host, tmp);
+        }
+        throw new java.io.IOException(
+                "formato não aceito: escolha fonte .ttf/.otf ou tema "
+                        + ".vctema/.json/.zip");
+    }
+
+    private static String installZip(MainActivity host, File tmp)
+            throws Exception {
+        File fontTmp = null;
+        try (ZipFile zip = new ZipFile(tmp)) {
+            java.util.List<ZipEntry> entries = new java.util.ArrayList<>();
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                if (e.isDirectory()
+                        || !ThemePack.isThemeZipEntry(e.getName())) {
+                    throw new java.io.IOException(
+                            "pacote com arquivo não permitido: " + e.getName());
+                }
+                entries.add(e);
+            }
+            ZipEntry jsonEntry = null;
+            ZipEntry fontEntry = null;
+            for (ZipEntry e : entries) {
+                String lower = e.getName().toLowerCase(Locale.ROOT);
+                if (lower.equals("tema.json")) {
+                    if (jsonEntry != null) throw new java.io.IOException(
+                            "pacote com tema.json duplicado");
+                    jsonEntry = e;
+                } else {
+                    if (fontEntry != null) throw new java.io.IOException(
+                            "pacote com mais de uma fonte");
+                    fontEntry = e;
+                }
+            }
+            if (jsonEntry == null) {
+                throw new java.io.IOException("pacote sem tema.json");
+            }
+            if (jsonEntry.getSize() < 0
+                    || jsonEntry.getSize() > ThemePack.MAX_JSON_BYTES) {
+                throw new java.io.IOException("tema.json grande demais");
+            }
+            String json;
+            try (InputStream in = zip.getInputStream(jsonEntry)) {
+                json = new String(readLimited(in, ThemePack.MAX_JSON_BYTES),
+                        StandardCharsets.UTF_8);
+            }
+            ThemePack.Parsed parsed = ThemePack.parse(json);
+            if (parsed == null) {
+                throw new java.io.IOException(
+                        "tema.json não é um tema do VICTOR CRIA válido");
+            }
+            String fontId = "";
+            if (fontEntry != null) {
+                if (fontEntry.getSize() < 0
+                        || fontEntry.getSize() > ThemePack.MAX_FONT_BYTES) {
+                    throw new java.io.IOException("fonte do pacote grande demais");
+                }
+                fontTmp = new File(dir(host), "font.tmp-install");
+                fontTmp.delete();
+                try (InputStream in = zip.getInputStream(fontEntry)) {
+                    FileUtil.copyLimitedToFile(in, fontTmp,
+                            ThemePack.MAX_FONT_BYTES, null);
+                }
+                String fontExt = FileUtil.extensionOf(fontEntry.getName());
+                InstalledFont f = installFont(host, fontTmp,
+                        parsed.name + "." + fontExt, fontExt);
+                fontId = f.id;
+            }
+            InstalledPreset p = addPreset(host, parsed, fontId,
+                    FileUtil.sha256Hex(tmp));
+            return "Tema instalado: " + p.name
+                    + (fontId.isEmpty() ? "" : " (com a fonte do pacote)")
+                    + ". Ele já aparece nos temas prontos da loja.";
+        } finally {
+            if (fontTmp != null) fontTmp.delete();
+        }
+    }
+
+    private static InstalledFont installFont(MainActivity host, File tmp,
+                                             String display, String ext)
+            throws Exception {
+        if (tmp.length() > ThemePack.MAX_FONT_BYTES) {
+            throw new java.io.IOException("fonte grande demais (teto de 12 MB)");
+        }
+        if (tmp.length() < 1024) {
+            throw new java.io.IOException("arquivo pequeno demais para ser fonte");
+        }
+        byte[] head = new byte[4];
+        try (FileInputStream in = new FileInputStream(tmp)) {
+            if (in.read(head) != 4 || !ThemePack.isFontMagic(head)) {
+                throw new java.io.IOException(
+                        "esse arquivo não é uma fonte .ttf/.otf válida");
+            }
+        }
+        // o Android precisa conseguir abrir a fonte de verdade
+        if (loadTypefaceFile(tmp, false) == null) {
+            throw new java.io.IOException(
+                    "o Android não conseguiu abrir essa fonte");
+        }
+        String name = ThemePack.nameFromFileName(display);
+        if (name == null) name = "Fonte instalada";
+        String id = ThemePack.makeId(name, FileUtil.sha256Hex(tmp));
+        InstalledFont existing = fontByIdLoaded(id);
+        if (existing != null) return existing; // mesma fonte: já instalada
+        if (fonts.size() >= ThemePack.MAX_INSTALLED_FONTS) {
+            throw new java.io.IOException("limite de fontes instaladas ("
+                    + ThemePack.MAX_INSTALLED_FONTS + "); remova uma antes");
+        }
+        InstalledFont f = new InstalledFont();
+        f.id = id;
+        f.name = uniqueName(name, true);
+        f.file = id + "." + ext;
+        File dest = new File(dir(host), f.file);
+        File staged = new File(dir(host), f.file + ".tmp-install");
+        staged.delete();
+        try (InputStream in = new FileInputStream(tmp)) {
+            FileUtil.copyLimitedToFile(in, staged,
+                    ThemePack.MAX_FONT_BYTES, null);
+        }
+        try {
+            FileUtil.atomicReplace(staged, dest);
+            fonts.add(f);
+            saveRegistry(host);
+        } catch (Exception e) {
+            fonts.remove(f);
+            dest.delete();
+            staged.delete();
+            throw e;
+        }
+        return f;
+    }
+
+    private static InstalledPreset addPreset(MainActivity host,
+                                             ThemePack.Parsed parsed,
+                                             String fontId, String sha)
+            throws Exception {
+        String id = ThemePack.makeId(parsed.name, sha);
+        for (InstalledPreset p : presets) {
+            if (id.equals(p.id)) return p; // mesmo pacote: já instalado
+        }
+        if (presets.size() >= ThemePack.MAX_INSTALLED_PRESETS) {
+            throw new java.io.IOException("limite de temas instalados ("
+                    + ThemePack.MAX_INSTALLED_PRESETS + "); remova um antes");
+        }
+        InstalledPreset p = new InstalledPreset();
+        p.id = id;
+        p.name = uniqueName(parsed.name, false);
+        p.desc = parsed.desc;
+        p.shape = parsed.shape; p.icon = parsed.icon; p.font = parsed.font;
+        p.folder = parsed.folder; p.transition = parsed.transition;
+        p.backdrop = parsed.backdrop; p.clock = parsed.clock;
+        p.bg = parsed.bg; p.surface = parsed.surface; p.accent = parsed.accent;
+        p.fontId = fontId == null ? "" : fontId;
+        presets.add(p);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            presets.remove(p);
+            throw e;
+        }
+        return p;
+    }
+
+    private static String uniqueName(String name, boolean font) {
+        java.util.Set<String> used = new java.util.HashSet<>();
+        if (font) {
+            for (InstalledFont f : fonts) used.add(f.name.toLowerCase(Locale.ROOT));
+        } else {
+            for (InstalledPreset p : presets) used.add(p.name.toLowerCase(Locale.ROOT));
+            for (Appearance.Preset p : Appearance.PRESETS) {
+                used.add(p.name.toLowerCase(Locale.ROOT));
+            }
+        }
+        if (!used.contains(name.toLowerCase(Locale.ROOT))) return name;
+        for (int i = 2; i < 100; i++) {
+            String candidate = name + " " + i;
+            if (!used.contains(candidate.toLowerCase(Locale.ROOT))) {
+                return candidate;
+            }
+        }
+        return name;
+    }
+
+    // ---- aplicar / remover -------------------------------------------
+
+    static void applyPreset(MainActivity host, InstalledPreset p) {
+        Appearance.shape = p.shape;
+        Appearance.iconStyle = p.icon;
+        Appearance.font = p.font;
+        Appearance.installedFontId = p.fontId == null ? "" : p.fontId;
+        Appearance.folder = p.folder;
+        Appearance.transition = p.transition;
+        Appearance.backdrop = p.backdrop;
+        Appearance.splashClock = p.clock ? 1 : 0;
+        Appearance.preset = -1;
+        Appearance.installedPresetId = p.id;
+        Appearance.save(host);
+        host.saveTheme(p.bg, p.surface, p.accent);
+    }
+
+    /** Remove fonte; se estiver em uso, volta para a fonte do sistema. */
+    static synchronized void removeFont(MainActivity host, InstalledFont f)
+            throws Exception {
+        load(host);
+        fonts.remove(f);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            fonts.add(f);
+            throw e;
+        }
+        new File(dir(host), f.file).delete();
+        typefaceCache.remove(f.id);
+        if (f.id.equals(Appearance.installedFontId)) {
+            Appearance.installedFontId = "";
+            Appearance.font = Appearance.FONT_SYSTEM;
+            Appearance.installedPresetId = "";
+            Appearance.save(host);
+        }
+    }
+
+    /** Remove tema; se estiver aplicado, mantém o visual atual como
+     *  mescla manual (nada muda na tela, só some da loja). */
+    static synchronized void removePreset(MainActivity host, InstalledPreset p)
+            throws Exception {
+        load(host);
+        presets.remove(p);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            presets.add(p);
+            throw e;
+        }
+        if (p.id.equals(Appearance.installedPresetId)) {
+            Appearance.installedPresetId = "";
+            Appearance.save(host);
+        }
+    }
+
+    // ---- typeface ------------------------------------------------------
+
+    static Typeface typeface(Context ctx, String fontId, boolean bold) {
+        InstalledFont f = fontById(ctx, fontId);
+        if (f == null) return null;
+        synchronized (InstalledThemes.class) {
+            Typeface[] slots = typefaceCache.get(fontId);
+            if (slots == null) {
+                slots = new Typeface[2];
+                typefaceCache.put(fontId, slots);
+            }
+            int slot = bold ? 1 : 0;
+            if (slots[slot] == null) {
+                slots[slot] = loadTypefaceFile(new File(dir(ctx), f.file), bold);
+                if (slots[slot] == null) slots[slot] = Typeface.DEFAULT;
+            }
+            return slots[slot] == Typeface.DEFAULT ? null : slots[slot];
+        }
+    }
+
+    private static Typeface loadTypefaceFile(File file, boolean bold) {
+        try {
+            Typeface tf = new Typeface.Builder(file)
+                    .setFontVariationSettings(bold ? "'wght' 700" : "'wght' 400")
+                    .build();
+            if (tf != null) return tf;
+        } catch (Exception ignored) { }
+        try {
+            Typeface base = Typeface.createFromFile(file);
+            if (base == null) return null;
+            return bold ? Typeface.create(base, Typeface.BOLD) : base;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    // ---- download online (Google Fonts) -------------------------------
+
+    /** Baixa fonte/pacote https com teto e instala pelo mesmo fluxo
+     *  validado do seletor. Devolve mensagem de sucesso. */
+    static String downloadAndInstall(MainActivity host, String url,
+                                     String suggestedName) throws Exception {
+        if (url == null || !url.toLowerCase(Locale.ROOT).startsWith("https://")) {
+            throw new java.io.IOException("download só por https");
+        }
+        File d = dir(host);
+        d.mkdirs();
+        File tmp = new File(d, "download.tmp-install");
+        tmp.delete();
+        String name = suggestedName;
+        try {
+            String current = url;
+            for (int hop = 0; hop <= 5; hop++) {
+                java.net.HttpURLConnection conn =
+                        (java.net.HttpURLConnection) new java.net.URL(current)
+                                .openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                int code = conn.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String location = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (location == null || hop == 5) {
+                        throw new java.io.IOException("download sem destino");
+                    }
+                    current = new java.net.URL(
+                            new java.net.URL(current), location).toString();
+                    if (!current.toLowerCase(Locale.ROOT).startsWith("https://")) {
+                        throw new java.io.IOException("download só por https");
+                    }
+                    continue;
+                }
+                if (code != 200) {
+                    conn.disconnect();
+                    throw new java.io.IOException("download falhou (" + code + ")");
+                }
+                if (name == null || name.isEmpty()) {
+                    name = fileNameFromDisposition(
+                            conn.getHeaderField("Content-Disposition"));
+                }
+                if (name == null || name.isEmpty()) {
+                    name = fileNameFromUrl(current);
+                }
+                try (InputStream in = conn.getInputStream()) {
+                    FileUtil.copyLimitedToFile(in, tmp,
+                            ThemePack.MAX_PACK_BYTES, null);
+                } finally {
+                    conn.disconnect();
+                }
+                break;
+            }
+            if (name == null || name.isEmpty()) name = "tema.zip";
+            // Google Fonts entrega ZIP com várias fontes dentro: se o
+            // ZIP não for pacote de tema, instala as fontes dele
+            String ext = FileUtil.extensionOf(name);
+            if ("zip".equals(ext) && !isThemeZip(tmp)) {
+                return installFontsFromZip(host, tmp);
+            }
+            return installDownloaded(host, tmp, name);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    private static boolean isThemeZip(File tmp) {
+        try (ZipFile zip = new ZipFile(tmp)) {
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                if (en.nextElement().getName().toLowerCase(Locale.ROOT)
+                        .equals("tema.json")) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** ZIP de fontes (ex.: download do Google Fonts): instala cada
+     *  .ttf/.otf válido da raiz/subpasta rasa, com tetos; o resto do
+     *  ZIP (licença, readme) é ignorado, nunca executado. */
+    private static String installFontsFromZip(MainActivity host, File tmp)
+            throws Exception {
+        int installed = 0;
+        String lastName = null;
+        try (ZipFile zip = new ZipFile(tmp)) {
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            int seen = 0;
+            while (en.hasMoreElements() && seen < 64) {
+                ZipEntry e = en.nextElement();
+                seen++;
+                if (e.isDirectory()) continue;
+                String base = e.getName();
+                int slash = base.lastIndexOf('/');
+                if (slash >= 0) base = base.substring(slash + 1);
+                String ext = FileUtil.extensionOf(base);
+                if (!ThemePack.isFontExtension(ext)) continue;
+                if (e.getSize() < 1024
+                        || e.getSize() > ThemePack.MAX_FONT_BYTES) continue;
+                File fontTmp = new File(dir(host), "font.tmp-install");
+                fontTmp.delete();
+                try {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        FileUtil.copyLimitedToFile(in, fontTmp,
+                                ThemePack.MAX_FONT_BYTES, null);
+                    }
+                    InstalledFont f = installFont(host, fontTmp, base, ext);
+                    installed++;
+                    lastName = f.name;
+                } catch (Exception ignored) {
+                    // fonte inválida no ZIP não derruba as outras
+                } finally {
+                    fontTmp.delete();
+                }
+            }
+        }
+        if (installed == 0) {
+            throw new java.io.IOException(
+                    "nenhuma fonte válida dentro do arquivo baixado");
+        }
+        return installed == 1
+                ? "Fonte instalada: " + lastName
+                        + ". Ela já aparece na dimensão Fonte da loja."
+                : installed + " fontes instaladas. Elas já aparecem na "
+                        + "dimensão Fonte da loja.";
+    }
+
+    private static String fileNameFromDisposition(String disposition) {
+        if (disposition == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(disposition);
+        if (!m.find()) return null;
+        try {
+            return java.net.URLDecoder.decode(m.group(1).trim(), "UTF-8");
+        } catch (Exception e) {
+            return m.group(1).trim();
+        }
+    }
+
+    private static String fileNameFromUrl(String url) {
+        try {
+            String path = new java.net.URL(url).getPath();
+            int slash = path.lastIndexOf('/');
+            String name = slash >= 0 ? path.substring(slash + 1) : path;
+            return java.net.URLDecoder.decode(name, "UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Download do navegador interno é fonte/tema? (extensão/mime) */
+    static boolean looksLikeThemeDownload(String url, String disposition,
+                                          String mime) {
+        String name = fileNameFromDisposition(disposition);
+        if (name == null || name.isEmpty()) name = fileNameFromUrl(url);
+        String ext = FileUtil.extensionOf(name == null ? "" : name);
+        if (ThemePack.isFontExtension(ext) || "vctema".equals(ext)) return true;
+        if (mime != null && (mime.startsWith("font/")
+                || mime.equals("application/x-font-ttf")
+                || mime.equals("application/x-font-otf"))) return true;
+        // ZIP só vira tema/fonte vindo do Google Fonts (download de
+        // família); ZIP de outro site continua ignorado como antes
+        if ("zip".equals(ext) && url != null) {
+            String lower = url.toLowerCase(Locale.ROOT);
+            return lower.contains("fonts.google.com")
+                    || lower.contains("fonts.gstatic.com");
+        }
+        return false;
+    }
+
+    private static byte[] readAll(File f) throws Exception {
+        try (InputStream in = new FileInputStream(f)) {
+            return readLimited(in, ThemePack.MAX_JSON_BYTES);
+        }
+    }
+
+    private static byte[] readLimited(InputStream in, long max)
+            throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        long total = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            total += n;
+            if (total > max) throw new java.io.IOException("arquivo grande demais");
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+}

@@ -75,7 +75,7 @@ final class ThemeStore {
         for (int i = 0; i < Appearance.PRESETS.length; i++) {
             final int idx = i;
             Appearance.Preset p = Appearance.PRESETS[i];
-            boolean active = Appearance.preset == i;
+            boolean active = Appearance.preset == i && Appearance.installedPresetId.isEmpty();
             LinearLayout card = new LinearLayout(host);
             card.setOrientation(0);
             card.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -106,6 +106,9 @@ final class ThemeStore {
             box.addView(card);
         }
 
+        addInstalledPresets(host, box, refresh);
+        addMoreThemesButton(host, box, refresh, dismissDialog);
+
         box.addView(sectionTitle(host, "Mesclar do seu jeito"));
         box.addView(host.text("Cada escolha vale na hora e combina com qualquer tema. "
                 + "Botões e cartões ficam nos mesmos lugares — só a forma muda.",
@@ -118,7 +121,8 @@ final class ThemeStore {
             for (int o = 1; o < DIMENSIONS[d].length; o++) {
                 final int value = o - 1;
                 boolean selected = Appearance.dimensionValue(dim) == value
-                        && !(dim == 5 && host.themePhotoActive);
+                        && !(dim == 5 && host.themePhotoActive)
+                        && !(dim == 2 && !Appearance.installedFontId.isEmpty());
                 Button chip = host.chip(DIMENSIONS[d][o], selected);
                 chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 chip.setPadding(host.dp(16), 0, host.dp(16), 0);
@@ -151,6 +155,7 @@ final class ThemeStore {
                 row.addView(chip);
             }
             box.addView(row);
+            if (dim == 2) addInstalledFonts(host, box, refresh);
             if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
         }
         box.addView(host.text("Fontes embutidas (Manrope, Lora, JetBrains Mono e Caveat) "
@@ -159,6 +164,187 @@ final class ThemeStore {
                 12.0f, Ui.TEXT_DIM, false));
         // continuidade: depois da linha, as abas do app (como no menu ☰)
         MainMenuViews.addTabsSection(host, box, dismissDialog);
+    }
+
+
+    /** Botão de ação "+ fontes": instalar do celular ou buscar online. */
+    private static void addMoreThemesButton(MainActivity host, LinearLayout box,
+                                            Runnable refresh, Runnable dismissDialog) {
+        Button more = host.chip("+ fontes", false);
+        more.setGravity(android.view.Gravity.CENTER);
+        more.setPadding(host.dp(16), 0, host.dp(16), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(48));
+        lp.topMargin = host.dp(14);
+        more.setLayoutParams(lp);
+        more.setContentDescription(host.accessibilityOn()
+                ? "Adicionar temas e fontes: instalar do celular ou buscar online" : null);
+        more.setOnClickListener(v -> host.themedDialog()
+                .setTitle("+ fontes")
+                .setMessage("Instale uma fonte (.ttf/.otf) ou um tema "
+                        + "(.vctema/.json/.zip) baixado no celular, ou busque "
+                        + "fontes livres online. O que você baixar online "
+                        + "é instalado aqui dentro, com validação.")
+                .setPositiveButton("Instalar do celular", (d, w) -> {
+                    dismissDialog.run();
+                    pickThemeFile(host);
+                })
+                .setNeutralButton("Buscar online", (d, w) -> {
+                    dismissDialog.run();
+                    SocialBrowser.openSocialUrl(host, "Google Fonts",
+                            InstalledThemes.GOOGLE_FONTS_URL);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show());
+        box.addView(more);
+        box.addView(host.text("Fontes e temas instalados entram no backup "
+                + "completo e voltam na restauração. Use só material de "
+                + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+    }
+
+    private static void pickThemeFile(MainActivity host) {
+        android.content.Intent intent =
+                new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(android.content.Intent.EXTRA_MIME_TYPES, new String[]{
+                "font/ttf", "font/otf", "application/x-font-ttf",
+                "application/x-font-otf", "application/json",
+                "application/zip", "application/octet-stream"});
+        try {
+            host.startActivityForResult(intent, MainActivity.REQ_INSTALL_THEME);
+        } catch (Exception e) {
+            host.toast("Nenhum seletor de arquivos encontrado no celular.");
+            show(host);
+        }
+    }
+
+    /** Temas instalados: mesmo cartão dos prontos, com remover. */
+    private static void addInstalledPresets(MainActivity host, LinearLayout box,
+                                            Runnable refresh) {
+        java.util.List<InstalledThemes.InstalledPreset> installed =
+                InstalledThemes.presets(host);
+        if (installed.isEmpty()) return;
+        box.addView(sectionTitle(host, "Temas instalados"));
+        for (InstalledThemes.InstalledPreset p : installed) {
+            boolean active = p.id.equals(Appearance.installedPresetId);
+            LinearLayout card = new LinearLayout(host);
+            card.setOrientation(0);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
+            card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+            Appearance.Preset previewPreset = new Appearance.Preset(p.name, p.desc,
+                    p.shape, p.icon, p.font, p.folder, p.transition,
+                    p.backdrop, p.clock, p.bg, p.surface, p.accent);
+            PresetPreview preview = new PresetPreview(host, previewPreset);
+            LinearLayout.LayoutParams pvLp =
+                    new LinearLayout.LayoutParams(host.dp(86), host.dp(86));
+            pvLp.rightMargin = host.dp(12);
+            card.addView(preview, pvLp);
+            LinearLayout texts = new LinearLayout(host);
+            texts.setOrientation(1);
+            texts.addView(host.text(p.name + (active ? "  ✓" : ""), 15.5f,
+                    active ? Ui.ACCENT_TEXT : Ui.TEXT, true));
+            texts.addView(host.text(p.desc, 12.0f,
+                    active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
+            card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            Button remove = host.chip("Remover", false);
+            remove.setContentDescription(host.accessibilityOn()
+                    ? "Remover tema instalado " + p.name : null);
+            remove.setOnClickListener(v -> confirmRemove(host,
+                    "Remover tema " + p.name + "?",
+                    active ? "Ele está aplicado: o visual atual continua "
+                            + "como mescla sua, só o tema sai da loja."
+                            : "O tema sai da loja. Nada mais muda.",
+                    () -> {
+                        try {
+                            InstalledThemes.removePreset(host, p);
+                            host.toast("Tema removido: " + p.name);
+                        } catch (Exception e) {
+                            host.toast("Não consegui remover esse tema.");
+                        }
+                        host.render();
+                        refresh.run();
+                    }));
+            card.addView(remove);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+            cardLp.topMargin = host.dp(8);
+            card.setLayoutParams(cardLp);
+            card.setOnClickListener(v -> {
+                if (active) return;
+                InstalledThemes.applyPreset(host, p);
+                host.render();
+                host.toast("Tema aplicado: " + p.name);
+                refresh.run();
+            });
+            box.addView(card);
+        }
+    }
+
+    /** Fontes instaladas na dimensão Fonte, com prévia e remover. */
+    private static void addInstalledFonts(MainActivity host, LinearLayout box,
+                                          Runnable refresh) {
+        java.util.List<InstalledThemes.InstalledFont> installed =
+                InstalledThemes.fonts(host);
+        if (installed.isEmpty()) return;
+        for (InstalledThemes.InstalledFont f : installed) {
+            boolean selected = f.id.equals(Appearance.installedFontId);
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            Button chip = host.chip(f.name + " (instalada)", selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(16), 0, host.dp(16), 0);
+            android.graphics.Typeface tf = InstalledThemes.typeface(host, f.id, false);
+            if (tf != null) chip.setTypeface(tf);
+            chip.setContentDescription(host.accessibilityOn()
+                    ? "Usar fonte instalada " + f.name : null);
+            chip.setOnClickListener(v -> {
+                if (selected) return;
+                Appearance.installedFontId = f.id;
+                Appearance.preset = -1;
+                Appearance.installedPresetId = "";
+                Appearance.save(host);
+                host.render();
+                refresh.run();
+            });
+            row.addView(chip, new LinearLayout.LayoutParams(0, host.touchDp(44), 1.0f));
+            Button remove = host.chip("Remover", false);
+            LinearLayout.LayoutParams removeLp =
+                    new LinearLayout.LayoutParams(-2, host.touchDp(44));
+            removeLp.leftMargin = host.dp(6);
+            remove.setLayoutParams(removeLp);
+            remove.setContentDescription(host.accessibilityOn()
+                    ? "Remover fonte instalada " + f.name : null);
+            remove.setOnClickListener(v -> confirmRemove(host,
+                    "Remover fonte " + f.name + "?",
+                    selected ? "Ela está em uso: o app volta para a fonte "
+                            + "do sistema."
+                            : "A fonte sai da loja. Nada mais muda.",
+                    () -> {
+                        try {
+                            InstalledThemes.removeFont(host, f);
+                            host.toast("Fonte removida: " + f.name);
+                        } catch (Exception e) {
+                            host.toast("Não consegui remover essa fonte.");
+                        }
+                        host.render();
+                        refresh.run();
+                    }));
+            row.addView(remove);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+            rowLp.topMargin = host.dp(6);
+            row.setLayoutParams(rowLp);
+            box.addView(row);
+        }
+    }
+
+    private static void confirmRemove(MainActivity host, String title,
+                                      String message, Runnable action) {
+        host.themedDialog().setTitle(title).setMessage(message)
+                .setPositiveButton("Remover", (d, w) -> action.run())
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     /** Fundo com imagem da galeria + barra de desfoque logo abaixo,

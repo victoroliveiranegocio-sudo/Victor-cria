@@ -128,6 +128,7 @@ public class BackupUtil {
             addFile(zip, new File(base, "profile-cover.img"), "profile-cover.img");
             addFile(zip, new File(base, "theme-photo.img"), "theme-photo.img");
             addPrefs(zip, ctx);
+            addInstalledThemes(zip, base);
             if (!leve) {
                 addDir(zip, new File(base, "images"), "images");
                 addDir(zip, new File(base, "books"), "books");
@@ -332,6 +333,28 @@ public class BackupUtil {
         }
     }
 
+    /** Temas/fontes instalados ("+ fontes"): registry + arquivos de
+     *  fonte. Registro apontando para arquivo ausente falha o backup
+     *  em vez de sair incompleto dizendo sucesso. */
+    private static void addInstalledThemes(ZipOutputStream zip, File base)
+            throws Exception {
+        File dir = new File(base, InstalledThemes.DIR);
+        File registry = new File(dir, "registry.json");
+        if (!registry.isFile()) return;
+        org.json.JSONObject root = readJson(registry);
+        org.json.JSONArray fonts = root.optJSONArray("fonts");
+        if (fonts != null) for (int i = 0; i < fonts.length(); i++) {
+            org.json.JSONObject o = fonts.optJSONObject(i);
+            String file = o == null ? "" : o.optString("file", "");
+            if (!FileUtil.isSafeFlatFileName(file)) {
+                throw new java.io.IOException(
+                        "Registro de temas com arquivo inválido: " + file);
+            }
+            addRequiredFile(zip, new File(dir, file), "themes/" + file);
+        }
+        addFile(zip, registry, "themes/registry.json");
+    }
+
     /** Tema, ordem do menu e posições dos botões vivem em SharedPreferences. */
     private static void addPrefs(ZipOutputStream zip, Context ctx) throws Exception {
         // sem engolir exceção: preferência que não entrou no ZIP não pode
@@ -385,6 +408,8 @@ public class BackupUtil {
                     || key.equals("preset") || key.equals("backdrop")
                     || key.equals("splash_clock") || key.equals("backdrop_blur")
                     || key.equals("backdrop_blur_level")) return "i";
+            if (key.equals("font_installed_id")
+                    || key.equals("preset_installed_id")) return "s";
         }
         return null;
     }
@@ -581,7 +606,8 @@ public class BackupUtil {
                 String name = e.getName();
                 if (e.isDirectory()) {
                     // pasta só as duas conhecidas; qualquer outra é estranha
-                    if (!"images/".equals(name) && !"books/".equals(name)) {
+                    if (!"images/".equals(name) && !"books/".equals(name)
+                            && !"themes/".equals(name)) {
                         throw new java.io.IOException(
                                 "Backup com pasta estranha: " + name);
                     }
@@ -726,6 +752,7 @@ public class BackupUtil {
                         "data.json sem a estrutura do Victor Cria");
             }
         }
+        if (scope == SCOPE_ALL) validateInstalledThemes(tmpDir);
         int[] items = {0};
         validateTopics(root.optJSONArray("topics"), items);
         org.json.JSONArray trashTopics = root.optJSONArray("trashTopics");
@@ -780,6 +807,50 @@ public class BackupUtil {
                     validateMediaFile(nodes.optJSONObject(j), items);
                 }
             }
+        }
+    }
+
+    /** Registro de temas instalados do backup: estrutura, IDs/nomes
+     *  seguros e toda fonte referenciada presente no ZIP. Inválido
+     *  recusa o backup inteiro antes de tocar nos dados atuais. */
+    private static void validateInstalledThemes(File tmpDir) throws Exception {
+        File dir = new File(tmpDir, "themes");
+        File registry = new File(dir, "registry.json");
+        File[] files = dir.listFiles();
+        if (!registry.isFile()) {
+            if (files != null && files.length > 0) {
+                throw new java.io.IOException(
+                        "Backup com temas instalados sem registry.json");
+            }
+            return;
+        }
+        if (registry.length() > ThemePack.MAX_JSON_BYTES) {
+            throw new java.io.IOException("registry.json grande demais");
+        }
+        org.json.JSONObject root = readJson(registry);
+        org.json.JSONArray fonts = root.optJSONArray("fonts");
+        if (fonts != null) {
+            if (fonts.length() > ThemePack.MAX_INSTALLED_FONTS) {
+                throw new java.io.IOException("Backup com fontes demais");
+            }
+            for (int i = 0; i < fonts.length(); i++) {
+                org.json.JSONObject o = fonts.optJSONObject(i);
+                String id = o == null ? "" : o.optString("id", "");
+                String file = o == null ? "" : o.optString("file", "");
+                if (!ThemePack.isSafeId(id)
+                        || !FileUtil.isSafeFlatFileName(file)
+                        || !ThemePack.isFontExtension(
+                                FileUtil.extensionOf(file))
+                        || !new File(dir, file).isFile()) {
+                    throw new java.io.IOException(
+                            "Backup com fonte instalada inválida: " + file);
+                }
+            }
+        }
+        org.json.JSONArray presets = root.optJSONArray("presets");
+        if (presets != null
+                && presets.length() > ThemePack.MAX_INSTALLED_PRESETS) {
+            throw new java.io.IOException("Backup com temas demais");
         }
     }
 
@@ -978,6 +1049,10 @@ public class BackupUtil {
                     hasManifest && !leve, rollback);
             moveMediaDir(new File(tmpDir, "books"), new File(base, "books"),
                     hasManifest && !leve, rollback);
+            // temas/fontes instalados substituem os atuais (backup
+            // antigo sem themes/ limpa os instalados, sem herdar)
+            moveMediaDir(new File(tmpDir, "themes"),
+                    new File(base, InstalledThemes.DIR), true, rollback);
             // foto/capa ausentes no backup nao herdam as atuais sobre dados novos
             restoreOptionalFile(tmpDir, base, "profile-photo.img", rollback);
             restoreOptionalFile(tmpDir, base, "profile-cover.img", rollback);

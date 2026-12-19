@@ -196,6 +196,7 @@ public final class FileUtil {
     public static final int ENTRY_IMAGE = 1;
     public static final int ENTRY_BOOK = 2;
     public static final int ENTRY_PROFILE = 3;
+    public static final int ENTRY_THEME = 4;
 
     /**
      * Whitelist exata do que o exportBackup grava — nada além disso é
@@ -231,6 +232,16 @@ public final class FileUtil {
             }
             return ENTRY_INVALID;
         }
+        if (name.startsWith("themes/")) {
+            String flat = name.substring("themes/".length());
+            String ext = extensionOf(flat);
+            if (isSafeFlatFileName(flat)
+                    && ("json".equals(ext) || "ttf".equals(ext)
+                            || "otf".equals(ext))) {
+                return ENTRY_THEME;
+            }
+            return ENTRY_INVALID;
+        }
         if (name.startsWith("books/")) {
             String flat = name.substring("books/".length());
             if (isSafeFlatFileName(flat) && "pdf".equals(extensionOf(flat))) {
@@ -247,6 +258,7 @@ public final class FileUtil {
             case ENTRY_JSON: return MAX_JSON_BYTES;
             case ENTRY_IMAGE: case ENTRY_PROFILE: return MAX_IMAGE_BYTES;
             case ENTRY_BOOK: return MAX_BOOK_BYTES;
+            case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
             default: return 0;
         }
     }
