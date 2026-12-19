@@ -1472,13 +1472,34 @@ final class ProfileTab {
         String[] urls = {"https://giphy.com/stickers",
                 "https://tenor.com/search/transparent-stickers",
                 "https://pixabay.com/gifs/"};
-        host.themedDialog().setTitle("GIFs sem fundo")
-                .setMessage("Baixe um GIF transparente e ele cai no "
-                        + "caminho do mascote: o app pergunta a emoção "
-                        + "e valida antes de aplicar. Uso pessoal; "
-                        + "respeite os direitos de quem criou.")
-                .setItems(names, (d, which) ->
-                        host.openSocialUrl(names[which], urls[which]))
+        // NÃO usar setMessage + setItems juntos: no AlertDialog um
+        // esconde o outro e o diálogo fica só com Cancelar, sem
+        // saída para os sites. Texto e botões vão numa view própria.
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(20), host.dp(8), host.dp(20), host.dp(4));
+        box.addView(host.text("Baixe um GIF transparente e ele cai no "
+                + "caminho do mascote: o app pergunta a emoção "
+                + "e valida antes de aplicar. Uso pessoal; "
+                + "respeite os direitos de quem criou.",
+                14.0f, Ui.TEXT_DIM, false));
+        final AlertDialog[] holder = new AlertDialog[1];
+        for (int i = 0; i < names.length; i++) {
+            final int which = i;
+            Button site = host.chip(names[i], false);
+            site.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    -1, host.touchDp(52));
+            lp.topMargin = host.dp(10);
+            site.setLayoutParams(lp);
+            site.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+                host.openSocialUrl(names[which], urls[which]);
+            });
+            box.addView(site);
+        }
+        holder[0] = host.themedDialog().setTitle("GIFs sem fundo")
+                .setView(box)
                 .setNegativeButton("Cancelar", null).show();
     }
 }

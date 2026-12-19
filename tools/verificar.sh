@@ -303,6 +303,23 @@ for who in xereka patoncio; do
     if [ -s "app/src/main/assets/mascotes/$who/$emo.gif" ]; then echo "ok: GIF $who/$emo"; else echo "FALHOU: GIF $who/$emo ausente"; FAIL=1; fi
   done
 done
+# diálogo sem saída: setMessage + setItems juntos escondem a lista
+must "GIFs sem fundo com botões dos sites" "giphy.com/stickers" ProfileTab.java
+must "GIFs sem fundo abre dentro do app" "openSocialUrl(names\[which\], urls\[which\])" ProfileTab.java
+if python3 - <<'PYEOF'
+import glob, re, sys
+bad = 0
+for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
+    s = open(f, encoding='utf-8').read()
+    for m in re.finditer(r'setMessage\(', s):
+        chunk = s[m.start():m.start()+900]
+        ends = [x for x in (chunk.find('themedDialog()', 10),
+                            chunk.find('.show()')) if x > 0]
+        if 'setItems(' in chunk[:min(ends + [900])]:
+            bad += 1
+sys.exit(1 if bad else 0)
+PYEOF
+then echo "ok: nenhum diálogo setMessage+setItems sem saída"; else echo "FALHOU: diálogo setMessage+setItems esconde a lista"; FAIL=1; fi
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

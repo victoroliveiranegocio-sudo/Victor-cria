@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.9.1
+- Diálogo de GIFs sem fundo com os botões dos sites visíveis
+  (GIPHY, Tenor, Pixabay); trava impede o padrão que escondia a
+  lista de opções em qualquer diálogo.
+
 ## 3.9.0
 - Sites salvos mostram o ícone real do site (favicon) no Perfil,
   abas e menu, com cache offline e letra de reserva; vale para os
