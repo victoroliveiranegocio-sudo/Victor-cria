@@ -32,6 +32,10 @@ final class Appearance {
     static final int ICON_SQUARE = 2;     // quadrado colorido
     static final int ICON_LINE = 3;       // linha fina, sem fundo
     static final int ICON_MONO = 4;       // monocromático (cor do tema)
+    static final int ICON_GLASS_DARK = 5; // vidro escuro com brilho (referências Xiaomi)
+    static final int ICON_MONO_BLACK = 6; // tile preto, glifo branco
+    static final int ICON_PASTEL = 7;     // pastel suave da cor do ícone
+    static final int ICON_FROSTED = 8;    // fosco translúcido
 
     // fonte (famílias do sistema Android; sem download externo)
     static final int FONT_SYSTEM = 0;     // sans do sistema (atual)
@@ -59,6 +63,15 @@ final class Appearance {
     static int font = FONT_SYSTEM;
     static int folder = FOLDER_CURRENT;
     static int transition = TRANS_CURRENT;
+
+    // fundo procedural da tela (desenhado, sem imagem externa)
+    static final int BACKDROP_CURRENT = 0;
+    static final int BACKDROP_SPHERES = 1;   // esferas suaves
+    static final int BACKDROP_GRADIENT = 2;  // gradiente de paisagem
+    static final int BACKDROP_GEOMETRIC = 3; // formas geométricas
+    static final int BACKDROP_WAVES = 4;     // ondas translúcidas
+    static int backdrop = BACKDROP_CURRENT;
+    static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int preset = 0; // índice do último preset aplicado (-1 = mescla manual)
     private static boolean loaded = false;
 
@@ -72,11 +85,13 @@ final class Appearance {
         try {
             SharedPreferences p = prefs(ctx);
             shape = clamp(p.getInt("shape", SHAPE_CURRENT), 0, 3);
-            iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, 4);
+            iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, 8);
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, 5);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
             transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, 4);
             preset = p.getInt("preset", 0);
+            backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
+            splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
         }
@@ -91,6 +106,8 @@ final class Appearance {
                     .putInt("folder", folder)
                     .putInt("transition", transition)
                     .putInt("preset", preset)
+                    .putInt("backdrop", backdrop)
+                    .putInt("splash_clock", splashClock)
                     .apply();
         } catch (Exception ignored) { }
     }
@@ -155,13 +172,23 @@ final class Appearance {
         final String name;
         final String desc;
         final int shape, icon, font, folder, transition;
+        final int backdrop;
+        final boolean clock;
         final String bg, surface, accent;
 
         Preset(String name, String desc, int shape, int icon, int font,
                int folder, int transition, String bg, String surface, String accent) {
+            this(name, desc, shape, icon, font, folder, transition,
+                    BACKDROP_CURRENT, false, bg, surface, accent);
+        }
+
+        Preset(String name, String desc, int shape, int icon, int font,
+               int folder, int transition, int backdrop, boolean clock,
+               String bg, String surface, String accent) {
             this.name = name; this.desc = desc;
             this.shape = shape; this.icon = icon; this.font = font;
             this.folder = folder; this.transition = transition;
+            this.backdrop = backdrop; this.clock = clock;
             this.bg = bg; this.surface = surface; this.accent = accent;
         }
     }
@@ -191,6 +218,30 @@ final class Appearance {
         new Preset("Mínimo mono", "Só o essencial: fonte monoespaçada, ícones monocromáticos, quadrado e sem animação.",
                 SHAPE_SQUARE, ICON_MONO, FONT_MONO, FOLDER_SQUARE, TRANS_NONE,
                 "#0A0A0A", "#1A1A1A", "#B0BEC5"),
+        new Preset("Vidro preto", "Preto profundo com brilho de vidro, ícones escuros reluzentes e relógio grande na abertura.",
+                SHAPE_CURRENT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
+                BACKDROP_SPHERES, true, "#000000", "#101418", "#7FD4E6"),
+        new Preset("Natureza fosca", "Verde de mata sob neblina: superfícies foscas, pastas panorâmicas e relógio translúcido.",
+                SHAPE_CURRENT, ICON_FROSTED, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
+                BACKDROP_GRADIENT, true, "#101812", "#1C2A20", "#A8C3A0"),
+        new Preset("Mono preto", "Ícones pretos de glifo branco sobre fundo grafite, direto e elegante.",
+                SHAPE_SOFT, ICON_MONO_BLACK, FONT_SYSTEM, FOLDER_CURRENT, TRANS_FADE,
+                BACKDROP_CURRENT, false, "#0B0B0C", "#1A1A1C", "#FFFFFF"),
+        new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e ícones clarinhos.",
+                SHAPE_PILL, ICON_PASTEL, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
+                BACKDROP_SPHERES, true, "#8FA3E8", "#C3CFF5", "#4A5FC1"),
+        new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, destaque verde-água e ondas no fundo.",
+                SHAPE_CURRENT, ICON_FROSTED, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
+                BACKDROP_WAVES, true, "#062A33", "#0D3D47", "#4FD1C5"),
+        new Preset("Paisagem translúcida", "Céu de paisagem em gradiente, vidro fosco e relógio grande translúcido.",
+                SHAPE_SOFT, ICON_FROSTED, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
+                BACKDROP_GRADIENT, true, "#16324A", "#23465F", "#BFE3F2"),
+        new Preset("Mínimo escuro", "Quase nada: escuro, quadrado, ícones pretos e sem distração.",
+                SHAPE_SQUARE, ICON_MONO_BLACK, FONT_CONDENSED, FOLDER_SQUARE, TRANS_NONE,
+                BACKDROP_CURRENT, false, "#0A0D0B", "#151A17", "#D8D8D8"),
+        new Preset("Azul geométrico", "Azul intenso com formas geométricas no fundo e ícones de vidro.",
+                SHAPE_SOFT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_SLIDE,
+                BACKDROP_GEOMETRIC, true, "#0A2E7A", "#123E96", "#7FC4FF"),
     };
 
     /** Aplica um preset inteiro (dimensões + paleta). A paleta passa
@@ -204,6 +255,8 @@ final class Appearance {
         font = p.font;
         folder = p.folder;
         transition = p.transition;
+        backdrop = p.backdrop;
+        splashClock = p.clock ? 1 : 0;
         preset = index;
         save(host);
         host.saveTheme(p.bg, p.surface, p.accent);
@@ -214,10 +267,12 @@ final class Appearance {
     static void setDimension(MainActivity host, int which, int value) {
         switch (which) {
             case 0: shape = clamp(value, 0, 3); break;
-            case 1: iconStyle = clamp(value, 0, 4); break;
+            case 1: iconStyle = clamp(value, 0, 8); break;
             case 2: font = clamp(value, 0, 5); break;
             case 3: folder = clamp(value, 0, 3); break;
             case 4: transition = clamp(value, 0, 4); break;
+            case 5: backdrop = clamp(value, 0, 4); break;
+            case 6: splashClock = clamp(value, 0, 1); break;
             default: return;
         }
         preset = -1;
@@ -230,6 +285,8 @@ final class Appearance {
             case 1: return iconStyle;
             case 2: return font;
             case 3: return folder;
+            case 5: return backdrop;
+            case 6: return splashClock;
             default: return transition;
         }
     }

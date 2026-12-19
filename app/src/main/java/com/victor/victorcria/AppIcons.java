@@ -365,9 +365,21 @@ public final class AppIcons {
             modeLine = style == Appearance.ICON_LINE;
             int bg = color;
             if (style == Appearance.ICON_MONO) bg = Ui.SURFACE_ALT;
+            // estilos das referências (loja expandida): vidro escuro,
+            // mono preto, pastel e fosco translúcido
+            boolean glassDark = style == Appearance.ICON_GLASS_DARK;
+            boolean monoBlack = style == Appearance.ICON_MONO_BLACK;
+            boolean pastel = style == Appearance.ICON_PASTEL;
+            boolean frosted = style == Appearance.ICON_FROSTED;
+            if (glassDark) bg = 0xFF11161C;
+            if (monoBlack) bg = 0xFF0A0A0A;
+            if (pastel) bg = lighten(color, 0.58f);
+            if (frosted) bg = ColorUtil.blend(Ui.SURFACE_ALT, 0xFFFFFFFF,
+                    ColorUtil.luminance(Ui.BG) > 0.55f ? 0.25f : 0.38f);
             modeHole = modeLine ? Ui.SURFACE_ALT : bg;
             modeGlyph = modeLine ? color
-                    : style == Appearance.ICON_MONO ? Ui.TEXT : Color.WHITE;
+                    : style == Appearance.ICON_MONO || frosted ? Ui.TEXT
+                    : pastel ? darken(color, 0.38f) : Color.WHITE;
             float corner = style == Appearance.ICON_CIRCLE ? 0.5f
                     : style == Appearance.ICON_SQUARE ? 0.08f : 0.28f;
             if (modeLine) {
@@ -379,13 +391,31 @@ public final class AppIcons {
                 canvas.drawRoundRect(new RectF(x + inset, y + inset, x + s - inset, y + s - inset),
                         s * 0.24f, s * 0.24f, paint);
             } else {
-                int top = lighten(bg, 0.18f);
-                int bottom = darken(bg, 0.10f);
+                int top = glassDark ? 0xFF39424E : monoBlack ? 0xFF262626
+                        : frosted ? lighten(bg, 0.10f) : lighten(bg, 0.18f);
+                int bottom = glassDark ? 0xFF05070A : monoBlack ? 0xFF000000
+                        : darken(bg, 0.10f);
                 paint.setStyle(Paint.Style.FILL);
                 paint.setShader(new LinearGradient(x, y, x, y + s, top, bottom, Shader.TileMode.CLAMP));
-                paint.setAlpha(alpha);
+                paint.setAlpha(frosted ? Math.min(alpha, 205) : alpha);
                 canvas.drawRoundRect(new RectF(x, y, x + s, y + s), s * corner, s * corner, paint);
                 paint.setShader(null);
+                if (glassDark || frosted) {
+                    // brilho de vidro na metade superior + fio de luz
+                    paint.setColor(0x2EFFFFFF);
+                    paint.setAlpha(alpha);
+                    canvas.drawRoundRect(new RectF(x + s * 0.06f, y + s * 0.05f,
+                                    x + s * 0.94f, y + s * 0.46f),
+                            s * corner, s * corner, paint);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(Math.max(1f, s * 0.02f));
+                    paint.setColor(0x55FFFFFF);
+                    float inset = s * 0.015f;
+                    canvas.drawRoundRect(new RectF(x + inset, y + inset,
+                                    x + s - inset, y + s - inset),
+                            s * corner, s * corner, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                }
             }
             if (glyph == COLOR_DOT) {
                 paint.setColor(0x33FFFFFF);
@@ -401,7 +431,9 @@ public final class AppIcons {
         }
 
         private int glyphColor() {
-            if (modeLine || Appearance.iconStyle == Appearance.ICON_MONO) return modeGlyph;
+            if (modeLine || Appearance.iconStyle == Appearance.ICON_MONO
+                    || Appearance.iconStyle == Appearance.ICON_PASTEL
+                    || Appearance.iconStyle == Appearance.ICON_FROSTED) return modeGlyph;
             if (glyph == STOP) return 0xFFE53935;
             if (glyph == CALENDAR) return 0xFFE53935;
             if (glyph == DUCK) return 0xFF5D4037;

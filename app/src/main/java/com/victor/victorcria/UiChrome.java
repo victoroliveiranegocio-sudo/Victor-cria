@@ -3,6 +3,7 @@ package com.victor.victorcria;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -200,7 +201,7 @@ final class UiChrome {
         return host.themePhotoActive && !host.themePhotoLoadFailed;
     }
 
-    static GradientDrawable screenBg(MainActivity host) {
+    static Drawable screenBg(MainActivity host) {
         // com foto de tema, o fundo da tela vira um véu translúcido na
         // cor derivada da foto: a foto aparece atrás e o texto continua
         // legível (véu mais forte se a foto está nítida, mais leve se
@@ -209,6 +210,11 @@ final class UiChrome {
         // sobre trecho claro da foto (tema escuro) ou escuro (claro).
         if (themePhotoOn(host)) {
             return host.glassGradient(Ui.BG, 0, host.themePhotoBlur <= 0 ? 180 : 150);
+        }
+        // fundo procedural da loja (esferas/gradiente/geométrico/ondas),
+        // desenhado das cores do tema; padrão continua o gradiente atual
+        if (Appearance.backdrop != Appearance.BACKDROP_CURRENT) {
+            return new ThemeBackdrop();
         }
         return host.monoGradient(Ui.BG, 0);
     }

@@ -1861,7 +1861,7 @@ public class MainActivity extends Activity {
      *  fundo da janela deixando a tela cinza e o texto ilegível). */
     boolean themePhotoOn() { return UiChrome.themePhotoOn(this); }
 
-    GradientDrawable screenBg() { return UiChrome.screenBg(this); }
+    android.graphics.drawable.Drawable screenBg() { return UiChrome.screenBg(this); }
 
     GradientDrawable monoGradient(int base, int cornerDp) {
         return ThemeApplier.monoGradient(this, base, cornerDp);

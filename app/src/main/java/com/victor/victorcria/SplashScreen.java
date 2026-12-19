@@ -39,6 +39,27 @@ final class SplashScreen {
             versionLp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
             versionLp.topMargin = host.dp(28);
             splash.addView(versionText, versionLp);
+
+            // relógio grande translúcido opcional (loja de temas,
+            // inspirado nas referências): só estilo — foto, nome e
+            // botão Iniciar continuam nos mesmos lugares e fluxo
+            Appearance.load(host);
+            if (Appearance.splashClock == 1) {
+                java.text.SimpleDateFormat clockFmt = new java.text.SimpleDateFormat(
+                        "HH:mm", new Locale("pt", "BR"));
+                TextView clock = host.text(clockFmt.format(new java.util.Date()),
+                        76.0f, Ui.TEXT, false);
+                clock.setGravity(17);
+                clock.setAlpha(0.55f);
+                clock.setTypeface(android.graphics.Typeface.create(
+                        "sans-serif-condensed", android.graphics.Typeface.NORMAL));
+                FrameLayout.LayoutParams clockLp =
+                        new FrameLayout.LayoutParams(-1, -2);
+                clockLp.gravity = android.view.Gravity.TOP
+                        | android.view.Gravity.CENTER_HORIZONTAL;
+                clockLp.topMargin = host.dp(52);
+                splash.addView(clock, clockLp);
+            }
     
             LinearLayout center = new LinearLayout(host);
             center.setOrientation(1);

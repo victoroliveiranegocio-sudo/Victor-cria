@@ -26,10 +26,13 @@ final class ThemeStore {
 
     private static final String[][] DIMENSIONS = {
         {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave", "Redonda / pílula"},
-        {"Estilo de ícones", "Colorido atual", "Círculo", "Quadrado", "Linha fina", "Monocromático"},
+        {"Estilo de ícones", "Colorido atual", "Círculo", "Quadrado", "Linha fina", "Monocromático",
+                "Vidro escuro", "Mono preto", "Pastel", "Fosco translúcido"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada"},
         {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação"},
+        {"Fundo da tela", "Atual", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
+        {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
     static void show(MainActivity host) {
@@ -170,6 +173,38 @@ final class ThemeStore {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(bg);
             canvas.drawRoundRect(new RectF(0, 0, w, h), 12 * u, 12 * u, paint);
+            // fundo procedural do preset na miniatura
+            if (preset.backdrop == Appearance.BACKDROP_SPHERES) {
+                paint.setColor(ColorUtil.withAlpha(accent, 90));
+                canvas.drawCircle(78 * u, 26 * u, 30 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 60));
+                canvas.drawCircle(16 * u, 62 * u, 24 * u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_GRADIENT
+                    || preset.backdrop == Appearance.BACKDROP_WAVES) {
+                paint.setColor(ColorUtil.withAlpha(accent, 70));
+                android.graphics.Path hill = new android.graphics.Path();
+                hill.moveTo(0, 72 * u);
+                hill.cubicTo(30 * u, 58 * u, 60 * u, 82 * u, 100 * u, 66 * u);
+                hill.lineTo(100 * u, 100 * u);
+                hill.lineTo(0, 100 * u);
+                hill.close();
+                canvas.drawPath(hill, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_GEOMETRIC) {
+                paint.setColor(ColorUtil.withAlpha(accent, 80));
+                android.graphics.Path tri = new android.graphics.Path();
+                tri.moveTo(8 * u, 100 * u);
+                tri.lineTo(52 * u, 46 * u);
+                tri.lineTo(94 * u, 100 * u);
+                tri.close();
+                canvas.drawPath(tri, paint);
+            }
+            if (preset.clock) {
+                paint.setColor(ColorUtil.withAlpha(ink, 140));
+                paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL));
+                paint.setTextSize(17 * u);
+                paint.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText("11:17", 50 * u, 20 * u, paint);
+            }
             paint.setColor(surface);
             canvas.drawRoundRect(new RectF(4 * u, 4 * u, 96 * u, 22 * u),
                     radius(18, u), radius(18, u), paint);
@@ -236,6 +271,31 @@ final class ThemeStore {
                 case Appearance.ICON_MONO:
                     paint.setStyle(Paint.Style.FILL);
                     paint.setColor(ink);
+                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
+                            r * 0.55f, r * 0.55f, paint);
+                    break;
+                case Appearance.ICON_GLASS_DARK:
+                case Appearance.ICON_MONO_BLACK:
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(preset.icon == Appearance.ICON_GLASS_DARK
+                            ? 0xFF141A21 : 0xFF0A0A0A);
+                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
+                            r * 0.55f, r * 0.55f, paint);
+                    paint.setColor(0x44FFFFFF);
+                    canvas.drawRoundRect(new RectF(cx - r * 0.85f, cy - r * 0.85f,
+                                    cx + r * 0.85f, cy - r * 0.1f),
+                            r * 0.4f, r * 0.4f, paint);
+                    break;
+                case Appearance.ICON_PASTEL:
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(ColorUtil.blend(accent, 0xFFFFFFFF, 0.55f));
+                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
+                            r * 0.55f, r * 0.55f, paint);
+                    break;
+                case Appearance.ICON_FROSTED:
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(ColorUtil.withAlpha(
+                            ColorUtil.blend(Color.parseColor(preset.surface), 0xFFFFFFFF, 0.35f), 200));
                     canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
                             r * 0.55f, r * 0.55f, paint);
                     break;

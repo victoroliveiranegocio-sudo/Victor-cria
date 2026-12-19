@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.3.1
+- Loja de temas expandida: 8 novos temas inspirados nas referências
+  do usuário (vidro preto, natureza fosca, mono preto, pastel azul,
+  petróleo profundo, paisagem translúcida, mínimo escuro e azul
+  geométrico), novos estilos de ícones, fundos procedurais
+  mescláveis e relógio grande translúcido opcional na tela de início.
+
 ## 3.3.0
 - Loja interna de temas: 8 temas prontos com prévia e mescla livre
   de forma dos botões, estilo de ícones, fonte, forma das pastas
