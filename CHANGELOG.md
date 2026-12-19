@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.4.9
+- Retorno exatamente onde a tela parou: a lista nasce invisível,
+  assenta no índice e pixel exatos de onde saiu e só aparece já
+  posicionada — sem quadro no topo, sem subir/descer até lá, sem
+  piscada. Âncora no item clicado como garantia em Pastas, Imagens,
+  pasta aberta, Livros e listas roláveis.
+
 ## 3.4.8
 - Posição de rolagem preservada de verdade ao voltar de pasta,
   imagem, livro ou aba: a posição salva não é mais apagada antes do

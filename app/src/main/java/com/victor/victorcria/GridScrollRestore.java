@@ -33,4 +33,41 @@ final class GridScrollRestore {
     static boolean needsForcedScroll(int firstVisible, int restorePos) {
         return restorePos > 0 && firstVisible == 0;
     }
+
+    /** Tentativas pós-layout até o item âncora ficar visível:
+     *  um único agendamento antes do refresh/layout era
+     *  descartado no aparelho (3.4.7/3.4.8 voltavam ao início). */
+    static final int MAX_ATTEMPTS = 12;
+
+    static long attemptDelayMs(int attempt) {
+        if (attempt <= 1) return 16L;
+        if (attempt <= 3) return 50L;
+        if (attempt <= 6) return 120L;
+        return 250L;
+    }
+
+    /** Item âncora dentro da janela visível = assentou. */
+    static boolean anchorSettled(int target, int first, int last) {
+        return target >= 0 && target >= first && target <= last;
+    }
+
+    /** Posição exata de retorno: o deslocamento salvo manda; a
+     *  âncora só corrige o índice se a lista mudou desde o clique
+     *  (item inserido/removido antes dela). Sem âncora resolvida,
+     *  vale o índice salvo. */
+    static int exactRestorePos(int restorePos, int anchorNow, int anchorAtCapture) {
+        if (restorePos < 0) return anchorNow;
+        if (anchorNow < 0 || anchorAtCapture < 0) return restorePos;
+        return Math.max(0, restorePos + (anchorNow - anchorAtCapture));
+    }
+
+    /** Assentou EXATAMENTE onde parou: mesmo primeiro item e mesmo
+     *  deslocamento em pixels (tolerância de arredondamento). Só
+     *  então a grade invisível pode ser revelada — nenhum quadro
+     *  no topo, nenhum deslize visível até a posição. */
+    static boolean exactSettled(int first, int childTop, int targetPos,
+                                int desiredChildTop, int tolerancePx) {
+        return targetPos >= 0 && first == targetPos
+                && Math.abs(childTop - desiredChildTop) <= Math.max(0, tolerancePx);
+    }
 }

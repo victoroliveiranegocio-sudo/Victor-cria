@@ -379,6 +379,19 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, Integer> scrollByKey = new java.util.LinkedHashMap<>();
     private boolean gridRestorePending = false;
     private int gridRestoreTarget = -1;
+    // Âncora por ITEM clicado (id da pasta/imagem/livro), por
+    // contexto: ao voltar, a grade rola até o item de onde o
+    // usuário saiu, resolvendo o índice DEPOIS do refresh/layout.
+    // Posição em pixels/índice sozinha falhava no aparelho: o
+    // agendamento único (setSelectionFromTop/pre-draw) acontecia
+    // antes de dados/altura assentarem e era descartado.
+    private final java.util.Map<String, String> gridAnchorByKey =
+            new java.util.LinkedHashMap<>();
+    // índice da âncora no clique: se a lista mudar, o retorno
+    // exato desloca junto (deslocamento em pixels não muda)
+    private final java.util.Map<String, Integer> gridAnchorIndexByKey =
+            new java.util.LinkedHashMap<>();
+    private int gridRestoreToken = 0;
     // rolagem de ScrollView agendada e ainda não aplicada (pre-draw):
     // um render nesse meio-tempo não pode gravar o topo provisório
     private int scrollRestorePendingY = -1;
@@ -1880,6 +1893,48 @@ public class MainActivity extends Activity {
         return new int[]{pos, top};
     }
 
+    /** Âncora do item clicado: voltar rola até ele. */
+    void captureGridAnchor(String itemId) {
+        if (itemId == null || this.currentGridKey == null) return;
+        this.gridAnchorByKey.put(this.currentGridKey, itemId);
+        this.gridAnchorIndexByKey.put(this.currentGridKey,
+                anchorIndex(this.currentGridKey, itemId));
+        while (this.gridAnchorByKey.size() > 96) {
+            java.util.Iterator<String> it = this.gridAnchorByKey.keySet().iterator();
+            if (!it.hasNext()) break;
+            it.next(); it.remove();
+        }
+    }
+
+    /** Índice atual do item âncora neste contexto, ou -1. */
+    private int anchorIndex(String key, String itemId) {
+        if (key == null || itemId == null) return -1;
+        if (key.startsWith("pastas")) {
+            for (int i = 0; i < this.filteredTopics.size(); i++) {
+                Store.Topic t = this.filteredTopics.get(i);
+                if (t != null && itemId.equals(t.id)) return i;
+            }
+        } else if (key.startsWith("imagens")) {
+            for (int i = 0; i < this.filteredImages.size(); i++) {
+                ImageRef r = this.filteredImages.get(i);
+                if (r != null && r.item != null && itemId.equals(r.item.id)) return i;
+            }
+        } else if (key.startsWith("pasta:") && this.currentTopic != null) {
+            java.util.List refs = folderImageRefs(this.currentTopic);
+            for (int i = 0; i < refs.size(); i++) {
+                ImageRef r = (ImageRef) refs.get(i);
+                if (r != null && r.item != null && itemId.equals(r.item.id)) return i;
+            }
+        } else if (key.startsWith("livros:")) {
+            java.util.List<Store.Book> books = this.readerController.filteredBooks;
+            for (int i = 0; i < books.size(); i++) {
+                Store.Book b = books.get(i);
+                if (b != null && itemId.equals(b.id)) return i;
+            }
+        }
+        return -1;
+    }
+
     void registerGrid(GridView gridView) {
         this.currentGridView = gridView;
         this.currentGridKey = gridScrollKey();
@@ -1898,68 +1953,122 @@ public class MainActivity extends Activity {
             rememberGridScroll(key, pos, top);
         }
         this.pendingGridPos = -1;
-        // memoriza ao rolar: a posição salva é a real do usuário,
-        // não a que um render no meio da troca enxerga
+        final String anchorId = this.gridAnchorByKey.get(key);
+        final Integer anchorAtCaptureBox = this.gridAnchorIndexByKey.get(key);
+        final int anchorAtCapture = anchorAtCaptureBox == null ? -1 : anchorAtCaptureBox;
+        final int token = ++this.gridRestoreToken;
+        final boolean[] userTouched = {false};
+        // memoriza ao rolar (fora da restauração): posição real
         gridView.setOnScrollListener(new AbsListView.OnScrollListener() {
-            @Override public void onScrollStateChanged(AbsListView v, int state) { }
+            @Override public void onScrollStateChanged(AbsListView v, int state) {
+                if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) {
+                    userTouched[0] = true;
+                }
+            }
             @Override public void onScroll(AbsListView v, int first, int visible, int total) {
                 if (v.getHeight() == 0 || visible == 0) return;
-                if (gridRestorePending) {
-                    // restauração assentou na posição alvo: libera e
-                    // memoriza a posição real; antes disso, nenhum
-                    // evento intermediário sobrescreve a salva
-                    if (first != gridRestoreTarget) return;
-                    gridRestorePending = false;
-                    gridRestoreTarget = -1;
-                }
+                if (gridRestorePending && token == gridRestoreToken) return;
                 android.view.View child = v.getChildAt(0);
                 int t = (child == null ? 0 : child.getTop()) - v.getPaddingTop();
                 rememberGridScroll(key, first, t);
             }
         });
-        if (pos > 0 || (pos == 0 && top < 0)) {
-            final int restorePos = pos;
-            final int restoreTop = top;
-            this.gridRestorePending = true;
-            this.gridRestoreTarget = restorePos;
-            // agenda antes do primeiro desenho visível: a grade nasce na
-            // posição salva, sem piscada. Para isso nenhum
-            // notifyDataSetChanged pode vir depois daqui e antes
-            // do layout (ver GridScrollRestore): com altura zero o
-            // Android descarta esta posição e a grade nasce no topo
-            gridView.setSelectionFromTop(restorePos, restoreTop);
-            gridView.getViewTreeObserver().addOnPreDrawListener(
-                    new android.view.ViewTreeObserver.OnPreDrawListener() {
-                        @Override public boolean onPreDraw() {
-                            gridView.getViewTreeObserver().removeOnPreDrawListener(this);
-                            int count = gridView.getAdapter() == null ? 0
-                                    : gridView.getAdapter().getCount();
-                            int first = gridView.getFirstVisiblePosition();
-                            if (count > 0 && GridScrollRestore.needsForcedScroll(
-                                    first, restorePos)) {
-                                // nasceu no topo apesar do agendamento:
-                                // setSelectionFromTop com filhos criados
-                                // não move mais; forçar a ida agora
-                                gridView.smoothScrollToPositionFromTop(
-                                        Math.min(restorePos, count - 1),
-                                        restoreTop + gridView.getPaddingTop(), 120);
-                            } else if (first == restorePos) {
-                                gridRestorePending = false;
-                                gridRestoreTarget = -1;
-                            }
-                            return true;
-                        }
-                    });
-            // se a restauração não assentar (grade vazia/removida ou
-            // posição além do fim, com clamp), não deixar a trava
-            // ligada para sempre
-            gridView.postDelayed(() -> {
-                if (gridRestorePending && currentGridView == gridView) {
+        if (anchorId == null && pos <= 0 && !(pos == 0 && top < 0)) return;
+        final int restorePos = pos;
+        final int restoreTop = top;
+        this.gridRestorePending = true;
+        this.gridRestoreTarget = restorePos;
+        // Nasce INVISÍVEL e só é revelada já na posição EXATA
+        // (índice + deslocamento em pixels de onde parou): nada de
+        // quadro no topo nem deslize visível até a âncora — isso
+        // confunde e o usuário pode clicar na pasta errada no
+        // impulso. registerGrid roda antes de a grade entrar na
+        // tela, então o alpha 0 vale desde o primeiro quadro.
+        // Âncora por id é só a garantia de destino se a lista mudou.
+        gridView.setAlpha(0.0f);
+        final Runnable[] reveal = new Runnable[1];
+        reveal[0] = () -> {
+            if (gridView instanceof ElasticGridView) {
+                ((ElasticGridView) gridView).setRestoreGate(null);
+            }
+            gridView.setAlpha(1.0f);
+        };
+        if (gridView instanceof ElasticGridView) {
+            // tocar durante a montagem: revela e cancela, sem lutar
+            // com o usuário nem clicar às cegas
+            ((ElasticGridView) gridView).setRestoreGate(() -> {
+                userTouched[0] = true;
+                if (token == gridRestoreToken) {
                     gridRestorePending = false;
                     gridRestoreTarget = -1;
                 }
-            }, 900L);
+                reveal[0].run();
+            });
         }
+        // posiciona já, antes do primeiro desenho (pode ser
+        // descartado sem layout/dados: as tentativas repetem,
+        // sempre invisível, até assentar exatamente)
+        if (restorePos >= 0) {
+            gridView.setSelectionFromTop(restorePos, restoreTop);
+        }
+        final Runnable[] attempt = new Runnable[1];
+        final int[] tries = {0};
+        attempt[0] = () -> {
+            if (token != gridRestoreToken || currentGridView != gridView
+                    || userTouched[0]) {
+                if (token == gridRestoreToken) {
+                    gridRestorePending = false;
+                    gridRestoreTarget = -1;
+                }
+                reveal[0].run();
+                return;
+            }
+            int count = gridView.getAdapter() == null ? 0
+                    : gridView.getAdapter().getCount();
+            int anchorNow = anchorIndex(key, anchorId);
+            int target = GridScrollRestore.exactRestorePos(
+                    restorePos, anchorNow, anchorAtCapture);
+            boolean settled = false;
+            if (gridView.getHeight() > 0 && count > 0 && target >= 0) {
+                target = Math.min(target, count - 1);
+                int first = gridView.getFirstVisiblePosition();
+                int last = gridView.getLastVisiblePosition();
+                android.view.View child = gridView.getChildAt(0);
+                int childTop = child == null ? Integer.MIN_VALUE : child.getTop();
+                int desiredChildTop = gridView.getPaddingTop() + restoreTop;
+                if (tries[0] > 0 && GridScrollRestore.exactSettled(
+                        first, childTop, target, desiredChildTop, 2)) {
+                    settled = true; // exatamente onde parou
+                } else if (tries[0] >= 4 && anchorNow >= 0
+                        && GridScrollRestore.anchorSettled(anchorNow, first, last)
+                        && first <= target) {
+                    // fim de lista/clamp impede o pixel exato:
+                    // âncora visível já é o destino certo
+                    settled = true;
+                } else {
+                    gridRestoreTarget = target;
+                    // ida instantânea invisível, sem smoothScroll:
+                    // nenhum deslize visível até a posição
+                    gridView.setSelectionFromTop(target, restoreTop);
+                }
+            }
+            tries[0]++;
+            // grade vazia não fica invisível esperando à toa
+            if (count == 0 && tries[0] >= 4) settled = true;
+            if (settled || tries[0] >= GridScrollRestore.MAX_ATTEMPTS) {
+                gridRestorePending = false;
+                gridRestoreTarget = -1;
+                if (settled) {
+                    gridAnchorByKey.remove(key); // consumida
+                    gridAnchorIndexByKey.remove(key);
+                }
+                reveal[0].run(); // só agora aparece, já posicionada
+                return;
+            }
+            gridView.postDelayed(attempt[0],
+                    GridScrollRestore.attemptDelayMs(tries[0]));
+        };
+        gridView.post(attempt[0]);
     }
 
     void renderPreservingScroll() {
@@ -1976,26 +2085,38 @@ public class MainActivity extends Activity {
         if (y <= 0) {
             return;
         }
-        // aplica já e de novo após o layout, antes do primeiro desenho
-        // visível; até o pre-draw, a posição fica marcada como
-        // pendente para um render no meio não gravar o topo provisório
+        // nasce invisível e só aparece já no deslocamento exato:
+        // nenhum quadro no topo nem deslize visível até a posição
         this.scrollRestorePendingY = y;
+        scrollView.setAlpha(0.0f);
+        final boolean[] revealed = {false};
+        Runnable reveal = () -> {
+            if (revealed[0]) return;
+            revealed[0] = true;
+            if (scrollView instanceof ElasticScrollView) {
+                ((ElasticScrollView) scrollView).setRestoreGate(null);
+            }
+            scrollView.setAlpha(1.0f);
+            if (scrollRestorePendingY == y) scrollRestorePendingY = -1;
+        };
+        if (scrollView instanceof ElasticScrollView) {
+            // tocar durante a montagem: revela e cancela, sem lutar
+            ((ElasticScrollView) scrollView).setRestoreGate(reveal);
+        }
         scrollView.scrollTo(0, y);
         scrollView.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
                 scrollView.getViewTreeObserver().removeOnPreDrawListener(this);
                 scrollView.scrollTo(0, y);
-                if (scrollRestorePendingY == y) scrollRestorePendingY = -1;
+                // revela no próximo quadro, já posicionada (o
+                // scrollTo do pre-draw vale para este desenho)
+                scrollView.post(reveal);
                 return true;
             }
         });
-        // se o pre-draw não vier (tela removida), não travar para sempre
-        scrollView.postDelayed(() -> {
-            if (scrollRestorePendingY == y && currentScrollView == scrollView) {
-                scrollRestorePendingY = -1;
-            }
-        }, 900L);
+        // se o pre-draw não vier (tela removida), não ficar invisível
+        scrollView.postDelayed(reveal, 900L);
     }
 
     /** Página do cache (anterior/atual já renderizadas não são refeitas no avanço). */

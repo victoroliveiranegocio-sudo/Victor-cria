@@ -55,8 +55,9 @@ final class ThemeStore {
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
-            // restaura depois do layout do conteúdo novo (post sozinho
-            // podia clamp-ar para o topo antes da altura existir)
+            // nasce invisível e só aparece já na posição exata:
+            // nenhum quadro no topo nem deslize visível
+            if (y > 0) scroll.setAlpha(0.0f);
             scroll.post(() -> scroll.scrollTo(0, y));
             scroll.getViewTreeObserver().addOnPreDrawListener(
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -64,9 +65,11 @@ final class ThemeStore {
                             scroll.getViewTreeObserver()
                                     .removeOnPreDrawListener(this);
                             scroll.scrollTo(0, y);
+                            scroll.post(() -> scroll.setAlpha(1.0f));
                             return true;
                         }
                     });
+            if (y > 0) scroll.postDelayed(() -> scroll.setAlpha(1.0f), 900L);
         };
         refresh[0].run();
     }

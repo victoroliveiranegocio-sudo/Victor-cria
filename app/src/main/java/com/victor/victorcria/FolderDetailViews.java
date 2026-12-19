@@ -257,6 +257,7 @@ final class FolderDetailViews {
         ImageRef imageRef = (ImageRef) list.get(i);
         if (!host.selectionMode) {
             host.captureCurrentGridScroll(); // voltar retorna nesta posição
+            host.captureGridAnchor(imageRef.item.id);
             host.openViewer(imageRef.topic, imageRef.item, view);
             return;
         }

@@ -125,17 +125,27 @@ must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayou
 must "cabeçalho sem bloco negro (base do fundo)" "blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f)" UiChrome.java
 must "esmaecimento real sob o cabeçalho mantido" "esmaece de verdade ao passar sob o cabeçalho" UiChrome.java
 check "respiro de barra fixa sem faixa vazia" "contentZonePx + fadePx - fadePx / 5" HeaderScreenLayout.java
-must "grade restaura antes do desenho" "antes do primeiro desenho visível" MainActivity.java
+must "grade restaura ancorada no item" "captureGridAnchor" MainActivity.java
 must "grade memoriza rolagem ao rolar" "memoriza ao rolar" MainActivity.java
 must "rolagem por contexto de tela" "scrollByKey" MainActivity.java
 must "transição só com tela nova montada" "transição só com a tela nova já montada" MainActivity.java
 # retorno ao início: notify antes do layout apagava a posição salva
 must "grade sem notify antes do layout" "shouldNotifyAdapter" FolderImageSelection.java
 must "livros sem notify antes do layout" "shouldNotifyAdapter" ReaderController.java
-must "grade força ida se nasceu no topo" "needsForcedScroll" MainActivity.java
+must "grade tenta até âncora visível" "anchorSettled" MainActivity.java
+must "âncora ao abrir pasta/imagem" "captureGridAnchor" FolderImageTabs.java
+must "âncora ao abrir livro" "captureGridAnchor" ReaderController.java
 must "captura posição ao abrir pasta/imagem" "captureCurrentGridScroll" FolderImageTabs.java
 must "captura posição ao abrir imagem da pasta" "captureCurrentGridScroll" FolderDetailViews.java
 must "scrollview restauração pendente não grava topo" "scrollRestorePendingY" MainActivity.java
+# retorno EXATO e invisível até assentar: sem quadro no topo,
+# sem deslize visível até a âncora (clique na pasta errada)
+must "grade nasce invisível até assentar" "Nasce INVISÍVEL e só é revelada já na posição EXATA" MainActivity.java
+must "grade sem smoothScroll na restauração" "ida instantânea invisível, sem smoothScroll" MainActivity.java
+check "restauração sem smoothScrollToPositionFromTop" "smoothScrollToPositionFromTop" MainActivity.java
+must "assentamento exato em pixels" "exactSettled" MainActivity.java
+must "toque durante montagem revela e cancela" "setRestoreGate" ElasticScroll.java
+must "scrollview nasce invisível até assentar" "nasce invisível e só aparece já no deslocamento exato" MainActivity.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

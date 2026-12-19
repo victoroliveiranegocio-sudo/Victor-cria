@@ -2584,6 +2584,7 @@ final class ReaderController {
         if (i < filteredBooks.size()) {
 
             host.captureCurrentGridScroll(); // voltar retorna nesta posição
+            host.captureGridAnchor(filteredBooks.get(i).id);
 
             openReader(filteredBooks.get(i));
 

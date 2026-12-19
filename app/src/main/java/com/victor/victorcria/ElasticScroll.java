@@ -294,6 +294,44 @@ class ElasticScrollView extends ScrollView {
         super(context);
         setOverScrollMode(OVER_SCROLL_NEVER);
     }
+    // Trava de restauração: enquanto a vista nasce invisível até
+    // assentar na posição exata, um toque revela e cancela a
+    // restauração (consumindo esse toque, para não clicar às cegas
+    // num item que o usuário ainda não viu).
+    private Runnable restoreGateCallback;
+    private boolean restoreGateTouchActive;
+
+    void setRestoreGate(Runnable callback) {
+        this.restoreGateCallback = callback;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (restoreGateCallback != null) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                Runnable cb = restoreGateCallback;
+                restoreGateCallback = null;
+                restoreGateTouchActive = true;
+                cb.run();
+                return true;
+            }
+            if (restoreGateTouchActive) {
+                if (event.getActionMasked() == MotionEvent.ACTION_UP
+                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    restoreGateTouchActive = false;
+                }
+                return true;
+            }
+        } else if (restoreGateTouchActive) {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                restoreGateTouchActive = false;
+            }
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent event) {
@@ -346,6 +384,44 @@ class ElasticGridView extends GridView {
         super(context);
         setOverScrollMode(OVER_SCROLL_NEVER);
     }
+    // Trava de restauração: enquanto a vista nasce invisível até
+    // assentar na posição exata, um toque revela e cancela a
+    // restauração (consumindo esse toque, para não clicar às cegas
+    // num item que o usuário ainda não viu).
+    private Runnable restoreGateCallback;
+    private boolean restoreGateTouchActive;
+
+    void setRestoreGate(Runnable callback) {
+        this.restoreGateCallback = callback;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (restoreGateCallback != null) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                Runnable cb = restoreGateCallback;
+                restoreGateCallback = null;
+                restoreGateTouchActive = true;
+                cb.run();
+                return true;
+            }
+            if (restoreGateTouchActive) {
+                if (event.getActionMasked() == MotionEvent.ACTION_UP
+                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    restoreGateTouchActive = false;
+                }
+                return true;
+            }
+        } else if (restoreGateTouchActive) {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                restoreGateTouchActive = false;
+            }
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent event) {

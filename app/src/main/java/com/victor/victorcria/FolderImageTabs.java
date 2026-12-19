@@ -173,6 +173,7 @@ final class FolderImageTabs {
         }
         if (i < 0 || i >= host.filteredTopics.size()) return;
         host.captureCurrentGridScroll(); // voltar retorna nesta posição
+        host.captureGridAnchor(host.filteredTopics.get(i).id);
         host.currentTopic = host.filteredTopics.get(i);
         host.exitSelection();
         host.render();
@@ -200,6 +201,7 @@ final class FolderImageTabs {
     static void m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(MainActivity host, AdapterView adapterView, View view, int i, long j) {
         if (i < 0 || i >= host.filteredImages.size()) return;
         host.captureCurrentGridScroll(); // voltar retorna nesta posição
+        host.captureGridAnchor(host.filteredImages.get(i).item.id);
         ImageRef imageRef = host.filteredImages.get(i);
         host.openViewer(imageRef.topic, imageRef.item, view);
     }
