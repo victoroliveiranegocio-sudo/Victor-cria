@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.5.0
+- Arquitetura de telas vivas: Pastas, Imagens, pasta aberta e Livros
+  continuam vivos ao sair e voltar só revela a mesma tela, na posição
+  exata, sem reconstruir, sem tela vazia, sem piscar e sem atraso.
+  Sites não desanexam mais ao trocar de aba. Auditoria estrutural
+  completa: animações, visualizador, PDF, prancheta, dados, backup e
+  importação reforçados contra perda silenciosa e falhas de caminho.
+
 ## 3.4.9
 - Retorno exatamente onde a tela parou: a lista nasce invisível,
   assenta no índice e pixel exatos de onde saiu e só aparece já

@@ -213,8 +213,8 @@ final class SocialBrowser {
                 && (view.getParent() instanceof ViewGroup)) {
             host.socialPopupClosing = true;
             view.animate().cancel();
-            view.animate().alpha(0.0f).translationY(host.dp(24))
-                    .setDuration(200L).setInterpolator(host.motionAccelerate())
+            view.animate().alpha(1.0f).translationY(host.dp(6))
+                    .setDuration(140L).setInterpolator(host.motionAccelerate())
                     .withEndAction(finishClose).start();
         } else {
             finishClose.run();
@@ -229,12 +229,14 @@ final class SocialBrowser {
             final int ky = host.popupKeepScrollY;
             final String kUrl = host.popupKeepUrl;
             final int gen = host.socialRestoreGen;
-            for (long delay : new long[]{0L, 120L, 350L, 700L, 1200L}) {
+            // no máximo 3 tentativas, e só corrige se estiver fora
+            // do alvo (a barragem de 5 brigava com o SPA)
+            for (long delay : new long[]{0L, 350L, 900L}) {
                 host.socialWebView.postDelayed(() -> {
                     if (gen != host.socialRestoreGen) return;
                     if (host.socialWebView == null) return;
                     if (kUrl != null && !kUrl.equals(host.socialWebView.getUrl())) return;
-                    if (host.socialWebView.getScrollY() < ky - 40) {
+                    if (Math.abs(host.socialWebView.getScrollY() - ky) > 40) {
                         host.socialWebView.scrollTo(kx, ky);
                         host.socialWebView.evaluateJavascript(
                                 "window.scrollTo(" + kx + "," + ky + ")", null);
@@ -248,6 +250,12 @@ final class SocialBrowser {
             final String keepUrl = webView.getUrl();
             if (keepUrl != null && keepY > 0) {
                 host.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(host.activeSocialTab, keepUrl), keepY);
+            }
+            // reload pós-auth com a barra de progresso visível desde
+            // já (onPageStarted/onProgressChanged assumem daí)
+            if (host.socialWebProgress != null) {
+                host.socialWebProgress.setProgress(0);
+                host.socialWebProgress.setVisibility(0);
             }
             webView.reload();
             host.socialWebView.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda120
@@ -267,15 +275,28 @@ final class SocialBrowser {
         if (host.socialWebView == null) return;
         // já montado: não desanexa/reanexa o WebView (frame em branco =
         // tremulação) nem recria botões a cada host.render
-        if (host.socialWebView != null && host.socialWebView.getParent() instanceof ViewGroup
-                && ((ViewGroup) host.socialWebView.getParent()).getParent() == host.contentFrame) {
-            try { host.socialWebView.onResume(); } catch (Exception ignored) { }
-            return;
+        String frameTag = "vc-social:"
+                + System.identityHashCode(host.socialWebView);
+        for (int i = 0; i < host.contentFrame.getChildCount(); i++) {
+            android.view.View child = host.contentFrame.getChildAt(i);
+            if (frameTag.equals(child.getTag())) {
+                // frame da aba continuou vivo e oculto: só revela,
+                // sem desanexar a WebView nem repintar do zero
+                host.clearContentFrame();
+                child.setBackground(host.screenBg());
+                child.setVisibility(android.view.View.VISIBLE);
+                try { host.socialWebView.onResume(); } catch (Exception ignored) { }
+                updateSocialChrome(host, host.socialWebView.getUrl(),
+                        host.socialWebView.getTitle());
+                refreshDenseButton(host);
+                return;
+            }
         }
         final int keepScrollX = host.socialWebView == null ? 0 : host.socialWebView.getScrollX();
         final int keepScrollY = host.socialWebView == null ? 0 : host.socialWebView.getScrollY();
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         FrameLayout frame = new FrameLayout(host);
+        frame.setTag(frameTag);
         frame.setBackground(host.screenBg());
         if (host.socialWebView.getParent() instanceof ViewGroup) {
             ((ViewGroup) host.socialWebView.getParent()).removeView(host.socialWebView);
@@ -353,15 +374,15 @@ final class SocialBrowser {
         if (keepScrollY > 0) {
             final String keepUrl = host.socialWebView.getUrl();
             final int restoreGen = host.socialRestoreGen;
-            for (long delay : new long[]{0L, 150L, 350L, 700L, 1200L, 2000L}) {
-                host.socialWebView.postDelayed(() -> {
-                    // não puxa página nova nem briga com o dedo do usuário
-                    if (restoreGen != host.socialRestoreGen) return;
-                    if (keepUrl == null || !keepUrl.equals(host.socialWebView.getUrl())) return;
+            // aba viva já está na posição: uma tentativa só, e só
+            // se estiver fora do lugar (barragem brigava com SPA)
+            host.socialWebView.post(() -> {
+                if (restoreGen != host.socialRestoreGen) return;
+                if (keepUrl == null || !keepUrl.equals(host.socialWebView.getUrl())) return;
+                if (Math.abs(host.socialWebView.getScrollY() - keepScrollY) > 40) {
                     host.socialWebView.scrollTo(keepScrollX, keepScrollY);
-                    host.socialWebView.evaluateJavascript("window.scrollTo(" + keepScrollX + "," + keepScrollY + ")", null);
-                }, delay);
-            }
+                }
+            });
         }
         if (host.socialPopupOverlay == null) {
             host.socialWebView.post(() -> host.socialWebView.requestFocus());
@@ -415,12 +436,14 @@ final class SocialBrowser {
         linearLayout.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.socialPopupOverlay = linearLayout;
         linearLayout.setElevation(host.dp(13)); // acima de mascote(12)/mini player(10)
-        linearLayout.setAlpha(0.82f);
-        linearLayout.setTranslationY(host.dp(28));
+        linearLayout.setAlpha(1.0f);
+        // translação curta: animar a camada inteira (WebView inclusa)
+        // com deslocamento grande redesenha a página a cada quadro
+        linearLayout.setTranslationY(host.dp(6));
         host.root.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         linearLayout.bringToFront();
         linearLayout.animate().alpha(1.0f).translationY(0.0f)
-                .setDuration(260L).setInterpolator(host.motionDecelerate()).start();
+                .setDuration(160L).setInterpolator(host.motionDecelerate()).start();
         host.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -725,15 +748,16 @@ final class SocialBrowser {
                         final int sy = savedScroll;
                         final String forUrl = str;
                         final int restoreGen = host.socialRestoreGen;
-                        // lista infinita cresce aos poucos: tenta por mais
-                        // tempo, mas qualquer toque do usuário cancela
+                        // lista infinita cresce aos poucos: no máximo 3
+                        // tentativas espaçadas, parando ao chegar no alvo;
+                        // qualquer toque do usuário cancela
                         // (host.socialRestoreGen muda no ACTION_DOWN)
-                        for (long delay : new long[]{0L, 200L, 500L, 1000L, 1800L, 2800L}) {
+                        for (long delay : new long[]{0L, 700L, 1800L}) {
                             webView.postDelayed(() -> {
                                 if (restoreGen != host.socialRestoreGen) return;
                                 if (tab != null && tab != host.activeSocialTab) return;
                                 if (!forUrl.equals(webView.getUrl())) return;
-                                if (webView.getScrollY() >= sy) return;
+                                if (Math.abs(webView.getScrollY() - sy) <= 40) return;
                                 webView.scrollTo(0, sy);
                                 webView.evaluateJavascript("window.scrollTo(0," + sy + ")", null);
                             }, delay);
@@ -746,7 +770,7 @@ final class SocialBrowser {
                                 host.socialMainLoading = false;
                                 host.rememberSocialTab(tab);
                             }
-                        }, 2900L);
+                        }, 1900L);
                     } else {
                         if (tab != null) tab.loading = false;
                         host.socialMainLoading = false;
@@ -775,6 +799,19 @@ final class SocialBrowser {
                 if (!z && host.socialWebProgress != null) {
                     host.socialWebProgress.setVisibility(0);
                 }
+                // CSS cosmético + grade densa já no início (ambos
+                // idempotentes; onPageFinished reforça): sem isto a
+                // página nascia bagunçada e se rearranjava no fim
+                try {
+                    webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
+                    int denseCols = denseColumnsFor(host, str);
+                    if (denseCols > 2
+                            && (z || host.socialPopupWebView == null)
+                            && !host.denseCssFailedDomains.contains(
+                                    UrlUtil.denseDomainKey(str))) {
+                        DenseGridCss.apply(webView, denseCols);
+                    }
+                } catch (Exception ignored) { }
                 if (!z) {
                     updateSocialChrome(host, str, webView.getTitle());
                     return;
@@ -2073,11 +2110,11 @@ final class SocialBrowser {
             if (!pickerUrl.equals(pickerWebView.getUrl())) return;
             if (pickerWebView.getScrollY() >= pickerScrollY - host.dp(48)) return;
             final int restoreGen = host.socialRestoreGen;
-            for (long delay : new long[]{0L, 250L, 600L, 1200L, 2000L}) {
+            for (long delay : new long[]{0L, 600L, 1500L}) {
                 pickerWebView.postDelayed(() -> {
                     if (restoreGen != host.socialRestoreGen) return;
                     if (!pickerUrl.equals(pickerWebView.getUrl())) return;
-                    if (pickerWebView.getScrollY() >= pickerScrollY) return;
+                    if (Math.abs(pickerWebView.getScrollY() - pickerScrollY) <= 40) return;
                     pickerWebView.scrollTo(0, pickerScrollY);
                     pickerWebView.evaluateJavascript(
                             "window.scrollTo(0," + pickerScrollY + ")", null);

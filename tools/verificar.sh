@@ -125,28 +125,35 @@ must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayou
 must "cabeçalho sem bloco negro (base do fundo)" "blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f)" UiChrome.java
 must "esmaecimento real sob o cabeçalho mantido" "esmaece de verdade ao passar sob o cabeçalho" UiChrome.java
 check "respiro de barra fixa sem faixa vazia" "contentZonePx + fadePx - fadePx / 5" HeaderScreenLayout.java
-must "grade restaura ancorada no item" "captureGridAnchor" MainActivity.java
-must "grade memoriza rolagem ao rolar" "memoriza ao rolar" MainActivity.java
+# telas vivas retidas: voltar revela a MESMA vista, sem reconstruir
+# nem restaurar rolagem (raiz do retorno bagunçado/tela vazia)
+must "tela viva retida revelada sem reconstruir" "revealRetained" MainActivity.java
+must "pastas retidas vivas" "revealRetained(\"pastas\"" FolderImageTabs.java
+must "imagens retidas vivas" "revealRetained(\"imagens\"" FolderImageTabs.java
+must "pasta aberta retida viva" "revealRetained(\"pasta:\"" FolderDetailViews.java
+must "livros retidos vivos" "revealRetained(\"livros\"" ReaderController.java
+must "assinatura invalida tela retida" "retainedSignature" MainActivity.java
+must "dados atualizam no lugar ao revelar" "s.refresh.run()" MainActivity.java
+check "sem grade invisível na restauração" "gridView.setAlpha(0" MainActivity.java
+check "sem scrollview invisível na restauração" "scrollView.setAlpha(0" MainActivity.java
+check "loja sem nascer invisível" "scroll.setAlpha(0" ThemeStore.java
+check "restauração sem smoothScrollToPositionFromTop" "smoothScrollToPositionFromTop" MainActivity.java
 must "rolagem por contexto de tela" "scrollByKey" MainActivity.java
 must "transição só com tela nova montada" "transição só com a tela nova já montada" MainActivity.java
-# retorno ao início: notify antes do layout apagava a posição salva
-must "grade sem notify antes do layout" "shouldNotifyAdapter" FolderImageSelection.java
-must "livros sem notify antes do layout" "shouldNotifyAdapter" ReaderController.java
-must "grade tenta até âncora visível" "anchorSettled" MainActivity.java
-must "âncora ao abrir pasta/imagem" "captureGridAnchor" FolderImageTabs.java
-must "âncora ao abrir livro" "captureGridAnchor" ReaderController.java
-must "captura posição ao abrir pasta/imagem" "captureCurrentGridScroll" FolderImageTabs.java
-must "captura posição ao abrir imagem da pasta" "captureCurrentGridScroll" FolderDetailViews.java
-must "scrollview restauração pendente não grava topo" "scrollRestorePendingY" MainActivity.java
-# retorno EXATO e invisível até assentar: sem quadro no topo,
-# sem deslize visível até a âncora (clique na pasta errada)
-must "grade nasce invisível até assentar" "Nasce INVISÍVEL e só é revelada já na posição EXATA" MainActivity.java
-must "grade sem smoothScroll na restauração" "ida instantânea invisível, sem smoothScroll" MainActivity.java
-check "restauração sem smoothScrollToPositionFromTop" "smoothScrollToPositionFromTop" MainActivity.java
-must "assentamento exato em pixels" "exactSettled" MainActivity.java
-must "toque durante montagem revela e cancela" "setRestoreGate" ElasticScroll.java
-must "scrollview nasce invisível até assentar" "nasce invisível e só aparece já no deslocamento exato" MainActivity.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
+# auditoria estrutural: ponteiros/assinatura/memória/dados
+must "fechar visualizador restaura ponteiros da tela viva" "restoreRetainedPointers" ViewerController.java
+must "assinatura cobre largura/colunas" "folderColumns() + \",\" + imageColumns()" MainActivity.java
+must "pressão de memória solta telas retidas" "dropRetainedScreens(true)" MainActivity.java
+must "prévia do deslize reaproveitada" "enterBitmapId.equals(previewKey(image))" ViewerController.java
+must "menu consome toque ao fechar" "setOnTouchListener((v, e) -> true)" MainMenuViews.java
+must "goTab limpa seleção/reorganizar" "host.exitSelection();" MainMenuViews.java
+must "save tenta de novo em mutação concorrente" "ConcurrentModificationException cme" Store.java
+must "load tenta data.json.tmp antes de zerar" "o .tmp pode ser a cópia boa" Store.java
+must "exclusão persiste antes de apagar arquivo" "remoção persistida ANTES de apagar o arquivo" Store.java
+check "sem allowBackup com tokens/mídia" 'android:allowBackup="true"' ../../../AndroidManifest.xml
+must "mini player posição fracionária" "(float) layoutParams.leftMargin / max" MiniPlayerController.java
+must "rascunho Pinterest não se perde" "host.store.pinterestUrl = s.toString().trim()" ProfileTab.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

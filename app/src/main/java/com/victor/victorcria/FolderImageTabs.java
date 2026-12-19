@@ -17,7 +17,11 @@ final class FolderImageTabs {
     private FolderImageTabs() { }
 
     static void showFoldersTab(MainActivity host) {
-        host.contentFrame.removeAllViews();
+        String sig = host.retainedSignature("pastas|" + host.query + "|"
+                + host.sortMode + "|" + host.reorderFoldersMode + "|"
+                + host.openMenus.contains("pastas"));
+        if (host.revealRetained("pastas", sig)) return;
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         if (host.reorderFoldersMode) {
@@ -79,10 +83,16 @@ final class FolderImageTabs {
         host.addFloatingToggle(frameLayout, "pastas");
         host.contentFrame.addView(screenLayout);
         host.refreshFilteredTopics();
+        host.retainScreen("pastas", sig, screenLayout, gridView,
+                folderAdapter, emptyMessage, null,
+                () -> host.refreshFilteredTopics());
     }
 
     static void showImagesTab(MainActivity host) {
-        host.contentFrame.removeAllViews();
+        String sig = host.retainedSignature("imagens|" + host.query + "|"
+                + host.onlyWithNotes + "|" + host.openMenus.contains("imagens"));
+        if (host.revealRetained("imagens", sig)) return;
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         if (host.openMenus.contains("imagens")) screenLayout.addView(host.searchRow("Buscar imagens ou notas", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda9
@@ -129,6 +139,9 @@ final class FolderImageTabs {
         host.addFloatingToggle(frameLayout, "imagens");
         host.contentFrame.addView(screenLayout);
         host.refreshFilteredImages();
+        host.retainScreen("imagens", sig, screenLayout, imageGrid,
+                imageGridAdapter, emptyMessage, null,
+                () -> host.refreshFilteredImages());
     }
 
     static void m201lambda$showFoldersTab$12$comvictorvictorcriaMainActivity(MainActivity host, String str) {

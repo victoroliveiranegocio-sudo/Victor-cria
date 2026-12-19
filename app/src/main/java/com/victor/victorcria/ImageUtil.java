@@ -83,15 +83,26 @@ public final class ImageUtil {
         if (decodeSampled == null) {
             return null;
         }
+        // grava em temporário e renomeia: kill no meio da escrita não
+        // deixa JPEG truncado como thumb definitivo (rename no mesmo
+        // diretório troca o arquivo de uma vez)
+        File tmp = null;
         try {
             File parentFile = file2.getParentFile();
             if (parentFile != null) {
                 parentFile.mkdirs();
             }
-            try (FileOutputStream fileOutputStream = new FileOutputStream(file2)) {
-                decodeSampled.compress(Bitmap.CompressFormat.JPEG, 82, fileOutputStream);
+            tmp = File.createTempFile("thumb-", ".tmp",
+                    parentFile != null ? parentFile : new File("."));
+            boolean written;
+            try (FileOutputStream fileOutputStream = new FileOutputStream(tmp)) {
+                written = decodeSampled.compress(Bitmap.CompressFormat.JPEG, 82, fileOutputStream);
+            }
+            if (!written || tmp.length() == 0 || !tmp.renameTo(file2)) {
+                tmp.delete();
             }
         } catch (Exception unused) {
+            if (tmp != null) tmp.delete();
         }
         return decodeSampled;
     }

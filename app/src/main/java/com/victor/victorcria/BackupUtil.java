@@ -110,8 +110,10 @@ public class BackupUtil {
                 addDir(zip, new File(base, "books"), "books");
             } else {
                 // leve: mídia SEM origem não dá para reimportar/baixar de novo,
-                // e livro copiado p/ dentro do app não tem URI — vão no ZIP
-                try {
+                // e livro copiado p/ dentro do app não tem URI — vão no ZIP.
+                // Sem try/catch engolindo: se algo falhar aqui, o backup
+                // inteiro falha em vez de sair incompleto dizendo sucesso
+                {
                     java.util.Set<String> added = new java.util.HashSet<>();
                     org.json.JSONArray topics = root.optJSONArray("topics");
                     if (topics != null) for (int i = 0; i < topics.length(); i++) {
@@ -124,7 +126,7 @@ public class BackupUtil {
                             String origin = img.optString("sourceOrigin", "");
                             String file = img.optString("file", "");
                             if (origin.isEmpty() && !file.isEmpty() && added.add(file)) {
-                                addFile(zip, new File(new File(base, "images"), file), "images/" + file);
+                                addRequiredFile(zip, new File(new File(base, "images"), file), "images/" + file);
                             }
                         }
                     }
@@ -135,7 +137,7 @@ public class BackupUtil {
                         if (img == null) continue;
                         String file = img.optString("file", "");
                         if (img.optString("sourceOrigin", "").isEmpty() && !file.isEmpty() && added.add(file)) {
-                            addFile(zip, new File(new File(base, "images"), file), "images/" + file);
+                            addRequiredFile(zip, new File(new File(base, "images"), file), "images/" + file);
                         }
                     }
                     org.json.JSONArray trashTopics = root.optJSONArray("trashTopics");
@@ -150,7 +152,7 @@ public class BackupUtil {
                             String file = img.optString("file", "");
                             if (img.optString("sourceOrigin", "").isEmpty()
                                     && !file.isEmpty() && added.add(file)) {
-                                addFile(zip, new File(new File(base, "images"), file), "images/" + file);
+                                addRequiredFile(zip, new File(new File(base, "images"), file), "images/" + file);
                             }
                         }
                     }
@@ -161,7 +163,7 @@ public class BackupUtil {
                         if (book == null) continue;
                         String file = book.optString("file", "");
                         if (book.optString("uri", "").isEmpty() && !file.isEmpty() && addedBooks.add(file)) {
-                            addFile(zip, new File(new File(base, "books"), file), "books/" + file);
+                            addRequiredFile(zip, new File(new File(base, "books"), file), "books/" + file);
                         }
                     }
                     org.json.JSONArray trashBooks = root.optJSONArray("trashBooks");
@@ -171,10 +173,10 @@ public class BackupUtil {
                         if (book == null) continue;
                         String file = book.optString("file", "");
                         if (book.optString("uri", "").isEmpty() && !file.isEmpty() && addedBooks.add(file)) {
-                            addFile(zip, new File(new File(base, "books"), file), "books/" + file);
+                            addRequiredFile(zip, new File(new File(base, "books"), file), "books/" + file);
                         }
                     }
-                } catch (Exception ignored) { }
+                }
             }
         }
     }
@@ -288,8 +290,10 @@ public class BackupUtil {
     }
 
     /** Tema, ordem do menu e posições dos botões vivem em SharedPreferences. */
-    private static void addPrefs(ZipOutputStream zip, Context ctx) {
-        try {
+    private static void addPrefs(ZipOutputStream zip, Context ctx) throws Exception {
+        // sem engolir exceção: preferência que não entrou no ZIP não pode
+        // virar backup "completo" silenciosamente incompleto
+        {
             org.json.JSONObject root = new org.json.JSONObject();
             for (String name : new String[]{"victorcria", "victorcria_ui", "victorcria_aparencia"}) {
                 org.json.JSONObject o = new org.json.JSONObject();
@@ -314,47 +318,117 @@ public class BackupUtil {
             zip.putNextEntry(new ZipEntry("prefs.json"));
             zip.write(bytes);
             zip.closeEntry();
-        } catch (Exception ignored) { }
+        }
     }
 
-    private static void applyPrefs(Context ctx, File prefsFile) {
-        try {
-            String json = new String(java.nio.file.Files.readAllBytes(prefsFile.toPath()),
-                    java.nio.charset.StandardCharsets.UTF_8);
-            org.json.JSONObject root = new org.json.JSONObject(json);
-            for (String name : new String[]{"victorcria", "victorcria_ui", "victorcria_aparencia"}) {
-                org.json.JSONObject o = root.optJSONObject(name);
-                if (o == null) continue;
-                android.content.SharedPreferences.Editor ed =
-                        ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit();
-                ed.clear(); // backup de todos substitui as preferencias, nao mescla
-                java.util.Iterator<String> keys = o.keys();
-                while (keys.hasNext()) {
-                    String k = keys.next();
-                    org.json.JSONObject entry = o.optJSONObject(k);
-                    if (entry == null) continue;
-                    String t = entry.optString("t", "");
-                    if ("s".equals(t)) ed.putString(k, entry.optString("v", ""));
-                    else if ("b".equals(t)) ed.putBoolean(k, entry.optBoolean("v", false));
-                    else if ("i".equals(t)) ed.putInt(k, entry.optInt("v", 0));
-                    else if ("l".equals(t)) ed.putLong(k, entry.optLong("v", 0L));
-                    else if ("f".equals(t)) ed.putFloat(k, (float) entry.optDouble("v", 0));
-                    else if ("ss".equals(t)) {
-                        java.util.Set<String> set = new java.util.HashSet<>();
-                        org.json.JSONArray arr = entry.optJSONArray("v");
-                        if (arr != null) for (int i = 0; i < arr.length(); i++) set.add(arr.optString(i));
-                        ed.putStringSet(k, set);
-                    }
+    /** Tipo esperado ("s"/"b"/"i"/"f") de cada chave conhecida, ou null
+     *  para chave desconhecida — backup editado/corrompido não injeta
+     *  preferência com tipo errado que depois derruba a leitura. */
+    private static String knownPrefType(String file, String key) {
+        if ("victorcria".equals(file)) {
+            if (key.equals("theme_bg") || key.equals("theme_surface")
+                    || key.equals("theme_accent") || key.equals("menu_order")) return "s";
+            if (key.equals("theme_photo")) return "b";
+            if (key.equals("theme_photo_blur")) return "i";
+        } else if ("victorcria_ui".equals(file)) {
+            if (key.equals("accessibility")) return "b";
+            if (key.startsWith("lasturl_")) return "s"; // inclui lasturl_v2_
+            if (key.startsWith("tabscroll_v2_")) return "i";
+            if (key.startsWith("toggle_")
+                    && (key.endsWith("_x") || key.endsWith("_y"))) return "f";
+        } else if ("victorcria_aparencia".equals(file)) {
+            if (key.equals("shape") || key.equals("icon") || key.equals("font")
+                    || key.equals("folder") || key.equals("transition")
+                    || key.equals("preset") || key.equals("backdrop")
+                    || key.equals("splash_clock") || key.equals("backdrop_blur")
+                    || key.equals("backdrop_blur_level")) return "i";
+        }
+        return null;
+    }
+
+    private static void applyPrefs(Context ctx, File prefsFile) throws Exception {
+        String json = new String(java.nio.file.Files.readAllBytes(prefsFile.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8);
+        org.json.JSONObject root = new org.json.JSONObject(json);
+        // valida tudo antes de mexer: prefs.json malformado não limpa as
+        // preferências atuais nem aplica metade
+        java.util.Map<String, java.util.Map<String, Object>> validated =
+                new java.util.LinkedHashMap<>();
+        for (String name : new String[]{"victorcria", "victorcria_ui", "victorcria_aparencia"}) {
+            org.json.JSONObject o = root.optJSONObject(name);
+            if (o == null) continue;
+            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
+            java.util.Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                String expected = knownPrefType(name, k);
+                if (expected == null) continue; // chave desconhecida: ignora
+                org.json.JSONObject entry = o.optJSONObject(k);
+                if (entry == null || !expected.equals(entry.optString("t", ""))) {
+                    continue; // tipo declarado difere do conhecido: ignora
                 }
-                ed.apply();
+                Object v = entry.opt("v");
+                // e o valor precisa ser mesmo daquele tipo no JSON
+                if ("s".equals(expected) && v instanceof String) {
+                    values.put(k, v);
+                } else if ("b".equals(expected) && v instanceof Boolean) {
+                    values.put(k, v);
+                } else if ("i".equals(expected) && v instanceof Number
+                        && ((Number) v).doubleValue() == Math.floor(((Number) v).doubleValue())
+                        && ((Number) v).longValue() >= Integer.MIN_VALUE
+                        && ((Number) v).longValue() <= Integer.MAX_VALUE) {
+                    values.put(k, ((Number) v).intValue());
+                } else if ("f".equals(expected) && v instanceof Number
+                        && Double.isFinite(((Number) v).doubleValue())) {
+                    values.put(k, ((Number) v).floatValue());
+                }
             }
-        } catch (Exception ignored) { }
+            validated.put(name, values);
+        }
+        for (java.util.Map.Entry<String, java.util.Map<String, Object>> file
+                : validated.entrySet()) {
+            android.content.SharedPreferences.Editor ed =
+                    ctx.getSharedPreferences(file.getKey(), Context.MODE_PRIVATE).edit();
+            ed.clear(); // backup de todos substitui as preferencias, nao mescla
+            for (java.util.Map.Entry<String, Object> e : file.getValue().entrySet()) {
+                Object v = e.getValue();
+                if (v instanceof String) ed.putString(e.getKey(), (String) v);
+                else if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
+                else if (v instanceof Integer) ed.putInt(e.getKey(), (Integer) v);
+                else if (v instanceof Float) ed.putFloat(e.getKey(), (Float) v);
+            }
+            // commit síncrono: restauração não pode "terminar" com a
+            // gravação ainda pendente (kill perderia as preferências)
+            if (!ed.commit()) {
+                throw new java.io.IOException(
+                        "Não consegui gravar as preferências restauradas");
+            }
+        }
     }
 
     private static void addDir(ZipOutputStream zip, File dir, String prefix) throws Exception {
         File[] files = dir.listFiles();
         if (files == null) return;
-        for (File f : files) if (f.isFile()) addFile(zip, f, prefix + "/" + f.getName());
+        for (File f : files) {
+            // temporário/.old de restauração interrompida não vira mídia
+            // do backup (nomes reais são UUID.ext, nunca terminam assim)
+            if (f.isFile() && !f.getName().endsWith(".tmp-restore")
+                    && !f.getName().matches(".*\\.old(-[0-9]+)?")) {
+                addFile(zip, f, prefix + "/" + f.getName());
+            }
+        }
+    }
+
+    /** Mídia referenciada e sem origem para reimportar: se o arquivo não
+     *  está no aparelho, o backup falharia calado e incompleto — melhor
+     *  falhar o backup inteiro e avisar. */
+    private static void addRequiredFile(ZipOutputStream zip, File f, String name)
+            throws Exception {
+        if (!f.exists() || f.length() == 0) {
+            throw new java.io.IOException(
+                    "Mídia sem origem faltando no aparelho: " + name);
+        }
+        addFile(zip, f, name);
     }
 
     private static void addFile(ZipOutputStream zip, File f, String name) throws Exception {
@@ -480,13 +554,9 @@ public class BackupUtil {
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(data.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
-        File dest = new File(base, "data.json");
-        if (!tmp.renameTo(dest)) {
-            try (FileOutputStream out = new FileOutputStream(dest)) {
-                out.write(data.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            }
-            tmp.delete();
-        }
+        // troca via tmp+.old: nunca trunca o data.json atual escrevendo
+        // direto nele se o rename simples falhar
+        moveFile(tmp, new File(base, "data.json"));
     }
 
     private static void restoreAll(Context ctx, File base, File tmpDir) throws Exception {
@@ -505,69 +575,161 @@ public class BackupUtil {
             try { leve = readJson(new File(tmpDir, "backup.json")).optBoolean("leve", false); }
             catch (Exception ignored) { }
         }
-        // arquivos primeiro, data.json depois, preferencias por ultimo:
-        // se algo falhar no meio, os dados atuais continuam valendo.
+        // arquivos primeiro, data.json depois, preferencias por ultimo.
+        // Cada destino substituído guarda o anterior em .old ATÉ O FIM da
+        // restauração inteira: se qualquer passo falhar, tudo volta ao
+        // estado anterior em vez de misturar backup novo com resto velho.
         // Backup completo substitui imagens/livros (sem deixar orfaos de
         // um estado anterior); o leve mescla, pois as midias ja presentes
         // no aparelho sao justamente o que ele reaproveita.
-        moveMediaDir(new File(tmpDir, "images"), new File(base, "images"),
-                hasManifest && !leve);
-        moveMediaDir(new File(tmpDir, "books"), new File(base, "books"),
-                hasManifest && !leve);
-        // foto/capa ausentes no backup nao herdam as atuais sobre dados novos
-        if (new File(tmpDir, "profile-photo.img").exists()) {
-            moveFile(new File(tmpDir, "profile-photo.img"), new File(base, "profile-photo.img"));
-        } else {
-            new File(base, "profile-photo.img").delete();
+        java.util.List<File[]> rollback = new java.util.ArrayList<>();
+        try {
+            moveMediaDir(new File(tmpDir, "images"), new File(base, "images"),
+                    hasManifest && !leve, rollback);
+            moveMediaDir(new File(tmpDir, "books"), new File(base, "books"),
+                    hasManifest && !leve, rollback);
+            // foto/capa ausentes no backup nao herdam as atuais sobre dados novos
+            restoreOptionalFile(tmpDir, base, "profile-photo.img", rollback);
+            restoreOptionalFile(tmpDir, base, "profile-cover.img", rollback);
+            // foto do tema idem: ausente no backup nao herda a atual
+            restoreOptionalFile(tmpDir, base, "theme-photo.img", rollback);
+            moveFile(dataFile, new File(base, "data.json"), rollback);
+            File prefsFile = new File(tmpDir, "prefs.json");
+            if (prefsFile.exists()) applyPrefs(ctx, prefsFile);
+        } catch (Exception | Error e) {
+            rollbackAll(rollback);
+            throw e;
         }
-        if (new File(tmpDir, "profile-cover.img").exists()) {
-            moveFile(new File(tmpDir, "profile-cover.img"), new File(base, "profile-cover.img"));
-        } else {
-            new File(base, "profile-cover.img").delete();
-        }
-        // foto do tema idem: ausente no backup nao herda a atual
-        if (new File(tmpDir, "theme-photo.img").exists()) {
-            moveFile(new File(tmpDir, "theme-photo.img"), new File(base, "theme-photo.img"));
-        } else {
-            new File(base, "theme-photo.img").delete();
-        }
-        moveFile(dataFile, new File(base, "data.json"));
-        File prefsFile = new File(tmpDir, "prefs.json");
-        if (prefsFile.exists()) applyPrefs(ctx, prefsFile);
+        discardOld(rollback); // deu tudo certo: agora sim apaga os .old
     }
 
-    /** Move uma pasta de midia; replace=true apaga antes o que havia no destino. */
-    private static void moveMediaDir(File from, File to, boolean replace) throws Exception {
+    /** Arquivo que pode não vir no backup: presente substitui, ausente
+     *  remove o atual — nos dois casos o anterior fica em .old até o fim. */
+    private static void restoreOptionalFile(File tmpDir, File base, String name,
+                                            java.util.List<File[]> rollback)
+            throws Exception {
+        File from = new File(tmpDir, name);
+        File to = new File(base, name);
+        if (from.exists()) {
+            moveFile(from, to, rollback);
+        } else if (to.exists()) {
+            File old = unusedOldSibling(to);
+            if (!to.renameTo(old)) {
+                throw new java.io.IOException("Não consegui remover " + name);
+            }
+            rollback.add(new File[]{to, old});
+        }
+    }
+
+    /** Desfaz substituições na ordem inversa: apaga o novo, volta o .old. */
+    private static void rollbackAll(java.util.List<File[]> rollback) {
+        for (int i = rollback.size() - 1; i >= 0; i--) {
+            File dest = rollback.get(i)[0];
+            File old = rollback.get(i)[1];
+            deleteRecursively(dest);
+            if (old != null && old.exists()) old.renameTo(dest);
+        }
+    }
+
+    private static void discardOld(java.util.List<File[]> rollback) {
+        for (File[] pair : rollback) {
+            if (pair[1] != null) deleteRecursively(pair[1]);
+        }
+    }
+
+    /** Nome .old livre ao lado do destino (não apaga .old de uma
+     *  restauração anterior interrompida, que pode ser a única cópia). */
+    private static File unusedOldSibling(File to) {
+        File parent = to.getParentFile();
+        File old = new File(parent, to.getName() + ".old");
+        for (int i = 1; old.exists(); i++) {
+            old = new File(parent, to.getName() + ".old-" + i);
+        }
+        return old;
+    }
+
+    /** Move uma pasta de midia; replace=true troca a pasta inteira.
+     *  Com rollback != null, a pasta antiga fica em .old até o chamador
+     *  confirmar o sucesso de tudo (discardOld) ou desfazer. */
+    private static void moveMediaDir(File from, File to, boolean replace,
+                                     java.util.List<File[]> rollback) throws Exception {
         if (!replace) {
+            // mescla (backup leve): cada arquivo entra via tmp+.old, sem
+            // apagar o destino antes da cópia dar certo
             to.mkdirs();
             if (from.isDirectory()) moveRecursively(from, to);
             return;
         }
-        // replace com rollback: antigo vira .old e só é apagado depois que
-        // o novo entrou inteiro; se falhar no meio, o antigo volta
-        File old = new File(to.getParentFile(), to.getName() + ".old");
-        deleteRecursively(old);
-        boolean hadOld = to.exists() && to.renameTo(old);
+        File old = null;
+        if (to.exists()) {
+            old = unusedOldSibling(to);
+            if (!to.renameTo(old)) {
+                throw new java.io.IOException(
+                        "Não consegui guardar a pasta atual: " + to.getName());
+            }
+        }
         try {
             to.mkdirs();
             if (from.isDirectory()) moveRecursively(from, to);
-        } catch (Exception e) {
+        } catch (Exception | Error e) {
             deleteRecursively(to);
-            if (hadOld) old.renameTo(to);
+            if (old != null) old.renameTo(to);
             throw e;
         }
-        deleteRecursively(old);
+        if (rollback != null) {
+            rollback.add(new File[]{to, old});
+        } else if (old != null) {
+            deleteRecursively(old);
+        }
     }
 
     private static void moveFile(File from, File to) throws Exception {
-        if (to.exists()) to.delete();
-        if (!from.renameTo(to)) {
-            try (FileInputStream fis = new FileInputStream(from);
-                 FileOutputStream fos = new FileOutputStream(to)) {
-                byte[] buf = new byte[65536]; int n;
-                while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+        moveFile(from, to, null);
+    }
+
+    /** Move sem nunca apagar o destino antes: o novo entra primeiro num
+     *  temporário ao lado, o atual vira .old, o temporário renomeia para
+     *  o destino e só então o .old é descartado (ou guardado no rollback
+     *  até o fim da restauração). Falha em qualquer ponto restaura o .old. */
+    private static void moveFile(File from, File to,
+                                 java.util.List<File[]> rollback) throws Exception {
+        if (!from.exists()) {
+            throw new java.io.IOException("Arquivo de origem sumiu: " + from.getName());
+        }
+        File parent = to.getParentFile();
+        if (parent != null) parent.mkdirs();
+        File tmp = new File(parent, to.getName() + ".tmp-restore");
+        tmp.delete(); // temporário nosso de uma tentativa interrompida
+        File old = null;
+        try {
+            if (!from.renameTo(tmp)) {
+                try (FileInputStream fis = new FileInputStream(from);
+                     FileOutputStream fos = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+                }
             }
-            from.delete();
+            if (to.exists()) {
+                old = unusedOldSibling(to);
+                if (!to.renameTo(old)) {
+                    throw new java.io.IOException(
+                            "Não consegui guardar o arquivo atual: " + to.getName());
+                }
+            }
+            if (!tmp.renameTo(to)) {
+                throw new java.io.IOException(
+                        "Não consegui instalar o arquivo restaurado: " + to.getName());
+            }
+        } catch (Exception | Error e) {
+            tmp.delete();
+            if (old != null && old.exists() && !to.exists()) old.renameTo(to);
+            throw e;
+        }
+        from.delete(); // só sobra no caminho de cópia; no rename já foi
+        if (rollback != null) {
+            rollback.add(new File[]{to, old});
+        } else if (old != null) {
+            deleteRecursively(old);
         }
     }
 
@@ -588,9 +750,20 @@ public class BackupUtil {
         // arquivos primeiro: se falhar no meio, o data.json antigo continua.
         // O escopo e dono das pastas de midia: substitui, sem orfaos do
         // estado anterior voltando nos proximos backups.
-        moveMediaDir(new File(tmpDir, "images"), new File(base, "images"), true);
-        moveMediaDir(new File(tmpDir, "books"), new File(base, "books"), true);
-        writeData(base, current);
+        // .old das pastas só sai depois que o data.json novo também
+        // entrou; falha em qualquer passo volta tudo
+        java.util.List<File[]> rollback = new java.util.ArrayList<>();
+        try {
+            moveMediaDir(new File(tmpDir, "images"), new File(base, "images"),
+                    true, rollback);
+            moveMediaDir(new File(tmpDir, "books"), new File(base, "books"),
+                    true, rollback);
+            writeData(base, current);
+        } catch (Exception | Error e) {
+            rollbackAll(rollback);
+            throw e;
+        }
+        discardOld(rollback);
     }
 
     /** Só sites/redes: mescla links/histórico; nada do resto é apagado. */
@@ -707,9 +880,14 @@ public class BackupUtil {
             java.util.Iterator<String> keys = lastPages.keys();
             while (keys.hasNext()) {
                 String k = keys.next();
-                if (k.startsWith("lasturl_")) ed.putString(k, lastPages.optString(k, ""));
+                if (k.startsWith("lasturl_") && lastPages.opt(k) instanceof String) {
+                    ed.putString(k, lastPages.optString(k, ""));
+                }
             }
-            ed.apply();
+            if (!ed.commit()) {
+                throw new java.io.IOException(
+                        "Não consegui gravar as páginas restauradas");
+            }
         }
         writeData(base, current);
     }
@@ -748,15 +926,9 @@ public class BackupUtil {
                 dest.mkdirs();
                 moveRecursively(k, dest);
             } else {
-                if (dest.exists()) dest.delete();
-                if (!k.renameTo(dest)) {
-                    try (FileInputStream fis = new FileInputStream(k);
-                         FileOutputStream fos = new FileOutputStream(dest)) {
-                        byte[] buf = new byte[65536]; int n;
-                        while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
-                    }
-                    k.delete();
-                }
+                // tmp+.old por arquivo: destino nunca é apagado antes
+                // da cópia/rename do novo dar certo
+                moveFile(k, dest);
             }
         }
     }

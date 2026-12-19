@@ -1056,7 +1056,7 @@ final class ReaderController {
 
         this.readerBuilt = true;
 
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
 
         FrameLayout frameLayout = new FrameLayout(host);
 
@@ -1366,7 +1366,19 @@ final class ReaderController {
 
     void showBooksTab() {
 
-        host.contentFrame.removeAllViews();
+        boolean hasFolder = host.store.booksFolderUri != null
+                && !host.store.booksFolderUri.isEmpty();
+        if (hasFolder && !hasBookFolderPermission()
+                && this.bookFolderWarning.isEmpty()) {
+            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
+        }
+        String sig = host.retainedSignature("livros|" + host.query + "|"
+                + this.bookSortMode + "|" + host.store.booksFolderUri
+                + "|" + host.store.booksFolderName
+                + "|" + this.bookFolderWarning);
+        if (host.revealRetained("livros", sig)) return;
+
+        host.clearContentFrame();
 
         LinearLayout screenLayout = host.screenLayout();
 
@@ -1619,6 +1631,10 @@ final class ReaderController {
         host.contentFrame.addView(screenLayout);
 
         refreshFilteredBooks();
+
+        host.retainScreen("livros", sig, screenLayout, gridView,
+                bookGridAdapter, emptyMessage, null,
+                () -> refreshFilteredBooks());
 
     }
 
@@ -1969,111 +1985,44 @@ final class ReaderController {
     /* renamed from: lambda$importBooks$107$com-victor-victorcria-MainActivity, reason: not valid java name */
 
     /* synthetic */ void m90lambda$importBooks$107$comvictorvictorcriaMainActivity(List list, final AlertDialog alertDialog) throws Exception {
-
-        InputStream openInputStream = null;
-
-        FileOutputStream fileOutputStream = null;
-
-        Iterator it = list.iterator();
-
         int i = 0;
-
         int i2 = 0;
-
-        while (it.hasNext()) {
-
-            Uri uri = (Uri) it.next();
-
+        for (Object o : list) {
+            Uri uri = (Uri) o;
             File newBookFile = host.store.newBookFile();
-
-            try {
-
-                openInputStream = host.getContentResolver().openInputStream(uri);
-
-                try {
-
-                    fileOutputStream = new FileOutputStream(newBookFile);
-
-                } finally {
-
-                }
-
-            } catch (Exception unused) {
-
-                newBookFile.delete();
-
-            }
-
-            if (openInputStream == null) {
-
-                // sem acesso a ESTE arquivo: conta falha e segue o lote,
-                // sem travar o diálogo nem perder os já importados
+            boolean copied = false;
+            // sem acesso a ESTE arquivo: conta falha e segue o lote,
+            // sem travar o diálogo nem perder os já importados
+            // streams por item: falha num livro não quebra o lote
+            // nem reusa stream fechado do anterior
+            try (InputStream in = host.getContentResolver().openInputStream(uri);
+                 FileOutputStream out = new FileOutputStream(newBookFile)) {
+                if (in == null) throw new java.io.IOException("sem acesso");
+                byte[] bArr = new byte[65536];
+                int read;
+                while ((read = in.read(bArr)) > 0) out.write(bArr, 0, read);
+                out.flush();
+                copied = true;
+            } catch (Exception e) {
                 newBookFile.delete();
                 i2++;
                 continue;
-
             }
-
-            try {
-
-                byte[] bArr = new byte[65536];
-
-                while (true) {
-
-                    int read = openInputStream.read(bArr);
-
-                    if (read <= 0) {
-
-                        break;
-
-                    } else {
-
-                        fileOutputStream.write(bArr, 0, read);
-
-                    }
-
-                }
-
-                fileOutputStream.close();
-
-                if (openInputStream != null) {
-
-                    openInputStream.close();
-
-                }
-
-                int pageCount = PdfUtil.pageCount(newBookFile);
-
-                if (pageCount <= 0) {
-
-                    newBookFile.delete();
-
-                    i2++;
-
-                } else {
-
-                    Store.Book book = new Store.Book(Store.idOf(newBookFile), FileUtil.stripPdfExtension(host.displayName(uri)), newBookFile.getName(), System.currentTimeMillis());
-
-                    book.pageCount = pageCount;
-
-                    book.fileSize = newBookFile.length();
-
-                    synchronized (host.store) {
-
-                        host.store.books.add(book);
-
-                    }
-
-                    i++;
-
-                }
-
-            } finally {
-
+            if (!copied) { newBookFile.delete(); i2++; continue; }
+            int pageCount = PdfUtil.pageCount(newBookFile);
+            if (pageCount <= 0) {
+                newBookFile.delete();
+                i2++;
+            } else {
+                Store.Book book = new Store.Book(Store.idOf(newBookFile),
+                        FileUtil.stripPdfExtension(host.displayName(uri)),
+                        newBookFile.getName(), System.currentTimeMillis());
+                book.pageCount = pageCount;
+                book.fileSize = newBookFile.length();
+                synchronized (host.store) { host.store.books.add(book); }
+                i++;
             }
-
         }
-
         synchronized (host.store) {
 
             host.store.save();
@@ -2283,19 +2232,16 @@ final class ReaderController {
         // copiar e subir para a GPU a cada avanço — era isso que
         // fazia a rolagem travar e bater no fim do composto
 
+        // instala já com atual + vizinhas: as distantes (i±2) não
+        // seguram a instalação — o avanço não espera página que
+        // ainda nem está visível. Elas entram logo depois, em
+        // tarefa separada, preservando o ponto visual
+        // (installReaderStripRefill)
         java.util.List<Bitmap> pages = new java.util.ArrayList<>(5);
 
-        for (int k = i - 2; k <= i + 2; k++) {
+        for (int k = 0; k < 5; k++) pages.add(null);
 
-            if (i3 != readerRenderToken) return;
-
-            pages.add(k >= 0 && k < readerPageCount
-                    ? ReaderPageCache.cachedPage(readerPageCache, session, k, i2)
-                    : null);
-
-        }
-
-        Bitmap b = pages.get(2);
+        Bitmap b = ReaderPageCache.cachedPage(readerPageCache, session, i, i2);
 
         if (b == null) {
 
@@ -2304,6 +2250,18 @@ final class ReaderController {
             return;
 
         }
+
+        pages.set(2, b);
+
+        if (i3 != readerRenderToken) return;
+
+        if (i - 1 >= 0) pages.set(1,
+                ReaderPageCache.cachedPage(readerPageCache, session, i - 1, i2));
+
+        if (i3 != readerRenderToken) return;
+
+        if (i + 1 < readerPageCount) pages.set(3,
+                ReaderPageCache.cachedPage(readerPageCache, session, i + 1, i2));
 
         int gap = 24;
 
@@ -2356,17 +2314,117 @@ final class ReaderController {
                 i3, pages, i, prevSize, currSize, nextSize, startFinal, currCross,
                 prevStart, nextStart));
 
-        // pré-renderiza a página seguinte à faixa (e a anterior) em
-        // segundo plano: quando o avanço chegar, ela já está pronta
-
+        // distantes (i±2) + pré-render (i±3) em tarefa separada:
+        // não bloqueiam este avanço nem o próximo (token velho
+        // aborta; a instalação do próximo avanço só precisa da
+        // atual ± vizinhas, já em cache)
         if (i3 == readerRenderToken) {
 
-            ReaderPageCache.cachedPage(readerPageCache, session, i + 3, i2);
+            final java.util.List<Bitmap> partial = pages;
 
-            if (i - 3 >= 0) ReaderPageCache.cachedPage(readerPageCache, session, i - 3, i2);
+            host.ioPool.execute(() -> refillReaderStrip(session, i, i2, i3, mode, partial));
 
         }
 
+    }
+
+    /** Completa a faixa instalada (distantes i±2 e vizinha que tenha
+     *  falhado) fora do caminho do avanço, e pré-renderiza i±3. */
+    private void refillReaderStrip(PdfUtil.Session session, int i, int width,
+                                   int token, int mode,
+                                   java.util.List<Bitmap> partial) {
+        if (token != readerRenderToken) return;
+        // cópia: a lista parcial é a que está desenhando na tela
+        java.util.List<Bitmap> pages = new java.util.ArrayList<>(partial);
+        boolean filled = false;
+        for (int slot : new int[]{0, 4, 1, 3}) {
+            if (pages.get(slot) != null) continue;
+            int page = i + slot - 2;
+            if (page < 0 || page >= readerPageCount) continue;
+            if (token != readerRenderToken) return;
+            Bitmap d = ReaderPageCache.cachedPage(
+                    readerPageCache, session, page, width);
+            if (d != null) { pages.set(slot, d); filled = true; }
+        }
+        if (filled && token == readerRenderToken) {
+            host.runOnUiThread(() -> installReaderStripRefill(token, i, mode, pages));
+        }
+        prerenderReaderPages(session, i, width, token, false);
+    }
+
+    /** Pré-render i±3: só com token atual, sem avanço pendente e
+     *  com folga no cache (cheio, só despejaria página útil). */
+    private void prerenderReaderPages(PdfUtil.Session session, int i, int width,
+                                      int token, boolean retried) {
+        if (token != readerRenderToken) return;
+        if (readerAdvancing) {
+            // instalação ainda a caminho: tenta uma vez depois dela
+            if (!retried) {
+                host.mainHandler.postDelayed(() -> host.ioPool.execute(
+                        () -> prerenderReaderPages(session, i, width, token, true)),
+                        150L);
+            }
+            return;
+        }
+        for (int page : new int[]{i + 3, i - 3}) {
+            if (page < 0 || page >= readerPageCount) continue;
+            if (token != readerRenderToken || readerAdvancing) return;
+            synchronized (readerPageCache) {
+                long bytes = 0;
+                for (Bitmap bmp : readerPageCache.values()) {
+                    bytes += bmp.getByteCount();
+                }
+                if (readerPageCache.size() >= 9
+                        || bytes >= CacheLimits.PDF_BYTES) return;
+            }
+            ReaderPageCache.cachedPage(readerPageCache, session, page, width);
+        }
+    }
+
+    /** Instala a faixa completa sobre a parcial mantendo exatamente
+     *  o mesmo ponto visual (desloca pela diferença do início da
+     *  página atual entre as duas faixas). */
+    private void installReaderStripRefill(int token, int page, int mode,
+                                          java.util.List<Bitmap> pages) {
+        if (token != readerRenderToken || !readerOpen || page != readerPage
+                || readerAdvancing || readerZoom == null) return;
+        // pinça em curso: a faixa parcial continua válida e o próximo
+        // avanço renderiza a faixa dele completa
+        if (readerZoom.isPinching()) return;
+        Bitmap curr = pages.get(2);
+        if (curr == null) return;
+        boolean vertical = mode != 2;
+        int gap = 24;
+        int[] offsets = new int[pages.size()];
+        int total = 0;
+        boolean first = true;
+        for (int k = 0; k < pages.size(); k++) {
+            Bitmap p = pages.get(k);
+            offsets[k] = total;
+            if (p == null) continue;
+            if (!first) { total += gap; offsets[k] = total; }
+            first = false;
+            total += vertical ? p.getHeight() : p.getWidth();
+        }
+        Bitmap prev = pages.get(1);
+        Bitmap next = pages.get(3);
+        int oldCurrStart = readerCurrStart;
+        readerPrevSize = prev == null ? 0
+                : (vertical ? prev.getHeight() : prev.getWidth());
+        readerCurrSize = vertical ? curr.getHeight() : curr.getWidth();
+        readerNextSize = next == null ? 0
+                : (vertical ? next.getHeight() : next.getWidth());
+        readerCurrStart = offsets[2];
+        readerCurrCross = vertical ? curr.getWidth() : curr.getHeight();
+        readerZoom.setContinuous(mode == 0 ? 3 : mode,
+                mode == 2 ? offsets[2] : 0f,
+                mode != 2 ? offsets[2] : 0f,
+                readerCurrCross, readerCurrSize);
+        readerZoom.setPageStrip(pages, mode != 2, gap);
+        float shift = (oldCurrStart - offsets[2]) * readerZoom.currentScale();
+        readerZoom.keepViewWithShift(vertical ? 0f : shift,
+                vertical ? shift : 0f);
+        checkReaderContinuousEdge();
     }
 
     /* renamed from: lambda$scanBookFolder$100$com-victor-victorcria-MainActivity, reason: not valid java name */

@@ -199,7 +199,7 @@ final class ColorsController {
 
     void showColorsTab() {
         LinearLayout linearLayout;
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         // Sub-abas por tópicos, igual às abas principais

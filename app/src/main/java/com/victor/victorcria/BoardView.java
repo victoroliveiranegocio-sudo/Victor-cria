@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import com.victor.victorcria.Store;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
@@ -44,7 +45,11 @@ public class BoardView extends View {
     private float lastY;
     private Listener listener;
     private final Set<String> loading;
-    private final Set<String> failedThumbs = new HashSet();
+    // id -> quando o decode falhou: expira em 30 s para tentar de novo
+    // (arquivo pode ter voltado/restaurado) sem reenfileirar a cada desenho
+    private final Map<String, Long> failedThumbs = new HashMap();
+    private final Map<String, Store.BoardItem> itemById = new HashMap();
+    private boolean thumbInvalidatePending;
     private boolean moved;
     private final Paint paint;
     private float scale;
@@ -257,8 +262,13 @@ public class BoardView extends View {
         synchronized (this.loading) {
             // imagem quebrada não reenfileira decode a cada desenho, e
             // pool já liberado não derruba o onDraw
+            Long failedAt = this.failedThumbs.get(imageItem.id);
+            if (failedAt != null
+                    && System.currentTimeMillis() - failedAt < 30000L) {
+                return null;
+            }
+            if (failedAt != null) this.failedThumbs.remove(imageItem.id);
             if (this.loading.contains(imageItem.id)
-                    || this.failedThumbs.contains(imageItem.id)
                     || this.thumbPool.isShutdown()) {
                 return null;
             }
@@ -304,10 +314,25 @@ public class BoardView extends View {
         }
         if (decodeSampled != null) {
             this.cache.put(imageItem.id, decodeSampled);
-            postInvalidate();
+            synchronized (this.loading) { this.failedThumbs.remove(imageItem.id); }
+            requestThumbInvalidate();
         } else {
-            synchronized (this.loading) { this.failedThumbs.add(imageItem.id); }
+            synchronized (this.loading) {
+                this.failedThumbs.put(imageItem.id, System.currentTimeMillis());
+            }
         }
+    }
+
+    /** Vários thumbs prontos no mesmo quadro viram um invalidate só. */
+    private void requestThumbInvalidate() {
+        synchronized (this.loading) {
+            if (this.thumbInvalidatePending) return;
+            this.thumbInvalidatePending = true;
+        }
+        postOnAnimation(() -> {
+            synchronized (this.loading) { this.thumbInvalidatePending = false; }
+            invalidate();
+        });
     }
 
     /** Libera cache/threads quando a Activity morre (a view é reutilizada entre renders). */
@@ -371,9 +396,19 @@ public class BoardView extends View {
         this.paint.setStyle(Paint.Style.STROKE);
         this.paint.setStrokeWidth((3.0f / this.scale) + 1.5f);
         this.paint.setColor(Ui.SELECT);
+        // mapa id->item uma vez por desenho: conexão não faz busca
+        // linear na lista de itens (era conexões x itens por quadro)
+        if (!this.board.connections.isEmpty()) {
+            this.itemById.clear();
+            for (Store.BoardItem item : this.board.items) {
+                if (item.id != null && !this.itemById.containsKey(item.id)) {
+                    this.itemById.put(item.id, item);
+                }
+            }
+        }
         for (Store.Connection connection : this.board.connections) {
-            Store.BoardItem findItem = this.board.findItem(connection.fromId);
-            Store.BoardItem findItem2 = this.board.findItem(connection.toId);
+            Store.BoardItem findItem = this.itemById.get(connection.fromId);
+            Store.BoardItem findItem2 = this.itemById.get(connection.toId);
             if (findItem != null && findItem2 != null) {
                 float f6 = findItem.x + (findItem.w / 2.0f);
                 float f7 = findItem.y + (findItem.h / 2.0f);

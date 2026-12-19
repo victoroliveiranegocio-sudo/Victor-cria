@@ -50,7 +50,7 @@ final class TabsController {
     }
 
     void showHistoryTab() {
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         ScrollView scroll = new ElasticScrollView(host);
@@ -146,7 +146,7 @@ final class TabsController {
     }
 
     void showPerspectiveTab() {
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         if (perspectiveView == null) perspectiveView = new PerspectiveView(host);
@@ -333,7 +333,7 @@ final class TabsController {
     }
 
     void showInspirationTab() {
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         ScrollView scrollView = new ElasticScrollView(host);
@@ -383,7 +383,7 @@ final class TabsController {
     }
 
     void showHelpTab() {
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         ScrollView scrollView = new ElasticScrollView(host);
@@ -440,7 +440,7 @@ final class TabsController {
             sb.append(purgeExpiredTrash == 1 ? " item completou 30 dias e foi apagado de vez." : " itens completaram 30 dias e foram apagados de vez.");
             host.toast(sb.toString());
         }
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);

@@ -700,7 +700,7 @@ final class ProfileTab {
 
     static void showProfileTab(MainActivity host) {
         LinearLayout linearLayout;
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
         ScrollView scrollView = new ElasticScrollView(host);
@@ -947,6 +947,14 @@ final class ProfileTab {
         linearLayout8.addView(host.text("Cole o link público do seu perfil ou de uma pasta (board) do Pinterest e escolha em qual pasta do app as imagens entram. O app BAIXA as imagens para dentro do celular, na maior resolução que o link público permitir — não são só links nem miniaturas. Depois elas viram imagens normais da pasta: funcionam 100% offline, dá para selecionar e enviar para a Prancheta e colar/arranjar junto com outras ideias, com notas e conexões.", 13.0f, Ui.TEXT_DIM, false));
         final EditText profileInput3 = host.profileInput("Ex.: pinterest.com/seuusuario/minha-pasta/", host.store.pinterestUrl);
         profileInput3.setInputType(16);
+        // rascunho não se perde ao trocar de aba
+        profileInput3.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                host.store.pinterestUrl = s.toString().trim();
+            }
+            public void afterTextChanged(android.text.Editable s) { }
+        });
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams4.topMargin = host.dp(10);
         profileInput3.setLayoutParams(layoutParams4);

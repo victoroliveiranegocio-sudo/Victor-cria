@@ -163,6 +163,12 @@ final class SplashScreen {
                 if (dismissed[0]) return;
                 dismissed[0] = true;
                 host.splashShowing = false;
+                // durante o fade de saída a tela de início não engole
+                // toques nem foco: o app atrás já recebe a interação
+                splash.setClickable(false);
+                splash.setFocusable(false);
+                splash.setFocusableInTouchMode(false);
+                startBtn.setClickable(false);
                 if (host.afterSplash != null) {
                     Runnable r = host.afterSplash; host.afterSplash = null;
                     host.mainHandler.postDelayed(r, 450L);

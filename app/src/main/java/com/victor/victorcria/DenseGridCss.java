@@ -27,18 +27,37 @@ final class DenseGridCss {
         String js = "(function(){try{"
             + "var style=document.getElementById('vc-dense-style');"
             + "if(!style){style=document.createElement('style');style.id='vc-dense-style';(document.head||document.documentElement).appendChild(style);}"
+                        + "if(window.__vcDense&&window.__vcDense.on&&window.__vcDense.cols===" + i + "){return 'on';}"
             + "style.textContent='" + css + "';"
-            + "if(window.__vcDense&&window.__vcDense.on){window.__vcDense.classify();return 'on';}"
+            + "if(window.__vcDense&&window.__vcDense.on){window.__vcDense.cols=" + i + ";window.__vcDense.classify();return 'on';}"
             + "function cardOf(im){var c=im.closest?im.closest('[data-test-id=\"pin\"],[data-test-id=\"pinWrapper\"],[data-test-id=\"pinrep-image\"]'):null;"
             + "if(c){var p=c.parentElement;while(p&&p.children.length<6&&c.parentElement&&c.parentElement.parentElement&&c.parentElement.tagName!=='BODY'){c=c.parentElement;p=c.parentElement;}return c.parentElement?c:null;}"
             + "var el=im;for(var i=0;i<9&&el.parentElement;i++){el=el.parentElement;var par=el.parentElement;if(!par)break;"
             + "if(par.children.length>=6&&el.clientWidth>=70){var withImg=0;for(var j=0;j<par.children.length&&j<24;j++){if(par.children[j].querySelector&&par.children[j].querySelector('img'))withImg++;}if(withImg>=6)return el;}}return null;}"
-            + "function classify(){var imgs=document.images;for(var i=0;i<imgs.length;i++){var im=imgs[i];"
-            + "if(im.clientWidth<60||im.clientHeight<40)continue;var card=cardOf(im);if(!card||!card.parentElement)continue;"
-            + "if(card.classList.contains('vc-pin'))continue;card.classList.add('vc-pin');card.parentElement.classList.add('vc-grid');}}"
-            + "var timer=null;var obs=new MutationObserver(function(){if(timer)return;timer=setTimeout(function(){timer=null;classify();},350);});"
+            // classifyList: só as imagens dadas (nós adicionados);
+            // classify() varre tudo e fica p/ a 1ª aplicação/troca de
+            // colunas. Imagem ainda pequena ou sem card não é marcada
+            // como vista: ganha 1 retry + espera o load, senão o pin
+            // ficava fora da grade para sempre
+            + "function classifyList(imgs,retry){var again=[];for(var i=0;i<imgs.length;i++){var im=imgs[i];"
+            + "if(!im||(im.dataset&&im.dataset.vcChecked))continue;"
+            + "if(im.clientWidth<60||im.clientHeight<40){again.push(im);"
+            + "if(im.dataset&&!im.dataset.vcWait){im.dataset.vcWait='1';im.addEventListener('load',function(){classifyList([im],false);},{once:true});}continue;}"
+            + "var card=cardOf(im);if(!card||!card.parentElement){again.push(im);continue;}"
+            + "if(im.dataset)im.dataset.vcChecked='1';"
+            + "if(card.classList.contains('vc-pin'))continue;card.classList.add('vc-pin');card.parentElement.classList.add('vc-grid');}"
+            + "if(retry&&again.length)setTimeout(function(){classifyList(again,false);},700);}"
+            + "function classify(){classifyList(document.images,true);}"
+            + "var timer=null;var pending=[];var seen=(typeof Set!=='undefined')?new Set():null;"
+            + "function queue(im){if(seen){if(seen.has(im))return;seen.add(im);}pending.push(im);}"
+            + "var obs=new MutationObserver(function(muts){"
+            + "for(var m=0;m<muts.length;m++){var added=muts[m].addedNodes;if(!added)continue;"
+            + "for(var n=0;n<added.length;n++){var node=added[n];if(!node)continue;"
+            + "if(node.tagName==='IMG')queue(node);"
+            + "else if(node.querySelectorAll){var found=node.querySelectorAll('img');for(var f=0;f<found.length;f++)queue(found[f]);}}}"
+            + "if(timer||!pending.length)return;timer=setTimeout(function(){timer=null;var batch=pending;pending=[];if(seen)seen.clear();classifyList(batch,true);},350);});"
             + "obs.observe(document.documentElement,{childList:true,subtree:true});"
-            + "window.__vcDense={on:true,obs:obs,classify:classify};classify();return 'ok';}catch(e){return 'err';}})();";
+            + "window.__vcDense={on:true,cols:" + i + ",obs:obs,classify:classify};classify();return 'ok';}catch(e){return 'err';}})();";
         webView.evaluateJavascript(js, null);
     }
 
@@ -47,6 +66,6 @@ final class DenseGridCss {
         if (webView == null) {
             return;
         }
-        webView.evaluateJavascript("(function(){try{if(window.__vcDense){window.__vcDense.obs.disconnect();window.__vcDense=null;}var s=document.getElementById('vc-dense-style');if(s)s.remove();var els=document.querySelectorAll('.vc-pin,.vc-grid');for(var i=0;i<els.length;i++){els[i].classList.remove('vc-pin','vc-grid');}return 'off';}catch(e){return 'err';}})();", null);
+        webView.evaluateJavascript("(function(){try{if(window.__vcDense){window.__vcDense.obs.disconnect();window.__vcDense=null;}var s=document.getElementById('vc-dense-style');if(s)s.remove();var els=document.querySelectorAll('.vc-pin,.vc-grid');for(var i=0;i<els.length;i++){els[i].classList.remove('vc-pin','vc-grid');}var ims=document.images;for(var j=0;j<ims.length;j++){if(ims[j].dataset){delete ims[j].dataset.vcChecked;delete ims[j].dataset.vcWait;}}return 'off';}catch(e){return 'err';}})();", null);
     }
 }

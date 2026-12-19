@@ -84,7 +84,6 @@ final class Appearance {
 
     static void load(Context ctx) {
         if (loaded) return;
-        loaded = true;
         try {
             SharedPreferences p = prefs(ctx);
             int savedShape = p.getInt("shape", SHAPE_CURRENT);
@@ -96,7 +95,7 @@ final class Appearance {
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, 5);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
             transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, 4);
-            preset = p.getInt("preset", 0);
+            preset = clamp(p.getInt("preset", 0), -1, 64);
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
@@ -105,6 +104,7 @@ final class Appearance {
             backdropBlurLevel = clamp(p.getInt("backdrop_blur_level",
                     backdropBlur == 1 ? 60 : 0), 0, 100);
             backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
+            loaded = true;
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
         }

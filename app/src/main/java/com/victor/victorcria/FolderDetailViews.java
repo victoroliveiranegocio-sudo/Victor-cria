@@ -23,9 +23,13 @@ final class FolderDetailViews {
     private FolderDetailViews() { }
 
     static void showFolderDetail(MainActivity host) {
-        host.contentFrame.removeAllViews();
-        LinearLayout screenLayout = host.screenLayout();
         final Store.Topic topic = host.currentTopic;
+        String sig = host.retainedSignature("pasta|" + host.imageSortMode
+                + "|" + host.selectionMode + "|" + host.reorderImagesMode
+                + "|" + topic.images.isEmpty());
+        if (host.revealRetained("pasta:" + topic.id, sig)) return;
+        host.clearContentFrame();
+        LinearLayout screenLayout = host.screenLayout();
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
@@ -53,7 +57,8 @@ final class FolderDetailViews {
         sb.append(size);
         sb.append(size == 1 ? " imagem" : " imagens");
         sb.append(host.reorderImagesMode ? " · reorganizando" : " · segure numa imagem para opções");
-        linearLayout2.addView(host.text(sb.toString(), 13.0f, Ui.TEXT_DIM, false));
+        final TextView subtitle = host.text(sb.toString(), 13.0f, Ui.TEXT_DIM, false);
+        linearLayout2.addView(subtitle);
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
         // ☰ no canto superior direito: funções desta pasta + abas do app
         Button bigButton2 = host.bigButton("☰", false);
@@ -74,15 +79,19 @@ final class FolderDetailViews {
                 host.render();
             }));
         }
-        ArrayList arrayList = host.folderImageRefs(topic);
+        final ArrayList arrayList = host.folderImageRefs(topic);
+        final GridView[] detailGrid = new GridView[1];
+        final ImageGridAdapter[] detailAdapter = new ImageGridAdapter[1];
         if (arrayList.isEmpty()) {
             screenLayout.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new LinearLayout.LayoutParams(-1, 0, 1.0f));
         } else {
             GridView imageGrid = host.imageGrid();
+            detailGrid[0] = imageGrid;
             if (host.selectionMode) {
                 imageGrid.setNumColumns(MainActivity.TAB_LESSONS);
             }
             final ImageGridAdapter imageGridAdapter = new ImageGridAdapter(host, arrayList, true);
+            detailAdapter[0] = imageGridAdapter;
             host.folderDetailAdapter = imageGridAdapter;
             imageGrid.setAdapter((ListAdapter) imageGridAdapter);
             host.registerGrid(imageGrid);
@@ -207,6 +216,23 @@ final class FolderDetailViews {
             }
         }
         host.contentFrame.addView(screenLayout);
+        host.retainScreen("pasta:" + topic.id, sig, screenLayout,
+                detailGrid[0], detailAdapter[0], null, null, () -> {
+                    // dados no lugar: lista e contagem atualizam sem
+                    // reconstruir a tela nem perder a rolagem
+                    arrayList.clear();
+                    arrayList.addAll(host.folderImageRefs(topic));
+                    if (detailAdapter[0] != null) {
+                        detailAdapter[0].notifyDataSetChanged();
+                    }
+                    int n = topic.images.size();
+                    subtitle.setText(n + (n == 1 ? " imagem" : " imagens")
+                            + (host.reorderImagesMode
+                                    ? " \u00b7 reorganizando"
+                                    : " \u00b7 segure numa imagem para op\u00e7\u00f5es"));
+                    text.setText(topic.name.toUpperCase(Locale.ROOT));
+                    updateSendButton(host);
+                });
     }
 
     static void updateSendButton(MainActivity host) {

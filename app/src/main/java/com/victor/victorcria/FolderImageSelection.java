@@ -72,11 +72,27 @@ final class FolderImageSelection {
         }
     }
 
+    private static String imageListSignature(java.util.List<ImageRef> list) {
+        StringBuilder sb = new StringBuilder();
+        for (ImageRef r : list) sb.append(r.item.id).append(';');
+        return sb.toString();
+    }
+
+    private static String topicListSignature(java.util.List<Store.Topic> list) {
+        StringBuilder sb = new StringBuilder();
+        for (Store.Topic t : list) {
+            sb.append(t.id).append(':').append(t.name).append(':')
+                    .append(t.images == null ? 0 : t.images.size()).append(';');
+        }
+        return sb.toString();
+    }
+
     static void refreshFilteredImages(MainActivity host) {
         if (host.currentGridView != null && host.currentTopic == null
                 && host.tab == MainActivity.TAB_IMAGES && !host.viewerController.open) {
             host.currentGridKey = host.gridScrollKey();
         }
+        String beforeImages = imageListSignature(host.filteredImages);
         host.filteredImages.clear();
         String lowerCase = host.query.trim().toLowerCase(Locale.ROOT);
         ArrayList<ImageRef> arrayList = new ArrayList();
@@ -102,9 +118,10 @@ final class FolderImageSelection {
             }
         }
         BaseAdapter baseAdapter = host.imageAdapter;
-        // sem notify antes do primeiro layout: apagaria a posição
-        // de restauração agendada e a grade voltaria ao início
-        if (baseAdapter != null && host.currentGridView != null
+        // só notifica se a lista mudou de fato: revelar a tela viva
+        // não reordena nem rebind tudo sob o dedo
+        if (!beforeImages.equals(imageListSignature(host.filteredImages))
+                && baseAdapter != null && host.currentGridView != null
                 && host.currentGridView.getAdapter() == baseAdapter
                 && GridScrollRestore.shouldNotifyAdapter(
                         host.currentGridView.getHeight())) {
@@ -121,6 +138,7 @@ final class FolderImageSelection {
                 && host.tab == MainActivity.TAB_FOLDERS) {
             host.currentGridKey = host.gridScrollKey();
         }
+        String beforeTopics = topicListSignature(host.filteredTopics);
         host.filteredTopics.clear();
         String lowerCase = host.query == null ? ""
                 : host.query.trim().toLowerCase(Locale.ROOT);
@@ -161,9 +179,8 @@ final class FolderImageSelection {
             });
         }
         BaseAdapter baseAdapter = host.folderAdapter;
-        // sem notify antes do primeiro layout: apagaria a posição
-        // de restauração agendada e a lista voltaria ao início
-        if (baseAdapter != null && host.currentGridView != null
+        if (!beforeTopics.equals(topicListSignature(host.filteredTopics))
+                && baseAdapter != null && host.currentGridView != null
                 && host.currentGridView.getAdapter() == baseAdapter
                 && GridScrollRestore.shouldNotifyAdapter(
                         host.currentGridView.getHeight())) {
@@ -171,6 +188,9 @@ final class FolderImageSelection {
         }
         TextView textView = host.folderEmpty;
         if (textView != null) {
+            textView.setText(host.store.topics.isEmpty()
+                    ? "Nenhuma pasta ainda.\n\nToque no + para criar sua primeira pasta e encher de referências da galeria."
+                    : "Nenhuma pasta encontrada para essa busca.");
             textView.setVisibility(host.filteredTopics.isEmpty() ? 0 : 8);
         }
     }

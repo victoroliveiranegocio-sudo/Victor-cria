@@ -287,7 +287,7 @@ final class ViewerController {
         // Prévia já no lugar (veio do deslize): mostra na hora, sem
         // piscada, enquanto a alta resolução carrega por cima.
         Bitmap enterBitmap = enterBitmapId != null
-                && enterBitmapId.equals(image.id)
+                && enterBitmapId.equals(previewKey(image))
                 ? previewCache.get(enterBitmapId) : null;
         if (enterBitmap != null) {
             zoomImageView.setImageBitmap(enterBitmap);
@@ -312,7 +312,9 @@ final class ViewerController {
             text2.animate().alpha(1f).setDuration(320L).start();
             ViewerAnimation.animateOpen(zoomImageView, from);
         }
-        loadPreviews(prevPreview, nextPreview);
+        // decode principal PRIMEIRO na fila do thumbPool: as prévias
+        // das vizinhas entravam antes e atrasavam justamente a
+        // imagem que o usuário está esperando ver
         final Store.ImageItem decodeItem = image;
         host.thumbPool.execute(() -> {
             Bitmap decodeSampled = ImageUtil.decodeSampled(
@@ -320,6 +322,7 @@ final class ViewerController {
             host.runOnUiThread(() -> onDecoded(
                     progressBar, decodeSampled, zoomImageView, decodeItem));
         });
+        loadPreviews(prevPreview, nextPreview);
     }
 
     private void onDecoded(ProgressBar progressBar, Bitmap bitmap,
@@ -358,6 +361,7 @@ final class ViewerController {
             ((ViewGroup) overlay.getParent()).removeView(overlay);
         }
         overlay = null;
+        host.restoreRetainedPointers();
         backdropView = null;
         veilView = null;
         // libera já: fechar evita render(), então esperar o próximo

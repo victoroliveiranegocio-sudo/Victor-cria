@@ -552,13 +552,22 @@ public final class Store {
         this.profileFocus = "";
         this.booksFolderUri = "";
         this.booksFolderName = "";
+        File tmpFile = new File(this.dataFile.getParentFile(), "data.json.tmp");
         if (!this.dataFile.exists()) {
-            return;
+            // crash no meio da troca: o .tmp completo (com fsync) é a cópia boa
+            if (tmpFile.exists() && tmpFile.length() > 2) {
+                tmpFile.renameTo(this.dataFile);
+            }
+            if (!this.dataFile.exists()) return;
         }
         try {
             FileInputStream fileInputStream = new FileInputStream(this.dataFile);
             try {
-                int length = (int) this.dataFile.length();
+                long fileLen = this.dataFile.length();
+                if (fileLen <= 0 || fileLen > 64L * 1024 * 1024) {
+                    throw new java.io.IOException("data.json tamanho inválido");
+                }
+                int length = (int) fileLen;
                 byte[] bArr = new byte[length];
                 int i2 = 0;
                 while (i2 < length) {
@@ -769,6 +778,26 @@ public final class Store {
             } finally {
             }
         } catch (Exception unused) {
+            // antes de declarar corrupção: o .tmp pode ser a cópia boa
+            File tmp2 = new File(this.dataFile.getParentFile(), "data.json.tmp");
+            if (tmp2.exists() && tmp2.length() > 2) {
+                try {
+                    String txt = new String(java.nio.file.Files.readAllBytes(
+                            tmp2.toPath()), StandardCharsets.UTF_8);
+                    new JSONObject(txt); // valida
+                    this.dataFile.renameTo(new File(this.dataFile.getParentFile(),
+                            "data.json.corrompido-" + System.currentTimeMillis()));
+                    tmp2.renameTo(this.dataFile);
+                    this.topics.clear(); this.boards.clear(); this.palettes.clear();
+                    this.books.clear(); this.excludedBookIds.clear();
+                    this.studyItems.clear(); this.favoriteLessons.clear();
+                    this.socialLinks.clear(); this.trashImages.clear();
+                    this.trashTopics.clear(); this.trashBoards.clear();
+                    this.trashBooks.clear(); this.studyTime.clear();
+                    load();
+                    return;
+                } catch (Exception ignoredTmp) { }
+            }
             try {
                 if (this.dataFile.exists()) {
                     this.dataFile.renameTo(new File(this.dataFile.getParentFile(),
@@ -889,8 +918,8 @@ public final class Store {
 
     public void deleteBook(Book book) {
         this.books.remove(book);
+        saveNow(); // remoção persistida ANTES de apagar o arquivo
         permanentDeleteBook(book);
-        save();
     }
 
     public void deleteImage(Topic topic, ImageItem imageItem) {
@@ -898,19 +927,19 @@ public final class Store {
             topic.images.remove(imageItem);
             topic.touch();
         }
-        deleteImageFiles(imageItem);
         pruneBoards();
-        save();
+        saveNow();
+        deleteImageFiles(imageItem);
     }
 
     public void deleteTopic(Topic topic) {
+        this.topics.remove(topic);
+        pruneBoards();
+        saveNow();
         Iterator<ImageItem> it = topic.images.iterator();
         while (it.hasNext()) {
             deleteImageFiles(it.next());
         }
-        this.topics.remove(topic);
-        pruneBoards();
-        save();
     }
 
     public void deleteTrashBoardPermanently(TrashBoard trashBoard) {
@@ -920,52 +949,46 @@ public final class Store {
 
     public void deleteTrashBookPermanently(TrashBook trashBook) {
         this.trashBooks.remove(trashBook);
+        saveNow();
         permanentDeleteBook(trashBook.book);
-        save();
     }
 
     public void deleteTrashImagePermanently(TrashImage trashImage) {
         this.trashImages.remove(trashImage);
-        deleteImageFiles(trashImage.item);
         pruneBoards();
-        save();
+        saveNow();
+        deleteImageFiles(trashImage.item);
     }
 
     public void deleteTrashTopicPermanently(TrashTopic trashTopic) {
         this.trashTopics.remove(trashTopic);
+        pruneBoards();
+        saveNow();
         Iterator<ImageItem> it = trashTopic.topic.images.iterator();
         while (it.hasNext()) {
             deleteImageFiles(it.next());
         }
-        pruneBoards();
-        save();
     }
 
     public int emptyTrash() {
         int trashCount = trashCount();
-        Iterator<TrashImage> it = this.trashImages.iterator();
-        while (it.hasNext()) {
-            deleteImageFiles(it.next().item);
-        }
-        Iterator<TrashTopic> it2 = this.trashTopics.iterator();
-        while (it2.hasNext()) {
-            Iterator<ImageItem> it3 = it2.next().topic.images.iterator();
-            while (it3.hasNext()) {
-                deleteImageFiles(it3.next());
-            }
-        }
-        Iterator<TrashBook> it4 = this.trashBooks.iterator();
-        while (it4.hasNext()) {
-            permanentDeleteBook(it4.next().book);
-        }
+        java.util.List<TrashImage> deadImages =
+                new java.util.ArrayList<>(this.trashImages);
+        java.util.List<TrashTopic> deadTopics =
+                new java.util.ArrayList<>(this.trashTopics);
+        java.util.List<TrashBook> deadBooks =
+                new java.util.ArrayList<>(this.trashBooks);
         this.trashImages.clear();
         this.trashTopics.clear();
         this.trashBoards.clear();
         this.trashBooks.clear();
         pruneBoards();
-        if (trashCount > 0) {
-            save();
+        if (trashCount > 0) saveNow();
+        for (TrashImage t : deadImages) deleteImageFiles(t.item);
+        for (TrashTopic t : deadTopics) {
+            for (ImageItem im : t.topic.images) deleteImageFiles(im);
         }
+        for (TrashBook t : deadBooks) permanentDeleteBook(t.book);
         return trashCount;
     }
 
@@ -1259,7 +1282,10 @@ public final class Store {
         if (this.pendingSave != null) { this.pendingSave.cancel(false); this.pendingSave = null; }
     }
 
-    public synchronized void unfreezeAfterRestore() { frozenForRestore = false; }
+    public synchronized void unfreezeAfterRestore() {
+        frozenForRestore = false;
+        save(); // restauração falhou: volta a persistir o estado atual
+    }
 
     /** Agenda a gravação agrupando chamadas seguidas (350 ms): salvar
      *  não trava mais a tela serializando o banco inteiro a cada toque. */
@@ -1288,7 +1314,36 @@ public final class Store {
         saveNowLocked();
     }
 
+    private boolean saveRetryScheduled = false;
+
     private synchronized void saveNowLocked() {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            try {
+                saveNowLockedOnce();
+                return;
+            } catch (java.util.ConcurrentModificationException cme) {
+                // mutação concorrente durante a serialização: tenta de novo
+                try { Thread.sleep(40L); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt(); return;
+                }
+            } catch (Exception e) {
+                android.util.Log.e("VictorCria", "save falhou", e);
+                if (!saveRetryScheduled && !frozenForRestore) {
+                    saveRetryScheduled = true;
+                    this.saveExecutor.schedule(() -> {
+                        synchronized (Store.this) {
+                            saveRetryScheduled = false;
+                            saveNowLocked();
+                        }
+                    }, 2000, java.util.concurrent.TimeUnit.MILLISECONDS);
+                }
+                return;
+            }
+        }
+        save(); // reagenda agrupado; nunca perde em silêncio
+    }
+
+    private synchronized void saveNowLockedOnce() {
         try {
             JSONObject jSONObject = new JSONObject();
             JSONArray jSONArray = new JSONArray();
@@ -1393,8 +1448,8 @@ public final class Store {
             jSONObject.put("socialDenseGrid", jSONObject7);
             jSONObject.put("folderSortMode", this.folderSortMode);
             jSONObject.put("miniPlayerEnabled", this.miniPlayerEnabled);
-            jSONObject.put("miniPlayerPosX", this.miniPlayerPosX);
-            jSONObject.put("miniPlayerPosY", this.miniPlayerPosY);
+            jSONObject.put("miniPlayerPosX", finiteFloat(this.miniPlayerPosX, -1f, -1f, 1f));
+            jSONObject.put("miniPlayerPosY", finiteFloat(this.miniPlayerPosY, -1f, -1f, 1f));
             jSONObject.put("miniPlayerCollapsed", this.miniPlayerCollapsed);
             jSONObject.put("breakRemindersEnabled", this.breakRemindersEnabled);
             jSONObject.put("breakIntervalMinutes", this.breakIntervalMinutes);
@@ -1476,17 +1531,25 @@ public final class Store {
                 fileOutputStream.getFD().sync();
                 fileOutputStream.close();
                 if (!file.renameTo(this.dataFile)) {
-                    fileOutputStream = new FileOutputStream(this.dataFile);
-                    try {
-                        fileOutputStream.write(jSONObject13.getBytes(StandardCharsets.UTF_8));
-                        fileOutputStream.close();
-                        file.delete();
-                    } finally {
+                    // nunca truncar o destino: guarda o velho, troca, apaga
+                    File bak = new File(this.dataFile.getParentFile(), "data.json.bak");
+                    bak.delete();
+                    boolean movedOld = this.dataFile.renameTo(bak);
+                    if (file.renameTo(this.dataFile)) {
+                        bak.delete();
+                    } else if (movedOld) {
+                        bak.renameTo(this.dataFile);
+                        throw new java.io.IOException("rename data.json falhou");
+                    } else {
+                        throw new java.io.IOException("rename data.json falhou");
                     }
                 }
             } finally {
             }
-        } catch (Exception unused) {
+        } catch (java.util.ConcurrentModificationException cme) {
+            throw cme;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 

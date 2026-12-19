@@ -392,6 +392,15 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, Integer> gridAnchorIndexByKey =
             new java.util.LinkedHashMap<>();
     private int gridRestoreToken = 0;
+    // Telas vivas retidas (Pastas, Imagens, pasta aberta, Livros):
+    // abrir pasta/imagem/livro NÃO destrói a tela anterior; voltar
+    // revela a mesma vista com rolagem intacta. É a correção de
+    // raiz do retorno bagunçado: render() reconstruindo tudo a
+    // cada troca perdia estado e exigia restauração frágil.
+    private final java.util.Map<String, RetainedScreen> retainedScreens =
+            new java.util.LinkedHashMap<>();
+    private String currentRetainedKey = null;
+    private static final int RETAINED_MAX = 8;
     // rolagem de ScrollView agendada e ainda não aplicada (pre-draw):
     // um render nesse meio-tempo não pode gravar o topo provisório
     private int scrollRestorePendingY = -1;
@@ -448,7 +457,7 @@ public class MainActivity extends Activity {
 
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
-        if (Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
+        if (heavySurface || Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
             this.contentFrame.animate().cancel();
             this.contentFrame.setAlpha(1.0f);
             this.contentFrame.setTranslationX(0.0f);
@@ -467,20 +476,30 @@ public class MainActivity extends Activity {
         // alpha alto e sem escala: esmaecer a tela inteira sobre o
         // fundo misturava as duas telas e piscava/tremulava; a
         // transição é só um assentamento curto e estável
-        float startAlpha = heavySurface ? 1.0f : (soft ? 0.94f : 0.88f);
-        float startTx = soft ? 0.0f : direction * dp(heavySurface ? 14 : 18);
-        float startTy = soft ? dp(5) : 0.0f;
+        float startAlpha = heavySurface || soft ? 1.0f : 0.94f;
+        float startTx = soft ? 0.0f : direction * dp(12);
+        float startTy = 0.0f;
         float startScale = 1.0f;
         if (trans == Appearance.TRANS_FADE && !heavySurface) {
             startAlpha = soft ? 0.82f : 0.62f; startTx = 0.0f; startTy = 0.0f;
         } else if (trans == Appearance.TRANS_SLIDE) {
             startAlpha = 1.0f;
             startTx = direction * dp(heavySurface ? 14 : 28);
-            if (direction == 0) startTx = dp(28);
+            if (direction == 0) startTx = 0.0f;
             startTy = 0.0f;
         } else if (trans == Appearance.TRANS_ZOOM && !heavySurface) {
             startAlpha = soft ? 0.9f : 0.8f; startTx = 0.0f; startTy = 0.0f;
             startScale = soft ? 0.995f : 0.99f;
+        }
+        if (startAlpha == 1.0f && startTx == 0.0f && startTy == 0.0f
+                && startScale == 1.0f) {
+            // retorno suave padrão: sem animador vazio nem camada offscreen
+            this.contentFrame.setAlpha(1.0f);
+            this.contentFrame.setTranslationX(0.0f);
+            this.contentFrame.setTranslationY(0.0f);
+            this.contentFrame.setScaleX(1.0f);
+            this.contentFrame.setScaleY(1.0f);
+            return;
         }
         this.contentFrame.setAlpha(startAlpha);
         this.contentFrame.setTranslationX(startTx);
@@ -497,7 +516,7 @@ public class MainActivity extends Activity {
                     .translationY(0.0f)
                     .scaleX(1.0f)
                     .scaleY(1.0f)
-                    .setDuration(soft ? 180L : 240L)
+                    .setDuration(soft ? 140L : 190L)
                     .setInterpolator(motionDecelerate())
                     .withEndAction(() -> {
                         if (seq != this.transitionSeq || this.contentFrame == null) return;
@@ -642,8 +661,12 @@ public class MainActivity extends Activity {
      *  ampliados. Padrão DESLIGADA ao atualizar; só liga se o usuário
      *  ligar no Perfil. Correções de texto/defeito valem sempre. */
     boolean accessibilityOn() {
-        return getSharedPreferences("victorcria_ui", MODE_PRIVATE)
-                .getBoolean("accessibility", false);
+        try {
+            return getSharedPreferences("victorcria_ui", MODE_PRIVATE)
+                    .getBoolean("accessibility", false);
+        } catch (ClassCastException e) {
+            return false; // pref com tipo errado (backup editado) não trava
+        }
     }
 
     void setAccessibilityOn(boolean on) {
@@ -1935,140 +1958,234 @@ public class MainActivity extends Activity {
         return -1;
     }
 
+    /** Assinatura visual/estrutural: tema, aparência, acessibilidade
+     *  e tela cheia. Mudou => tela retida não serve, reconstrói. */
+    String retainedSignature(String extra) {
+        return Appearance.shape + "," + Appearance.iconStyle + ","
+                + Appearance.font + "," + Appearance.folder + ","
+                + Appearance.backdrop + "," + Appearance.backdropBlurLevel
+                + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.SURFACE_ALT
+                + "," + Ui.ACCENT + "," + Ui.TEXT + "," + Ui.TEXT_DIM
+                + "," + Ui.ACCENT_TEXT + "," + Ui.SELECT + "," + Ui.SEARCH_BG
+                + "|" + getResources().getDisplayMetrics().widthPixels
+                + "," + getResources().getConfiguration().fontScale
+                + "," + folderColumns() + "," + imageColumns() + "," + bookColumns()
+                + "|" + accessibilityOn() + "|" + this.appFullscreen
+                + "|" + this.themePhotoActive + "," + this.themePhotoBlur
+                + "|" + (this.store == null ? "" : this.store.profileName)
+                + "," + profilePhotoStamp()
+                + "|" + extra;
+    }
+
+    /** Revela a tela viva retida, se a assinatura confere. A vista
+     *  é a MESMA de antes: rolagem, seleção e estado intactos,
+     *  revelação instantânea, sem reconstruir nem restaurar. */
+    boolean revealRetained(String key, String signature) {
+        RetainedScreen s = this.retainedScreens.remove(key);
+        if (s == null || !s.reusableFor(signature)) {
+            if (s != null && s.root.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) s.root.getParent()).removeView(s.root);
+            }
+            return false;
+        }
+        this.retainedScreens.put(key, s); // LRU: revelar renova
+        // outras telas retidas só somem (continuam anexadas e
+        // vivas); telas não retidas saem de vez
+        for (int i = this.contentFrame.getChildCount() - 1; i >= 0; i--) {
+            android.view.View child = this.contentFrame.getChildAt(i);
+            if (child == s.root) continue;
+            if (isRetainedRoot(child)) {
+                child.setVisibility(android.view.View.GONE);
+            } else {
+                this.contentFrame.removeViewAt(i);
+            }
+        }
+        if (s.root.getParent() != this.contentFrame) {
+            if (s.root.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) s.root.getParent()).removeView(s.root);
+            }
+            this.contentFrame.addView(s.root);
+        }
+        s.root.setVisibility(android.view.View.VISIBLE);
+        s.root.setAlpha(1.0f);
+        s.root.setTranslationX(0.0f);
+        s.root.setTranslationY(0.0f);
+        this.currentRetainedKey = key;
+        this.currentGridView = s.grid;
+        this.currentGridKey = s.grid == null ? null : gridScrollKey();
+        this.currentScrollView = s.scroll;
+        if ("pastas".equals(key)) {
+            this.folderAdapter = s.adapter;
+            this.folderEmpty = s.empty;
+        } else if ("imagens".equals(key)) {
+            this.imageAdapter = s.adapter;
+            this.imageEmpty = s.empty;
+        } else if (key.startsWith("pasta:")) {
+            this.folderDetailAdapter = s.adapter;
+        } else if ("livros".equals(key)) {
+            this.readerController.bookAdapter = s.adapter;
+            this.readerController.bookEmpty = s.empty;
+        }
+        if (s.refresh != null) s.refresh.run();
+        return true;
+    }
+
+    /** Retém a tela recém-montada para o próximo retorno. */
+    void retainScreen(String key, String signature, android.view.View root,
+            GridView grid, BaseAdapter adapter, TextView empty,
+            ScrollView scroll, Runnable refresh) {
+        RetainedScreen old = this.retainedScreens.get(key);
+        if (old != null && old.root != root
+                && old.root.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) old.root.getParent()).removeView(old.root);
+        }
+        this.retainedScreens.put(key, new RetainedScreen(
+                root, signature, grid, adapter, empty, scroll, refresh));
+        this.currentRetainedKey = key;
+        while (this.retainedScreens.size() > RETAINED_MAX) {
+            java.util.Iterator<String> it = this.retainedScreens.keySet().iterator();
+            boolean removed = false;
+            while (it.hasNext()) {
+                String k = it.next();
+                if (!k.equals(this.currentRetainedKey)
+                        && !k.equals("pastas") && !k.equals("imagens")
+                        && !k.equals("livros")) {
+                    RetainedScreen evicted = this.retainedScreens.get(k);
+                    if (evicted != null && evicted.root.getParent()
+                            instanceof android.view.ViewGroup) {
+                        ((android.view.ViewGroup) evicted.root.getParent())
+                                .removeView(evicted.root);
+                    }
+                    it.remove();
+                    removed = true;
+                    break;
+                }
+            }
+            if (!removed) break;
+        }
+    }
+
+    private long profilePhotoStamp() {
+        try {
+            java.io.File f = this.store.profilePhotoFile();
+            return f.exists() ? f.lastModified() + f.length() : 0L;
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    private boolean isRetainedRoot(android.view.View v) {
+        for (RetainedScreen r : this.retainedScreens.values()) {
+            if (r.root == v) return true;
+        }
+        return false;
+    }
+
+    /** Limpa a área de conteúdo SEM destruir telas retidas: elas
+     *  ficam anexadas e ocultas, com rolagem/estado intactos.
+     *  Substitui contentFrame.removeAllViews() em todo o app. */
+    void clearContentFrame() {
+        this.currentRetainedKey = null;
+        for (int i = this.contentFrame.getChildCount() - 1; i >= 0; i--) {
+            android.view.View child = this.contentFrame.getChildAt(i);
+            Object tag = child.getTag();
+            if (isRetainedRoot(child)
+                    || (tag instanceof String
+                            && ((String) tag).startsWith("vc-social:"))) {
+                // tela viva e frame de aba de site ficam anexados e
+                // ocultos: WebView não desanexa/reanexa (quadro branco)
+                child.setVisibility(android.view.View.GONE);
+            } else {
+                this.contentFrame.removeViewAt(i);
+            }
+        }
+    }
+
+    /** Pressão de memória / dados restaurados: solta as telas
+     *  retidas que não estão na tela. */
+    void dropRetainedScreens(boolean keepCurrent) {
+        java.util.Iterator<java.util.Map.Entry<String, RetainedScreen>> it =
+                this.retainedScreens.entrySet().iterator();
+        while (it.hasNext()) {
+            java.util.Map.Entry<String, RetainedScreen> e = it.next();
+            if (keepCurrent && e.getKey().equals(this.currentRetainedKey)) continue;
+            if (e.getValue().root.getVisibility() == android.view.View.VISIBLE
+                    && e.getValue().root.getParent() == this.contentFrame) continue;
+            if (e.getValue().root.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) e.getValue().root.getParent())
+                        .removeView(e.getValue().root);
+            }
+            it.remove();
+        }
+    }
+
+    /** Fecha overlay (visualizador) sem render: ponteiros voltam
+     *  para a tela viva que ficou embaixo. */
+    void restoreRetainedPointers() {
+        RetainedScreen s = this.currentRetainedKey == null ? null
+                : this.retainedScreens.get(this.currentRetainedKey);
+        if (s == null) return;
+        this.currentGridView = s.grid;
+        this.currentGridKey = s.grid == null ? null : gridScrollKey();
+        this.currentScrollView = s.scroll;
+        if ("pastas".equals(this.currentRetainedKey)) {
+            this.folderAdapter = s.adapter; this.folderEmpty = s.empty;
+        } else if ("imagens".equals(this.currentRetainedKey)) {
+            this.imageAdapter = s.adapter; this.imageEmpty = s.empty;
+        } else if (this.currentRetainedKey.startsWith("pasta:")) {
+            this.folderDetailAdapter = s.adapter;
+        } else if ("livros".equals(this.currentRetainedKey)) {
+            this.readerController.bookAdapter = s.adapter;
+            this.readerController.bookEmpty = s.empty;
+        }
+        if (s.refresh != null) s.refresh.run();
+    }
+
     void registerGrid(GridView gridView) {
         this.currentGridView = gridView;
         this.currentGridKey = gridScrollKey();
         final String key = this.currentGridKey;
+        // Tela viva retida é o caminho normal de retorno: a grade
+        // nunca foi destruída, a rolagem já está onde parou.
+        // registerGrid só roda em montagem nova (primeira vez,
+        // tema/estado mudou): aí posiciona uma vez, visível, sem
+        // grade invisível nem tentativas agendadas — esse
+        // mecanismo causava tela vazia/desfocada por segundos.
         int pos = this.pendingGridPos;
         int top = this.pendingGridTop;
         if (pos < 0) {
-            // voltando de outra tela (pasta/leitor/visualizador/aba):
-            // restaura a posição memorizada deste contexto
             int[] saved = this.gridScrollByKey.get(key);
             if (saved != null) {
                 pos = saved[0];
                 top = saved[1];
             }
-        } else {
-            rememberGridScroll(key, pos, top);
         }
         this.pendingGridPos = -1;
-        final String anchorId = this.gridAnchorByKey.get(key);
-        final Integer anchorAtCaptureBox = this.gridAnchorIndexByKey.get(key);
-        final int anchorAtCapture = anchorAtCaptureBox == null ? -1 : anchorAtCaptureBox;
-        final int token = ++this.gridRestoreToken;
-        final boolean[] userTouched = {false};
-        // memoriza ao rolar (fora da restauração): posição real
+        this.gridRestorePending = false;
+        this.gridRestoreTarget = -1;
+        gridView.setAlpha(1.0f);
         gridView.setOnScrollListener(new AbsListView.OnScrollListener() {
-            @Override public void onScrollStateChanged(AbsListView v, int state) {
-                if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) {
-                    userTouched[0] = true;
-                }
-            }
+            @Override public void onScrollStateChanged(AbsListView v, int state) { }
             @Override public void onScroll(AbsListView v, int first, int visible, int total) {
                 if (v.getHeight() == 0 || visible == 0) return;
-                if (gridRestorePending && token == gridRestoreToken) return;
                 android.view.View child = v.getChildAt(0);
                 int t = (child == null ? 0 : child.getTop()) - v.getPaddingTop();
                 rememberGridScroll(key, first, t);
             }
         });
-        if (anchorId == null && pos <= 0 && !(pos == 0 && top < 0)) return;
-        final int restorePos = pos;
-        final int restoreTop = top;
-        this.gridRestorePending = true;
-        this.gridRestoreTarget = restorePos;
-        // Nasce INVISÍVEL e só é revelada já na posição EXATA
-        // (índice + deslocamento em pixels de onde parou): nada de
-        // quadro no topo nem deslize visível até a âncora — isso
-        // confunde e o usuário pode clicar na pasta errada no
-        // impulso. registerGrid roda antes de a grade entrar na
-        // tela, então o alpha 0 vale desde o primeiro quadro.
-        // Âncora por id é só a garantia de destino se a lista mudou.
-        gridView.setAlpha(0.0f);
-        final Runnable[] reveal = new Runnable[1];
-        reveal[0] = () -> {
-            if (gridView instanceof ElasticGridView) {
-                ((ElasticGridView) gridView).setRestoreGate(null);
-            }
-            gridView.setAlpha(1.0f);
-        };
-        if (gridView instanceof ElasticGridView) {
-            // tocar durante a montagem: revela e cancela, sem lutar
-            // com o usuário nem clicar às cegas
-            ((ElasticGridView) gridView).setRestoreGate(() -> {
-                userTouched[0] = true;
-                if (token == gridRestoreToken) {
-                    gridRestorePending = false;
-                    gridRestoreTarget = -1;
+        if (pos > 0 || (pos == 0 && top < 0)) {
+            final int restorePos = pos;
+            final int restoreTop = top;
+            gridView.setSelectionFromTop(restorePos, restoreTop);
+            // uma reafirmação pós-layout, visível e instantânea
+            gridView.post(() -> {
+                if (currentGridView == gridView
+                        && gridView.getFirstVisiblePosition() == 0
+                        && restorePos > 0) {
+                    gridView.setSelectionFromTop(restorePos, restoreTop);
                 }
-                reveal[0].run();
             });
         }
-        // posiciona já, antes do primeiro desenho (pode ser
-        // descartado sem layout/dados: as tentativas repetem,
-        // sempre invisível, até assentar exatamente)
-        if (restorePos >= 0) {
-            gridView.setSelectionFromTop(restorePos, restoreTop);
-        }
-        final Runnable[] attempt = new Runnable[1];
-        final int[] tries = {0};
-        attempt[0] = () -> {
-            if (token != gridRestoreToken || currentGridView != gridView
-                    || userTouched[0]) {
-                if (token == gridRestoreToken) {
-                    gridRestorePending = false;
-                    gridRestoreTarget = -1;
-                }
-                reveal[0].run();
-                return;
-            }
-            int count = gridView.getAdapter() == null ? 0
-                    : gridView.getAdapter().getCount();
-            int anchorNow = anchorIndex(key, anchorId);
-            int target = GridScrollRestore.exactRestorePos(
-                    restorePos, anchorNow, anchorAtCapture);
-            boolean settled = false;
-            if (gridView.getHeight() > 0 && count > 0 && target >= 0) {
-                target = Math.min(target, count - 1);
-                int first = gridView.getFirstVisiblePosition();
-                int last = gridView.getLastVisiblePosition();
-                android.view.View child = gridView.getChildAt(0);
-                int childTop = child == null ? Integer.MIN_VALUE : child.getTop();
-                int desiredChildTop = gridView.getPaddingTop() + restoreTop;
-                if (tries[0] > 0 && GridScrollRestore.exactSettled(
-                        first, childTop, target, desiredChildTop, 2)) {
-                    settled = true; // exatamente onde parou
-                } else if (tries[0] >= 4 && anchorNow >= 0
-                        && GridScrollRestore.anchorSettled(anchorNow, first, last)
-                        && first <= target) {
-                    // fim de lista/clamp impede o pixel exato:
-                    // âncora visível já é o destino certo
-                    settled = true;
-                } else {
-                    gridRestoreTarget = target;
-                    // ida instantânea invisível, sem smoothScroll:
-                    // nenhum deslize visível até a posição
-                    gridView.setSelectionFromTop(target, restoreTop);
-                }
-            }
-            tries[0]++;
-            // grade vazia não fica invisível esperando à toa
-            if (count == 0 && tries[0] >= 4) settled = true;
-            if (settled || tries[0] >= GridScrollRestore.MAX_ATTEMPTS) {
-                gridRestorePending = false;
-                gridRestoreTarget = -1;
-                if (settled) {
-                    gridAnchorByKey.remove(key); // consumida
-                    gridAnchorIndexByKey.remove(key);
-                }
-                reveal[0].run(); // só agora aparece, já posicionada
-                return;
-            }
-            gridView.postDelayed(attempt[0],
-                    GridScrollRestore.attemptDelayMs(tries[0]));
-        };
-        gridView.post(attempt[0]);
     }
 
     void renderPreservingScroll() {
@@ -2082,53 +2199,20 @@ public class MainActivity extends Activity {
     void applyPendingScroll(ScrollView scrollView) {
         final int y = this.pendingScrollY;
         this.pendingScrollY = -1; // consome: não vaza para a próxima tela
-        if (y <= 0) {
-            return;
-        }
-        // nasce invisível e só aparece já no deslocamento exato:
-        // nenhum quadro no topo nem deslize visível até a posição
-        this.scrollRestorePendingY = y;
-        scrollView.setAlpha(0.0f);
-        final boolean[] revealed = {false};
-        Runnable reveal = () -> {
-            if (revealed[0]) return;
-            revealed[0] = true;
-            if (scrollView instanceof ElasticScrollView) {
-                ((ElasticScrollView) scrollView).setRestoreGate(null);
-            }
-            scrollView.setAlpha(1.0f);
-            if (scrollRestorePendingY == y) scrollRestorePendingY = -1;
-        };
-        if (scrollView instanceof ElasticScrollView) {
-            // tocar durante a montagem: revela e cancela, sem lutar
-            ((ElasticScrollView) scrollView).setRestoreGate(reveal);
-        }
+        this.scrollRestorePendingY = -1;
+        if (y <= 0) return;
+        // visível e instantâneo: nada de nascer invisível esperando
+        // pre-draw (tela vazia). ScrollView aceita scrollTo antes
+        // do layout e o mantém ao medir.
+        scrollView.setAlpha(1.0f);
         scrollView.scrollTo(0, y);
-        scrollView.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                scrollView.getViewTreeObserver().removeOnPreDrawListener(this);
+        scrollView.post(() -> {
+            if (currentScrollView == scrollView && scrollView.getScrollY() == 0) {
                 scrollView.scrollTo(0, y);
-                // revela no próximo quadro, já posicionada (o
-                // scrollTo do pre-draw vale para este desenho)
-                scrollView.post(reveal);
-                return true;
             }
         });
-        // se o pre-draw não vier (tela removida), não ficar invisível
-        scrollView.postDelayed(reveal, 900L);
     }
 
-    /** Página do cache (anterior/atual já renderizadas não são refeitas no avanço). */
-
-
-    /* JADX INFO: Access modifiers changed from: private */
-    /** Tom da própria cor: mesmo matiz/saturação, só a luminosidade HSL
-     *  muda um pouco. Nunca mistura preto nem branco na cor do tema. */
-
-    /** Captura leve do conteúdo atrás (1/6 da resolução) já desfocada, para
-     *  o efeito vidro fosco da gaveta sem custo contínuo de GPU/memória:
-     *  ~180x400 px, reciclada ao fechar. */
     Bitmap captureBlurredBackdrop() {
         View src = this.contentFrame != null ? this.contentFrame : this.root;
         return BlurUtil.captureBlurred(src, Ui.BG);
@@ -2483,7 +2567,7 @@ public class MainActivity extends Activity {
 
     /** Aba Backup: local (completo/leve/pasta do celular/restaurar) + nuvem Drive. */
     private void showBackupTab() {
-        this.contentFrame.removeAllViews();
+        clearContentFrame();
         LinearLayout screenLayout = screenLayout();
         screenLayout.addView(tabsHeader());
         ScrollView scrollView = new ElasticScrollView(this);
@@ -2731,6 +2815,15 @@ public class MainActivity extends Activity {
             closeMainMenuAnimated(null);
             return true;
         }
+        if (this.notesPopup != null && this.notesPopup.isShowing()) {
+            this.notesPopup.dismiss();
+            return true;
+        }
+        if (this.tabsController.jointPopup != null
+                && this.tabsController.jointPopup.isShowing()) {
+            this.tabsController.jointPopup.dismiss();
+            return true;
+        }
         if (this.socialPopupClosing) {
             return true;
         }
@@ -2758,15 +2851,6 @@ public class MainActivity extends Activity {
         }
         if (this.viewerController.open) {
             closeViewerAnimated();
-            return true;
-        }
-        if (this.notesPopup != null && this.notesPopup.isShowing()) {
-            this.notesPopup.dismiss();
-            return true;
-        }
-        if (this.tabsController.jointPopup != null
-                && this.tabsController.jointPopup.isShowing()) {
-            this.tabsController.jointPopup.dismiss();
             return true;
         }
         if (this.trashOpen) {
@@ -3940,6 +4024,7 @@ public class MainActivity extends Activity {
         if (this.socialPopupWebView != null) {
             try { this.socialPopupWebView.onPause(); } catch (Exception ignored) { }
         }
+        flushAllPendingSaves(); // acumula estudo ainda em primeiro plano
         this.appForeground = false;
         this.mainHandler.removeCallbacks(this.studyTicker);
         scheduleBreakAlarms();
@@ -3959,6 +4044,7 @@ public class MainActivity extends Activity {
         super.onTrimMemory(level);
         // pressão de memória: devolve caches em vez de esperar o sistema matar
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            dropRetainedScreens(true);
             this.thumbCache.trimToSize(this.thumbCache.size() / 2);
             if (this.boardView != null) this.boardView.trimCache();
         }

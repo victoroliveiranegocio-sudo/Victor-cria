@@ -43,8 +43,8 @@ final class MiniPlayerController {
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) host.miniPlayerView.getLayoutParams();
         int max = Math.max(1, host.root.getWidth() - host.miniPlayerView.getWidth());
         int max2 = Math.max(1, host.root.getHeight() - host.miniPlayerView.getHeight());
-        host.store.miniPlayerPosX = MathUtil.clampFloat(layoutParams.leftMargin / max);
-        host.store.miniPlayerPosY = MathUtil.clampFloat(layoutParams.topMargin / max2);
+        host.store.miniPlayerPosX = MathUtil.clampFloat((float) layoutParams.leftMargin / max);
+        host.store.miniPlayerPosY = MathUtil.clampFloat((float) layoutParams.topMargin / max2);
         host.store.save();
     }
 

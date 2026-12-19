@@ -51,9 +51,14 @@ final class ThemeApplier {
 
     static int[] applySaved(MainActivity host) {
         android.content.SharedPreferences prefs = host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE);
-        boolean photoActive = prefs.getBoolean("theme_photo", false);
-        int photoBlur = Math.max(0, Math.min(100, prefs.getInt("theme_photo_blur", 35)));
-        String bg = prefs.getString("theme_bg", null);
+        boolean photoActive; int photoBlur; String bg;
+        try {
+            photoActive = prefs.getBoolean("theme_photo", false);
+            photoBlur = Math.max(0, Math.min(100, prefs.getInt("theme_photo_blur", 35)));
+            bg = prefs.getString("theme_bg", null);
+        } catch (ClassCastException e) {
+            return new int[]{0, 35}; // pref com tipo errado não trava a abertura
+        }
         if (bg == null) return new int[]{photoActive ? 1 : 0, photoBlur};
         String surface = prefs.getString("theme_surface", "#161616");
         String accent = prefs.getString("theme_accent", "#FFFFFF");

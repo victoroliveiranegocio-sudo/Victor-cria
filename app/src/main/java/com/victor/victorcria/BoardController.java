@@ -757,7 +757,7 @@ final class BoardController {
 
 
     static void showBoardTab(MainActivity host) {
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         if (!host.boardFullscreen) screenLayout.addView(host.tabsHeader());
         if (!host.boardOpen || host.currentBoard == null || !host.store.boards.contains(host.currentBoard)) {

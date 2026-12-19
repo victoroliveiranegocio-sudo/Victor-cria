@@ -629,95 +629,44 @@ final class ImportController {
 
     /* renamed from: lambda$importImages$72$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m91lambda$importImages$72$comvictorvictorcriaMainActivity(MainActivity host, Uri uri, Store.Topic topic, AtomicInteger atomicInteger, AtomicInteger atomicInteger2, AtomicInteger atomicInteger3, final TextView textView, final int i, CountDownLatch countDownLatch) throws Exception {
-        Runnable runnable;
+        // um item ruim não quebra o lote nem conta duas vezes: cópia com
+        // try-with-resources, parcial apagado no erro, falha contada uma
+        // vez aqui (o chamador só conta se algo escapar daqui, o que não
+        // acontece para erro de item) e progresso avançado uma vez só
         File newImageFile = null;
-        InputStream openInputStream = null;
-        FileOutputStream fileOutputStream = null;
-        File file = null;
         try {
-            try {
-                String type = host.getContentResolver().getType(uri);
-                String extensionFromMimeType = type != null ? MimeTypeMap.getSingleton().getExtensionFromMimeType(type) : null;
-                if (extensionFromMimeType == null || extensionFromMimeType.isEmpty()) {
-                    extensionFromMimeType = "jpg";
-                }
-                newImageFile = host.store.newImageFile(extensionFromMimeType);
-                openInputStream = host.getContentResolver().openInputStream(uri);
-                try {
-                    fileOutputStream = new FileOutputStream(newImageFile);
-                    try {
-                    } finally {
-                    }
-                } catch (Throwable th) {
-                    if (openInputStream != null) {
-                        try {
-                            openInputStream.close();
-                        } catch (Throwable th2) {
-                            th.addSuppressed(th2);
-                        }
-                    }
-                    throw new RuntimeException(th);
-                }
-            } catch (Throwable th3) {
-                final int incrementAndGet = atomicInteger3.incrementAndGet();
-                host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda186
-                    @Override // java.lang.Runnable
-                    public final void run() {
-                        textView.setText("  Importando " + incrementAndGet + " de " + i + "…");
-                    }
-                });
-                throw th3;
+            String type = host.getContentResolver().getType(uri);
+            String extensionFromMimeType = type != null ? MimeTypeMap.getSingleton().getExtensionFromMimeType(type) : null;
+            if (extensionFromMimeType == null || extensionFromMimeType.isEmpty()) {
+                extensionFromMimeType = "jpg";
             }
+            newImageFile = host.store.newImageFile(extensionFromMimeType);
+            try (InputStream openInputStream = host.getContentResolver().openInputStream(uri);
+                 FileOutputStream fileOutputStream = new FileOutputStream(newImageFile)) {
+                if (openInputStream == null) throw new IllegalStateException("sem acesso");
+                byte[] bArr = new byte[65536];
+                int read;
+                while ((read = openInputStream.read(bArr)) > 0) {
+                    fileOutputStream.write(bArr, 0, read);
+                }
+            }
+            if (!FileUtil.isDecodableImage(newImageFile)) {
+                throw new IllegalStateException("não é imagem legível");
+            }
+            Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
+            imageItem.sourceOrigin = "local:" + uri.toString();
+            synchronized (host.store) {
+                topic.images.add(imageItem);
+            }
+            newImageFile = null; // entrou na pasta: não é mais parcial
+            atomicInteger.incrementAndGet();
         } catch (Exception unused) {
-            if (0 != 0) {
-                file.delete();
-            }
+            if (newImageFile != null) newImageFile.delete();
             atomicInteger2.incrementAndGet();
-            final int incrementAndGet2 = atomicInteger3.incrementAndGet();
-            runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda186
-                @Override // java.lang.Runnable
-                public final void run() {
-                    textView.setText("  Importando " + incrementAndGet2 + " de " + i + "…");
-                }
-            };
+        } finally {
+            final int done = atomicInteger3.incrementAndGet();
+            host.runOnUiThread(() -> textView.setText("  Importando " + done + " de " + i + "…"));
         }
-        if (openInputStream == null) {
-            throw new IllegalStateException("sem acesso");
-        }
-        byte[] bArr = new byte[65536];
-        while (true) {
-            int read = openInputStream.read(bArr);
-            if (read <= 0) {
-                break;
-            } else {
-                fileOutputStream.write(bArr, 0, read);
-            }
-        }
-        fileOutputStream.close();
-        if (openInputStream != null) {
-            openInputStream.close();
-        }
-        if (!FileUtil.isDecodableImage(newImageFile)) {
-            newImageFile.delete();
-            atomicInteger2.incrementAndGet();
-            int doneBad = atomicInteger3.incrementAndGet();
-            host.runOnUiThread(() -> textView.setText("  Importando " + doneBad + " de " + i + "…"));
-            return;
-        }
-        Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
-        imageItem.sourceOrigin = "local:" + uri.toString();
-        synchronized (host.store) {
-            topic.images.add(imageItem);
-        }
-        atomicInteger.incrementAndGet();
-        final int incrementAndGet3 = atomicInteger3.incrementAndGet();
-        runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda186
-            @Override // java.lang.Runnable
-            public final void run() {
-                textView.setText("  Importando " + incrementAndGet3 + " de " + i + "…");
-            }
-        };
-        host.runOnUiThread(runnable);
     }
 
     /* renamed from: lambda$importImages$73$com-victor-victorcria-MainActivity, reason: not valid java name */

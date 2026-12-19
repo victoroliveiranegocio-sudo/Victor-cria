@@ -100,21 +100,31 @@ final class ThumbLoader {
         String str4 = null;
         File file = new File(host.getCacheDir(), "web-thumbs");
         file.mkdirs();
-        File file2 = new File(file, Integer.toHexString(str.hashCode()) + ".jpg");
+        // nome com SHA-256 truncado (128 bits): hashCode de 32 bits
+        // colidia thumbs de imagens diferentes; cache antigo com o nome
+        // velho é só abandonado (é cache, regenera sozinho)
+        File file2 = new File(file, webThumbName(str));
         Bitmap decodeSampled = (!file2.exists() || file2.length() <= 0) ? null : ImageUtil.decodeSampled(file2, i);
+        if (decodeSampled == null && file2.exists()) file2.delete(); // cache truncado/corrompido
         if (decodeSampled == null && host.isOnline()) {
             try {
                 str4 = CookieManager.getInstance().getCookie(str2);
             } catch (Exception unused) {
                 str4 = null;
             }
+            // baixa para temporário e só renomeia se decodificar: kill ou
+            // rede cortada no meio não deixa thumb parcial definitivo
+            File tmp = new File(file, file2.getName() + ".tmp-"
+                    + Thread.currentThread().getId());
             try {
-                NetUtil.downloadToFile(str2, file2, null, str4, str3);
-                decodeSampled = ImageUtil.decodeSampled(file2, i);
-                if (decodeSampled == null) {
-                    file2.delete();
+                NetUtil.downloadToFile(str2, tmp, null, str4, str3);
+                decodeSampled = ImageUtil.decodeSampled(tmp, i);
+                if (decodeSampled == null || !tmp.renameTo(file2)) {
+                    tmp.delete();
+                    if (decodeSampled == null) file2.delete();
                 }
             } catch (Exception unused2) {
+                tmp.delete();
             }
         }
         if (decodeSampled == null) {
@@ -128,5 +138,20 @@ final class ThumbLoader {
                 MainActivity.lambda$loadWebThumbIntoTarget$254(str, imageView, fDecode2);
             }
         });
+    }
+
+    private static String webThumbName(String key) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(36);
+            for (int i = 0; i < 16; i++) {
+                sb.append(Character.forDigit((digest[i] >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(digest[i] & 0xF, 16));
+            }
+            return sb.append(".jpg").toString();
+        } catch (Exception e) {
+            return Integer.toHexString(key.hashCode()) + ".jpg";
+        }
     }
 }

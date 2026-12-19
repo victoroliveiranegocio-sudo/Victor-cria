@@ -362,7 +362,7 @@ final class LessonsController {
 
     void showLessonsTab() {
 
-        host.contentFrame.removeAllViews();
+        host.clearContentFrame();
 
         LinearLayout screenLayout = host.screenLayout();
 

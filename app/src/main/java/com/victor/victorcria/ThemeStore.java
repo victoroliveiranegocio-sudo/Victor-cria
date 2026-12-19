@@ -55,21 +55,11 @@ final class ThemeStore {
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
-            // nasce invisível e só aparece já na posição exata:
-            // nenhum quadro no topo nem deslize visível
-            if (y > 0) scroll.setAlpha(0.0f);
+            // mesma ScrollView viva: só reposiciona visível e
+            // instantâneo, sem nascer invisível (tela vazia)
+            scroll.setAlpha(1.0f);
+            scroll.scrollTo(0, y);
             scroll.post(() -> scroll.scrollTo(0, y));
-            scroll.getViewTreeObserver().addOnPreDrawListener(
-                    new android.view.ViewTreeObserver.OnPreDrawListener() {
-                        @Override public boolean onPreDraw() {
-                            scroll.getViewTreeObserver()
-                                    .removeOnPreDrawListener(this);
-                            scroll.scrollTo(0, y);
-                            scroll.post(() -> scroll.setAlpha(1.0f));
-                            return true;
-                        }
-                    });
-            if (y > 0) scroll.postDelayed(() -> scroll.setAlpha(1.0f), 900L);
         };
         refresh[0].run();
     }

@@ -92,13 +92,23 @@ public final class PdfUtil {
             long j = i;
             Bitmap renderPage = session.renderPage(0, i, (i * 3) / 2, ((j * j) * 3) / 2);
             if (renderPage == null) return null;
+            // temporário + rename: kill no meio não deixa thumb truncado
+            File tmp = null;
             try {
                 File parentFile = file.getParentFile();
                 if (parentFile != null) parentFile.mkdirs();
-                try (FileOutputStream out = new FileOutputStream(file)) {
-                    renderPage.compress(Bitmap.CompressFormat.JPEG, 82, out);
+                tmp = File.createTempFile("thumb-", ".tmp",
+                        parentFile != null ? parentFile : new File("."));
+                boolean written;
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    written = renderPage.compress(Bitmap.CompressFormat.JPEG, 82, out);
                 }
-            } catch (Exception unused) { }
+                if (!written || tmp.length() == 0 || !tmp.renameTo(file)) {
+                    tmp.delete();
+                }
+            } catch (Exception unused) {
+                if (tmp != null) tmp.delete();
+            }
             return renderPage;
         } catch (Exception unused) {
             return null;

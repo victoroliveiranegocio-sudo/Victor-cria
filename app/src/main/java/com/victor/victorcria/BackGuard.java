@@ -18,7 +18,7 @@ package com.victor.victorcria;
  *    duplicata do mesmo aperto e é ignorado;
  *  - voltar legítimo depois da janela funciona normalmente. */
 final class BackGuard {
-    static final long WINDOW_MS = 700L;
+    static final long WINDOW_MS = 350L;
 
     private boolean keyDown;
     private boolean keyHandled;

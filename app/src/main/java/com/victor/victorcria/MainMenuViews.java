@@ -22,7 +22,10 @@ final class MainMenuViews {
 
     static java.util.List<Integer> menuOrder(MainActivity host) {
         java.util.List<Integer> order = new java.util.ArrayList<>();
-        String saved = host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).getString("menu_order", "");
+        String saved;
+        try {
+            saved = host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).getString("menu_order", "");
+        } catch (ClassCastException e) { saved = ""; }
         if (saved != null && !saved.isEmpty()) {
             for (String part : saved.split(",")) {
                 try { int v = Integer.parseInt(part.trim()); if (v >= 0 && v < 11 && !order.contains(v)) order.add(v); }
@@ -60,8 +63,13 @@ final class MainMenuViews {
             return;
         }
         host.mainMenuClosing = true;
-        // durante a saída a gaveta não aceita outro toque (ação dupla)
-        if (host.mainMenuOverlay != null) disableClicks(host.mainMenuOverlay);
+        // durante a saída o overlay CONSOME o toque: nada vaza
+        // para a grade atrás nem dispara ação dupla
+        if (host.mainMenuOverlay != null) {
+            disableClicks(host.mainMenuOverlay);
+            host.mainMenuOverlay.setClickable(true);
+            host.mainMenuOverlay.setOnTouchListener((v, e) -> true);
+        }
         // retorno suave: a gaveta sai desacelerando e a tela nova só
         // começa a assentar no fim do movimento (antes eram 110ms com
         // aceleração dura e as duas animações brigavam)
@@ -75,6 +83,16 @@ final class MainMenuViews {
             scrim.animate().cancel();
             scrim.animate().alpha(0.0f).setDuration(300L)
                     .setInterpolator(host.motionDecelerate()).start();
+        }
+        // fundo desfocado esmaece junto: a tela nova não fica
+        // escondida atrás dele até o overlay sumir de repente
+        for (int i = 0; i < overlay.getChildCount(); i++) {
+            android.view.View child = overlay.getChildAt(i);
+            if (child instanceof android.widget.ImageView) {
+                child.animate().cancel();
+                child.animate().alpha(0.0f).setDuration(300L)
+                        .setInterpolator(host.motionDecelerate()).start();
+            }
         }
         if (drawer == null) {
             closeMainMenuImmediately(host);
@@ -126,6 +144,9 @@ final class MainMenuViews {
 
     private static void goTab(MainActivity host, int tabIndex) {
         host.trashOpen = false;
+        host.exitSelection();
+        host.reorderImagesMode = false;
+        host.reorderFoldersMode = false;
         if (host.socialWebOpen) {
             // fecha o site já mirando a aba escolhida (página/rolagem salvas)
             host.socialReturnTab = tabIndex;
@@ -353,7 +374,9 @@ final class MainMenuViews {
     private static MenuBackdrop captureMenuBackdrop(MainActivity host) {
         MenuBackdrop bd = new MenuBackdrop();
         host.recycleMenuBlur();
-        bd.bmp = host.captureBlurredBackdrop();
+        // sobre site: capturar/desfocar a WebView na UI travava a
+        // abertura do menu; usa o véu de fallback
+        bd.bmp = host.socialWebOpen ? null : host.captureBlurredBackdrop();
         if (bd.bmp != null) BlurUtil.boxBlur(bd.bmp, 4);
         host.mainMenuBlurBitmap = bd.bmp;
         float avgLum = ColorUtil.relativeLuminance(Ui.BG);
