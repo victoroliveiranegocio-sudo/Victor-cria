@@ -55,14 +55,11 @@ final class FolderDetailViews {
         sb.append(host.reorderImagesMode ? " · reorganizando" : " · segure numa imagem para opções");
         linearLayout2.addView(host.text(sb.toString(), 13.0f, Ui.TEXT_DIM, false));
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button bigButton2 = host.bigButton("⋮", false);
+        // ☰ no canto superior direito: funções desta pasta + abas do app
+        Button bigButton2 = host.bigButton("☰", false);
+        bigButton2.setTextSize(20.0f);
         bigButton2.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda102
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m190lambda$showFolderDetail$36$comvictorvictorcriaMainActivity(host, topic, view);
-            }
-        });
+        bigButton2.setOnClickListener(v -> host.showMainMenu());
         linearLayout.addView(bigButton2);
         screenLayout.addView(linearLayout);
         if (host.reorderImagesMode) {

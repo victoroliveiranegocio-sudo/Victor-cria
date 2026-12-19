@@ -287,14 +287,14 @@ final class SocialBrowser {
         progressBar.setMax(100);
         host.socialWebProgress.setVisibility(8);
         frame.addView(progressBar, new FrameLayout.LayoutParams(-1, host.dp(3), android.view.Gravity.TOP));
-        // ☰ menu (voltar/recarregar/abrir fora/grade)
+        // ☰ menu unificado (funções do site + abas do app)
         Button menu = host.chip("☰", true);
         menu.setElevation(host.dp(14));
         menu.setTextSize(20.0f);
         FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         menuLp.setMargins(0, 0, host.dp(12), host.dp(80));
         menu.setLayoutParams(menuLp);
-        menu.setOnClickListener(v -> showSocialMenu(host));
+        menu.setOnClickListener(v -> host.showMainMenu());
         frame.addView(menu);
         // ⬇ download
         Button dl = host.chip("⬇", true);

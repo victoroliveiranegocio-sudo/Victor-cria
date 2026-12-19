@@ -8,9 +8,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
-/** Menu principal (gaveta estilo Telegram): ordem salva das abas,
- *  abrir/fechar animado e reordenar segurando e arrastando.
- *  Extraído da MainActivity sem mudar comportamento. */
+/** Menu unificado do ☰ (canto superior direito): gaveta vinda da
+ *  direita com, na primeira parte, as funções da tela atual e, após
+ *  uma linha separadora, as abas do app (ordem salva, reordenável
+ *  segurando e arrastando). */
 final class MainMenuViews {
     private MainMenuViews() { }
 
@@ -69,7 +70,7 @@ final class MainMenuViews {
             closeMainMenuImmediately(host);
             return;
         }
-        float outX = -(drawer.getWidth() > 0 ? drawer.getWidth()
+        float outX = (drawer.getWidth() > 0 ? drawer.getWidth()
                 : host.getResources().getDisplayMetrics().widthPixels * 0.82f);
         drawer.animate().cancel();
         drawer.animate().translationX(outX).alpha(0.94f)
@@ -88,6 +89,229 @@ final class MainMenuViews {
                 }).start();
     }
 
+    /** Uma função da tela atual no menu unificado. */
+    private static final class MenuAction {
+        final String label; final boolean selected; final Runnable run;
+        MenuAction(String label, boolean selected, Runnable run) {
+            this.label = label; this.selected = selected; this.run = run;
+        }
+    }
+
+    private static String currentScreenName(MainActivity host) {
+        if (host.socialWebOpen) return host.socialWebName == null ? "Site" : host.socialWebName;
+        if (host.trashOpen) return "Lixeira";
+        if (host.currentTopic != null) return host.currentTopic.name;
+        String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores",
+                "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup"};
+        return (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
+    }
+
+    private static void goTab(MainActivity host, int tabIndex) {
+        host.trashOpen = false;
+        if (host.socialWebOpen) {
+            // fecha o site já mirando a aba escolhida (página/rolagem salvas)
+            host.socialReturnTab = tabIndex;
+            host.socialReturnTopic = null;
+            host.socialReturnBoardOpen = false;
+            SocialBrowser.closeSocialBrowser(host);
+            return;
+        }
+        host.tab = tabIndex;
+        host.currentTopic = null;
+        host.render();
+    }
+
+    private static void sortDialog(MainActivity host, String title, String[] options,
+                                   int current, java.util.function.IntConsumer pick) {
+        host.themedDialog().setTitle(title).setItems(options, (d, w) -> pick.accept(w)).show();
+    }
+
+    /** Funções da tela em uso (primeira parte do menu). As barras de
+     *  trabalho continuam na tela; aqui elas ficam reunidas num lugar só. */
+    private static java.util.List<MenuAction> contextualActions(MainActivity host) {
+        java.util.List<MenuAction> a = new java.util.ArrayList<>();
+        if (host.socialWebOpen) {
+            a.add(new MenuAction("⬇  Baixar imagens da página", false, host::collectImagesFromPage));
+            a.add(new MenuAction("⟳  Recarregar", false, () -> SocialBrowser.reloadSocial(host)));
+            a.add(new MenuAction("▦  Grade (quantidade de colunas)", false, host::toggleDenseGrid));
+            a.add(new MenuAction("↗  Abrir no navegador", false, () -> SocialBrowser.openSocialOutside(host)));
+            a.add(new MenuAction("✕  Voltar ao app", false, host::closeSocialBrowser));
+            return a;
+        }
+        if (host.trashOpen) {
+            int count = host.store.trashCount();
+            if (count > 0) a.add(new MenuAction("🗑️  Esvaziar a lixeira", false,
+                    () -> host.tabsController.m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(count, null)));
+            a.add(new MenuAction("‹  Voltar ao Perfil", false, () -> {
+                host.trashOpen = false; host.tab = MainActivity.TAB_PROFILE; host.render();
+            }));
+            return a;
+        }
+        if (host.currentTopic != null) {
+            final Store.Topic topic = host.currentTopic;
+            a.add(new MenuAction("＋  Adicionar imagens", false, () -> host.pickImagesFor(topic)));
+            a.add(new MenuAction("📁  Adicionar de arquivos", false, () -> host.pickImagesFromFiles(topic)));
+            a.add(new MenuAction("☑  Selecionar imagens", host.selectionMode, () -> {
+                host.selectionMode = true; host.selectedIds.clear(); host.render();
+            }));
+            a.add(new MenuAction("⇅  Ordenação das imagens", false, () -> sortDialog(host,
+                    "Ordenação das imagens",
+                    new String[]{"Minha ordem", "A–Z", "Z–A", "Criação ↑", "Criação ↓", "Data ↑", "Data ↓"},
+                    host.imageSortMode, mode -> { host.imageSortMode = mode; host.render(); })));
+            a.add(new MenuAction("↕  Reorganizar imagens", host.reorderImagesMode, () -> {
+                if (host.reorderImagesMode) host.finishReorder(); else host.enterImageReorder(topic);
+            }));
+            a.add(new MenuAction("⋮  Opções da pasta", false, () -> host.folderOptions(topic)));
+            a.add(new MenuAction("‹  Voltar às Pastas", false, () -> {
+                host.currentTopic = null; host.tab = 1; host.render();
+            }));
+            return a;
+        }
+        switch (host.tab) {
+            case 0: // Imagens
+                a.add(new MenuAction("＋  Adicionar imagens", false, host::pickFolderThenImages));
+                a.add(new MenuAction("Todas as imagens", !host.onlyWithNotes,
+                        () -> { host.onlyWithNotes = false; host.render(); }));
+                a.add(new MenuAction("Com notas", host.onlyWithNotes,
+                        () -> { host.onlyWithNotes = true; host.render(); }));
+                if (!host.query.isEmpty()) a.add(new MenuAction("✕  Limpar busca", false,
+                        () -> { host.query = ""; host.refreshFilteredImages(); host.render(); }));
+                break;
+            case 1: // Pastas
+                a.add(new MenuAction("＋  Nova pasta", false, () -> host.promptName("Nova pasta", "",
+                        name -> { host.currentTopic = host.store.addTopic(name); host.render(); })));
+                a.add(new MenuAction("⇅  Ordenação das pastas", false, () -> sortDialog(host,
+                        "Ordenação das pastas",
+                        new String[]{"Recentes", "A–Z", "Mais imagens", "Minha ordem"},
+                        host.sortMode, mode -> {
+                            host.sortMode = mode; host.store.folderSortMode = mode;
+                            host.store.save(); host.render();
+                        })));
+                a.add(new MenuAction("↕  Reorganizar pastas", host.reorderFoldersMode, () -> {
+                    if (host.reorderFoldersMode) host.finishReorder(); else host.enterFolderReorder();
+                }));
+                if (!host.query.isEmpty()) a.add(new MenuAction("✕  Limpar busca", false,
+                        () -> { host.query = ""; host.refreshFilteredTopics(); host.render(); }));
+                break;
+            case 2: // Prancheta
+                if (host.boardOpen && host.currentBoard != null) {
+                    final Store.Board board = host.currentBoard;
+                    a.add(new MenuAction("＋  Adicionar imagem", false, () -> host.askAddImageSource(board)));
+                    a.add(new MenuAction("📥  Importar das Pastas", false, () -> host.askFolderToImportToBoard(board)));
+                    a.add(new MenuAction("✎  Notas da imagem selecionada", false, () ->
+                            BoardController.m147lambda$showBoardTab$171$comvictorvictorcriaMainActivity(host, null)));
+                    a.add(new MenuAction("🔗  Conectar imagens",
+                            host.boardView != null && host.boardView.connectMode, () ->
+                            BoardController.m148lambda$showBoardTab$172$comvictorvictorcriaMainActivity(host, null)));
+                    a.add(new MenuAction("Tirar imagem selecionada", false, () ->
+                            BoardController.m149lambda$showBoardTab$173$comvictorvictorcriaMainActivity(host, board, null)));
+                    a.add(new MenuAction("⌖  Enquadrar", false, () -> {
+                        if (host.boardView != null) host.boardView.resetView();
+                    }));
+                    a.add(new MenuAction(host.boardFullscreen ? "⛶  Sair da tela cheia" : "⛶  Tela cheia",
+                            host.boardFullscreen,
+                            () -> { host.boardFullscreen = !host.boardFullscreen; host.render(); }));
+                    a.add(new MenuAction("⋮  Opções da prancheta", false, () -> host.boardOptions(board)));
+                }
+                a.add(new MenuAction("＋  Nova prancheta", false, () -> host.promptName("Nova prancheta", "",
+                        name -> host.openBoard(host.store.addBoard(name)))));
+                a.add(new MenuAction("❓  Ajuda da prancheta", false, host::showBoardHelp));
+                if (host.boardOpen) a.add(new MenuAction("‹  Voltar às pranchetas", false,
+                        () -> { host.boardOpen = false; host.render(); }));
+                break;
+            case 3: // Livros
+                a.add(new MenuAction("＋  Adicionar livros", false, () -> host.readerController.bookAddOptions()));
+                a.add(new MenuAction("📁  Escolher/trocar pasta de PDFs", false,
+                        () -> host.readerController.pickBookFolder()));
+                a.add(new MenuAction("↻  Atualizar pasta", false, () -> host.readerController.scanBookFolder()));
+                a.add(new MenuAction("⇅  Ordenação dos livros", false, () -> sortDialog(host,
+                        "Ordenação dos livros", new String[]{"Recentes", "A–Z", "Mais páginas"},
+                        host.readerController.bookSortMode,
+                        mode -> { host.readerController.bookSortMode = mode; host.render(); })));
+                break;
+            case 4: // Aulas
+                a.add(new MenuAction("🔎  Pesquisar por aulas", false, () -> {
+                    if (host.lessonsController.lessonQuery.trim().isEmpty()) {
+                        host.toast("Digite um assunto na aba Aulas primeiro.");
+                    } else {
+                        host.lessonsController.searchLessons(host.lessonsController.lessonQuery);
+                    }
+                }));
+                a.add(new MenuAction("Priorizar português", host.lessonsController.prioritizePt,
+                        () -> { host.lessonsController.prioritizePt = !host.lessonsController.prioritizePt; host.render(); }));
+                a.add(new MenuAction("★  Aulas favoritas", host.lessonsController.showFavoriteLessons,
+                        () -> { host.lessonsController.showFavoriteLessons = !host.lessonsController.showFavoriteLessons; host.render(); }));
+                break;
+            case 5: // Cores
+                String[] topics = {"🎡  Roda", "🎨  Paletas salvas", "👤  Paletas do usuário",
+                        "✏️  Meu material", "🧪  Mesclar"};
+                for (int i = 0; i < topics.length; i++) {
+                    final int topicIndex = i;
+                    a.add(new MenuAction(topics[i], host.colorsController.colorsTopic == i,
+                            () -> { host.colorsController.colorsTopic = topicIndex; host.render(); }));
+                }
+                a.add(new MenuAction("🛍️  Loja de temas", false, host::showThemePicker));
+                break;
+            case 6: // Perfil
+                a.add(new MenuAction("🖼️  Foto de capa", false, host::askCoverSource));
+                a.add(new MenuAction("👤  Foto de perfil", false, host::pickProfilePhoto));
+                a.add(new MenuAction("🛍️  Loja de temas", false, host::showThemePicker));
+                a.add(new MenuAction("♿  Acessibilidade", host.accessibilityOn(),
+                        () -> host.setAccessibilityOn(!host.accessibilityOn())));
+                a.add(new MenuAction("🗑️  Lixeira", false,
+                        () -> { host.trashOpen = true; host.render(); }));
+                a.add(new MenuAction("💾  Backup", false, () -> goTab(host, MainActivity.TAB_BACKUP)));
+                a.add(new MenuAction("🚪  Sair do app", false, host::confirmExit));
+                break;
+            case 7: // Inspiração
+                a.add(new MenuAction("🌐  Sites e redes no Perfil", false,
+                        () -> goTab(host, MainActivity.TAB_PROFILE)));
+                break;
+            case 9: // Histórico de links
+                a.add(new MenuAction("↻  Atualizar lista", false, host::render));
+                a.add(new MenuAction("🌐  Sites salvos no Perfil", false,
+                        () -> goTab(host, MainActivity.TAB_PROFILE)));
+                break;
+            case 10: // Backup
+                a.add(new MenuAction("⬆  Exportar backup…", false, () ->
+                        BackupViews.showScopeDialog(host, "Exportar backup", (scope, leve) -> {
+                            host.pendingExportScope = scope;
+                            host.pendingExportLeve = leve;
+                            android.content.Intent intent = new android.content.Intent(
+                                    android.content.Intent.ACTION_CREATE_DOCUMENT);
+                            intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                            intent.setType("application/zip");
+                            intent.putExtra(android.content.Intent.EXTRA_TITLE,
+                                    BackupUtil.fileNameFor(scope, leve));
+                            host.startActivityForResult(intent, MainActivity.REQ_EXPORT_BACKUP);
+                        })));
+                a.add(new MenuAction("⬇  Importar backup e restaurar", false, () -> {
+                    android.content.Intent intent = new android.content.Intent(
+                            android.content.Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/zip");
+                    host.startActivityForResult(intent, MainActivity.REQ_IMPORT_BACKUP);
+                }));
+                a.add(new MenuAction("🔄  Verificar atualização (GitHub)", false,
+                        () -> UpdateUtil.checkForUpdate(host, true)));
+                a.add(new MenuAction("🔄  Verificar atualização (Muse)", false,
+                        () -> UpdateUtil.checkMuseUpdate(host, true)));
+                a.add(new MenuAction("🧹  Limpar cache", false, () -> BackupViews.askClearCache(host)));
+                break;
+            default: // Ajuda e demais
+                a.add(new MenuAction("🛍️  Loja de temas", false, host::showThemePicker));
+                a.add(new MenuAction("👁️  Tela cheia", host.appFullscreen, host::toggleAppFullscreen));
+                break;
+        }
+        // globais úteis em qualquer tela (sem duplicar onde já estão)
+        if (host.tab != 6 && host.tab != 5) {
+            a.add(new MenuAction("🛍️  Loja de temas", false, host::showThemePicker));
+        }
+        a.add(new MenuAction(host.appFullscreen ? "👁️  Sair da tela cheia" : "👁️  Tela cheia",
+                host.appFullscreen, host::toggleAppFullscreen));
+        return a;
+    }
+
     static void showMainMenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
@@ -97,7 +321,8 @@ final class MainMenuViews {
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(16));
         android.graphics.drawable.GradientDrawable drawerBg = host.glassGradient(Ui.SURFACE, 0, 232);
-        drawerBg.setCornerRadii(new float[]{0, 0, host.dp(32), host.dp(32), host.dp(32), host.dp(32), 0, 0});
+        // gaveta vinda da direita: cantos arredondados do lado esquerdo
+        drawerBg.setCornerRadii(new float[]{host.dp(32), host.dp(32), 0, 0, 0, 0, host.dp(32), host.dp(32)});
         drawer.setBackground(drawerBg);
         LinearLayout head = new LinearLayout(host);
         head.setOrientation(0);
@@ -108,38 +333,60 @@ final class MainMenuViews {
         who.setPadding(host.dp(12), 0, 0, 0);
         who.addView(host.text(host.store.profileName == null || host.store.profileName.trim().isEmpty()
                 ? "Victor" : host.store.profileName.trim(), 18.0f, Ui.TEXT, true));
-        who.addView(host.text("VICTOR CRIA · segure e arraste para reordenar", 11.0f, Ui.TEXT_DIM, false));
+        who.addView(host.text(currentScreenName(host) + " · VICTOR CRIA", 11.0f, Ui.TEXT_DIM, false));
         head.addView(who, new LinearLayout.LayoutParams(0, -2, 1.0f));
         drawer.addView(head);
+        ScrollView drawerScroll = new ElasticScrollView(host);
+        drawerScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout listBox = new LinearLayout(host);
+        listBox.setOrientation(1);
+        drawerScroll.addView(listBox);
+        drawer.addView(drawerScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        // ---- primeira parte: funções da tela atual ----
+        android.widget.TextView section1 = host.text("Nesta tela · " + currentScreenName(host),
+                12.0f, Ui.TEXT_DIM, true);
+        section1.setPadding(host.dp(4), host.dp(16), 0, host.dp(8));
+        listBox.addView(section1);
+        for (MenuAction action : contextualActions(host)) {
+            Button item = host.bigButton((action.selected ? "✓ " : "") + action.label, action.selected);
+            item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            item.setPadding(host.dp(16), 0, host.dp(16), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
+            lp.bottomMargin = host.dp(5);
+            item.setLayoutParams(lp);
+            item.setOnClickListener(v -> closeMainMenuAnimated(host, action.run));
+            listBox.addView(item);
+        }
+        // ---- linha separadora ----
         View divider = new View(host);
         divider.setBackground(host.monoGradient(Ui.SURFACE_ALT, 1));
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
-        divLp.setMargins(0, host.dp(14), 0, host.dp(10));
-        drawer.addView(divider, divLp);
+        divLp.setMargins(0, host.dp(12), 0, host.dp(4));
+        listBox.addView(divider, divLp);
+        android.widget.TextView section2 = host.text("Abas do app · segure e arraste para reordenar",
+                12.0f, Ui.TEXT_DIM, true);
+        section2.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
+        listBox.addView(section2);
+        // ---- segunda parte: abas do app (reordenável) ----
         final java.util.List<Integer> order = menuOrder(host);
-        final LinearLayout listBox = new LinearLayout(host);
-        listBox.setOrientation(1);
-        ScrollView drawerScroll = new ElasticScrollView(host);
-        drawerScroll.setVerticalScrollBarEnabled(false);
-        drawerScroll.addView(listBox);
-        drawer.addView(drawerScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        final LinearLayout tabsBox = new LinearLayout(host);
+        tabsBox.setOrientation(1);
+        listBox.addView(tabsBox);
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
-            listBox.removeAllViews();
+            tabsBox.removeAllViews();
             for (int pos = 0; pos < order.size(); pos++) {
                 final int tabIndex = order.get(pos);
                 final int myPos = pos;
-                Button item = host.bigButton(names[tabIndex], host.tab == tabIndex && host.currentTopic == null);
+                boolean current = host.tab == tabIndex && host.currentTopic == null
+                        && !host.trashOpen && !host.socialWebOpen;
+                Button item = host.bigButton(names[tabIndex], current);
                 item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 item.setPadding(host.dp(16), 0, host.dp(16), 0);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
                 lp.bottomMargin = host.dp(5);
                 item.setLayoutParams(lp);
-                item.setOnClickListener(v -> closeMainMenuAnimated(host, () -> {
-                    host.tab = tabIndex;
-                    host.currentTopic = null;
-                    host.render();
-                }));
+                item.setOnClickListener(v -> closeMainMenuAnimated(host, () -> goTab(host, tabIndex)));
                 // segurar e arrastar para cima/baixo reordena (salvo ao soltar;
                 // reconstruir a lista no meio do toque matava o gesto)
                 item.setOnTouchListener(new View.OnTouchListener() {
@@ -195,11 +442,14 @@ final class MainMenuViews {
                         return false;
                     }
                 });
-                listBox.addView(item);
+                tabsBox.addView(item);
             }
         };
         rebuild[0].run();
         Button close = host.chip("✕ Fechar menu", false);
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
+        closeLp.topMargin = host.dp(10);
+        close.setLayoutParams(closeLp);
         close.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         drawer.addView(close);
         int width = Math.min(host.dp(360), (int) (host.getResources().getDisplayMetrics().widthPixels * 0.82f));
@@ -224,10 +474,10 @@ final class MainMenuViews {
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         drawer.setElevation(host.dp(16));
         drawer.setAlpha(0.96f);
-        drawer.setTranslationX(-width);
+        drawer.setTranslationX(width);
         overlay.addView(drawer, new FrameLayout.LayoutParams(
                 width, android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.Gravity.START | android.view.Gravity.TOP));
+                android.view.Gravity.END | android.view.Gravity.TOP));
         host.mainMenuOverlay = overlay;
         host.mainMenuDrawer = drawer;
         host.mainMenuScrim = scrim;

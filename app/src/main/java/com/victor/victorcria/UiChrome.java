@@ -413,7 +413,7 @@ final class UiChrome {
             empty.setLayoutParams(new LinearLayout.LayoutParams(-1, 0));
             return empty;
         }
-        // Layout estilo Telegram: foto de perfil + ☰ menu + título da aba + 🎨 tema + 👁️
+        // Foto de perfil + título da aba + 🎨 tema + 👁️ + ☰ menu (canto superior direito)
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(0);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -429,22 +429,6 @@ final class UiChrome {
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         avatar.setOnClickListener(v -> { host.tab = MainActivity.TAB_PROFILE; host.currentTopic = null; host.render(); });
         bar.addView(avatar);
-        Button menu = chip(host, "☰", false);
-        menu.setTextSize(20.0f);
-        LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-        menuLp.leftMargin = host.dp(10);
-        menu.setLayoutParams(menuLp);
-        menu.setOnClickListener(v -> host.showMainMenu());
-        bar.addView(menu);
-        if (host.tab == MainActivity.TAB_PROFILE) {
-            Button exit = chip(host, "🚪", false);
-            exit.setTextSize(20.0f);
-            LinearLayout.LayoutParams exitLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-            exitLp.leftMargin = host.dp(8);
-            exit.setLayoutParams(exitLp);
-            exit.setOnClickListener(v -> host.confirmExit());
-            bar.addView(exit);
-        }
         String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores", "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup"};
         String title = (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
         LinearLayout titleBox = new LinearLayout(host);
@@ -463,6 +447,14 @@ final class UiChrome {
         eyeLp.leftMargin = host.dp(8);
         eye.setLayoutParams(eyeLp);
         bar.addView(eye);
+        // ☰ no canto superior direito: funções da tela atual + abas do app
+        Button menu = chip(host, "☰", false);
+        menu.setTextSize(20.0f);
+        LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
+        menuLp.leftMargin = host.dp(8);
+        menu.setLayoutParams(menuLp);
+        menu.setOnClickListener(v -> host.showMainMenu());
+        bar.addView(menu);
         return bar;
     }
 

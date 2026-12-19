@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.3.3
+- Menu unificado no botão de três linhas do canto superior direito:
+  funções da tela atual primeiro, linha separadora e as abas do app
+  abaixo, acessível de qualquer aba ou tela interna.
+
 ## 3.3.2
 - Miniaturas coladas sem espaçamento, cantos arredondados recortados
   de verdade e transição em gradiente entre as fotos das capas de
