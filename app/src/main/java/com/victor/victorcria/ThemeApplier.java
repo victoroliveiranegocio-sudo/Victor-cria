@@ -21,13 +21,20 @@ final class ThemeApplier {
                         ColorUtil.toneOf(base, -down), ColorUtil.toneOf(base, -down * 0.75f),
                         ColorUtil.toneOf(base, -down * 0.5f), ColorUtil.toneOf(base, -down * 0.25f),
                         base});
-        gd.setCornerRadius(host.dp(cornerDp));
+        gd.setCornerRadius(host.dp(Appearance.radiusFor(cornerDp)));
         return gd;
     }
 
     /** Vidro fosco estilo iOS: mesmo gradiente de tons do tema,
      *  translúcido, para popups e gaveta deixarem o fundo desfocado
      *  aparecer atrás. */
+    /** Raio exato, sem a forma geral: capas de pasta têm dimensão própria. */
+    static GradientDrawable monoGradientExact(MainActivity host, int base, int cornerDp) {
+        GradientDrawable gd = monoGradient(host, base, 0);
+        gd.setCornerRadius(host.dp(cornerDp));
+        return gd;
+    }
+
     static GradientDrawable glassGradient(MainActivity host, int base, int cornerDp, int alpha) {
         boolean light = ColorUtil.luminance(base) > 0.55f;
         float down = light ? 0.040f : 0.045f;
@@ -38,7 +45,7 @@ final class ThemeApplier {
                         ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.5f), alpha),
                         ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.25f), alpha),
                         ColorUtil.withAlpha(base, alpha)});
-        gd.setCornerRadius(host.dp(cornerDp));
+        gd.setCornerRadius(host.dp(Appearance.radiusFor(cornerDp)));
         return gd;
     }
 

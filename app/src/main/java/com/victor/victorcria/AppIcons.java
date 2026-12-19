@@ -342,6 +342,10 @@ public final class AppIcons {
         private final int color;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int alpha = 255;
+        // estilo da loja de temas, resolvido a cada desenho
+        private int modeGlyph = Color.WHITE;
+        private int modeHole = 0;
+        private boolean modeLine = false;
 
         IconDrawable(int glyph, int color) {
             this.glyph = glyph;
@@ -355,14 +359,34 @@ public final class AppIcons {
             if (s <= 0) return;
             float x = b.left + (b.width() - s) / 2f;
             float y = b.top + (b.height() - s) / 2f;
-            // fundo: quadrado arredondado com leve degradê, como ícone de app
-            int top = lighten(color, 0.18f);
-            int bottom = darken(color, 0.10f);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(x, y, x, y + s, top, bottom, Shader.TileMode.CLAMP));
-            paint.setAlpha(alpha);
-            canvas.drawRoundRect(new RectF(x, y, x + s, y + s), s * 0.28f, s * 0.28f, paint);
-            paint.setShader(null);
+            // fundo conforme o estilo de ícones da loja de temas
+            // (padrão: quadrado arredondado colorido com leve degradê)
+            int style = Appearance.iconStyle;
+            modeLine = style == Appearance.ICON_LINE;
+            int bg = color;
+            if (style == Appearance.ICON_MONO) bg = Ui.SURFACE_ALT;
+            modeHole = modeLine ? Ui.SURFACE_ALT : bg;
+            modeGlyph = modeLine ? color
+                    : style == Appearance.ICON_MONO ? Ui.TEXT : Color.WHITE;
+            float corner = style == Appearance.ICON_CIRCLE ? 0.5f
+                    : style == Appearance.ICON_SQUARE ? 0.08f : 0.28f;
+            if (modeLine) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1.5f, s * 0.045f));
+                paint.setColor(holeColor());
+                paint.setAlpha(alpha);
+                float inset = s * 0.06f;
+                canvas.drawRoundRect(new RectF(x + inset, y + inset, x + s - inset, y + s - inset),
+                        s * 0.24f, s * 0.24f, paint);
+            } else {
+                int top = lighten(bg, 0.18f);
+                int bottom = darken(bg, 0.10f);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setShader(new LinearGradient(x, y, x, y + s, top, bottom, Shader.TileMode.CLAMP));
+                paint.setAlpha(alpha);
+                canvas.drawRoundRect(new RectF(x, y, x + s, y + s), s * corner, s * corner, paint);
+                paint.setShader(null);
+            }
             if (glyph == COLOR_DOT) {
                 paint.setColor(0x33FFFFFF);
                 paint.setAlpha(alpha);
@@ -377,10 +401,16 @@ public final class AppIcons {
         }
 
         private int glyphColor() {
+            if (modeLine || Appearance.iconStyle == Appearance.ICON_MONO) return modeGlyph;
             if (glyph == STOP) return 0xFFE53935;
             if (glyph == CALENDAR) return 0xFFE53935;
             if (glyph == DUCK) return 0xFF5D4037;
             return Color.WHITE;
+        }
+
+        /** Cor dos "recortes" do glifo: acompanha o fundo do estilo. */
+        private int holeColor() {
+            return modeHole != 0 ? modeHole : color;
         }
 
         private void fill() {
@@ -391,7 +421,7 @@ public final class AppIcons {
 
         private void stroke(float w) {
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(w);
+            paint.setStrokeWidth(modeLine ? w * 0.72f : w);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
             paint.setColor(glyphColor());
@@ -438,7 +468,7 @@ public final class AppIcons {
                     p.cubicTo(70, 26, 60, 26, 50, 32);
                     p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawRect(48.5f, 32, 51.5f, 74, paint);
                     break;
@@ -455,7 +485,7 @@ public final class AppIcons {
                 case PALETTE:
                     fill();
                     c.drawCircle(50, 50, 27, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(38, 40, 5.5f, paint);
                     c.drawCircle(56, 34, 5.5f, paint);
@@ -493,7 +523,7 @@ public final class AppIcons {
                     p.moveTo(26, 24); p.lineTo(62, 24); p.lineTo(76, 38);
                     p.lineTo(76, 76); p.lineTo(26, 76); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawRect(36, 24, 62, 42, paint);
                     c.drawRect(36, 56, 66, 76, paint);
@@ -529,7 +559,7 @@ public final class AppIcons {
                     p.moveTo(30, 44); p.lineTo(70, 44); p.lineTo(66, 78);
                     p.lineTo(34, 78); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawRect(42, 52, 46, 70, paint);
                     c.drawRect(54, 52, 58, 70, paint);
@@ -543,7 +573,7 @@ public final class AppIcons {
                     fill();
                     c.drawRoundRect(new RectF(22, 34, 78, 72), 8, 8, paint);
                     c.drawRoundRect(new RectF(38, 26, 62, 36), 4, 4, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(50, 53, 11, paint);
                     fill();
@@ -562,7 +592,7 @@ public final class AppIcons {
                 case CLOCK:
                     fill();
                     c.drawCircle(50, 50, 28, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(6f);
@@ -578,7 +608,7 @@ public final class AppIcons {
                     p.cubicTo(38, 74, 26, 66, 26, 50);
                     p.lineTo(26, 30); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(7f);
@@ -635,7 +665,7 @@ public final class AppIcons {
                     c.drawCircle(50, 42, 18, paint);
                     p.moveTo(50, 80); p.lineTo(38, 56); p.lineTo(62, 56); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(50, 42, 8, paint);
                     break;
@@ -646,7 +676,7 @@ public final class AppIcons {
                     p.quadTo(27, 78, 34, 78); p.lineTo(66, 78);
                     p.quadTo(73, 78, 72, 72); p.lineTo(57, 34); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(44, 64, 4, paint);
                     c.drawCircle(57, 58, 3, paint);
@@ -663,7 +693,7 @@ public final class AppIcons {
                         c.drawCircle(50 + (float) Math.cos(a) * 16,
                                 50 + (float) Math.sin(a) * 16, 6.5f, paint);
                     }
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(50, 50, 6, paint);
                     break;
@@ -701,7 +731,7 @@ public final class AppIcons {
                     fill();
                     p.moveTo(50, 24); p.lineTo(80, 74); p.lineTo(20, 74); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawRect(47, 44, 53, 60, paint);
                     c.drawCircle(50, 67, 3.5f, paint);
@@ -741,7 +771,7 @@ public final class AppIcons {
                 case BUILDING:
                     fill();
                     c.drawRect(32, 24, 68, 78, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     for (int r = 0; r < 3; r++)
                         for (int col = 0; col < 2; col++)
@@ -753,7 +783,7 @@ public final class AppIcons {
                     p.moveTo(50, 22); p.lineTo(78, 36); p.lineTo(78, 66);
                     p.lineTo(50, 80); p.lineTo(22, 66); p.lineTo(22, 36); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(5f);
@@ -807,7 +837,7 @@ public final class AppIcons {
                     c.drawRoundRect(new RectF(28, 46, 72, 78), 7, 7, paint);
                     stroke(8f);
                     c.drawArc(new RectF(36, 24, 64, 54), 180, 180, false, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(50, 62, 6, paint);
                     break;
@@ -820,7 +850,7 @@ public final class AppIcons {
                     }
                     fill();
                     c.drawCircle(50, 50, 17, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(50, 50, 7, paint);
                     break;
@@ -871,7 +901,7 @@ public final class AppIcons {
                     c.drawCircle(50, 56, 24, paint);
                     c.drawCircle(34, 34, 11, paint);
                     c.drawCircle(66, 34, 11, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(34, 34, 5, paint);
                     c.drawCircle(66, 34, 5, paint);
@@ -906,7 +936,7 @@ public final class AppIcons {
                 case FACE:
                     fill();
                     c.drawCircle(50, 50, 27, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawCircle(40, 44, 4, paint);
                     c.drawCircle(60, 44, 4, paint);
@@ -982,7 +1012,7 @@ public final class AppIcons {
                     p.moveTo(30, 24); p.lineTo(58, 24); p.lineTo(72, 38);
                     p.lineTo(72, 76); p.lineTo(30, 76); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(color);
+                    paint.setColor(holeColor());
                     paint.setAlpha(alpha);
                     c.drawRect(38, 44, 64, 49, paint);
                     c.drawRect(38, 56, 64, 61, paint);

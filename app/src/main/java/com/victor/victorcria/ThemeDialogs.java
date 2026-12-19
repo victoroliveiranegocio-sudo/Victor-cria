@@ -166,6 +166,18 @@ final class ThemeDialogs {
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         final AlertDialog[] holder = new AlertDialog[1];
+        Button store = host.bigButton("Loja de temas (aparência completa)", true);
+        store.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+        store.setPadding(host.dp(16), 0, host.dp(16), 0);
+        LinearLayout.LayoutParams storeLp = new LinearLayout.LayoutParams(-1, host.dp(56));
+        storeLp.bottomMargin = host.dp(10);
+        store.setLayoutParams(storeLp);
+        store.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            ThemeStore.show(host);
+        });
+        box.addView(store);
+        box.addView(host.text("Cores rápidas", 14.0f, Ui.TEXT, true));
         for (String[] t : themes) {
             Button b = host.bigButton(t[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.3.0
+- Loja interna de temas: 8 temas prontos com prévia e mescla livre
+  de forma dos botões, estilo de ícones, fonte, forma das pastas
+  (incl. panorâmica com fotos internas) e transição de telas.
+  Padrão continua o visual atual.
+
 ## 3.2.2
 - Acessibilidade opcional: interruptor no Perfil (vem desligado),
   descrições faladas e alvos de toque ampliados quando ligado.

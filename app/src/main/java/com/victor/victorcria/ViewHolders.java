@@ -23,6 +23,9 @@ final class ViewHolders {
     static final class FolderHolder {
         ImageView big;
         ImageView bottom;
+        ImageView extra1;
+        ImageView extra2;
+        int folderStyle = -1;
         TextView count;
         TextView dragBadge;
         TextView name;

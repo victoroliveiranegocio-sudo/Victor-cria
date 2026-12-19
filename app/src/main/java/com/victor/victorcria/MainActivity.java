@@ -418,14 +418,40 @@ public class MainActivity extends Activity {
 
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
+        if (Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
+            this.contentFrame.animate().cancel();
+            this.contentFrame.setAlpha(1.0f);
+            this.contentFrame.setTranslationX(0.0f);
+            this.contentFrame.setTranslationY(0.0f);
+            this.contentFrame.setScaleX(1.0f);
+            this.contentFrame.setScaleY(1.0f);
+            return;
+        }
         final int seq = ++this.transitionSeq;
         this.contentFrame.animate().cancel();
         // A tela nova já nasce deslocada/esmaecida e assenta no lugar.
         // Site/PDF só deslizam (alpha sobre WebView/página tremulava).
-        this.contentFrame.setAlpha(heavySurface ? 1.0f : (soft ? 0.82f : 0.35f));
-        this.contentFrame.setTranslationX(soft ? 0.0f : direction * dp(heavySurface ? 22 : 30));
-        this.contentFrame.setTranslationY(soft ? dp(8) : 0.0f);
+        // estilo de transição da loja de temas; site/PDF (heavySurface)
+        // nunca esmaece nem amplia, só desliza (tremulava)
+        int trans = Appearance.transition;
+        float startAlpha = heavySurface ? 1.0f : (soft ? 0.82f : 0.35f);
+        float startTx = soft ? 0.0f : direction * dp(heavySurface ? 22 : 30);
+        float startTy = soft ? dp(8) : 0.0f;
         float startScale = (heavySurface || soft) ? 1.0f : 0.992f;
+        if (trans == Appearance.TRANS_FADE && !heavySurface) {
+            startAlpha = soft ? 0.6f : 0.0f; startTx = 0.0f; startTy = 0.0f; startScale = 1.0f;
+        } else if (trans == Appearance.TRANS_SLIDE) {
+            startAlpha = 1.0f;
+            startTx = (soft ? direction : direction) * dp(heavySurface ? 22 : 56);
+            if (direction == 0) startTx = dp(56);
+            startTy = 0.0f; startScale = 1.0f;
+        } else if (trans == Appearance.TRANS_ZOOM && !heavySurface) {
+            startAlpha = soft ? 0.7f : 0.2f; startTx = 0.0f; startTy = 0.0f;
+            startScale = soft ? 0.97f : 0.92f;
+        }
+        this.contentFrame.setAlpha(startAlpha);
+        this.contentFrame.setTranslationX(startTx);
+        this.contentFrame.setTranslationY(startTy);
         this.contentFrame.setScaleX(startScale);
         this.contentFrame.setScaleY(startScale);
         // post: anima depois de a tela ser construída, sem comer o relógio
@@ -1002,6 +1028,7 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public int folderColumns() {
+        if (Appearance.folderPanorama()) return 1;
         return adaptiveColumns(2, 230, TAB_LESSONS);
     }
 
@@ -1840,6 +1867,10 @@ public class MainActivity extends Activity {
         return ThemeApplier.monoGradient(this, base, cornerDp);
     }
 
+    GradientDrawable monoGradientExact(int base, int cornerDp) {
+        return ThemeApplier.monoGradientExact(this, base, cornerDp);
+    }
+
     GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
         return ThemeApplier.glassGradient(this, base, cornerDp, alpha);
     }
@@ -1856,6 +1887,7 @@ public class MainActivity extends Activity {
 
     void saveTheme(String bg, String surface, String accent) {
         ThemeApplier.saveColorTheme(this, bg, surface, accent);
+        Appearance.load(this);
         applySavedTheme();
         applyThemePhotoBackground();
         refreshFloatingThemeSurfaces();

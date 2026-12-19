@@ -56,44 +56,62 @@ final class FolderAdapter extends BaseAdapter {
         LinearLayout linearLayout;
         ViewHolders.FolderHolder folderHolder;
         float f = 1.0f;
-        if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.FolderHolder)) {
+        if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.FolderHolder)
+                && ((ViewHolders.FolderHolder) view.getTag()).folderStyle == Appearance.folder) {
             linearLayout = (LinearLayout) view;
             folderHolder = (ViewHolders.FolderHolder) view.getTag();
         } else {
             linearLayout = new LinearLayout(host);
             linearLayout.setOrientation(1);
             folderHolder = new ViewHolders.FolderHolder();
+            folderHolder.folderStyle = Appearance.folder;
             LinearLayout linearLayout2 = new LinearLayout(host);
             linearLayout2.setOrientation(0);
-            linearLayout2.setBackground(host.monoGradient(Ui.SURFACE_ALT, 18));
+            final int folderRadius = Appearance.folderRadiusDp();
+            linearLayout2.setBackground(host.monoGradientExact(Ui.SURFACE_ALT, folderRadius));
             linearLayout2.setClipToOutline(true);
-            linearLayout2.setOutlineProvider(new ViewOutlineProvider() { // from class: com.victor.victorcria.MainActivity.FolderAdapter.1
-                @Override // android.view.ViewOutlineProvider
+            linearLayout2.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
                 public void getOutline(View view2, Outline outline) {
-                    outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(), host.dp(18));
+                    outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(), host.dp(folderRadius));
                 }
             });
             int folderColumns = host.folderColumns();
             int dp = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) - host.dp((folderColumns - 1) * 12)) / folderColumns;
             linearLayout2.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
             folderHolder.big = collageImage();
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -1, 2.0f);
-            layoutParams.rightMargin = host.dp(2);
-            folderHolder.big.setLayoutParams(layoutParams);
-            linearLayout2.addView(folderHolder.big);
-            LinearLayout linearLayout3 = new LinearLayout(host);
-            linearLayout3.setOrientation(1);
             folderHolder.top = collageImage();
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
-            layoutParams2.bottomMargin = host.dp(2);
-            folderHolder.top.setLayoutParams(layoutParams2);
-            linearLayout3.addView(folderHolder.top);
             folderHolder.bottom = collageImage();
-            folderHolder.bottom.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
-            linearLayout3.addView(folderHolder.bottom);
-            linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -1, 1.0f));
+            folderHolder.extra1 = collageImage();
+            folderHolder.extra2 = collageImage();
+            if (Appearance.folderPanorama()) {
+                // panorâmica: faixa larga com as fotos internas lado a lado
+                ImageView[] strip = {folderHolder.big, folderHolder.top,
+                        folderHolder.bottom, folderHolder.extra1};
+                for (int k = 0; k < strip.length; k++) {
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1.0f);
+                    if (k < strip.length - 1) lp.rightMargin = host.dp(2);
+                    strip[k].setLayoutParams(lp);
+                    linearLayout2.addView(strip[k]);
+                }
+            } else {
+                LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -1, 2.0f);
+                layoutParams.rightMargin = host.dp(2);
+                folderHolder.big.setLayoutParams(layoutParams);
+                linearLayout2.addView(folderHolder.big);
+                LinearLayout linearLayout3 = new LinearLayout(host);
+                linearLayout3.setOrientation(1);
+                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
+                layoutParams2.bottomMargin = host.dp(2);
+                folderHolder.top.setLayoutParams(layoutParams2);
+                linearLayout3.addView(folderHolder.top);
+                folderHolder.bottom.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
+                linearLayout3.addView(folderHolder.bottom);
+                linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -1, 1.0f));
+            }
             FrameLayout frameLayout = new FrameLayout(host);
-            frameLayout.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (dp * 0.82f)));
+            frameLayout.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                    (int) (dp * (Appearance.folderPanorama() ? 0.36f : 0.82f))));
             frameLayout.addView(linearLayout2);
             folderHolder.dragBadge = host.text("⠿", 18.0f, Ui.ACCENT_TEXT, true);
             folderHolder.dragBadge.setGravity(17);
@@ -126,6 +144,10 @@ final class FolderAdapter extends BaseAdapter {
         loadCover(folderHolder.big, topic, 0);
         loadCover(folderHolder.top, topic, 1);
         loadCover(folderHolder.bottom, topic, 2);
+        if (folderHolder.extra1 != null) loadCover(folderHolder.extra1, topic, 3);
+        // nome/contagem acompanham a fonte escolhida mesmo em vista reciclada
+        folderHolder.name.setTypeface(Appearance.typeface(true));
+        folderHolder.count.setTypeface(Appearance.typeface(false));
         folderHolder.dragBadge.setVisibility(host.reorderFoldersMode ? 0 : 8);
         if (host.reorderFoldersMode && i == host.dragFromPosition) {
             f = 0.35f;

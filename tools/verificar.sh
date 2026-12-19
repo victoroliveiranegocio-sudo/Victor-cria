@@ -29,6 +29,8 @@ must "busca de aulas com cache" "lessonCache" NetUtil.java
 must "backup sem recomprimir mídia" "zip.setLevel(0)" BackupUtil.java
 must "adblock presente" "shouldBlock" AdBlock.java
 must "tela de início presente" "showSplashScreen" MainActivity.java
+must "loja de temas presente" "ThemeStore.show" ThemeDialogs.java
+must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

@@ -78,6 +78,7 @@ final class UiChrome {
         Button button = new Button(host);
         applyAppIcon(host, button, str, 28);
         button.setTextSize(16.0f);
+        button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
         button.setBackground(roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
@@ -151,6 +152,7 @@ final class UiChrome {
         Button button = new Button(host);
         applyAppIcon(host, button, str, 20);
         button.setTextSize(13.0f);
+        button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
         button.setBackground(roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
@@ -212,8 +214,9 @@ final class UiChrome {
     }
 
     static GradientDrawable roundedBg(MainActivity host, int i, int i2) {
-        // cantos contínuos generosos estilo iOS recente
-        int radius = i2 <= 0 ? 0 : Math.min(30, i2 + (i2 >= 14 ? 6 : 3));
+        // forma dos botões/cartões conforme a loja de temas
+        // (padrão = cantos contínuos generosos estilo iOS recente)
+        int radius = Appearance.radiusFor(i2);
         // superfícies do tema ganham gradiente monocromático; amostras de
         // cor/prioridade (outras cores) continuam chapadas para não
         // distorcer o tom mostrado
@@ -302,9 +305,7 @@ final class UiChrome {
         textView.setTextSize(f * host.uiScale());
         if (f >= 17.0f) textView.setLetterSpacing(-0.015f);
         textView.setTextColor(i);
-        if (z) {
-            textView.setTypeface(Typeface.DEFAULT_BOLD);
-        }
+        textView.setTypeface(Appearance.typeface(z));
         return textView;
     }
 
@@ -413,7 +414,8 @@ final class UiChrome {
         bar.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
         android.graphics.drawable.GradientDrawable barBg = themePhotoOn(host)
                 ? host.glassGradient(Ui.SURFACE, 0, 226) : host.monoGradient(Ui.SURFACE, 0);
-        barBg.setCornerRadii(new float[]{0, 0, 0, 0, host.dp(24), host.dp(24), host.dp(24), host.dp(24)});
+        int barR = host.dp(Appearance.radiusFor(24));
+        barBg.setCornerRadii(new float[]{0, 0, 0, 0, barR, barR, barR, barR});
         bar.setBackground(barBg);
         bar.setElevation(host.dp(3));
         FrameLayout avatar = host.avatarView(42, 18.0f);
@@ -519,7 +521,7 @@ final class UiChrome {
 
     static android.graphics.drawable.GradientDrawable popupBg(MainActivity host) {
         // vidro fosco: translúcido para o desfoque de fundo aparecer
-        return host.glassGradient(Ui.SURFACE, 30, 224);
+        return host.glassGradient(Ui.SURFACE, Appearance.radiusFor(30), 224);
     }
 
     static void prepareDialogWindow(MainActivity host, AlertDialog dialog) {
