@@ -198,6 +198,14 @@ must "clamp da fonte cobre embutidas" "0, FONT_MAX)" Appearance.java
 check "clamp antigo da fonte" "clamp(value, 0, 5)" Appearance.java
 must "opções embutidas na loja" "Caveat manuscrita (embutida)" ThemeStore.java
 must "créditos das fontes" "SIL Open Font License" ../../../../../../../FONTES-LICENCAS.md
+# zoom do PDF: pinça contínua, detalhe acompanhando sem corte seco
+must "pinça por ID de dedo" "pinchId0" ZoomImageView.java
+must "pinça avisa a cada movimento (detalhe acompanha)" "detalhe do PDF acompanha a geometria" ZoomImageView.java
+must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture) gestureDetector" ZoomImageView.java
+must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
+must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
+must "refill da faixa não morre na pinça" "não perde o refill" ReaderController.java
+check "sem detector de escala morto" "ScaleGestureDetector" ZoomImageView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

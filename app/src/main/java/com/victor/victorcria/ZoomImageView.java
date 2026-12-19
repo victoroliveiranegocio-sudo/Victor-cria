@@ -7,7 +7,6 @@ import android.content.Context;
 import android.graphics.Matrix;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
@@ -20,7 +19,6 @@ public class ZoomImageView extends ImageView {
     private float baseScale = 1f;
     private boolean fitted = false;
     private final Matrix matrix = new Matrix();
-    private final ScaleGestureDetector scaleDetector;
     private final GestureDetector gestureDetector;
     private final OverScroller scroller;
     private VelocityTracker velocity;
@@ -202,6 +200,9 @@ public class ZoomImageView extends ImageView {
     private ValueAnimator zoomAnimator;
     private boolean pinchedThisGesture = false;
     private float lastSpan = 0f, lastFocusX = 0f, lastFocusY = 0f;
+    // dedos da pinça por ID (índice muda quando um dedo sai/entra;
+    // seguir índice fazia a pinça trocar de dedos e travar/saltar)
+    private int pinchId0 = -1, pinchId1 = -1;
     public boolean isPinching() { return pinching; }
 
     // Deslize para próxima/anterior (visualizador de imagens): só sem zoom.
@@ -483,24 +484,6 @@ public class ZoomImageView extends ImageView {
         super(context);
         setScaleType(ImageView.ScaleType.MATRIX);
         scroller = new OverScroller(context);
-        scaleDetector = new ScaleGestureDetector(context,
-                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    @Override
-                    public boolean onScale(ScaleGestureDetector d) {
-                        if (baseScale <= 0f || !hasContent()) fitToScreen();
-                        float factor = d.getScaleFactor();
-                        float cur = currentScale();
-                        float target = cur * factor;
-                        float min = baseScale, max = baseScale * 8f;
-                        if (target < min) factor = min / cur;
-                        if (target > max) factor = max / cur;
-                        matrix.postScale(factor, factor, d.getFocusX(), d.getFocusY());
-                        clampTranslation();
-                        setImageMatrix(matrix);
-                        notifyPan();
-                        return true;
-                    }
-                });
         gestureDetector = new GestureDetector(context,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
@@ -674,56 +657,137 @@ public class ZoomImageView extends ImageView {
         }
     }
 
+    private static float spanOf(MotionEvent e, int i0, int i1) {
+        return (float) Math.hypot(e.getX(i1) - e.getX(i0),
+                e.getY(i1) - e.getY(i0));
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN
                 || e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
             cancelZoomAnimation();
         }
-        // Pinça manual (distância entre os dois dedos): determinística em todos
-        // os modos, sem depender do detector de escala do sistema.
-        if (e.getPointerCount() >= 2) {
+        // Pinça manual por ID de dedo: determinística em todos os
+        // modos. Máquina de estados: entra com 2 dedos, re-baselineia
+        // quando um dedo troca (3º dedo, dedo que sai e volta) sem
+        // encerrar a pinça, e só sai quando resta menos de 2 dedos
+        // ou o sistema cancela. Cada movimento avisa o ouvinte: sem
+        // isso a camada de detalhe do PDF ficava congelada sobre a
+        // página (imagem "travada", só o fundo diminuía) e sumia de
+        // corte seco ao soltar.
+        if (e.getPointerCount() >= 2
+                && e.getActionMasked() != MotionEvent.ACTION_CANCEL) {
             cancelSwipeTracking(true); // pinça cancela o deslize de página
-            float x0 = e.getX(0), y0 = e.getY(0), x1 = e.getX(1), y1 = e.getY(1);
-            float span = (float) Math.hypot(x1 - x0, y1 - y0);
-            float fx = (x0 + x1) / 2f, fy = (y0 + y1) / 2f;
-            if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN || lastSpan <= 0f) {
-                lastSpan = span; lastFocusX = fx; lastFocusY = fy;
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_POINTER_DOWN || !pinching) {
+                // (re)começo: os dois primeiros dedos mandam; o resto
+                // é ignorado até um deles sair
+                pinchId0 = e.getPointerId(0);
+                pinchId1 = e.getPointerId(1);
+                int i0 = e.findPointerIndex(pinchId0);
+                int i1 = e.findPointerIndex(pinchId1);
+                lastSpan = spanOf(e, i0, i1);
+                lastFocusX = (e.getX(i0) + e.getX(i1)) / 2f;
+                lastFocusY = (e.getY(i0) + e.getY(i1)) / 2f;
                 pinching = true; pinchedThisGesture = true; dragging = false;
                 cancelInertia(); // pinça assume: inércia para na hora
                 scroller.forceFinished(true);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && span > 0f) {
-                if (baseScale <= 0f || !hasContent()) fitToScreen();
-                float factor = span / lastSpan;
-                float cur = currentScale();
-                if (cur > 0f) {
-                    float target = cur * factor;
-                    float min = baseScale, max = baseScale * 8f;
-                    if (target < min) factor = min / cur;
-                    if (target > max) factor = max / cur;
-                    matrix.postScale(factor, factor, fx, fy);
-                    matrix.postTranslate(fx - lastFocusX, fy - lastFocusY);
-                    clampTranslation();
-                    setImageMatrix(matrix);
+            } else if (action == MotionEvent.ACTION_POINTER_UP) {
+                int upId = e.getPointerId(e.getActionIndex());
+                if (upId == pinchId0 || upId == pinchId1) {
+                    // um dedo da pinça saiu mas restam 2+: o dedo que
+                    // sobrou pareia com o próximo e a referência é
+                    // refeita — a pinça continua, sem salto nem fim
+                    int keepId = upId == pinchId0 ? pinchId1 : pinchId0;
+                    int otherId = -1;
+                    for (int i = 0; i < e.getPointerCount(); i++) {
+                        int id = e.getPointerId(i);
+                        if (id != upId && id != keepId) { otherId = id; break; }
+                    }
+                    if (otherId >= 0) {
+                        pinchId0 = keepId; pinchId1 = otherId;
+                        int i0 = e.findPointerIndex(pinchId0);
+                        int i1 = e.findPointerIndex(pinchId1);
+                        lastSpan = spanOf(e, i0, i1);
+                        lastFocusX = (e.getX(i0) + e.getX(i1)) / 2f;
+                        lastFocusY = (e.getY(i0) + e.getY(i1)) / 2f;
+                    }
                 }
-                lastSpan = span; lastFocusX = fx; lastFocusY = fy;
-            }
-            if (e.getActionMasked() == MotionEvent.ACTION_POINTER_UP) {
-                int idx = e.getActionIndex() == 0 ? 1 : 0;
-                if (idx < e.getPointerCount()) { lastX = e.getX(idx); lastY = e.getY(idx); }
-                dragging = true; pinching = false; lastSpan = 0f;
-                notifyPan();
+                // dedo fora da pinça saindo: nada muda
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                int i0 = e.findPointerIndex(pinchId0);
+                int i1 = e.findPointerIndex(pinchId1);
+                if (i0 < 0 || i1 < 0) {
+                    // IDs sumiram sem POINTER_UP (cancelamento parcial
+                    // do sistema): re-baselineia com os dedos atuais
+                    pinchId0 = e.getPointerId(0);
+                    pinchId1 = e.getPointerId(1);
+                    i0 = 0; i1 = 1;
+                    lastSpan = spanOf(e, i0, i1);
+                    lastFocusX = (e.getX(i0) + e.getX(i1)) / 2f;
+                    lastFocusY = (e.getY(i0) + e.getY(i1)) / 2f;
+                } else {
+                    float span = spanOf(e, i0, i1);
+                    float fx = (e.getX(i0) + e.getX(i1)) / 2f;
+                    float fy = (e.getY(i0) + e.getY(i1)) / 2f;
+                    if (baseScale <= 0f || !hasContent()) fitToScreen();
+                    float factor = PinchZoom.factor(lastSpan, span,
+                            currentScale(), baseScale, baseScale * 8f);
+                    if (factor != 1f || fx != lastFocusX || fy != lastFocusY) {
+                        matrix.postScale(factor, factor, fx, fy);
+                        matrix.postTranslate(fx - lastFocusX, fy - lastFocusY);
+                        clampTranslation();
+                        setImageMatrix(matrix);
+                        invalidate();
+                        // detalhe do PDF acompanha a geometria neste
+                        // mesmo quadro; avanço de faixa continua
+                        // bloqueado enquanto pinching (isPinching)
+                        notifyPan();
+                    }
+                    // referência sempre do movimento anterior: bater
+                    // no limite e inverter responde na hora, nos dois
+                    // sentidos, sem "gastar" o gesto
+                    lastSpan = span; lastFocusX = fx; lastFocusY = fy;
+                }
             }
             if (velocity == null) velocity = VelocityTracker.obtain();
             velocity.addMovement(e);
             return true;
         }
-        if (pinching && e.getPointerCount() < 2) {
-            pinching = false; lastSpan = 0f;
-            notifyPan(); // só agora o avanço contínuo pode reavaliar a posição
+        if (pinching) {
+            // restou menos de 2 dedos (ou ACTION_CANCEL): a pinça
+            // acabou. O dedo que sobrou continua o arraste de onde
+            // está — referência refeita nele, sem eixo travado velho
+            // nem origem de deslize antiga (era o arraste que não
+            // pegava / saltava depois de pinçar).
+            pinching = false; lastSpan = 0f; pinchId0 = -1; pinchId1 = -1;
+            if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                dragging = false;
+                cancelSwipeTracking(true);
+                if (velocity != null) { velocity.recycle(); velocity = null; }
+                notifyPan();
+                return true;
+            }
+            int idx = e.getActionMasked() == MotionEvent.ACTION_POINTER_UP
+                    ? (e.getActionIndex() == 0 ? 1 : 0) : 0;
+            if (idx < e.getPointerCount()) {
+                lastX = e.getX(idx); lastY = e.getY(idx);
+                swipeDownX = lastX; swipeDownY = lastY;
+            }
+            swipeDx = 0f; swipeOriginDx = 0f; panAxisLock = 0;
+            dragging = true;
+            if (velocity != null) { velocity.recycle(); velocity = null; }
+            notifyPan(); // só agora o avanço contínuo pode reavaliar
+            if (e.getActionMasked() == MotionEvent.ACTION_POINTER_UP) {
+                return true; // o gesto continua com o dedo restante
+            }
         }
-        gestureDetector.onTouchEvent(e);
+        // gesto que pinçou nunca alimenta o detector de toque duplo:
+        // DOWN+UP de uma pinça contava como toque e a pinça seguinte
+        // virava "toque duplo", voltando ao tamanho original sozinha
+        if (!pinchedThisGesture) gestureDetector.onTouchEvent(e);
         if (velocity == null) velocity = VelocityTracker.obtain();
         velocity.addMovement(e);
         switch (e.getActionMasked()) {
@@ -731,6 +795,7 @@ public class ZoomImageView extends ImageView {
                 cancelInertia(); // toque segura a página onde está
                 scroller.forceFinished(true);
                 pinchedThisGesture = false;
+                pinchId0 = -1; pinchId1 = -1; lastSpan = 0f;
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 lastX = e.getX();
                 lastY = e.getY();
@@ -919,6 +984,8 @@ public class ZoomImageView extends ImageView {
         if (swipeAnimator != null) swipeAnimator.cancel();
         swipeTracking = false;
         swipeSettling = false;
+        pinching = false; pinchedThisGesture = false;
+        pinchId0 = -1; pinchId1 = -1; lastSpan = 0f;
         stopSwipeFrameLoop();
         swipeDx = 0f;
         swipeOriginDx = 0f;

@@ -2467,9 +2467,15 @@ final class ReaderController {
                                           java.util.List<Bitmap> pages) {
         if (token != readerRenderToken || !readerOpen || page != readerPage
                 || readerAdvancing || readerZoom == null) return;
-        // pinça em curso: a faixa parcial continua válida e o próximo
-        // avanço renderiza a faixa dele completa
-        if (readerZoom.isPinching()) return;
+        // pinça em curso: não instala no meio do gesto, mas também
+        // não perde o refill (página distante ficava nula/preta ao
+        // passear com zoom) — tenta de novo até a pinça soltar
+        if (readerZoom.isPinching()) {
+            host.mainHandler.postDelayed(
+                    () -> installReaderStripRefill(token, page, mode, pages),
+                    250L);
+            return;
+        }
         Bitmap curr = pages.get(2);
         if (curr == null) return;
         boolean vertical = mode != 2;
@@ -2909,8 +2915,13 @@ final class ReaderController {
      *  por página visível (no máximo 2), teto de pixels no cache. */
     void checkReaderDetail() {
         if (!this.readerOpen || this.readerSession == null
-                || this.readerZoom == null || this.detailStripPages == null
-                || this.readerZoom.isPinching() || this.readerAdvancing) {
+                || this.readerZoom == null || this.detailStripPages == null) {
+            return;
+        }
+        if (this.readerZoom.isPinching() || this.readerAdvancing) {
+            // dedo parado segurando o zoom não pode matar o recorte:
+            // reagenda até assentar (soltar também reagenda via pan)
+            scheduleDetailCheck();
             return;
         }
         float zoom = this.readerZoom.zoomFactor();
@@ -3016,8 +3027,10 @@ final class ReaderController {
         if (this.detailTiles.isEmpty() || this.readerZoom == null
                 || this.detailStripPages == null
                 || this.detailStripOffsets == null) return;
-        // histerese: some só abaixo de 1,2x (não pisca no limiar)
-        if (this.readerZoom.zoomFactor() < 1.2f) return;
+        // fade conforme o zoom: some suave entre 1,35x e 1,05x em
+        // vez de desaparecer de corte seco perto do tamanho original
+        int zoomAlpha = PinchZoom.detailAlpha(this.readerZoom.zoomFactor());
+        if (zoomAlpha <= 0) return;
         float scale = this.readerZoom.currentScale();
         if (!(scale > 0f)) return;
         float tx = this.readerZoom.translationX();
@@ -3044,12 +3057,12 @@ final class ReaderController {
                     || dest.left > canvas.getWidth()
                     || dest.top > canvas.getHeight()) continue;
             long age = now - tile.installedAt;
+            int alpha = zoomAlpha;
             if (age < 110L) {
-                paint.setAlpha((int) (255L * Math.max(0L, age) / 110L));
+                alpha = alpha * (int) (255L * Math.max(0L, age) / 110L) / 255;
                 fading = true;
-            } else {
-                paint.setAlpha(255);
             }
+            paint.setAlpha(alpha);
             canvas.drawBitmap(tile.bmp, null, dest, paint);
         }
         paint.setAlpha(255);

@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.6.1
+- Zoom do PDF refeito: pinça contínua e responsiva nos dois
+  sentidos, sem travar, sem página congelada por cima, sem corte
+  seco ao soltar e sem retorno sozinho ao tamanho original.
+
 ## 3.6.0
 - Lote final de profissionalização: Perfil, Aulas e Cores vivos
   retidos como as grades; Drive com upload/download retomáveis e
