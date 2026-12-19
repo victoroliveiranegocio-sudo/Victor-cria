@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.4.3
+- Correção urgente: o app não abria na 3.4.2 (a pilha de conteúdo do
+  cabeçalho sobreposto tentava se adicionar dentro dela mesma).
+  Transparência real do cabeçalho preservada.
+
 ## 3.4.2
 - Cabeçalho com transparência real sobre o conteúdo: ao rolar, textos
   e ícones esmaecem de verdade sob a borda inferior, sem corte duro

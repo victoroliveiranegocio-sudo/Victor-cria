@@ -51,7 +51,11 @@ final class HeaderScreenLayout extends LinearLayout {
         spacer = new View(context);
         spacer.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         stack.addView(spacer, new LayoutParams(-1, 0));
-        super.addView(stack, new LayoutParams(-1, 0, 1.0f));
+        // CRÍTICO: sempre a forma de 3 argumentos. A de 2 argumentos
+        // do ViewGroup despacha virtualmente para o addView
+        // sobrescrito abaixo, que tentaria pôr a pilha dentro dela
+        // mesma (crash na abertura, 3.4.2: app nem abria).
+        super.addView(stack, -1, new LayoutParams(-1, 0, 1.0f));
     }
 
     @Override
@@ -69,8 +73,9 @@ final class HeaderScreenLayout extends LinearLayout {
             return;
         }
         // todo o resto continua empilhando na vertical, como antes
+        // (índice deslocado pelo espaçador, que é o filho 0 da pilha)
         if (params == null) params = new LayoutParams(-1, -2);
-        stack.addView(child, index, params);
+        stack.addView(child, index < 0 ? -1 : index + 1, params);
     }
 
     /** Primeiro conteúdo de verdade (depois do espaçador). */
@@ -151,9 +156,19 @@ final class HeaderScreenLayout extends LinearLayout {
         }
         LayoutParams lp = (LayoutParams) spacer.getLayoutParams();
         if (lp.height != spacerH) {
+            // mutação direta, sem setLayoutParams: prepare() roda
+            // dentro do onMeasure e pedir relayout ali dentro faz
+            // o Android repetir a travessia sem parar
             lp.height = spacerH;
-            spacer.setLayoutParams(lp);
         }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        // respiro/inset/fading edge já prontos antes do primeiro
+        // measure: nenhuma mutação com requestLayout durante ele
+        prepare();
     }
 
     /** Respiro inicial dentro do rolável sobreposto: o primeiro
@@ -205,34 +220,32 @@ final class HeaderScreenLayout extends LinearLayout {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         prepare();
-        if (header == null) {
-            super.onMeasure(widthSpec, heightSpec);
-            return;
-        }
-        // mede a pilha de conteúdo ocupando a tela inteira, sem o
-        // cabeçalho empurrar nada (ele é camada, não fluxo)
-        int vis = header.getVisibility();
-        header.setVisibility(GONE);
-        super.onMeasure(widthSpec, heightSpec);
-        header.setVisibility(vis);
-        if (!headerEmpty && vis != GONE) {
+        // Mede pilha e cabeçalho à mão, sem alternar visibilidade:
+        // setVisibility dentro de measure/layout chama
+        // requestLayout a cada travessia e o Android repete o
+        // layout sem parar (app travado/nem abre).
+        // A pilha ocupa a tela inteira; o cabeçalho é camada por
+        // cima e não empurra nada.
+        // tela cheia: ocupa o espaço oferecido (EXACTLY ou AT_MOST)
+        int w = MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED
+                ? getSuggestedMinimumWidth() : MeasureSpec.getSize(widthSpec);
+        int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                ? getSuggestedMinimumHeight() : MeasureSpec.getSize(heightSpec);
+        stack.measure(
+                MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+        if (header != null && header.getVisibility() != GONE) {
             header.measure(
-                    MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.AT_MOST));
+                    MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
         }
+        setMeasuredDimension(w, h);
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        if (header == null) {
-            super.onLayout(changed, l, t, r, b);
-            return;
-        }
-        int vis = header.getVisibility();
-        header.setVisibility(GONE);
-        super.onLayout(changed, l, t, r, b);
-        header.setVisibility(vis);
-        if (!headerEmpty && vis != GONE) {
+        stack.layout(0, 0, r - l, b - t);
+        if (header != null && header.getVisibility() != GONE) {
             header.layout(0, 0, r - l, header.getMeasuredHeight());
         }
     }
