@@ -297,6 +297,21 @@ must "instalar mascote transacional" "tmp-install" InstalledMascotPacks.java
 must "fallback mascote atual por emoção" "emotionFile" MascotCard.java
 must "botão + mascotes no Perfil" "+ mascotes" ProfileTab.java
 must "backup leva mascotes" "addInstalledMascots" BackupUtil.java
+# criador de mascotes: emoção por emoção da galeria, nome, apagar
+must "criador toca emoção e abre galeria GIF" "REQ_PICK_MASCOT_GIF" ProfileTab.java
+must "galeria filtrando GIF" '"image/gif"' ProfileTab.java
+must "criar novo mascote no fim das emoções" "Criar novo mascote" ProfileTab.java
+must "nome do novo mascote" "Nome do novo mascote" ProfileTab.java
+must "rascunho fora do backup" "mascot-creator-draft" InstalledMascotPacks.java
+must "rascunho só GIF transparente validado" "saveDraftGif" InstalledMascotPacks.java
+must "criado salvo como pacote usável" "createCreated" InstalledMascotPacks.java
+must "criado marcado no registro (backup leva)" '"created"' InstalledMascotPacks.java
+must "botão apagar mascotes no Perfil" "apagar mascotes" ProfileTab.java
+must "apagar só criados, com confirmação" "confirmDeleteMascot" ProfileTab.java
+must "embutido nunca apagável" "canDelete" MascotCreator.java
+must "apagar ativo volta o atual antes" "migração segura" InstalledMascotPacks.java
+must "criado ao lado dos embutidos no Perfil" "InstalledMascotPacks.packs(host)" ProfileTab.java
+must "volta da galeria reabre o criador" "onCreatorGifPicked" MainActivity.java
 must "whitelist mascotes no backup" 'startsWith("mascotes/")' FileUtil.java
 for who in xereka patoncio; do
   for emo in feliz cansado chamando-atencao comemorando dormindo pausa-interrompida impaciente bravo; do

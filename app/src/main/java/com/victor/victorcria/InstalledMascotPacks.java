@@ -34,6 +34,9 @@ final class InstalledMascotPacks {
 
     static final class Pack {
         String id, name, desc;
+        /** Criado pelo usuário (criador ou GIFs dele): apagável pelo
+         *  botão "apagar mascotes". Embutido nunca é pacote. */
+        boolean created;
         final List<String> emotions = new ArrayList<>();
     }
 
@@ -46,6 +49,16 @@ final class InstalledMascotPacks {
     static synchronized List<Pack> packs(Context ctx) {
         load(ctx);
         return new ArrayList<>(packs);
+    }
+
+    /** Só os mascotes criados pelo usuário (apagáveis). */
+    static synchronized List<Pack> createdPacks(Context ctx) {
+        load(ctx);
+        List<Pack> out = new ArrayList<>();
+        for (Pack p : packs) {
+            if (MascotCreator.canDelete(p.id, p.created)) out.add(p);
+        }
+        return out;
     }
 
     static synchronized Pack packById(Context ctx, String id) {
@@ -86,6 +99,7 @@ final class InstalledMascotPacks {
                 p.id = o.optString("id", "");
                 p.name = clean(o.optString("name", ""), 40);
                 p.desc = clean(o.optString("desc", ""), 120);
+                p.created = o.optBoolean("created", false);
                 if (!MascotPack.isSafeId(p.id) || p.name == null) continue;
                 org.json.JSONArray em = o.optJSONArray("emotions");
                 if (em != null) for (int k = 0; k < em.length(); k++) {
@@ -117,6 +131,7 @@ final class InstalledMascotPacks {
             o.put("id", p.id);
             o.put("name", p.name);
             o.put("desc", p.desc == null ? "" : p.desc);
+            o.put("created", p.created);
             o.put("emotions", new org.json.JSONArray(p.emotions));
             arr.put(o);
         }
@@ -208,7 +223,8 @@ final class InstalledMascotPacks {
         }
         if (name == null) name = "Mascote instalado";
         return register(host, slug(name), name,
-                desc == null ? "Pacote de mascote instalado." : desc, gifs);
+                desc == null ? "Pacote de mascote instalado." : desc,
+                gifs, false);
     }
 
     /** GIF transparente solto (site de stickers): entra no pacote
@@ -234,12 +250,23 @@ final class InstalledMascotPacks {
         }
         gifs.put(emotion, data);
         return register(host, "meus-gifs", "Meus GIFs",
-                "GIFs transparentes baixados por você.", gifs);
+                "GIFs transparentes baixados por você.", gifs, true);
     }
 
     private static String register(MainActivity host, String id, String name,
                                    String desc,
-                                   java.util.Map<String, byte[]> gifs)
+                                   java.util.Map<String, byte[]> gifs,
+                                   boolean created)
+            throws Exception {
+        Pack p = registerPack(host, id, name, desc, gifs, created);
+        return "Mascote \"" + name + "\" instalado com "
+                + p.emotions.size() + " emoções. Toque nele para usar.";
+    }
+
+    private static Pack registerPack(MainActivity host, String id,
+                                     String name, String desc,
+                                     java.util.Map<String, byte[]> gifs,
+                                     boolean created)
             throws Exception {
         load(host);
         Pack existing = packById(host, id);
@@ -272,29 +299,195 @@ final class InstalledMascotPacks {
         p.id = id;
         p.name = name;
         p.desc = desc;
+        p.created = created;
         p.emotions.clear();
         for (String key : MascotEmotions.KEYS) {
             if (gifs.containsKey(key)) p.emotions.add(key);
         }
         if (existing == null) packs.add(p);
         saveRegistry(host);
-        return "Mascote \"" + name + "\" instalado com "
-                + p.emotions.size() + " emoções. Toque nele para usar.";
+        return p;
+    }
+
+    /**
+     * Mascote criado emoção por emoção no criador: nome único, id
+     * novo (nunca sobrescreve pacote nem embutido), cada GIF
+     * revalidado antes de gravar. Devolve o pacote salvo p/ aplicar.
+     */
+    static synchronized Pack createCreated(MainActivity host, String rawName,
+                                           java.util.Map<String, byte[]> gifs)
+            throws Exception {
+        load(host);
+        String name = MascotCreator.cleanName(rawName);
+        if (name == null) {
+            throw new java.io.IOException("dê um nome ao mascote");
+        }
+        java.util.List<String> names = new ArrayList<>();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Pack p : packs) {
+            names.add(p.name);
+            ids.add(p.id);
+        }
+        if (MascotCreator.nameTaken(name, names)) {
+            throw new java.io.IOException(
+                    "já existe um mascote com esse nome");
+        }
+        if (gifs == null || gifs.isEmpty()) {
+            throw new java.io.IOException(
+                    "escolha pelo menos um GIF de emoção");
+        }
+        long total = 0;
+        for (java.util.Map.Entry<String, byte[]> e : gifs.entrySet()) {
+            if (!MascotEmotions.isEmotion(e.getKey())
+                    || !MascotPack.gifOk(e.getValue())) {
+                throw new java.io.IOException("GIF da emoção "
+                        + MascotEmotions.label(e.getKey())
+                        + " inválido ou sem fundo transparente");
+            }
+            total += e.getValue().length;
+            if (total > MascotPack.MAX_PACK_BYTES) {
+                throw new java.io.IOException("mascote grande demais");
+            }
+        }
+        String id = MascotCreator.uniqueId(name, ids);
+        return registerPack(host, id, name,
+                "Criado por você, emoção por emoção.", gifs, true);
     }
 
     static synchronized String remove(MainActivity host, String id)
             throws Exception {
         load(host);
+        if (MascotCreator.isBuiltinId(id)) {
+            return "XEREKA e PATÔNCIO são do app e não são apagados.";
+        }
         Pack p = packById(host, id);
         if (p == null) return "Pacote não encontrado.";
-        packs.remove(p);
-        saveRegistry(host);
-        deleteRecursively(new File(dir(host), id));
-        if (id.equals(host.store.mascotPackId)) {
+        boolean wasActive = id.equals(host.store.mascotPackId);
+        // migração segura: se estava em uso, volta o mascote atual
+        // ANTES de apagar registro/arquivos — nunca aponta p/ o vazio
+        if (wasActive) {
             host.store.mascotPackId = "";
             host.store.save();
         }
-        return "Mascote \"" + p.name + "\" removido; voltou o atual.";
+        packs.remove(p);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            packs.add(p); // registro intacto: pacote continua existindo
+            throw e;
+        }
+        deleteRecursively(new File(dir(host), id));
+        return "Mascote \"" + p.name + "\" apagado"
+                + (wasActive ? "; voltou o mascote atual." : ".");
+    }
+
+    // ---- rascunho do criador --------------------------------------
+    // Fora de installed-mascots/: rascunho não entra no backup nem
+    // vira mascote antes de nomear e tocar em "criar novo mascote".
+    // Sobrevive à ida à galeria (e à morte do processo nela).
+
+    static final String DRAFT_DIR = "mascot-creator-draft";
+
+    static File draftDir(Context ctx) {
+        return new File(ctx.getFilesDir(), DRAFT_DIR);
+    }
+
+    static File draftFile(Context ctx, String emotion) {
+        if (!MascotEmotions.isEmotion(emotion)) return null;
+        File f = new File(draftDir(ctx), emotion + ".gif");
+        return f.isFile() && f.length() > 0
+                && f.length() <= MascotPack.MAX_GIF_BYTES ? f : null;
+    }
+
+    /** Emoções já escolhidas no rascunho, na ordem do catálogo. */
+    static List<String> draftEmotions(Context ctx) {
+        List<String> out = new ArrayList<>();
+        for (String key : MascotEmotions.KEYS) {
+            if (draftFile(ctx, key) != null) out.add(key);
+        }
+        return out;
+    }
+
+    /** GIF da galeria entra no rascunho só validado (transparente,
+     *  animado, no teto); inválido não toca no que já foi escolhido. */
+    static synchronized void saveDraftGif(Context ctx, String emotion,
+                                          byte[] data) throws Exception {
+        if (!MascotEmotions.isEmotion(emotion)) {
+            throw new java.io.IOException("emoção desconhecida");
+        }
+        if (!MascotPack.gifOk(data)) {
+            throw new java.io.IOException("esse GIF não é animado com "
+                    + "fundo transparente");
+        }
+        File d = draftDir(ctx);
+        d.mkdirs();
+        File tmp = new File(d, emotion + ".gif.tmp-draft");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(data);
+            out.flush();
+            out.getFD().sync();
+        }
+        FileUtil.atomicReplace(tmp, new File(d, emotion + ".gif"));
+    }
+
+    static synchronized void removeDraftGif(Context ctx, String emotion) {
+        if (!MascotEmotions.isEmotion(emotion)) return;
+        new File(draftDir(ctx), emotion + ".gif").delete();
+    }
+
+    /** Bytes do rascunho p/ criar o mascote (revalidados na criação). */
+    static synchronized java.util.Map<String, byte[]> draftGifs(Context ctx)
+            throws Exception {
+        java.util.Map<String, byte[]> gifs = new java.util.HashMap<>();
+        for (String key : draftEmotions(ctx)) {
+            gifs.put(key, readAll(draftFile(ctx, key)));
+        }
+        return gifs;
+    }
+
+    static synchronized void clearDraft(Context ctx) {
+        deleteRecursively(draftDir(ctx));
+    }
+
+    /** Nome digitado e emoção aguardando a galeria, p/ a tela do
+     *  criador voltar igual depois do seletor. */
+    static synchronized void saveDraftState(Context ctx, String name,
+                                            String pendingEmotion) {
+        try {
+            File d = draftDir(ctx);
+            d.mkdirs();
+            String clean = MascotCreator.cleanName(name);
+            writeText(new File(d, "nome.txt"), clean == null ? "" : clean);
+            writeText(new File(d, "pendente.txt"),
+                    MascotEmotions.isEmotion(pendingEmotion)
+                            ? pendingEmotion : "");
+        } catch (Exception ignored) { }
+    }
+
+    static String draftName(Context ctx) {
+        String name = readText(new File(draftDir(ctx), "nome.txt"));
+        String clean = MascotCreator.cleanName(name);
+        return clean == null ? "" : clean;
+    }
+
+    static String draftPendingEmotion(Context ctx) {
+        String pending = readText(new File(draftDir(ctx), "pendente.txt"));
+        return MascotEmotions.isEmotion(pending) ? pending : null;
+    }
+
+    private static void writeText(File f, String text) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String readText(File f) {
+        try {
+            if (!f.isFile() || f.length() > 1024) return "";
+            return new String(readAll(f), StandardCharsets.UTF_8).trim();
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** Download isolado do mascote: .vcmascote instala direto; GIF
@@ -394,15 +587,7 @@ final class InstalledMascotPacks {
     }
 
     private static String slug(String name) {
-        String s = java.text.Normalizer.normalize(name,
-                        java.text.Normalizer.Form.NFD)
-                .replaceAll("[^\\p{ASCII}]", "")
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-+|-+$", "");
-        if (s.isEmpty()) s = "mascote";
-        if (s.length() > 49) s = s.substring(0, 49);
-        return s;
+        return MascotCreator.slug(name);
     }
 
     private static File copyToTemp(MainActivity host, Uri uri, long max)

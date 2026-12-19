@@ -26,6 +26,21 @@ Stickers, Tenor Stickers ou Pixabay GIFs dentro do app) pergunta
 a emoção e entra no pacote "Meus GIFs". GIF opaco ou parado é
 recusado. Uso pessoal: respeite os direitos de quem criou o GIF.
 
+## Criar novo mascote (emoção por emoção)
+
+Em "+ mascotes" → "Emoções e criar novo mascote", tocar numa
+emoção abre a galeria do celular para escolher um GIF transparente
+dela (validado igual: animado, sem fundo, até 3 MB), com prévia na
+tela. No fim, dar um nome e tocar em "Criar novo mascote" salva o
+mascote no Perfil, ao lado de XEREKA/PATÔNCIO, já em uso; emoção
+não escolhida cai para o mascote atual. O rascunho sobrevive à ida
+à galeria e não entra no backup — só o mascote criado entra.
+
+O botão "apagar mascotes", depois do "+ mascotes" no Perfil, apaga
+só os mascotes criados pelo usuário, com confirmação; se o apagado
+estava em uso, volta o mascote embutido escolhido. XEREKA e
+PATÔNCIO são do app e nunca são apagados.
+
 ## Escalada de paciência
 
 Cada lembrete adiado/ignorado muda a animação: chamando atenção

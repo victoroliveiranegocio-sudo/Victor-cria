@@ -39,6 +39,7 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/SiteFaviconTest.java \
   app/src/main/java/com/victor/victorcria/MascotEmotions.java \
   app/src/main/java/com/victor/victorcria/MascotPack.java \
+  app/src/main/java/com/victor/victorcria/MascotCreator.java \
   app/src/test/java/com/victor/victorcria/MascotEmotionsTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest

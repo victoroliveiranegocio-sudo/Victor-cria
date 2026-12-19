@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.9.2
+- Criador de mascotes: tocar numa emoção abre a galeria para
+  escolher o GIF transparente dela, com prévia e validação;
+  "criar novo mascote" com nome salva no perfil ao lado de XEREKA
+  e PATÔNIO, já em uso. Botão "apagar mascotes" depois do
+  "+ mascotes" apaga só os criados, com confirmação.
+
 ## 3.9.1
 - Diálogo de GIFs sem fundo com os botões dos sites visíveis
   (GIPHY, Tenor, Pixabay); trava impede o padrão que escondia a

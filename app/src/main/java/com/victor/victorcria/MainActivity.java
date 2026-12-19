@@ -158,6 +158,7 @@ public class MainActivity extends Activity {
     static final int REQ_INSTALL_THEME = 1017;
     static final int REQ_INSTALL_ICONS = 1018;
     static final int REQ_INSTALL_MASCOT = 1019;
+    static final int REQ_PICK_MASCOT_GIF = 1020;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
@@ -641,6 +642,9 @@ public class MainActivity extends Activity {
     }
 
     String mascotName() {
+        InstalledMascotPacks.Pack pack = store == null ? null
+                : InstalledMascotPacks.packById(this, store.mascotPackId);
+        if (pack != null) return pack.name;
         return isPatoncio() ? "PATÔNCIO" : "XEREKA";
     }
 
@@ -3835,6 +3839,12 @@ public class MainActivity extends Activity {
         if (i == REQ_INSTALL_MASCOT && i2 != -1) {
             return; // cancelou: nada muda
         }
+        if (i == REQ_PICK_MASCOT_GIF && i2 != -1) {
+            // cancelou na galeria: volta ao criador, rascunho intacto
+            getWindow().getDecorView().post(
+                    () -> ProfileTab.showMascotEmotions(this));
+            return;
+        }
         if (i2 != -1 || intent == null) {
             return;
         }
@@ -3948,6 +3958,10 @@ public class MainActivity extends Activity {
                     renderPreservingScroll();
                 });
             });
+            return;
+        }
+        if (i == REQ_PICK_MASCOT_GIF && intent.getData() != null) {
+            ProfileTab.onCreatorGifPicked(this, intent.getData());
             return;
         }
         if (i == REQ_PHOTO_MATERIAL && intent.getData() != null) {

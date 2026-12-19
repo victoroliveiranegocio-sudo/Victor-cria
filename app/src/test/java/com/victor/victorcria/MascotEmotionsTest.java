@@ -99,6 +99,53 @@ public final class MascotEmotionsTest {
         check(MascotPack.isTransparentGifSite("https://giphy.com/stickers"),
                 "site sem fundo");
 
+        // criador: nome limpo/único, id sem colisão, embutido intacto
+        check("Meu Mascote".equals(
+                MascotCreator.cleanName("  Meu   Mascote ")), "nome limpo");
+        check(MascotCreator.cleanName("   ") == null, "nome vazio fora");
+        check(MascotCreator.cleanName(null) == null, "nome nulo fora");
+        check(MascotCreator.cleanName(
+                "12345678901234567890123456789012345678901").length()
+                == MascotCreator.MAX_NAME, "nome tem teto");
+        check(MascotCreator.isBuiltinId("xereka")
+                && MascotCreator.isBuiltinId("patoncio"), "embutidos");
+        check(!MascotCreator.isBuiltinId("meus-gifs"), "criado não embutido");
+        check(MascotCreator.isBuiltinName("PATÔNCIO"), "nome embutido");
+        check(MascotCreator.isBuiltinName(" xereka "), "nome embutido 2");
+        check(!MascotCreator.isBuiltinName("Bolinha"), "nome livre");
+        check(MascotCreator.nameTaken("bolinha",
+                java.util.Arrays.asList("Bolinha")), "nome repetido");
+        check(MascotCreator.nameTaken("XEREKA", null), "embutido tomado");
+        check(!MascotCreator.nameTaken("Bolinha",
+                java.util.Arrays.asList("Outro")), "nome novo livre");
+        check("meu-mascote".equals(MascotCreator.slug("Meu Mascote!")),
+                "slug do criado");
+        check("patoncio-2".equals(MascotCreator.uniqueId("Patôncio",
+                java.util.Collections.emptySet())),
+                "id nunca é o do embutido");
+        check("bolinha-2".equals(MascotCreator.uniqueId("Bolinha",
+                new java.util.HashSet<>(java.util.Arrays.asList(
+                        "bolinha")))), "id não sobrescreve pacote");
+        check("bolinha-3".equals(MascotCreator.uniqueId("Bolinha",
+                new java.util.HashSet<>(java.util.Arrays.asList(
+                        "bolinha", "bolinha-2")))), "id pula ocupados");
+        check(MascotPack.isSafeId(MascotCreator.uniqueId(
+                "!!!", java.util.Collections.emptySet())),
+                "id seguro mesmo sem letras");
+        check(MascotCreator.readyToCreate("Bolinha", 1), "pronto c/ 1");
+        check(MascotCreator.readyToCreate("Bolinha", 8), "pronto c/ 8");
+        check(!MascotCreator.readyToCreate("Bolinha", 0), "sem GIF não");
+        check(!MascotCreator.readyToCreate("", 8), "sem nome não");
+        check(!MascotCreator.readyToCreate("XEREKA", 8), "embutido não");
+        check(MascotCreator.canDelete("bolinha", true), "criado apaga");
+        check(!MascotCreator.canDelete("bolinha", false),
+                "instalado não é criado");
+        check(!MascotCreator.canDelete("xereka", true),
+                "embutido nunca apaga");
+        check(!MascotCreator.canDelete("patoncio", true),
+                "embutido nunca apaga 2");
+        check(!MascotCreator.canDelete("../x", true), "id inseguro não");
+
         System.out.println("MascotEmotionsTest ok (" + checks + " checagens)");
     }
 }
