@@ -1029,7 +1029,7 @@ public class BackupUtil {
         }
         org.json.JSONArray packs = readJson(registry).optJSONArray("packs");
         if (packs != null) {
-            if (packs.length() > InstalledMascotPacks.MAX_PACKS) {
+            if (packs.length() > InstalledMascotPacks.MAX_PACKS_RESTORE) {
                 throw new java.io.IOException(
                         "Backup com pacotes de mascote demais");
             }

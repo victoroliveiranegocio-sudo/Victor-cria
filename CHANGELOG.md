@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.9.3
+- Mascote criado/selecionado aparece na fileira do Perfil com nome
+  e animação, na hora. Limite de 4 mascotes seus na fileira
+  (embutidos fora da conta); o quinto só entra apagando algum.
+
 ## 3.9.2
 - Criador de mascotes: tocar numa emoção abre a galeria para
   escolher o GIF transparente dela, com prévia e validação;

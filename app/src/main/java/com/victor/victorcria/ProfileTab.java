@@ -179,11 +179,14 @@ final class ProfileTab {
         linearLayout3.addView(text);
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
         linearLayout.addView(linearLayout2);
-        // embutidos + mascotes salvos lado a lado (rolagem lateral
-        // quando não couber), depois "+ mascotes" e "apagar mascotes"
+        // embutidos + até 4 mascotes seus lado a lado; as ações
+        // "+ mascotes"/"apagar mascotes" vão inteiras na linha de
+        // baixo (antes o apagar ficava cortado na borda da rolagem)
+        java.util.List<InstalledMascotPacks.Pack> userPacks =
+                InstalledMascotPacks.packs(host);
         LinearLayout mascotRow = new LinearLayout(host);
         mascotRow.setOrientation(0);
-        mascotRow.setPadding(0, host.dp(6), 0, host.dp(6));
+        mascotRow.setPadding(0, host.dp(6), 0, host.dp(2));
         boolean packActive = host.store.mascotPackId != null
                 && !host.store.mascotPackId.isEmpty()
                 && InstalledMascotPacks.packById(host,
@@ -206,10 +209,15 @@ final class ProfileTab {
             host.renderPreservingScroll();
         });
         mascotRow.addView(patoncioBtn);
-        for (InstalledMascotPacks.Pack pack
-                : InstalledMascotPacks.packs(host)) {
+        Button activeMascotBtn = packActive ? null
+                : (host.isPatoncio() ? patoncioBtn : xerekaBtn);
+        for (InstalledMascotPacks.Pack pack : userPacks) {
             boolean active = pack.id.equals(host.store.mascotPackId);
-            Button packBtn = host.chip(pack.name, active);
+            Button packBtn = host.chip("✨ " + pack.name, active);
+            packBtn.setMaxWidth(host.dp(180));
+            packBtn.setEllipsize(android.text.TextUtils
+                    .TruncateAt.END);
+            packBtn.setContentDescription("Usar mascote " + pack.name);
             packBtn.setOnClickListener(v -> {
                 host.store.mascotPackId = pack.id;
                 host.store.save();
@@ -217,17 +225,39 @@ final class ProfileTab {
                 host.renderPreservingScroll();
             });
             mascotRow.addView(packBtn);
+            if (active) activeMascotBtn = packBtn;
         }
-        Button plusMascotBtn = host.chip("+ mascotes", false);
-        plusMascotBtn.setOnClickListener(v -> showMascotPacks(host));
-        mascotRow.addView(plusMascotBtn);
-        Button deleteMascotBtn = host.chip("apagar mascotes", false);
-        deleteMascotBtn.setOnClickListener(v -> showDeleteMascots(host));
-        mascotRow.addView(deleteMascotBtn);
         HorizontalScrollView mascotScroll = new HorizontalScrollView(host);
         mascotScroll.setHorizontalScrollBarEnabled(false);
+        mascotScroll.setHorizontalFadingEdgeEnabled(true);
+        mascotScroll.setFadingEdgeLength(host.dp(24));
         mascotScroll.addView(mascotRow);
         linearLayout.addView(mascotScroll);
+        // o mascote em uso nunca fica escondido fora da rolagem:
+        // a fileira já nasce posicionada nele
+        final Button revealBtn = activeMascotBtn;
+        if (revealBtn != null) {
+            mascotScroll.post(() -> mascotScroll.scrollTo(
+                    Math.max(0, revealBtn.getLeft() - host.dp(8)), 0));
+        }
+        LinearLayout mascotActions = new LinearLayout(host);
+        mascotActions.setOrientation(0);
+        mascotActions.setPadding(0, host.dp(4), 0, host.dp(6));
+        Button plusMascotBtn = host.chip("+ mascotes · "
+                + userPacks.size() + "/"
+                + MascotCreator.MAX_USER_MASCOTS, false);
+        plusMascotBtn.setGravity(android.view.Gravity.CENTER);
+        plusMascotBtn.setOnClickListener(v -> showMascotPacks(host));
+        mascotActions.addView(plusMascotBtn,
+                new LinearLayout.LayoutParams(0, host.touchDp(38), 1.0f));
+        Button deleteMascotBtn = host.chip("apagar mascotes", false);
+        deleteMascotBtn.setGravity(android.view.Gravity.CENTER);
+        deleteMascotBtn.setOnClickListener(v -> showDeleteMascots(host));
+        LinearLayout.LayoutParams deleteLp =
+                new LinearLayout.LayoutParams(0, host.touchDp(38), 1.0f);
+        deleteLp.leftMargin = host.dp(8);
+        mascotActions.addView(deleteMascotBtn, deleteLp);
+        linearLayout.addView(mascotActions);
         Switch r0 = new Switch(host);
         r0.setText("Lembretes de pausa");
         r0.setTextSize(16.0f);
@@ -834,6 +864,11 @@ final class ProfileTab {
                 ? now / 60000L : 0L;
         return RetainedScreen.stampOf(
                 host.store.mascotId,
+                // mascote criado/selecionado/apagado remonta a seção:
+                // sem isto o Perfil retido ficava no mascote antigo
+                // (chip novo, nome e animação não apareciam)
+                host.store.mascotPackId,
+                InstalledMascotPacks.stamp(host),
                 String.valueOf(host.store.breakRemindersEnabled),
                 String.valueOf(host.store.breakIntervalMinutes),
                 String.valueOf(host.store.breakPauseEndsAt),
@@ -1413,7 +1448,8 @@ final class ProfileTab {
             items.add((active ? "✓ " : "") + pack.name + " — "
                     + pack.emotions.size() + " emoções");
         }
-        host.themedDialog().setTitle("+ mascotes")
+        host.themedDialog().setTitle("+ mascotes · " + packs.size()
+                        + "/" + MascotCreator.MAX_USER_MASCOTS)
                 .setItems(items.toArray(new String[0]), (d, which) -> {
                     if (which == 0) {
                         showMascotEmotions(host);
@@ -1476,9 +1512,13 @@ final class ProfileTab {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        int userMascots = InstalledMascotPacks.packs(host).size();
         box.addView(host.text("Toque numa emoção para escolher na "
                 + "galeria um GIF transparente dela. Monte quantas "
-                + "quiser: a que faltar usa o mascote atual.",
+                + "quiser: a que faltar usa o mascote atual. "
+                + "Mascotes seus: " + userMascots + " de "
+                + MascotCreator.MAX_USER_MASCOTS
+                + " (XEREKA e PATÔNCIO não contam).",
                 13.0f, Ui.TEXT_DIM, false));
         final EditText nameInput = new EditText(host);
         final AlertDialog[] holder = new AlertDialog[1];
@@ -1565,6 +1605,13 @@ final class ProfileTab {
             if (MascotCreator.isBuiltinName(name)) {
                 host.toast("Esse nome é do mascote do app; "
                         + "escolha outro.");
+                return;
+            }
+            if (!MascotCreator.canAddUserMascot(
+                    InstalledMascotPacks.packs(host).size(), false)) {
+                host.toast("Não criei: "
+                        + MascotCreator.limitMessage()
+                        + ". O rascunho continua aqui.");
                 return;
             }
             if (InstalledMascotPacks.draftEmotions(host).isEmpty()) {
@@ -1703,17 +1750,18 @@ final class ProfileTab {
         });
     }
 
-    /** "apagar mascotes": só os criados pelo usuário, com
-     *  confirmação; XEREKA e PATÔNCIO nunca entram na lista. */
+    /** "apagar mascotes": os mascotes do usuário (criados e
+     *  instalados, os que contam no limite de 4), com confirmação;
+     *  XEREKA e PATÔNCIO nunca entram na lista. */
     static void showDeleteMascots(MainActivity host) {
         java.util.List<InstalledMascotPacks.Pack> created =
-                InstalledMascotPacks.createdPacks(host);
+                InstalledMascotPacks.packs(host);
         if (created.isEmpty()) {
             host.themedDialog().setTitle("apagar mascotes")
-                    .setMessage("Você ainda não criou nenhum mascote. "
-                            + "Crie em \"+ mascotes\" → Emoções e criar "
-                            + "novo mascote. XEREKA e PATÔNCIO são do "
-                            + "app e não são apagados.")
+                    .setMessage("Você ainda não tem mascote criado "
+                            + "nem instalado. Crie em \"+ mascotes\" → "
+                            + "Emoções e criar novo mascote. XEREKA e "
+                            + "PATÔNCIO são do app e não são apagados.")
                     .setPositiveButton("Entendi", null).show();
             return;
         }
@@ -1762,7 +1810,7 @@ final class ProfileTab {
                                 host.renderPreservingScroll();
                                 if (deleted && after != null
                                         && !InstalledMascotPacks
-                                                .createdPacks(host)
+                                                .packs(host)
                                                 .isEmpty()) {
                                     after.run();
                                 }

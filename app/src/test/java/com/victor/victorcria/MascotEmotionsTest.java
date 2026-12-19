@@ -145,6 +145,18 @@ public final class MascotEmotionsTest {
         check(!MascotCreator.canDelete("patoncio", true),
                 "embutido nunca apaga 2");
         check(!MascotCreator.canDelete("../x", true), "id inseguro não");
+        // limite da fileira: 4 mascotes do usuário, embutidos fora
+        check(MascotCreator.MAX_USER_MASCOTS == 4, "teto é 4");
+        check(MascotCreator.canAddUserMascot(0, false), "1o entra");
+        check(MascotCreator.canAddUserMascot(3, false), "4o entra");
+        check(!MascotCreator.canAddUserMascot(4, false), "5o não entra");
+        check(!MascotCreator.canAddUserMascot(9, false),
+                "acima do teto não entra novo");
+        check(MascotCreator.canAddUserMascot(4, true),
+                "atualizar o já salvo pode no teto");
+        check(MascotCreator.limitMessage().contains("apagar mascotes")
+                && MascotCreator.limitMessage().contains("4"),
+                "mensagem orienta apagar algum");
 
         System.out.println("MascotEmotionsTest ok (" + checks + " checagens)");
     }

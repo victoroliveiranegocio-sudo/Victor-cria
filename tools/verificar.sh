@@ -311,6 +311,19 @@ must "apagar só criados, com confirmação" "confirmDeleteMascot" ProfileTab.ja
 must "embutido nunca apagável" "canDelete" MascotCreator.java
 must "apagar ativo volta o atual antes" "migração segura" InstalledMascotPacks.java
 must "criado ao lado dos embutidos no Perfil" "InstalledMascotPacks.packs(host)" ProfileTab.java
+# mascote criado/selecionado aparece: carimbo do Perfil retido
+must "carimbo leva mascote ativo" "host.store.mascotPackId," ProfileTab.java
+must "carimbo leva lista de mascotes" "InstalledMascotPacks.stamp(host)" ProfileTab.java
+must "stamp dos pacotes de mascote" "static synchronized String stamp" InstalledMascotPacks.java
+must "fileira nasce no mascote em uso" "revealBtn.getLeft()" ProfileTab.java
+must "ações do mascote inteiras embaixo" "mascotActions" ProfileTab.java
+# limite de 4 mascotes do usuário, embutidos fora da conta
+must "teto de 4 mascotes do usuário" "MAX_USER_MASCOTS = 4" MascotCreator.java
+must "5o mascote orienta apagar" "apagar mascotes" MascotCreator.java
+must "registro respeita o teto" "canAddUserMascot" InstalledMascotPacks.java
+must "criador respeita o teto" "canAddUserMascot" ProfileTab.java
+must "backup antigo acima do teto restaura" "MAX_PACKS_RESTORE" BackupUtil.java
+must "contagem de mascotes no Perfil" "MAX_USER_MASCOTS" ProfileTab.java
 must "volta da galeria reabre o criador" "onCreatorGifPicked" MainActivity.java
 must "whitelist mascotes no backup" 'startsWith("mascotes/")' FileUtil.java
 for who in xereka patoncio; do

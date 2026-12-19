@@ -16,6 +16,26 @@ final class MascotCreator {
 
     static final int MAX_NAME = 40;
 
+    /** Teto de mascotes do usuário na fileira do Perfil (criados ou
+     *  instalados). XEREKA e PATÔNCIO são do app e não contam:
+     *  passou de 4, só apagando algum para criar/instalar outro. */
+    static final int MAX_USER_MASCOTS = 4;
+
+    /** Novo mascote só entra abaixo do teto; atualizar um já salvo
+     *  (mesmo id, ex.: adicionar emoção ao "Meus GIFs") sempre pode. */
+    static boolean canAddUserMascot(int currentUserMascots,
+                                    boolean replacingExisting) {
+        return replacingExisting
+                || currentUserMascots < MAX_USER_MASCOTS;
+    }
+
+    static String limitMessage() {
+        return "já são " + MAX_USER_MASCOTS + " mascotes seus "
+                + "(limite da fileira; XEREKA e PATÔNCIO não contam). "
+                + "Apague um em \"apagar mascotes\" para criar ou "
+                + "instalar outro";
+    }
+
     /** Mascotes do próprio app: nunca apagáveis nem reutilizáveis. */
     static boolean isBuiltinId(String id) {
         return "xereka".equals(id) || "patoncio".equals(id);

@@ -30,7 +30,12 @@ final class InstalledMascotPacks {
     private InstalledMascotPacks() { }
 
     static final String DIR = "installed-mascots";
-    static final int MAX_PACKS = 16;
+    /** Teto de mascotes criados/instalados na fileira do Perfil;
+     *  embutidos fora da conta (MascotCreator.MAX_USER_MASCOTS). */
+    static final int MAX_PACKS = MascotCreator.MAX_USER_MASCOTS;
+    /** Backup antigo (de antes do teto) restaura inteiro, sem
+     *  perder mascote: acima de 4 só não entra novo até apagar. */
+    static final int MAX_PACKS_RESTORE = 16;
 
     static final class Pack {
         String id, name, desc;
@@ -59,6 +64,21 @@ final class InstalledMascotPacks {
             if (MascotCreator.canDelete(p.id, p.created)) out.add(p);
         }
         return out;
+    }
+
+    /** Carimbo p/ o refresh do Perfil retido: lista de mascotes
+     *  salvos (id/nome/emoções). Sem ele, criar/selecionar mascote
+     *  não remontava a seção e o chip/cabeçalho/animação ficavam
+     *  no mascote antigo. */
+    static synchronized String stamp(Context ctx) {
+        load(ctx);
+        StringBuilder sb = new StringBuilder();
+        for (Pack p : packs) {
+            sb.append(p.id).append(',').append(p.name).append(',')
+                    .append(p.created).append(',')
+                    .append(p.emotions).append(';');
+        }
+        return sb.toString();
     }
 
     static synchronized Pack packById(Context ctx, String id) {
@@ -92,7 +112,7 @@ final class InstalledMascotPacks {
                     new String(readAll(registry), StandardCharsets.UTF_8));
             org.json.JSONArray arr = root.optJSONArray("packs");
             if (arr == null) return;
-            for (int i = 0; i < arr.length() && packs.size() < MAX_PACKS; i++) {
+            for (int i = 0; i < arr.length() && packs.size() < MAX_PACKS_RESTORE; i++) {
                 org.json.JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
                 Pack p = new Pack();
@@ -270,9 +290,9 @@ final class InstalledMascotPacks {
             throws Exception {
         load(host);
         Pack existing = packById(host, id);
-        if (existing == null && packs.size() >= MAX_PACKS) {
-            throw new java.io.IOException("limite de " + MAX_PACKS
-                    + " pacotes de mascote; remova um antes");
+        if (!MascotCreator.canAddUserMascot(packs.size(),
+                existing != null)) {
+            throw new java.io.IOException(MascotCreator.limitMessage());
         }
         File packDir = new File(dir(host), id);
         File staging = new File(dir(host), id + ".tmp-install");

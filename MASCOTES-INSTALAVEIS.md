@@ -37,9 +37,17 @@ não escolhida cai para o mascote atual. O rascunho sobrevive à ida
 à galeria e não entra no backup — só o mascote criado entra.
 
 O botão "apagar mascotes", depois do "+ mascotes" no Perfil, apaga
-só os mascotes criados pelo usuário, com confirmação; se o apagado
-estava em uso, volta o mascote embutido escolhido. XEREKA e
-PATÔNCIO são do app e nunca são apagados.
+os mascotes do usuário (criados e instalados), com confirmação; se
+o apagado estava em uso, volta o mascote embutido escolhido.
+XEREKA e PATÔNCIO são do app e nunca são apagados.
+
+Limite da fileira: até **4 mascotes do usuário** (criados ou
+instalados) ao lado de XEREKA/PATÔNCIO, que não contam. Com 4,
+criar ou instalar outro é recusado com orientação para apagar
+algum antes; atualizar um já salvo (ex.: adicionar emoção ao
+"Meus GIFs") continua podendo. Backup antigo com mais de 4
+restaura inteiro, sem perder mascote — só não entra novo até
+apagar até voltar ao limite.
 
 ## Escalada de paciência
 
