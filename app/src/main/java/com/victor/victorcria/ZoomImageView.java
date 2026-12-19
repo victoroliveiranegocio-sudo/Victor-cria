@@ -28,8 +28,99 @@ public class ZoomImageView extends ImageView {
     private boolean dragging = false;
     // Leitura contínua de PDF: 0 = imagem inteira, 1 = largura da tela (rola na vertical),
     // 2 = altura da tela (rola na horizontal). focus = ponto do bitmap que abre no canto.
-    private int fitMode = 0;
+    private int fitMode = 0; // 3 = página inteira em rolagem vertical contínua
     private float focusX = 0f, focusY = 0f;
+    private float pageCross = 0f, pageMain = 0f; // tamanho de UMA página (modo 3)
+    private int panAxisLock = 0; // 0 livre, 1 horizontal, 2 vertical (gesto atual)
+    // Faixa de páginas do PDF desenhada página a página (sem bitmap
+    // composto gigante): avançar só troca a lista, reusando as
+    // texturas já na GPU — era o composto que travava a rolagem.
+    private java.util.List<android.graphics.Bitmap> stripPages;
+    private int[] stripOffsets;
+    private boolean stripVertical = true;
+    private int stripGap = 24;
+    private float contentW = 0f, contentH = 0f;
+    private final android.graphics.Paint stripPaint = new android.graphics.Paint(
+            android.graphics.Paint.ANTI_ALIAS_FLAG
+                    | android.graphics.Paint.FILTER_BITMAP_FLAG
+                    | android.graphics.Paint.DITHER_FLAG);
+
+    private boolean hasContent() {
+        return contentW > 0f || getDrawable() != null;
+    }
+    private float contentWidth() {
+        return contentW > 0f ? contentW
+                : getDrawable() != null ? getDrawable().getIntrinsicWidth() : 0f;
+    }
+    private float contentHeight() {
+        return contentH > 0f ? contentH
+                : getDrawable() != null ? getDrawable().getIntrinsicHeight() : 0f;
+    }
+    private boolean verticalContinuous() { return fitMode == 1 || fitMode == 3; }
+
+    /** Instala a faixa de páginas (anteriores+atual+próximas). */
+    public void setPageStrip(java.util.List<android.graphics.Bitmap> pages,
+                             boolean vertical, int gap) {
+        stripPages = pages;
+        stripVertical = vertical;
+        stripGap = gap;
+        stripOffsets = new int[pages.size()];
+        int total = 0, cross = 0;
+        boolean first = true;
+        for (int i = 0; i < pages.size(); i++) {
+            android.graphics.Bitmap b = pages.get(i);
+            stripOffsets[i] = total;
+            if (b == null) continue;
+            if (!first) { total += gap; stripOffsets[i] = total; }
+            first = false;
+            total += vertical ? b.getHeight() : b.getWidth();
+            cross = Math.max(cross, vertical ? b.getWidth() : b.getHeight());
+        }
+        contentW = vertical ? cross : total;
+        contentH = vertical ? total : cross;
+        super.setImageBitmap(null);
+        invalidate();
+    }
+
+    @Override
+    public void setImageBitmap(android.graphics.Bitmap bitmap) {
+        if (bitmap != null) { // visualizador de imagens: sem faixa
+            stripPages = null;
+            contentW = 0f; contentH = 0f;
+        }
+        super.setImageBitmap(bitmap);
+    }
+
+    @Override
+    protected void onDraw(android.graphics.Canvas canvas) {
+        if (stripPages == null) {
+            super.onDraw(canvas);
+            return;
+        }
+        canvas.save();
+        canvas.concat(matrix);
+        stripPaint.setStyle(android.graphics.Paint.Style.FILL);
+        stripPaint.setColor(0xFF000000);
+        canvas.drawRect(0f, 0f, contentW, contentH, stripPaint);
+        float scale = currentScale();
+        float[] v = new float[9];
+        matrix.getValues(v);
+        for (int i = 0; i < stripPages.size(); i++) {
+            android.graphics.Bitmap b = stripPages.get(i);
+            if (b == null || b.isRecycled()) continue;
+            float left = stripVertical ? (contentW - b.getWidth()) / 2f : stripOffsets[i];
+            float top = stripVertical ? stripOffsets[i] : (contentH - b.getHeight()) / 2f;
+            // só desenha (e sobe textura) do que está perto da tela
+            float screenLeft = left * scale + v[Matrix.MTRANS_X];
+            float screenTop = top * scale + v[Matrix.MTRANS_Y];
+            if (screenLeft + b.getWidth() * scale < -getWidth()
+                    || screenLeft > getWidth() * 2f
+                    || screenTop + b.getHeight() * scale < -getHeight()
+                    || screenTop > getHeight() * 2f) continue;
+            canvas.drawBitmap(b, left, top, stripPaint);
+        }
+        canvas.restore();
+    }
     private Runnable panListener;
     private boolean pinching = false;
     private ValueAnimator zoomAnimator;
@@ -253,7 +344,11 @@ public class ZoomImageView extends ImageView {
     }
 
     public void setContinuous(int mode, float fx, float fy) {
+        setContinuous(mode, fx, fy, 0f, 0f);
+    }
+    public void setContinuous(int mode, float fx, float fy, float cross, float main) {
         fitMode = mode; focusX = fx; focusY = fy;
+        pageCross = cross; pageMain = main;
     }
     public void setOnPanListener(Runnable r) { panListener = r; }
     public float translationX() { float[] v=new float[9]; matrix.getValues(v); return v[Matrix.MTRANS_X]; }
@@ -261,11 +356,9 @@ public class ZoomImageView extends ImageView {
     private void notifyPan() { if (panListener != null) panListener.run(); }
     /** Troca o bitmap mantendo escala/posição visual, só deslocando (avanço contínuo de página). */
     public void keepViewWithShift(float dx, float dy) {
-        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) { resetZoom(); return; }
-        float iw = getDrawable().getIntrinsicWidth(), ih = getDrawable().getIntrinsicHeight();
-        if (fitMode == 1) baseScale = getWidth() / iw;
-        else if (fitMode == 2) baseScale = getHeight() / ih;
-        else baseScale = Math.min(getWidth() / iw, getHeight() / ih);
+        if (!hasContent() || getWidth() == 0 || getHeight() == 0) { resetZoom(); return; }
+        float iw = contentWidth(), ih = contentHeight();
+        baseScale = computeBaseScale(iw, ih);
         // preserva a inércia: captura a velocidade e relança no composto novo,
         // senão a rolagem "morre" a cada avanço de página
         float flingVx = 0f, flingVy = 0f;
@@ -284,8 +377,8 @@ public class ZoomImageView extends ImageView {
         fitted = true;
         if (wasFlinging && (flingVx != 0f || flingVy != 0f)) {
             float[] v = new float[9]; matrix.getValues(v);
-            float iw2 = getDrawable().getIntrinsicWidth() * v[Matrix.MSCALE_X];
-            float ih2 = getDrawable().getIntrinsicHeight() * v[Matrix.MSCALE_X];
+            float iw2 = contentWidth() * v[Matrix.MSCALE_X];
+            float ih2 = contentHeight() * v[Matrix.MSCALE_X];
             int minX = (int) Math.min(0, getWidth() - iw2);
             int minY = (int) Math.min(0, getHeight() - ih2);
             scroller.fling((int) v[Matrix.MTRANS_X], (int) v[Matrix.MTRANS_Y],
@@ -302,7 +395,7 @@ public class ZoomImageView extends ImageView {
                 new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                     @Override
                     public boolean onScale(ScaleGestureDetector d) {
-                        if (baseScale <= 0f || getDrawable() == null) fitToScreen();
+                        if (baseScale <= 0f || !hasContent()) fitToScreen();
                         float factor = d.getScaleFactor();
                         float cur = currentScale();
                         float target = cur * factor;
@@ -347,32 +440,62 @@ public class ZoomImageView extends ImageView {
         return baseScale > 0 ? currentScale() / baseScale : 1f;
     }
 
+    private float computeBaseScale(float iw, float ih) {
+        if (fitMode == 1) return getWidth() / iw;
+        if (fitMode == 2) return getHeight() / ih;
+        if (fitMode == 3 && pageCross > 0f && pageMain > 0f) {
+            // página inteira: cabe UMA página na tela, mas a faixa
+            // continua rolando livre para as vizinhas
+            return Math.min(getWidth() / pageCross, getHeight() / pageMain);
+        }
+        return Math.min(getWidth() / iw, getHeight() / ih);
+    }
+
     private Matrix fitMatrix() {
         Matrix target = new Matrix();
-        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) return target;
-        float iw = getDrawable().getIntrinsicWidth();
-        float ih = getDrawable().getIntrinsicHeight();
-        if (fitMode == 1) baseScale = getWidth() / iw;
-        else if (fitMode == 2) baseScale = getHeight() / ih;
-        else baseScale = Math.min(getWidth() / iw, getHeight() / ih);
+        if (!hasContent() || getWidth() == 0 || getHeight() == 0) return target;
+        float iw = contentWidth();
+        float ih = contentHeight();
+        baseScale = computeBaseScale(iw, ih);
         target.postScale(baseScale, baseScale);
         float tx = fitMode == 2 ? -focusX * baseScale : (getWidth() - iw * baseScale) / 2f;
-        float ty = fitMode == 1 ? -focusY * baseScale : (getHeight() - ih * baseScale) / 2f;
+        float ty = verticalContinuous() ? -focusY * baseScale
+                : (getHeight() - ih * baseScale) / 2f;
         target.postTranslate(tx, ty);
+        clampTranslation(target);
+        return target;
+    }
+
+    /** Volta à escala base mantendo o ponto central da tela: sem
+     *  encaixar/saltar para o início da página (trava relatada). */
+    private Matrix fitMatrixPreservingCenter() {
+        Matrix target = new Matrix();
+        if (!hasContent() || getWidth() == 0 || getHeight() == 0) return target;
+        float iw = contentWidth(), ih = contentHeight();
+        float cur = currentScale();
+        float[] v = new float[9];
+        matrix.getValues(v);
+        baseScale = computeBaseScale(iw, ih);
+        float centerBitmapX = cur > 0f ? (getWidth() / 2f - v[Matrix.MTRANS_X]) / cur : iw / 2f;
+        float centerBitmapY = cur > 0f ? (getHeight() / 2f - v[Matrix.MTRANS_Y]) / cur : ih / 2f;
+        target.postScale(baseScale, baseScale);
+        target.postTranslate(getWidth() / 2f - centerBitmapX * baseScale,
+                getHeight() / 2f - centerBitmapY * baseScale);
         clampTranslation(target);
         return target;
     }
 
     public void fitToScreen() {
         cancelZoomAnimation();
-        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) return;
+        if (!hasContent() || getWidth() == 0 || getHeight() == 0) return;
         matrix.set(fitMatrix());
         setImageMatrix(matrix);
     }
 
     private void animateFitToScreen() {
-        if (getDrawable() == null || getWidth() == 0 || getHeight() == 0) return;
-        animateMatrixTo(fitMatrix());
+        if (!hasContent() || getWidth() == 0 || getHeight() == 0) return;
+        // sem snap: mantém o ponto que estava no centro da tela
+        animateMatrixTo(fitMatrixPreservingCenter());
     }
 
     private void cancelZoomAnimation() {
@@ -427,12 +550,12 @@ public class ZoomImageView extends ImageView {
     }
 
     private void clampTranslation(Matrix target) {
-        if (getDrawable() == null) return;
+        if (!hasContent()) return;
         float[] v = new float[9];
         target.getValues(v);
         float scale = v[Matrix.MSCALE_X];
-        float iw = getDrawable().getIntrinsicWidth() * scale;
-        float ih = getDrawable().getIntrinsicHeight() * scale;
+        float iw = contentWidth() * scale;
+        float ih = contentHeight() * scale;
         float tx = v[Matrix.MTRANS_X], ty = v[Matrix.MTRANS_Y];
         // rolagem livre no PDF contínuo: o eixo da rolagem NÃO
         // centraliza/encaixa a página no meio da tela (era isso que
@@ -442,7 +565,7 @@ public class ZoomImageView extends ImageView {
                 ? Math.max(Math.min(0, getWidth() - iw), Math.min(0, tx))
                 : iw <= getWidth() ? (getWidth() - iw) / 2f
                 : Math.max(getWidth() - iw, Math.min(0, tx));
-        float newTy = fitMode == 1
+        float newTy = verticalContinuous()
                 ? Math.max(Math.min(0, getHeight() - ih), Math.min(0, ty))
                 : ih <= getHeight() ? (getHeight() - ih) / 2f
                 : Math.max(getHeight() - ih, Math.min(0, ty));
@@ -452,7 +575,7 @@ public class ZoomImageView extends ImageView {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
-        if (!fitted && getDrawable() != null && getWidth() > 0) {
+        if (!fitted && hasContent() && getWidth() > 0) {
             fitToScreen();
             fitted = true;
         }
@@ -477,7 +600,7 @@ public class ZoomImageView extends ImageView {
                 scroller.forceFinished(true);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && span > 0f) {
-                if (baseScale <= 0f || getDrawable() == null) fitToScreen();
+                if (baseScale <= 0f || !hasContent()) fitToScreen();
                 float factor = span / lastSpan;
                 float cur = currentScale();
                 if (cur > 0f) {
@@ -521,6 +644,7 @@ public class ZoomImageView extends ImageView {
                 swipeDx = 0f;
                 swipeOriginDx = 0f;
                 swipeTracking = false;
+                panAxisLock = 0;
                 stopSwipeFrameLoop();
                 swipeShownX = getTranslationX();
                 swipeTargetX = swipeShownX;
@@ -555,6 +679,23 @@ public class ZoomImageView extends ImageView {
                     } else if (!swipeSettling && !swipeEnabled()) {
                         float dx = e.getX() - lastX;
                         float dy = e.getY() - lastY;
+                        // leitura contínua sem zoom: só o eixo da
+                        // rolagem se move (nada de deslizar de lado
+                        // lendo na vertical e vice-versa). Com zoom,
+                        // trava no eixo dominante do gesto.
+                        if (fitMode != 0 && !isZoomed()) {
+                            if (verticalContinuous()) dx = 0f; else dy = 0f;
+                        } else if (fitMode != 0) {
+                            if (panAxisLock == 0) {
+                                int slop = ViewConfiguration.get(getContext())
+                                        .getScaledTouchSlop();
+                                if (Math.abs(totalDx) > slop || Math.abs(totalDy) > slop) {
+                                    panAxisLock = Math.abs(totalDx) >= Math.abs(totalDy) ? 1 : 2;
+                                }
+                            }
+                            if (panAxisLock == 1) dy = 0f;
+                            else if (panAxisLock == 2) dx = 0f;
+                        }
                         // 1:1 com o dedo, sem suavização que atrasa
                         matrix.postTranslate(dx, dy);
                         clampTranslation();
@@ -609,17 +750,23 @@ public class ZoomImageView extends ImageView {
                     swipeDx = 0f;
                     swipeOriginDx = 0f;
                 } else if (currentScale() < baseScale) {
-                    fitToScreen();
+                    // sem encaixe: assenta na escala base onde está
+                    matrix.set(fitMatrixPreservingCenter());
+                    setImageMatrix(matrix);
                     notifyPan();
                 } else if (!pinchedThisGesture && (isZoomed() || fitMode != 0)) {
                     velocity.computeCurrentVelocity(1000);
                     float vx = velocity.getXVelocity(), vy = velocity.getYVelocity();
                     float[] v = new float[9];
                     matrix.getValues(v);
-                    float iw = getDrawable() == null ? 0
-                            : getDrawable().getIntrinsicWidth() * v[Matrix.MSCALE_X];
-                    float ih = getDrawable() == null ? 0
-                            : getDrawable().getIntrinsicHeight() * v[Matrix.MSCALE_X];
+                    float iw = contentWidth() * v[Matrix.MSCALE_X];
+                    float ih = contentHeight() * v[Matrix.MSCALE_X];
+                    // inércia só no eixo da rolagem (sem zoom) ou no
+                    // eixo travado do gesto (com zoom)
+                    if (fitMode != 0 && !isZoomed()) {
+                        if (verticalContinuous()) vx = 0f; else vy = 0f;
+                    } else if (panAxisLock == 1) vy = 0f;
+                    else if (panAxisLock == 2) vx = 0f;
                     int minX = (int) Math.min(0, getWidth() - iw);
                     int minY = (int) Math.min(0, getHeight() - ih);
                     scroller.fling((int) v[Matrix.MTRANS_X], (int) v[Matrix.MTRANS_Y],
@@ -666,14 +813,14 @@ public class ZoomImageView extends ImageView {
         // avisar deixava a prévia congelada atrás da imagem
         if (swipeListener != null) swipeListener.onSwipeProgress(0f);
         fitted = false;
-        if (getWidth() > 0 && getDrawable() != null) {
+        if (getWidth() > 0 && hasContent()) {
             fitToScreen();
             fitted = true;
         }
     }
 
     public void m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(final float f) {
-        if (f <= 1.01f || getDrawable() == null) return;
+        if (f <= 1.01f || !hasContent()) return;
         if (getWidth() == 0 || getHeight() == 0) {
             post(() -> m279lambda$restoreZoomFactor$0$comvictorvictorcriaZoomImageView(f));
             return;

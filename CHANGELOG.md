@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 3.3.7
+- Ícones sem moldura em todo o app, maiores, com o estilo da loja
+  aplicado ao glifo em todas as abas e menus. Fundo de tela com imagem
+  da galeria e barra contínua de nível de desfoque para qualquer tema
+  ou estampa, sem perder imagem/desfoque ao trocar de tema. PDF com
+  rolagem livre fluida em todos os modos, sem trava/encaixe de página.
+  Capas de pasta com recorte no desenho: estilo aplicado a todas,
+  sempre, mesmo rolando e trocando de tema.
+
 ## 3.3.6
 - Correções das capturas: abas do app também no fim dos diálogos de
   cores e da loja, ícones monocromático/fosco legíveis, capas de pasta

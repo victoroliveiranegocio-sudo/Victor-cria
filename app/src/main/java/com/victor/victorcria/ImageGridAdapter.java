@@ -4,7 +4,6 @@ import android.graphics.Outline;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
@@ -53,20 +52,12 @@ final class ImageGridAdapter extends BaseAdapter {
         } else {
             frameLayout = new FrameLayout(host);
             imageHolder = new ViewHolders.ImageHolder();
-            imageHolder.image = new ImageView(host);
-            imageHolder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            // cantos arredondados de verdade: recorta a foto no raio da
-            // forma ATUAL (lido no desenho, não capturado na criação,
-            // para vista reciclada acompanhar a troca de tema; teto
-            // para a miniatura não virar círculo)
-            imageHolder.image.setClipToOutline(true);
-            imageHolder.image.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view2, Outline outline) {
-                    outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
-                            host.dp(Math.min(Appearance.radiusFor(10), 16)));
-                }
-            });
+            // cantos arredondados recortados no desenho (canvas),
+            // raio reaplicado a cada bind: clipToOutline falhava em
+            // vista reciclada e algumas miniaturas voltavam quadradas
+            GradientImageView thumb = new GradientImageView(host);
+            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            imageHolder.image = thumb;
             frameLayout.addView(imageHolder.image, new FrameLayout.LayoutParams(-1, -1));
             imageHolder.check = host.text("✓", 18.0f, Ui.ACCENT_TEXT, true);
             imageHolder.check.setGravity(17);
@@ -105,7 +96,10 @@ final class ImageGridAdapter extends BaseAdapter {
             frameLayout.setTag(imageHolder);
         }
         imageHolder.image.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
-        imageHolder.image.invalidateOutline();
+        if (imageHolder.image instanceof GradientImageView) {
+            ((GradientImageView) imageHolder.image).setCornerRadiusPx(
+                    host.dp(Math.min(Appearance.radiusFor(10), 16)));
+        }
         imageHolder.check.setBackground(host.roundedBg(Ui.SELECT, 20));
         imageHolder.noteBadge.setBackground(host.roundedBg(Ui.SELECT, 16));
         imageHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 18));

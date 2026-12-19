@@ -23,6 +23,22 @@ import android.widget.ImageView;
 final class GradientImageView extends ImageView {
     private int fadeLeftPx;
     private int fadeTopPx;
+    private float cornerRadiusPx;
+    private final android.graphics.Path cornerPath = new android.graphics.Path();
+    private int cornerPathW, cornerPathH;
+    private float cornerPathR = -1f;
+
+    /** Cantos arredondados recortados no desenho (canvas), sem
+     *  depender de clipToOutline/outline — que em vista reciclada
+     *  de grade às vezes não reaplicava e a miniatura voltava
+     *  quadrada enquanto as vizinhas arredondavam. */
+    void setCornerRadiusPx(float px) {
+        float v = Math.max(0f, px);
+        if (cornerRadiusPx != v) {
+            cornerRadiusPx = v;
+            invalidate();
+        }
+    }
     private static final int STEPS = 10;
 
     GradientImageView(Context context) {
@@ -49,6 +65,16 @@ final class GradientImageView extends ImageView {
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
+        if (cornerRadiusPx > 0f && w > 0 && h > 0) {
+            float r = Math.min(cornerRadiusPx, Math.min(w, h) / 2f);
+            if (cornerPathW != w || cornerPathH != h || cornerPathR != r) {
+                cornerPath.reset();
+                cornerPath.addRoundRect(new android.graphics.RectF(0, 0, w, h),
+                        r, r, android.graphics.Path.Direction.CW);
+                cornerPathW = w; cornerPathH = h; cornerPathR = r;
+            }
+            canvas.clipPath(cornerPath);
+        }
         Drawable d = getDrawable();
         int fadeL = Math.min(fadeLeftPx, w);
         int fadeT = Math.min(fadeTopPx, h);

@@ -77,7 +77,7 @@ final class UiChrome {
 
     static Button bigButton(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 28);
+        applyAppIcon(host, button, str, 32); // sem moldura: glifo maior
         button.setTextSize(16.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
@@ -151,7 +151,7 @@ final class UiChrome {
 
     static Button chip(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 20);
+        applyAppIcon(host, button, str, 24); // sem moldura: glifo maior
         button.setTextSize(13.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
@@ -255,7 +255,7 @@ final class UiChrome {
         linearLayout.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(8));
         EditText editText = new EditText(host);
         editText.setHint(str);
-        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(22)), null, null, null);
+        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26)), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(10));
         editText.setHintTextColor(Ui.TEXT_DIM);
         editText.setTextColor(Ui.TEXT);
@@ -283,7 +283,7 @@ final class UiChrome {
         });
         linearLayout.addView(editText, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
         Button button = new Button(host);
-        applyAppIcon(host, button, "+", 26);
+        applyAppIcon(host, button, "+", 30);
         button.setTextSize(28.0f);
         button.setTextColor(Ui.ACCENT_TEXT);
         button.setBackground(roundedBg(host, Ui.ACCENT, 26));
@@ -304,7 +304,7 @@ final class UiChrome {
     static TextView text(MainActivity host, String str, float f, int i, boolean z) {
         TextView textView = new TextView(host);
         if (f >= 14.5f && AppIcons.hasLeadingIcon(str)) {
-            textView.setText(iconText(host, str, Math.round(f * 1.35f)));
+            textView.setText(iconText(host, str, Math.round(f * 1.55f)));
         } else {
             textView.setText(str);
         }
@@ -573,7 +573,7 @@ final class UiChrome {
 
     static Button smallIconButton(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 22);
+        applyAppIcon(host, button, str, 26); // sem moldura: glifo maior
         button.setTextSize(16.0f);
         button.setTextColor(Ui.TEXT);
         button.setBackground(roundedBg(host, Ui.SURFACE_ALT, 14));

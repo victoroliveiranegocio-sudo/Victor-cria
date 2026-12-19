@@ -47,13 +47,23 @@ must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore
 must "menu ☰ no canto superior direito" "☰ no canto superior direito" UiChrome.java
 must "abas após a linha também nos diálogos" "addTabsSection" ThemeDialogs.java
 check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
-must "glifo legível por luminância do tile" "lightTile" AppIcons.java
+must "glifo legível por luminância do fundo" "darkBg" AppIcons.java
 must "capa de pasta proporcional sem margem negativa" "layoutCover" FolderAdapter.java
 must "retorno de menu suave" "retorno suave" MainMenuViews.java
 must "desfoque da estampa de fundo" "backdropBlur" ThemeBackdrop.java
 must "transição da loja no deslize de imagens" "applySwipeStyle" ZoomImageView.java
 must "PDF contínuo sem encaixar página" "rolagem livre no PDF" ZoomImageView.java
 must "texto adaptativo ao fundo" "dimText" ColorUtil.java
+must "ícones sem moldura, glifo solto" "sem moldura" AppIcons.java
+check "sem tile atrás do glifo" "corner = style" AppIcons.java
+must "barra de desfoque do fundo" "backdropBlurLevel" ThemeStore.java
+must "imagem da galeria como fundo" "pickBackgroundImage" ThemeStore.java
+check "trocar tema não perde imagem de fundo" 'putBoolean("theme_photo", false)' ThemeApplier.java
+must "PDF em faixa de páginas sem composto" "setPageStrip" ReaderController.java
+must "PDF sem encaixe ao soltar zoom" "fitMatrixPreservingCenter" ZoomImageView.java
+must "capa de pasta recortada no desenho" "CoverStripLayout" FolderAdapter.java
+check "capa de pasta sem clipToOutline" "setClipToOutline" FolderAdapter.java
+check "miniatura sem clipToOutline" "setClipToOutline" ImageGridAdapter.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

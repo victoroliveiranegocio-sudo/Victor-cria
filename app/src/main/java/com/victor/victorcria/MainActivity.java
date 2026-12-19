@@ -377,6 +377,7 @@ public class MainActivity extends Activity {
     // Tema por foto: foto do usuário como fundo do app, nítida ou
     // desfocada (barra de borrão 0-100), cores derivadas da foto.
     boolean themePhotoActive = false;
+    boolean pickBackgroundOnly = false; // galeria p/ fundo (sem derivar cores do tema)
     int themePhotoBlur = 35;
     ImageView themePhotoView;
     android.graphics.Bitmap themePhotoBase;
@@ -1882,6 +1883,14 @@ public class MainActivity extends Activity {
         int[] photo = ThemeApplier.applySaved(this);
         this.themePhotoActive = photo[0] != 0;
         this.themePhotoBlur = photo[1];
+        // um nível de desfoque só: imagem ativa manda na barra do
+        // Fundo (migra o borrão antigo do tema por foto sem salto)
+        Appearance.load(this);
+        if (this.themePhotoActive
+                && Appearance.backdropBlurLevel != this.themePhotoBlur) {
+            Appearance.setBackdropBlurLevel(this.themePhotoBlur);
+            Appearance.save(this);
+        }
     }
 
     void refreshFloatingThemeSurfaces() {
@@ -3252,7 +3261,12 @@ public class MainActivity extends Activity {
         }
         if (i == REQ_PICK_THEME_PHOTO && i2 != -1) {
             // cancelou na galeria: volta ao diálogo, tema atual intacto
-            showPhotoTheme();
+            if (pickBackgroundOnly) {
+                pickBackgroundOnly = false;
+                ThemeStore.show(this);
+            } else {
+                showPhotoTheme();
+            }
             return;
         }
         if (i2 != -1 || intent == null) {
@@ -3332,7 +3346,14 @@ public class MainActivity extends Activity {
                 this.ioPool.execute(() -> {
                     boolean ok = copyThemePhotoFromUri(themeUri);
                     runOnUiThread(() -> {
-                        if (ok) showPhotoTheme();
+                        if (pickBackgroundOnly) {
+                            pickBackgroundOnly = false;
+                            if (ok) ThemePhotoController.applyBackgroundImage(this);
+                            else {
+                                toast("Não consegui usar essa imagem como fundo.");
+                                ThemeStore.show(this);
+                            }
+                        } else if (ok) showPhotoTheme();
                         else toast("Não consegui usar essa foto como tema.");
                     });
                 });

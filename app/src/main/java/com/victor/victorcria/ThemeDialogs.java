@@ -209,7 +209,7 @@ final class ThemeDialogs {
             showCustomTheme(host);
         });
         box.addView(custom);
-        box.addView(host.text("O tema muda fundo, abas, sub-abas e botões do app inteiro e fica salvo. No tema por foto, a foto vira o fundo (nítida ou desfocada, você regula o borrão) e as cores combinam com ela.", 12.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("O tema muda as cores do app inteiro e fica salvo. A imagem de fundo da galeria (na loja de temas, em Fundo da tela) fica em qualquer tema, com barra de desfoque. No tema por foto, além do fundo, as cores combinam com a foto.", 12.0f, Ui.TEXT_DIM, false));
         // continuidade: depois da linha, as abas do app (como no menu ☰)
         MainMenuViews.addTabsSection(host, box, () -> {
             if (holder[0] != null) holder[0].dismiss();

@@ -112,6 +112,10 @@ final class ThemePhotoController {
                     .apply();
                 host.themePhotoStamp = -1L;
                 host.themePhotoLoadFailed = false;
+                // mesma barra de desfoque do Fundo da loja: um nível só
+                Appearance.setBackdropBlurLevel(blur);
+                Appearance.backdrop = Appearance.BACKDROP_CURRENT;
+                Appearance.save(host);
                 host.applySavedTheme();
                 applyThemePhotoBackground(host);
                 host.refreshFloatingThemeSurfaces();
@@ -120,6 +124,79 @@ final class ThemePhotoController {
                 host.render();
             });
         });
+    }
+
+    // ---- imagem de fundo da galeria (Fundo da loja) -----------------
+    // Mesmo arquivo/preferências do tema por foto, sem duplicar: a
+    // diferença é que aqui as cores do tema atual ficam (a imagem é
+    // só o fundo, em qualquer tema); "Tema por foto" continua sendo
+    // imagem + cores derivadas dela. Escolher estampa/"do tema"
+    // desativa a imagem sem apagar arquivo nem nível de desfoque.
+
+    static void pickBackgroundImage(MainActivity host) {
+        host.pickBackgroundOnly = true;
+        pickThemePhotoFromPhone(host);
+    }
+
+    /** Foto recém-escolhida na galeria vira o fundo, mantendo o tema. */
+    static void applyBackgroundImage(MainActivity host) {
+        if (!host.installPendingThemePhoto()) {
+            host.toast("Não consegui usar essa imagem como fundo.");
+            ThemeStore.show(host);
+            return;
+        }
+        activateBackgroundImage(host);
+        host.toast("Imagem de fundo aplicada 🖼️");
+        ThemeStore.show(host);
+    }
+
+    /** Reusa a imagem já salva (arquivo preservado ao trocar p/ estampa). */
+    static void useSavedBackgroundImage(MainActivity host) {
+        if (!host.store.hasThemePhoto()) {
+            pickBackgroundImage(host);
+            return;
+        }
+        activateBackgroundImage(host);
+        host.toast("Imagem de fundo aplicada 🖼️");
+    }
+
+    private static void activateBackgroundImage(MainActivity host) {
+        Appearance.backdrop = Appearance.BACKDROP_CURRENT;
+        Appearance.save(host);
+        host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
+            .putBoolean("theme_photo", true)
+            .putInt("theme_photo_blur", Appearance.backdropBlurLevel)
+            .apply();
+        host.themePhotoStamp = -1L;
+        host.themePhotoLoadFailed = false;
+        host.applySavedTheme();
+        applyThemePhotoBackground(host);
+        host.refreshFloatingThemeSurfaces();
+        host.render();
+    }
+
+    /** Estampa ou "do tema" escolhido: imagem sai de cena, mas o
+     *  arquivo e o nível de desfoque continuam salvos. */
+    static void deactivateBackgroundImage(MainActivity host) {
+        if (!host.themePhotoActive) return;
+        host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
+            .putBoolean("theme_photo", false).apply();
+        host.applySavedTheme();
+        applyThemePhotoBackground(host);
+        host.refreshFloatingThemeSurfaces();
+    }
+
+    /** Barra de desfoque do fundo: um nível para imagem e estampa,
+     *  em qualquer tema. */
+    static void setBackgroundBlurLevel(MainActivity host, int level) {
+        Appearance.setBackdropBlurLevel(level);
+        Appearance.save(host);
+        host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
+            .putInt("theme_photo_blur", Appearance.backdropBlurLevel).apply();
+        host.themePhotoBlur = Appearance.backdropBlurLevel;
+        if (host.themePhotoActive) applyThemePhotoBackground(host);
+        host.refreshFloatingThemeSurfaces();
+        host.render();
     }
 
     static void removePhotoTheme(MainActivity host) {

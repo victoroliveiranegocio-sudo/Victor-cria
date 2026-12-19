@@ -1,10 +1,8 @@
 package com.victor.victorcria;
 
-import android.graphics.Outline;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
@@ -35,25 +33,54 @@ final class FolderAdapter extends BaseAdapter {
         return imageView;
     }
 
-    /** Raio efetivo da capa: estilo escolhido, com teto pela altura
-     *  (redonda não vira oval cortando a colagem em célula baixa). */
-    private float stripRadiusPx(int frameH) {
-        return Math.min(host.dp(Appearance.folderRadiusDp()), frameH / 2f);
-    }
-
-    /** Fundo + recorte arredondado da faixa, lendo o estilo ATUAL. */
+    /** Fundo da faixa lendo o estilo ATUAL. O recorte arredondado
+     *  é feito no desenho (CoverStripLayout.draw), não por
+     *  clipToOutline: o outline era calculado fora do bind/layout
+     *  e em holders reciclados algumas pastas ficavam quadradas
+     *  enquanto as vizinhas arredondavam, em qualquer tema. */
     private void applyStripStyle(final FrameLayout strip, final int frameH) {
         strip.setBackground(host.monoGradientExact(Ui.SURFACE_ALT,
                 Appearance.folderRadiusDp()));
-        strip.setClipToOutline(true);
-        strip.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view2, Outline outline) {
-                outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
-                        stripRadiusPx(frameH));
+        strip.invalidate();
+    }
+
+    /** Faixa da capa: recorta fundo + colagem nos cantos do estilo
+     *  de pasta ATUAL a cada desenho, em toda pasta, rolando ou
+     *  trocando de tema — sem depender de outline/reciclagem. */
+    static final class CoverStripLayout extends FrameLayout {
+        private final android.graphics.Path clipPath = new android.graphics.Path();
+        private int pathW, pathH;
+        private float pathR = -1f;
+
+        CoverStripLayout(android.content.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) {
+                super.draw(canvas);
+                return;
             }
-        });
-        strip.invalidateOutline();
+            float density = getResources().getDisplayMetrics().density;
+            float r = Math.min(Appearance.folderRadiusDp() * density,
+                    Math.min(w, h) / 2f);
+            if (r <= 0f) {
+                super.draw(canvas);
+                return;
+            }
+            if (pathW != w || pathH != h || pathR != r) {
+                clipPath.reset();
+                clipPath.addRoundRect(new android.graphics.RectF(0, 0, w, h),
+                        r, r, android.graphics.Path.Direction.CW);
+                pathW = w; pathH = h; pathR = r;
+            }
+            int save = canvas.save();
+            canvas.clipPath(clipPath);
+            super.draw(canvas);
+            canvas.restoreToCount(save);
+        }
     }
 
     private void place(GradientImageView v, int x, int y, int w, int h) {
@@ -122,16 +149,18 @@ final class FolderAdapter extends BaseAdapter {
         LinearLayout linearLayout;
         ViewHolders.FolderHolder folderHolder;
         float f = 1.0f;
-        if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.FolderHolder)
-                && ((ViewHolders.FolderHolder) view.getTag()).folderStyle == Appearance.folder) {
+        if ((view instanceof LinearLayout) && (view.getTag() instanceof ViewHolders.FolderHolder)) {
+            // holder de qualquer estilo serve: layout, fundo e
+            // recorte são reaplicados abaixo com o estilo ATUAL
             linearLayout = (LinearLayout) view;
             folderHolder = (ViewHolders.FolderHolder) view.getTag();
+            folderHolder.folderStyle = Appearance.folder;
         } else {
             linearLayout = new LinearLayout(host);
             linearLayout.setOrientation(1);
             folderHolder = new ViewHolders.FolderHolder();
             folderHolder.folderStyle = Appearance.folder;
-            FrameLayout strip = new FrameLayout(host);
+            FrameLayout strip = new CoverStripLayout(host);
             folderHolder.strip = strip;
             folderHolder.big = collageImage();
             folderHolder.top = collageImage();

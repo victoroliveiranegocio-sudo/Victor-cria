@@ -26,14 +26,13 @@ final class ThemeStore {
 
     private static final String[][] DIMENSIONS = {
         {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
-        {"Estilo de ícones", "Colorido atual", "Círculo", "Quadrado", "Linha fina", "Monocromático",
-                "Vidro escuro", "Mono preto", "Pastel", "Fosco translúcido"},
+        {"Estilo de ícones (sem moldura)", "Colorido", "Halo suave", "Colorido forte", "Linha fina", "Monocromático",
+                "Brilho de vidro", "Preto / branco", "Pastel", "Fosco translúcido"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada"},
         {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação"},
-        {"Fundo da tela", "Atual", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
+        {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
-        {"Desfoque da estampa de fundo", "Nítida", "Desfocada"},
     };
 
     static void show(MainActivity host) {
@@ -112,7 +111,8 @@ final class ThemeStore {
             row.setOrientation(1);
             for (int o = 1; o < DIMENSIONS[d].length; o++) {
                 final int value = o - 1;
-                boolean selected = Appearance.dimensionValue(dim) == value;
+                boolean selected = Appearance.dimensionValue(dim) == value
+                        && !(dim == 5 && host.themePhotoActive);
                 Button chip = host.chip(DIMENSIONS[d][o], selected);
                 chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 chip.setPadding(host.dp(16), 0, host.dp(16), 0);
@@ -126,6 +126,17 @@ final class ThemeStore {
                 lp.topMargin = host.dp(6);
                 chip.setLayoutParams(lp);
                 chip.setOnClickListener(v -> {
+                    if (dim == 5) {
+                        // fundo: estampa/"do tema" troca a imagem de
+                        // fundo (arquivo e desfoque ficam salvos)
+                        if (!host.themePhotoActive
+                                && Appearance.dimensionValue(dim) == value) return;
+                        ThemePhotoController.deactivateBackgroundImage(host);
+                        Appearance.setDimension(host, dim, value);
+                        host.render();
+                        refresh.run();
+                        return;
+                    }
                     if (Appearance.dimensionValue(dim) == value) return;
                     Appearance.setDimension(host, dim, value);
                     host.render();
@@ -134,12 +145,82 @@ final class ThemeStore {
                 row.addView(chip);
             }
             box.addView(row);
+            if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
         }
         box.addView(host.text("Fontes desta versão são as do sistema Android (livres e já "
                 + "no aparelho). Baixar fontes de sites gratuitos pode vir depois, "
                 + "com licença conferida.", 12.0f, Ui.TEXT_DIM, false));
         // continuidade: depois da linha, as abas do app (como no menu ☰)
         MainMenuViews.addTabsSection(host, box, dismissDialog);
+    }
+
+    /** Fundo com imagem da galeria + barra de desfoque logo abaixo,
+     *  valendo para qualquer tema (e para a estampa também). */
+    private static void addBackgroundImageControls(MainActivity host, LinearLayout box,
+                                                   Runnable refresh, Runnable dismissDialog) {
+        boolean imageActive = host.themePhotoActive;
+        boolean hasSaved = host.store.hasThemePhoto();
+        Button gallery = host.chip(imageActive
+                ? "🖼️ Imagem da galeria (em uso) — trocar"
+                : "🖼️ Imagem da galeria como fundo", imageActive);
+        gallery.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+        gallery.setPadding(host.dp(16), 0, host.dp(16), 0);
+        LinearLayout.LayoutParams galleryLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(44));
+        galleryLp.topMargin = host.dp(6);
+        gallery.setLayoutParams(galleryLp);
+        gallery.setContentDescription(host.accessibilityOn()
+                ? "Escolher imagem da galeria como fundo" : null);
+        gallery.setOnClickListener(v -> {
+            dismissDialog.run();
+            ThemePhotoController.pickBackgroundImage(host);
+        });
+        box.addView(gallery);
+        if (hasSaved && !imageActive) {
+            Button saved = host.chip("Usar a imagem de fundo salva", false);
+            saved.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            saved.setPadding(host.dp(16), 0, host.dp(16), 0);
+            LinearLayout.LayoutParams savedLp =
+                    new LinearLayout.LayoutParams(-1, host.touchDp(44));
+            savedLp.topMargin = host.dp(6);
+            saved.setLayoutParams(savedLp);
+            saved.setOnClickListener(v -> {
+                ThemePhotoController.useSavedBackgroundImage(host);
+                refresh.run();
+            });
+            box.addView(saved);
+        }
+        box.addView(host.text(imageActive
+                ? "A imagem fica atrás de tudo, em qualquer tema. Trocar de tema não a perde; escolher uma estampa acima troca o fundo (a imagem continua salva)."
+                : "Ou escolha uma imagem da galeria: ela vira o fundo em qualquer tema, sem mudar as cores do tema.",
+                12.0f, Ui.TEXT_DIM, false));
+        // barra de nível de desfoque do fundo (imagem ou estampa)
+        final android.widget.TextView blurLabel = host.text(
+                blurLabelText(Appearance.backdropBlurLevel), 14.0f, Ui.TEXT, true);
+        blurLabel.setPadding(0, host.dp(14), 0, host.dp(2));
+        box.addView(blurLabel);
+        android.widget.SeekBar bar = new android.widget.SeekBar(host);
+        bar.setMax(100);
+        bar.setProgress(Appearance.backdropBlurLevel);
+        bar.setContentDescription(host.accessibilityOn()
+                ? "Nível de desfoque do fundo" : null);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int prog, boolean user) {
+                blurLabel.setText(blurLabelText(prog));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                // aplica ao soltar: arrastar não redecodifica a foto
+                // nem redesenha a estampa a cada pixel do dedo
+                ThemePhotoController.setBackgroundBlurLevel(host, sb.getProgress());
+            }
+        });
+        box.addView(bar);
+    }
+
+    private static String blurLabelText(int level) {
+        return level <= 0 ? "Desfoque do fundo: nítido"
+                : "Desfoque do fundo: " + level + "%";
     }
 
     private static TextView sectionTitle(MainActivity host, String title) {
@@ -257,64 +338,20 @@ final class ThemeStore {
         }
 
         private void drawIcon(Canvas canvas, float cx, float cy, float r, int accent, int ink) {
-            switch (preset.icon) {
-                case Appearance.ICON_CIRCLE:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(accent);
-                    canvas.drawCircle(cx, cy, r, paint);
-                    break;
-                case Appearance.ICON_SQUARE:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(accent);
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.15f, r * 0.15f, paint);
-                    break;
-                case Appearance.ICON_LINE:
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(Math.max(1f, r * 0.28f));
-                    paint.setColor(accent);
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.5f, r * 0.5f, paint);
-                    paint.setStyle(Paint.Style.FILL);
-                    break;
-                case Appearance.ICON_MONO:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(ink);
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.55f, r * 0.55f, paint);
-                    break;
-                case Appearance.ICON_GLASS_DARK:
-                case Appearance.ICON_MONO_BLACK:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(preset.icon == Appearance.ICON_GLASS_DARK
-                            ? 0xFF141A21 : 0xFF0A0A0A);
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.55f, r * 0.55f, paint);
-                    paint.setColor(0x44FFFFFF);
-                    canvas.drawRoundRect(new RectF(cx - r * 0.85f, cy - r * 0.85f,
-                                    cx + r * 0.85f, cy - r * 0.1f),
-                            r * 0.4f, r * 0.4f, paint);
-                    break;
-                case Appearance.ICON_PASTEL:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(ColorUtil.blend(accent, 0xFFFFFFFF, 0.55f));
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.55f, r * 0.55f, paint);
-                    break;
-                case Appearance.ICON_FROSTED:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(ColorUtil.withAlpha(
-                            ColorUtil.blend(Color.parseColor(preset.surface), 0xFFFFFFFF, 0.35f), 200));
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.55f, r * 0.55f, paint);
-                    break;
-                default:
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(accent);
-                    canvas.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r),
-                            r * 0.55f, r * 0.55f, paint);
-                    break;
-            }
+            // prévia com o glifo de verdade, sem moldura, no estilo
+            // do preset (o mesmo desenho que o app inteiro usa)
+            int savedStyle = Appearance.iconStyle;
+            int savedBg = Ui.BG;
+            Appearance.iconStyle = preset.icon;
+            Ui.BG = Color.parseColor(preset.bg);
+            android.graphics.drawable.Drawable d =
+                    AppIcons.forGlyph(AppIcons.PALETTE, Math.round(r * 2.6f));
+            int half = Math.round(r * 1.3f);
+            d.setBounds(Math.round(cx) - half, Math.round(cy) - half,
+                    Math.round(cx) + half, Math.round(cy) + half);
+            d.draw(canvas);
+            Appearance.iconStyle = savedStyle;
+            Ui.BG = savedBg;
         }
     }
 }

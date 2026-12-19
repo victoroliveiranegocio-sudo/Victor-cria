@@ -28,15 +28,15 @@ final class Appearance {
     // para a arredondada atual (ver load)
 
     // estilo de ícones
-    static final int ICON_CURRENT = 0;    // quadrado arredondado colorido (atual)
-    static final int ICON_CIRCLE = 1;     // círculo colorido
-    static final int ICON_SQUARE = 2;     // quadrado colorido
+    static final int ICON_CURRENT = 0;    // glifo colorido solto, sem moldura (atual)
+    static final int ICON_CIRCLE = 1;     // glifo colorido com halo suave
+    static final int ICON_SQUARE = 2;     // glifo colorido forte (sombra da cor)
     static final int ICON_LINE = 3;       // linha fina, sem fundo
-    static final int ICON_MONO = 4;       // monocromático (cor do tema)
-    static final int ICON_GLASS_DARK = 5; // vidro escuro com brilho (referências Xiaomi)
-    static final int ICON_MONO_BLACK = 6; // tile preto, glifo branco
-    static final int ICON_PASTEL = 7;     // pastel suave da cor do ícone
-    static final int ICON_FROSTED = 8;    // fosco translúcido
+    static final int ICON_MONO = 4;       // glifo monocromático (contraste do tema)
+    static final int ICON_GLASS_DARK = 5; // glifo claro com brilho de vidro
+    static final int ICON_MONO_BLACK = 6; // glifo preto/branco puro
+    static final int ICON_PASTEL = 7;     // glifo pastel suave da própria cor
+    static final int ICON_FROSTED = 8;    // glifo fosco translúcido com brilho
 
     // fonte (famílias do sistema Android; sem download externo)
     static final int FONT_SYSTEM = 0;     // sans do sistema (atual)
@@ -73,7 +73,8 @@ final class Appearance {
     static final int BACKDROP_WAVES = 4;     // ondas translúcidas
     static int backdrop = BACKDROP_CURRENT;
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
-    static int backdropBlur = 0; // 1 = estampa de fundo desfocada (como foto de tema)
+    static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
+    static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
     static int preset = 0; // índice do último preset aplicado (-1 = mescla manual)
     private static boolean loaded = false;
 
@@ -99,6 +100,11 @@ final class Appearance {
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
+            // migração: quem tinha o liga/desliga da estampa ganha o
+            // nível equivalente na barra (60%); nível salvo manda
+            backdropBlurLevel = clamp(p.getInt("backdrop_blur_level",
+                    backdropBlur == 1 ? 60 : 0), 0, 100);
+            backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
         }
@@ -116,6 +122,7 @@ final class Appearance {
                     .putInt("backdrop", backdrop)
                     .putInt("splash_clock", splashClock)
                     .putInt("backdrop_blur", backdropBlur)
+                    .putInt("backdrop_blur_level", backdropBlurLevel)
                     .apply();
         } catch (Exception ignored) { }
     }
@@ -224,13 +231,13 @@ final class Appearance {
         new Preset("Mínimo mono", "Só o essencial: fonte monoespaçada, ícones monocromáticos, quadrado e sem animação.",
                 SHAPE_SQUARE, ICON_MONO, FONT_MONO, FOLDER_SQUARE, TRANS_NONE,
                 "#0A0A0A", "#1A1A1A", "#B0BEC5"),
-        new Preset("Vidro preto", "Preto profundo com brilho de vidro, ícones escuros reluzentes e relógio grande na abertura.",
+        new Preset("Vidro preto", "Preto profundo com brilho de vidro, glifos reluzentes sem moldura e relógio grande na abertura.",
                 SHAPE_CURRENT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_SPHERES, true, "#000000", "#101418", "#7FD4E6"),
         new Preset("Natureza fosca", "Verde de mata sob neblina: superfícies foscas, pastas panorâmicas e relógio translúcido.",
                 SHAPE_CURRENT, ICON_FROSTED, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_GRADIENT, true, "#101812", "#1C2A20", "#A8C3A0"),
-        new Preset("Mono preto", "Ícones pretos de glifo branco sobre fundo grafite, direto e elegante.",
+        new Preset("Mono preto", "Glifos pretos/brancos soltos sobre fundo grafite, direto e elegante.",
                 SHAPE_SOFT, ICON_MONO_BLACK, FONT_SYSTEM, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0B0B0C", "#1A1A1C", "#FFFFFF"),
         new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e ícones clarinhos.",
@@ -251,8 +258,9 @@ final class Appearance {
     };
 
     /** Aplica um preset inteiro (dimensões + paleta). A paleta passa
-     *  pelo saveTheme normal do app (desliga foto de tema, como já
-     *  acontece ao escolher uma cor pronta). */
+     *  pelo saveTheme normal do app. A imagem de fundo escolhida
+     *  pelo usuário fica: trocar de tema não a perde (só escolher
+     *  uma estampa/do tema no Fundo troca o fundo). */
     static void applyPreset(MainActivity host, int index) {
         if (index < 0 || index >= PRESETS.length) return;
         Preset p = PRESETS[index];
@@ -279,11 +287,18 @@ final class Appearance {
             case 4: transition = clamp(value, 0, 4); break;
             case 5: backdrop = clamp(value, 0, 4); break;
             case 6: splashClock = clamp(value, 0, 1); break;
-            case 7: backdropBlur = clamp(value, 0, 1); break;
+            case 7: setBackdropBlurLevel(clamp(value, 0, 1) == 1 ? 60 : 0); break;
             default: return;
         }
         preset = -1;
         save(host);
+    }
+
+    /** Barra de desfoque do fundo: nível contínuo, vale para a
+     *  estampa procedural e para a imagem de fundo, em qualquer tema. */
+    static void setBackdropBlurLevel(int level) {
+        backdropBlurLevel = clamp(level, 0, 100);
+        backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
     }
 
     static int dimensionValue(int which) {

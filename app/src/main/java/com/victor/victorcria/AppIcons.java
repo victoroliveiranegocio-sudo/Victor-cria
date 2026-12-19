@@ -3,24 +3,24 @@ package com.victor.victorcria;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 
 import java.util.Locale;
 
 /**
- * Ícones desenhados do app (pedido do Victor, 2026-12-15): nada de emoji
- * padrão nos botões — cada ação tem um quadrado arredondado colorido com
- * glifo branco simples e limpo, no estilo dos ícones de app do print que
- * ele mandou (HyperOS/iOS). Tudo desenhado em Canvas, tamanho e estilo
- * consistentes, sem arquivo de imagem e sem custo de cache.
+ * Ícones desenhados do app: nada de emoji padrão nos botões e, a pedido
+ * do usuário (2026-12-19), SEM moldura/tile atrás do glifo em nenhum
+ * lugar — o glifo é maior, limpo, e o estilo escolhido na loja vira
+ * tratamento do próprio glifo (cor, traço, halo, brilho), legível em
+ * qualquer tema. Tudo desenhado em Canvas, sem arquivo de imagem.
  */
 public final class AppIcons {
     public static final int IMAGE = 1, FOLDER = 2, BOARD = 3, BOOK = 4, PLAY = 5,
@@ -336,15 +336,13 @@ public final class AppIcons {
         return 0xFF546E7A;
     }
 
-    /** Quadrado arredondado colorido + glifo branco desenhado. */
+    /** Glifo solto, sem moldura: o estilo da loja trata o próprio
+     *  glifo (cor/traço/halo/brilho), nunca uma caixinha atrás. */
     static final class IconDrawable extends Drawable {
         private final int glyph;
         private final int color;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int alpha = 255;
-        // estilo da loja de temas, resolvido a cada desenho
-        private int modeGlyph = Color.WHITE;
-        private int modeHole = 0;
         private boolean modeLine = false;
 
         IconDrawable(int glyph, int color) {
@@ -359,107 +357,116 @@ public final class AppIcons {
             if (s <= 0) return;
             float x = b.left + (b.width() - s) / 2f;
             float y = b.top + (b.height() - s) / 2f;
-            // fundo conforme o estilo de ícones da loja de temas
-            // (padrão: quadrado arredondado colorido com leve degradê)
             int style = Appearance.iconStyle;
             modeLine = style == Appearance.ICON_LINE;
-            int bg = color;
-            if (style == Appearance.ICON_MONO) bg = Ui.SURFACE_ALT;
-            // estilos das referências (loja expandida): vidro escuro,
-            // mono preto, pastel e fosco translúcido
-            boolean glassDark = style == Appearance.ICON_GLASS_DARK;
-            boolean monoBlack = style == Appearance.ICON_MONO_BLACK;
-            boolean pastel = style == Appearance.ICON_PASTEL;
-            boolean frosted = style == Appearance.ICON_FROSTED;
-            if (glassDark) bg = 0xFF11161C;
-            if (monoBlack) bg = 0xFF0A0A0A;
-            if (pastel) bg = lighten(color, 0.58f);
-            if (frosted) bg = ColorUtil.blend(Ui.SURFACE_ALT, 0xFFFFFFFF,
-                    ColorUtil.luminance(Ui.BG) > 0.55f ? 0.25f : 0.38f);
-            modeHole = modeLine ? Ui.SURFACE_ALT : bg;
-            // glifo sempre legível sobre o fundo do estilo: preto ou
-            // branco conforme a luminância real do tile (antes o
-            // monocromático/fosco usava Ui.TEXT e virava mancha quando
-            // o tema invertia o contraste)
-            boolean lightTile = ColorUtil.luminance(bg) > 0.45f;
-            modeGlyph = modeLine ? color
-                    : style == Appearance.ICON_MONO || frosted || pastel
-                        ? (lightTile ? 0xFF14181D : Color.WHITE)
-                    : Color.WHITE;
-            float corner = style == Appearance.ICON_CIRCLE ? 0.5f
-                    : style == Appearance.ICON_SQUARE ? 0.08f : 0.28f;
-            if (modeLine) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(Math.max(1.5f, s * 0.045f));
-                paint.setColor(holeColor());
-                paint.setAlpha(alpha);
-                float inset = s * 0.06f;
-                canvas.drawRoundRect(new RectF(x + inset, y + inset, x + s - inset, y + s - inset),
-                        s * 0.24f, s * 0.24f, paint);
-            } else {
-                int top = glassDark ? 0xFF39424E : monoBlack ? 0xFF262626
-                        : frosted ? lighten(bg, 0.10f) : lighten(bg, 0.18f);
-                int bottom = glassDark ? 0xFF05070A : monoBlack ? 0xFF000000
-                        : darken(bg, 0.10f);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setShader(new LinearGradient(x, y, x, y + s, top, bottom, Shader.TileMode.CLAMP));
-                paint.setAlpha(frosted ? Math.min(alpha, 205) : alpha);
-                canvas.drawRoundRect(new RectF(x, y, x + s, y + s), s * corner, s * corner, paint);
-                paint.setShader(null);
-                if (glassDark || frosted) {
-                    // brilho de vidro na metade superior + fio de luz
-                    // alpha combinado: setAlpha(alpha) depois de uma
-                    // cor translúcida tornava o brilho OPACO e ele
-                    // cobria a metade superior do glifo (mancha branca
-                    // nos estilos fosco/vidro)
-                    paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
-                            Math.round(alpha * 0.16f)));
-                    canvas.drawRoundRect(new RectF(x + s * 0.06f, y + s * 0.05f,
-                                    x + s * 0.94f, y + s * 0.46f),
-                            s * corner, s * corner, paint);
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(Math.max(1f, s * 0.02f));
-                    paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
-                            Math.round(alpha * 0.30f)));
-                    float inset = s * 0.015f;
-                    canvas.drawRoundRect(new RectF(x + inset, y + inset,
-                                    x + s - inset, y + s - inset),
-                            s * corner, s * corner, paint);
-                    paint.setStyle(Paint.Style.FILL);
-                }
-            }
             if (glyph == COLOR_DOT) {
+                // bolinha de cor solta, maior, sem tile
+                paint.setStyle(Paint.Style.FILL);
+                paint.setXfermode(null);
+                paint.setShadowLayer(s * 0.05f, 0f, s * 0.02f, 0x55000000);
+                paint.setColor(color);
+                paint.setAlpha(alpha);
+                canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.30f, paint);
+                paint.clearShadowLayer();
                 paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
-                        Math.round(alpha * 0.20f)));
-                canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.20f, paint);
+                        Math.round(alpha * 0.35f)));
+                canvas.drawCircle(x + s * 0.40f, y + s * 0.40f, s * 0.10f, paint);
                 return;
             }
-            canvas.save();
+            if (style == Appearance.ICON_CIRCLE) {
+                // halo suave atrás do glifo (não é moldura: sem borda,
+                // só um brilho circular translúcido da cor do ícone)
+                paint.setStyle(Paint.Style.FILL);
+                paint.setXfermode(null);
+                paint.clearShadowLayer();
+                paint.setColor(ColorUtil.withAlpha(color,
+                        Math.round(alpha * 0.18f)));
+                canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.48f, paint);
+            }
+            // camada isolada pequena (só o ícone): os recortes do glifo
+            // viram transparência de verdade (CLEAR), então o fundo
+            // real — botão, menu desfocado, foto — aparece nos vazios
+            int save = canvas.saveLayer(new RectF(x, y, x + s, y + s), null);
             canvas.translate(x, y);
-            canvas.scale(s / 100f, s / 100f);
+            // glifo maior que na época do tile: coordenadas 20..80 de
+            // 100 viram ~11..89, ocupando o espaço que era da moldura
+            canvas.scale(s / 100f * 1.30f, s / 100f * 1.30f);
+            canvas.translate(-50f + 50f / 1.30f, -50f + 50f / 1.30f);
             drawGlyph(canvas);
-            canvas.restore();
+            canvas.restoreToCount(save);
         }
 
+        /** Cor do glifo conforme o estilo, sempre legível sobre o
+         *  fundo do tema (preto/branco por luminância quando o estilo
+         *  é monocromático/fosco/vidro). */
         private int glyphColor() {
-            if (modeLine || Appearance.iconStyle == Appearance.ICON_MONO
-                    || Appearance.iconStyle == Appearance.ICON_PASTEL
-                    || Appearance.iconStyle == Appearance.ICON_FROSTED) return modeGlyph;
-            if (glyph == STOP) return 0xFFE53935;
-            if (glyph == CALENDAR) return 0xFFE53935;
-            if (glyph == DUCK) return 0xFF5D4037;
-            return Color.WHITE;
+            int style = Appearance.iconStyle;
+            boolean darkBg = ColorUtil.luminance(Ui.BG) <= 0.55f;
+            int contrast = darkBg ? Color.WHITE : 0xFF14181D;
+            switch (style) {
+                case Appearance.ICON_MONO:
+                case Appearance.ICON_MONO_BLACK:
+                    return contrast;
+                case Appearance.ICON_GLASS_DARK:
+                    return darkBg ? 0xFFF2F7FA : 0xFF1B2733;
+                case Appearance.ICON_FROSTED:
+                    return contrast;
+                case Appearance.ICON_PASTEL:
+                    // pastel legível: claro sobre fundo escuro, um tom
+                    // mais fechado sobre fundo claro
+                    return darkBg ? lighten(color, 0.38f)
+                            : ColorUtil.blend(color, 0xFF000000, 0.18f);
+                default:
+                    break;
+            }
+            if (glyph == STOP || glyph == CALENDAR) return 0xFFE53935;
+            if (glyph == DUCK) return 0xFF8D6E00;
+            if (glyph == FACE || glyph == IDEA || glyph == STAR)
+                return darkBg ? 0xFFFFC400 : 0xFFF9A825;
+            return color;
         }
 
-        /** Cor dos "recortes" do glifo: acompanha o fundo do estilo. */
-        private int holeColor() {
-            return modeHole != 0 ? modeHole : color;
+        /** Recorte do glifo: transparência real (ver saveLayer). */
+        private void hole() {
+            paint.setStyle(Paint.Style.FILL);
+            paint.clearShadowLayer();
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+            paint.setColor(Color.BLACK);
+            paint.setAlpha(255);
         }
 
         private void fill() {
             paint.setStyle(Paint.Style.FILL);
+            paint.setXfermode(null);
+            applyGlyphShadow();
             paint.setColor(glyphColor());
-            paint.setAlpha(alpha);
+            paint.setAlpha(glyphAlpha());
+        }
+
+        private int glyphAlpha() {
+            return Appearance.iconStyle == Appearance.ICON_FROSTED
+                    ? Math.round(alpha * 0.82f) : alpha;
+        }
+
+        /** Brilho/sombra do glifo conforme o estilo (sem moldura). */
+        private void applyGlyphShadow() {
+            int style = Appearance.iconStyle;
+            if (style == Appearance.ICON_GLASS_DARK
+                    || style == Appearance.ICON_FROSTED) {
+                paint.setShadowLayer(5f, 0f, 1.5f,
+                        ColorUtil.luminance(Ui.BG) <= 0.55f
+                                ? 0xAA7FD4E6 : 0x66000000);
+            } else if (style == Appearance.ICON_SQUARE) {
+                // colorido forte: sombra da própria cor, glifo "cheio"
+                paint.setShadowLayer(4f, 0f, 2f,
+                        ColorUtil.withAlpha(color, 170));
+            } else if (style == Appearance.ICON_LINE
+                    || style == Appearance.ICON_MONO
+                    || style == Appearance.ICON_MONO_BLACK) {
+                paint.clearShadowLayer();
+            } else {
+                paint.setShadowLayer(3f, 0f, 1.5f, 0x44000000);
+            }
         }
 
         private void stroke(float w) {
@@ -467,8 +474,10 @@ public final class AppIcons {
             paint.setStrokeWidth(modeLine ? w * 0.72f : w);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setXfermode(null);
+            applyGlyphShadow();
             paint.setColor(glyphColor());
-            paint.setAlpha(alpha);
+            paint.setAlpha(glyphAlpha());
         }
 
         private void drawGlyph(Canvas c) {
@@ -511,8 +520,7 @@ public final class AppIcons {
                     p.cubicTo(70, 26, 60, 26, 50, 32);
                     p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawRect(48.5f, 32, 51.5f, 74, paint);
                     break;
                 case PLAY:
@@ -528,8 +536,7 @@ public final class AppIcons {
                 case PALETTE:
                     fill();
                     c.drawCircle(50, 50, 27, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(38, 40, 5.5f, paint);
                     c.drawCircle(56, 34, 5.5f, paint);
                     c.drawCircle(66, 48, 5.5f, paint);
@@ -566,8 +573,7 @@ public final class AppIcons {
                     p.moveTo(26, 24); p.lineTo(62, 24); p.lineTo(76, 38);
                     p.lineTo(76, 76); p.lineTo(26, 76); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawRect(36, 24, 62, 42, paint);
                     c.drawRect(36, 56, 66, 76, paint);
                     break;
@@ -602,8 +608,7 @@ public final class AppIcons {
                     p.moveTo(30, 44); p.lineTo(70, 44); p.lineTo(66, 78);
                     p.lineTo(34, 78); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawRect(42, 52, 46, 70, paint);
                     c.drawRect(54, 52, 58, 70, paint);
                     break;
@@ -616,8 +621,7 @@ public final class AppIcons {
                     fill();
                     c.drawRoundRect(new RectF(22, 34, 78, 72), 8, 8, paint);
                     c.drawRoundRect(new RectF(38, 26, 62, 36), 4, 4, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(50, 53, 11, paint);
                     fill();
                     c.drawCircle(50, 53, 5, paint);
@@ -635,8 +639,7 @@ public final class AppIcons {
                 case CLOCK:
                     fill();
                     c.drawCircle(50, 50, 28, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(6f);
                     paint.setStrokeCap(Paint.Cap.ROUND);
@@ -651,8 +654,7 @@ public final class AppIcons {
                     p.cubicTo(38, 74, 26, 66, 26, 50);
                     p.lineTo(26, 30); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(7f);
                     paint.setStrokeCap(Paint.Cap.ROUND);
@@ -708,8 +710,7 @@ public final class AppIcons {
                     c.drawCircle(50, 42, 18, paint);
                     p.moveTo(50, 80); p.lineTo(38, 56); p.lineTo(62, 56); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(50, 42, 8, paint);
                     break;
                 case FLASK:
@@ -719,8 +720,7 @@ public final class AppIcons {
                     p.quadTo(27, 78, 34, 78); p.lineTo(66, 78);
                     p.quadTo(73, 78, 72, 72); p.lineTo(57, 34); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(44, 64, 4, paint);
                     c.drawCircle(57, 58, 3, paint);
                     break;
@@ -731,13 +731,13 @@ public final class AppIcons {
                             0xFF1E88E5, 0xFF8E24AA, 0xFFEC407A};
                     for (int i = 0; i < dots.length; i++) {
                         double a = Math.toRadians(i * 60 - 90);
+                        paint.setXfermode(null);
                         paint.setColor(dots[i]);
                         paint.setAlpha(alpha);
                         c.drawCircle(50 + (float) Math.cos(a) * 16,
                                 50 + (float) Math.sin(a) * 16, 6.5f, paint);
                     }
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(50, 50, 6, paint);
                     break;
                 case PENCIL:
@@ -774,8 +774,7 @@ public final class AppIcons {
                     fill();
                     p.moveTo(50, 24); p.lineTo(80, 74); p.lineTo(20, 74); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawRect(47, 44, 53, 60, paint);
                     c.drawCircle(50, 67, 3.5f, paint);
                     break;
@@ -814,8 +813,7 @@ public final class AppIcons {
                 case BUILDING:
                     fill();
                     c.drawRect(32, 24, 68, 78, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     for (int r = 0; r < 3; r++)
                         for (int col = 0; col < 2; col++)
                             c.drawRect(40 + col * 14, 34 + r * 14,
@@ -826,8 +824,7 @@ public final class AppIcons {
                     p.moveTo(50, 22); p.lineTo(78, 36); p.lineTo(78, 66);
                     p.lineTo(50, 80); p.lineTo(22, 66); p.lineTo(22, 36); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(5f);
                     c.drawLine(22, 36, 50, 50, paint);
@@ -880,8 +877,7 @@ public final class AppIcons {
                     c.drawRoundRect(new RectF(28, 46, 72, 78), 7, 7, paint);
                     stroke(8f);
                     c.drawArc(new RectF(36, 24, 64, 54), 180, 180, false, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(50, 62, 6, paint);
                     break;
                 case GEAR:
@@ -893,8 +889,7 @@ public final class AppIcons {
                     }
                     fill();
                     c.drawCircle(50, 50, 17, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(50, 50, 7, paint);
                     break;
                 case BACK:
@@ -944,8 +939,7 @@ public final class AppIcons {
                     c.drawCircle(50, 56, 24, paint);
                     c.drawCircle(34, 34, 11, paint);
                     c.drawCircle(66, 34, 11, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(34, 34, 5, paint);
                     c.drawCircle(66, 34, 5, paint);
                     paint.setStyle(Paint.Style.STROKE);
@@ -960,6 +954,7 @@ public final class AppIcons {
                     p.cubicTo(36, 54, 68, 54, 76, 64);
                     p.cubicTo(68, 78, 38, 78, 30, 66);
                     c.drawPath(p, paint);
+                    paint.setXfermode(null);
                     paint.setColor(0xFFFB8C00);
                     paint.setAlpha(alpha);
                     p.reset();
@@ -979,8 +974,7 @@ public final class AppIcons {
                 case FACE:
                     fill();
                     c.drawCircle(50, 50, 27, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawCircle(40, 44, 4, paint);
                     c.drawCircle(60, 44, 4, paint);
                     paint.setStyle(Paint.Style.STROKE);
@@ -1015,7 +1009,6 @@ public final class AppIcons {
                     break;
                 case CALENDAR:
                     fill();
-                    paint.setColor(0xFF37474F);
                     paint.setAlpha(alpha);
                     paint.setTypeface(Typeface.DEFAULT_BOLD);
                     paint.setTextSize(38f);
@@ -1055,8 +1048,7 @@ public final class AppIcons {
                     p.moveTo(30, 24); p.lineTo(58, 24); p.lineTo(72, 38);
                     p.lineTo(72, 76); p.lineTo(30, 76); p.close();
                     c.drawPath(p, paint);
-                    paint.setColor(holeColor());
-                    paint.setAlpha(alpha);
+                    hole();
                     c.drawRect(38, 44, 64, 49, paint);
                     c.drawRect(38, 56, 64, 61, paint);
                     break;

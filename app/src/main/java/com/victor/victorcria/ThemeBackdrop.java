@@ -16,8 +16,8 @@ import android.graphics.drawable.Drawable;
  * usuário (esferas pastel, gradiente de paisagem, formas geométricas,
  * ondas translúcidas): tudo desenhado a partir das cores do tema
  * atual, sem imagem externa, sem papel de parede copiado. Só aparece
- * quando a dimensão "fundo" da loja está fora do padrão e não há
- * foto de tema ativa (a foto continua tendo prioridade).
+ * quando a dimensão "fundo" da loja está numa estampa; imagem de
+ * fundo da galeria é a outra opção do mesmo Fundo (uma ou outra).
  */
 final class ThemeBackdrop extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -41,11 +41,13 @@ final class ThemeBackdrop extends Drawable {
         canvas.drawRect(b, paint);
         paint.setShader(null);
 
-        // desfoque opcional da estampa (loja): formas borradas como a
-        // foto de tema desfocada; a base em gradiente continua nítida
-        if (Appearance.backdropBlur == 1) {
+        // barra de desfoque do fundo (loja): nível contínuo 0..100
+        // borra as formas da estampa; a base em gradiente continua
+        // nítida. backdropBlur é o legado sincronizado (>0 = ligado)
+        if (Appearance.backdropBlur == 1 && Appearance.backdropBlurLevel > 0) {
+            float level = Appearance.backdropBlurLevel / 100f;
             paint.setMaskFilter(new BlurMaskFilter(
-                    Math.max(12f, w * 0.045f), BlurMaskFilter.Blur.NORMAL));
+                    Math.max(2f, w * 0.075f * level), BlurMaskFilter.Blur.NORMAL));
         }
         switch (Appearance.backdrop) {
             case Appearance.BACKDROP_SPHERES: {

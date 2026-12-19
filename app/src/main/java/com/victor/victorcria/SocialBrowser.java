@@ -1438,22 +1438,17 @@ final class SocialBrowser {
             @Override // android.widget.Adapter
             public View getView(int i, View view, ViewGroup viewGroup) {
                 ImageView imageView;
-                if (view instanceof ImageView) {
+                if (view instanceof GradientImageView) {
                     imageView = (ImageView) view;
                 } else {
-                    imageView = new ImageView(host);
+                    imageView = new GradientImageView(host);
                     imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    imageView.setClipToOutline(true);
-                    imageView.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                        @Override
-                        public void getOutline(View view2, android.graphics.Outline outline) {
-                            outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
-                                    host.dp(Math.min(Appearance.radiusFor(10), 16)));
-                        }
-                    });
                 }
                 imageView.setBackground(host.roundedBg(Ui.SURFACE_ALT, MainActivity.TAB_PROFILE));
-                imageView.invalidateOutline();
+                // recorte no desenho, raio a cada bind (outline
+                // falhava em vista reciclada: miniatura quadrada)
+                ((GradientImageView) imageView).setCornerRadiusPx(
+                        host.dp(Math.min(Appearance.radiusFor(10), 16)));
                 imageView.setLayoutParams(new AbsListView.LayoutParams(-1, Math.max(host.dp(48), (host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) / host.denseGridColumns)));
                 MainActivity mainActivity = host;
                 mainActivity.loadWebThumbInto(imageView, (NetUtil.WebImage) mainActivity.denseGridImages.get(i), host.denseGridColumns);

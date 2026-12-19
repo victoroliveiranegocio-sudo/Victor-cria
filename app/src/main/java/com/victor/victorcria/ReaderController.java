@@ -99,6 +99,10 @@ final class ReaderController {
 
     int readerPrevSize = 0;
 
+    int readerCurrStart = 0; // início da página atual dentro da faixa de 5
+
+    int readerCurrCross = 0;
+
     int readerCurrSize = 0;
 
     int readerNextSize = 0;
@@ -827,7 +831,11 @@ final class ReaderController {
 
     void checkReaderContinuousEdge() {
 
-        if (this.readerMode == 0 || this.readerAdvancing || !this.readerOpen
+        // todos os modos rolam livres (página inteira inclusive):
+        // faixa de 5 páginas desenhada página a página, avanço
+        // invisível bem antes de bater no fim da faixa
+
+        if (this.readerAdvancing || !this.readerOpen
 
                 || this.readerSession == null
 
@@ -841,31 +849,21 @@ final class ReaderController {
 
         int gap = 24;
 
-        boolean vertical = this.readerMode == 1;
+        boolean vertical = this.readerMode != 2;
 
         float top = (vertical ? -this.readerZoom.translationY() : -this.readerZoom.translationX()) / scale;
 
-        float viewSize = (vertical ? this.readerZoom.getHeight() : this.readerZoom.getWidth()) / scale;
+        int currStart = this.readerCurrStart;
 
-        int currStart = this.readerPrevSize + (this.readerPrevSize > 0 ? gap : 0);
+        // limiares com histerese (a=0,35 avança, b=0,80 recua):
+        // depois do avanço a posição fica longe do limiar oposto,
+        // sem oscilar; e com 2 páginas de folga de cada lado a
+        // renderização da próxima termina muito antes do fim da
+        // faixa — a rolagem não bate em parede nem perde a inércia
 
-        int nextSize = this.readerNextSize > 0 ? this.readerNextSize : this.readerCurrSize;
+        float a = 0.35f;
 
-        // A tela do POCO é mais alta que uma página: o limiar antigo (topo a 75%
-
-        // da página atual) ficava além do fim da rolagem do composto de 3 páginas,
-
-        // então o avanço nunca disparava e a rolagem morria no fim do composto.
-
-        // Agora o avanço dispara num ponto alcançável (a) e o retorno bem antes
-
-        // (b), com a+b>1 para não oscilar entre avançar e voltar.
-
-        float a = (this.readerCurrSize + nextSize + gap - viewSize) / (float) this.readerCurrSize - 0.40f; // margem maior: render termina antes de bater no fim do composto (inércia não morre)
-
-        a = Math.max(0.15f, Math.min(0.6f, a));
-
-        float b = Math.min(1.15f - a, currStart / (float) this.readerCurrSize); // limiar de recuo sempre alcançável (>=0)
+        float b = 0.80f;
 
         if (this.readerPage + 1 < this.readerPageCount
 
@@ -879,9 +877,7 @@ final class ReaderController {
 
                 && top <= currStart - b * this.readerCurrSize) {
 
-            // voltando p/ a página 1 o composto novo começa nela: deslocamento zero
-
-            float shift = this.readerPage - 1 == 0 ? 0f : -(this.readerPrevSize + gap) * scale;
+            float shift = -(this.readerPrevSize + gap) * scale;
 
             advanceReaderContinuous(-1, vertical ? 0f : shift, vertical ? shift : 0f);
 
@@ -943,13 +939,10 @@ final class ReaderController {
 
         int wp = host.getResources().getDisplayMetrics().widthPixels;
 
-        // contínuo: resolução um pouco menor = página nova entra sem travar a rolagem
+        // largura perto da tela: página nova entra sem travar a
+        // rolagem e 5 páginas cabem no teto de cache (RGB_565)
 
-        final int min = this.readerMode == 0
-
-                ? Math.min(2048, Math.max(800, wp * 2))
-
-                : Math.min(1280, Math.max(900, wp * 3 / 2));
+        final int min = Math.min(1152, Math.max(900, wp));
 
         host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
 
@@ -2253,29 +2246,26 @@ final class ReaderController {
 
         final int mode = readerMode;
 
-        if (mode == 0) {
+        boolean vertical = mode != 2;
 
-            final Bitmap single = session.renderPage(i, i2, 3072, 7000000L);
+        // faixa de 5 páginas (2 antes, atual, 2 depois), desenhada
+        // página a página: sem bitmap composto gigante para alocar,
+        // copiar e subir para a GPU a cada avanço — era isso que
+        // fazia a rolagem travar e bater no fim do composto
 
-            host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, single, i, 0, 0));
+        java.util.List<Bitmap> pages = new java.util.ArrayList<>(5);
 
-            return;
+        for (int k = i - 2; k <= i + 2; k++) {
+
+            if (i3 != readerRenderToken) return;
+
+            pages.add(k >= 0 && k < readerPageCount
+                    ? ReaderPageCache.cachedPage(readerPageCache, session, k, i2)
+                    : null);
 
         }
 
-        boolean vertical = mode == 1;
-
-        // anterior só existe se houver página anterior (a 1ª página não se duplica)
-
-        Bitmap a = i > 0 ? ReaderPageCache.cachedPage(readerPageCache, session, i - 1, i2) : null;
-
-        if (i3 != readerRenderToken) return;
-
-        Bitmap b = ReaderPageCache.cachedPage(readerPageCache, session, i, i2);
-
-        if (i3 != readerRenderToken) return;
-
-        Bitmap c3 = ReaderPageCache.cachedPage(readerPageCache, session, i + 1, i2);
+        Bitmap b = pages.get(2);
 
         if (b == null) {
 
@@ -2285,77 +2275,56 @@ final class ReaderController {
 
         }
 
-        Bitmap[] parts = {a, b, c3};
-
         int gap = 24;
 
-        int total = 0, cross = 0, count = 0;
+        int currStart = 0;
 
-        for (Bitmap p : parts) {
+        boolean first = true;
 
-            if (p == null) continue;
+        for (int k = 0; k < 2; k++) {
 
-            total += (vertical ? p.getHeight() : p.getWidth()) + (count > 0 ? gap : 0);
-
-            cross = Math.max(cross, vertical ? p.getWidth() : p.getHeight());
-
-            count++;
-
-        }
-
-        final Bitmap composite;
-
-        try {
-
-            composite = Bitmap.createBitmap(
-
-                    vertical ? cross : total, vertical ? total : cross, Bitmap.Config.RGB_565);
-
-        } catch (OutOfMemoryError oom) {
-
-            synchronized (readerPageCache) { readerPageCache.clear(); }
-
-            host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i3, null, i, 0, 0));
-
-            return;
-
-        }
-
-        android.graphics.Canvas cv = new android.graphics.Canvas(composite);
-
-        cv.drawColor(-16777216);
-
-        int pos = 0;
-
-        for (Bitmap p : parts) {
+            Bitmap p = pages.get(k);
 
             if (p == null) continue;
 
-            if (vertical) {
+            if (!first) currStart += gap;
 
-                cv.drawBitmap(p, (cross - p.getWidth()) / 2f, pos, null);
+            first = false;
 
-                pos += p.getHeight() + gap;
-
-            } else {
-
-                cv.drawBitmap(p, pos, (cross - p.getHeight()) / 2f, null);
-
-                pos += p.getWidth() + gap;
-
-            }
+            currStart += vertical ? p.getHeight() : p.getWidth();
 
         }
 
-        final int prevSize = a == null ? 0 : (vertical ? a.getHeight() : a.getWidth());
+        if (!first) currStart += gap;
+
+        Bitmap prev = pages.get(1);
+
+        Bitmap next = pages.get(3);
+
+        final int prevSize = prev == null ? 0 : (vertical ? prev.getHeight() : prev.getWidth());
 
         final int currSize = vertical ? b.getHeight() : b.getWidth();
 
-        final int nextSize = c3 == null ? 0 : (vertical ? c3.getHeight() : c3.getWidth());
+        final int nextSize = next == null ? 0 : (vertical ? next.getHeight() : next.getWidth());
+
+        final int currCross = vertical ? b.getWidth() : b.getHeight();
+
+        final int startFinal = currStart;
 
         host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
 
-                i3, composite, i, prevSize, currSize, nextSize));
+                i3, pages, i, prevSize, currSize, nextSize, startFinal, currCross));
+
+        // pré-renderiza a página seguinte à faixa (e a anterior) em
+        // segundo plano: quando o avanço chegar, ela já está pronta
+
+        if (i3 == readerRenderToken) {
+
+            ReaderPageCache.cachedPage(readerPageCache, session, i + 3, i2);
+
+            if (i - 3 >= 0) ReaderPageCache.cachedPage(readerPageCache, session, i - 3, i2);
+
+        }
 
     }
 
@@ -2457,7 +2426,7 @@ final class ReaderController {
 
             fArr[1] = motionEvent.getY();
 
-        } else if (motionEvent.getActionMasked() == 1 && readerMode == 0 && !readerZoom.isZoomed()) {
+        } else if (motionEvent.getActionMasked() == 1 && false) { // rolagem livre em todos os modos, sem gesto de encaixe
 
             float x = motionEvent.getX() - fArr[0];
 
@@ -2597,11 +2566,16 @@ final class ReaderController {
 
     /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
             int i, Bitmap bitmap, int i2, int prevSize, int currSize) {
-        m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(i, bitmap, i2, prevSize, currSize, 0);
+        java.util.List<Bitmap> single = new java.util.ArrayList<>(5);
+        single.add(null); single.add(null); single.add(bitmap);
+        single.add(null); single.add(null);
+        m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
+                i, bitmap == null ? null : single, i2, prevSize, currSize, 0, 0, 0);
     }
 
     /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
-            int i, Bitmap bitmap, int i2, int prevSize, int currSize, int nextSize) {
+            int i, java.util.List<Bitmap> pages, int i2, int prevSize, int currSize,
+            int nextSize, int currStart, int currCross) {
         if (i != readerRenderToken) {
             // renderização antiga: quem manda no estado é a mais nova; não
             // destravar nem apagar o deslocamento pendente dela
@@ -2609,7 +2583,7 @@ final class ReaderController {
         }
         if (i == readerRenderToken && readerOpen) {
             readerLoading.setVisibility(8);
-            if (bitmap == null) {
+            if (pages == null) {
                 // avanço falhou: volta p/ página de origem, não pula a que falhou
                 if (readerAdvanceFrom >= 0 && readerAdvanceFrom != readerPage) {
                     readerPage = readerAdvanceFrom;
@@ -2630,12 +2604,17 @@ final class ReaderController {
             readerPrevSize = prevSize;
             readerCurrSize = currSize;
             readerNextSize = nextSize;
+            readerCurrStart = currStart;
+            readerCurrCross = currCross;
             boolean seamless = readerAdvancing && pendingReaderSeamless;
-            float focus = prevSize > 0 ? prevSize + 24 : 0;
-            readerZoom.setContinuous(readerMode,
+            float focus = currStart;
+            // página inteira (0) vira rolagem vertical contínua com
+            // escala de página inteira (fitMode 3), sem encaixe
+            readerZoom.setContinuous(readerMode == 0 ? 3 : readerMode,
                     readerMode == 2 ? focus : 0f,
-                    readerMode == 1 ? focus : 0f);
-            readerZoom.setImageBitmap(bitmap);
+                    readerMode != 2 ? focus : 0f,
+                    currCross, currSize);
+            readerZoom.setPageStrip(pages, readerMode != 2, 24);
             if (seamless) {
                 // mesmo ponto visual, sem corte: só desloca o composto novo
                 readerZoom.keepViewWithShift(pendingReaderShiftX, pendingReaderShiftY);

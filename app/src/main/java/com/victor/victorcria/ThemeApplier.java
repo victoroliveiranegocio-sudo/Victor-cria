@@ -92,11 +92,13 @@ final class ThemeApplier {
     }
 
     static void saveColorTheme(MainActivity host, String bg, String surface, String accent) {
-        // tema de cor (pronto ou personalizado) desliga a foto de fundo
+        // trocar de tema (pronto, cor rápida ou personalizado) NÃO
+        // perde a imagem de fundo nem o desfoque escolhidos: a imagem
+        // vale em qualquer tema. Só escolher estampa/"do tema" no
+        // Fundo da loja troca o fundo (arquivo e nível ficam salvos).
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putString("theme_bg", bg).putString("theme_surface", surface)
-            .putString("theme_accent", accent)
-            .putBoolean("theme_photo", false).apply();
+            .putString("theme_accent", accent).apply();
     }
 
     /** Borrão leve: reduz a cópia conforme o nível e passa box blur;
