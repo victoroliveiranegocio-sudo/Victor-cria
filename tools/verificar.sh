@@ -38,7 +38,9 @@ must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAda
 must "miniaturas sem espaçamento" "setHorizontalSpacing(0)" MainActivity.java
 must "menu unificado com funções da tela" "contextualActions" MainMenuViews.java
 must "abas após a linha no menu" "Abas do app" MainMenuViews.java
-must "pílula com teto de raio" "Math.min(28, Math.max(18, baseDp + 6))" Appearance.java
+must "menu sem fundo sólido, só desfoque" "menu sem fundo sólido" MainMenuViews.java
+check "sem forma pílula na loja" "SHAPE_PILL" Appearance.java
+must "migração da forma pílula removida" "savedShape == 3" Appearance.java
 check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImageView.java
 must "estilo de pasta reaplicado no bind" "applyStripStyle" FolderAdapter.java
 must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore.java

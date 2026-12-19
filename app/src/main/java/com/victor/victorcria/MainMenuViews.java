@@ -11,7 +11,12 @@ import android.widget.ScrollView;
 /** Menu unificado do ☰ (canto superior direito): gaveta vinda da
  *  direita com, na primeira parte, as funções da tela atual e, após
  *  uma linha separadora, as abas do app (ordem salva, reordenável
- *  segurando e arrastando). */
+ *  segurando e arrastando).
+ *
+ *  Sem fundo sólido: o painel é transparente e o que se vê atrás é
+ *  o conteúdo da tela desfocado (vidro fosco forte, capturado uma
+ *  única vez ao abrir) com um véu leve para legibilidade. É o
+ *  padrão do menu, sem opção na loja: pedido direto do usuário. */
 final class MainMenuViews {
     private MainMenuViews() { }
 
@@ -312,6 +317,14 @@ final class MainMenuViews {
         return a;
     }
 
+    /** Fundo translúcido dos itens: o desfoque aparece através deles,
+     *  sem caixa opaca; o selecionado mantém o destaque do tema. */
+    private static void menuItemStyle(MainActivity host, Button item, boolean selected) {
+        item.setBackground(host.glassGradient(selected ? Ui.ACCENT : Ui.SURFACE_ALT,
+                18, selected ? 205 : 105));
+        item.setElevation(0f);
+    }
+
     static void showMainMenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
@@ -320,10 +333,8 @@ final class MainMenuViews {
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(16));
-        android.graphics.drawable.GradientDrawable drawerBg = host.glassGradient(Ui.SURFACE, 0, 232);
-        // gaveta vinda da direita: cantos arredondados do lado esquerdo
-        drawerBg.setCornerRadii(new float[]{host.dp(32), host.dp(32), 0, 0, 0, 0, host.dp(32), host.dp(32)});
-        drawer.setBackground(drawerBg);
+        // menu sem fundo sólido: painel transparente sobre o desfoque
+        drawer.setBackground(null);
         LinearLayout head = new LinearLayout(host);
         head.setOrientation(0);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -346,9 +357,11 @@ final class MainMenuViews {
         android.widget.TextView section1 = host.text("Nesta tela · " + currentScreenName(host),
                 12.0f, Ui.TEXT_DIM, true);
         section1.setPadding(host.dp(4), host.dp(16), 0, host.dp(8));
+        section1.setShadowLayer(host.dp(3), 0f, host.dp(1), 0x66000000);
         listBox.addView(section1);
         for (MenuAction action : contextualActions(host)) {
             Button item = host.bigButton((action.selected ? "✓ " : "") + action.label, action.selected);
+            menuItemStyle(host, item, action.selected);
             item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             item.setPadding(host.dp(16), 0, host.dp(16), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
@@ -366,6 +379,7 @@ final class MainMenuViews {
         android.widget.TextView section2 = host.text("Abas do app · segure e arraste para reordenar",
                 12.0f, Ui.TEXT_DIM, true);
         section2.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
+        section2.setShadowLayer(host.dp(3), 0f, host.dp(1), 0x66000000);
         listBox.addView(section2);
         // ---- segunda parte: abas do app (reordenável) ----
         final java.util.List<Integer> order = menuOrder(host);
@@ -381,6 +395,7 @@ final class MainMenuViews {
                 boolean current = host.tab == tabIndex && host.currentTopic == null
                         && !host.trashOpen && !host.socialWebOpen;
                 Button item = host.bigButton(names[tabIndex], current);
+                menuItemStyle(host, item, current);
                 item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 item.setPadding(host.dp(16), 0, host.dp(16), 0);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
@@ -447,6 +462,7 @@ final class MainMenuViews {
         };
         rebuild[0].run();
         Button close = host.chip("✕ Fechar menu", false);
+        menuItemStyle(host, close, false);
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
         closeLp.topMargin = host.dp(10);
         close.setLayoutParams(closeLp);
@@ -459,6 +475,12 @@ final class MainMenuViews {
         host.recycleMenuBlur();
         host.mainMenuBlurBitmap = host.captureBlurredBackdrop();
         if (host.mainMenuBlurBitmap != null) {
+            // vidro fosco forte: passada extra sobre a captura já
+            // reduzida/desfocada, uma única vez ao abrir (sem custo
+            // por quadro ao rolar o menu)
+            BlurUtil.boxBlur(host.mainMenuBlurBitmap, 4);
+        }
+        if (host.mainMenuBlurBitmap != null) {
             ImageView blurBg = new ImageView(host);
             blurBg.setImageBitmap(host.mainMenuBlurBitmap);
             blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -468,11 +490,13 @@ final class MainMenuViews {
                     .setInterpolator(host.motionDecelerate()).start();
         }
         View scrim = new View(host);
-        scrim.setBackgroundColor(0x4D000000);
+        boolean lightText = ColorUtil.luminance(Ui.TEXT) > 0.5f;
+        int veil = host.mainMenuBlurBitmap != null ? 0x59 : 0xB3;
+        scrim.setBackgroundColor((veil << 24) | (lightText ? 0x000000 : 0xFFFFFF));
         scrim.setAlpha(0.0f);
         scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        drawer.setElevation(host.dp(16));
+        drawer.setElevation(0f); // sem sombra de caixa: não há caixa
         drawer.setAlpha(0.96f);
         drawer.setTranslationX(width);
         overlay.addView(drawer, new FrameLayout.LayoutParams(

@@ -24,7 +24,8 @@ final class Appearance {
     static final int SHAPE_CURRENT = 0;   // arredondado generoso (atual)
     static final int SHAPE_SQUARE = 1;    // quadrado, canto mínimo
     static final int SHAPE_SOFT = 2;      // arredondado suave/pequeno
-    static final int SHAPE_PILL = 3;      // redondo / pílula
+    // valor 3 era a forma pílula, removida: quem a tinha salva migra
+    // para a arredondada atual (ver load)
 
     // estilo de ícones
     static final int ICON_CURRENT = 0;    // quadrado arredondado colorido (atual)
@@ -84,7 +85,11 @@ final class Appearance {
         loaded = true;
         try {
             SharedPreferences p = prefs(ctx);
-            shape = clamp(p.getInt("shape", SHAPE_CURRENT), 0, 3);
+            int savedShape = p.getInt("shape", SHAPE_CURRENT);
+            // migração: a forma pílula (3) foi removida da loja; quem a
+            // tinha salva passa para a arredondada atual, a mais próxima
+            shape = savedShape == 3 ? SHAPE_CURRENT : clamp(savedShape, 0, 2);
+            if (savedShape == 3) p.edit().putInt("shape", shape).apply();
             iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, 8);
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, 5);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
@@ -124,11 +129,6 @@ final class Appearance {
                 return Math.min(4, baseDp);
             case SHAPE_SOFT:
                 return Math.max(4, Math.min(14, baseDp * 2 / 3));
-            case SHAPE_PILL:
-                // pílula com teto: raio gigante (999) vira oval gigante
-                // em diálogos/cartões altos e corta o conteúdo; o teto
-                // mantém botões/chips em pílula sem deformar superfícies
-                return Math.min(28, Math.max(18, baseDp + 6));
             default: // atual: cantos contínuos generosos
                 return Math.min(30, baseDp + (baseDp >= 14 ? 6 : 3));
         }
@@ -204,7 +204,7 @@ final class Appearance {
                 SHAPE_SOFT, ICON_SQUARE, FONT_SERIF, FOLDER_SQUARE, TRANS_SLIDE,
                 "#101820", "#1E2A36", "#4FC3F7"),
         new Preset("Redondo suave", "Inspirado em interfaces topo de linha asiáticas: tudo redondo, ícones em círculo e pastas panorâmicas.",
-                SHAPE_PILL, ICON_CIRCLE, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_ZOOM,
+                SHAPE_CURRENT, ICON_CIRCLE, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_ZOOM,
                 "#0B0F14", "#18222E", "#FF7A1A"),
         new Preset("Cartões grandes", "Inspirado em interfaces de cartões amplos: cantos bem redondos, ícones de linha e pastas redondas.",
                 SHAPE_CURRENT, ICON_LINE, FONT_CONDENSED, FOLDER_ROUND, TRANS_FADE,
@@ -215,8 +215,8 @@ final class Appearance {
         new Preset("Papel e tinta", "Claro e editorial: fonte serifada, ícones de linha, pastas quadradas e fade calmo.",
                 SHAPE_SQUARE, ICON_LINE, FONT_SERIF, FOLDER_SQUARE, TRANS_FADE,
                 "#F5F1E8", "#FFFFFF", "#5D4037"),
-        new Preset("Neon noturno", "Escuro com destaque vivo: pílulas, ícones coloridos e pastas panorâmicas.",
-                SHAPE_PILL, ICON_CURRENT, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_SLIDE,
+        new Preset("Neon noturno", "Escuro com destaque vivo: cantos generosos, ícones coloridos e pastas panorâmicas.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_SLIDE,
                 "#0D0218", "#1E0A36", "#E040FB"),
         new Preset("Mínimo mono", "Só o essencial: fonte monoespaçada, ícones monocromáticos, quadrado e sem animação.",
                 SHAPE_SQUARE, ICON_MONO, FONT_MONO, FOLDER_SQUARE, TRANS_NONE,
@@ -231,7 +231,7 @@ final class Appearance {
                 SHAPE_SOFT, ICON_MONO_BLACK, FONT_SYSTEM, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0B0B0C", "#1A1A1C", "#FFFFFF"),
         new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e ícones clarinhos.",
-                SHAPE_PILL, ICON_PASTEL, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
+                SHAPE_CURRENT, ICON_PASTEL, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
                 BACKDROP_SPHERES, true, "#8FA3E8", "#C3CFF5", "#4A5FC1"),
         new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, destaque verde-água e ondas no fundo.",
                 SHAPE_CURRENT, ICON_FROSTED, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
@@ -269,7 +269,7 @@ final class Appearance {
      *  e vira combinação do usuário. */
     static void setDimension(MainActivity host, int which, int value) {
         switch (which) {
-            case 0: shape = clamp(value, 0, 3); break;
+            case 0: shape = clamp(value, 0, 2); break;
             case 1: iconStyle = clamp(value, 0, 8); break;
             case 2: font = clamp(value, 0, 5); break;
             case 3: folder = clamp(value, 0, 3); break;

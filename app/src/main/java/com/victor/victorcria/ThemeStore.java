@@ -25,7 +25,7 @@ final class ThemeStore {
     private ThemeStore() { }
 
     private static final String[][] DIMENSIONS = {
-        {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave", "Redonda / pílula"},
+        {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
         {"Estilo de ícones", "Colorido atual", "Círculo", "Quadrado", "Linha fina", "Monocromático",
                 "Vidro escuro", "Mono preto", "Pastel", "Fosco translúcido"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada"},

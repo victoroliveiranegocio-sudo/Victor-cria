@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.3.5
+- Forma pílula removida da loja de temas (quem a usava migra para a
+  arredondada) e menu unificado sem fundo sólido, só com o conteúdo
+  atrás desfocado.
+
 ## 3.3.4
 - Correções após varredura: estilo aplicado a todas as pastas ao
   trocar de tema, forma pílula com teto sem oval cortando conteúdo,
