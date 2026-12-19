@@ -80,6 +80,9 @@ must "menu amostra o desfoque real atrás de cada item" "sampleMenuBackdrop" Mai
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
 must "cabeçalho some em gradiente na borda inferior" "headerFadeBg" UiChrome.java
 check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
+must "cabeçalho sobreposto ao conteúdo rolável" "HeaderScreenLayout" UiChrome.java
+must "conteúdo esmaece sob o cabeçalho (alpha real)" "esmaecendo de verdade" HeaderScreenLayout.java
+must "gradiente do cabeçalho até transparente total" "totalmente transparente na borda" UiChrome.java
 must "PDF inércia desacelera até pousar suave" "FlingPhysics.axisStep" ZoomImageView.java
 must "PDF inércia atravessa avanço de faixa" "inertiaActive" ZoomImageView.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java

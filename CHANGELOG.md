@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.4.2
+- Cabeçalho com transparência real sobre o conteúdo: ao rolar, textos
+  e ícones esmaecem de verdade sob a borda inferior, sem corte duro
+  em nenhum tema, estampa ou foto de fundo.
+
 ## 3.4.1
 - Rolagem rápida do PDF desacelera gradualmente e pousa suave, em
   todos os modos de leitura, atravessando páginas sem parar de vez e

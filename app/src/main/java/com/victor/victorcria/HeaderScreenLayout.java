@@ -1,0 +1,239 @@
+package com.victor.victorcria;
+
+import android.content.Context;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+
+/** Tela com cabeçalho comum sobreposto ao conteúdo.
+ *
+ *  Antes o cabeçalho ficava no fluxo (LinearLayout) e o conteúdo
+ *  nascia abaixo dele: o gradiente da borda inferior era só uma
+ *  simulação sobre o fundo da tela e, ao rolar, ícones/textos
+ *  passando sob a borda mostravam o corte duro da viewport.
+ *
+ *  Aqui o cabeçalho (tag "vc-tabs-header") é uma camada por cima:
+ *  o fundo dele é um gradiente de alpha real (opaco na zona do
+ *  título, sumindo até totalmente transparente na borda) e o
+ *  conteúdo rolável passa por baixo, esmaecendo de verdade nessa
+ *  zona. Um respiro inicial (espaçador + inset no rolável) faz o
+ *  conteúdo não nascer escondido atrás do título.
+ *
+ *  Telas com barra fixa logo abaixo do cabeçalho (busca, chips,
+ *  barra da prancheta): o respiro cobre o cabeçalho inteiro e o
+ *  rolável abaixo ganha fading edge no topo, para o conteúdo
+ *  também esmaecer ao passar sob a barra fixa, sem corte seco.
+ *
+ *  Sem custo por quadro: é só ordem de desenho + gradiente
+ *  estático; nenhum desenho extra durante a rolagem (o fading
+ *  edge das telas com barra fixa é o do próprio Android). */
+final class HeaderScreenLayout extends LinearLayout {
+    static final String HEADER_TAG = "vc-tabs-header";
+
+    private final LinearLayout stack;
+    private final View spacer;
+    private final int contentZonePx; // zona do título/avatar/ícones
+    private final int fadePx;        // zona de esmaecimento abaixo dela
+    private View header;
+    private boolean headerEmpty;
+
+    HeaderScreenLayout(Context context, int contentZonePx, int fadePx) {
+        super(context);
+        this.contentZonePx = contentZonePx;
+        this.fadePx = fadePx;
+        setOrientation(VERTICAL);
+        stack = new LinearLayout(context);
+        stack.setOrientation(VERTICAL);
+        stack.setId(View.generateViewId());
+        spacer = new View(context);
+        spacer.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        stack.addView(spacer, new LayoutParams(-1, 0));
+        super.addView(stack, new LayoutParams(-1, 0, 1.0f));
+    }
+
+    @Override
+    public void addView(View child, int index, ViewGroup.LayoutParams params) {
+        if (child != null && HEADER_TAG.equals(child.getTag())) {
+            header = child;
+            headerEmpty = child.getLayoutParams() != null
+                    && child.getLayoutParams().height == 0;
+            // leitor de tela: cabeçalho antes do conteúdo, como no fluxo
+            child.setAccessibilityTraversalBefore(stack.getId());
+            // por cima do conteúdo (último filho = desenhado por último,
+            // recebe o toque primeiro; a zona do gradiente, sem botão,
+            // deixa o toque cair para o conteúdo e rolar dali)
+            super.addView(child, -1, new LayoutParams(-1, -2));
+            return;
+        }
+        // todo o resto continua empilhando na vertical, como antes
+        if (params == null) params = new LayoutParams(-1, -2);
+        stack.addView(child, index, params);
+    }
+
+    /** Primeiro conteúdo de verdade (depois do espaçador). */
+    private View firstContent() {
+        for (int i = 1; i < stack.getChildCount(); i++) {
+            View c = stack.getChildAt(i);
+            if (c.getVisibility() != GONE) return c;
+        }
+        return null;
+    }
+
+    /** Rolável que pode passar sob o cabeçalho, se o primeiro
+     *  conteúdo for ele (direto ou dentro da moldura com o botão +). */
+    private View overlayScrollable(View first) {
+        if (first instanceof ScrollView || first instanceof GridView
+                || first instanceof PerspectiveView) return first;
+        if (first instanceof FrameLayout) {
+            FrameLayout frame = (FrameLayout) first;
+            for (int i = 0; i < frame.getChildCount(); i++) {
+                View c = frame.getChildAt(i);
+                if (c instanceof GridView || c instanceof BoardView) return c;
+            }
+        }
+        return null;
+    }
+
+    /** Rolável em qualquer posição da pilha (telas com barra fixa). */
+    private View anyScrollable() {
+        for (int i = 1; i < stack.getChildCount(); i++) {
+            View c = stack.getChildAt(i);
+            if (c instanceof ScrollView || c instanceof GridView) return c;
+            if (c instanceof FrameLayout) {
+                FrameLayout frame = (FrameLayout) c;
+                for (int j = 0; j < frame.getChildCount(); j++) {
+                    View inner = frame.getChildAt(j);
+                    if (inner instanceof GridView) return inner;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Ajusta respiro/inset conforme o tipo de tela. Idempotente:
+     *  roda a cada measure, mas só mexe quando algo muda. */
+    private void prepare() {
+        int spacerH = 0;
+        if (header == null) {
+            // tela com cabeçalho próprio no fluxo (pasta aberta,
+            // lixeira): sem camada, mas o rolável ainda esmaece
+            // no topo em vez de cortar seco sob a barra dela
+            View any = anyScrollable();
+            if (any != null && !any.isVerticalFadingEdgeEnabled()) {
+                any.setVerticalFadingEdgeEnabled(true);
+                any.setFadingEdgeLength(fadePx);
+            }
+        }
+        if (header != null && !headerEmpty) {
+            View first = firstContent();
+            View scrollable = first == null ? null : overlayScrollable(first);
+            if (scrollable != null) {
+                // viewport sobe até a zona do título; o conteúdo
+                // nasce abaixo da zona de esmaecimento (inset) e,
+                // ao rolar, passa por baixo do gradiente sumindo
+                spacerH = contentZonePx;
+                applyInset(first, scrollable);
+            } else {
+                // barra fixa abaixo do cabeçalho: respiro cobre o
+                // cabeçalho todo (a cauda transparente do gradiente
+                // cai sobre o respiro da própria barra) e o rolável
+                // esmaece no topo da viewport dele
+                spacerH = contentZonePx + fadePx - fadePx / 5;
+                View any = anyScrollable();
+                if (any != null && !any.isVerticalFadingEdgeEnabled()) {
+                    any.setVerticalFadingEdgeEnabled(true);
+                    any.setFadingEdgeLength(fadePx);
+                }
+            }
+        }
+        LayoutParams lp = (LayoutParams) spacer.getLayoutParams();
+        if (lp.height != spacerH) {
+            lp.height = spacerH;
+            spacer.setLayoutParams(lp);
+        }
+    }
+
+    /** Respiro inicial dentro do rolável sobreposto: o primeiro
+     *  item nasce logo abaixo da zona de esmaecimento. */
+    private void applyInset(View first, View scrollable) {
+        int targetPad = fadePx - fadePx / 10; // ~logo abaixo do gradiente
+        if (scrollable instanceof ScrollView) {
+            ScrollView sv = (ScrollView) scrollable;
+            if (sv.getChildCount() > 0) {
+                View inner = sv.getChildAt(0);
+                int want = targetPad - inner.getPaddingTop();
+                if (want > 0 && sv.getPaddingTop() < want) {
+                    sv.setPadding(sv.getPaddingLeft(), want,
+                            sv.getPaddingRight(), sv.getPaddingBottom());
+                    sv.setClipToPadding(false);
+                }
+            }
+        } else if (scrollable instanceof GridView) {
+            GridView grid = (GridView) scrollable;
+            if (grid.getPaddingTop() < targetPad) {
+                grid.setPadding(grid.getPaddingLeft(), targetPad,
+                        grid.getPaddingRight(), grid.getPaddingBottom());
+                grid.setClipToPadding(false);
+            }
+            // mensagem de vazio da moldura também nasce abaixo do gradiente
+            if (first instanceof FrameLayout) {
+                FrameLayout frame = (FrameLayout) first;
+                for (int i = 0; i < frame.getChildCount(); i++) {
+                    View c = frame.getChildAt(i);
+                    if (c != scrollable
+                            && c.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                        FrameLayout.LayoutParams flp =
+                                (FrameLayout.LayoutParams) c.getLayoutParams();
+                        int vg = flp.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK;
+                        boolean topAligned = vg == 0
+                                || vg == android.view.Gravity.TOP;
+                        if (topAligned && flp.topMargin < targetPad) {
+                            flp.topMargin = targetPad;
+                            c.setLayoutParams(flp);
+                        }
+                    }
+                }
+            }
+        }
+        // BoardView/PerspectiveView: canvas ganha a faixa sob o
+        // gradiente como área útil; nada a deslocar
+    }
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        prepare();
+        if (header == null) {
+            super.onMeasure(widthSpec, heightSpec);
+            return;
+        }
+        // mede a pilha de conteúdo ocupando a tela inteira, sem o
+        // cabeçalho empurrar nada (ele é camada, não fluxo)
+        int vis = header.getVisibility();
+        header.setVisibility(GONE);
+        super.onMeasure(widthSpec, heightSpec);
+        header.setVisibility(vis);
+        if (!headerEmpty && vis != GONE) {
+            header.measure(
+                    MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.AT_MOST));
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        if (header == null) {
+            super.onLayout(changed, l, t, r, b);
+            return;
+        }
+        int vis = header.getVisibility();
+        header.setVisibility(GONE);
+        super.onLayout(changed, l, t, r, b);
+        header.setVisibility(vis);
+        if (!headerEmpty && vis != GONE) {
+            header.layout(0, 0, r - l, header.getMeasuredHeight());
+        }
+    }
+}

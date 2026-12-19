@@ -298,9 +298,18 @@ final class UiChrome {
         return gradientDrawable;
     }
 
+    /** Alturas do cabeçalho comum: zona do título/avatar/ícones e
+     *  zona de esmaecimento abaixo dela, onde o conteúdo rolável
+     *  passa por baixo do gradiente e some de verdade. */
+    static final int HEADER_CONTENT_DP = 60;
+    static final int HEADER_FADE_DP = 40;
+
     static LinearLayout screenLayout(MainActivity host) {
-        LinearLayout linearLayout = new LinearLayout(host);
-        linearLayout.setOrientation(1);
+        // cabeçalho sobreposto ao conteúdo (HeaderScreenLayout):
+        // sem isso o gradiente era simulação sobre o fundo e a
+        // rolagem mostrava o corte duro sob a borda do cabeçalho
+        HeaderScreenLayout linearLayout = new HeaderScreenLayout(host,
+                host.dp(HEADER_CONTENT_DP), host.dp(HEADER_FADE_DP));
         linearLayout.setBackground(screenBg(host));
         return linearLayout;
     }
@@ -455,15 +464,29 @@ final class UiChrome {
         parent.addView(b, lp);
     }
 
-    /** Gradiente da borda inferior do cabeçalho: superfície do tema
-     *  (ou véu da foto) no topo sumindo até transparente na borda,
-     *  em qualquer tela/tema, sem custo por quadro. */
+    /** Gradiente de alpha real do cabeçalho sobreposto: opaco em
+     *  toda a zona do título/avatar/ícones (conteúdo rolando por
+     *  baixo não vaza atrás deles) e sumindo em curva suave até
+     *  totalmente transparente na borda inferior — é nessa zona
+     *  que o conteúdo esmaece de verdade ao passar sob o
+     *  cabeçalho, sem linha de corte em nenhum tema/fundo. */
     static GradientDrawable headerFadeBg(MainActivity host) {
         int base = themePhotoOn(host) ? Ui.BG : Ui.SURFACE;
-        int[] alphas = {242, 240, 228, 190, 120, 45, 0};
-        int[] colors = new int[alphas.length];
-        for (int i = 0; i < alphas.length; i++) {
-            colors[i] = ColorUtil.withAlpha(base, alphas[i]);
+        int stops = 25;
+        int[] colors = new int[stops];
+        float fadeStart = (float) HEADER_CONTENT_DP
+                / (HEADER_CONTENT_DP + HEADER_FADE_DP);
+        for (int i = 0; i < stops; i++) {
+            float t = i / (float) (stops - 1);
+            float alpha;
+            if (t <= fadeStart) {
+                alpha = 1.0f;
+            } else {
+                float u = (t - fadeStart) / (1.0f - fadeStart);
+                float smooth = u * u * (3.0f - 2.0f * u); // smoothstep
+                alpha = 1.0f - smooth;
+            }
+            colors[i] = ColorUtil.withAlpha(base, Math.round(alpha * 255.0f));
         }
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, colors);
@@ -491,21 +514,27 @@ final class UiChrome {
                 host.root.addView(eyeOff);
             });
             LinearLayout empty = new LinearLayout(host);
+            empty.setTag(HeaderScreenLayout.HEADER_TAG);
             empty.setLayoutParams(new LinearLayout.LayoutParams(-1, 0));
             return empty;
         }
         // Foto de perfil + título da aba + 🎨 tema + 👁️ + ☰ menu (canto superior direito)
         LinearLayout bar = new LinearLayout(host);
+        bar.setTag(HeaderScreenLayout.HEADER_TAG);
         bar.setOrientation(0);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        // respiro extra embaixo é a zona do gradiente de saída
-        bar.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(24));
-        // sem cápsula/contorno atrás dos glifos e sem corte seco na
-        // borda inferior: o fundo do cabeçalho é um gradiente que
-        // vai sumindo até invisível na bordinha, revelando o fundo/
-        // estampa/foto da tela sem linha reta (e sem sombra)
+        // zona do título (8 + 52) + zona de esmaecimento embaixo:
+        // o cabeçalho é camada sobre o conteúdo (HeaderScreenLayout)
+        // e o gradiente de alpha real faz o conteúdo sumir ao
+        // passar sob a borda, sem corte seco nem sombra
+        bar.setPadding(host.dp(12), host.dp(8), host.dp(12),
+                host.dp(HEADER_FADE_DP));
         bar.setBackground(headerFadeBg(host));
         bar.setElevation(0f);
+        // toque na zona do título não vaza para o conteúdo de baixo;
+        // na zona do gradiente (sem botão) o toque cai para o
+        // conteúdo e a rolagem pode começar dali
+        bar.setOnTouchListener((v, e) -> e.getY() < host.dp(HEADER_CONTENT_DP));
         FrameLayout avatar = host.avatarView(42, 18.0f);
         avatar.setContentDescription(host.accessibilityOn() ? "Abrir perfil" : null);
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
