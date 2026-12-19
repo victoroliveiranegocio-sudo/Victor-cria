@@ -376,6 +376,12 @@ public class MainActivity extends Activity {
     // Imagens e pasta aberta): voltar do leitor/visualizador retorna
     // de onde o usuário parou, sem recomeçar do início.
     private final java.util.Map<String, int[]> gridScrollByKey = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, Integer> scrollByKey = new java.util.LinkedHashMap<>();
+    private boolean gridRestorePending = false;
+    private boolean pendingTransition = false;
+    private int pendingTransitionDirection = 0;
+    private boolean pendingTransitionHeavy = false;
+    private boolean pendingTransitionSoft = false;
     String currentGridKey = null;
     boolean suppressGridRestore = false;
     android.graphics.Bitmap coverCache;
@@ -441,20 +447,23 @@ public class MainActivity extends Activity {
         // estilo de transição da loja de temas; site/PDF (heavySurface)
         // nunca esmaece nem amplia, só desliza (tremulava)
         int trans = Appearance.transition;
-        float startAlpha = heavySurface ? 1.0f : (soft ? 0.82f : 0.35f);
-        float startTx = soft ? 0.0f : direction * dp(heavySurface ? 22 : 30);
-        float startTy = soft ? dp(8) : 0.0f;
-        float startScale = (heavySurface || soft) ? 1.0f : 0.992f;
+        // alpha alto e sem escala: esmaecer a tela inteira sobre o
+        // fundo misturava as duas telas e piscava/tremulava; a
+        // transição é só um assentamento curto e estável
+        float startAlpha = heavySurface ? 1.0f : (soft ? 0.94f : 0.88f);
+        float startTx = soft ? 0.0f : direction * dp(heavySurface ? 14 : 18);
+        float startTy = soft ? dp(5) : 0.0f;
+        float startScale = 1.0f;
         if (trans == Appearance.TRANS_FADE && !heavySurface) {
-            startAlpha = soft ? 0.6f : 0.0f; startTx = 0.0f; startTy = 0.0f; startScale = 1.0f;
+            startAlpha = soft ? 0.82f : 0.62f; startTx = 0.0f; startTy = 0.0f;
         } else if (trans == Appearance.TRANS_SLIDE) {
             startAlpha = 1.0f;
-            startTx = (soft ? direction : direction) * dp(heavySurface ? 22 : 56);
-            if (direction == 0) startTx = dp(56);
-            startTy = 0.0f; startScale = 1.0f;
+            startTx = direction * dp(heavySurface ? 14 : 28);
+            if (direction == 0) startTx = dp(28);
+            startTy = 0.0f;
         } else if (trans == Appearance.TRANS_ZOOM && !heavySurface) {
-            startAlpha = soft ? 0.7f : 0.2f; startTx = 0.0f; startTy = 0.0f;
-            startScale = soft ? 0.97f : 0.92f;
+            startAlpha = soft ? 0.9f : 0.8f; startTx = 0.0f; startTy = 0.0f;
+            startScale = soft ? 0.995f : 0.99f;
         }
         this.contentFrame.setAlpha(startAlpha);
         this.contentFrame.setTranslationX(startTx);
@@ -471,7 +480,7 @@ public class MainActivity extends Activity {
                     .translationY(0.0f)
                     .scaleX(1.0f)
                     .scaleY(1.0f)
-                    .setDuration(soft ? 220L : 320L)
+                    .setDuration(soft ? 180L : 240L)
                     .setInterpolator(motionDecelerate())
                     .withEndAction(() -> {
                         if (seq != this.transitionSeq || this.contentFrame == null) return;
@@ -1620,6 +1629,18 @@ public class MainActivity extends Activity {
     }
 
     public void render() {
+        renderNow();
+        // transição só com a tela nova já montada: animar antes de
+        // reconstruir esmaecia/deslocava a tela velha e a troca
+        // piscava com as duas telas misturadas
+        if (this.pendingTransition) {
+            this.pendingTransition = false;
+            animateContentTransition(this.pendingTransitionDirection,
+                    this.pendingTransitionHeavy, this.pendingTransitionSoft);
+        }
+    }
+
+    private void renderNow() {
         // em primeiro plano a tela fica acesa (preferência do usuário);
         // o cuidado é segundo plano, tratado no onPause
         getWindow().addFlags(
@@ -1662,38 +1683,57 @@ public class MainActivity extends Activity {
             // site (WebView) e leitor de PDF só deslizam: alpha sobre eles
             // tremulava/engasgava; as demais telas deslizam + esmaecem
             if (!this.viewerController.open && !this.suppressNextTransition) {
-                animateContentTransition(direction, this.socialWebOpen || this.readerController.readerOpen, soft);
+                this.pendingTransition = true;
+                this.pendingTransitionDirection = direction;
+                this.pendingTransitionHeavy = this.socialWebOpen || this.readerController.readerOpen;
+                this.pendingTransitionSoft = soft;
             }
             this.suppressNextTransition = false;
         }
         this.lastNavDepth = depth;
         this.lastColorsTopic = this.colorsController.colorsTopic;
         boolean sameScreen = renderKey.equals(this.lastRenderKey);
-        this.lastRenderKey = renderKey;
-        if (!sameScreen) {
-            // trocar de tela/sub-aba abre no topo; a posição do Perfil fica
-            // guardada à parte para voltar do site/lixeira onde estava
-            if (this.lastWasProfileScreen && this.currentScrollView != null) {
-                this.profileScrollY = this.currentScrollView.getScrollY();
+        // posição de rolagem por contexto de tela: voltar de pasta,
+        // imagem, site ou outra aba retorna onde o usuário parou,
+        // sem recomeçar do início (antes só o Perfil lembrava)
+        if (this.currentScrollView != null && this.lastRenderKey != null
+                && this.currentScrollView.getHeight() > 0) {
+            int y = this.currentScrollView.getScrollY();
+            this.scrollByKey.put(this.lastRenderKey, y);
+            while (this.scrollByKey.size() > 64) {
+                java.util.Iterator<String> it = this.scrollByKey.keySet().iterator();
+                if (!it.hasNext()) break;
+                it.next(); it.remove();
             }
-            this.pendingScrollY = -1;
-            if (this.tab == TAB_PROFILE && !this.socialWebOpen && !this.trashOpen) {
-                this.pendingScrollY = this.profileScrollY;
-            }
+            if (this.lastWasProfileScreen) this.profileScrollY = y;
         }
-        // mesma tela: mantém onde o usuário estava (sem voltar ao início)
-        if (sameScreen && this.currentScrollView != null && this.pendingScrollY < 0) {
-            this.pendingScrollY = this.currentScrollView.getScrollY();
+        this.lastRenderKey = renderKey;
+        if (sameScreen) {
+            if (this.currentScrollView != null && this.pendingScrollY < 0) {
+                this.pendingScrollY = this.currentScrollView.getScrollY();
+            }
+        } else {
+            Integer savedY = this.scrollByKey.get(renderKey);
+            this.pendingScrollY = savedY != null ? savedY
+                    : (this.tab == TAB_PROFILE && !this.socialWebOpen && !this.trashOpen
+                            ? this.profileScrollY : -1);
         }
         // Grades (Livros/Pastas/Imagens/pasta): memoriza onde o usuário
         // parou, por contexto (pasta/busca/ordenação). Abrir o leitor de
         // PDF ou o visualizador troca a tela, mas ao fechar a grade volta
         // para a mesma posição em vez de recomeçar do início. Na mesma
         // tela continua valendo o pending (restaura sem piscada).
-        if (this.currentGridView != null && this.currentGridKey != null) {
+        if (this.currentGridView != null && this.currentGridKey != null
+                && this.currentGridView.getHeight() > 0
+                && this.currentGridView.getChildCount() > 0
+                && !this.gridRestorePending) {
             android.view.View firstChild = this.currentGridView.getChildAt(0);
             int gridPos = this.currentGridView.getFirstVisiblePosition();
-            int gridTop = firstChild == null ? 0 : firstChild.getTop();
+            // setSelectionFromTop soma o paddingTop de novo: guardar
+            // o deslocamento sem o inset do cabeçalho, senão a grade
+            // volta deslocada e o topo "pula" a cada retorno
+            int gridTop = (firstChild == null ? 0 : firstChild.getTop())
+                    - this.currentGridView.getPaddingTop();
             rememberGridScroll(this.currentGridKey, gridPos, gridTop);
             if (sameScreen && !this.suppressGridRestore) {
                 this.pendingGridPos = gridPos;
@@ -1701,6 +1741,13 @@ public class MainActivity extends Activity {
             } else {
                 this.pendingGridPos = -1;
             }
+        } else if (this.currentGridView != null && sameScreen
+                && !this.suppressGridRestore) {
+            // grade ainda sem layout (restauração pendente): não
+            // sobrescrever a posição salva com o topo provisório
+            int[] saved = this.gridScrollByKey.get(this.currentGridKey);
+            this.pendingGridPos = saved == null ? -1 : saved[0];
+            this.pendingGridTop = saved == null ? 0 : saved[1];
         } else {
             this.pendingGridPos = -1;
         }
@@ -1814,30 +1861,63 @@ public class MainActivity extends Activity {
     void registerGrid(GridView gridView) {
         this.currentGridView = gridView;
         this.currentGridKey = gridScrollKey();
+        final String key = this.currentGridKey;
         int pos = this.pendingGridPos;
         int top = this.pendingGridTop;
         if (pos < 0) {
-            // voltando de outra tela (leitor/visualizador/aba): restaura
-            // a posição memorizada deste contexto, se houver
-            int[] saved = this.gridScrollByKey.get(this.currentGridKey);
+            // voltando de outra tela (pasta/leitor/visualizador/aba):
+            // restaura a posição memorizada deste contexto
+            int[] saved = this.gridScrollByKey.get(key);
             if (saved != null) {
                 pos = saved[0];
                 top = saved[1];
             }
         } else {
-            rememberGridScroll(this.currentGridKey, pos, top);
+            rememberGridScroll(key, pos, top);
         }
+        this.pendingGridPos = -1;
+        // memoriza ao rolar: a posição salva é a real do usuário,
+        // não a que um render no meio da troca enxerga
+        gridView.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(AbsListView v, int state) { }
+            @Override public void onScroll(AbsListView v, int first, int visible, int total) {
+                if (gridRestorePending || v.getHeight() == 0 || visible == 0) return;
+                android.view.View child = v.getChildAt(0);
+                int t = (child == null ? 0 : child.getTop()) - v.getPaddingTop();
+                rememberGridScroll(key, first, t);
+            }
+        });
         if (pos > 0 || (pos == 0 && top < 0)) {
             final int restorePos = pos;
             final int restoreTop = top;
-            gridView.post(() -> {
-                int count = gridView.getAdapter() == null ? 0 : gridView.getAdapter().getCount();
-                if (count > 0) {
-                    gridView.setSelectionFromTop(Math.min(restorePos, count - 1), restoreTop);
+            this.gridRestorePending = true;
+            // já, antes de anexar, e de novo no pre-draw (antes do
+            // primeiro desenho visível): restaurar só num post
+            // desenhava a grade no topo e depois pulava para a
+            // posição salva — a piscada/tremulação ao voltar
+            gridView.setSelectionFromTop(restorePos, restoreTop);
+            gridView.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                        @Override public boolean onPreDraw() {
+                            gridView.getViewTreeObserver().removeOnPreDrawListener(this);
+                            int count = gridView.getAdapter() == null ? 0
+                                    : gridView.getAdapter().getCount();
+                            if (count > 0) {
+                                gridView.setSelectionFromTop(
+                                        Math.min(restorePos, count - 1), restoreTop);
+                            }
+                            gridRestorePending = false;
+                            return true;
+                        }
+                    });
+            // se o pre-draw não vier (grade vazia/removida), não
+            // deixar a trava de restauração ligada para sempre
+            gridView.postDelayed(() -> {
+                if (gridRestorePending && currentGridView == gridView) {
+                    gridRestorePending = false;
                 }
-            });
+            }, 600L);
         }
-        this.pendingGridPos = -1;
     }
 
     void renderPreservingScroll() {

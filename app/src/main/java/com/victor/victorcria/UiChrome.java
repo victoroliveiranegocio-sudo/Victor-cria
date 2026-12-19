@@ -302,7 +302,7 @@ final class UiChrome {
      *  zona de esmaecimento abaixo dela, onde o conteúdo rolável
      *  passa por baixo do gradiente e some de verdade. */
     static final int HEADER_CONTENT_DP = 60;
-    static final int HEADER_FADE_DP = 40;
+    static final int HEADER_FADE_DP = 22;
 
     static LinearLayout screenLayout(MainActivity host) {
         // cabeçalho sobreposto ao conteúdo (HeaderScreenLayout):
@@ -471,7 +471,13 @@ final class UiChrome {
      *  que o conteúdo esmaece de verdade ao passar sob o
      *  cabeçalho, sem linha de corte em nenhum tema/fundo. */
     static GradientDrawable headerFadeBg(MainActivity host) {
-        int base = themePhotoOn(host) ? Ui.BG : Ui.SURFACE;
+        // base na cor do fundo efetivo (não SURFACE quase preto):
+        // o bloco negro abaixo do título era a faixa opaca larga
+        // em cor diferente do fundo. O alpha continua real: opaco
+        // na zona do título, transparente total na borda, e o
+        // conteúdo esmaece de verdade ao passar sob o cabeçalho.
+        int base = themePhotoOn(host) ? Ui.BG
+                : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
         int stops = 25;
         int[] colors = new int[stops];
         float fadeStart = (float) HEADER_CONTENT_DP
@@ -554,9 +560,8 @@ final class UiChrome {
         subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(subView);
         bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        int headerBg = ColorUtil.blend(
-                themePhotoOn(host) ? Ui.BG : Ui.SURFACE,
-                AppIcons.effectiveBg(), 0.15f);
+        int headerBg = themePhotoOn(host) ? Ui.BG
+                : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
         titleView.setTextColor(ColorUtil.contrastText(headerBg));
         subView.setTextColor(ColorUtil.dimText(headerBg));
         Button palette = chip(host, "🎨", false);

@@ -150,11 +150,13 @@ final class HeaderScreenLayout extends LinearLayout {
                 spacerH = contentZonePx;
                 if (!fromMeasure) applyInset(first, scrollable);
             } else {
-                // barra fixa abaixo do cabeçalho: respiro cobre o
-                // cabeçalho todo (a cauda transparente do gradiente
-                // cai sobre o respiro da própria barra) e o rolável
-                // esmaece no topo da viewport dele
-                spacerH = contentZonePx + fadePx - fadePx / 5;
+                // barra fixa abaixo do cabeçalho: respiro só até
+                // logo abaixo da zona do título; a cauda do
+                // gradiente (alpha real) cai sobre o respiro da
+                // própria barra. Cobrir o cabeçalho inteiro criava
+                // a faixa vazia escura abaixo do título (bloco
+                // negro do vídeo). O rolável esmaece no topo.
+                spacerH = contentZonePx + fadePx / 4;
                 View any = fromMeasure ? null : anyScrollable();
                 if (any != null && !any.isVerticalFadingEdgeEnabled()) {
                     any.setVerticalFadingEdgeEnabled(true);

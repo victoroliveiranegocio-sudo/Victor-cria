@@ -121,6 +121,14 @@ must "bind de pasta com guarda de índice" "guarda de índice/nulo" FolderAdapte
 must "bind de imagem com guarda de índice" "guarda de índice/nulo" ImageGridAdapter.java
 must "miniatura sem bitmap reciclado" "isRecycled" GradientImageView.java
 must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayout.java
+# bloco negro/piscada/rolagem resetando ao voltar de pasta (3.4.6)
+must "cabeçalho sem bloco negro (base do fundo)" "blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f)" UiChrome.java
+must "esmaecimento real sob o cabeçalho mantido" "esmaece de verdade ao passar sob o cabeçalho" UiChrome.java
+check "respiro de barra fixa sem faixa vazia" "contentZonePx + fadePx - fadePx / 5" HeaderScreenLayout.java
+must "grade restaura antes do desenho" "antes do primeiro desenho visível" MainActivity.java
+must "grade memoriza rolagem ao rolar" "memoriza ao rolar" MainActivity.java
+must "rolagem por contexto de tela" "scrollByKey" MainActivity.java
+must "transição só com tela nova montada" "transição só com a tela nova já montada" MainActivity.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

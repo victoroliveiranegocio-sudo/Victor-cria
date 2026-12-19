@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.4.7
+- Sem bloco negro abaixo do cabeçalho e com a transparência real
+  preservada; listas voltam na mesma posição de rolagem ao sair de
+  pasta, imagem ou aba; transições sem piscar, sobrepor telas ou
+  tremer.
+
 ## 3.4.6
 - Correção urgente: o mesmo aperto do botão de retorno chegava por
   mais de um caminho e era tratado duas vezes, fechando o app ao sair
