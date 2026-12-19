@@ -289,7 +289,7 @@ final class SocialBrowser {
         frame.addView(progressBar, new FrameLayout.LayoutParams(-1, host.dp(3), android.view.Gravity.TOP));
         // ☰ menu unificado (funções do site + abas do app)
         Button menu = host.chip("☰", true);
-        menu.setElevation(host.dp(14));
+        UiChrome.refreshIconBg(host, menu, 0xFFFFFFFF); // sobre a página: glifo escuro, sem caixa
         menu.setTextSize(20.0f);
         FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         menuLp.setMargins(0, 0, host.dp(12), host.dp(80));
@@ -298,7 +298,7 @@ final class SocialBrowser {
         frame.addView(menu);
         // ⬇ download
         Button dl = host.chip("⬇", true);
-        dl.setElevation(host.dp(14));
+        UiChrome.refreshIconBg(host, dl, 0xFFFFFFFF);
         dl.setTextSize(20.0f);
         FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         dlLp.setMargins(0, 0, host.dp(12), host.dp(16));
@@ -1150,12 +1150,12 @@ final class SocialBrowser {
     static void showScrollStopButton(MainActivity host) {
         hideScrollStopButton(host);
         Button stop = new Button(host);
-        host.applyAppIcon(stop, "🚫", 34, 0xFFFFFFFF); // botão branco: glifo escuro
+        host.applyAppIcon(stop, "🚫", 38, 0xFFFFFFFF); // glifo solto sobre a página: escuro, sem caixa branca
         stop.setTextSize(22.0f);
         stop.setTextColor(-16777216);
         stop.setAllCaps(false);
-        stop.setBackground(host.roundedBg(-1, 20));
-        stop.setElevation(host.dp(16));
+        stop.setBackground(UiChrome.iconOnlyBg());
+        stop.setElevation(0);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
                 android.view.Gravity.BOTTOM | android.view.Gravity.END);
         lp.setMargins(0, 0, host.dp(12), host.dp(144));

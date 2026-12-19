@@ -69,6 +69,12 @@ check "PDF sem shift pela página anterior (repetia página)" "readerPrevSize + 
 must "ícone adaptativo à superfície real" "ensureContrast" AppIcons.java
 check "ícone sem sombra/halo em volta do glifo" "setShadowLayer" AppIcons.java
 must "botão passa a superfície ao ícone" "z ? Ui.ACCENT : Ui.SURFACE_ALT" UiChrome.java
+must "botão só de ícone sem borda/caixa em volta do glifo" "iconOnlyBg" UiChrome.java
+check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" MiniPlayerViews.java
+check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
+check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
+check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
+check "sem contorno na cor do tema em volta do ícone (gradientes)" "setStroke(" ThemeApplier.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

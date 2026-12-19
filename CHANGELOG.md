@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.3.9
+- Botões só de ícone sem caixa/borda na cor do tema em volta do glifo,
+  em todos os temas, abas, menus e submenus: só o desenho solto,
+  maior e adaptativo ao fundo.
+
 ## 3.3.8
 - PDF sem repetir/sobrepor páginas ao rolar (deslocamento exato da
   faixa, inclusive no início/fim e com páginas de tamanhos diferentes).

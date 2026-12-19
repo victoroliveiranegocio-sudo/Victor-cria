@@ -2,7 +2,11 @@ package com.victor.victorcria;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -75,17 +79,39 @@ final class UiChrome {
         }
     }
 
+    /** Botão só de ícone: nenhuma borda/caixa/forma visível em volta
+     *  do desenho, em nenhum tema/aba/menu — só o glifo solto e
+     *  maior, adaptativo ao fundo. Era esse fundo arredondado do
+     *  botão (cabeçalho, chips, flutuantes) que prendia o ícone
+     *  dentro de uma segunda forma. Ripple só aparece ao tocar. */
+    static boolean iconOnly(String label) {
+        return AppIcons.clean(label).isEmpty() && AppIcons.glyphFor(label) >= 0;
+    }
+
+    static Drawable iconOnlyBg() {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.OVAL);
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(
+                ColorStateList.valueOf(ColorUtil.withAlpha(Ui.TEXT, 36)),
+                new ColorDrawable(Color.TRANSPARENT), mask);
+    }
+
     static Button bigButton(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
+        boolean iconOnly = iconOnly(str);
         // ícone adaptativo à superfície real do botão (selecionado =
-        // destaque, que pode ser claro: glifo branco sumiria nele)
-        applyAppIcon(host, button, str, 32, z ? Ui.ACCENT : Ui.SURFACE_ALT);
+        // destaque, que pode ser claro: glifo branco sumiria nele);
+        // só ícone não tem superfície: adapta ao fundo da tela
+        applyAppIcon(host, button, str, iconOnly ? 36 : 32,
+                iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(16.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
-        button.setBackground(roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
-        button.setElevation(host.dp(2));
+        button.setBackground(iconOnly ? iconOnlyBg()
+                : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
+        button.setElevation(iconOnly ? 0 : host.dp(2));
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(56));
         button.setPadding(host.dp(16), 0, host.dp(16), 0);
@@ -177,13 +203,16 @@ final class UiChrome {
 
     static Button chip(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 24, z ? Ui.ACCENT : Ui.SURFACE_ALT);
+        boolean iconOnly = iconOnly(str);
+        applyAppIcon(host, button, str, iconOnly ? 30 : 24,
+                iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(13.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
-        button.setBackground(roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
-        button.setElevation(host.dp(1));
+        button.setBackground(iconOnly ? iconOnlyBg()
+                : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+        button.setElevation(iconOnly ? 0 : host.dp(1));
         button.setStateListAnimator(null);
         button.setMinHeight(host.touchDp(38)); // alvo ampliado com acessibilidade
         button.setPadding(host.dp(14), 0, host.dp(14), 0);
@@ -309,10 +338,11 @@ final class UiChrome {
         });
         linearLayout.addView(editText, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
         Button button = new Button(host);
-        applyAppIcon(host, button, "+", 30, Ui.ACCENT);
+        applyAppIcon(host, button, "+", 34, 0);
         button.setTextSize(28.0f);
         button.setTextColor(Ui.ACCENT_TEXT);
-        button.setBackground(roundedBg(host, Ui.ACCENT, 26));
+        button.setBackground(iconOnlyBg());
+        button.setElevation(0);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
         layoutParams.leftMargin = host.dp(10);
         button.setLayoutParams(layoutParams);
@@ -350,6 +380,7 @@ final class UiChrome {
     static Button floatingMenuToggle(MainActivity host, String key) {
         boolean open = host.openMenus.contains(key);
         Button b = bigButton(host, open ? "✕" : "＋", true);
+        if (key.equals("livro")) refreshIconBg(host, b, 0xFFFFFFFF); // página branca: glifo escuro, sem caixa
         b.setTextSize(20.0f);
         final float[] down = new float[4];
         final boolean[] moved = {false};
@@ -386,7 +417,7 @@ final class UiChrome {
                     } else {
                         if (host.openMenus.contains(key)) host.openMenus.remove(key);
                         else host.openMenus.add(key);
-                        applyAppIcon(host, (Button) v, host.openMenus.contains(key) ? "✕" : "＋", 28);
+                        applyAppIcon(host, (Button) v, host.openMenus.contains(key) ? "✕" : "＋", 36, key.equals("livro") ? 0xFFFFFFFF : 0);
                         if (key.equals("livro") && host.readerController.readerOpen) {
                             // host.render() retorna cedo com readerBuilt: alterna a
                             // visibilidade das barras sem reabrir a sessão do PDF
@@ -598,10 +629,11 @@ final class UiChrome {
 
     static Button smallIconButton(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 26, Ui.SURFACE_ALT);
+        applyAppIcon(host, button, str, 30, 0);
         button.setTextSize(16.0f);
         button.setTextColor(Ui.TEXT);
-        button.setBackground(roundedBg(host, Ui.SURFACE_ALT, 14));
+        button.setBackground(iconOnlyBg());
+        button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.touchDp(40), host.touchDp(44));
         layoutParams.leftMargin = host.dp(MainActivity.TAB_PROFILE);

@@ -200,7 +200,7 @@ final class LessonsController {
 
         Button button = new Button(host);
 
-        host.applyAppIcon(button, "★", 26, Ui.SURFACE_ALT);
+        host.applyAppIcon(button, "★", 30, Ui.SURFACE);
 
         button.setAlpha(isFavoriteLesson ? 1.0f : 0.45f);
 
@@ -208,7 +208,9 @@ final class LessonsController {
 
         button.setTextColor(isFavoriteLesson ? Ui.SELECT : Ui.TEXT_DIM);
 
-        button.setBackground(host.roundedBg(Ui.SURFACE_ALT, 14));
+        button.setBackground(UiChrome.iconOnlyBg());
+
+        button.setElevation(0);
 
         button.setPadding(0, 0, 0, 0);
 

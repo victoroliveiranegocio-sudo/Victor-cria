@@ -172,11 +172,12 @@ final class MiniPlayerViews {
 
     static Button button(MainActivity host, String str) {
         Button button = new Button(host);
-        host.applyAppIcon(button, str, 24, Ui.SURFACE_ALT);
+        host.applyAppIcon(button, str, 28, Ui.SURFACE); // glifo solto sobre a pílula, sem caixa própria
         button.setTextSize(17.0f);
         button.setAllCaps(false);
         button.setTextColor(Ui.TEXT);
-        button.setBackground(host.roundedBg(Ui.SURFACE_ALT, 22));
+        button.setBackground(UiChrome.iconOnlyBg());
+        button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
