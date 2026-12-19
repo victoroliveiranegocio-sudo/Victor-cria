@@ -87,6 +87,7 @@ final class ThemeStore {
             cardLp.topMargin = host.dp(8);
             card.setLayoutParams(cardLp);
             card.setOnClickListener(v -> {
+                if (Appearance.preset == idx) return; // já ativo: sem render à toa
                 Appearance.applyPreset(host, idx);
                 host.render();
                 host.toast("Tema aplicado: " + p.name);
@@ -120,6 +121,7 @@ final class ThemeStore {
                 lp.topMargin = host.dp(6);
                 chip.setLayoutParams(lp);
                 chip.setOnClickListener(v -> {
+                    if (Appearance.dimensionValue(dim) == value) return;
                     Appearance.setDimension(host, dim, value);
                     host.render();
                     refresh.run();

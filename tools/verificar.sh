@@ -38,6 +38,11 @@ must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAda
 must "miniaturas sem espaçamento" "setHorizontalSpacing(0)" MainActivity.java
 must "menu unificado com funções da tela" "contextualActions" MainMenuViews.java
 must "abas após a linha no menu" "Abas do app" MainMenuViews.java
+must "pílula com teto de raio" "Math.min(28, Math.max(18, baseDp + 6))" Appearance.java
+check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImageView.java
+must "estilo de pasta reaplicado no bind" "applyStripStyle" FolderAdapter.java
+must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore.java
+must "menu ☰ no canto superior direito" "☰ no canto superior direito" UiChrome.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

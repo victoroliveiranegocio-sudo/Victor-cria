@@ -55,16 +55,16 @@ final class ImageGridAdapter extends BaseAdapter {
             imageHolder = new ViewHolders.ImageHolder();
             imageHolder.image = new ImageView(host);
             imageHolder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            imageHolder.image.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
             // cantos arredondados de verdade: recorta a foto no raio da
-            // forma escolhida (teto para a miniatura não virar círculo)
-            final int thumbRadius = Math.min(Appearance.radiusFor(10), 16);
+            // forma ATUAL (lido no desenho, não capturado na criação,
+            // para vista reciclada acompanhar a troca de tema; teto
+            // para a miniatura não virar círculo)
             imageHolder.image.setClipToOutline(true);
             imageHolder.image.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view2, Outline outline) {
                     outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
-                            host.dp(thumbRadius));
+                            host.dp(Math.min(Appearance.radiusFor(10), 16)));
                 }
             });
             frameLayout.addView(imageHolder.image, new FrameLayout.LayoutParams(-1, -1));
@@ -104,6 +104,12 @@ final class ImageGridAdapter extends BaseAdapter {
             frameLayout.addView(imageHolder.dragBadge);
             frameLayout.setTag(imageHolder);
         }
+        imageHolder.image.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+        imageHolder.image.invalidateOutline();
+        imageHolder.check.setBackground(host.roundedBg(Ui.SELECT, 20));
+        imageHolder.noteBadge.setBackground(host.roundedBg(Ui.SELECT, 16));
+        imageHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 18));
+        imageHolder.titleLabel.setTypeface(Appearance.typeface(true));
         frameLayout.setLayoutParams(new AbsListView.LayoutParams(dp, min));
         ImageRef imageRef = this.refs.get(i);
         host.loadThumbInto(imageHolder.image, imageRef.item);

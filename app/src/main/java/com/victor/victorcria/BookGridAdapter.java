@@ -46,7 +46,7 @@ final class BookGridAdapter extends BaseAdapter {
             linearLayout.setOrientation(1);
             bookHolder = new ViewHolders.BookHolder();
             FrameLayout frameLayout = new FrameLayout(host);
-            frameLayout.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+            bookHolder.frame = frameLayout;
             bookHolder.placeholder = host.text("PDF", 20.0f, Ui.TEXT_DIM, true);
             bookHolder.placeholder.setGravity(17);
             frameLayout.addView(bookHolder.placeholder, new FrameLayout.LayoutParams(-1, -1));
@@ -65,6 +65,10 @@ final class BookGridAdapter extends BaseAdapter {
             linearLayout.addView(bookHolder.meta);
             linearLayout.setTag(bookHolder);
         }
+        if (bookHolder.frame != null)
+            bookHolder.frame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+        bookHolder.title.setTypeface(Appearance.typeface(true));
+        bookHolder.meta.setTypeface(Appearance.typeface(false));
         linearLayout.setLayoutParams(new AbsListView.LayoutParams(dp, i2 + host.dp(62)));
         Store.Book book = (Store.Book) host.readerController.filteredBooks.get(i);
         bookHolder.title.setText(book.title);

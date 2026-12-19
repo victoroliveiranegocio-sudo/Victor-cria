@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.3.4
+- Correções após varredura: estilo aplicado a todas as pastas ao
+  trocar de tema, forma pílula com teto sem oval cortando conteúdo,
+  gradiente das capas sem estourar memória ao trocar de tema e
+  cabeçalho estável em tela estreita.
+
 ## 3.3.3
 - Menu unificado no botão de três linhas do canto superior direito:
   funções da tela atual primeiro, linha separadora e as abas do app

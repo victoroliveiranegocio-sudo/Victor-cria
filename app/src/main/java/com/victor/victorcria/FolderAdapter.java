@@ -29,6 +29,21 @@ final class FolderAdapter extends BaseAdapter {
         return imageView;
     }
 
+    /** Fundo + recorte arredondado da faixa, lendo o estilo ATUAL. */
+    private void applyStripStyle(final LinearLayout strip) {
+        strip.setBackground(host.monoGradientExact(Ui.SURFACE_ALT,
+                Appearance.folderRadiusDp()));
+        strip.setClipToOutline(true);
+        strip.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view2, Outline outline) {
+                outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
+                        host.dp(Appearance.folderRadiusDp()));
+            }
+        });
+        strip.invalidateOutline();
+    }
+
     private void loadCover(ImageView imageView, Store.Topic topic, int i) {
         if (i < topic.images.size()) {
             host.loadThumbInto(imageView, topic.images.get(i));
@@ -69,15 +84,8 @@ final class FolderAdapter extends BaseAdapter {
             folderHolder.folderStyle = Appearance.folder;
             LinearLayout linearLayout2 = new LinearLayout(host);
             linearLayout2.setOrientation(0);
-            final int folderRadius = Appearance.folderRadiusDp();
-            linearLayout2.setBackground(host.monoGradientExact(Ui.SURFACE_ALT, folderRadius));
-            linearLayout2.setClipToOutline(true);
-            linearLayout2.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view2, Outline outline) {
-                    outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(), host.dp(folderRadius));
-                }
-            });
+            folderHolder.strip = linearLayout2;
+            applyStripStyle(linearLayout2);
             int folderColumns = host.folderColumns();
             int dp = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) - host.dp((folderColumns - 1) * 12)) / folderColumns;
             linearLayout2.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
@@ -137,6 +145,11 @@ final class FolderAdapter extends BaseAdapter {
             linearLayout.addView(folderHolder.count);
             linearLayout.setTag(folderHolder);
         }
+        // estilo reaplicado a cada bind: vista reciclada ou troca de
+        // tema nunca fica com raio/fundo antigos (algumas pastas
+        // apareciam quadradas enquanto outras arredondavam)
+        if (folderHolder.strip != null) applyStripStyle(folderHolder.strip);
+        folderHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 20));
         Store.Topic topic = (Store.Topic) host.filteredTopics.get(i);
         folderHolder.name.setText(topic.name.toUpperCase(Locale.ROOT));
         int size = topic.images.size();

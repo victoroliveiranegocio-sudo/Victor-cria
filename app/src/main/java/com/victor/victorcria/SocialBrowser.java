@@ -1443,17 +1443,17 @@ final class SocialBrowser {
                 } else {
                     imageView = new ImageView(host);
                     imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    imageView.setBackground(host.roundedBg(Ui.SURFACE_ALT, MainActivity.TAB_PROFILE));
-                    final int thumbRadius = Math.min(Appearance.radiusFor(10), 16);
                     imageView.setClipToOutline(true);
                     imageView.setOutlineProvider(new android.view.ViewOutlineProvider() {
                         @Override
                         public void getOutline(View view2, android.graphics.Outline outline) {
                             outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
-                                    host.dp(thumbRadius));
+                                    host.dp(Math.min(Appearance.radiusFor(10), 16)));
                         }
                     });
                 }
+                imageView.setBackground(host.roundedBg(Ui.SURFACE_ALT, MainActivity.TAB_PROFILE));
+                imageView.invalidateOutline();
                 imageView.setLayoutParams(new AbsListView.LayoutParams(-1, Math.max(host.dp(48), (host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) / host.denseGridColumns)));
                 MainActivity mainActivity = host;
                 mainActivity.loadWebThumbInto(imageView, (NetUtil.WebImage) mainActivity.denseGridImages.get(i), host.denseGridColumns);

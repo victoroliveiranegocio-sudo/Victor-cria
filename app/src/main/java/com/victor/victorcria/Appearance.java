@@ -125,7 +125,10 @@ final class Appearance {
             case SHAPE_SOFT:
                 return Math.max(4, Math.min(14, baseDp * 2 / 3));
             case SHAPE_PILL:
-                return 999; // GradientDrawable limita ao menor lado: pílula/círculo
+                // pílula com teto: raio gigante (999) vira oval gigante
+                // em diálogos/cartões altos e corta o conteúdo; o teto
+                // mantém botões/chips em pílula sem deformar superfícies
+                return Math.min(28, Math.max(18, baseDp + 6));
             default: // atual: cantos contínuos generosos
                 return Math.min(30, baseDp + (baseDp >= 14 ? 6 : 3));
         }

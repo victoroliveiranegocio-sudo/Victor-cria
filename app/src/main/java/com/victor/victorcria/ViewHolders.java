@@ -11,6 +11,7 @@ final class ViewHolders {
     private ViewHolders() { }
 
     static final class BookHolder {
+        android.widget.FrameLayout frame;
         ImageView cover;
         TextView meta;
         TextView placeholder;
@@ -26,6 +27,7 @@ final class ViewHolders {
         GradientImageView extra1;
         GradientImageView extra2;
         int folderStyle = -1;
+        android.widget.LinearLayout strip;
         TextView count;
         TextView dragBadge;
         TextView name;

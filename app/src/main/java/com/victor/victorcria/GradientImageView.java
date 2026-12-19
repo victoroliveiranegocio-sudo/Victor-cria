@@ -2,11 +2,7 @@ package com.victor.victorcria;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
-import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
 
 /**
@@ -15,27 +11,36 @@ import android.widget.ImageView;
  * esmaece sobre ela. Usado nas capas de pasta (faixa panorâmica e
  * colagem), onde as imagens se sobrepõem pela largura do gradiente —
  * sem espaçamento e sem vazar o fundo entre uma e outra.
+ *
+ * Implementação segura: desenha em faixas recortadas com alpha
+ * crescente, SEM saveLayer. A versão anterior criava uma camada
+ * isolada (bitmap fora da tela do tamanho da miniatura) a cada
+ * desenho de cada imagem da capa; ao rolar/trocar de tema com muitas
+ * pastas isso estourava memória (fechamento com "falhas contínuas")
+ * e ainda furava o recorte arredondado do recipiente em algumas
+ * pastas. Faixas com alpha não alocam bitmap nenhum.
  */
 final class GradientImageView extends ImageView {
     private int fadeLeftPx;
     private int fadeTopPx;
-    private final Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final int STEPS = 10;
 
     GradientImageView(Context context) {
         super(context);
-        maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
     }
 
     void setFadeLeftPx(int px) {
-        if (fadeLeftPx != px) {
-            fadeLeftPx = px;
+        int v = Math.max(0, px);
+        if (fadeLeftPx != v) {
+            fadeLeftPx = v;
             invalidate();
         }
     }
 
     void setFadeTopPx(int px) {
-        if (fadeTopPx != px) {
-            fadeTopPx = px;
+        int v = Math.max(0, px);
+        if (fadeTopPx != v) {
+            fadeTopPx = v;
             invalidate();
         }
     }
@@ -44,30 +49,55 @@ final class GradientImageView extends ImageView {
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
-        if ((fadeLeftPx <= 0 && fadeTopPx <= 0) || w <= 0 || h <= 0
-                || getDrawable() == null) {
+        Drawable d = getDrawable();
+        int fadeL = Math.min(fadeLeftPx, w);
+        int fadeT = Math.min(fadeTopPx, h);
+        if ((fadeL <= 0 && fadeT <= 0) || w <= 0 || h <= 0 || d == null) {
             super.onDraw(canvas);
             return;
         }
-        // camada isolada: a máscara DST_IN só apaga esta imagem,
-        // revelando a vizinha desenhada embaixo (crossfade)
-        int save = canvas.saveLayer(0, 0, w, h, null);
-        super.onDraw(canvas);
-        if (fadeLeftPx > 0) {
-            int fade = Math.min(fadeLeftPx, w);
-            maskPaint.setShader(new LinearGradient(0, 0, fade, 0,
-                    new int[]{0x00000000, 0x59000000, 0xFF000000},
-                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawRect(0, 0, w, h, maskPaint);
+        int originalAlpha = d.getAlpha();
+        try {
+            // grade de células: faixa de fade subdividida + região plena.
+            // alpha de cada célula = rampa horizontal × rampa vertical.
+            int[] xs = edges(fadeL, w);
+            int[] ys = edges(fadeT, h);
+            for (int yi = 0; yi + 1 < ys.length; yi++) {
+                float ay = ramp(ys[yi], ys[yi + 1], fadeT);
+                if (ay <= 0f) continue;
+                for (int xi = 0; xi + 1 < xs.length; xi++) {
+                    float ax = ramp(xs[xi], xs[xi + 1], fadeL);
+                    if (ax <= 0f) continue;
+                    int alpha = Math.round(originalAlpha * ax * ay);
+                    if (alpha <= 0) continue;
+                    int save = canvas.save();
+                    canvas.clipRect(xs[xi], ys[yi], xs[xi + 1], ys[yi + 1]);
+                    d.setAlpha(alpha);
+                    super.onDraw(canvas);
+                    canvas.restoreToCount(save);
+                }
+            }
+        } finally {
+            d.setAlpha(originalAlpha);
         }
-        if (fadeTopPx > 0) {
-            int fade = Math.min(fadeTopPx, h);
-            maskPaint.setShader(new LinearGradient(0, 0, 0, fade,
-                    new int[]{0x00000000, 0x59000000, 0xFF000000},
-                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawRect(0, 0, w, h, maskPaint);
-        }
-        maskPaint.setShader(null);
-        canvas.restoreToCount(save);
+    }
+
+    /** Bordas das células num eixo: subdivisões do fade + fim pleno. */
+    private static int[] edges(int fade, int size) {
+        if (fade <= 0) return new int[]{0, size};
+        int steps = Math.min(STEPS, fade);
+        int[] e = new int[steps + 2];
+        for (int i = 0; i <= steps; i++) e[i] = fade * i / steps;
+        e[steps + 1] = size;
+        return e;
+    }
+
+    /** Alpha médio da célula [start,end) na rampa 0→1 ao longo do fade. */
+    private static float ramp(int start, int end, int fade) {
+        if (fade <= 0 || start >= fade) return 1f;
+        float mid = (start + end) / 2f / fade;
+        // curva suave (smoothstep) no lugar do corte linear
+        float t = Math.max(0f, Math.min(1f, mid));
+        return t * t * (3f - 2f * t);
     }
 }

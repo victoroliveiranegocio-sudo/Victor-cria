@@ -434,8 +434,14 @@ final class UiChrome {
         LinearLayout titleBox = new LinearLayout(host);
         titleBox.setOrientation(1);
         titleBox.setPadding(host.dp(12), 0, 0, 0);
-        titleBox.addView(text(host, title, 19.0f, Ui.TEXT, true));
-        titleBox.addView(text(host, "VICTOR CRIA", 11.0f, Ui.TEXT_DIM, true));
+        TextView titleView = text(host, title, 19.0f, Ui.TEXT, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleBox.addView(titleView);
+        TextView subView = text(host, "VICTOR CRIA", 11.0f, Ui.TEXT_DIM, true);
+        subView.setSingleLine(true);
+        subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleBox.addView(subView);
         bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button palette = chip(host, "🎨", false);
         palette.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
