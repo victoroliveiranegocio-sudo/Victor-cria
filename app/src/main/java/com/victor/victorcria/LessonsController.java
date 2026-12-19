@@ -315,6 +315,10 @@ final class LessonsController {
 
         }
 
+        // mesma busca já em andamento: não duplica rede nem
+        // geração (toque repetido/Enter com o botão desabilitado)
+        if (this.lessonSearching && trim.equals(this.lessonQuery)) return;
+
         this.lessonQuery = trim;
 
         this.showFavoriteLessons = false;
@@ -367,15 +371,147 @@ final class LessonsController {
 
     }
 
+    /** Vista viva de Aulas retida: refresh remenda busca, status,
+     *  chips e cartões no lugar, sem reconstruir nem perder
+     *  rolagem/rascunho; miniaturas já carregadas ficam. */
+    private static final class LessonsView {
+        LinearLayout root;
+        ScrollView scroll;
+        EditText queryInput;
+        Button searchButton;
+        Button prioritizeChip;
+        Button favoritesChip;
+        TextView statusText;
+        LinearLayout cardsBox;
+        Button youtubeButton;
+        String stamp;
+        String seenQuery;
+    }
+
+    private String lessonsStamp() {
+        StringBuilder results = new StringBuilder();
+        for (NetUtil.Video v : this.lessonResults) {
+            results.append(v.id).append(';');
+        }
+        StringBuilder favorites = new StringBuilder();
+        for (Store.FavoriteLesson f : host.store.favoriteLessons) {
+            favorites.append(f.videoId).append(';');
+        }
+        return RetainedScreen.stampOf(
+                this.lessonQuery, this.lessonStatus,
+                String.valueOf(this.lessonSearching),
+                String.valueOf(this.prioritizePt),
+                String.valueOf(this.showFavoriteLessons),
+                results.toString(), favorites.toString());
+    }
+
+    private void styleLessonChip(Button chip, String label, boolean selected) {
+        host.applyAppIcon(chip, label, 24,
+                selected ? Ui.ACCENT : Ui.SURFACE_ALT);
+        chip.setTextColor(ColorUtil.contrastText(
+                selected ? Ui.ACCENT : Ui.SURFACE_ALT));
+        chip.setBackground(host.roundedBg(
+                selected ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+    }
+
+    private void fillLessonCards(LinearLayout box) {
+        box.removeAllViews();
+        if (this.showFavoriteLessons) {
+            if (host.store.favoriteLessons.isEmpty()) {
+                box.addView(host.emptyMessage("Nenhuma aula favoritada ainda.\n\nPesquise um assunto e toque na ★ de uma aula para ela ficar listada aqui, mesmo offline."));
+            } else {
+                List<NetUtil.Video> arrayList = new ArrayList<>();
+                Iterator<Store.FavoriteLesson> it = host.store.favoriteLessons.iterator();
+                while (it.hasNext()) {
+                    arrayList.add(LessonConvert.videoFromFavorite(it.next()));
+                }
+                addLessonCards(box, arrayList);
+            }
+        } else if (!this.lessonResults.isEmpty()) {
+            addLessonCards(box, this.lessonResults);
+        } else if (!this.lessonSearching) {
+            TextView text4 = host.text("Ideias para pesquisar", 15.0f, Ui.TEXT, true);
+            text4.setPadding(0, host.dp(10), 0, host.dp(8));
+            box.addView(text4);
+            String[] strArr = {"fundamentos do desenho", "anatomia para desenho", "perspectiva no desenho", "desenho gestual", "teoria das cores", "pintura digital para iniciantes"};
+            for (int i = 0; i < host.TAB_PROFILE; i++) {
+                String str = strArr[i];
+                Button chip3 = host.chip(str, false);
+                LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+                layoutParams3.bottomMargin = host.dp(8);
+                chip3.setLayoutParams(layoutParams3);
+                chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda126
+                    @Override // android.view.View.OnClickListener
+                    public final void onClick(View view) {
+                        m217lambda$showLessonsTab$196$comvictorvictorcriaMainActivity(str, view);
+                    }
+                });
+                box.addView(chip3);
+            }
+        }
+    }
+
+    /** Refresh ao revelar (e ao concluir busca/favoritar com a aba
+     *  aberta): só trabalha se o carimbo mudou; rolagem e rascunho
+     *  do campo de busca ficam onde estavam. */
+    private void refreshLessons(LessonsView lv) {
+        host.refreshRetainedHeaderAvatar(lv.root);
+        // busca disparada por ideia/Enter sincroniza o campo;
+        // rascunho digitado e não buscado nunca é atropelado
+        if (!this.lessonQuery.equals(lv.seenQuery)) {
+            lv.seenQuery = this.lessonQuery;
+            if (!lv.queryInput.isFocused()
+                    && !this.lessonQuery.equals(
+                            lv.queryInput.getText().toString())) {
+                lv.queryInput.setText(this.lessonQuery);
+                lv.queryInput.setSelection(this.lessonQuery.length());
+            }
+        }
+        String stamp = lessonsStamp();
+        if (stamp.equals(lv.stamp)) return;
+        lv.stamp = stamp;
+        lv.searchButton.setText(this.lessonSearching
+                ? "Pesquisando…" : "🔎  Pesquisar por aulas");
+        host.applyAppIcon(lv.searchButton, lv.searchButton.getText().toString(),
+                32, Ui.ACCENT);
+        lv.searchButton.setEnabled(!this.lessonSearching);
+        lv.searchButton.setAlpha(this.lessonSearching ? 0.6f : 1.0f);
+        styleLessonChip(lv.prioritizeChip,
+                (this.prioritizePt ? "✓ " : "") + "Priorizar português",
+                this.prioritizePt);
+        styleLessonChip(lv.favoritesChip,
+                (this.showFavoriteLessons ? "✓ " : "")
+                        + "★ Favoritas (" + host.store.favoriteLessons.size() + ")",
+                this.showFavoriteLessons);
+        lv.statusText.setText(this.lessonStatus);
+        lv.statusText.setVisibility(this.lessonStatus.isEmpty()
+                ? View.GONE : View.VISIBLE);
+        fillLessonCards(lv.cardsBox);
+        lv.youtubeButton.setVisibility(
+                this.lessonQuery.trim().isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
     void showLessonsTab() {
+
+        // tela viva retida: voltar a Aulas só revela a mesma vista;
+        // assinatura cobre tema/fonte/cores/acessibilidade/largura,
+        // busca/resultados/favoritas vão no carimbo do refresh
+        String sig = host.retainedSignatureCore("aulas|wide=" + host.isWide());
+        if (host.revealRetained("aulas", sig)) return;
 
         host.clearContentFrame();
 
+        final LessonsView lv = new LessonsView();
+
         LinearLayout screenLayout = host.screenLayout();
+
+        lv.root = screenLayout;
 
         screenLayout.addView(host.tabsHeader());
 
         ScrollView scrollView = new ElasticScrollView(host);
+
+        lv.scroll = scrollView;
 
         host.currentScrollView = scrollView;
 
@@ -405,9 +541,15 @@ final class LessonsController {
 
         final EditText profileInput = host.profileInput("Ex.: fundamentos do desenho", this.lessonQuery);
 
+        lv.queryInput = profileInput;
+
+        lv.seenQuery = this.lessonQuery;
+
         linearLayout.addView(profileInput);
 
         Button bigButton = host.bigButton(this.lessonSearching ? "Pesquisando…" : "🔎  Pesquisar por aulas", true);
+
+        lv.searchButton = bigButton;
 
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
 
@@ -453,6 +595,8 @@ final class LessonsController {
 
         Button chip = host.chip((this.prioritizePt ? "✓ " : "").concat("Priorizar português"), this.prioritizePt);
 
+        lv.prioritizeChip = chip;
+
         chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda124
 
             @Override // android.view.View.OnClickListener
@@ -479,6 +623,8 @@ final class LessonsController {
 
         Button chip2 = host.chip(sb.toString(), this.showFavoriteLessons);
 
+        lv.favoritesChip = chip2;
+
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
 
         layoutParams2.leftMargin = host.dp(8);
@@ -501,15 +647,16 @@ final class LessonsController {
 
         linearLayout.addView(linearLayout2);
 
-        if (!this.lessonStatus.isEmpty()) {
+        TextView text2 = host.text(this.lessonStatus, 13.0f, Ui.SELECT, false);
 
-            TextView text2 = host.text(this.lessonStatus, 13.0f, Ui.SELECT, false);
+        lv.statusText = text2;
 
-            text2.setPadding(0, host.dp(8), 0, host.dp(host.TAB_LESSONS));
+        text2.setPadding(0, host.dp(8), 0, host.dp(host.TAB_LESSONS));
 
-            linearLayout.addView(text2);
+        text2.setVisibility(this.lessonStatus.isEmpty()
+                ? View.GONE : View.VISIBLE);
 
-        }
+        linearLayout.addView(text2);
 
         TextView text3 = host.text("🎧 Vídeo gringo em português: abra o vídeo e toque na engrenagem ⚙ do YouTube → Faixa de áudio → Português, quando o vídeo tem a dublagem automática (IA) do próprio YouTube. Nem todo vídeo tem essa faixa — aí, ative as legendas em português (o app já abre pedindo legenda em pt).", 12.0f, Ui.TEXT_DIM, false);
 
@@ -517,99 +664,48 @@ final class LessonsController {
 
         linearLayout.addView(text3);
 
-        if (this.showFavoriteLessons) {
+        lv.cardsBox = new LinearLayout(host);
 
-            if (host.store.favoriteLessons.isEmpty()) {
+        lv.cardsBox.setOrientation(1);
 
-                linearLayout.addView(host.emptyMessage("Nenhuma aula favoritada ainda.\n\nPesquise um assunto e toque na ★ de uma aula para ela ficar listada aqui, mesmo offline."));
+        linearLayout.addView(lv.cardsBox);
 
-            } else {
+        fillLessonCards(lv.cardsBox);
 
-                List<NetUtil.Video> arrayList = new ArrayList<>();
+        Button bigButton2 = host.bigButton("Abrir esta busca direto no YouTube", false);
 
-                Iterator<Store.FavoriteLesson> it = host.store.favoriteLessons.iterator();
+        lv.youtubeButton = bigButton2;
 
-                while (it.hasNext()) {
+        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, host.dp(54));
 
-                    arrayList.add(LessonConvert.videoFromFavorite(it.next()));
+        layoutParams4.topMargin = host.dp(14);
 
-                }
+        bigButton2.setLayoutParams(layoutParams4);
 
-                addLessonCards(linearLayout, arrayList);
+        bigButton2.setVisibility(this.lessonQuery.trim().isEmpty()
+                ? View.GONE : View.VISIBLE);
 
-            }
+        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda127
 
-        } else if (!this.lessonResults.isEmpty()) {
+            @Override // android.view.View.OnClickListener
 
-            addLessonCards(linearLayout, this.lessonResults);
+            public final void onClick(View view) {
 
-        } else if (!this.lessonSearching) {
-
-            TextView text4 = host.text("Ideias para pesquisar", 15.0f, Ui.TEXT, true);
-
-            text4.setPadding(0, host.dp(10), 0, host.dp(8));
-
-            linearLayout.addView(text4);
-
-            String[] strArr = {"fundamentos do desenho", "anatomia para desenho", "perspectiva no desenho", "desenho gestual", "teoria das cores", "pintura digital para iniciantes"};
-
-            for (int i = 0; i < host.TAB_PROFILE; i++) {
-
-                String str = strArr[i];
-
-                Button chip3 = host.chip(str, false);
-
-                LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
-
-                layoutParams3.bottomMargin = host.dp(8);
-
-                chip3.setLayoutParams(layoutParams3);
-
-                chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda126
-
-                    @Override // android.view.View.OnClickListener
-
-                    public final void onClick(View view) {
-
-                        m217lambda$showLessonsTab$196$comvictorvictorcriaMainActivity(str, view);
-
-                    }
-
-                });
-
-                linearLayout.addView(chip3);
+                m218lambda$showLessonsTab$197$comvictorvictorcriaMainActivity(view);
 
             }
 
-        }
+        });
 
-        if (!this.lessonQuery.trim().isEmpty()) {
-
-            Button bigButton2 = host.bigButton("Abrir esta busca direto no YouTube", false);
-
-            LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, host.dp(54));
-
-            layoutParams4.topMargin = host.dp(14);
-
-            bigButton2.setLayoutParams(layoutParams4);
-
-            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda127
-
-                @Override // android.view.View.OnClickListener
-
-                public final void onClick(View view) {
-
-                    m218lambda$showLessonsTab$197$comvictorvictorcriaMainActivity(view);
-
-                }
-
-            });
-
-            linearLayout.addView(bigButton2);
-
-        }
+        linearLayout.addView(bigButton2);
 
         host.contentFrame.addView(screenLayout);
+
+        lv.stamp = lessonsStamp();
+
+        host.retainScreen("aulas", sig, screenLayout, null, null, null,
+                scrollView, () -> refreshLessons(lv),
+                host.retainedFocusHider(screenLayout));
 
     }
 

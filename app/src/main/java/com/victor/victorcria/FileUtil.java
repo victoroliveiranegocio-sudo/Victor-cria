@@ -2,12 +2,366 @@ package com.victor.victorcria;
 
 import android.graphics.BitmapFactory;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.MessageDigest;
 import java.util.Locale;
 
 /** Arquivos e imagens em disco: tamanhos, limpeza de cache e
- *  reconhecimento de imagem/PDF. Extraído da MainActivity. */
+ *  reconhecimento de imagem/PDF. Extraído da MainActivity.
+ *
+ *  Também concentra as regras puras (testáveis sem aparelho) de
+ *  importação/backup/Drive: tetos de tamanho/contagem, nomes seguros
+ *  (anti zip-slip/path traversal), cópia em streaming com teto e
+ *  cancelamento, checksum e troca atômica com rollback. Quem importa
+ *  arquivo de fora (ZIP de backup, pasta, site, Drive) passa por aqui
+ *  para nenhum caminho confiar no tamanho/nome declarado pela origem. */
 public final class FileUtil {
     private FileUtil() { }
+
+    // ---- tetos de importação (generosos p/ uso real, finitos p/ abuso) ----
+    /** Imagem baixada da web (mesmo teto histórico do NetUtil). */
+    public static final long MAX_WEB_IMAGE_BYTES = 80L * 1024 * 1024;
+    /** Imagem copiada do celular/backup: foto/scan grande cabe, infinito não. */
+    public static final long MAX_IMAGE_BYTES = 256L * 1024 * 1024;
+    /** Livro PDF dentro de backup. */
+    public static final long MAX_BOOK_BYTES = 1024L * 1024 * 1024;
+    /** JSON do backup (data/midias/sites/prefs/backup): lido em memória. */
+    public static final long MAX_JSON_BYTES = 64L * 1024 * 1024;
+    /** Entradas num ZIP de backup (pastas+imagens+livros de uma vida). */
+    public static final int MAX_BACKUP_ENTRIES = 50_000;
+    /** Itens de mídia referenciados num JSON de backup. */
+    public static final int MAX_BACKUP_ITEMS = 100_000;
+    /** Razão descompactado/comprimido acima disso (e >10 MB) = zip bomb. */
+    public static final long MAX_ZIP_RATIO = 200;
+    /** Itens por lote de importação (pasta/web/Pinterest). */
+    public static final int MAX_IMPORT_ITEMS = 20_000;
+    /** Pastas varridas numa importação de árvore do celular. */
+    public static final int MAX_IMPORT_DIRS = 10_000;
+    /** URLs candidatas tentadas por imagem da web. */
+    public static final int MAX_CANDIDATE_URLS = 8;
+
+    /** Cancelamento cooperativo de cópia/download (checado por bloco). */
+    public interface CancelCheck {
+        boolean isCancelled();
+    }
+
+    /**
+     * Copia em streaming com teto rígido: estourar o teto ou cancelar
+     * lança IOException e quem chamou apaga o parcial — nunca devolve
+     * "copiou" pela metade. Devolve os bytes copiados.
+     */
+    public static long copyLimited(InputStream in, OutputStream out,
+                                   long maxBytes, CancelCheck cancel)
+            throws IOException {
+        if (in == null) throw new IOException("sem acesso à origem");
+        byte[] buf = new byte[65536];
+        long total = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            if (n == 0) continue;
+            if (cancel != null && cancel.isCancelled()) {
+                throw new IOException("cancelado");
+            }
+            total += n;
+            if (total > maxBytes) {
+                throw new IOException("arquivo grande demais (teto de "
+                        + (maxBytes / (1024 * 1024)) + " MB)");
+            }
+            out.write(buf, 0, n);
+        }
+        if (cancel != null && cancel.isCancelled()) {
+            throw new IOException("cancelado");
+        }
+        out.flush();
+        return total;
+    }
+
+    /** Como copyLimited, mas grava em arquivo e força fsync no fim:
+     *  o que foi dado como salvo está no disco, não só no cache do SO. */
+    public static long copyLimitedToFile(InputStream in, File dest,
+                                         long maxBytes, CancelCheck cancel)
+            throws IOException {
+        File parent = dest.getParentFile();
+        if (parent != null) parent.mkdirs();
+        try (FileOutputStream out = new FileOutputStream(dest)) {
+            long total = copyLimited(in, out, maxBytes, cancel);
+            out.getFD().sync();
+            return total;
+        }
+    }
+
+    /** fsync de um arquivo já gravado (best effort: alguns FS recusam). */
+    public static void syncFile(File f) {
+        if (f == null || !f.isFile()) return;
+        try (FileOutputStream out = new FileOutputStream(f, true)) {
+            out.getFD().sync();
+        } catch (Exception ignored) { }
+    }
+
+    public static void deleteQuietly(File f) {
+        if (f != null) {
+            try { f.delete(); } catch (Exception ignored) { }
+        }
+    }
+
+    /**
+     * Troca dest pelo temporário sem janela sem arquivo: o atual vira
+     * .old (nome livre, nunca apaga .old de tentativa anterior), o novo
+     * renomeia para o destino e só então o .old sai. Falha em qualquer
+     * ponto devolve o antigo ao lugar e lança — nunca sucesso parcial.
+     * tmp e dest devem estar na mesma pasta (rename atômico).
+     */
+    public static void atomicReplace(File tmp, File dest) throws IOException {
+        if (tmp == null || !tmp.isFile()) {
+            throw new IOException("temporário sumiu: "
+                    + (tmp == null ? "?" : tmp.getName()));
+        }
+        File parent = dest.getParentFile();
+        if (parent != null) parent.mkdirs();
+        if (!dest.exists()) {
+            if (!tmp.renameTo(dest)) {
+                throw new IOException("não consegui instalar " + dest.getName());
+            }
+            return;
+        }
+        File old = unusedOldSibling(dest);
+        if (!dest.renameTo(old)) {
+            throw new IOException("não consegui guardar o atual: " + dest.getName());
+        }
+        if (!tmp.renameTo(dest)) {
+            if (!old.renameTo(dest)) {
+                throw new IOException("falha ao instalar " + dest.getName()
+                        + " e ao voltar o anterior (guardado em "
+                        + old.getName() + ")");
+            }
+            throw new IOException("não consegui instalar " + dest.getName());
+        }
+        deleteQuietly(old);
+    }
+
+    /** Nome .old livre ao lado do destino. */
+    public static File unusedOldSibling(File to) {
+        File parent = to.getParentFile();
+        File old = new File(parent, to.getName() + ".old");
+        for (int i = 1; old.exists(); i++) {
+            old = new File(parent, to.getName() + ".old-" + i);
+        }
+        return old;
+    }
+
+    // ---- nomes seguros / whitelist do ZIP de backup ----
+
+    /** Nome de arquivo "chapado": sem pasta, sem .., sem controle.
+     *  É o formato de toda mídia do app (UUID.ext) e do campo file do
+     *  data.json — qualquer outra coisa num backup é travessia. */
+    public static boolean isSafeFlatFileName(String name) {
+        if (name == null || name.isEmpty() || name.length() > 255) return false;
+        if (name.equals(".") || name.equals("..")) return false;
+        if (name.startsWith(".")) return false; // oculto/.tmp/.old não é mídia
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '/' || c == '\\' || c == 0 || c < 0x20 || c == 0x7F) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static String extensionOf(String name) {
+        if (name == null) return "";
+        int dot = name.lastIndexOf('.');
+        if (dot <= 0 || dot == name.length() - 1) return "";
+        return name.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    public static boolean isAllowedImageExtension(String ext) {
+        if (ext == null) return false;
+        switch (ext.toLowerCase(Locale.ROOT)) {
+            case "jpg": case "jpeg": case "png": case "webp": case "gif":
+            case "bmp": case "heic": case "heif": case "avif":
+            case "tif": case "tiff": case "ico": case "img":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // classes de entrada do ZIP de backup
+    public static final int ENTRY_INVALID = -1;
+    public static final int ENTRY_JSON = 0;
+    public static final int ENTRY_IMAGE = 1;
+    public static final int ENTRY_BOOK = 2;
+    public static final int ENTRY_PROFILE = 3;
+
+    /**
+     * Whitelist exata do que o exportBackup grava — nada além disso é
+     * extraído de um ZIP de backup: JSONs conhecidos na raiz, foto/capa/
+     * tema .img na raiz, images/<arquivo de imagem chapado> e
+     * books/<arquivo .pdf chapado>. Subpasta, absoluto, "..", barra
+     * invertida, executável ou nome estranho = ENTRY_INVALID e o backup
+     * inteiro é recusado (não extrai metade dizendo sucesso).
+     */
+    public static int classifyBackupEntry(String name) {
+        if (name == null || name.isEmpty() || name.length() > 512) {
+            return ENTRY_INVALID;
+        }
+        if (name.indexOf('\\') >= 0 || name.startsWith("/")
+                || name.contains("//")) {
+            return ENTRY_INVALID;
+        }
+        switch (name) {
+            case "backup.json": case "data.json": case "midias.json":
+            case "sites.json": case "prefs.json":
+                return ENTRY_JSON;
+            case "profile-photo.img": case "profile-cover.img":
+            case "theme-photo.img":
+                return ENTRY_PROFILE;
+            default:
+                break;
+        }
+        if (name.startsWith("images/")) {
+            String flat = name.substring("images/".length());
+            if (isSafeFlatFileName(flat)
+                    && isAllowedImageExtension(extensionOf(flat))) {
+                return ENTRY_IMAGE;
+            }
+            return ENTRY_INVALID;
+        }
+        if (name.startsWith("books/")) {
+            String flat = name.substring("books/".length());
+            if (isSafeFlatFileName(flat) && "pdf".equals(extensionOf(flat))) {
+                return ENTRY_BOOK;
+            }
+            return ENTRY_INVALID;
+        }
+        return ENTRY_INVALID;
+    }
+
+    /** Teto de bytes descompactados por classe de entrada. */
+    public static long maxBytesForEntryClass(int entryClass) {
+        switch (entryClass) {
+            case ENTRY_JSON: return MAX_JSON_BYTES;
+            case ENTRY_IMAGE: case ENTRY_PROFILE: return MAX_IMAGE_BYTES;
+            case ENTRY_BOOK: return MAX_BOOK_BYTES;
+            default: return 0;
+        }
+    }
+
+    /** Extensão segura p/ arquivo novo a partir de mime/URL de fora:
+     *  só [a-z0-9]{1,5}, senão "jpg" — nunca vira subcaminho. */
+    public static String safeExtension(String ext) {
+        if (ext == null) return "jpg";
+        String e = ext.trim().toLowerCase(Locale.ROOT);
+        if (e.startsWith(".")) e = e.substring(1);
+        if (e.isEmpty() || e.length() > 5) return "jpg";
+        for (int i = 0; i < e.length(); i++) {
+            char c = e.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) return "jpg";
+        }
+        return e;
+    }
+
+    // ---- checksum (Drive devolve md5Checksum; SHA-256 p/ uso local) ----
+
+    public static String md5Hex(File f) throws IOException {
+        return digestHex(f, "MD5");
+    }
+
+    public static String sha256Hex(File f) throws IOException {
+        return digestHex(f, "SHA-256");
+    }
+
+    private static String digestHex(File f, String algorithm) throws IOException {
+        MessageDigest md;
+        try {
+            md = MessageDigest.getInstance(algorithm);
+        } catch (Exception e) {
+            throw new IOException("checksum indisponível", e);
+        }
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                if (n > 0) md.update(buf, 0, n);
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (byte b : md.digest()) sb.append(String.format(Locale.US, "%02x", b));
+        return sb.toString();
+    }
+
+    /** Comparação de checksum vindo da rede: hex, sem caixa/espaço. */
+    public static boolean checksumMatches(String expectedHex, String actualHex) {
+        if (expectedHex == null || actualHex == null) return false;
+        String e = expectedHex.trim().toLowerCase(Locale.ROOT);
+        String a = actualHex.trim().toLowerCase(Locale.ROOT);
+        return !e.isEmpty() && e.equals(a);
+    }
+
+    // ---- Range / Content-Range (retomada Drive) ----
+
+    /** "bytes inicio-fim/total" do upload resumível e do download. */
+    public static String contentRange(long start, long endInclusive, long total) {
+        return "bytes " + start + "-" + endInclusive + "/" + total;
+    }
+
+    /**
+     * Próximo byte a enviar a partir do header Range da resposta 308 do
+     * Drive ("bytes=0-12345" = já tem até 12345). Sem header = nada
+     * confirmado ainda (0). Header malformado = -1 (não confiar).
+     */
+    public static long nextOffsetFromRangeHeader(String range, long total) {
+        if (range == null || range.trim().isEmpty()) return 0;
+        String r = range.trim().toLowerCase(Locale.ROOT);
+        if (!r.startsWith("bytes=")) return -1;
+        String spec = r.substring("bytes=".length()).trim();
+        int dash = spec.indexOf('-');
+        if (dash <= 0) return -1;
+        try {
+            long start = Long.parseLong(spec.substring(0, dash).trim());
+            long end = Long.parseLong(spec.substring(dash + 1).trim());
+            if (start != 0 || end < start || end >= total) return -1;
+            return end + 1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Confere o Content-Range de uma resposta 206 de download
+     * ("bytes inicio-fim/total"): só aceita se começa exatamente onde
+     * o parcial parou e o total bate com o esperado (quando conhecido).
+     */
+    public static boolean contentRangeMatches(String header, long expectedStart,
+                                              long expectedTotal) {
+        if (header == null) return false;
+        String h = header.trim().toLowerCase(Locale.ROOT);
+        if (!h.startsWith("bytes ")) return false;
+        String spec = h.substring("bytes ".length()).trim();
+        int dash = spec.indexOf('-');
+        int slash = spec.indexOf('/');
+        if (dash <= 0 || slash <= dash) return false;
+        try {
+            long start = Long.parseLong(spec.substring(0, dash).trim());
+            long end = Long.parseLong(spec.substring(dash + 1, slash).trim());
+            String totalStr = spec.substring(slash + 1).trim();
+            if (start != expectedStart || end < start) return false;
+            if (expectedTotal > 0) {
+                if ("*".equals(totalStr)) return false;
+                long total = Long.parseLong(totalStr);
+                if (total != expectedTotal || end >= total) return false;
+            }
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    // ---- comportamento original ----
 
     public static long dirBytes(java.io.File dir) {
         long total = 0;
@@ -63,7 +417,7 @@ public final class FileUtil {
             return false;
         }
         String lowerCase = str.toLowerCase(Locale.ROOT);
-        return lowerCase.endsWith(".jpg") || lowerCase.endsWith(".jpeg") || lowerCase.endsWith(".png") || lowerCase.endsWith(".webp") || lowerCase.endsWith(".gif") || lowerCase.endsWith(".heic") || lowerCase.endsWith(".heif") || lowerCase.endsWith(".bmp");
+        return lowerCase.endsWith(".jpg") || lowerCase.endsWith(".jpeg") || lowerCase.endsWith(".png") || lowerCase.endsWith(".webp") || lowerCase.endsWith(".gif") || lowerCase.endsWith(".heic") || lowerCase.endsWith(".heif") || lowerCase.endsWith(".bmp") || lowerCase.endsWith(".avif");
     }
 
     public static String stripPdfExtension(String str) {

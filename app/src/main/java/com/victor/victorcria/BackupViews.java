@@ -13,6 +13,11 @@ import android.widget.TextView;
 final class BackupViews {
     private BackupViews() { }
 
+    /** Toque duplo não dispara dois auto-backups (BackupUtil também
+     *  tem trava própria; isto é o aviso rápido na tela). */
+    private static final java.util.concurrent.atomic.AtomicBoolean AUTO_BUSY =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     static void addSection(MainActivity host, LinearLayout linearLayout) {
         TextView title = host.text("💾  Backup do perfil", 22.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(30), 0, host.dp(10));
@@ -38,13 +43,23 @@ final class BackupViews {
         });
         linearLayout.addView(importBtn);
         Button autoBtn = host.chip("📁 Backup de todos os dados na pasta do celular", false);
-        autoBtn.setOnClickListener(v -> new Thread(() -> {
-            host.flushAllPendingSaves();
-            String path = BackupUtil.autoBackupToPhone(host);
-            host.runOnUiThread(() -> host.toast(path != null
-                    ? "Backup salvo em " + path + " — essa pasta fica mesmo se desinstalar o app."
-                    : "Não consegui salvar o backup na pasta do celular."));
-        }).start());
+        autoBtn.setOnClickListener(v -> {
+            if (!AUTO_BUSY.compareAndSet(false, true)) {
+                host.toast("Já tem um backup em andamento…");
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    host.flushAllPendingSaves();
+                    String path = BackupUtil.autoBackupToPhone(host);
+                    host.runOnUiThread(() -> host.toast(path != null
+                            ? "Backup salvo em " + path + " — essa pasta fica mesmo se desinstalar o app."
+                            : "Não consegui salvar o backup na pasta do celular. O anterior continua lá."));
+                } finally {
+                    AUTO_BUSY.set(false);
+                }
+            }).start();
+        });
         linearLayout.addView(autoBtn);
         linearLayout.addView(host.text("Salva todos os dados (versão leve, só caminhos/URLs) na pasta Download/VICTOR CRIA do celular, que continua lá mesmo se desinstalar o app. Faça quando quiser — sem avisos automáticos.", 13.0f, Ui.TEXT_DIM, false));
         Button updateBtn = host.chip("🔄 Verificar atualização (GitHub)", false);

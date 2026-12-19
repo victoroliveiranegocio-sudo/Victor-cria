@@ -197,10 +197,212 @@ final class ColorsController {
         return linearLayout;
     }
 
+    // sincronização programática do brilho não pode apagar a
+    // paleta carregada (o listener trata como gesto do usuário)
+    private boolean syncingBrightness = false;
+    // busca online de paleta: só a mais recente entra na tela
+    private volatile int brandSearchGeneration = 0;
+
+    /** Vista viva de Cores retida: sub-abas trocam visibilidade no
+     *  lugar; roda/paletas/tabela/mescla remendam por carimbo de
+     *  dados, sem reconstruir a tela nem perder rolagem, seleção
+     *  de camadas, rascunhos da marca ou resultados da busca. */
+    private static final class ColorsView {
+        LinearLayout root;
+        ScrollView scroll;
+        final java.util.List<Button> topicChips = new java.util.ArrayList<>();
+        LinearLayout wheelColumn;
+        final java.util.List<View> wheelStaticChildren = new java.util.ArrayList<>();
+        LinearLayout wheelSection;
+        LinearLayout savedBox;
+        LinearLayout userBox;
+        LinearLayout userPalettesBox;
+        LinearLayout chartBox;
+        LinearLayout brandBox;
+        LinearLayout mixBox;
+        SeekBar brightnessSeek;
+        boolean hasVisibleSaved;
+        boolean savedIncludeUser;
+        String palettesStamp;
+        String chartStamp;
+        String mixStamp;
+    }
+
+    private String palettesStamp() {
+        StringBuilder sb = new StringBuilder();
+        synchronized (host.store) {
+            for (Store.Palette pal : host.store.palettes) {
+                sb.append(pal.id).append(',').append(pal.name).append(',')
+                        .append(pal.colors.size()).append(',')
+                        .append(pal.colors.hashCode()).append(';');
+            }
+        }
+        return sb.toString();
+    }
+
+    private String chartStamp(String palettes) {
+        return RetainedScreen.stampOf(this.chartPaletteId, palettes);
+    }
+
+    private String mixStamp(String palettes) {
+        return RetainedScreen.stampOf(palettes, this.mixSelection.toString());
+    }
+
+    private void fillSavedBox(ColorsView cv) {
+        cv.savedBox.removeAllViews();
+        TextView text5 = host.text("Paletas salvas", 18.0f, Ui.TEXT, true);
+        text5.setPadding(0, host.dp(16), 0, host.dp(8));
+        cv.savedBox.addView(text5);
+        // sub-aba Paletas salvas mostra todas; no modo "tudo" as
+        // 👤 ficam só na seção do usuário (sem duplicar)
+        boolean includeUser = this.colorsTopic == 1;
+        cv.savedIncludeUser = includeUser;
+        boolean hasVisibleSaved = false;
+        synchronized (host.store) {
+            for (Store.Palette pal : host.store.palettes) {
+                if (includeUser
+                        || !(pal.name != null && pal.name.startsWith("👤"))) {
+                    hasVisibleSaved = true;
+                    break;
+                }
+            }
+        }
+        cv.hasVisibleSaved = hasVisibleSaved;
+        if (!hasVisibleSaved) {
+            // no modo "tudo" sem paleta comum a seção some (ver
+            // applyColorsTopic); nas outras sub-abas mostra o vazio
+            cv.savedBox.addView(host.emptyMessage("Nenhuma paleta salva ainda.\nMonte uma harmonia na roda e toque em \"Salvar paleta\"."));
+        } else {
+            synchronized (host.store) {
+                for (Store.Palette pal : host.store.palettes) {
+                    if (!includeUser && pal.name != null
+                            && pal.name.startsWith("👤")) continue;
+                    cv.savedBox.addView(savedPaletteRow(pal));
+                }
+            }
+        }
+    }
+
+    private void fillUserPalettesBox(ColorsView cv) {
+        cv.userPalettesBox.removeAllViews();
+        boolean hasUserPal = false;
+        synchronized (host.store) {
+            for (Store.Palette pal : host.store.palettes) {
+                if (pal.name != null && pal.name.startsWith("👤")) {
+                    hasUserPal = true;
+                    cv.userPalettesBox.addView(savedPaletteRow(pal));
+                }
+            }
+        }
+        if (!hasUserPal) {
+            cv.userPalettesBox.addView(host.emptyMessage("Nenhuma paleta sua ainda.\nEnvie a foto de uma tabela de cores, paleta de anúncio ou da sua caixa de lápis: o app lê até 800 cores e monta a grade numerada pra você nomear."));
+        }
+    }
+
+    /** Sub-aba selecionada ganha enquadramento de tela cheia (só
+     *  ela); -1 mostra tudo. Trocar de sub-aba só muda
+     *  visibilidade na vista viva: rolagem e estado ficam. */
+    private void applyColorsTopic(ColorsView cv) {
+        int topic = this.colorsTopic;
+        String[] topics = {"🎡 Roda", "🎨 Paletas salvas", "👤 Paletas do usuário", "✏️ Meu material", "🧪 Mesclar"};
+        for (int i = 0; i < cv.topicChips.size() && i < topics.length; i++) {
+            Button chip = cv.topicChips.get(i);
+            boolean sel = topic == i;
+            host.applyAppIcon(chip, topics[i], 24,
+                    sel ? Ui.ACCENT : Ui.SURFACE_ALT);
+            chip.setTextColor(ColorUtil.contrastText(
+                    sel ? Ui.ACCENT : Ui.SURFACE_ALT));
+            chip.setBackground(host.roundedBg(
+                    sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+        }
+        boolean wheel = topic == -1 || topic == 0;
+        cv.wheelSection.setVisibility(wheel ? View.VISIBLE : View.GONE);
+        if (host.isWide()) {
+            cv.wheelColumn.setVisibility(wheel ? View.VISIBLE : View.GONE);
+        } else {
+            cv.wheelColumn.setVisibility(View.VISIBLE);
+            for (View v : cv.wheelStaticChildren) {
+                v.setVisibility(wheel ? View.VISIBLE : View.GONE);
+            }
+        }
+        boolean saved = topic == -1 || topic == 1;
+        if (saved && topic == -1 && !cv.hasVisibleSaved
+                && !host.store.palettes.isEmpty()) {
+            saved = false; // só paletas 👤: seção comum some no "tudo"
+        }
+        if (saved && cv.savedIncludeUser != (topic == 1)) {
+            fillSavedBox(cv);
+        }
+        cv.savedBox.setVisibility(saved ? View.VISIBLE : View.GONE);
+        cv.userBox.setVisibility(topic == -1 || topic == 2
+                ? View.VISIBLE : View.GONE);
+        cv.brandBox.setVisibility(topic == -1 || topic == 3
+                ? View.VISIBLE : View.GONE);
+        cv.mixBox.setVisibility(topic == -1 || topic == 4
+                ? View.VISIBLE : View.GONE);
+        // tabela 800 e mescla só montam quando a sub-aba aparece
+        // (não pesam na abertura da roda) e remontam se o carimbo
+        // de dados mudou desde a última montagem
+        String palettes = palettesStamp();
+        if (topic == -1 || topic == 2) {
+            String stamp = chartStamp(palettes);
+            if (!stamp.equals(cv.chartStamp)) {
+                cv.chartStamp = stamp;
+                cv.chartBox.removeAllViews();
+                addColorChartSection(cv.chartBox);
+            }
+        }
+        if (topic == -1 || topic == 4) {
+            String stamp = mixStamp(palettes);
+            if (!stamp.equals(cv.mixStamp)) {
+                cv.mixStamp = stamp;
+                cv.mixBox.removeAllViews();
+                addMixSection(cv.mixBox);
+            }
+        }
+    }
+
+    /** Refresh ao revelar (e em todo render com Cores aberta:
+     *  salvar/excluir paleta, carregar na roda, extrair de foto,
+     *  trocar sub-aba/fonte da tabela): remenda no lugar só o que
+     *  o carimbo de dados acusa, sem reconstruir nem perder
+     *  rolagem, camadas, seleção ou rascunhos. */
+    private void refreshColors(ColorsView cv) {
+        host.refreshRetainedHeaderAvatar(cv.root);
+        String palettes = palettesStamp();
+        if (!palettes.equals(cv.palettesStamp)) {
+            cv.palettesStamp = palettes;
+            fillSavedBox(cv);
+            fillUserPalettesBox(cv);
+        }
+        applyColorsTopic(cv);
+        // cor base pode ter mudado por fora (paleta carregada,
+        // extração de foto): roda e brilho acompanham no lugar
+        if (cv.brightnessSeek != null) {
+            int progress = Math.round(this.baseVal * 100.0f);
+            if (cv.brightnessSeek.getProgress() != progress) {
+                this.syncingBrightness = true;
+                try {
+                    cv.brightnessSeek.setProgress(progress);
+                } finally {
+                    this.syncingBrightness = false;
+                }
+            }
+        }
+        updateColorUi();
+    }
+
     void showColorsTab() {
+        // tela viva retida: voltar a Cores só revela a mesma vista;
+        // assinatura cobre tema/fonte/cores/acessibilidade/largura,
+        // cor selecionada/paletas/sub-aba vão nos carimbos do refresh
+        String sig = host.retainedSignatureCore("cores|wide=" + host.isWide());
+        if (host.revealRetained("cores", sig)) return;
         LinearLayout linearLayout;
         host.clearContentFrame();
+        final ColorsView cv = new ColorsView();
         LinearLayout screenLayout = host.screenLayout();
+        cv.root = screenLayout;
         screenLayout.addView(host.tabsHeader());
         // Sub-abas por tópicos, igual às abas principais
         LinearLayout topicChips = new LinearLayout(host);
@@ -208,6 +410,7 @@ final class ColorsController {
         topicChips.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(4));
         String[] topics = {"🎡 Roda", "🎨 Paletas salvas", "👤 Paletas do usuário", "✏️ Meu material", "🧪 Mesclar"};
         final ScrollView scrollView = new ElasticScrollView(host);
+        cv.scroll = scrollView;
         host.currentScrollView = scrollView;
         host.applyPendingScroll(scrollView);
         for (int ti = 0; ti < topics.length; ti++) {
@@ -221,6 +424,7 @@ final class ColorsController {
             LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
             chipLp.rightMargin = host.dp(6);
             chipBtn.setLayoutParams(chipLp);
+            cv.topicChips.add(chipBtn);
             topicChips.addView(chipBtn);
         }
         HorizontalScrollView topicsScroll = new ElasticHorizontalScrollView(host);
@@ -246,6 +450,7 @@ final class ColorsController {
             linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(-1, -2));
             linearLayout = null;
         }
+        cv.wheelColumn = linearLayout3;
         int max = host.isWide() ? Math.max(host.dp(220), Math.min(host.dp(360), Math.min((host.getResources().getDisplayMetrics().widthPixels / 2) - host.dp(32), host.getResources().getDisplayMetrics().heightPixels - host.dp(190)))) : Math.min(host.getResources().getDisplayMetrics().widthPixels - host.dp(32), host.dp(360));
         ColorWheelView colorWheelView = new ColorWheelView(host);
         this.colorWheel = colorWheelView;
@@ -260,7 +465,9 @@ final class ColorsController {
         layoutParams2.gravity = 1;
         this.colorWheel.setLayoutParams(layoutParams2);
         linearLayout3.addView(this.colorWheel);
+        cv.wheelStaticChildren.add(this.colorWheel);
         TextView text = host.text("Toque/arraste na roda: matiz e saturação da cor base", 12.0f, Ui.TEXT_DIM, false);
+        cv.wheelStaticChildren.add(text);
         text.setGravity(17);
         text.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, host.dp(2));
         linearLayout3.addView(text);
@@ -269,11 +476,13 @@ final class ColorsController {
         linearLayout4.setGravity(16);
         linearLayout4.addView(host.text("Brilho", 14.0f, Ui.TEXT, true));
         SeekBar seekBar = new SeekBar(host);
+        cv.brightnessSeek = seekBar;
         seekBar.setMax(100);
         seekBar.setProgress(Math.round(this.baseVal * 100.0f));
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { // from class: com.victor.victorcria.MainActivity.11
             @Override // android.widget.SeekBar.OnSeekBarChangeListener
             public void onProgressChanged(SeekBar seekBar2, int i2, boolean z) {
+                if (syncingBrightness) return; // remendo do refresh
                 baseVal = Math.max(0.05f, i2 / 100.0f);
                 if (colorWheel != null) {
                     colorWheel.setValue(baseVal);
@@ -295,7 +504,9 @@ final class ColorsController {
         seekBar.setLayoutParams(layoutParams3);
         linearLayout4.addView(seekBar);
         linearLayout3.addView(linearLayout4);
+        cv.wheelStaticChildren.add(linearLayout4);
         TextView text2 = host.text("", 14.0f, Ui.TEXT_DIM, false);
+        cv.wheelStaticChildren.add(text2);
         this.colorInfo = text2;
         text2.setGravity(17);
         this.colorInfo.setPadding(0, host.dp(MainActivity.TAB_LESSONS), 0, host.dp(8));
@@ -313,11 +524,8 @@ final class ColorsController {
         // harmonias/swatches/mescla/salvar num container da roda: em tela
         // larga eles iam para a coluna direita e vazavam p/ outras sub-abas
         LinearLayout wheelSection = new LinearLayout(host);
+        cv.wheelSection = wheelSection;
         wheelSection.setOrientation(1);
-        if (this.colorsTopic != -1 && this.colorsTopic != 0) {
-            wheelSection.setVisibility(android.view.View.GONE);
-            if (linearLayout != null) linearLayout3.setVisibility(android.view.View.GONE);
-        }
         linearLayout5.addView(wheelSection);
         LinearLayout wheelHost = linearLayout5;
         linearLayout5 = wheelSection;
@@ -397,75 +605,51 @@ final class ColorsController {
         linearLayout8.addView(bigButton2);
         linearLayout5.addView(linearLayout8);
         linearLayout5 = wheelHost;
-        if (this.colorsTopic != -1 && this.colorsTopic != 0 && linearLayout == null) {
-            for (int ci = 0; ci < linearLayout3.getChildCount(); ci++) {
-                if (linearLayout3.getChildAt(ci) != wheelSection) {
-                    linearLayout3.getChildAt(ci).setVisibility(android.view.View.GONE);
-                }
-            }
-        }
-        LinearLayout savedSection = new LinearLayout(host);
-        savedSection.setOrientation(1);
-        if (this.colorsTopic != -1 && this.colorsTopic != 1) savedSection.setVisibility(android.view.View.GONE);
-        TextView text5 = host.text("Paletas salvas", 18.0f, Ui.TEXT, true);
-        text5.setPadding(0, host.dp(16), 0, host.dp(8));
-        savedSection.addView(text5);
-        boolean hasVisibleSaved = false;
-        for (Store.Palette pal : host.store.palettes) {
-            if (!(this.colorsTopic == -1 && pal.name != null && pal.name.startsWith("👤"))) {
-                hasVisibleSaved = true;
-                break;
-            }
-        }
-        if (!hasVisibleSaved && this.colorsTopic == -1 && !host.store.palettes.isEmpty()) {
-            savedSection.setVisibility(android.view.View.GONE);
-        } else if (!hasVisibleSaved) {
-            savedSection.addView(host.emptyMessage("Nenhuma paleta salva ainda.\nMonte uma harmonia na roda e toque em \"Salvar paleta\"."));
-        } else {
-            Iterator<Store.Palette> it = host.store.palettes.iterator();
-            while (it.hasNext()) {
-                Store.Palette pal = it.next();
-                // no modo "tudo" as 👤 já aparecem na seção do usuário abaixo
-                if (this.colorsTopic == -1 && pal.name != null && pal.name.startsWith("👤")) continue;
-                savedSection.addView(savedPaletteRow(pal));
-            }
-        }
-        linearLayout5.addView(savedSection);
+        // seções em containers próprios: refresh remonta só a que
+        // mudou (paletas), sub-aba só muda visibilidade
+        cv.savedBox = new LinearLayout(host);
+        cv.savedBox.setOrientation(1);
+        linearLayout5.addView(cv.savedBox);
+        fillSavedBox(cv);
         // Paletas do usuário: rodas criadas das fotos de paletas/caixas (sem limite)
-        LinearLayout userSection = new LinearLayout(host);
-        userSection.setOrientation(1);
-        if (this.colorsTopic != -1 && this.colorsTopic != 2) userSection.setVisibility(android.view.View.GONE);
+        cv.userBox = new LinearLayout(host);
+        cv.userBox.setOrientation(1);
         TextView userPalTitle = host.text("🎡 Paletas do usuário", 18.0f, Ui.TEXT, true);
         userPalTitle.setPadding(0, host.dp(20), 0, host.dp(4));
-        userSection.addView(userPalTitle);
-        userSection.addView(host.text("Tabelas de cores lidas das suas fotos de paletas, caixas de lápis e tabelas impressas: o app coleta até 800 cores da imagem e monta a grade numerada. Sem limite de paletas salvas. Funcionam offline e entram no backup.", 13.0f, Ui.TEXT_DIM, false));
+        cv.userBox.addView(userPalTitle);
+        cv.userBox.addView(host.text("Tabelas de cores lidas das suas fotos de paletas, caixas de lápis e tabelas impressas: o app coleta até 800 cores da imagem e monta a grade numerada. Sem limite de paletas salvas. Funcionam offline e entram no backup.", 13.0f, Ui.TEXT_DIM, false));
         Button photoPaletteBtn = host.chip("📷 Ler tabela/caixa de uma foto (até 800 cores)", true);
         photoPaletteBtn.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("image/*");
             host.startActivityForResult(Intent.createChooser(intent, "Foto da paleta ou caixa de lápis"), MainActivity.REQ_PHOTO_MATERIAL);
         });
-        userSection.addView(photoPaletteBtn);
-        boolean hasUserPal = false;
-        for (Store.Palette pal : host.store.palettes) {
-            if (pal.name != null && pal.name.startsWith("👤")) {
-                hasUserPal = true;
-                userSection.addView(savedPaletteRow(pal));
-            }
-        }
-        if (!hasUserPal) {
-            userSection.addView(host.emptyMessage("Nenhuma paleta sua ainda.\nEnvie a foto de uma tabela de cores, paleta de anúncio ou da sua caixa de lápis: o app lê até 800 cores e monta a grade numerada pra você nomear."));
-        }
-        if (this.colorsTopic == -1 || this.colorsTopic == 2) addColorChartSection(userSection); // não monta 800 cores ocultas nas outras sub-abas
-        linearLayout5.addView(userSection);
-        if (this.colorsTopic == -1 || this.colorsTopic == 3 || this.colorsTopic == 4) {
-            addBrandAndMixSection(linearLayout5);
-        }
+        cv.userBox.addView(photoPaletteBtn);
+        cv.userPalettesBox = new LinearLayout(host);
+        cv.userPalettesBox.setOrientation(1);
+        cv.userBox.addView(cv.userPalettesBox);
+        fillUserPalettesBox(cv);
+        cv.chartBox = new LinearLayout(host);
+        cv.chartBox.setOrientation(1);
+        cv.userBox.addView(cv.chartBox);
+        linearLayout5.addView(cv.userBox);
+        cv.brandBox = new LinearLayout(host);
+        cv.brandBox.setOrientation(1);
+        linearLayout5.addView(cv.brandBox);
+        addBrandSection(cv.brandBox);
+        cv.mixBox = new LinearLayout(host);
+        cv.mixBox.setOrientation(1);
+        linearLayout5.addView(cv.mixBox);
         scrollView.setFillViewport(true);
         scrollView.addView(linearLayout2, new FrameLayout.LayoutParams(-1, -2));
         screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.contentFrame.addView(screenLayout);
+        cv.palettesStamp = palettesStamp();
+        applyColorsTopic(cv);
         updateColorUi();
+        host.retainScreen("cores", sig, screenLayout, null, null, null,
+                scrollView, () -> refreshColors(cv),
+                host.retainedFocusHider(screenLayout));
     }
 
     void createKitFromPhoto(android.net.Uri uri) {
@@ -541,6 +725,7 @@ final class ColorsController {
 
     void searchPaletteOnline(String brand, String model, String qty, LinearLayout results) {
         if (brand.isEmpty()) { host.toast("Digite a marca primeiro."); return; }
+        final int generation = ++this.brandSearchGeneration;
         results.removeAllViews();
         results.addView(host.text("Buscando online em sites do fabricante e de vendas...", 13.0f, Ui.TEXT_DIM, false));
         final String kitName = (brand + " " + model + " " + qty + " cores").trim();
@@ -580,6 +765,10 @@ final class ColorsController {
                 } catch (Exception ignored) { }
             }
             host.runOnUiThread(() -> {
+                // busca velha ou tela já despejada/reconstruída:
+                // resultado não entra em vista morta nem duplica
+                if (generation != this.brandSearchGeneration) return;
+                if (!results.isAttachedToWindow()) return;
                 results.removeAllViews();
                 if (!snippets.isEmpty()) {
                     results.addView(host.text("Informações encontradas online:", 13.0f, Ui.TEXT, true));
@@ -1039,10 +1228,9 @@ final class ColorsController {
         host.renderPreservingScroll();
     }
 
-    void addBrandAndMixSection(LinearLayout content) {
-        boolean showBrand = this.colorsTopic == -1 || this.colorsTopic == 3;
-        boolean showMix = this.colorsTopic == -1 || this.colorsTopic == 4;
-        if (showBrand) {
+    /** Meu material: campos e resultados da busca ficam na vista
+     *  viva (rascunho não se perde ao trocar de sub-aba/aba). */
+    void addBrandSection(LinearLayout content) {
         TextView title = host.text("✏️  Cores do meu material", 20.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(26), 0, host.dp(6));
         content.addView(title);
@@ -1116,8 +1304,11 @@ final class ColorsController {
         content.addView(photoBtn);
         content.addView(host.text("Fotografe a caixa ou os lápis enfileirados: o app extrai as cores da foto, busca online as informações do kit (nome/numeração dos lápis) e gera sua roda de cores funcional, salva e utilizável offline.", 13.0f, Ui.TEXT_DIM, false));
         content.addView(brandResults);
-        }
-        if (!showMix) return;
+    }
+
+    /** Mesclar: remontado pelo refresh quando paletas/seleção
+     *  mudam; seleção mora no controlador e sobrevive. */
+    void addMixSection(LinearLayout content) {
         // Mesclar: selecionar cores dos kits salvos e ver o resultado
         TextView mixTitle = host.text("🧪  Mesclar", 18.0f, Ui.TEXT, true);
         mixTitle.setPadding(0, host.dp(20), 0, host.dp(6));

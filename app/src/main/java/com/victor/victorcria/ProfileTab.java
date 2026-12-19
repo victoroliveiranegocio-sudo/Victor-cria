@@ -321,7 +321,6 @@ final class ProfileTab {
     }
 
     static void addMiniPlayerSection(MainActivity host, LinearLayout linearLayout) {
-        BackupViews.addSection(host, linearLayout);
         TextView text = host.text("🎵  Mini player de música", 22.0f, Ui.TEXT, true);
         text.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout.addView(text);
@@ -698,12 +697,301 @@ final class ProfileTab {
         return frameLayout;
     }
 
+    /** Vista viva do Perfil retida: referências para remendar no
+     *  lugar (refresh) sem reconstruir a tela nem perder rolagem,
+     *  rascunhos dos campos ou a capa/avatar já decodificados. */
+    static final class ProfileView {
+        LinearLayout root;
+        ScrollView scroll;
+        FrameLayout avatar;
+        ImageView coverImg;
+        TextView headerName;
+        TextView headerFocus;
+        LinearLayout photoButtons;
+        EditText nameInput;
+        EditText focusInput;
+        EditText pinterestInput;
+        LinearLayout studyBox;
+        LinearLayout studyTimeBox;
+        LinearLayout breakBox;
+        LinearLayout miniBox;
+        LinearLayout socialBox;
+        LinearLayout trashBox;
+        String identityStamp;
+        String sectionsStamp;
+        // últimos valores vistos dos campos: digitar atualiza aqui;
+        // se o store mudar por fora (restaurar backup), o refresh
+        // sincroniza o campo sem apagar rascunho em edição
+        String seenName;
+        String seenFocus;
+        String seenPinterest;
+    }
+
+    private static long coverStamp(MainActivity host) {
+        try {
+            java.io.File f = host.store.profileCoverFile();
+            return f.exists() ? f.lastModified() + f.length() : 0L;
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    private static String identityStamp(MainActivity host) {
+        return RetainedScreen.stampOf(
+                host.store.profileName, host.store.profileFocus,
+                String.valueOf(host.profilePhotoStamp()),
+                String.valueOf(coverStamp(host)),
+                String.valueOf(host.store.hasProfilePhoto()),
+                String.valueOf(host.store.hasProfileCover()));
+    }
+
+    /** Carimbo dos dados das seções dinâmicas: mudou => refresh
+     *  remonta só os containers das seções, no lugar. */
+    private static String sectionsStamp(MainActivity host) {
+        StringBuilder study = new StringBuilder();
+        for (Store.StudyItem it : host.store.studyItems) {
+            study.append(it.id).append(',').append(it.title)
+                    .append(',').append(it.priority).append(';');
+        }
+        StringBuilder social = new StringBuilder();
+        for (Store.SocialLink l : host.store.socialLinks) {
+            social.append(l.id).append(',').append(l.name)
+                    .append(',').append(l.url).append(';');
+        }
+        long studySeconds = 0;
+        StringBuilder studyBoards = new StringBuilder();
+        for (StudyUtil.Entry e : host.store.studyTime) {
+            studySeconds += e.seconds;
+            studyBoards.append(e.boardId).append(',').append(e.day).append(';');
+        }
+        StringBuilder boards = new StringBuilder();
+        for (Store.Board b : host.store.boards) {
+            boards.append(b.id).append(',').append(b.name).append(';');
+        }
+        long now = System.currentTimeMillis();
+        // texto do próximo lembrete é relativo ao relógio: o minuto
+        // atual entra no carimbo só quando há lembrete futuro
+        long minuteBucket = (host.store.breakRemindersEnabled
+                && (host.store.nextBreakReminderAt > now
+                        || host.store.breakPauseEndsAt > now))
+                ? now / 60000L : 0L;
+        return RetainedScreen.stampOf(
+                host.store.mascotId,
+                String.valueOf(host.store.breakRemindersEnabled),
+                String.valueOf(host.store.breakIntervalMinutes),
+                String.valueOf(host.store.breakPauseEndsAt),
+                String.valueOf(host.store.nextBreakReminderAt),
+                host.store.breakBoardName,
+                String.valueOf(minuteBucket),
+                String.valueOf(host.store.miniPlayerEnabled),
+                String.valueOf(MiniPlayerViews.hasNotificationListenerAccess(host)),
+                String.valueOf(host.hasNotificationPermission()),
+                social.toString(), study.toString(),
+                String.valueOf(host.studyStatsPeriod),
+                String.valueOf(host.store.studyTime.size()),
+                String.valueOf(studySeconds), studyBoards.toString(),
+                boards.toString(),
+                String.valueOf(now / 86400000L),
+                String.valueOf(host.store.trashEnabled),
+                String.valueOf(host.store.trashCount()));
+    }
+
+    private static void fillPhotoButtons(MainActivity host, LinearLayout row) {
+        row.removeAllViews();
+        Button chip = host.chip(host.store.hasProfilePhoto() ? "Trocar foto" : "Adicionar foto", false);
+        chip.setOnClickListener(v -> host.pickProfilePhoto());
+        row.addView(chip);
+        if (host.store.hasProfilePhoto()) {
+            Button chip2 = host.chip("Remover foto", false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+            lp.leftMargin = host.dp(8);
+            chip2.setLayoutParams(lp);
+            chip2.setOnClickListener(v -> {
+                host.store.profilePhotoFile().delete();
+                host.render();
+                host.toast("Foto removida.");
+            });
+            row.addView(chip2);
+        }
+    }
+
+    private static void loadCoverInto(MainActivity host, ImageView coverImg) {
+        if (!host.store.hasProfileCover()) {
+            host.coverCache = null;
+            host.coverCacheStamp = -1L;
+            coverImg.setImageBitmap(null);
+            coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
+            return;
+        }
+        try {
+            java.io.File coverFile = host.store.profileCoverFile();
+            final long stamp = coverFile.lastModified() ^ coverFile.length();
+            if (host.coverCache != null && host.coverCacheStamp == stamp) {
+                coverImg.setImageBitmap(host.coverCache);
+                return;
+            }
+            // decode fora da thread de UI (não trava a abertura do Perfil)
+            coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
+            host.thumbPool.execute(() -> {
+                android.graphics.Bitmap bmp = ImageUtil.decodeSampled(coverFile, 720);
+                if (bmp == null) return;
+                // teto da capa dentro do orçamento de cache (~100 MB)
+                while (bmp.getByteCount() > CacheLimits.COVER_BYTES
+                        && bmp.getWidth() > 64 && bmp.getHeight() > 64) {
+                    android.graphics.Bitmap menor = android.graphics.Bitmap.createScaledBitmap(
+                            bmp, Math.max(64, bmp.getWidth() * 3 / 4),
+                            Math.max(64, bmp.getHeight() * 3 / 4), true);
+                    if (menor == bmp) break;
+                    bmp.recycle();
+                    bmp = menor;
+                }
+                final android.graphics.Bitmap capaFinal = bmp;
+                host.runOnUiThread(() -> {
+                    // capa trocou/removida enquanto decodificava:
+                    // resultado velho não entra nem no cache nem na tela
+                    try {
+                        java.io.File atual = host.store.profileCoverFile();
+                        long stampAtual = atual.exists()
+                                ? atual.lastModified() ^ atual.length() : -1L;
+                        if (stampAtual != stamp) return;
+                    } catch (Exception ignored) { return; }
+                    host.coverCache = capaFinal;
+                    host.coverCacheStamp = stamp;
+                    coverImg.setImageBitmap(capaFinal);
+                });
+            });
+        } catch (Exception ignored) { }
+    }
+
+    private static void syncInput(EditText input, String storeValue,
+            String seenValue) {
+        if (input == null) return;
+        String store = storeValue == null ? "" : storeValue;
+        if (store.equals(seenValue)) return; // rascunho do usuário manda
+        if (input.isFocused()) return; // nunca atropelar digitação
+        if (!store.equals(input.getText().toString())) {
+            input.setText(store);
+            input.setSelection(store.length());
+        }
+    }
+
+    /** Refresh ao revelar: atualiza no lugar só o que mudou
+     *  (identidade e/ou seções), sem reconstruir a tela, sem
+     *  perder rolagem, foco de leitura ou rascunhos. */
+    private static void refreshProfile(MainActivity host, ProfileView pv) {
+        host.refreshRetainedHeaderAvatar(pv.root);
+        String identity = identityStamp(host);
+        if (!identity.equals(pv.identityStamp)) {
+            pv.identityStamp = identity;
+            String name = host.store.profileName == null ? ""
+                    : host.store.profileName.trim();
+            pv.headerName.setText(name.isEmpty() ? "Seu nome" : name);
+            String focus = host.store.profileFocus == null ? ""
+                    : host.store.profileFocus.trim();
+            pv.headerFocus.setText(focus);
+            pv.headerFocus.setVisibility(focus.isEmpty()
+                    ? View.GONE : View.VISIBLE);
+            // avatar grande: inicial + foto remendados no lugar
+            TextView initial = null;
+            ImageView photo = null;
+            for (int i = 0; i < pv.avatar.getChildCount(); i++) {
+                View v = pv.avatar.getChildAt(i);
+                if (v instanceof ImageView) photo = (ImageView) v;
+                else if (v instanceof TextView) initial = (TextView) v;
+            }
+            if (initial != null) {
+                initial.setText(name.isEmpty() ? "?"
+                        : name.substring(0, 1).toUpperCase(Locale.ROOT));
+            }
+            if (photo != null && initial != null) {
+                host.loadProfilePhotoInto(photo, initial);
+            }
+            loadCoverInto(host, pv.coverImg);
+            fillPhotoButtons(host, pv.photoButtons);
+        }
+        syncInput(pv.nameInput, host.store.profileName, pv.seenName);
+        pv.seenName = host.store.profileName;
+        syncInput(pv.focusInput, host.store.profileFocus, pv.seenFocus);
+        pv.seenFocus = host.store.profileFocus;
+        syncInput(pv.pinterestInput, host.store.pinterestUrl, pv.seenPinterest);
+        pv.seenPinterest = host.store.pinterestUrl;
+        String sections = sectionsStamp(host);
+        if (!sections.equals(pv.sectionsStamp)) {
+            pv.sectionsStamp = sections;
+            fillStudyBox(host, pv.studyBox);
+            pv.studyTimeBox.removeAllViews();
+            addStudyTimeSection(host, pv.studyTimeBox);
+            pv.breakBox.removeAllViews();
+            addBreakReminderSection(host, pv.breakBox);
+            pv.miniBox.removeAllViews();
+            addMiniPlayerSection(host, pv.miniBox);
+            pv.socialBox.removeAllViews();
+            addSocialLinksSection(host, pv.socialBox);
+            pv.trashBox.removeAllViews();
+            addTrashSection(host, pv.trashBox);
+        }
+    }
+
+    /** "Estudando agora": vazio/selos/linhas dentro do container,
+     *  remontado no lugar pelo refresh quando os itens mudam. */
+    private static void fillStudyBox(MainActivity host, LinearLayout box) {
+        box.removeAllViews();
+        if (host.store.studyItems.isEmpty()) {
+            box.addView(host.emptyMessage("Nada por aqui ainda.\n\nAdicione o que você está estudando — ex.: Gestual, Perspectiva, Rosto — e marque a prioridade de cada um com cor."));
+        } else {
+            int[] iArr = new int[3];
+            Iterator<Store.StudyItem> it = host.store.studyItems.iterator();
+            while (it.hasNext()) {
+                int i = it.next().priority;
+                iArr[i] = iArr[i] + 1;
+            }
+            LinearLayout linearLayout7 = new LinearLayout(host);
+            linearLayout7.setOrientation(0);
+            int i2 = 0;
+            for (int i3 = 3; i2 < i3; i3 = 3) {
+                if (iArr[i2] != 0) {
+                    TextView priorityBadge = host.priorityBadge(i2, iArr[i2] + " " + MainActivity.PRIORITY_LABELS[i2].toLowerCase(Locale.ROOT));
+                    LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.dp(30));
+                    layoutParams3.rightMargin = host.dp(8);
+                    priorityBadge.setLayoutParams(layoutParams3);
+                    linearLayout7.addView(priorityBadge);
+                }
+                i2++;
+            }
+            Button chip3 = host.chip("Ordenar por prioridade", false);
+            chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda280
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(host, view);
+                }
+            });
+            linearLayout7.addView(chip3);
+            box.addView(linearLayout7);
+            for (int i4 = 0; i4 < host.store.studyItems.size(); i4++) {
+                box.addView(host.studyItemRow(host.store.studyItems.get(i4), i4));
+            }
+            TextView text6 = host.text("Use ↑ ↓ para reordenar · toque num item para editar", 12.0f, Ui.TEXT_DIM, false);
+            text6.setGravity(17);
+            text6.setPadding(0, host.dp(10), 0, 0);
+            box.addView(text6);
+        }
+    }
+
     static void showProfileTab(MainActivity host) {
+        // tela viva retida: voltar ao Perfil só revela a mesma
+        // vista (rolagem/rascunhos intactos); refresh remenda o
+        // que mudou. Assinatura cobre tema/fonte/cores/
+        // acessibilidade/largura; dados vão no carimbo do refresh.
+        String sig = host.retainedSignatureCore("perfil|wide=" + host.isWide());
+        if (host.revealRetained("perfil", sig)) return;
         LinearLayout linearLayout;
         host.clearContentFrame();
+        final ProfileView pv = new ProfileView();
         LinearLayout screenLayout = host.screenLayout();
+        pv.root = screenLayout;
         screenLayout.addView(host.tabsHeader());
         ScrollView scrollView = new ElasticScrollView(host);
+        pv.scroll = scrollView;
         host.currentScrollView = scrollView;
         host.applyPendingScroll(scrollView);
         scrollView.setVerticalScrollBarEnabled(true);
@@ -731,6 +1019,7 @@ final class ProfileTab {
         linearLayout4.setOrientation(1);
         linearLayout4.setGravity(1);
         FrameLayout avatarView = avatarView(host, 128, 52.0f);
+        pv.avatar = avatarView;
         avatarView.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda276
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -751,43 +1040,9 @@ final class ProfileTab {
         coverLp.bottomMargin = host.dp(-46);
         coverFrame.setLayoutParams(coverLp);
         ImageView coverImg = new ImageView(host);
+        pv.coverImg = coverImg;
         coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        if (host.store.hasProfileCover()) {
-            try {
-                java.io.File coverFile = host.store.profileCoverFile();
-                long stamp = coverFile.lastModified() ^ coverFile.length();
-                if (host.coverCache != null && host.coverCacheStamp == stamp) {
-                    coverImg.setImageBitmap(host.coverCache);
-                } else {
-                    // decode fora da thread de UI (não trava a abertura do Perfil)
-                    coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
-                    host.thumbPool.execute(() -> {
-                        android.graphics.Bitmap bmp = ImageUtil.decodeSampled(coverFile, 720);
-                        if (bmp == null) return;
-                        // teto da capa dentro do orçamento de cache (~100 MB)
-                        while (bmp.getByteCount() > CacheLimits.COVER_BYTES
-                                && bmp.getWidth() > 64 && bmp.getHeight() > 64) {
-                            android.graphics.Bitmap menor = android.graphics.Bitmap.createScaledBitmap(
-                                    bmp, Math.max(64, bmp.getWidth() * 3 / 4),
-                                    Math.max(64, bmp.getHeight() * 3 / 4), true);
-                            if (menor == bmp) break;
-                            bmp.recycle();
-                            bmp = menor;
-                        }
-                        final android.graphics.Bitmap capaFinal = bmp;
-                        host.runOnUiThread(() -> {
-                            host.coverCache = capaFinal;
-                            host.coverCacheStamp = stamp;
-                            coverImg.setImageBitmap(capaFinal);
-                        });
-                    });
-                }
-            } catch (Exception ignored) { }
-        } else {
-            host.coverCache = null;
-            host.coverCacheStamp = -1L;
-            coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
-        }
+        loadCoverInto(host, coverImg);
         coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
         Button coverBtn = host.chip("🖼️ Capa", false);
         FrameLayout.LayoutParams coverBtnLp = new FrameLayout.LayoutParams(-2, -2);
@@ -799,50 +1054,36 @@ final class ProfileTab {
         linearLayout3.addView(coverFrame);
         linearLayout4.addView(avatarView);
         TextView text = host.text((host.store.profileName == null || host.store.profileName.trim().isEmpty()) ? "Seu nome" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
+        pv.headerName = text;
         text.setGravity(17);
         text.setPadding(0, host.dp(12), 0, 0);
         linearLayout4.addView(text);
-        if (host.store.profileFocus != null && !host.store.profileFocus.trim().isEmpty()) {
-            TextView text2 = host.text(host.store.profileFocus.trim(), 14.0f, Ui.TEXT_DIM, false);
-            text2.setGravity(17);
-            text2.setPadding(host.dp(12), host.dp(MainActivity.TAB_LESSONS), host.dp(12), 0);
-            linearLayout4.addView(text2);
-        }
+        TextView text2 = host.text(host.store.profileFocus == null ? "" : host.store.profileFocus.trim(), 14.0f, Ui.TEXT_DIM, false);
+        pv.headerFocus = text2;
+        text2.setGravity(17);
+        text2.setPadding(host.dp(12), host.dp(MainActivity.TAB_LESSONS), host.dp(12), 0);
+        text2.setVisibility(text2.getText().length() == 0
+                ? View.GONE : View.VISIBLE);
+        linearLayout4.addView(text2);
         linearLayout3.addView(linearLayout4);
         LinearLayout linearLayout5 = new LinearLayout(host);
+        pv.photoButtons = linearLayout5;
         linearLayout5.setOrientation(0);
         linearLayout5.setGravity(17);
         linearLayout5.setPadding(0, host.dp(12), 0, 0);
-        Button chip = host.chip(host.store.hasProfilePhoto() ? "Trocar foto" : "Adicionar foto", false);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda277
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m223lambda$showProfileTab$126$comvictorvictorcriaMainActivity(host, view);
-            }
-        });
-        linearLayout5.addView(chip);
-        if (host.store.hasProfilePhoto()) {
-            Button chip2 = host.chip("Remover foto", false);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
-            layoutParams2.leftMargin = host.dp(8);
-            chip2.setLayoutParams(layoutParams2);
-            chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda278
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    m224lambda$showProfileTab$127$comvictorvictorcriaMainActivity(host, view);
-                }
-            });
-            linearLayout5.addView(chip2);
-        }
+        fillPhotoButtons(host, linearLayout5);
         linearLayout3.addView(linearLayout5);
         TextView text3 = host.text("Nome", 15.0f, Ui.TEXT, true);
         text3.setPadding(0, host.dp(22), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout3.addView(text3);
         EditText profileInput = host.profileInput("Seu nome", host.store.profileName);
+        pv.nameInput = profileInput;
+        pv.seenName = host.store.profileName;
         profileInput.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.8
             @Override // android.text.TextWatcher
             public void afterTextChanged(Editable editable) {
                 host.store.profileName = editable.toString();
+                pv.seenName = host.store.profileName;
                 host.saveStoreAsyncCoalesced();
             }
 
@@ -859,10 +1100,13 @@ final class ProfileTab {
         text4.setPadding(0, host.dp(16), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout3.addView(text4);
         EditText profileInput2 = host.profileInput("Ex.: dominar gestual e perspectiva este mês", host.store.profileFocus);
+        pv.focusInput = profileInput2;
+        pv.seenFocus = host.store.profileFocus;
         profileInput2.addTextChangedListener(new TextWatcher() { // from class: com.victor.victorcria.MainActivity.9
             @Override // android.text.TextWatcher
             public void afterTextChanged(Editable editable) {
                 host.store.profileFocus = editable.toString();
+                pv.seenFocus = host.store.profileFocus;
                 host.saveStoreAsyncCoalesced();
             }
 
@@ -893,65 +1137,50 @@ final class ProfileTab {
         });
         linearLayout6.addView(bigButton);
         linearLayout3.addView(linearLayout6);
-        if (host.store.studyItems.isEmpty()) {
-            linearLayout3.addView(host.emptyMessage("Nada por aqui ainda.\n\nAdicione o que você está estudando — ex.: Gestual, Perspectiva, Rosto — e marque a prioridade de cada um com cor."));
-        } else {
-            int[] iArr = new int[3];
-            Iterator<Store.StudyItem> it = host.store.studyItems.iterator();
-            while (it.hasNext()) {
-                int i = it.next().priority;
-                iArr[i] = iArr[i] + 1;
-            }
-            LinearLayout linearLayout7 = new LinearLayout(host);
-            linearLayout7.setOrientation(0);
-            int i2 = 0;
-            for (int i3 = 3; i2 < i3; i3 = 3) {
-                if (iArr[i2] != 0) {
-                    TextView priorityBadge = host.priorityBadge(i2, iArr[i2] + " " + MainActivity.PRIORITY_LABELS[i2].toLowerCase(Locale.ROOT));
-                    LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.dp(30));
-                    layoutParams3.rightMargin = host.dp(8);
-                    priorityBadge.setLayoutParams(layoutParams3);
-                    linearLayout7.addView(priorityBadge);
-                }
-                i2++;
-            }
-            Button chip3 = host.chip("Ordenar por prioridade", false);
-            chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda280
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(host, view);
-                }
-            });
-            linearLayout7.addView(chip3);
-            linearLayout3.addView(linearLayout7);
-            for (int i4 = 0; i4 < host.store.studyItems.size(); i4++) {
-                linearLayout3.addView(host.studyItemRow(host.store.studyItems.get(i4), i4));
-            }
-            TextView text6 = host.text("Use ↑ ↓ para reordenar · toque num item para editar", 12.0f, Ui.TEXT_DIM, false);
-            text6.setGravity(17);
-            text6.setPadding(0, host.dp(10), 0, 0);
-            linearLayout3.addView(text6);
-        }
-        addStudyTimeSection(host, linearLayout3);
+        pv.studyBox = new LinearLayout(host);
+        pv.studyBox.setOrientation(1);
+        linearLayout3.addView(pv.studyBox);
+        fillStudyBox(host, pv.studyBox);
+        pv.studyTimeBox = new LinearLayout(host);
+        pv.studyTimeBox.setOrientation(1);
+        linearLayout3.addView(pv.studyTimeBox);
+        addStudyTimeSection(host, pv.studyTimeBox);
         LinearLayout linearLayout8 = linearLayout3;
         if (linearLayout != null) {
             linearLayout8 = linearLayout;
         }
-        addBreakReminderSection(host, linearLayout8);
-        addMiniPlayerSection(host, linearLayout8);
+        pv.breakBox = new LinearLayout(host);
+        pv.breakBox.setOrientation(1);
+        linearLayout8.addView(pv.breakBox);
+        addBreakReminderSection(host, pv.breakBox);
+        // backup é estático: container próprio, fora do refresh
+        LinearLayout backupBox = new LinearLayout(host);
+        backupBox.setOrientation(1);
+        linearLayout8.addView(backupBox);
+        BackupViews.addSection(host, backupBox);
+        pv.miniBox = new LinearLayout(host);
+        pv.miniBox.setOrientation(1);
+        linearLayout8.addView(pv.miniBox);
+        addMiniPlayerSection(host, pv.miniBox);
         addAccessibilitySection(host, linearLayout8);
-        addSocialLinksSection(host, linearLayout8);
+        pv.socialBox = new LinearLayout(host);
+        pv.socialBox.setOrientation(1);
+        linearLayout8.addView(pv.socialBox);
+        addSocialLinksSection(host, pv.socialBox);
         TextView text7 = host.text("Trazer do Pinterest", 22.0f, Ui.TEXT, true);
         text7.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout8.addView(text7);
         linearLayout8.addView(host.text("Cole o link público do seu perfil ou de uma pasta (board) do Pinterest e escolha em qual pasta do app as imagens entram. O app BAIXA as imagens para dentro do celular, na maior resolução que o link público permitir — não são só links nem miniaturas. Depois elas viram imagens normais da pasta: funcionam 100% offline, dá para selecionar e enviar para a Prancheta e colar/arranjar junto com outras ideias, com notas e conexões.", 13.0f, Ui.TEXT_DIM, false));
         final EditText profileInput3 = host.profileInput("Ex.: pinterest.com/seuusuario/minha-pasta/", host.store.pinterestUrl);
+        pv.pinterestInput = profileInput3;
+        pv.seenPinterest = host.store.pinterestUrl;
         profileInput3.setInputType(16);
-        // rascunho não se perde ao trocar de aba
+        // rascunho não se perde ao trocar de aba (tela retida)
         profileInput3.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) {
                 host.store.pinterestUrl = s.toString().trim();
+                pv.seenPinterest = host.store.pinterestUrl;
             }
             public void afterTextChanged(android.text.Editable s) { }
         });
@@ -987,7 +1216,10 @@ final class ProfileTab {
         TextView text9 = host.text("Alternativa 100% offline: escolha uma pasta do celular (inclui subpastas) e só as imagens dela são copiadas para a pasta do app que você escolher.", 12.0f, Ui.TEXT_DIM, false);
         text9.setPadding(0, host.dp(8), 0, 0);
         linearLayout8.addView(text9);
-        addTrashSection(host, linearLayout8);
+        pv.trashBox = new LinearLayout(host);
+        pv.trashBox.setOrientation(1);
+        linearLayout8.addView(pv.trashBox);
+        addTrashSection(host, pv.trashBox);
         Button bigButton4 = host.bigButton("Como usar · o que funciona offline", false);
         LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams7.topMargin = host.dp(22);
@@ -1000,6 +1232,11 @@ final class ProfileTab {
         });
         linearLayout8.addView(bigButton4);
         host.contentFrame.addView(screenLayout);
+        pv.identityStamp = identityStamp(host);
+        pv.sectionsStamp = sectionsStamp(host);
+        host.retainScreen("perfil", sig, screenLayout, null, null, null,
+                scrollView, () -> refreshProfile(host, pv),
+                host.retainedFocusHider(screenLayout));
     }
 
     static void m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(MainActivity host, View view) {

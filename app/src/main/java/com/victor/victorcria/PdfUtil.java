@@ -2,6 +2,8 @@ package com.victor.victorcria;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.graphics.Rect;
 import android.graphics.pdf.PdfRenderer;
 import android.os.ParcelFileDescriptor;
 import java.io.Closeable;
@@ -67,6 +69,63 @@ public final class PdfUtil {
                             Math.max(1, Math.round(max2 * f)), Bitmap.Config.ARGB_8888); // PdfRenderer exige ARGB_8888: em RGB_565 o render() lança exceção e a página não carrega (regressão 2.7.3)
                     bmp.eraseColor(-1);
                     page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                    return bmp;
+                } catch (Exception | OutOfMemoryError unused) {
+                    return null;
+                } finally {
+                    if (page != null) try { page.close(); } catch (Exception unused) { }
+                }
+            }
+        }
+        /**
+         * Renderiza só um recorte da página em alta resolução (camada
+         * de detalhe do zoom). As coordenadas do recorte são as do
+         * bitmap base da faixa (largura {@code baseWidth}): a página
+         * inteira renderizada nessa largura é o sistema de
+         * coordenadas do leitor, então o recorte cai exatamente sobre
+         * o trecho borrado sem mudar geometria, escala nem posição.
+         * O bitmap de saída tem no máximo {@code maxPixels} pixels:
+         * zoom de 8x não vira página gigante na memória, só o trecho
+         * visível (com margem) fica nítido.
+         */
+        public Bitmap renderRegion(int pageIndex, int baseWidth,
+                float regionX, float regionY, float regionW, float regionH,
+                float bitmapPerBasePx, long maxPixels) {
+            synchronized (this) {
+                if (this.closed || pageIndex < 0
+                        || pageIndex >= this.renderer.getPageCount()
+                        || baseWidth <= 0 || regionW <= 0f || regionH <= 0f
+                        || !(bitmapPerBasePx > 0f)) return null;
+                PdfRenderer.Page page = null;
+                try {
+                    page = this.renderer.openPage(pageIndex);
+                    float pageW = Math.max(1, page.getWidth());
+                    float pageH = Math.max(1, page.getHeight());
+                    // altura do bitmap base desta página (mesma conta
+                    // do renderPage: largura manda, altura acompanha)
+                    float baseH = pageH * baseWidth / pageW;
+                    float x0 = Math.max(0f, Math.min(regionX, baseWidth - 1f));
+                    float y0 = Math.max(0f, Math.min(regionY, baseH - 1f));
+                    float w = Math.min(regionW, baseWidth - x0);
+                    float h = Math.min(regionH, baseH - y0);
+                    if (w < 1f || h < 1f) return null;
+                    float scale = bitmapPerBasePx;
+                    long pixels = (long) (w * scale) * (long) (h * scale);
+                    if (pixels > maxPixels && pixels > 0) {
+                        scale *= (float) Math.sqrt((double) maxPixels / pixels);
+                    }
+                    int bw = Math.max(1, Math.round(w * scale));
+                    int bh = Math.max(1, Math.round(h * scale));
+                    Bitmap bmp = Bitmap.createBitmap(bw, bh,
+                            Bitmap.Config.ARGB_8888);
+                    bmp.eraseColor(-1);
+                    // pontos da página -> pixels do recorte
+                    float k = scale * baseWidth / pageW;
+                    Matrix matrix = new Matrix();
+                    matrix.setScale(k, k);
+                    matrix.postTranslate(-x0 * scale, -y0 * scale);
+                    page.render(bmp, new Rect(0, 0, bw, bh), matrix,
+                            PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
                     return bmp;
                 } catch (Exception | OutOfMemoryError unused) {
                     return null;

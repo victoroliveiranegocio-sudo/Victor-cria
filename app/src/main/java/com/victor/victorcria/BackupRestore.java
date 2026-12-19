@@ -8,7 +8,16 @@ import android.app.AlertDialog;
 final class BackupRestore {
     private BackupRestore() { }
 
+    /** Single-flight: dois toques/duas origens nunca restauram ao mesmo
+     *  tempo sobre os mesmos dados. */
+    private static final java.util.concurrent.atomic.AtomicBoolean RESTORING =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     static void restoreFrom(MainActivity host, android.net.Uri uri) {
+        if (!RESTORING.compareAndSet(false, true)) {
+            host.toast("Já tem uma restauração em andamento…");
+            return;
+        }
         host.restoringBackup = true;
         if (host.store != null) host.store.freezeForRestore();
         final AlertDialog restoring = host.themedDialog().setTitle("Restaurando backup 💾")
@@ -16,7 +25,10 @@ final class BackupRestore {
                 .setCancelable(false).show();
         new Thread(() -> {
             try (java.io.InputStream in = host.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException("sem acesso ao backup");
                 int n = BackupUtil.importBackup(host, in);
+                int[] mediaFailed = {0};
+                int[] mediaTried = {0};
                 Store restored = new Store(host);
                 java.util.List<Store.ImageItem> allItems = new java.util.ArrayList<>();
                 for (Store.Topic topic : restored.topics) allItems.addAll(topic.images);
@@ -28,6 +40,11 @@ final class BackupRestore {
                 }
                 for (Store.ImageItem item : allItems) {
                     if (item.sourceOrigin == null || item.sourceOrigin.isEmpty()) continue;
+                    // nome do backup nunca escreve fora de images/
+                    if (!FileUtil.isSafeFlatFileName(item.fileName)) {
+                        mediaFailed[0]++;
+                        continue;
+                    }
                     java.io.File dest = restored.imageFile(item);
                     // arquivo presente mas parcial (kill/rede cortada numa
                     // restauração anterior) não é pulado cegamente: só
@@ -36,22 +53,34 @@ final class BackupRestore {
                     // renomeia por cima, sem apagar o que já havia se a
                     // nova cópia falhar
                     if (looksComplete(dest)) continue;
+                    mediaTried[0]++;
                     if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
                     java.io.File tmp = new java.io.File(dest.getParentFile(),
                             dest.getName() + ".tmp-restore");
                     try {
                         tmp.delete();
                         if (item.sourceOrigin.startsWith("local:")) {
-                            try (java.io.InputStream src = host.getContentResolver().openInputStream(
-                                    android.net.Uri.parse(item.sourceOrigin.substring(6)));
-                                 java.io.OutputStream dst = new java.io.FileOutputStream(tmp)) {
+                            // só content:// (galeria/documentos): backup
+                            // forjado não lê arquivo privado via file://
+                            android.net.Uri srcUri = android.net.Uri.parse(
+                                    item.sourceOrigin.substring(6));
+                            if (!"content".equals(srcUri.getScheme())) {
+                                throw new java.io.IOException("origem local inválida");
+                            }
+                            try (java.io.InputStream src = host.getContentResolver()
+                                    .openInputStream(srcUri)) {
                                 if (src == null) throw new java.io.IOException("sem acesso");
-                                byte[] buf = new byte[65536]; int r;
-                                while ((r = src.read(buf)) > 0) dst.write(buf, 0, r);
+                                FileUtil.copyLimitedToFile(src, tmp,
+                                        FileUtil.MAX_IMAGE_BYTES, null);
                             }
                         } else if (item.sourceOrigin.startsWith("web:")) {
-                            NetUtil.downloadToFile(item.sourceOrigin.substring(4), tmp, null);
+                            String url = item.sourceOrigin.substring(4);
+                            if (!NetUtil.isHttpUrl(url)) {
+                                throw new java.io.IOException("origem web inválida");
+                            }
+                            NetUtil.downloadToFile(url, tmp, null);
                         } else {
+                            mediaFailed[0]++;
                             continue;
                         }
                         // cópia/download terminou sem erro: basta decodificar
@@ -62,20 +91,29 @@ final class BackupRestore {
                             replaceFile(tmp, dest);
                         } else {
                             tmp.delete();
+                            mediaFailed[0]++;
                         }
                     } catch (Exception ignored) {
+                        // parcial apagado; a falha é CONTADA e relatada
+                        // no fim, nunca vira "tudo restaurado"
                         tmp.delete();
+                        mediaFailed[0]++;
                     }
                 }
                 host.runOnUiThread(() -> {
                     try {
                         Appearance.reload(host);
-                        host.toast("Backup restaurado: " + n + " arquivos. Reiniciando o app…");
+                        host.toast(mediaFailed[0] > 0
+                                ? "Backup restaurado: " + n + " arquivos, mas "
+                                        + mediaFailed[0] + " mídia(s) não voltaram "
+                                        + "(origem indisponível). Reiniciando o app…"
+                                : "Backup restaurado: " + n + " arquivos. Reiniciando o app…");
                         android.content.Intent restart = new android.content.Intent(host, MainActivity.class);
                         restart.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
                         host.startActivity(restart);
                         host.finish();
                     } catch (Throwable e) {
+                        RESTORING.set(false);
                         host.restoringBackup = false;
                         if (host.store != null) host.store.unfreezeAfterRestore();
                         restoring.dismiss();
@@ -85,6 +123,7 @@ final class BackupRestore {
             } catch (Throwable e) {
                 // Throwable (não só Exception): OOM/erro fatal também
                 // destrava diálogo e Store em vez de congelar a tela
+                RESTORING.set(false);
                 host.restoringBackup = false;
                 if (host.store != null) host.store.unfreezeAfterRestore();
                 host.runOnUiThread(() -> {
@@ -95,26 +134,10 @@ final class BackupRestore {
         }).start();
     }
 
-    /** Troca dest pelo temporário guardando o antigo em .old até o novo
-     *  entrar; se o rename falhar, o antigo volta. */
+    /** Troca dest pelo temporário com .old + rollback (FileUtil). */
     private static void replaceFile(java.io.File tmp, java.io.File dest)
             throws java.io.IOException {
-        if (!dest.exists()) {
-            if (!tmp.renameTo(dest)) throw new java.io.IOException("rename falhou");
-            return;
-        }
-        java.io.File old = new java.io.File(dest.getParentFile(),
-                dest.getName() + ".old");
-        for (int i = 1; old.exists(); i++) {
-            old = new java.io.File(dest.getParentFile(),
-                    dest.getName() + ".old-" + i);
-        }
-        if (!dest.renameTo(old)) throw new java.io.IOException("rename falhou");
-        if (!tmp.renameTo(dest)) {
-            old.renameTo(dest);
-            throw new java.io.IOException("rename falhou");
-        }
-        old.delete();
+        FileUtil.atomicReplace(tmp, dest);
     }
 
     /** Íntegro o bastante para não reimportar: decodifica (bounds) e o

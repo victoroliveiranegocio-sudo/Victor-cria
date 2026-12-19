@@ -15,7 +15,11 @@ final class DenseGridCss {
             return;
         }
         // grade estável ocupando 100% da largura da tela (Poco M6 Pro 4G e outros)
-        String pct = String.format(Locale.US, "%.4f", 100.0d / i);
+        // truncado para baixo: arredondar (16.6667 x 6 = 100.0002vw)
+        // fazia a última coluna quebrar para a linha de baixo
+        int cols = Math.max(1, Math.min(12, i));
+        String pct = String.format(Locale.US, "%.4f",
+                Math.floor(1000000.0d / cols) / 10000.0d);
         String css = "html,body{width:100%!important;max-width:100vw!important;overflow-x:hidden!important;margin:0!important;padding:0!important}"
             + ".vc-grid{display:flex!important;flex-wrap:wrap!important;height:auto!important;min-height:0!important;position:relative!important;align-items:flex-start!important;width:100vw!important;max-width:100vw!important;margin:0!important;padding:0!important;box-sizing:border-box!important}"
             + ".vc-grid>.vc-pin{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:" + pct + "vw!important;max-width:" + pct + "vw!important;flex:0 0 " + pct + "vw!important;height:auto!important;min-height:0!important;margin:0!important;padding:1.5px!important;box-sizing:border-box!important;overflow:hidden!important}"
@@ -27,9 +31,9 @@ final class DenseGridCss {
         String js = "(function(){try{"
             + "var style=document.getElementById('vc-dense-style');"
             + "if(!style){style=document.createElement('style');style.id='vc-dense-style';(document.head||document.documentElement).appendChild(style);}"
-                        + "if(window.__vcDense&&window.__vcDense.on&&window.__vcDense.cols===" + i + "){return 'on';}"
+                        + "if(window.__vcDense&&window.__vcDense.on&&window.__vcDense.cols===" + cols + "){return 'on';}"
             + "style.textContent='" + css + "';"
-            + "if(window.__vcDense&&window.__vcDense.on){window.__vcDense.cols=" + i + ";window.__vcDense.classify();return 'on';}"
+            + "if(window.__vcDense&&window.__vcDense.on){window.__vcDense.cols=" + cols + ";window.__vcDense.classify();return 'on';}"
             + "function cardOf(im){var c=im.closest?im.closest('[data-test-id=\"pin\"],[data-test-id=\"pinWrapper\"],[data-test-id=\"pinrep-image\"]'):null;"
             + "if(c){var p=c.parentElement;while(p&&p.children.length<6&&c.parentElement&&c.parentElement.parentElement&&c.parentElement.tagName!=='BODY'){c=c.parentElement;p=c.parentElement;}return c.parentElement?c:null;}"
             + "var el=im;for(var i=0;i<9&&el.parentElement;i++){el=el.parentElement;var par=el.parentElement;if(!par)break;"
@@ -57,7 +61,7 @@ final class DenseGridCss {
             + "else if(node.querySelectorAll){var found=node.querySelectorAll('img');for(var f=0;f<found.length;f++)queue(found[f]);}}}"
             + "if(timer||!pending.length)return;timer=setTimeout(function(){timer=null;var batch=pending;pending=[];if(seen)seen.clear();classifyList(batch,true);},350);});"
             + "obs.observe(document.documentElement,{childList:true,subtree:true});"
-            + "window.__vcDense={on:true,cols:" + i + ",obs:obs,classify:classify};classify();return 'ok';}catch(e){return 'err';}})();";
+            + "window.__vcDense={on:true,cols:" + cols + ",obs:obs,classify:classify};classify();return 'ok';}catch(e){return 'err';}})();";
         webView.evaluateJavascript(js, null);
     }
 

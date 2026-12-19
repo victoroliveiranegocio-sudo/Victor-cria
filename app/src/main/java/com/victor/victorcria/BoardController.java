@@ -58,12 +58,12 @@ final class BoardController {
         Iterator<Store.BoardItem> it = board.items.iterator();
         while (it.hasNext()) {
             if (it.next().imageId.equals(imageItem.id)) {
-                host.themedDialog().setTitle("Já está lá").setMessage("Esta imagem já está na prancheta \"" + board.name + "\", então não dupliquei.").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda181
+                NotesDialog.showSmooth(host.themedDialog().setTitle("Já está lá").setMessage("Esta imagem já está na prancheta \"" + board.name + "\", então não dupliquei.").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda181
                     @Override // android.content.DialogInterface.OnClickListener
                     public final void onClick(DialogInterface dialogInterface, int i) {
                         m11lambda$addImageToBoard$60$comvictorvictorcriaMainActivity(host, board, dialogInterface, i);
                     }
-                }).setNegativeButton("Continuar aqui", (DialogInterface.OnClickListener) null).show();
+                }).setNegativeButton("Continuar aqui", (DialogInterface.OnClickListener) null).create(), null);
                 return;
             }
         }
@@ -71,12 +71,12 @@ final class BoardController {
         float[] freeBoardPosition = host.freeBoardPosition(board, 240.0f, aspectHeight);
         board.items.add(new Store.BoardItem(UUID.randomUUID().toString(), imageItem.id, freeBoardPosition[0], freeBoardPosition[1], 240.0f, aspectHeight));
         host.store.save();
-        host.themedDialog().setTitle("Adicionada à prancheta").setMessage("Imagem adicionada à prancheta \"" + board.name + "\".").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda182
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Adicionada à prancheta").setMessage("Imagem adicionada à prancheta \"" + board.name + "\".").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda182
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m12lambda$addImageToBoard$61$comvictorvictorcriaMainActivity(host, board, dialogInterface, i);
             }
-        }).setNegativeButton("Continuar aqui", (DialogInterface.OnClickListener) null).show();
+        }).setNegativeButton("Continuar aqui", (DialogInterface.OnClickListener) null).create(), null);
     }
 
     static void addImagesToBoardAndOpen(MainActivity host, List<Store.ImageItem> list, Store.Board board, boolean z) {
@@ -106,12 +106,12 @@ final class BoardController {
     }
 
     static void boardOptions(MainActivity host, final Store.Board board) {
-        host.themedDialog().setTitle(board.name).setItems(new String[]{"Renomear prancheta", "Como usar (gestos)", "Excluir prancheta"}, new DialogInterface.OnClickListener() {
+        NotesDialog.showSmooth(host.themedDialog().setTitle(board.name).setItems(new String[]{"Renomear prancheta", "Como usar (gestos)", "Excluir prancheta"}, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m32lambda$boardOptions$178$comvictorvictorcriaMainActivity(host, board, dialogInterface, i);
             }
-        }).show();
+        }).create(), null);
     }
 
     static void chooseBoardForImage(MainActivity host, final Store.ImageItem imageItem) {
@@ -242,15 +242,21 @@ final class BoardController {
                     frameLayout.addView(text4, layoutParams3);
                     frameLayout.setTag(new Object[]{imageView, text4, view2});
                 }
-                frameLayout.setLayoutParams(new AbsListView.LayoutParams(-1, min));
+                if (!(frameLayout.getLayoutParams() instanceof AbsListView.LayoutParams)
+                        || frameLayout.getLayoutParams().height != min) {
+                    frameLayout.setLayoutParams(new AbsListView.LayoutParams(-1, min));
+                }
                 Store.ImageItem imageItem = (Store.ImageItem) arrayList.get(i);
                 boolean contains = hashSet.contains(imageItem.id);
                 host.loadThumbInto(imageView, imageItem);
                 imageView.setAlpha(contains ? 1.0f : 0.72f);
                 view2.setVisibility(contains ? 8 : 0);
                 text4.setVisibility(contains ? 0 : 8);
-                frameLayout.setPadding(contains ? host.dp(3) : 0, contains ? host.dp(3) : 0, contains ? host.dp(3) : 0, contains ? host.dp(3) : 0);
-                frameLayout.setBackground(contains ? host.roundedBg(Ui.SELECT, 10) : null);
+                int pad = contains ? host.dp(3) : 0;
+                if (frameLayout.getPaddingLeft() != pad) {
+                    frameLayout.setPadding(pad, pad, pad, pad);
+                    frameLayout.setBackground(contains ? host.roundedBg(Ui.SELECT, 10) : null);
+                }
                 StringBuilder sb2 = new StringBuilder();
                 sb2.append(contains ? "Imagem selecionada" : "Imagem não selecionada");
                 if (imageItem.hasTitle()) {
@@ -311,10 +317,7 @@ final class BoardController {
                 m48xf2727206(host, hashSet, arrayList, create, topic, view);
             }
         });
-        create.show();
-        if (create.getWindow() != null) {
-            create.getWindow().setLayout(-1, -2);
-        }
+        NotesDialog.showSmooth(create, -1, -2, linearLayout);
     }
 
     static void m45x9c82491f(MainActivity host, Store.Topic topic, Store.Board board) {
@@ -496,9 +499,8 @@ final class BoardController {
             });
             box.addView(b);
         }
-        holder[0] = host.themedDialog().setView(box)
-            .setNegativeButton("✕ Cancelar", null).show();
-        host.stylePopup(holder[0]);
+        holder[0] = NotesDialog.showSmooth(host.themedDialog().setView(box)
+            .setNegativeButton("✕ Cancelar", null).create(), box);
     }
 
     static void askImagesToImportToBoard(MainActivity host, Store.Board board, Store.Topic topic) {
@@ -541,7 +543,7 @@ final class BoardController {
             row.addView(cell);
         }
         scroll.addView(box);
-        AlertDialog dialog = host.themedDialog().setView(scroll)
+        AlertDialog dialog = NotesDialog.showSmooth(host.themedDialog().setView(scroll)
             .setPositiveButton("Importar selecionadas", (d, w) -> {
                 int added = 0;
                 for (Store.ImageItem img : images) {
@@ -558,8 +560,7 @@ final class BoardController {
                 }
                 host.render();
             })
-            .setNegativeButton("✕ Cancelar", null).show();
-        host.stylePopup(dialog);
+            .setNegativeButton("✕ Cancelar", null).create(), scroll);
     }
 
     static void askAddImageSource(MainActivity host, Store.Board board) {
@@ -595,9 +596,8 @@ final class BoardController {
             });
             box.addView(b);
         }
-        holder[0] = host.themedDialog().setView(box)
-            .setNegativeButton("✕ Cancelar", null).show();
-        host.stylePopup(holder[0]);
+        holder[0] = NotesDialog.showSmooth(host.themedDialog().setView(box)
+            .setNegativeButton("✕ Cancelar", null).create(), box);
     }
 
     static void pickImagesForBoard(MainActivity host, Store.Board board) {
@@ -610,7 +610,7 @@ final class BoardController {
 
     static void askPinterestForBoard(MainActivity host, Store.Board board) {
         EditText input = host.profileInput("Cole o link do perfil/álbum do Pinterest", host.store.pinterestUrl);
-        AlertDialog dialog = host.themedDialog()
+        AlertDialog dialog = NotesDialog.showSmooth(host.themedDialog()
             .setTitle("📌 Pinterest")
             .setMessage("Cole o link e as imagens serão baixadas para uma pasta e adicionadas a esta prancheta.")
             .setView(input)
@@ -620,8 +620,7 @@ final class BoardController {
                 host.toast("Baixando do Pinterest... ao terminar, você escolhe quais vão pra prancheta.");
                 host.downloadPinterestToBoard(board, url);
             })
-            .setNegativeButton("✕ Cancelar", null).show();
-        host.stylePopup(dialog);
+            .setNegativeButton("✕ Cancelar", null).create(), input);
     }
 
     static void downloadPinterestToBoard(MainActivity host, Store.Board board, String url) {
@@ -679,9 +678,8 @@ final class BoardController {
             });
             box.addView(b);
         }
-        holder[0] = host.themedDialog().setView(box)
-            .setNegativeButton("✕ Cancelar", null).show();
-        host.stylePopup(holder[0]);
+        holder[0] = NotesDialog.showSmooth(host.themedDialog().setView(box)
+            .setNegativeButton("✕ Cancelar", null).create(), box);
     }
 
     static void importPhoneImagesToBoard(MainActivity host, Store.Board board, java.util.List<android.net.Uri> uris) {

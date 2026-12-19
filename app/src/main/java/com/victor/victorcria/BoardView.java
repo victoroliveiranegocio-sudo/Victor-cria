@@ -13,7 +13,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.LruCache;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
@@ -53,7 +52,6 @@ public class BoardView extends View {
     private boolean moved;
     private final Paint paint;
     private float scale;
-    private final ScaleGestureDetector scaleDetector;
     public Store.BoardItem selected;
     private Store store;
     private final ExecutorService thumbPool;
@@ -69,6 +67,15 @@ public class BoardView extends View {
     private ValueAnimator inertiaAnimator;
     private float twoFingerStartScale = 1.0f;
     private float twoFingerPanDistance = 0.0f;
+    // pinça manual 1:1: distância/meio anteriores dos dois dedos
+    // (por id, para troca de índice não dar salto)
+    private int pinchId0 = -1;
+    private int pinchId1 = -1;
+    private float pinchLastSpan = 0.0f;
+    private float pinchLastMidX = 0.0f;
+    private float pinchLastMidY = 0.0f;
+    private static final int GRID_COLOR = 0xFF2A2A2A;
+    private static final int CONNECT_COLOR = 0xFF42A5F5;
     private float[] gridPoints = new float[0];
 
     public interface Listener {
@@ -98,26 +105,6 @@ public class BoardView extends View {
         this.loading = new HashSet();
         this.dragMode = 0;
         setBackgroundColor(Color.parseColor("#0A0A0A"));
-        this.scaleDetector = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() { // from class: com.victor.victorcria.BoardView.2
-            @Override // android.view.ScaleGestureDetector.SimpleOnScaleGestureListener, android.view.ScaleGestureDetector.OnScaleGestureListener
-            public boolean onScale(ScaleGestureDetector scaleGestureDetector) {
-                float rawScale = scaleGestureDetector.getScaleFactor();
-                float smoothScale = 1f + (rawScale - 1f) * 0.85f; // acompanha a pinça sem atraso
-                float clamp = BoardView.clamp(BoardView.this.scale * smoothScale, 0.15f, 5.0f);
-                float f = clamp / BoardView.this.scale;
-                BoardView.this.tx = scaleGestureDetector.getFocusX() - ((scaleGestureDetector.getFocusX() - BoardView.this.tx) * f);
-                BoardView.this.ty = scaleGestureDetector.getFocusY() - ((scaleGestureDetector.getFocusY() - BoardView.this.ty) * f);
-                BoardView.this.scale = clamp;
-                BoardView.this.dragMode = 0;
-                BoardView.this.invalidate();
-                return true;
-            }
-
-            @Override // android.view.ScaleGestureDetector.SimpleOnScaleGestureListener, android.view.ScaleGestureDetector.OnScaleGestureListener
-            public void onScaleEnd(ScaleGestureDetector scaleGestureDetector) {
-                BoardView.this.persistView();
-            }
-        });
     }
 
     private void cancelInertia() {
@@ -177,6 +164,23 @@ public class BoardView extends View {
             }
         });
         animator.start();
+    }
+
+    /** Pinça 1:1 exata: o ponto do quadro que estava sob o meio
+     *  anterior dos dedos fica sob o meio novo, e a escala multiplica
+     *  pela razão exata das distâncias (sem amortecimento que atrasa
+     *  nem pan aplicado duas vezes). Devolve {scale, tx, ty}. */
+    static float[] pinchTransform(float scale, float tx, float ty,
+            float prevMidX, float prevMidY, float prevSpan,
+            float midX, float midY, float span) {
+        if (!(prevSpan > 0f) || !(span > 0f) || !(scale > 0f)) {
+            return new float[]{scale, tx, ty};
+        }
+        float newScale = clamp(scale * (span / prevSpan), 0.15f, 5.0f);
+        float factor = newScale / scale;
+        return new float[]{newScale,
+                midX - (prevMidX - tx) * factor,
+                midY - (prevMidY - ty) * factor};
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -366,7 +370,7 @@ public class BoardView extends View {
         if (this.board == null) {
             return;
         }
-        this.paint.setColor(Color.parseColor("#2A2A2A"));
+        this.paint.setColor(GRID_COLOR);
         float f = this.scale * 48.0f;
         if (f > 14.0f) {
             float startX = ((this.tx % f) + f) % f;
@@ -410,6 +414,20 @@ public class BoardView extends View {
             Store.BoardItem findItem = this.itemById.get(connection.fromId);
             Store.BoardItem findItem2 = this.itemById.get(connection.toId);
             if (findItem != null && findItem2 != null) {
+                float cullLeft = toCanvasX(0) - 120.0f;
+                float cullTop = toCanvasY(0) - 120.0f;
+                float cullRight = toCanvasX(getWidth()) + 120.0f;
+                float cullBottom = toCanvasY(getHeight()) + 120.0f;
+                float ax = findItem.x + (findItem.w / 2.0f);
+                float ay = findItem.y + (findItem.h / 2.0f);
+                float bx = findItem2.x + (findItem2.w / 2.0f);
+                float by = findItem2.y + (findItem2.h / 2.0f);
+                if ((ax < cullLeft && bx < cullLeft)
+                        || (ax > cullRight && bx > cullRight)
+                        || (ay < cullTop && by < cullTop)
+                        || (ay > cullBottom && by > cullBottom)) {
+                    continue;
+                }
                 float f6 = findItem.x + (findItem.w / 2.0f);
                 float f7 = findItem.y + (findItem.h / 2.0f);
                 float f8 = findItem2.x + (findItem2.w / 2.0f);
@@ -444,9 +462,11 @@ public class BoardView extends View {
                 this.paint.setColor(0x55000000);
                 canvas.drawRoundRect(shadow, 14.0f, 14.0f, this.paint);
             }
-            this.paint.setColor(Ui.SURFACE_ALT);
-            canvas.drawRoundRect(rectF, 14.0f, 14.0f, this.paint);
             Bitmap thumbFor = imageItem != null ? thumbFor(imageItem) : null;
+            if (thumbFor == null) {
+                this.paint.setColor(Ui.SURFACE_ALT);
+                canvas.drawRoundRect(rectF, 14.0f, 14.0f, this.paint);
+            }
             if (thumbFor != null) {
                 canvas.save();
                 Path path = this.tmpPath;
@@ -474,7 +494,7 @@ public class BoardView extends View {
             if (z || z2) {
                 this.paint.setStyle(Paint.Style.STROKE);
                 this.paint.setStrokeWidth((3.5f / this.scale) + 1.0f);
-                this.paint.setColor(z2 ? Color.parseColor("#42A5F5") : Ui.SELECT);
+                this.paint.setColor(z2 ? CONNECT_COLOR : Ui.SELECT);
                 canvas.drawRoundRect(rectF, 14.0f, 14.0f, this.paint);
                 this.paint.setStyle(Paint.Style.FILL);
             }
@@ -524,51 +544,130 @@ public class BoardView extends View {
         }
         if (this.velocityTracker == null) this.velocityTracker = VelocityTracker.obtain();
         this.velocityTracker.addMovement(motionEvent);
-        // Dois dedos: passear pela tela (move a visão, sem tirar as imagens
-        // do lugar). Pinça (aproximar/afastar os dedos) = zoom, via
-        // scaleDetector. Um dedo = mover a imagem de lugar.
-        if (motionEvent.getPointerCount() == 2) {
-            this.scaleDetector.onTouchEvent(motionEvent);
-            float midX = (motionEvent.getX(0) + motionEvent.getX(1)) / 2.0f;
-            float midY = (motionEvent.getY(0) + motionEvent.getY(1)) / 2.0f;
-            if (!this.twoFingerDrag) {
+        // Dois dedos: pinça 1:1 (zoom acompanha a distância exata
+        // dos dedos) + passeio pelo meio deles, numa conta só
+        // (pinchTransform). Antes o detector de escala amortecia
+        // 0,85x (zoom atrasava o dedo) e o pan do meio era somado
+        // de novo por cima do foco do detector (visão fugia/saltava).
+        // Um dedo = mover a imagem de lugar.
+        if (motionEvent.getPointerCount() >= 2) {
+            int action = motionEvent.getActionMasked();
+            if (action == MotionEvent.ACTION_POINTER_UP
+                    || action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_CANCEL) {
+                int upId = motionEvent.getPointerId(
+                        motionEvent.getActionIndex());
+                boolean trackedUp = upId == this.pinchId0
+                        || upId == this.pinchId1;
+                if (motionEvent.getPointerCount() > 2 && trackedUp
+                        && action == MotionEvent.ACTION_POINTER_UP) {
+                    // sobram 2+ dedos: re-ancora nos que ficam, sem
+                    // salto (a próxima conta parte da posição atual)
+                    int kept = 0;
+                    for (int i = 0; i < motionEvent.getPointerCount()
+                            && kept < 2; i++) {
+                        if (motionEvent.getPointerId(i) == upId) continue;
+                        if (kept == 0) this.pinchId0 = motionEvent.getPointerId(i);
+                        else this.pinchId1 = motionEvent.getPointerId(i);
+                        kept++;
+                    }
+                    int i0 = motionEvent.findPointerIndex(this.pinchId0);
+                    int i1 = motionEvent.findPointerIndex(this.pinchId1);
+                    if (i0 >= 0 && i1 >= 0) {
+                        this.pinchLastMidX = (motionEvent.getX(i0)
+                                + motionEvent.getX(i1)) / 2.0f;
+                        this.pinchLastMidY = (motionEvent.getY(i0)
+                                + motionEvent.getY(i1)) / 2.0f;
+                        this.pinchLastSpan = (float) Math.hypot(
+                                motionEvent.getX(i1) - motionEvent.getX(i0),
+                                motionEvent.getY(i1) - motionEvent.getY(i0));
+                    }
+                    return true;
+                }
+                if (this.twoFingerDrag) {
+                    this.twoFingerDrag = false;
+                    this.dragMode = 0;
+                    this.moved = true; // dedo restante não vira toque
+                    boolean cancelled = action == MotionEvent.ACTION_CANCEL;
+                    float velocityX = 0.0f;
+                    float velocityY = 0.0f;
+                    if (!cancelled && this.velocityTracker != null) {
+                        this.velocityTracker.computeCurrentVelocity(1000);
+                        velocityX = cappedVelocity(
+                                this.velocityTracker.getXVelocity(), 2600.0f);
+                        velocityY = cappedVelocity(
+                                this.velocityTracker.getYVelocity(), 2600.0f);
+                    }
+                    recycleVelocity();
+                    boolean mostlyPan = this.twoFingerPanDistance > 24.0f
+                            && Math.abs(this.scale
+                                    / Math.max(0.01f, this.twoFingerStartScale)
+                                    - 1.0f) < 0.08f;
+                    if (mostlyPan
+                            && Math.hypot(velocityX, velocityY) > 220.0f) {
+                        animateInertia(null, velocityX, velocityY,
+                                0.20f, 650L, this::persistView);
+                    } else {
+                        persistView();
+                    }
+                    this.pinchId0 = -1;
+                    this.pinchId1 = -1;
+                    this.pinchLastSpan = 0.0f;
+                    invalidate();
+                }
+                return true;
+            }
+            int idx0 = this.pinchId0 >= 0
+                    ? motionEvent.findPointerIndex(this.pinchId0) : -1;
+            int idx1 = this.pinchId1 >= 0
+                    ? motionEvent.findPointerIndex(this.pinchId1) : -1;
+            if (!this.twoFingerDrag || idx0 < 0 || idx1 < 0) {
+                // começa (ou re-ancora): guarda dedos/meio/distância
+                // de agora; nenhum movimento neste evento = sem salto
                 this.twoFingerDrag = true;
-                this.twoFingerMidX = midX;
-                this.twoFingerMidY = midY;
+                this.dragMode = 0;
+                this.pinchId0 = motionEvent.getPointerId(0);
+                this.pinchId1 = motionEvent.getPointerId(1);
+                idx0 = 0;
+                idx1 = 1;
+                this.pinchLastMidX = (motionEvent.getX(0)
+                        + motionEvent.getX(1)) / 2.0f;
+                this.pinchLastMidY = (motionEvent.getY(0)
+                        + motionEvent.getY(1)) / 2.0f;
+                this.pinchLastSpan = (float) Math.hypot(
+                        motionEvent.getX(1) - motionEvent.getX(0),
+                        motionEvent.getY(1) - motionEvent.getY(0));
+                this.twoFingerMidX = this.pinchLastMidX;
+                this.twoFingerMidY = this.pinchLastMidY;
                 this.twoFingerStartScale = this.scale;
                 this.twoFingerPanDistance = 0.0f;
-            } else if (motionEvent.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                float dx = midX - this.twoFingerMidX;
-                float dy = midY - this.twoFingerMidY;
-                this.tx += dx;
-                this.ty += dy;
-                this.twoFingerPanDistance += (float) Math.hypot(dx, dy);
+                return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                float midX = (motionEvent.getX(idx0)
+                        + motionEvent.getX(idx1)) / 2.0f;
+                float midY = (motionEvent.getY(idx0)
+                        + motionEvent.getY(idx1)) / 2.0f;
+                float span = (float) Math.hypot(
+                        motionEvent.getX(idx1) - motionEvent.getX(idx0),
+                        motionEvent.getY(idx1) - motionEvent.getY(idx0));
+                float[] t = pinchTransform(this.scale, this.tx, this.ty,
+                        this.pinchLastMidX, this.pinchLastMidY,
+                        this.pinchLastSpan, midX, midY, span);
+                this.scale = t[0];
+                this.tx = t[1];
+                this.ty = t[2];
+                this.twoFingerPanDistance += (float) Math.hypot(
+                        midX - this.pinchLastMidX,
+                        midY - this.pinchLastMidY);
+                this.pinchLastMidX = midX;
+                this.pinchLastMidY = midY;
+                this.pinchLastSpan = span;
                 this.twoFingerMidX = midX;
                 this.twoFingerMidY = midY;
-                invalidate();
-            } else if (motionEvent.getActionMasked() == MotionEvent.ACTION_POINTER_UP
-                    || motionEvent.getActionMasked() == MotionEvent.ACTION_UP
-                    || motionEvent.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                this.twoFingerDrag = false;
-                this.dragMode = 0;
-                this.moved = true; // dedo restante não vira toque simples
-                boolean cancelled = motionEvent.getActionMasked() == MotionEvent.ACTION_CANCEL;
-                float velocityX = 0.0f;
-                float velocityY = 0.0f;
-                if (!cancelled && this.velocityTracker != null) {
-                    this.velocityTracker.computeCurrentVelocity(1000);
-                    velocityX = cappedVelocity(this.velocityTracker.getXVelocity(), 2600.0f);
-                    velocityY = cappedVelocity(this.velocityTracker.getYVelocity(), 2600.0f);
-                }
-                recycleVelocity();
-                boolean mostlyPan = this.twoFingerPanDistance > 24.0f
-                        && Math.abs(this.scale / Math.max(0.01f, this.twoFingerStartScale) - 1.0f) < 0.08f;
-                if (mostlyPan && Math.hypot(velocityX, velocityY) > 220.0f) {
-                    animateInertia(null, velocityX, velocityY, 0.20f, 650L, this::persistView);
-                } else {
-                    persistView();
-                }
-                invalidate();
+                // coalesce no vsync: vários MOVE por quadro viram
+                // um desenho só, sem atrasar o dedo
+                postInvalidateOnAnimation();
             }
             return true;
         }
@@ -577,11 +676,10 @@ public class BoardView extends View {
             this.moved = true;
             persistView();
             this.dragMode = 0;
+            this.pinchId0 = -1;
+            this.pinchId1 = -1;
+            this.pinchLastSpan = 0.0f;
             invalidate();
-            return true;
-        }
-        this.scaleDetector.onTouchEvent(motionEvent);
-        if (this.scaleDetector.isInProgress()) {
             return true;
         }
         float x = motionEvent.getX();
@@ -692,7 +790,7 @@ public class BoardView extends View {
             }
             this.lastX = x;
             this.lastY = y;
-            invalidate();
+            postInvalidateOnAnimation();
         } else if (actionMasked == 3) {
             // cancelar não é soltar: sem inércia, mas salva onde parou
             if (this.dragMode == 1 || this.dragMode == 3) {

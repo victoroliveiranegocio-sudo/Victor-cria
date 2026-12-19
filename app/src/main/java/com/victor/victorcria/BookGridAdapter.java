@@ -12,6 +12,9 @@ import android.widget.LinearLayout;
 /** Grade de livros/PDFs. Extraído da MainActivity na refatoração. */
 final class BookGridAdapter extends BaseAdapter {
     private final MainActivity host;
+
+    private final java.util.WeakHashMap<View, String> styleSigs =
+            new java.util.WeakHashMap<>();
     BookGridAdapter(MainActivity host) {
         this.host = host;
     }
@@ -66,11 +69,29 @@ final class BookGridAdapter extends BaseAdapter {
             linearLayout.addView(bookHolder.meta);
             linearLayout.setTag(bookHolder);
         }
-        if (bookHolder.frame != null)
-            bookHolder.frame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
-        bookHolder.title.setTypeface(Appearance.typeface(true));
-        bookHolder.meta.setTypeface(Appearance.typeface(false));
-        linearLayout.setLayoutParams(new AbsListView.LayoutParams(dp, i2 + host.dp(62)));
+        String styleSig = Ui.SURFACE_ALT + ":" + Ui.TEXT + ":"
+                + Ui.TEXT_DIM + ":" + Appearance.font;
+        if (!styleSig.equals(styleSigs.get(linearLayout))) {
+            styleSigs.put(linearLayout, styleSig);
+            if (bookHolder.frame != null)
+                bookHolder.frame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+            bookHolder.title.setTypeface(Appearance.typeface(true));
+            bookHolder.meta.setTypeface(Appearance.typeface(false));
+        }
+        // altura da capa acompanha as colunas mesmo em célula
+        // reciclada (antes ficava a altura da criação)
+        if (bookHolder.frame != null
+                && (bookHolder.frame.getLayoutParams() == null
+                        || bookHolder.frame.getLayoutParams().height != i2)) {
+            bookHolder.frame.setLayoutParams(
+                    new LinearLayout.LayoutParams(-1, i2));
+        }
+        int cellH = i2 + host.dp(62);
+        if (!(linearLayout.getLayoutParams() instanceof AbsListView.LayoutParams)
+                || linearLayout.getLayoutParams().width != dp
+                || linearLayout.getLayoutParams().height != cellH) {
+            linearLayout.setLayoutParams(new AbsListView.LayoutParams(dp, cellH));
+        }
         Store.Book book = i >= 0 && i < host.readerController.filteredBooks.size()
                 ? host.readerController.filteredBooks.get(i) : null;
         if (book == null) {
@@ -79,7 +100,10 @@ final class BookGridAdapter extends BaseAdapter {
             bookHolder.cover.setImageBitmap(null);
             return linearLayout;
         }
-        bookHolder.title.setText(book.title == null ? "" : book.title);
+        String bookTitle = book.title == null ? "" : book.title;
+        if (!bookTitle.contentEquals(bookHolder.title.getText())) {
+            bookHolder.title.setText(bookTitle);
+        }
         StringBuilder sb = new StringBuilder();
         if (book.pageCount > 0) {
             sb.append(book.pageCount);
@@ -102,7 +126,10 @@ final class BookGridAdapter extends BaseAdapter {
             sb.append(" · ");
             sb.append(book.folderPath);
         }
-        bookHolder.meta.setText(sb.toString());
+        String meta = sb.toString();
+        if (!meta.contentEquals(bookHolder.meta.getText())) {
+            bookHolder.meta.setText(meta);
+        }
         host.loadBookThumbInto(bookHolder.cover, bookHolder.placeholder, book);
         return linearLayout;
     }

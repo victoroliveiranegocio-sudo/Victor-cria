@@ -90,6 +90,16 @@ final class DriveViews {
             listBackups(host, a);
         });
         content.addView(listBtn);
+        Button cancelBtn = host.chip("✕ Cancelar operação do Drive", false);
+        cancelBtn.setOnClickListener(v -> {
+            if (DriveBackup.isOperationRunning()) {
+                DriveBackup.cancelCurrentOperation();
+                host.toast("Cancelando… o que já foi enviado/baixado fica guardado para continuar depois.");
+            } else {
+                host.toast("Nenhuma operação do Drive em andamento.");
+            }
+        });
+        content.addView(cancelBtn);
         content.addView(host.text("O app só enxerga os arquivos que ele mesmo criou no Drive (permissão mínima do Google). Os dados de login ficam só neste aparelho e não entram no arquivo de backup.", 12.0f, Ui.TEXT_DIM, false));
     }
 
@@ -114,6 +124,8 @@ final class DriveViews {
             } finally {
                 host.driveBusy = false;
             }
+            // nota: DriveBackup também tem trava própria (single-flight)
+            // e cancelamento; driveBusy aqui é só o aviso rápido da tela
         });
     }
 
@@ -152,10 +164,12 @@ final class DriveViews {
                             .show();
                 });
             } catch (Exception e) {
-                host.runOnUiThread(() -> {
-                    host.driveBusy = false;
-                    host.toast("Não consegui listar o Drive: " + e.getMessage());
-                });
+                host.runOnUiThread(() ->
+                        host.toast("Não consegui listar o Drive: " + e.getMessage()));
+            } finally {
+                // libera sempre: diálogo de restauração abre depois e
+                // restoreFromDrive marca ocupado de novo ao tocar
+                host.driveBusy = false;
             }
         });
     }
@@ -167,15 +181,13 @@ final class DriveViews {
         host.ioPool.execute(() -> {
             try {
                 java.io.File tmp = DriveBackup.downloadBackup(host, account, file);
-                host.runOnUiThread(() -> {
-                    host.driveBusy = false;
-                    BackupRestore.restoreFrom(host, Uri.fromFile(tmp));
-                });
+                host.runOnUiThread(() ->
+                        BackupRestore.restoreFrom(host, Uri.fromFile(tmp)));
             } catch (Exception e) {
-                host.runOnUiThread(() -> {
-                    host.driveBusy = false;
-                    host.toast("Não consegui baixar do Drive: " + e.getMessage());
-                });
+                host.runOnUiThread(() ->
+                        host.toast("Não consegui baixar do Drive: " + e.getMessage()));
+            } finally {
+                host.driveBusy = false;
             }
         });
     }

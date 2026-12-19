@@ -216,11 +216,11 @@ final class ThemeDialogs {
         });
         ScrollView themeScroll = new ElasticScrollView(host);
         themeScroll.addView(box);
-        holder[0] = host.themedDialog()
+        holder[0] = NotesDialog.showSmooth(host.themedDialog()
             .setTitle("🎨 Cores do app")
             .setView(themeScroll)
             .setNegativeButton("✕ Fechar", null)
-            .show();
+            .create(), themeScroll);
     }
 
     static void showCustomTheme(MainActivity host) {
@@ -265,7 +265,7 @@ final class ThemeDialogs {
                 "Matiz %.0f° · Saturação %.0f%% · Exposição %.0f%%", hsv[0], hsv[1] * 100, hsv[2] * 100));
         };
         refresh[0].run();
-        host.themedDialog()
+        NotesDialog.showSmooth(host.themedDialog()
             .setTitle("🎛️ Cor personalizada")
             .setView(box)
             .setPositiveButton("Aplicar tema", (d, w) -> {
@@ -279,7 +279,7 @@ final class ThemeDialogs {
                 host.render();
             })
             .setNegativeButton("✕ Cancelar", null)
-            .show();
+            .create(), box);
     }
 
     static void showPhotoTheme(MainActivity host) {
@@ -308,6 +308,7 @@ final class ThemeDialogs {
         box.addView(previewFrame);
         TextView info = host.text("", 13.0f, Ui.TEXT_DIM, false);
         info.setPadding(0, host.dp(8), 0, host.dp(4));
+        info.setMinLines(2); // altura estável: prévia async não pula
         box.addView(info);
         LinearLayout modeRow = new LinearLayout(host);
         modeRow.setOrientation(0);
@@ -422,7 +423,7 @@ final class ThemeDialogs {
                 host.removePhotoTheme();
             });
         }
-        holder[0] = builder.show();
+        holder[0] = NotesDialog.showSmooth(builder.create(), box);
         holder[0].setOnDismissListener(d -> {
             dismissed[0] = true;
             if (pendingRefresh[0] != null) {

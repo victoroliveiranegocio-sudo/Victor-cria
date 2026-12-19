@@ -18,8 +18,8 @@ import android.widget.TextView;
  * com um toque) e controles separados para mesclar cada dimensão da
  * aparência — forma dos botões, ícones, fonte, pastas e transição.
  * Tudo grátis e dentro do app; fontes são as do sistema Android
- * (download de fontes externas fica como evolução futura, para não
- * depender de rede nem de licença de terceiros nesta versão).
+ * mais fontes livres embutidas no APK (OFL 1.1, sem rede — ver
+ * FONTES-LICENCAS.md).
  */
 final class ThemeStore {
     private ThemeStore() { }
@@ -28,7 +28,9 @@ final class ThemeStore {
         {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
         {"Estilo de ícones (sem moldura)", "Colorido", "Colorido suave", "Colorido forte", "Linha fina", "Monocromático",
                 "Vidro adaptativo", "Preto / branco", "Pastel", "Fosco translúcido"},
-        {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada"},
+        {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
+                "Manrope (embutida)", "Lora serifada (embutida)",
+                "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
         {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação"},
         {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
@@ -151,9 +153,10 @@ final class ThemeStore {
             box.addView(row);
             if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
         }
-        box.addView(host.text("Fontes desta versão são as do sistema Android (livres e já "
-                + "no aparelho). Baixar fontes de sites gratuitos pode vir depois, "
-                + "com licença conferida.", 12.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Fontes embutidas (Manrope, Lora, JetBrains Mono e Caveat) "
+                + "são livres, licença SIL Open Font License 1.1, e já vêm dentro do app "
+                + "— sem baixar nada. As demais são as do sistema Android.",
+                12.0f, Ui.TEXT_DIM, false));
         // continuidade: depois da linha, as abas do app (como no menu ☰)
         MainMenuViews.addTabsSection(host, box, dismissDialog);
     }

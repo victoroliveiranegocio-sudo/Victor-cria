@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 3.6.0
+- Lote final de profissionalização: Perfil, Aulas e Cores vivos
+  retidos como as grades; Drive com upload/download retomáveis e
+  conferência de integridade; backup transacional que recusa arquivo
+  inválido sem tocar nos dados; importação com tetos seguros; zoom
+  do PDF nítido; pinça da prancheta 1:1; popups de login em pilha;
+  diálogos sem salto; quatro fontes livres embutidas na loja
+  (Manrope, Lora, JetBrains Mono e Caveat).
+
 ## 3.5.1
 - Primeira imagem da pasta nunca mais negra: miniatura em carga tem
   entrega garantida a quem espera, sem polling nem desistência.

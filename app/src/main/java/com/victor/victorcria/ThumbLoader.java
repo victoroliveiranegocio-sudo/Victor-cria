@@ -41,6 +41,24 @@ final class ThumbLoader {
     private final java.util.Map<String, java.util.List<Waiter>> waiters =
             new java.util.HashMap<>();
 
+    /** id -> chave conhecida (com mtime): bind de grade rolando não
+     *  faz stat no arquivo a cada célula se o bitmap já está em
+     *  cache; o mtime só é relido quando o cache não tem a imagem
+     *  (primeira vez ou despejo), que é quando ele importa. */
+    private final java.util.Map<String, String> knownKeys =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void setBitmapIfChanged(ImageView view, Bitmap bmp) {
+        android.graphics.drawable.Drawable d = view.getDrawable();
+        if (d instanceof android.graphics.drawable.BitmapDrawable
+                && ((android.graphics.drawable.BitmapDrawable) d)
+                        .getBitmap() == bmp) {
+            return; // mesmo bitmap: sem invalidate à toa na rolagem
+        }
+        if (bmp == null && d == null) return;
+        view.setImageBitmap(bmp);
+    }
+
     boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
         return beginThumbLoad(key, imageView, expectedTag, null, null);
     }
@@ -60,6 +78,14 @@ final class ThumbLoader {
             if (list == null) {
                 list = new java.util.ArrayList<>();
                 waiters.put(key, list);
+            }
+            for (int i = list.size() - 1; i >= 0; i--) {
+                Waiter old = list.get(i);
+                if (old.view.get() == imageView
+                        && (expectedTag == null ? old.tag == null
+                                : expectedTag.equals(old.tag))) {
+                    list.remove(i);
+                }
             }
             list.add(new Waiter(imageView, expectedTag, retry, onDelivered));
             return false;
@@ -99,7 +125,7 @@ final class ThumbLoader {
         host.mainHandler.post(() -> {
             if (expectedTag == null ? imageView.getTag() != null
                     : !expectedTag.equals(imageView.getTag())) return;
-            imageView.setImageBitmap(bitmap);
+            setBitmapIfChanged(imageView, bitmap);
             if (onDelivered != null) onDelivered.run();
         });
     }
@@ -117,17 +143,27 @@ final class ThumbLoader {
             return;
         }
         imageView.setTag(imageItem.id);
-        final String key = imageItem.id + ":" + host.store.imageFile(imageItem).lastModified();
-        Bitmap bitmap = host.thumbCache.get(key);
+        String known = knownKeys.get(imageItem.id);
+        Bitmap bitmap = known == null ? null : host.thumbCache.get(known);
+        final String key;
         if (bitmap != null) {
-            imageView.setImageBitmap(bitmap);
+            key = known;
         } else {
-            imageView.setImageBitmap(null);
+            key = imageItem.id + ":"
+                    + host.store.imageFile(imageItem).lastModified();
+            if (knownKeys.size() > 4000) knownKeys.clear();
+            knownKeys.put(imageItem.id, key);
+            bitmap = host.thumbCache.get(key);
+        }
+        if (bitmap != null) {
+            setBitmapIfChanged(imageView, bitmap);
+        } else {
+            setBitmapIfChanged(imageView, null);
             Runnable retry = mayRetry
                     ? () -> loadThumbInto(imageView, imageItem, false) : null;
             if (!beginThumbLoad(key, imageView, imageItem.id, retry, null)) return;
             try { host.thumbPool.execute(() -> {
-                try { m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView); }
+                try { m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView, key); }
                 finally { finishThumbLoad(key); }
             }); } catch (RuntimeException e) { finishThumbLoad(key); }
         }
@@ -147,10 +183,10 @@ final class ThumbLoader {
         imageView.setTag(str);
         Bitmap bitmap = host.thumbCache.get(str);
         if (bitmap != null) {
-            imageView.setImageBitmap(bitmap);
+            setBitmapIfChanged(imageView, bitmap);
             return;
         }
-        imageView.setImageBitmap(null);
+        setBitmapIfChanged(imageView, null);
         final String bestUrl = webImage.thumbUrl.isEmpty() ? webImage.bestUrl() : webImage.thumbUrl;
         if (bestUrl.isEmpty()) {
             return;
@@ -165,12 +201,13 @@ final class ThumbLoader {
         }); } catch (RuntimeException e) { finishThumbLoad(str); }
     }
 
-    void m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(final Store.ImageItem imageItem, final ImageView imageView) {
+    void m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(final Store.ImageItem imageItem, final ImageView imageView, final String key) {
         final Bitmap loadOrCreateThumb = ImageUtil.loadOrCreateThumb(host.store.imageFile(imageItem), host.store.thumbFile(imageItem), MainActivity.THUMB_SIZE);
         if (loadOrCreateThumb == null) {
             return;
         }
-        host.thumbCache.put(imageItem.id + ":" + host.store.imageFile(imageItem).lastModified(), loadOrCreateThumb);
+        host.thumbCache.put(key, loadOrCreateThumb);
+        knownKeys.put(imageItem.id, key);
         host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda153
             @Override // java.lang.Runnable
             public final void run() {

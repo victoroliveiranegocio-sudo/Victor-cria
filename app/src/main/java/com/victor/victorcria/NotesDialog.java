@@ -10,6 +10,45 @@ import android.widget.LinearLayout;
 final class NotesDialog {
     private NotesDialog() { }
 
+    /** Mostra diálogo sem tremular: tamanho da janela definido
+     *  ANTES de mostrar (setLayout depois do show fazia a janela
+     *  pular de largura no meio da animação de entrada) e conteúdo
+     *  em camada de hardware só durante a animação (rasteriza uma
+     *  vez; escala/translação da janela viram composição barata,
+     *  sem redesenhar vidro/texto a cada quadro). */
+    static android.app.AlertDialog showSmooth(
+            android.app.AlertDialog dialog, int width, int height,
+            android.view.View content) {
+        if (dialog == null) return null;
+        android.view.View layer = content;
+        try {
+            if (dialog.getWindow() != null) {
+                if (width != -2 || height != -2) {
+                    dialog.getWindow().setLayout(width, height);
+                }
+                if (layer == null) {
+                    layer = dialog.getWindow().getDecorView();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (layer != null) {
+            layer.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        }
+        dialog.show();
+        if (layer != null) {
+            final android.view.View clear = layer;
+            clear.postDelayed(() -> clear.setLayerType(
+                    android.view.View.LAYER_TYPE_NONE, null), 340L);
+        }
+        return dialog;
+    }
+
+    static android.app.AlertDialog showSmooth(
+            android.app.AlertDialog dialog, android.view.View content) {
+        return showSmooth(dialog, -2, -2, content);
+    }
+
     static void open(MainActivity host, final Store.ImageItem imageItem, final Runnable runnable) {
         final EditText editText = new EditText(host);
         editText.setHint("Escreva suas observações e ideias sobre esta imagem…");
@@ -78,11 +117,14 @@ final class NotesDialog {
                     drag[0] = e.getRawX(); drag[1] = e.getRawY();
                     break;
                 case android.view.MotionEvent.ACTION_MOVE:
-                    int dx = (int) (e.getRawX() - drag[0]);
-                    int dy = (int) (e.getRawY() - drag[1]);
+                    // posição em float e arredonda só na janela:
+                    // truncar cada delta perdia frações e a janela
+                    // andava aos trancos atrás do dedo
+                    drag[2] += e.getRawX() - drag[0];
+                    drag[3] += e.getRawY() - drag[1];
                     drag[0] = e.getRawX(); drag[1] = e.getRawY();
-                    popup.update((int) drag[2] + dx, (int) drag[3] + dy, -1, -1);
-                    drag[2] += dx; drag[3] += dy;
+                    popup.update(Math.round(drag[2]),
+                            Math.round(drag[3]), -1, -1);
                     break;
             }
             return true;
@@ -93,7 +135,13 @@ final class NotesDialog {
         drag[3] = yOff;
         popup.showAtLocation(host.contentFrame, android.view.Gravity.TOP | android.view.Gravity.START, xOff, yOff);
         host.notesPopup = popup;
+        box.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
         UiChrome.animatePopupIn(host, box);
-        editText.requestFocus();
+        // teclado subindo no meio da animação redimensionava a
+        // janela e tremulava a entrada: foco só depois que assenta
+        box.postDelayed(() -> {
+            box.setLayerType(android.view.View.LAYER_TYPE_NONE, null);
+            if (popup.isShowing()) editText.requestFocus();
+        }, 260L);
     }
 }

@@ -20,6 +20,12 @@ import java.util.Locale;
  *  cantos inconsistentes entre pastas, em todos os estilos). */
 final class FolderAdapter extends BaseAdapter {
     private final MainActivity host;
+
+    /** Assinatura de estilo por faixa/célula: gradiente da capa,
+     *  selo e fontes só reaplicam quando o tema muda. */
+    private final java.util.WeakHashMap<View, String> styleSigs =
+            new java.util.WeakHashMap<>();
+
     FolderAdapter(MainActivity host) {
         this.host = host;
     }
@@ -39,6 +45,10 @@ final class FolderAdapter extends BaseAdapter {
      *  e em holders reciclados algumas pastas ficavam quadradas
      *  enquanto as vizinhas arredondavam, em qualquer tema. */
     private void applyStripStyle(final FrameLayout strip, final int frameH) {
+        String sig = Ui.SURFACE_ALT + ":" + Appearance.folderRadiusDp()
+                + ":" + Appearance.folder;
+        if (sig.equals(styleSigs.get(strip))) return;
+        styleSigs.put(strip, sig);
         strip.setBackground(host.monoGradientExact(Ui.SURFACE_ALT,
                 Appearance.folderRadiusDp()));
         strip.invalidate();
@@ -84,8 +94,18 @@ final class FolderAdapter extends BaseAdapter {
     }
 
     private void place(GradientImageView v, int x, int y, int w, int h) {
+        int width = Math.max(1, w);
+        int height = Math.max(1, h);
+        android.view.ViewGroup.LayoutParams current = v.getLayoutParams();
+        if (current instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) current;
+            if (lp.width == width && lp.height == height
+                    && lp.leftMargin == x && lp.topMargin == y) {
+                return; // mesma posição: sem relayout na rolagem
+            }
+        }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                Math.max(1, w), Math.max(1, h));
+                width, height);
         lp.leftMargin = x;
         lp.topMargin = y;
         v.setLayoutParams(lp);
@@ -201,7 +221,10 @@ final class FolderAdapter extends BaseAdapter {
         int cellW = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(32))
                 - host.dp((folderColumns - 1) * 12)) / folderColumns;
         int frameH = (int) (cellW * (Appearance.folderPanorama() ? 0.36f : 0.82f));
-        if (folderHolder.coverFrame != null) {
+        if (folderHolder.coverFrame != null
+                && (folderHolder.coverFrame.getLayoutParams() == null
+                        || folderHolder.coverFrame.getLayoutParams().height
+                                != frameH)) {
             folderHolder.coverFrame.setLayoutParams(
                     new LinearLayout.LayoutParams(-1, frameH));
         }
@@ -210,7 +233,13 @@ final class FolderAdapter extends BaseAdapter {
         // pastas apareciam sem o estilo enquanto outras pegavam)
         if (folderHolder.strip != null) applyStripStyle(folderHolder.strip, frameH);
         layoutCover(folderHolder, cellW, frameH);
-        folderHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 20));
+        String cellSig = Ui.SELECT + ":" + Ui.BG + ":" + Ui.ACCENT
+                + ":" + Appearance.backdrop + ":" + Appearance.font;
+        boolean styleChanged = !cellSig.equals(styleSigs.get(linearLayout));
+        if (styleChanged) {
+            styleSigs.put(linearLayout, cellSig);
+            folderHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 20));
+        }
         // guarda de índice/nulo: a lista pode ter mudado entre a
         // contagem do adapter e este bind (refresh ao voltar)
         Store.Topic topic = i >= 0 && i < host.filteredTopics.size()
@@ -222,11 +251,16 @@ final class FolderAdapter extends BaseAdapter {
             loadCover(folderHolder.top, null, 1);
             loadCover(folderHolder.bottom, null, 2);
             if (folderHolder.extra1 != null) loadCover(folderHolder.extra1, null, 3);
-            linearLayout.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
+            if (!(linearLayout.getLayoutParams() instanceof AbsListView.LayoutParams)) {
+                linearLayout.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
+            }
             return linearLayout;
         }
-        folderHolder.name.setText(topic.name == null ? ""
-                : topic.name.toUpperCase(Locale.ROOT));
+        String folderName = topic.name == null ? ""
+                : topic.name.toUpperCase(Locale.ROOT);
+        if (!folderName.contentEquals(folderHolder.name.getText())) {
+            folderHolder.name.setText(folderName);
+        }
         int size = topic.images == null ? 0 : topic.images.size();
         TextView textView = folderHolder.count;
         StringBuilder sb = new StringBuilder();
@@ -234,7 +268,10 @@ final class FolderAdapter extends BaseAdapter {
         sb.append(size == 1 ? " imagem" : " imagens");
         sb.append(" · ");
         sb.append(FormatUtil.relativeTime(topic.updatedAt));
-        textView.setText(sb.toString());
+        String countText = sb.toString();
+        if (!countText.contentEquals(textView.getText())) {
+            textView.setText(countText);
+        }
         loadCover(folderHolder.big, topic, 0);
         loadCover(folderHolder.top, topic, 1);
         loadCover(folderHolder.bottom, topic, 2);
@@ -253,19 +290,24 @@ final class FolderAdapter extends BaseAdapter {
             folderHolder.extra1.setFadeLeftPx(size > 3 ? fade : 0);
             folderHolder.extra1.setFadeTopPx(0);
         }
-        // nome/contagem acompanham fonte e contraste mesmo em vista reciclada
-        folderHolder.name.setTypeface(Appearance.typeface(true));
-        folderHolder.count.setTypeface(Appearance.typeface(false));
-        int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
-                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
-        folderHolder.name.setTextColor(ColorUtil.contrastText(effectiveBg));
-        folderHolder.count.setTextColor(ColorUtil.dimText(effectiveBg));
+        // nome/contagem acompanham fonte e contraste mesmo em vista
+        // reciclada (só reaplica quando o tema muda)
+        if (styleChanged) {
+            folderHolder.name.setTypeface(Appearance.typeface(true));
+            folderHolder.count.setTypeface(Appearance.typeface(false));
+            int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
+                    ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+            folderHolder.name.setTextColor(ColorUtil.contrastText(effectiveBg));
+            folderHolder.count.setTextColor(ColorUtil.dimText(effectiveBg));
+        }
         folderHolder.dragBadge.setVisibility(host.reorderFoldersMode ? 0 : 8);
         if (host.reorderFoldersMode && i == host.dragFromPosition) {
             f = 0.35f;
         }
-        linearLayout.setAlpha(f);
-        linearLayout.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
+        if (linearLayout.getAlpha() != f) linearLayout.setAlpha(f);
+        if (!(linearLayout.getLayoutParams() instanceof AbsListView.LayoutParams)) {
+            linearLayout.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
+        }
         return linearLayout;
     }
 }

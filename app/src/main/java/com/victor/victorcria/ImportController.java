@@ -162,7 +162,13 @@ final class ImportController {
             arrayDeque.push(DocumentsContract.getTreeDocumentId(uri));
             String[] strArr = {"document_id", "_display_name", "mime_type"};
             boolean z = true;
-            while (!arrayDeque.isEmpty() && !host.importCancelled) {
+            // tetos de varredura: árvore gigante/hostil não enche a
+            // memória nem roda para sempre; o lote importa até o teto
+            int dirsSeen = 0;
+            while (!arrayDeque.isEmpty() && !host.importCancelled
+                    && dirsSeen < FileUtil.MAX_IMPORT_DIRS
+                    && arrayList.size() < FileUtil.MAX_IMPORT_ITEMS) {
+                dirsSeen++;
                 String str = (String) arrayDeque.pop();
                 if (hashSet.add(str)) {
                     try {
@@ -185,6 +191,9 @@ final class ImportController {
                                     String string2 = columnIndex2 >= 0 ? cursor2.getString(columnIndex2) : str2;
                                     if (columnIndex3 >= 0) {
                                         str2 = cursor2.getString(columnIndex3);
+                                    }
+                                    if (arrayList.size() >= FileUtil.MAX_IMPORT_ITEMS) {
+                                        break;
                                     }
                                     if (string != null) {
                                         if ("vnd.android.document/directory".equals(str2)) {
@@ -310,7 +319,9 @@ final class ImportController {
             } else {
                 String str = "pin:" + pinImage.key;
                 if (set.add(str)) {
+                    int tried = 0;
                     for (String str2 : pinImage.candidateUrls) {
+                        if (++tried > FileUtil.MAX_CANDIDATE_URLS) break;
                         if (importProgress.cancelled) {
                             break;
                         }
@@ -377,11 +388,13 @@ final class ImportController {
         final AtomicInteger atomicInteger2 = new AtomicInteger();
         final AtomicInteger atomicInteger3 = new AtomicInteger();
         final AtomicInteger atomicInteger4 = new AtomicInteger();
-        int size = pinterestPage.images.size();
+        int size = Math.min(pinterestPage.images.size(), FileUtil.MAX_IMPORT_ITEMS);
         ImportProgressViews.update(host, importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
         ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(host.TAB_LESSONS);
         CountDownLatch countDownLatch = new CountDownLatch(size);
+        int submittedPin = 0;
         for (final NetUtil.PinImage pinImage : pinterestPage.images) {
+            if (++submittedPin > size) break;
             final Set set = synchronizedSet;
             final CountDownLatch countDownLatch2 = countDownLatch;
             Set set2 = synchronizedSet;
@@ -430,7 +443,8 @@ final class ImportController {
                 if (set.add(webImage.sourceKey)) {
                     boolean z = false;
                     int i2 = 0;
-                    while (i2 < webImage.candidateUrls.size()) {
+                    while (i2 < webImage.candidateUrls.size()
+                            && i2 < FileUtil.MAX_CANDIDATE_URLS) {
                         String str3 = webImage.candidateUrls.get(i2);
                         boolean z2 = i2 == webImage.candidateUrls.size() - 1;
                         if (importProgress.cancelled) {
@@ -507,12 +521,14 @@ final class ImportController {
         final AtomicInteger atomicInteger2 = new AtomicInteger();
         final AtomicInteger atomicInteger3 = new AtomicInteger();
         final AtomicInteger atomicInteger4 = new AtomicInteger();
-        int size = list.size();
+        int size = Math.min(list.size(), FileUtil.MAX_IMPORT_ITEMS);
         ImportProgressViews.update(host, importProgress, "Baixando 0 de " + size + " para \"" + topic.name + "\"…", 0, size);
         ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(host.TAB_LESSONS);
         CountDownLatch countDownLatch = new CountDownLatch(size);
         Iterator it = list.iterator();
-        while (it.hasNext()) {
+        int submittedWeb = 0;
+        while (it.hasNext() && submittedWeb < size) {
+            submittedWeb++;
             final NetUtil.WebImage webImage = (NetUtil.WebImage) it.next();
             final Set set = synchronizedSet;
             final CountDownLatch countDownLatch2 = countDownLatch;
@@ -637,18 +653,14 @@ final class ImportController {
         try {
             String type = host.getContentResolver().getType(uri);
             String extensionFromMimeType = type != null ? MimeTypeMap.getSingleton().getExtensionFromMimeType(type) : null;
-            if (extensionFromMimeType == null || extensionFromMimeType.isEmpty()) {
-                extensionFromMimeType = "jpg";
-            }
+            // extensão de fora nunca vira subcaminho no nome do arquivo
+            extensionFromMimeType = FileUtil.safeExtension(extensionFromMimeType);
             newImageFile = host.store.newImageFile(extensionFromMimeType);
-            try (InputStream openInputStream = host.getContentResolver().openInputStream(uri);
-                 FileOutputStream fileOutputStream = new FileOutputStream(newImageFile)) {
+            try (InputStream openInputStream = host.getContentResolver().openInputStream(uri)) {
                 if (openInputStream == null) throw new IllegalStateException("sem acesso");
-                byte[] bArr = new byte[65536];
-                int read;
-                while ((read = openInputStream.read(bArr)) > 0) {
-                    fileOutputStream.write(bArr, 0, read);
-                }
+                // streaming com teto: parcial é apagado no catch abaixo
+                FileUtil.copyLimitedToFile(openInputStream, newImageFile,
+                        FileUtil.MAX_IMAGE_BYTES, null);
             }
             if (!FileUtil.isDecodableImage(newImageFile)) {
                 throw new IllegalStateException("não é imagem legível");
@@ -749,13 +761,15 @@ final class ImportController {
             Uri uri = Uri.parse(uriStr);
             String mime = strArr.length > 3 ? strArr[3] : "";
             String ext = mime != null && mime.contains("/") ? mime.substring(mime.lastIndexOf('/') + 1) : "jpg";
-            if (ext.isEmpty() || ext.length() > 5) ext = "jpg";
+            ext = FileUtil.safeExtension(ext);
             newImageFile = host.store.newImageFile(ext);
-            try (InputStream in = host.getContentResolver().openInputStream(uri);
-                 FileOutputStream out = new FileOutputStream(newImageFile)) {
+            try (InputStream in = host.getContentResolver().openInputStream(uri)) {
                 if (in == null) throw new IllegalStateException("sem acesso");
-                byte[] buf = new byte[65536]; int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                // teto + cancelamento durante a cópia (não só antes):
+                // parcial apagado no catch, sem contar como falha
+                FileUtil.copyLimitedToFile(in, newImageFile,
+                        FileUtil.MAX_IMAGE_BYTES,
+                        () -> importProgress.cancelled);
             }
             if (!FileUtil.isDecodableImage(newImageFile)) throw new IllegalStateException("não é imagem legível");
             Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());

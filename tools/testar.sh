@@ -35,3 +35,21 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BackGuardTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.GridScrollRestoreTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SocialScrollGuardTest
+# testes do lote final: fontes embutidas (JVM pura), FileUtil e
+# RetainedScreen (precisam de android.jar no classpath p/ compilar)
+AJAR=""
+for c in "${ANDROID_HOME:-}/platforms/android-34/android.jar" \
+         "${ANDROID_SDK_ROOT:-}/platforms/android-34/android.jar" \
+         "$HOME/workspace/android-sdk/platforms/android-34/android.jar"; do
+  if [ -f "$c" ]; then AJAR="$c"; break; fi
+done
+if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name android.jar 2>/dev/null | head -n1); fi
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/javac" -encoding UTF-8 -cp "$AJAR" -d "$OUT" \
+  app/src/main/java/com/victor/victorcria/FileUtil.java \
+  app/src/test/java/com/victor/victorcria/FileUtilTest.java \
+  app/src/main/java/com/victor/victorcria/RetainedScreen.java \
+  app/src/test/java/com/victor/victorcria/RetainedScreenTest.java \
+  app/src/test/java/com/victor/victorcria/EmbeddedFontsTest.java
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.FileUtilTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.RetainedScreenTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.EmbeddedFontsTest .

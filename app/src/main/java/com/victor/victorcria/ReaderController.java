@@ -121,6 +121,39 @@ final class ReaderController {
 
     volatile int readerRenderToken = 0;
 
+    // Camada de detalhe do zoom: recortes nítidos da região visível
+    // desenhados SOBRE a faixa base, na mesma geometria (a faixa não
+    // muda de tamanho/escala, então não há snap nem perda de inércia:
+    // quem rola/pinça é o ZoomImageView de sempre; o recorte só
+    // troca o borrão por pixel de verdade quando o zoom assenta).
+    View readerDetailOverlay;
+
+    java.util.List<Bitmap> detailStripPages;
+
+    int[] detailStripOffsets;
+
+    int detailStripCenterPage = -1;
+
+    boolean detailStripVertical = true;
+
+    float detailContentW = 0f;
+
+    float detailContentH = 0f;
+
+    static final class DetailTile {
+        int page;
+        float[] region;
+        float scale;
+        Bitmap bmp;
+        long installedAt;
+    }
+
+    final java.util.List<DetailTile> detailTiles = new java.util.ArrayList<>();
+
+    volatile int detailGeneration = 0;
+
+    final Runnable detailPending = () -> checkReaderDetail();
+
     /* JADX INFO: Access modifiers changed from: private */
 
     public void bookAddOptions() {
@@ -234,6 +267,16 @@ final class ReaderController {
         this.readerRenderToken++;
 
         synchronized (this.readerPageCache) { this.readerPageCache.clear(); }
+
+        this.detailGeneration++;
+        this.detailTiles.clear();
+        this.detailStripPages = null;
+        this.detailStripOffsets = null;
+        this.detailStripCenterPage = -1;
+        host.mainHandler.removeCallbacks(this.detailPending);
+        if (this.readerDetailOverlay != null) {
+            this.readerDetailOverlay.invalidate();
+        }
 
         this.readerAdvancing = false;
 
@@ -1076,9 +1119,31 @@ final class ReaderController {
 
         this.readerZoom = zoomImageView;
 
-        this.readerZoom.setOnPanListener(() -> checkReaderContinuousEdge());
+        this.readerZoom.setOnPanListener(() -> {
+            checkReaderContinuousEdge();
+            onReaderPanForDetail();
+        });
 
         frameLayout.addView(zoomImageView, new FrameLayout.LayoutParams(-1, -1));
+
+        // recorte nítido do zoom: transparente ao toque (quem recebe
+        // dedo/pinça continua sendo o ZoomImageView embaixo)
+        this.readerDetailOverlay = new View(host) {
+            private final android.graphics.Paint detailPaint =
+                    new android.graphics.Paint(
+                            android.graphics.Paint.FILTER_BITMAP_FLAG);
+            private final android.graphics.RectF detailDest =
+                    new android.graphics.RectF();
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                drawReaderDetail(canvas, detailPaint, detailDest);
+            }
+        };
+        this.readerDetailOverlay.setClickable(false);
+        this.readerDetailOverlay.setFocusable(false);
+        frameLayout.addView(this.readerDetailOverlay,
+                new FrameLayout.LayoutParams(-1, -1));
 
         final float[] fArr = new float[2];
 
@@ -2384,7 +2449,11 @@ final class ReaderController {
                 for (Bitmap bmp : readerPageCache.values()) {
                     bytes += bmp.getByteCount();
                 }
-                if (readerPageCache.size() >= 9
+                int baseCount = 0;
+                for (String k : readerPageCache.keySet()) {
+                    if (!k.startsWith("d:")) baseCount++;
+                }
+                if (baseCount >= 9
                         || bytes >= CacheLimits.PDF_BYTES) return;
             }
             ReaderPageCache.cachedPage(readerPageCache, session, page, width);
@@ -2431,6 +2500,8 @@ final class ReaderController {
                 mode != 2 ? offsets[2] : 0f,
                 readerCurrCross, readerCurrSize);
         readerZoom.setPageStrip(pages, mode != 2, gap);
+        snapshotDetailStrip(pages, page, mode != 2);
+        scheduleDetailCheck();
         float shift = (oldCurrStart - offsets[2]) * readerZoom.currentScale();
         readerZoom.keepViewWithShift(vertical ? 0f : shift,
                 vertical ? shift : 0f);
@@ -2727,6 +2798,7 @@ final class ReaderController {
                     readerMode != 2 ? focus : 0f,
                     currCross, currSize);
             readerZoom.setPageStrip(pages, readerMode != 2, 24);
+            snapshotDetailStrip(pages, i2, readerMode != 2);
             if (seamless) {
                 // mesmo ponto visual, sem corte nem repetição: desloca
                 // exatamente a diferença de início da página de origem
@@ -2755,6 +2827,7 @@ final class ReaderController {
                 pendingReaderSeamless = false;
             // se o dedo/inércia continuou durante a renderização, já reavalia
             checkReaderContinuousEdge();
+            scheduleDetailCheck();
         }
     }
 
@@ -2780,5 +2853,208 @@ final class ReaderController {
         host.suppressGridRestore = true; // sem a pasta: começa do início
         host.render();
         host.toast("Pasta removida da biblioteca.");
+    }
+
+    /** Fotografa a geometria da faixa instalada (mesma conta do
+     *  setPageStrip) para o recorte cair sobre a página certa mesmo
+     *  depois de avanço contínuo/refill trocarem a faixa. */
+    void snapshotDetailStrip(java.util.List<Bitmap> pages, int centerPage,
+            boolean vertical) {
+        this.detailStripPages = pages;
+        this.detailStripCenterPage = centerPage;
+        this.detailStripVertical = vertical;
+        this.detailStripOffsets = new int[pages.size()];
+        int total = 0;
+        int cross = 0;
+        boolean first = true;
+        for (int k = 0; k < pages.size(); k++) {
+            Bitmap b = pages.get(k);
+            this.detailStripOffsets[k] = total;
+            if (b == null) continue;
+            if (!first) {
+                total += 24;
+                this.detailStripOffsets[k] = total;
+            }
+            first = false;
+            total += vertical ? b.getHeight() : b.getWidth();
+            cross = Math.max(cross, vertical ? b.getWidth() : b.getHeight());
+        }
+        this.detailContentW = vertical ? cross : total;
+        this.detailContentH = vertical ? total : cross;
+        if (this.readerDetailOverlay != null) {
+            this.readerDetailOverlay.invalidate();
+        }
+    }
+
+    /** Pan/pinça/inércia: o recorte acompanha o desenho na hora e o
+     *  re-render só é agendado (debounce) — durante o gesto vale a
+     *  página base ampliada, sem travar dedo nem inércia. */
+    void onReaderPanForDetail() {
+        if (this.readerDetailOverlay != null) {
+            this.readerDetailOverlay.invalidate();
+        }
+        scheduleDetailCheck();
+    }
+
+    void scheduleDetailCheck() {
+        // Runnable único reusado: pan/inércia chama isto a cada
+        // quadro e não pode alocar nem enfileirar sem fim
+        host.mainHandler.removeCallbacks(this.detailPending);
+        // espera o gesto/inércia assentar: pan contínuo adia sempre
+        host.mainHandler.postDelayed(this.detailPending, 170L);
+    }
+
+    /** Com zoom assentado, pede recorte nítido das páginas visíveis
+     *  que ainda não estão cobertas. Render fora da UI, um recorte
+     *  por página visível (no máximo 2), teto de pixels no cache. */
+    void checkReaderDetail() {
+        if (!this.readerOpen || this.readerSession == null
+                || this.readerZoom == null || this.detailStripPages == null
+                || this.readerZoom.isPinching() || this.readerAdvancing) {
+            return;
+        }
+        float zoom = this.readerZoom.zoomFactor();
+        if (zoom < ReaderPageCache.DETAIL_MIN_ZOOM) return;
+        float scale = this.readerZoom.currentScale();
+        if (!(scale > 0f) || this.readerZoom.getWidth() <= 0) return;
+        float visLeft = -this.readerZoom.translationX() / scale;
+        float visTop = -this.readerZoom.translationY() / scale;
+        float visRight = visLeft + this.readerZoom.getWidth() / scale;
+        float visBottom = visTop + this.readerZoom.getHeight() / scale;
+        final PdfUtil.Session session = this.readerSession;
+        final float detailScale = ReaderPageCache.detailScale(scale, zoom);
+        if (!(detailScale > 0f)) return;
+        java.util.List<Object[]> jobs = new java.util.ArrayList<>();
+        for (int k = 0; k < this.detailStripPages.size(); k++) {
+            Bitmap base = this.detailStripPages.get(k);
+            if (base == null) continue;
+            int page = this.detailStripCenterPage + k - 2;
+            if (page < 0 || page >= this.readerPageCount) continue;
+            float pageLeft = this.detailStripVertical
+                    ? (this.detailContentW - base.getWidth()) / 2f
+                    : this.detailStripOffsets[k];
+            float pageTop = this.detailStripVertical
+                    ? this.detailStripOffsets[k]
+                    : (this.detailContentH - base.getHeight()) / 2f;
+            float x0 = Math.max(visLeft, pageLeft);
+            float y0 = Math.max(visTop, pageTop);
+            float x1 = Math.min(visRight, pageLeft + base.getWidth());
+            float y1 = Math.min(visBottom, pageTop + base.getHeight());
+            if (x1 - x0 < 8f || y1 - y0 < 8f) continue;
+            float rx = x0 - pageLeft;
+            float ry = y0 - pageTop;
+            float rw = x1 - x0;
+            float rh = y1 - y0;
+            boolean covered = false;
+            for (DetailTile tile : this.detailTiles) {
+                if (tile.page == page && tile.bmp != null
+                        && !tile.bmp.isRecycled()
+                        && ReaderPageCache.detailCovers(tile.region,
+                                tile.scale, rx, ry, rw, rh, scale)) {
+                    covered = true;
+                    break;
+                }
+            }
+            if (covered) continue;
+            float[] region = ReaderPageCache.quantizeRegion(rx, ry, rw, rh,
+                    base.getWidth(), base.getHeight());
+            jobs.add(new Object[]{page, base.getWidth(), region});
+        }
+        if (jobs.isEmpty()) return;
+        final int generation = ++this.detailGeneration;
+        host.ioPool.execute(() -> {
+            java.util.List<DetailTile> ready = new java.util.ArrayList<>();
+            for (Object[] job : jobs) {
+                // avanço de faixa tem prioridade: recorte espera a
+                // próxima assentada em vez de segurar a sessão
+                if (generation != this.detailGeneration
+                        || session != this.readerSession
+                        || this.readerAdvancing) return;
+                int page = (Integer) job[0];
+                int baseWidth = (Integer) job[1];
+                float[] region = (float[]) job[2];
+                Bitmap bmp = ReaderPageCache.cachedDetail(
+                        this.readerPageCache, session, page, baseWidth,
+                        region[0], region[1], region[2], region[3],
+                        detailScale);
+                if (bmp == null) continue;
+                DetailTile tile = new DetailTile();
+                tile.page = page;
+                tile.region = region;
+                tile.scale = detailScale;
+                tile.bmp = bmp;
+                ready.add(tile);
+            }
+            if (ready.isEmpty()) return;
+            host.runOnUiThread(() -> {
+                if (generation != this.detailGeneration
+                        || session != this.readerSession
+                        || !this.readerOpen) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                for (DetailTile tile : ready) {
+                    tile.installedAt = now;
+                    this.detailTiles.removeIf(t -> t.page == tile.page);
+                    this.detailTiles.add(tile);
+                }
+                // só os recortes recentes ficam: página longe do
+                // centro não segura memória/textura
+                while (this.detailTiles.size() > 3) {
+                    this.detailTiles.remove(0);
+                }
+                if (this.readerDetailOverlay != null) {
+                    this.readerDetailOverlay.invalidate();
+                }
+            });
+        });
+    }
+
+    /** Desenha os recortes sobre a faixa, na geometria exata dela:
+     *  mesma escala/translação do ZoomImageView, sem tocar nelas.
+     *  Entrada com fade curto (só nitidez muda, nada se move). */
+    void drawReaderDetail(Canvas canvas, android.graphics.Paint paint,
+            android.graphics.RectF dest) {
+        if (this.detailTiles.isEmpty() || this.readerZoom == null
+                || this.detailStripPages == null
+                || this.detailStripOffsets == null) return;
+        // histerese: some só abaixo de 1,2x (não pisca no limiar)
+        if (this.readerZoom.zoomFactor() < 1.2f) return;
+        float scale = this.readerZoom.currentScale();
+        if (!(scale > 0f)) return;
+        float tx = this.readerZoom.translationX();
+        float ty = this.readerZoom.translationY();
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean fading = false;
+        for (DetailTile tile : this.detailTiles) {
+            if (tile.bmp == null || tile.bmp.isRecycled()) continue;
+            int slot = tile.page - this.detailStripCenterPage + 2;
+            if (slot < 0 || slot >= this.detailStripPages.size()) continue;
+            Bitmap base = this.detailStripPages.get(slot);
+            if (base == null) continue;
+            float pageLeft = this.detailStripVertical
+                    ? (this.detailContentW - base.getWidth()) / 2f
+                    : this.detailStripOffsets[slot];
+            float pageTop = this.detailStripVertical
+                    ? this.detailStripOffsets[slot]
+                    : (this.detailContentH - base.getHeight()) / 2f;
+            dest.set((pageLeft + tile.region[0]) * scale + tx,
+                    (pageTop + tile.region[1]) * scale + ty,
+                    (pageLeft + tile.region[0] + tile.region[2]) * scale + tx,
+                    (pageTop + tile.region[1] + tile.region[3]) * scale + ty);
+            if (dest.right < 0f || dest.bottom < 0f
+                    || dest.left > canvas.getWidth()
+                    || dest.top > canvas.getHeight()) continue;
+            long age = now - tile.installedAt;
+            if (age < 110L) {
+                paint.setAlpha((int) (255L * Math.max(0L, age) / 110L));
+                fading = true;
+            } else {
+                paint.setAlpha(255);
+            }
+            canvas.drawBitmap(tile.bmp, null, dest, paint);
+        }
+        paint.setAlpha(255);
+        if (fading && this.readerDetailOverlay != null) {
+            this.readerDetailOverlay.postInvalidateOnAnimation();
+        }
     }
 }

@@ -574,12 +574,26 @@ public final class NetUtil {
     }
 
     public static long downloadToFile(String str, File file, CancelFlag cancelFlag, String str2, String str3) throws IOException {
+        // atômico: baixa para <arquivo>.part e só renomeia para o nome
+        // final depois de completo e decodificável; cancelamento, teto,
+        // rede cortada ou conteúdo que não é imagem apagam o parcial e
+        // lançam — quem chamou nunca vê meia imagem como se fosse boa
+        if (file == null) throw new IOException("sem destino");
+        File parent = file.getParentFile();
+        if (parent != null) parent.mkdirs();
+        File part = new File(parent, file.getName() + ".part");
         String hostOf = hostOf(str);
+        String url = str;
         for (int i = 0; i <= 5; i++) {
-            if (!isHttpUrl(str)) {
-                throw new IOException("URL não permitida: " + str);
+            if (!isHttpUrl(url)) {
+                throw new IOException("URL não permitida");
             }
-            HttpURLConnection open = open(str, null, hostOf.equalsIgnoreCase(hostOf(str)) ? str2 : null, str3, false);
+            if (cancelFlag != null && cancelFlag.isCancelled()) {
+                part.delete();
+                throw new IOException("cancelado");
+            }
+            HttpURLConnection open = open(url, null,
+                    hostOf.equalsIgnoreCase(hostOf(url)) ? str2 : null, str3, false);
             open.setInstanceFollowRedirects(false);
             open.setRequestProperty("Accept", "image/avif,image/webp,image/*,*/*;q=0.8");
             int responseCode = open.getResponseCode();
@@ -589,68 +603,77 @@ public final class NetUtil {
                 if (headerField == null || headerField.isEmpty() || i == 5) {
                     throw new IOException("redirect sem destino");
                 }
-                str = new URL(new URL(str), headerField).toString();
-            } else {
-                if (responseCode >= 400) {
+                String next = new URL(new URL(url), headerField).toString();
+                // sem downgrade: https não vira http no meio (cookie e
+                // conteúdo não descem para texto puro)
+                if (url.toLowerCase(Locale.ROOT).startsWith("https://")
+                        && !next.toLowerCase(Locale.ROOT).startsWith("https://")) {
+                    throw new IOException("redirect inseguro recusado");
+                }
+                url = next;
+                continue;
+            }
+            if (responseCode >= 400) {
+                open.disconnect();
+                throw new IOException("HTTP " + responseCode);
+            }
+            String contentType = open.getContentType();
+            if (contentType != null) {
+                String lowerCase = contentType.toLowerCase(Locale.ROOT);
+                if (lowerCase.startsWith("text/")
+                        || lowerCase.contains("application/json")
+                        || lowerCase.contains("application/xml")) {
                     open.disconnect();
-                    throw new IOException("HTTP " + responseCode);
-                }
-                String contentType = open.getContentType();
-                if (contentType != null) {
-                    String lowerCase = contentType.toLowerCase(Locale.ROOT);
-                    if (lowerCase.startsWith("text/") || lowerCase.contains("application/json") || lowerCase.contains("application/xml")) {
-                        open.disconnect();
-                        throw new IOException("não é imagem (" + contentType + ")");
-                    }
-                }
-                InputStream inputStream = open.getInputStream();
-                String contentEncoding = open.getContentEncoding();
-                if (contentEncoding != null && contentEncoding.toLowerCase(Locale.ROOT).contains("gzip")) {
-                    inputStream = new GZIPInputStream(inputStream);
-                }
-                try {
-                    FileOutputStream fileOutputStream = new FileOutputStream(file);
-                    try {
-                        byte[] bArr = new byte[65536];
-                        long j = 0;
-                        while (true) {
-                            int read = inputStream.read(bArr);
-                            if (read <= 0) {
-                                fileOutputStream.close();
-                                inputStream.close();
-                                // sem disconnect(): a conexão volta pro pool (keep-alive)
-                                if (j > 0) {
-                                    // valida que é imagem de verdade (não página de erro)
-                                    android.graphics.BitmapFactory.Options bo = new android.graphics.BitmapFactory.Options();
-                                    bo.inJustDecodeBounds = true;
-                                    android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath(), bo);
-                                    if (bo.outWidth > 0 && bo.outHeight > 0) return j;
-                                    file.delete();
-                                    throw new IOException("não é imagem válida");
-                                }
-                                file.delete();
-                                throw new IOException("arquivo vazio");
-                            }
-                            if (cancelFlag != null && cancelFlag.isCancelled()) {
-                                throw new IOException("cancelado");
-                            }
-                            j += read;
-                            if (j > MAX_IMAGE_BYTES) {
-                                throw new IOException("arquivo grande demais");
-                            }
-                            fileOutputStream.write(bArr, 0, read);
-                        }
-                    } finally {
-                        try { fileOutputStream.close(); } catch (Exception ignored) { }
-                    }
-                } catch (Throwable th) {
-                    try { inputStream.close(); } catch (Exception ignored) { }
-                    open.disconnect();
-                    file.delete();
-                    throw th;
+                    throw new IOException("não é imagem (" + contentType + ")");
                 }
             }
+            long declared = open.getContentLengthLong();
+            if (declared > MAX_IMAGE_BYTES) {
+                open.disconnect();
+                throw new IOException("arquivo grande demais");
+            }
+            InputStream inputStream = open.getInputStream();
+            String contentEncoding = open.getContentEncoding();
+            if (contentEncoding != null
+                    && contentEncoding.toLowerCase(Locale.ROOT).contains("gzip")) {
+                inputStream = new GZIPInputStream(inputStream);
+            }
+            try {
+                long total;
+                try {
+                    total = FileUtil.copyLimitedToFile(inputStream, part,
+                            MAX_IMAGE_BYTES,
+                            cancelFlag == null ? null : cancelFlag::isCancelled);
+                } finally {
+                    try { inputStream.close(); } catch (Exception ignored) { }
+                }
+                if (total == 0) throw new IOException("arquivo vazio");
+                if (declared > 0 && total != declared
+                        && (contentEncoding == null
+                                || !contentEncoding.toLowerCase(Locale.ROOT)
+                                        .contains("gzip"))) {
+                    throw new IOException("download truncado");
+                }
+                // valida que é imagem de verdade (não página de erro)
+                android.graphics.BitmapFactory.Options bo =
+                        new android.graphics.BitmapFactory.Options();
+                bo.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(part.getAbsolutePath(), bo);
+                if (bo.outWidth <= 0 || bo.outHeight <= 0) {
+                    throw new IOException("não é imagem válida");
+                }
+                // completo e válido: entra no nome final de uma vez
+                // (troca com rollback se já havia arquivo ali)
+                FileUtil.atomicReplace(part, file);
+                return total;
+            } catch (Throwable th) {
+                open.disconnect();
+                part.delete();
+                if (th instanceof IOException) throw (IOException) th;
+                throw new IOException(th);
+            }
         }
+        part.delete();
         throw new IOException("redirects demais");
     }
 
@@ -837,11 +860,22 @@ public final class NetUtil {
     }
 
     public static boolean isHttpUrl(String str) {
-        if (str == null) {
+        if (str == null || str.length() > 8192) {
             return false;
         }
         String lowerCase = str.trim().toLowerCase(Locale.ROOT);
-        return lowerCase.startsWith("https://") || lowerCase.startsWith("http://");
+        if (!lowerCase.startsWith("https://") && !lowerCase.startsWith("http://")) {
+            return false;
+        }
+        try {
+            URL u = new URL(str.trim());
+            // host de verdade e sem credencial embutida na URL
+            // (user:senha@host vazaria para log/origem salva)
+            return u.getHost() != null && !u.getHost().isEmpty()
+                    && u.getUserInfo() == null;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static boolean isPinterestUrl(String str) {

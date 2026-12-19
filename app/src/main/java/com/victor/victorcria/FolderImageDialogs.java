@@ -23,12 +23,12 @@ final class FolderImageDialogs {
             arrayList.add("＋ Nova pasta: " + str.trim());
         }
         arrayList.add("＋ Nova pasta com outro nome…");
-        host.themedDialog().setTitle("Colocar as imagens em qual pasta?").setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda239
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Colocar as imagens em qual pasta?").setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda239
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m47x6b5f2e5e(host, size, consumer, z, str, dialogInterface, i);
             }
-        }).show();
+        }).create(), null);
     }
 
     static void m46xf71ff5ff(MainActivity host, Consumer consumer, String str) {
@@ -112,12 +112,12 @@ final class FolderImageDialogs {
     }
 
     static void folderOptions(MainActivity host, final Store.Topic topic) {
-        host.themedDialog().setTitle(topic.name).setItems(new String[]{"Abrir pasta", "Adicionar à prancheta", "Renomear", "Reorganizar", "Apagar"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda287
+        NotesDialog.showSmooth(host.themedDialog().setTitle(topic.name).setItems(new String[]{"Abrir pasta", "Adicionar à prancheta", "Renomear", "Reorganizar", "Apagar"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda287
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m83lambda$folderOptions$20$comvictorvictorcriaMainActivity(host, topic, dialogInterface, i);
             }
-        }).show();
+        }).create(), null);
     }
 
     static void m82lambda$folderOptions$19$comvictorvictorcriaMainActivity(MainActivity host, Store.Topic topic, String str) {
@@ -161,12 +161,12 @@ final class FolderImageDialogs {
         strArr[MainActivity.TAB_LESSONS] = imageItem.hasNote() ? "Ver / editar notas ✎" : "Adicionar notas";
         strArr[5] = "Mover para outra pasta";
         strArr[MainActivity.TAB_PROFILE] = "Apagar";
-        title.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda312
+        NotesDialog.showSmooth(title.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda312
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m88lambda$imageOptions$63$comvictorvictorcriaMainActivity(host, topic, imageItem, dialogInterface, i);
             }
-        }).show();
+        }).create(), null);
     }
 
     static void m87lambda$imageOptions$62$comvictorvictorcriaMainActivity(MainActivity host, Store.ImageItem imageItem, String str) {
@@ -228,12 +228,12 @@ final class FolderImageDialogs {
         for (int i = 0; i < arrayList.size(); i++) {
             strArr[i] = ((Store.Topic) arrayList.get(i)).name;
         }
-        host.themedDialog().setTitle("Mover para…").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda1
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Mover para…").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda1
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 m110lambda$moveImage$66$comvictorvictorcriaMainActivity(host, topic, imageItem, arrayList, dialogInterface, i2);
             }
-        }).show();
+        }).create(), null);
     }
 
     static void m110lambda$moveImage$66$comvictorvictorcriaMainActivity(MainActivity host, Store.Topic topic, Store.ImageItem imageItem, List list, DialogInterface dialogInterface, int i) {
@@ -260,12 +260,12 @@ final class FolderImageDialogs {
         for (int i = 0; i < host.store.topics.size(); i++) {
             strArr[i] = host.store.topics.get(i).name;
         }
-        host.themedDialog().setTitle("Adicionar em qual pasta?").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda172
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Adicionar em qual pasta?").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda172
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 m118xbc81f775(host, dialogInterface, i2);
             }
-        }).show();
+        }).create(), null);
     }
 
     static void m117xbf131f4b(MainActivity host, String str) {

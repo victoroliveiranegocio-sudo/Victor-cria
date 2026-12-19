@@ -17,6 +17,13 @@ final class ImageGridAdapter extends BaseAdapter {
     private final List<ImageRef> refs;
     private final boolean selectable;
 
+    /** Assinatura de tema por célula: fundo/raio/fonte só são
+     *  reaplicados quando o tema muda, não a cada bind da rolagem
+     *  (alocar 4 GradientDrawable por célula travava a grade).
+     *  Miniaturas continuam coladas e com o mesmo canto. */
+    private final java.util.WeakHashMap<View, String> styleSigs =
+            new java.util.WeakHashMap<>();
+
     ImageGridAdapter(MainActivity host, List<ImageRef> list, boolean z) {
         this.host = host;
         this.refs = list;
@@ -95,17 +102,26 @@ final class ImageGridAdapter extends BaseAdapter {
             frameLayout.addView(imageHolder.dragBadge);
             frameLayout.setTag(imageHolder);
         }
-        imageHolder.image.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
-        if (imageHolder.image instanceof GradientImageView) {
-            ((GradientImageView) imageHolder.image).setCornerRadiusPx(
-                    host.dp(Math.min(Appearance.radiusFor(10), 16)));
+        String styleSig = Ui.SURFACE_ALT + ":" + Ui.SELECT + ":"
+                + Appearance.radiusFor(10) + ":" + Appearance.font;
+        if (!styleSig.equals(styleSigs.get(frameLayout))) {
+            styleSigs.put(frameLayout, styleSig);
+            imageHolder.image.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+            if (imageHolder.image instanceof GradientImageView) {
+                ((GradientImageView) imageHolder.image).setCornerRadiusPx(
+                        host.dp(Math.min(Appearance.radiusFor(10), 16)));
+            }
+            imageHolder.check.setBackground(host.roundedBg(Ui.SELECT, 20));
+            imageHolder.noteBadge.setBackground(host.roundedBg(Ui.SELECT, 16));
+            imageHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 18));
+            imageHolder.titleLabel.setTypeface(Appearance.typeface(true));
+            imageHolder.titleLabel.setTextColor(0xFFFFFFFF); // faixa preta: texto branco em qualquer tema
         }
-        imageHolder.check.setBackground(host.roundedBg(Ui.SELECT, 20));
-        imageHolder.noteBadge.setBackground(host.roundedBg(Ui.SELECT, 16));
-        imageHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 18));
-        imageHolder.titleLabel.setTypeface(Appearance.typeface(true));
-        imageHolder.titleLabel.setTextColor(0xFFFFFFFF); // faixa preta: texto branco em qualquer tema
-        frameLayout.setLayoutParams(new AbsListView.LayoutParams(dp, min));
+        if (!(frameLayout.getLayoutParams() instanceof AbsListView.LayoutParams)
+                || frameLayout.getLayoutParams().width != dp
+                || frameLayout.getLayoutParams().height != min) {
+            frameLayout.setLayoutParams(new AbsListView.LayoutParams(dp, min));
+        }
         // guarda de índice/nulo: refs pode mudar entre contagem e bind
         ImageRef imageRef = i >= 0 && i < this.refs.size() ? this.refs.get(i) : null;
         if (imageRef == null || imageRef.item == null) {
@@ -120,7 +136,10 @@ final class ImageGridAdapter extends BaseAdapter {
         host.loadThumbInto(imageHolder.image, imageRef.item);
         imageHolder.noteBadge.setVisibility(imageRef.item.hasNote() ? 0 : 8);
         if (imageRef.item.hasTitle()) {
-            imageHolder.titleLabel.setText(imageRef.item.title.trim());
+            String title = imageRef.item.title.trim();
+            if (!title.contentEquals(imageHolder.titleLabel.getText())) {
+                imageHolder.titleLabel.setText(title);
+            }
             imageHolder.titleLabel.setVisibility(0);
         } else {
             imageHolder.titleLabel.setVisibility(8);

@@ -38,13 +38,32 @@ final class Appearance {
     static final int ICON_PASTEL = 7;     // glifo pastel suave da própria cor
     static final int ICON_FROSTED = 8;    // glifo fosco translúcido adaptativo
 
-    // fonte (famílias do sistema Android; sem download externo)
+    // fonte: 0..5 são as famílias do sistema Android (valores antigos,
+    // intactos para não quebrar quem já tinha escolhido); 6..9 são
+    // fontes livres embutidas no APK (assets/fonts, licença OFL 1.1 —
+    // ver FONTES-LICENCAS.md), sem download nem rede
     static final int FONT_SYSTEM = 0;     // sans do sistema (atual)
     static final int FONT_SERIF = 1;
     static final int FONT_MONO = 2;
     static final int FONT_CASUAL = 3;
     static final int FONT_CURSIVE = 4;
     static final int FONT_CONDENSED = 5;
+    static final int FONT_MANROPE = 6;    // embutida, moderna
+    static final int FONT_LORA = 7;       // embutida, serifada editorial
+    static final int FONT_JETBRAINS = 8;  // embutida, monoespaçada
+    static final int FONT_CAVEAT = 9;     // embutida, manuscrita
+    static final int FONT_MAX = FONT_CAVEAT;
+
+    /** Arquivo em assets da fonte embutida, ou null se for do sistema. */
+    static String embeddedFontAsset(int fontValue) {
+        switch (fontValue) {
+            case FONT_MANROPE: return "fonts/manrope.ttf";
+            case FONT_LORA: return "fonts/lora.ttf";
+            case FONT_JETBRAINS: return "fonts/jetbrains-mono.ttf";
+            case FONT_CAVEAT: return "fonts/caveat.ttf";
+            default: return null;
+        }
+    }
 
     // forma das pastas
     static final int FOLDER_CURRENT = 0;  // quadrada de cantos arredondados (atual)
@@ -82,7 +101,15 @@ final class Appearance {
         return ctx.getSharedPreferences("victorcria_aparencia", Context.MODE_PRIVATE);
     }
 
+    // contexto do app (não da tela) só para ler as fontes de assets;
+    // guardado em todo load, mesmo com as preferências já lidas
+    private static Context appContext;
+
     static void load(Context ctx) {
+        if (ctx != null) {
+            try { appContext = ctx.getApplicationContext(); }
+            catch (Exception ignored) { appContext = ctx; }
+        }
         if (loaded) return;
         try {
             SharedPreferences p = prefs(ctx);
@@ -92,7 +119,7 @@ final class Appearance {
             shape = savedShape == 3 ? SHAPE_CURRENT : clamp(savedShape, 0, 2);
             if (savedShape == 3) p.edit().putInt("shape", shape).apply();
             iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, 8);
-            font = clamp(p.getInt("font", FONT_SYSTEM), 0, 5);
+            font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
             transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, 4);
             preset = clamp(p.getInt("preset", 0), -1, 64);
@@ -163,6 +190,20 @@ final class Appearance {
 
     /** Fonte dos textos principais conforme a dimensão escolhida. */
     static Typeface typeface(boolean bold) {
+        String asset = embeddedFontAsset(font);
+        if (asset != null) {
+            Typeface embedded = embeddedTypeface(font, asset, bold);
+            if (embedded != null) return embedded;
+            // embutida indisponível: cai para a família do sistema
+            // mais próxima, nunca para texto invisível/quebrado
+            int style = bold ? Typeface.BOLD : Typeface.NORMAL;
+            switch (font) {
+                case FONT_LORA: return Typeface.create(Typeface.SERIF, style);
+                case FONT_JETBRAINS: return Typeface.create(Typeface.MONOSPACE, style);
+                case FONT_CAVEAT: return Typeface.create("cursive", style);
+                default: return bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+            }
+        }
         int style = bold ? Typeface.BOLD : Typeface.NORMAL;
         switch (font) {
             case FONT_SERIF:
@@ -177,6 +218,48 @@ final class Appearance {
                 return Typeface.create("sans-serif-condensed", style);
             default:
                 return bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+        }
+    }
+
+    // cache das embutidas: [fonte][normal|negrito]; null = ainda não
+    // tentou, FAILED = tentou e falhou (não repete a leitura do asset
+    // a cada texto desenhado)
+    private static final Typeface[][] embeddedCache =
+            new Typeface[FONT_MAX + 1][2];
+    private static final Typeface FAILED = Typeface.DEFAULT;
+
+    private static Typeface embeddedTypeface(int fontValue, String asset,
+                                             boolean bold) {
+        int slot = bold ? 1 : 0;
+        synchronized (embeddedCache) {
+            Typeface cached = embeddedCache[fontValue][slot];
+            if (cached != null) return cached == FAILED ? null : cached;
+            Typeface loaded = loadEmbedded(asset, bold);
+            embeddedCache[fontValue][slot] = loaded != null ? loaded : FAILED;
+            return loaded;
+        }
+    }
+
+    /** Carrega a fonte variável de assets já no peso certo ('wght'
+     *  400/700 — o padrão de arquivo da Manrope é 200, fino demais).
+     *  Qualquer falha devolve null e quem chama usa o sistema. */
+    private static Typeface loadEmbedded(String asset, boolean bold) {
+        Context ctx = appContext;
+        if (ctx == null) return null;
+        try {
+            Typeface tf = new Typeface.Builder(ctx.getAssets(), asset)
+                    .setFontVariationSettings(bold ? "'wght' 700" : "'wght' 400")
+                    .build();
+            if (tf != null) return tf;
+        } catch (Exception ignored) {
+            // aparelho sem suporte à variação: tenta o caminho simples
+        }
+        try {
+            Typeface base = Typeface.createFromAsset(ctx.getAssets(), asset);
+            if (base == null) return null;
+            return bold ? Typeface.create(base, Typeface.BOLD) : base;
+        } catch (Exception ignored) {
+            return null;
         }
     }
 
@@ -285,7 +368,7 @@ final class Appearance {
         switch (which) {
             case 0: shape = clamp(value, 0, 2); break;
             case 1: iconStyle = clamp(value, 0, 8); break;
-            case 2: font = clamp(value, 0, 5); break;
+            case 2: font = clamp(value, 0, FONT_MAX); break;
             case 3: folder = clamp(value, 0, 3); break;
             case 4: transition = clamp(value, 0, 4); break;
             case 5: backdrop = clamp(value, 0, 4); break;

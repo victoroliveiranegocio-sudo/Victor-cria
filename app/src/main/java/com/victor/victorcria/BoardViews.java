@@ -103,7 +103,7 @@ final class BoardViews {
         return linearLayout;
     }
     static void help(MainActivity host) {
-        host.themedDialog().setTitle("Como usar a prancheta").setMessage("• Um dedo arrastando uma imagem: move só ela de lugar.\n• Pinça (aproximar/afastar os dedos): só zoom, suave.\n• Dois dedos arrastando juntos: passeia pela tela sem tirar as imagens do lugar.\n• Toque numa imagem para selecionar; arraste a alça ⤡ no canto para aumentar/diminuir só ela.\n• Botão +: adicionar imagens das pastas do app, do celular, do Pinterest ou dos sites salvos no Perfil.\n• Toque duplo numa imagem (ou botão ✎ Notas): abre as notas dela numa janela popup móvel com ✕.\n• Botão Conectar: toque numa imagem e depois em outra para criar a linha da árvore de ideias. Repetir o par remove a linha.\n• Botão Tirar: remove a imagem selecionada da prancheta (ela continua na pasta).\n• Botão ⌖: volta o zoom/posição ao normal.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Como usar a prancheta").setMessage("• Um dedo arrastando uma imagem: move só ela de lugar.\n• Pinça (aproximar/afastar os dedos): só zoom, suave.\n• Dois dedos arrastando juntos: passeia pela tela sem tirar as imagens do lugar.\n• Toque numa imagem para selecionar; arraste a alça ⤡ no canto para aumentar/diminuir só ela.\n• Botão +: adicionar imagens das pastas do app, do celular, do Pinterest ou dos sites salvos no Perfil.\n• Toque duplo numa imagem (ou botão ✎ Notas): abre as notas dela numa janela popup móvel com ✕.\n• Botão Conectar: toque numa imagem e depois em outra para criar a linha da árvore de ideias. Repetir o par remove a linha.\n• Botão Tirar: remove a imagem selecionada da prancheta (ela continua na pasta).\n• Botão ⌖: volta o zoom/posição ao normal.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).create(), null);
     }
     static void updateToolbar(MainActivity host, BoardView boardView, Button boardNotesButton, Button boardRemoveButton, Button boardConnectButton) {
         BoardView boardView2 = boardView;
@@ -151,7 +151,7 @@ final class BoardViews {
                 linearLayout.addView(host.boardChooserRow(it.next(), imageIndex, board -> { if (alertDialogArr[0] != null) alertDialogArr[0].dismiss(); consumer.accept(board); }));
             }
         }
-        alertDialogArr[0] = host.themedDialog().setTitle(str).setView(scrollView).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).show();
+        alertDialogArr[0] = NotesDialog.showSmooth(host.themedDialog().setTitle(str).setView(scrollView).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).create(), scrollView);
     }
     static ScrollView chooser(MainActivity host, LinearLayout linearLayout, Runnable onNewBoard) {
         ScrollView scrollView = new ElasticScrollView(host);

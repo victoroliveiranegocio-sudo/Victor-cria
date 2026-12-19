@@ -164,6 +164,40 @@ must "revela página já assentada" "janela ainda opaca" SocialBrowser.java
 check "sem barragem de retorno da janela" "0L, 350L, 900L" SocialBrowser.java
 check "sem barragem de retorno da grade" "0L, 600L, 1500L" SocialBrowser.java
 must "grade de download congela página" "pickerGuardGen" SocialBrowser.java
+
+# lote final de profissionalização (3.5.1+): telas vivas, Drive,
+# PDF/prancheta/popup, fontes livres embutidas
+must "perfil retido vivo" 'revealRetained("perfil"' ProfileTab.java
+must "aulas retidas vivas" 'revealRetained("aulas"' LessonsController.java
+must "cores retidas vivas" 'revealRetained("cores"' ColorsController.java
+must "assinatura core tema/fonte/acessibilidade/largura" "retainedSignatureCore" MainActivity.java
+must "abas fixas protegidas do despejo" "isProtectedKey" RetainedScreen.java
+must "busca de aulas não duplica" "não duplica rede" LessonsController.java
+must "drive single-flight" "OPERATION_LOCK" DriveBackup.java
+must "drive cancelamento" "cancelCurrentOperation" DriveBackup.java
+must "upload retomada por Range" "Content-Range" DriveBackup.java
+must "upload checksum md5" "md5Checksum" DriveBackup.java
+must "backup lock single-flight" "BACKUP_LOCK" BackupUtil.java
+must "zip whitelist" "classifyBackupEntry" BackupUtil.java
+check "zip-slip nunca pula calado" "startsWith(tmpCanon)) continue" BackupUtil.java
+must "auto-backup valida zip" "validateBackupZip" BackupUtil.java
+must "download atomico .part" '".part"' NetUtil.java
+must "importacao com teto" "MAX_IMPORT_ITEMS" ImportController.java
+must "restauracao single-flight" "RESTORING" BackupRestore.java
+check "prancheta sem ScaleGestureDetector amortecido" "ScaleGestureDetector" BoardView.java
+must "pinça 1:1 da prancheta" "pinchTransform" BoardView.java
+must "pilha de popups de login" "POPUP_STACK" SocialBrowser.java
+must "popunder de anúncio fecha sozinho" "shouldAutoClosePopup" SocialBrowser.java
+must "auth fora do adblock" "isAuthUrl" SocialBrowser.java
+must "diálogo sem salto de largura" "showSmooth" NotesDialog.java
+must "pdf detalhe com zoom" "renderRegion" PdfUtil.java
+must "pdf detalhe teto de pixels" "DETAIL_MAX_PIXELS" ReaderPageCache.java
+must "grade densa trunca percentual" "Math.floor" DenseGridCss.java
+must "fontes embutidas ligadas" "FONT_CAVEAT = 9" Appearance.java
+must "clamp da fonte cobre embutidas" "0, FONT_MAX)" Appearance.java
+check "clamp antigo da fonte" "clamp(value, 0, 5)" Appearance.java
+must "opções embutidas na loja" "Caveat manuscrita (embutida)" ThemeStore.java
+must "créditos das fontes" "SIL Open Font License" ../../../../../../../FONTES-LICENCAS.md
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

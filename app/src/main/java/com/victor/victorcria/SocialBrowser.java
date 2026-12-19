@@ -143,8 +143,104 @@ import java.util.function.ToLongFunction;
 final class SocialBrowser {
     private SocialBrowser() { }
 
+    /** Uma janela aberta pelo site (window.open). Login de verdade
+     *  abre janela dentro da janela (OAuth -> provedor -> confirmação):
+     *  cada uma é um quadro da pilha e fechar a de cima volta para a
+     *  de baixo viva, sem destruir a página que chamou. Os campos
+     *  socialPopup* do host espelham sempre o topo da pilha. */
+    static final class PopupFrame {
+        View overlay;
+        WebView webView;
+        TextView title;
+        String url = "";
+        boolean fromGesture = true;
+    }
+
+    private static final java.util.ArrayDeque<PopupFrame> POPUP_STACK =
+            new java.util.ArrayDeque<>();
+
+    private static PopupFrame topFrame() {
+        return POPUP_STACK.peek();
+    }
+
+    private static PopupFrame frameFor(WebView webView) {
+        for (PopupFrame frame : POPUP_STACK) {
+            if (frame.webView == webView) return frame;
+        }
+        return null;
+    }
+
+    private static void syncHostToTop(MainActivity host) {
+        PopupFrame top = topFrame();
+        host.socialPopupOverlay = top == null ? null : top.overlay;
+        host.socialPopupWebView = top == null ? null : top.webView;
+        host.socialPopupTitle = top == null ? null : top.title;
+        host.socialPopupUrl = top == null ? "" : top.url;
+    }
+
+    /** URL de login/autenticação: adblock (rede e cosmético) e grade
+     *  densa ficam fora dela — bloquear script de captcha/SSO ou
+     *  esconder campo do formulário quebra o login. */
+    static boolean isAuthUrl(String url) {
+        if (url == null) return false;
+        String u = url.toLowerCase(Locale.ROOT);
+        if (!u.startsWith("http://") && !u.startsWith("https://")) {
+            return false;
+        }
+        String[] tokens = {"accounts.", "login", "signin", "sign-in",
+                "oauth", "/auth", "auth.", "sso.", "/sso", "saml",
+                "openid", "recaptcha", "captcha", "checkpoint",
+                "two-factor", "two_factor", "/2fa", "appleid",
+                "connect.facebook.", "challenge", "verify",
+                "verification", "password", "session/new",
+                "sessions/new", "idmsa", "securetoken"};
+        for (String token : tokens) {
+            if (u.contains(token)) return true;
+        }
+        return false;
+    }
+
+    /** Janela sem gesto do usuário: login assíncrono (window.open
+     *  depois de um fetch/timer) precisa abrir; popunder de anúncio
+     *  fecha sozinho ao navegar para domínio de anúncio conhecido.
+     *  Com gesto, nunca fecha sozinha. */
+    static boolean shouldAutoClosePopup(boolean fromGesture, String url) {
+        return !fromGesture && url != null && !isAuthUrl(url)
+                && AdBlock.shouldBlock(url, false);
+    }
+
+    private static void destroyFrame(PopupFrame frame) {
+        if (frame == null) return;
+        POPUP_STACK.remove(frame);
+        if (frame.overlay != null
+                && frame.overlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) frame.overlay.getParent())
+                    .removeView(frame.overlay);
+        }
+        if (frame.webView != null) {
+            try {
+                frame.webView.stopLoading();
+                frame.webView.destroy();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** Fecha todas as janelas (sair do navegador/importar/destruir):
+     *  as de cima somem na hora e a de baixo fecha pelo caminho
+     *  normal, que restaura a página principal e a rolagem. */
+    static void closeAllPopups(MainActivity host, boolean reload) {
+        while (POPUP_STACK.size() > 1) {
+            destroyFrame(topFrame());
+        }
+        syncHostToTop(host);
+        if (host.socialPopupOverlay != null) {
+            closeSocialPopup(host, reload);
+        }
+    }
+
     static void closeSocialBrowser(MainActivity host) {
-        if (host.socialPopupOverlay != null) closeSocialPopup(host, false);
+        if (host.socialPopupOverlay != null) closeAllPopups(host, false);
         // Sair do site no meio da leitura cancela a leitura: sem isso o botão
         // 🚫 ficava flutuando sobre as outras abas e a grade de seleção
         // aparecia do nada minutos depois, sobre outra tela.
@@ -207,10 +303,55 @@ final class SocialBrowser {
     /* JADX INFO: Access modifiers changed from: private */
     static void closeSocialPopup(MainActivity host, boolean z) {
         if (host.socialPopupClosing) return;
+        // sair do navegador (importação terminou), fechar o app ou
+        // recriar a Activity: fecha a pilha inteira, não só o topo
+        // (quadro órfão seguraria WebView da Activity morta)
+        if (POPUP_STACK.size() > 1
+                && (!host.socialWebOpen || host.isFinishing()
+                        || host.isChangingConfigurations()
+                        || host.isDestroyed())) {
+            closeAllPopups(host, z);
+            return;
+        }
+        if (POPUP_STACK.size() > 1) {
+            // janela aninhada: fecha só a de cima e revela a de
+            // baixo viva (página/rolagem dela intactas, sem reload
+            // da principal e sem parar o congelamento de rolagem)
+            cancelScrollCollect(host, false);
+            final PopupFrame child = POPUP_STACK.pop();
+            final PopupFrame parent = topFrame();
+            try {
+                CookieManager.getInstance().flush();
+            } catch (Exception unused) {
+            }
+            Runnable revealParent = () -> {
+                host.socialPopupClosing = false;
+                destroyFrame(child);
+                syncHostToTop(host);
+                refreshDenseButton(host);
+                if (parent != null && parent.webView != null) {
+                    parent.webView.requestFocus();
+                }
+            };
+            if (child.overlay != null && host.appForeground
+                    && !host.isFinishing()
+                    && child.overlay.getParent() instanceof ViewGroup) {
+                host.socialPopupClosing = true;
+                child.overlay.animate().cancel();
+                child.overlay.animate().alpha(0.0f)
+                        .setDuration(120L)
+                        .setInterpolator(host.motionAccelerate())
+                        .withEndAction(revealParent).start();
+            } else {
+                revealParent.run();
+            }
+            return;
+        }
         cancelScrollCollect(host, false);
         WebView webView;
         View view = host.socialPopupOverlay;
         WebView webView2 = host.socialPopupWebView;
+        POPUP_STACK.clear();
         host.socialPopupOverlay = null;
         host.socialPopupWebView = null;
         host.socialPopupTitle = null;
@@ -455,7 +596,14 @@ final class SocialBrowser {
 
     /* JADX INFO: Access modifiers changed from: private */
     static void showSocialPopup(MainActivity host, final WebView webView) {
-        if (host.socialWebView != null) {
+        showSocialPopup(host, webView, true);
+    }
+
+    static void showSocialPopup(MainActivity host, final WebView webView,
+            boolean fromGesture) {
+        // só a primeira janela captura/congela a rolagem da página
+        // principal; aninhada não sobrescreve a posição guardada
+        if (POPUP_STACK.isEmpty() && host.socialWebView != null) {
             host.popupKeepScrollX = host.socialWebView.getScrollX();
             host.popupKeepUrl = host.socialWebView.getUrl();
             // se o site já zerou a rolagem entre o toque e a janela,
@@ -478,16 +626,24 @@ final class SocialBrowser {
         linearLayout2.setGravity(16);
         linearLayout2.setPadding(host.dp(8), host.dp(10), host.dp(8), host.dp(MainActivity.TAB_LESSONS));
         TextView text = host.text("Janela do site", 16.0f, Ui.TEXT, true);
-        host.socialPopupTitle = text;
         text.setSingleLine(true);
-        host.socialPopupTitle.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout2.addView(host.socialPopupTitle, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        linearLayout2.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        final PopupFrame frame = new PopupFrame();
+        frame.overlay = linearLayout;
+        frame.webView = webView;
+        frame.title = text;
+        frame.fromGesture = fromGesture;
         Button bigButton = host.bigButton("Fechar", false);
         bigButton.setPadding(host.dp(18), 0, host.dp(18), 0);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda22
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
+        bigButton.setOnClickListener(view -> {
+            if (frame == topFrame()) {
                 closeSocialPopup(host, shouldReloadAfterPopup(host));
+            } else {
+                // botão de janela que não é o topo (não deveria ser
+                // alcançável): fecha só ela, sem mexer nas outras
+                destroyFrame(frame);
+                syncHostToTop(host);
             }
         });
         linearLayout2.addView(bigButton);
@@ -496,7 +652,8 @@ final class SocialBrowser {
         text2.setPadding(host.dp(8), 0, host.dp(8), host.dp(MainActivity.TAB_PROFILE));
         linearLayout.addView(text2);
         linearLayout.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        host.socialPopupOverlay = linearLayout;
+        POPUP_STACK.push(frame);
+        syncHostToTop(host);
         linearLayout.setElevation(host.dp(13)); // acima de mascote(12)/mini player(10)
         linearLayout.setAlpha(1.0f);
         // translação curta: animar a camada inteira (WebView inclusa)
@@ -772,15 +929,23 @@ final class SocialBrowser {
         return new WebViewClient() { // from class: com.victor.victorcria.MainActivity.12
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
-                try {
-                    webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
-                } catch (Exception ignored) { }
+                // login: nada de CSS cosmético escondendo campo nem
+                // grade densa rearranjando o formulário
+                if (!isAuthUrl(str)) {
+                    try {
+                        webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
+                    } catch (Exception ignored) { }
+                }
                 if (z) {
-                    host.socialPopupUrl = str == null ? "" : str;
-                    updateSocialPopupTitle(host, str, webView.getTitle());
-                    int denseColumnsFor = denseColumnsFor(host, str);
-                    if (denseColumnsFor > 2 && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
-                        applyDenseGridCss(host, denseColumnsFor);
+                    PopupFrame frame = frameFor(webView);
+                    if (frame != null) frame.url = str == null ? "" : str;
+                    if (webView == host.socialPopupWebView) {
+                        host.socialPopupUrl = str == null ? "" : str;
+                        updateSocialPopupTitle(host, str, webView.getTitle());
+                        int denseColumnsFor = denseColumnsFor(host, str);
+                        if (!isAuthUrl(str) && denseColumnsFor > 2 && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
+                            applyDenseGridCss(host, denseColumnsFor);
+                        }
                     }
                 } else {
                     boolean isActiveTab = tab == null
@@ -800,7 +965,7 @@ final class SocialBrowser {
                     updateSocialChrome(host, str, webView.getTitle());
                     refreshDenseButton(host);
                     int denseColumnsFor2 = denseColumnsFor(host, str);
-                    if (denseColumnsFor2 > 2 && host.socialPopupWebView == null && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
+                    if (!isAuthUrl(str) && denseColumnsFor2 > 2 && host.socialPopupWebView == null && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
                         // grade ANTES de restaurar: o CSS muda a altura e o
                         // mesmo y passaria a ser outro conteúdo (salto)
                         applyDenseGridCss(host, denseColumnsFor2);
@@ -864,22 +1029,42 @@ final class SocialBrowser {
                 // CSS cosmético + grade densa já no início (ambos
                 // idempotentes; onPageFinished reforça): sem isto a
                 // página nascia bagunçada e se rearranjava no fim
-                try {
-                    webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
-                    int denseCols = denseColumnsFor(host, str);
-                    if (denseCols > 2
-                            && (z || host.socialPopupWebView == null)
-                            && !host.denseCssFailedDomains.contains(
-                                    UrlUtil.denseDomainKey(str))) {
-                        DenseGridCss.apply(webView, denseCols);
-                    }
-                } catch (Exception ignored) { }
+                if (!isAuthUrl(str)) {
+                    try {
+                        webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
+                        int denseCols = denseColumnsFor(host, str);
+                        if (denseCols > 2
+                                && (z || host.socialPopupWebView == null)
+                                && !host.denseCssFailedDomains.contains(
+                                        UrlUtil.denseDomainKey(str))) {
+                            DenseGridCss.apply(webView, denseCols);
+                        }
+                    } catch (Exception ignored) { }
+                }
                 if (!z) {
                     updateSocialChrome(host, str, webView.getTitle());
                     return;
                 }
-                host.socialPopupUrl = str == null ? "" : str;
-                updateSocialPopupTitle(host, str, webView.getTitle());
+                PopupFrame frame = frameFor(webView);
+                if (frame != null) frame.url = str == null ? "" : str;
+                if (frame != null
+                        && shouldAutoClosePopup(frame.fromGesture, str)) {
+                    // popunder de anúncio sem gesto: fecha sozinho,
+                    // sem tocar na página nem na rolagem guardada
+                    webView.post(() -> {
+                        if (frame == topFrame()) {
+                            closeSocialPopup(host, false);
+                        } else if (frameFor(webView) != null) {
+                            destroyFrame(frame);
+                            syncHostToTop(host);
+                        }
+                    });
+                    return;
+                }
+                if (webView == host.socialPopupWebView) {
+                    host.socialPopupUrl = str == null ? "" : str;
+                    updateSocialPopupTitle(host, str, webView.getTitle());
+                }
             }
 
             @Override // android.webkit.WebViewClient
@@ -920,7 +1105,13 @@ final class SocialBrowser {
             public android.webkit.WebResourceResponse shouldInterceptRequest(
                     WebView webView, WebResourceRequest request) {
                 try {
-                    if (AdBlock.shouldBlock(request.getUrl().toString(),
+                    String requestUrl = request.getUrl().toString();
+                    // login não perde script de captcha/SSO para o
+                    // adblock: janela de auth (ou pedido de auth)
+                    // passa inteiro
+                    boolean authFlow = isAuthUrl(requestUrl)
+                            || (z && isAuthUrl(webView.getUrl()));
+                    if (!authFlow && AdBlock.shouldBlock(requestUrl,
                             request.isForMainFrame())) {
                         return new android.webkit.WebResourceResponse(
                                 "text/plain", "utf-8",
@@ -1063,7 +1254,15 @@ final class SocialBrowser {
 
         @Override // android.webkit.WebChromeClient
         public void onCloseWindow(WebView webView) {
-            if (host.socialPopupOverlay == null || webView != host.socialPopupWebView) {
+            PopupFrame frame = frameFor(webView);
+            if (frame == null) {
+                return;
+            }
+            if (frame != topFrame()) {
+                // janela de baixo se fechou (window.close do opener):
+                // sai da pilha sem tocar na de cima nem na principal
+                destroyFrame(frame);
+                syncHostToTop(host);
                 return;
             }
             // só recarrega a principal se foi janela de login/auth;
@@ -1073,16 +1272,21 @@ final class SocialBrowser {
 
         @Override // android.webkit.WebChromeClient
         public boolean onCreateWindow(WebView webView, boolean z, boolean z2, Message message) {
-            if (!z2) {
-                return false;
-            }
-            if (host.socialPopupOverlay != null) {
-                closeSocialPopup(host, false);
+            // com e sem gesto: login assíncrono chama window.open
+            // depois de fetch/timer (sem gesto) e antes era recusado
+            // (login travado). Popunder de anúncio sem gesto fecha
+            // sozinho ao navegar (shouldAutoClosePopup).
+            if (POPUP_STACK.size() >= 4 && topFrame() != null) {
+                // teto da pilha: reusa a janela do topo em vez de
+                // empilhar WebView sem fim (loop de window.open)
+                ((WebView.WebViewTransport) message.obj)
+                        .setWebView(topFrame().webView);
+                message.sendToTarget();
+                return true;
             }
             cancelScrollCollect(host, true);
             WebView createSocialWebView = createSocialWebView(host, true);
-            host.socialPopupWebView = createSocialWebView;
-            showSocialPopup(host, createSocialWebView);
+            showSocialPopup(host, createSocialWebView, z2);
             ((WebView.WebViewTransport) message.obj).setWebView(createSocialWebView);
             message.sendToTarget();
             return true;
@@ -1623,10 +1827,9 @@ final class SocialBrowser {
                 denseGridDismissed(host);
             }
         });
-        host.denseGridDialog.show();
-        if (host.denseGridDialog.getWindow() != null) {
-            host.denseGridDialog.getWindow().setLayout(-1, (int) (host.getResources().getDisplayMetrics().heightPixels * 0.94f));
-        }
+        NotesDialog.showSmooth(host.denseGridDialog, -1,
+                (int) (host.getResources().getDisplayMetrics().heightPixels * 0.94f),
+                null);
     }
 
     /* renamed from: lambda$showDenseNativeGrid$237$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -1702,10 +1905,7 @@ final class SocialBrowser {
                 }
             });
         }
-        create.show();
-        if (create.getWindow() != null) {
-            create.getWindow().setLayout(-1, -2);
-        }
+        NotesDialog.showSmooth(create, -1, -2, null);
     }
 
     /* renamed from: lambda$showDensePreview$244$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -2172,10 +2372,9 @@ final class SocialBrowser {
         create.setOnDismissListener(dialog -> {
             if (pickerGuardGen >= 0) stopScrollGuard(host, pickerGuardGen);
         });
-        create.show();
-        if (create.getWindow() != null) {
-            create.getWindow().setLayout(-1, (int) (host.getResources().getDisplayMetrics().heightPixels * 0.92f));
-        }
+        NotesDialog.showSmooth(create, -1,
+                (int) (host.getResources().getDisplayMetrics().heightPixels * 0.92f),
+                null);
     }
 
     /* renamed from: lambda$showWebImagePicker$253$com-victor-victorcria-MainActivity, reason: not valid java name */

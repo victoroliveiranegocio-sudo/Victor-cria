@@ -406,15 +406,19 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, Integer> gridAnchorIndexByKey =
             new java.util.LinkedHashMap<>();
     private int gridRestoreToken = 0;
-    // Telas vivas retidas (Pastas, Imagens, pasta aberta, Livros):
-    // abrir pasta/imagem/livro NÃO destrói a tela anterior; voltar
-    // revela a mesma vista com rolagem intacta. É a correção de
-    // raiz do retorno bagunçado: render() reconstruindo tudo a
-    // cada troca perdia estado e exigia restauração frágil.
+    // Telas vivas retidas (Pastas, Imagens, pasta aberta, Livros,
+    // Perfil, Aulas, Cores): abrir pasta/imagem/livro ou trocar de
+    // aba NÃO destrói a tela anterior; voltar revela a mesma vista
+    // com rolagem/estado intactos. É a correção de raiz do retorno
+    // bagunçado: render() reconstruindo tudo a cada troca perdia
+    // estado e exigia restauração frágil. Teto LRU limita a
+    // memória: abas fixas são protegidas, pastas abertas antigas
+    // são despejadas primeiro; pressão de memória solta tudo que
+    // não está na tela (dropRetainedScreens).
     private final java.util.Map<String, RetainedScreen> retainedScreens =
             new java.util.LinkedHashMap<>();
     private String currentRetainedKey = null;
-    private static final int RETAINED_MAX = 8;
+    private static final int RETAINED_MAX = 10;
     // rolagem de ScrollView agendada e ainda não aplicada (pre-draw):
     // um render nesse meio-tempo não pode gravar o topo provisório
     private int scrollRestorePendingY = -1;
@@ -1972,9 +1976,11 @@ public class MainActivity extends Activity {
         return -1;
     }
 
-    /** Assinatura visual/estrutural: tema, aparência, acessibilidade
-     *  e tela cheia. Mudou => tela retida não serve, reconstrói. */
-    String retainedSignature(String extra) {
+    /** Assinatura visual/estrutural: tema, aparência, fonte, cores,
+     *  acessibilidade, largura/altura e tela cheia. Mudou => tela
+     *  retida não serve, reconstrói. Dados (perfil, busca, paletas)
+     *  ficam fora daqui: o refresh ao revelar atualiza no lugar. */
+    String retainedSignatureCore(String extra) {
         return Appearance.shape + "," + Appearance.iconStyle + ","
                 + Appearance.font + "," + Appearance.folder + ","
                 + Appearance.backdrop + "," + Appearance.backdropBlurLevel
@@ -1982,13 +1988,87 @@ public class MainActivity extends Activity {
                 + "," + Ui.ACCENT + "," + Ui.TEXT + "," + Ui.TEXT_DIM
                 + "," + Ui.ACCENT_TEXT + "," + Ui.SELECT + "," + Ui.SEARCH_BG
                 + "|" + getResources().getDisplayMetrics().widthPixels
+                + "," + getResources().getDisplayMetrics().heightPixels
                 + "," + getResources().getConfiguration().fontScale
                 + "," + folderColumns() + "," + imageColumns() + "," + bookColumns()
                 + "|" + accessibilityOn() + "|" + this.appFullscreen
                 + "|" + this.themePhotoActive + "," + this.themePhotoBlur
-                + "|" + (this.store == null ? "" : this.store.profileName)
-                + "," + profilePhotoStamp()
                 + "|" + extra;
+    }
+
+    /** Assinatura com identidade do perfil (nome/foto do cabeçalho):
+     *  Pastas/Imagens/pasta/Livros reconstruem se ela mudar.
+     *  Perfil/Aulas/Cores usam a core e remendam o avatar do
+     *  cabeçalho no refresh, sem reconstruir por digitar o nome. */
+    String retainedSignature(String extra) {
+        return retainedSignatureCore(extra)
+                + "|" + (this.store == null ? "" : this.store.profileName)
+                + "," + profilePhotoStamp();
+    }
+
+    /** Remenda o avatar do cabeçalho (inicial + foto) de uma tela
+     *  retida revelada, sem reconstruir a tela. */
+    void refreshRetainedHeaderAvatar(android.view.View root) {
+        if (root == null || this.store == null) return;
+        android.view.View header = findViewWithTag(root,
+                HeaderScreenLayout.HEADER_TAG);
+        if (!(header instanceof android.view.ViewGroup)) return;
+        android.view.ViewGroup bar = (android.view.ViewGroup) header;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            android.view.View child = bar.getChildAt(i);
+            if (!(child instanceof android.widget.FrameLayout)) continue;
+            android.widget.FrameLayout avatar =
+                    (android.widget.FrameLayout) child;
+            android.widget.TextView initial = null;
+            android.widget.ImageView photo = null;
+            for (int j = 0; j < avatar.getChildCount(); j++) {
+                android.view.View v = avatar.getChildAt(j);
+                if (v instanceof android.widget.ImageView) {
+                    photo = (android.widget.ImageView) v;
+                } else if (v instanceof android.widget.TextView) {
+                    initial = (android.widget.TextView) v;
+                }
+            }
+            if (initial == null || photo == null) return;
+            String name = this.store.profileName == null ? ""
+                    : this.store.profileName.trim();
+            initial.setText(name.isEmpty() ? "?"
+                    : name.substring(0, 1).toUpperCase(Locale.ROOT));
+            loadProfilePhotoInto(photo, initial);
+            return;
+        }
+    }
+
+    private android.view.View findViewWithTag(android.view.View v, Object tag) {
+        if (v == null) return null;
+        if (tag != null && tag.equals(v.getTag())) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.view.View found = findViewWithTag(g.getChildAt(i), tag);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** onHide das telas com campo de texto: solta foco e teclado
+     *  ao esconder, senão o teclado ficaria sobre a próxima aba e
+     *  o foco voltaria sozinho ao revelar. O texto digitado fica
+     *  na vista retida (rascunho não se perde). */
+    Runnable retainedFocusHider(final android.view.View root) {
+        return () -> {
+            android.view.View focused = root == null ? null : root.findFocus();
+            if (focused == null) return;
+            focused.clearFocus();
+            try {
+                InputMethodManager imm = (InputMethodManager)
+                        getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+                }
+            } catch (Exception ignored) { }
+        };
     }
 
     /** Revela a tela viva retida, se a assinatura confere. A vista
@@ -1997,8 +2077,11 @@ public class MainActivity extends Activity {
     boolean revealRetained(String key, String signature) {
         RetainedScreen s = this.retainedScreens.remove(key);
         if (s == null || !s.reusableFor(signature)) {
-            if (s != null && s.root.getParent() instanceof android.view.ViewGroup) {
-                ((android.view.ViewGroup) s.root.getParent()).removeView(s.root);
+            if (s != null) {
+                s.runOnHide();
+                if (s.root.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) s.root.getParent()).removeView(s.root);
+                }
             }
             return false;
         }
@@ -2009,6 +2092,10 @@ public class MainActivity extends Activity {
             android.view.View child = this.contentFrame.getChildAt(i);
             if (child == s.root) continue;
             if (isRetainedRoot(child)) {
+                if (child.getVisibility() == android.view.View.VISIBLE) {
+                    RetainedScreen hidden = retainedForRoot(child);
+                    if (hidden != null) hidden.runOnHide();
+                }
                 child.setVisibility(android.view.View.GONE);
             } else {
                 this.contentFrame.removeViewAt(i);
@@ -2020,7 +2107,6 @@ public class MainActivity extends Activity {
             }
             this.contentFrame.addView(s.root);
         }
-        s.root.setVisibility(android.view.View.VISIBLE);
         s.root.setAlpha(1.0f);
         s.root.setTranslationX(0.0f);
         s.root.setTranslationY(0.0f);
@@ -2040,7 +2126,15 @@ public class MainActivity extends Activity {
             this.readerController.bookAdapter = s.adapter;
             this.readerController.bookEmpty = s.empty;
         }
+        // refresh ANTES de revelar (ponteiros já apontam para esta
+        // tela): dado novo entra no mesmo quadro, sem piscar a
+        // versão velha nem reconstruir; rolagem/estado intactos
         if (s.refresh != null) s.refresh.run();
+        s.root.setVisibility(android.view.View.VISIBLE);
+        // rolagem já está onde parou: nada de restauração pendente
+        // vazando para a próxima montagem
+        this.pendingScrollY = -1;
+        this.scrollRestorePendingY = -1;
         return true;
     }
 
@@ -2048,38 +2142,40 @@ public class MainActivity extends Activity {
     void retainScreen(String key, String signature, android.view.View root,
             GridView grid, BaseAdapter adapter, TextView empty,
             ScrollView scroll, Runnable refresh) {
-        RetainedScreen old = this.retainedScreens.get(key);
-        if (old != null && old.root != root
-                && old.root.getParent() instanceof android.view.ViewGroup) {
-            ((android.view.ViewGroup) old.root.getParent()).removeView(old.root);
+        retainScreen(key, signature, root, grid, adapter, empty,
+                scroll, refresh, null);
+    }
+
+    void retainScreen(String key, String signature, android.view.View root,
+            GridView grid, BaseAdapter adapter, TextView empty,
+            ScrollView scroll, Runnable refresh, Runnable onHide) {
+        RetainedScreen old = this.retainedScreens.remove(key);
+        if (old != null && old.root != root) {
+            old.runOnHide();
+            if (old.root.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) old.root.getParent()).removeView(old.root);
+            }
         }
         this.retainedScreens.put(key, new RetainedScreen(
-                root, signature, grid, adapter, empty, scroll, refresh));
+                root, signature, grid, adapter, empty, scroll, refresh, onHide));
         this.currentRetainedKey = key;
-        while (this.retainedScreens.size() > RETAINED_MAX) {
-            java.util.Iterator<String> it = this.retainedScreens.keySet().iterator();
-            boolean removed = false;
-            while (it.hasNext()) {
-                String k = it.next();
-                if (!k.equals(this.currentRetainedKey)
-                        && !k.equals("pastas") && !k.equals("imagens")
-                        && !k.equals("livros")) {
-                    RetainedScreen evicted = this.retainedScreens.get(k);
-                    if (evicted != null && evicted.root.getParent()
-                            instanceof android.view.ViewGroup) {
-                        ((android.view.ViewGroup) evicted.root.getParent())
-                                .removeView(evicted.root);
-                    }
-                    it.remove();
-                    removed = true;
-                    break;
-                }
+        // memória limitada: acima do teto, despeja a pasta aberta
+        // menos recente (abas fixas e a atual nunca saem daqui)
+        String evict;
+        while ((evict = RetainedScreen.evictionCandidate(
+                new java.util.ArrayList<>(this.retainedScreens.keySet()),
+                this.currentRetainedKey, RETAINED_MAX)) != null) {
+            RetainedScreen evicted = this.retainedScreens.remove(evict);
+            if (evicted == null) break;
+            evicted.runOnHide();
+            if (evicted.root.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) evicted.root.getParent())
+                        .removeView(evicted.root);
             }
-            if (!removed) break;
         }
     }
 
-    private long profilePhotoStamp() {
+    long profilePhotoStamp() {
         try {
             java.io.File f = this.store.profilePhotoFile();
             return f.exists() ? f.lastModified() + f.length() : 0L;
@@ -2089,10 +2185,14 @@ public class MainActivity extends Activity {
     }
 
     private boolean isRetainedRoot(android.view.View v) {
+        return retainedForRoot(v) != null;
+    }
+
+    private RetainedScreen retainedForRoot(android.view.View v) {
         for (RetainedScreen r : this.retainedScreens.values()) {
-            if (r.root == v) return true;
+            if (r.root == v) return r;
         }
-        return false;
+        return null;
     }
 
     /** Limpa a área de conteúdo SEM destruir telas retidas: elas
@@ -2108,6 +2208,10 @@ public class MainActivity extends Activity {
                             && ((String) tag).startsWith("vc-social:"))) {
                 // tela viva e frame de aba de site ficam anexados e
                 // ocultos: WebView não desanexa/reanexa (quadro branco)
+                if (child.getVisibility() == android.view.View.VISIBLE) {
+                    RetainedScreen hidden = retainedForRoot(child);
+                    if (hidden != null) hidden.runOnHide();
+                }
                 child.setVisibility(android.view.View.GONE);
             } else {
                 this.contentFrame.removeViewAt(i);
@@ -2125,6 +2229,7 @@ public class MainActivity extends Activity {
             if (keepCurrent && e.getKey().equals(this.currentRetainedKey)) continue;
             if (e.getValue().root.getVisibility() == android.view.View.VISIBLE
                     && e.getValue().root.getParent() == this.contentFrame) continue;
+            e.getValue().runOnHide();
             if (e.getValue().root.getParent() instanceof android.view.ViewGroup) {
                 ((android.view.ViewGroup) e.getValue().root.getParent())
                         .removeView(e.getValue().root);
