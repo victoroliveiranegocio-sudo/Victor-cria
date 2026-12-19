@@ -29,14 +29,14 @@ final class Appearance {
 
     // estilo de ícones
     static final int ICON_CURRENT = 0;    // glifo colorido solto, sem moldura (atual)
-    static final int ICON_CIRCLE = 1;     // glifo colorido com halo suave
-    static final int ICON_SQUARE = 2;     // glifo colorido forte (sombra da cor)
+    static final int ICON_CIRCLE = 1;     // glifo colorido suave (sem halo)
+    static final int ICON_SQUARE = 2;     // glifo colorido forte (sem sombra)
     static final int ICON_LINE = 3;       // linha fina, sem fundo
     static final int ICON_MONO = 4;       // glifo monocromático (contraste do tema)
-    static final int ICON_GLASS_DARK = 5; // glifo claro com brilho de vidro
+    static final int ICON_GLASS_DARK = 5; // glifo vidro adaptativo ao fundo
     static final int ICON_MONO_BLACK = 6; // glifo preto/branco puro
     static final int ICON_PASTEL = 7;     // glifo pastel suave da própria cor
-    static final int ICON_FROSTED = 8;    // glifo fosco translúcido com brilho
+    static final int ICON_FROSTED = 8;    // glifo fosco translúcido adaptativo
 
     // fonte (famílias do sistema Android; sem download externo)
     static final int FONT_SYSTEM = 0;     // sans do sistema (atual)

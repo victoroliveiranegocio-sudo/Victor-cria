@@ -200,7 +200,7 @@ final class LessonsController {
 
         Button button = new Button(host);
 
-        host.applyAppIcon(button, "★", 26);
+        host.applyAppIcon(button, "★", 26, Ui.SURFACE_ALT);
 
         button.setAlpha(isFavoriteLesson ? 1.0f : 0.45f);
 

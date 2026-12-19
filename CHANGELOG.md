@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.3.8
+- PDF sem repetir/sobrepor páginas ao rolar (deslocamento exato da
+  faixa, inclusive no início/fim e com páginas de tamanhos diferentes).
+  Ícones adaptativos à superfície real atrás deles, sempre visíveis,
+  e sem sombra/halo escuro em volta do glifo.
+
 ## 3.3.7
 - Ícones sem moldura em todo o app, maiores, com o estilo da loja
   aplicado ao glifo em todas as abas e menus. Fundo de tela com imagem

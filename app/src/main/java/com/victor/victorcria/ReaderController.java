@@ -115,6 +115,8 @@ final class ReaderController {
 
     boolean pendingReaderSeamless = false;
 
+    int pendingReaderOldOffset = 0; // início da página de origem na faixa antiga
+
     final java.util.Map<String, Bitmap> readerPageCache = new java.util.LinkedHashMap<>(16, 0.75f, true); // LRU: get renova, voltar não expulsa o trio
 
     volatile int readerRenderToken = 0;
@@ -861,31 +863,38 @@ final class ReaderController {
         // renderização da próxima termina muito antes do fim da
         // faixa — a rolagem não bate em parede nem perde a inércia
 
-        float a = 0.35f;
-
-        float b = 0.80f;
+        // limiares com histerese que levam em conta o tamanho da
+        // página VIZINHA: depois do avanço, a posição fica a 0,65 da
+        // página nova do limiar de recuo (0,80) e vice-versa — com
+        // páginas de tamanhos muito diferentes (PDF misto), o limiar
+        // fixo fazia avançar e recuar em seguida, repetindo a página
+        float advanceAt = currStart + 0.35f * this.readerCurrSize;
+        if (this.readerNextSize > 0) {
+            advanceAt = Math.max(advanceAt, currStart + this.readerCurrSize
+                    + gap - 0.65f * this.readerNextSize);
+        }
+        float recedeAt = currStart - 0.80f * this.readerCurrSize;
+        if (this.readerPrevSize > 0) {
+            recedeAt = Math.min(recedeAt, currStart - gap
+                    - this.readerPrevSize + 0.20f * this.readerPrevSize);
+        }
 
         if (this.readerPage + 1 < this.readerPageCount
+                && this.readerNextSize > 0
+                && top >= advanceAt) {
 
-                && top >= currStart + a * this.readerCurrSize) {
-
-            float shift = (this.readerPrevSize + (this.readerPrevSize > 0 ? gap : 0)) * scale;
-
-            advanceReaderContinuous(1, vertical ? 0f : shift, vertical ? shift : 0f);
+            advanceReaderContinuous(1);
 
         } else if (this.readerPage > 0 && this.readerPrevSize > 0
+                && top <= recedeAt) {
 
-                && top <= currStart - b * this.readerCurrSize) {
-
-            float shift = -(this.readerPrevSize + gap) * scale;
-
-            advanceReaderContinuous(-1, vertical ? 0f : shift, vertical ? shift : 0f);
+            advanceReaderContinuous(-1);
 
         }
 
     }
 
-    void advanceReaderContinuous(int delta, float shiftX, float shiftY) {
+    void advanceReaderContinuous(int delta) {
 
         int target = this.readerPage + delta;
 
@@ -897,9 +906,17 @@ final class ReaderController {
 
         this.pendingReaderSeamless = true;
 
-        this.pendingReaderShiftX = shiftX;
+        // o deslocamento NÃO é pré-calculado aqui: ele é a diferença
+        // exata entre o início da página de origem na faixa antiga e
+        // na faixa nova, calculada na instalação com a escala atual.
+        // Pré-calcular com o tamanho da página anterior repetia a
+        // página perto do início/fim do livro (faixa incompleta) e
+        // com páginas de tamanhos diferentes.
+        this.pendingReaderOldOffset = this.readerCurrStart;
 
-        this.pendingReaderShiftY = shiftY;
+        this.pendingReaderShiftX = 0f;
+
+        this.pendingReaderShiftY = 0f;
 
         this.readerPage = target;
 
@@ -2277,25 +2294,31 @@ final class ReaderController {
 
         int gap = 24;
 
-        int currStart = 0;
+        // offsets exatos de cada página na faixa (mesma conta do
+        // setPageStrip): é deles que sai o deslocamento do avanço
+        int[] offsets = new int[pages.size()];
+
+        int total = 0;
 
         boolean first = true;
 
-        for (int k = 0; k < 2; k++) {
+        for (int k = 0; k < pages.size(); k++) {
 
             Bitmap p = pages.get(k);
 
+            offsets[k] = total;
+
             if (p == null) continue;
 
-            if (!first) currStart += gap;
+            if (!first) { total += gap; offsets[k] = total; }
 
             first = false;
 
-            currStart += vertical ? p.getHeight() : p.getWidth();
+            total += vertical ? p.getHeight() : p.getWidth();
 
         }
 
-        if (!first) currStart += gap;
+        int currStart = offsets[2];
 
         Bitmap prev = pages.get(1);
 
@@ -2311,9 +2334,14 @@ final class ReaderController {
 
         final int startFinal = currStart;
 
+        final int prevStart = offsets[1];
+
+        final int nextStart = offsets[3];
+
         host.runOnUiThread(() -> m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
 
-                i3, pages, i, prevSize, currSize, nextSize, startFinal, currCross));
+                i3, pages, i, prevSize, currSize, nextSize, startFinal, currCross,
+                prevStart, nextStart));
 
         // pré-renderiza a página seguinte à faixa (e a anterior) em
         // segundo plano: quando o avanço chegar, ela já está pronta
@@ -2570,12 +2598,12 @@ final class ReaderController {
         single.add(null); single.add(null); single.add(bitmap);
         single.add(null); single.add(null);
         m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
-                i, bitmap == null ? null : single, i2, prevSize, currSize, 0, 0, 0);
+                i, bitmap == null ? null : single, i2, prevSize, currSize, 0, 0, 0, 0, 0);
     }
 
     /* synthetic */ void m122lambda$renderReaderPage$118$comvictorvictorcriaMainActivity(
             int i, java.util.List<Bitmap> pages, int i2, int prevSize, int currSize,
-            int nextSize, int currStart, int currCross) {
+            int nextSize, int currStart, int currCross, int prevStart, int nextStart) {
         if (i != readerRenderToken) {
             // renderização antiga: quem manda no estado é a mais nova; não
             // destravar nem apagar o deslocamento pendente dela
@@ -2616,8 +2644,18 @@ final class ReaderController {
                     currCross, currSize);
             readerZoom.setPageStrip(pages, readerMode != 2, 24);
             if (seamless) {
-                // mesmo ponto visual, sem corte: só desloca o composto novo
-                readerZoom.keepViewWithShift(pendingReaderShiftX, pendingReaderShiftY);
+                // mesmo ponto visual, sem corte nem repetição: desloca
+                // exatamente a diferença de início da página de origem
+                // entre a faixa antiga e a nova, na escala de agora
+                // (pinça durante a renderização não desalinha)
+                int newOffset = readerAdvanceFrom == i2 - 1 ? prevStart
+                        : readerAdvanceFrom == i2 + 1 ? nextStart
+                        : pendingReaderOldOffset;
+                float shift = (pendingReaderOldOffset - newOffset)
+                        * readerZoom.currentScale();
+                boolean vertical = readerMode != 2;
+                readerZoom.keepViewWithShift(vertical ? 0f : shift,
+                        vertical ? shift : 0f);
             } else {
                 readerZoom.resetZoom();
                 float f = host.pendingReaderZoom;

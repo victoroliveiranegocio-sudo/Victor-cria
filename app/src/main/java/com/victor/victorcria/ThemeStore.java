@@ -26,8 +26,8 @@ final class ThemeStore {
 
     private static final String[][] DIMENSIONS = {
         {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
-        {"Estilo de ícones (sem moldura)", "Colorido", "Halo suave", "Colorido forte", "Linha fina", "Monocromático",
-                "Brilho de vidro", "Preto / branco", "Pastel", "Fosco translúcido"},
+        {"Estilo de ícones (sem moldura)", "Colorido", "Colorido suave", "Colorido forte", "Linha fina", "Monocromático",
+                "Vidro adaptativo", "Preto / branco", "Pastel", "Fosco translúcido"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada"},
         {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação"},
@@ -345,7 +345,7 @@ final class ThemeStore {
             Appearance.iconStyle = preset.icon;
             Ui.BG = Color.parseColor(preset.bg);
             android.graphics.drawable.Drawable d =
-                    AppIcons.forGlyph(AppIcons.PALETTE, Math.round(r * 2.6f));
+                    AppIcons.forGlyph(AppIcons.PALETTE, Math.round(r * 2.6f), Ui.BG);
             int half = Math.round(r * 1.3f);
             d.setBounds(Math.round(cx) - half, Math.round(cy) - half,
                     Math.round(cx) + half, Math.round(cy) + half);

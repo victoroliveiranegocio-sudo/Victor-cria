@@ -704,6 +704,8 @@ public class MainActivity extends Activity {
 
     void applyAppIcon(Button button, String label, int iconDp) { UiChrome.applyAppIcon(this, button, label, iconDp); }
 
+    void applyAppIcon(Button button, String label, int iconDp, int bg) { UiChrome.applyAppIcon(this, button, label, iconDp, bg); }
+
     Button chip(String str, boolean z) { return UiChrome.chip(this, str, z); }
 
     View chipsRow(String[] strArr, int i, final Consumer<Integer> consumer) { return UiChrome.chipsRow(this, strArr, i, consumer); }

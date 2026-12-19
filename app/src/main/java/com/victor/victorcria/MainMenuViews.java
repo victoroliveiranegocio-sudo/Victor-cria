@@ -326,6 +326,10 @@ final class MainMenuViews {
         item.setBackground(host.glassGradient(selected ? Ui.ACCENT : Ui.SURFACE_ALT,
                 18, selected ? 205 : 105));
         item.setElevation(0f);
+        // item translúcido sobre o desfoque: a cor do glifo se adapta
+        // à mistura real da superfície com o fundo, não só ao tema
+        UiChrome.refreshIconBg(host, item, selected ? Ui.ACCENT
+                : ColorUtil.blend(Ui.SURFACE_ALT, AppIcons.effectiveBg(), 0.55f));
     }
 
     static void showMainMenu(MainActivity host) {

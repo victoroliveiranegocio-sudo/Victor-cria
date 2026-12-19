@@ -19,8 +19,11 @@ import java.util.Locale;
  * Ícones desenhados do app: nada de emoji padrão nos botões e, a pedido
  * do usuário (2026-12-19), SEM moldura/tile atrás do glifo em nenhum
  * lugar — o glifo é maior, limpo, e o estilo escolhido na loja vira
- * tratamento do próprio glifo (cor, traço, halo, brilho), legível em
- * qualquer tema. Tudo desenhado em Canvas, sem arquivo de imagem.
+ * tratamento do próprio glifo (cor e traço, sem halo nem sombra
+ * escura em volta: limite visual em volta do desenho deixa o visual
+ * amador). A cor se adapta à superfície real onde o ícone está
+ * (botão selecionado claro, menu sobre desfoque, página branca),
+ * não só ao fundo do tema, para nunca sumir. Tudo em Canvas.
  */
 public final class AppIcons {
     public static final int IMAGE = 1, FOLDER = 2, BOARD = 3, BOOK = 4, PLAY = 5,
@@ -298,19 +301,52 @@ public final class AppIcons {
 
     /** Ícone pronto para o rótulo, no tamanho pedido (px), ou null. */
     public static Drawable forLabel(String label, int sizePx) {
+        return forLabel(label, sizePx, 0);
+    }
+
+    /** Idem, adaptando a cor do glifo ao fundo real da superfície
+     *  onde ele vai ficar (0 = fundo efetivo da tela). Sem isso o
+     *  glifo monocromático branco sumia em botão selecionado claro
+     *  e sobre página branca/estampa clara. */
+    public static Drawable forLabel(String label, int sizePx, int bg) {
         int g = glyphFor(label);
         if (g < 0) return null;
         int color = colorFor(g);
         if (g == COLOR_DOT) color = dotColor(label);
-        IconDrawable d = new IconDrawable(g, color);
+        IconDrawable d = new IconDrawable(g, color, bg);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;
     }
 
     public static Drawable forGlyph(int glyph, int sizePx) {
-        IconDrawable d = new IconDrawable(glyph, colorFor(glyph));
+        return forGlyph(glyph, sizePx, 0);
+    }
+
+    public static Drawable forGlyph(int glyph, int sizePx, int bg) {
+        IconDrawable d = new IconDrawable(glyph, colorFor(glyph), bg);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;
+    }
+
+    /** Fundo efetivo da tela quando a superfície não é conhecida:
+     *  tema + estampa procedural (mesma conta do texto adaptativo). */
+    static int effectiveBg() {
+        return Appearance.backdrop != Appearance.BACKDROP_CURRENT
+                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+    }
+
+    /** Garante contraste do glifo com o fundo real: aproxima a cor
+     *  do preto ou do branco (o lado oposto ao fundo) até a
+     *  luminância separar de verdade, mantendo o matiz o quanto der. */
+    static int ensureContrast(int color, int bg) {
+        float bgLum = ColorUtil.luminance(bg);
+        int target = bgLum > 0.45f ? 0xFF000000 : 0xFFFFFFFF;
+        int out = color;
+        for (int i = 0; i < 8
+                && Math.abs(ColorUtil.luminance(out) - bgLum) < 0.34f; i++) {
+            out = ColorUtil.blend(out, target, 0.35f);
+        }
+        return out;
     }
 
     private static int dotColor(String label) {
@@ -341,13 +377,15 @@ public final class AppIcons {
     static final class IconDrawable extends Drawable {
         private final int glyph;
         private final int color;
+        private final int bg; // fundo real da superfície (0 = tela)
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int alpha = 255;
         private boolean modeLine = false;
 
-        IconDrawable(int glyph, int color) {
+        IconDrawable(int glyph, int color, int bg) {
             this.glyph = glyph;
             this.color = color;
+            this.bg = bg;
         }
 
         @Override
@@ -363,8 +401,9 @@ public final class AppIcons {
                 // bolinha de cor solta, maior, sem tile
                 paint.setStyle(Paint.Style.FILL);
                 paint.setXfermode(null);
-                paint.setShadowLayer(s * 0.05f, 0f, s * 0.02f, 0x55000000);
-                paint.setColor(color);
+                paint.clearShadowLayer();
+                paint.setColor(ensureContrast(color,
+                        bg != 0 ? bg : effectiveBg()));
                 paint.setAlpha(alpha);
                 canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.30f, paint);
                 paint.clearShadowLayer();
@@ -373,16 +412,8 @@ public final class AppIcons {
                 canvas.drawCircle(x + s * 0.40f, y + s * 0.40f, s * 0.10f, paint);
                 return;
             }
-            if (style == Appearance.ICON_CIRCLE) {
-                // halo suave atrás do glifo (não é moldura: sem borda,
-                // só um brilho circular translúcido da cor do ícone)
-                paint.setStyle(Paint.Style.FILL);
-                paint.setXfermode(null);
-                paint.clearShadowLayer();
-                paint.setColor(ColorUtil.withAlpha(color,
-                        Math.round(alpha * 0.18f)));
-                canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.48f, paint);
-            }
+            // sem halo/círculo atrás do glifo em nenhum estilo: a
+            // visibilidade vem da cor adaptativa, não de mancha atrás
             // camada isolada pequena (só o ícone): os recortes do glifo
             // viram transparência de verdade (CLEAR), então o fundo
             // real — botão, menu desfocado, foto — aparece nos vazios
@@ -396,34 +427,43 @@ public final class AppIcons {
             canvas.restoreToCount(save);
         }
 
-        /** Cor do glifo conforme o estilo, sempre legível sobre o
-         *  fundo do tema (preto/branco por luminância quando o estilo
-         *  é monocromático/fosco/vidro). */
+        /** Cor do glifo conforme o estilo, adaptativa ao fundo REAL
+         *  da superfície onde o ícone está (não só ao fundo do tema):
+         *  monocromático/fosco/vidro viram preto ou branco conforme
+         *  esse fundo, e os coloridos são clareados/escurecidos até
+         *  contrastar com ele. */
         private int glyphColor() {
             int style = Appearance.iconStyle;
-            boolean darkBg = ColorUtil.luminance(Ui.BG) <= 0.55f;
-            int contrast = darkBg ? Color.WHITE : 0xFF14181D;
+            int surface = bg != 0 ? bg : effectiveBg();
+            boolean darkBg = ColorUtil.luminance(surface) <= 0.45f;
+            int contrast = ColorUtil.contrastText(surface);
             switch (style) {
                 case Appearance.ICON_MONO:
                 case Appearance.ICON_MONO_BLACK:
+                case Appearance.ICON_FROSTED:
                     return contrast;
                 case Appearance.ICON_GLASS_DARK:
                     return darkBg ? 0xFFF2F7FA : 0xFF1B2733;
-                case Appearance.ICON_FROSTED:
-                    return contrast;
+                case Appearance.ICON_CIRCLE:
+                    // colorido suave: matiz da cor, tom puxado para o
+                    // contraste da superfície (sem halo atrás)
+                    return ensureContrast(ColorUtil.blend(color, contrast,
+                            0.28f), surface);
                 case Appearance.ICON_PASTEL:
-                    // pastel legível: claro sobre fundo escuro, um tom
-                    // mais fechado sobre fundo claro
-                    return darkBg ? lighten(color, 0.38f)
-                            : ColorUtil.blend(color, 0xFF000000, 0.18f);
+                    // pastel legível sobre a superfície real
+                    return ensureContrast(darkBg ? lighten(color, 0.38f)
+                            : ColorUtil.blend(color, 0xFF000000, 0.18f),
+                            surface);
                 default:
                     break;
             }
-            if (glyph == STOP || glyph == CALENDAR) return 0xFFE53935;
-            if (glyph == DUCK) return 0xFF8D6E00;
+            if (glyph == STOP || glyph == CALENDAR)
+                return ensureContrast(0xFFE53935, surface);
+            if (glyph == DUCK) return ensureContrast(0xFF8D6E00, surface);
             if (glyph == FACE || glyph == IDEA || glyph == STAR)
-                return darkBg ? 0xFFFFC400 : 0xFFF9A825;
-            return color;
+                return ensureContrast(darkBg ? 0xFFFFC400 : 0xFFF9A825,
+                        surface);
+            return ensureContrast(color, surface);
         }
 
         /** Recorte do glifo: transparência real (ver saveLayer). */
@@ -448,25 +488,11 @@ public final class AppIcons {
                     ? Math.round(alpha * 0.82f) : alpha;
         }
 
-        /** Brilho/sombra do glifo conforme o estilo (sem moldura). */
+        /** Sem sombra nem halo em volta do glifo, em nenhum estilo:
+         *  forma escura em torno do desenho deixa o visual amador;
+         *  quem garante a visibilidade é a cor adaptativa. */
         private void applyGlyphShadow() {
-            int style = Appearance.iconStyle;
-            if (style == Appearance.ICON_GLASS_DARK
-                    || style == Appearance.ICON_FROSTED) {
-                paint.setShadowLayer(5f, 0f, 1.5f,
-                        ColorUtil.luminance(Ui.BG) <= 0.55f
-                                ? 0xAA7FD4E6 : 0x66000000);
-            } else if (style == Appearance.ICON_SQUARE) {
-                // colorido forte: sombra da própria cor, glifo "cheio"
-                paint.setShadowLayer(4f, 0f, 2f,
-                        ColorUtil.withAlpha(color, 170));
-            } else if (style == Appearance.ICON_LINE
-                    || style == Appearance.ICON_MONO
-                    || style == Appearance.ICON_MONO_BLACK) {
-                paint.clearShadowLayer();
-            } else {
-                paint.setShadowLayer(3f, 0f, 1.5f, 0x44000000);
-            }
+            paint.clearShadowLayer();
         }
 
         private void stroke(float w) {

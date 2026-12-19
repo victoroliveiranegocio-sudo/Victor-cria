@@ -1150,7 +1150,7 @@ final class SocialBrowser {
     static void showScrollStopButton(MainActivity host) {
         hideScrollStopButton(host);
         Button stop = new Button(host);
-        host.applyAppIcon(stop, "🚫", 34);
+        host.applyAppIcon(stop, "🚫", 34, 0xFFFFFFFF); // botão branco: glifo escuro
         stop.setTextSize(22.0f);
         stop.setTextColor(-16777216);
         stop.setAllCaps(false);

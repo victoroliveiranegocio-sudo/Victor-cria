@@ -172,7 +172,7 @@ final class MiniPlayerViews {
 
     static Button button(MainActivity host, String str) {
         Button button = new Button(host);
-        host.applyAppIcon(button, str, 24);
+        host.applyAppIcon(button, str, 24, Ui.SURFACE_ALT);
         button.setTextSize(17.0f);
         button.setAllCaps(false);
         button.setTextColor(Ui.TEXT);

@@ -77,7 +77,9 @@ final class UiChrome {
 
     static Button bigButton(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 32); // sem moldura: glifo maior
+        // ícone adaptativo à superfície real do botão (selecionado =
+        // destaque, que pode ser claro: glifo branco sumiria nele)
+        applyAppIcon(host, button, str, 32, z ? Ui.ACCENT : Ui.SURFACE_ALT);
         button.setTextSize(16.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
@@ -91,8 +93,13 @@ final class UiChrome {
     }
 
     static CharSequence iconText(MainActivity host, String label, int iconDp) {
+        return iconText(host, label, iconDp, 0);
+    }
+
+    static CharSequence iconText(MainActivity host, String label, int iconDp, int bg) {
         String clean = AppIcons.clean(label);
-        android.graphics.drawable.Drawable icon = AppIcons.forLabel(label, host.dp(iconDp));
+        android.graphics.drawable.Drawable icon =
+                AppIcons.forLabel(label, host.dp(iconDp), bg);
         if (icon == null) return clean;
         android.text.SpannableString ss =
                 new android.text.SpannableString("\uFFFC" + clean);
@@ -102,9 +109,18 @@ final class UiChrome {
     }
 
     static void applyAppIcon(MainActivity host, Button button, String label, int iconDp) {
+        applyAppIcon(host, button, label, iconDp, 0);
+    }
+
+    /** bg = fundo real da superfície do botão (0 = fundo da tela):
+     *  a cor do glifo se adapta a ele para nunca sumir. */
+    static void applyAppIcon(MainActivity host, Button button, String label,
+                             int iconDp, int bg) {
         button.setCompoundDrawables(null, null, null, null);
         button.setGravity(android.view.Gravity.CENTER);
-        button.setText(iconText(host, label, iconDp));
+        button.setTag(R.id.vc_icon_label, label);
+        button.setTag(R.id.vc_icon_dp, iconDp);
+        button.setText(iconText(host, label, iconDp, bg));
         // Acessibilidade: leitor de tela anuncia a ação, não o emoji.
         // Botão com texto usa o texto limpo; só ícone ganha o nome da ação.
         if (host.accessibilityOn()) {
@@ -113,6 +129,16 @@ final class UiChrome {
                     ? iconActionName(label) : clean);
         } else {
             button.setContentDescription(null);
+        }
+    }
+
+    /** Reaplica o ícone adaptando a cor a uma nova superfície
+     *  (ex.: item de menu translúcido sobre o desfoque). */
+    static void refreshIconBg(MainActivity host, Button button, int bg) {
+        Object label = button.getTag(R.id.vc_icon_label);
+        Object dp = button.getTag(R.id.vc_icon_dp);
+        if (label instanceof String && dp instanceof Integer) {
+            applyAppIcon(host, button, (String) label, (Integer) dp, bg);
         }
     }
 
@@ -151,7 +177,7 @@ final class UiChrome {
 
     static Button chip(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 24); // sem moldura: glifo maior
+        applyAppIcon(host, button, str, 24, z ? Ui.ACCENT : Ui.SURFACE_ALT);
         button.setTextSize(13.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
@@ -255,7 +281,7 @@ final class UiChrome {
         linearLayout.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(8));
         EditText editText = new EditText(host);
         editText.setHint(str);
-        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26)), null, null, null);
+        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26), Ui.SEARCH_BG), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(10));
         editText.setHintTextColor(Ui.TEXT_DIM);
         editText.setTextColor(Ui.TEXT);
@@ -283,7 +309,7 @@ final class UiChrome {
         });
         linearLayout.addView(editText, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
         Button button = new Button(host);
-        applyAppIcon(host, button, "+", 30);
+        applyAppIcon(host, button, "+", 30, Ui.ACCENT);
         button.setTextSize(28.0f);
         button.setTextColor(Ui.ACCENT_TEXT);
         button.setBackground(roundedBg(host, Ui.ACCENT, 26));
@@ -304,7 +330,8 @@ final class UiChrome {
     static TextView text(MainActivity host, String str, float f, int i, boolean z) {
         TextView textView = new TextView(host);
         if (f >= 14.5f && AppIcons.hasLeadingIcon(str)) {
-            textView.setText(iconText(host, str, Math.round(f * 1.55f)));
+            textView.setText(iconText(host, str, Math.round(f * 1.55f),
+                    AppIcons.effectiveBg()));
         } else {
             textView.setText(str);
         }
@@ -312,9 +339,7 @@ final class UiChrome {
         if (f >= 17.0f) textView.setLetterSpacing(-0.015f);
         // adaptatividade: texto principal/secundário contrasta com o
         // fundo efetivo (tema + estampa), não com um cinza fixo
-        int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
-                && !themePhotoOn(host)
-                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+        int effectiveBg = themePhotoOn(host) ? Ui.BG : AppIcons.effectiveBg();
         if (i == Ui.TEXT) textView.setTextColor(ColorUtil.contrastText(effectiveBg));
         else if (i == Ui.TEXT_DIM) textView.setTextColor(ColorUtil.dimText(effectiveBg));
         else textView.setTextColor(i);
@@ -573,7 +598,7 @@ final class UiChrome {
 
     static Button smallIconButton(MainActivity host, String str, boolean z) {
         Button button = new Button(host);
-        applyAppIcon(host, button, str, 26); // sem moldura: glifo maior
+        applyAppIcon(host, button, str, 26, Ui.SURFACE_ALT);
         button.setTextSize(16.0f);
         button.setTextColor(Ui.TEXT);
         button.setBackground(roundedBg(host, Ui.SURFACE_ALT, 14));

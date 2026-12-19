@@ -64,6 +64,11 @@ must "PDF sem encaixe ao soltar zoom" "fitMatrixPreservingCenter" ZoomImageView.
 must "capa de pasta recortada no desenho" "CoverStripLayout" FolderAdapter.java
 check "capa de pasta sem clipToOutline" "setClipToOutline" FolderAdapter.java
 check "miniatura sem clipToOutline" "setClipToOutline" ImageGridAdapter.java
+must "PDF avanço com deslocamento exato entre faixas" "pendingReaderOldOffset" ReaderController.java
+check "PDF sem shift pela página anterior (repetia página)" "readerPrevSize + (this.readerPrevSize" ReaderController.java
+must "ícone adaptativo à superfície real" "ensureContrast" AppIcons.java
+check "ícone sem sombra/halo em volta do glifo" "setShadowLayer" AppIcons.java
+must "botão passa a superfície ao ícone" "z ? Ui.ACCENT : Ui.SURFACE_ALT" UiChrome.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
