@@ -58,9 +58,14 @@ final class ThemeApplier {
         String surface = prefs.getString("theme_surface", "#161616");
         String accent = prefs.getString("theme_accent", "#FFFFFF");
         try {
-            Ui.BG = android.graphics.Color.parseColor(bg);
-            Ui.SURFACE = android.graphics.Color.parseColor(surface);
-            Ui.ACCENT = android.graphics.Color.parseColor(accent);
+            // parseia os três antes de aplicar: tema parcial corrompido
+            // não mistura cores novas com as do tema anterior
+            int parsedBg = android.graphics.Color.parseColor(bg);
+            int parsedSurface = android.graphics.Color.parseColor(surface);
+            int parsedAccent = android.graphics.Color.parseColor(accent);
+            Ui.BG = parsedBg;
+            Ui.SURFACE = parsedSurface;
+            Ui.ACCENT = parsedAccent;
         } catch (Exception e) {
             return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
         }
@@ -73,7 +78,7 @@ final class ThemeApplier {
                 ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
         Ui.TEXT = ColorUtil.contrastText(effectiveBg);
         Ui.TEXT_DIM = ColorUtil.dimText(effectiveBg);
-        Ui.ACCENT_TEXT = ColorUtil.luminance(Ui.ACCENT) > 0.55f ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
+        Ui.ACCENT_TEXT = ColorUtil.contrastText(Ui.ACCENT);
         return new int[]{photoActive ? 1 : 0, photoBlur};
     }
 

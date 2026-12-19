@@ -87,6 +87,26 @@ must "pilha do cabeçalho sem auto-adição (crash abertura)" "super.addView(sta
 check "cabeçalho sem alternar visibilidade no measure/layout" "header.setVisibility" HeaderScreenLayout.java
 must "PDF inércia desacelera até pousar suave" "FlingPhysics.axisStep" ZoomImageView.java
 must "PDF inércia atravessa avanço de faixa" "inertiaActive" ZoomImageView.java
+# varredura completa 3.4.3: correções que não podem regredir
+must "backup leva aparência da loja" "victorcria_aparencia" BackupUtil.java
+must "store congelada na restauração" "freezeForRestore" Store.java
+must "flush completo antes de exportar" "flushAllPendingSaves" MainActivity.java
+must "capa via temporário validado" "profile-cover.tmp" MainActivity.java
+must "latch da importação em finally" "finally { countDownLatch.countDown(); }" ImportController.java
+must "mini player não ressuscita em 2º plano" "refresh atrasado não ressuscita" MiniPlayerController.java
+must "reorganizar sem chips de ordenação" "durante a reorganização a ordenação fica escondida" FolderDetailViews.java
+must "lixeira definitiva poda prancheta" "pruneBoards();" Store.java
+must "miniatura espera cache repetindo" "waitForThumb" ThumbLoader.java
+must "visualizador libera prévias ao fechar" "libera já: fechar evita render" ViewerController.java
+must "prancheta imagem quebrada não redecodifica" "failedThumbs" BoardView.java
+must "coleta cancela ao trocar de site" "trocar de site cancela coleta" SocialBrowser.java
+check "adblock sem facebook.net (login)" "connect.facebook.net" AdBlock.java
+must "importar livro falho não trava diálogo" "conta falha e segue o lote" ReaderController.java
+must "varredura de livros erro não apaga biblioteca" "erro de leitura não é pasta vazia" BookScanner.java
+must "aulas parcial fora do cache" "resultado parcial (um lado falhou) não entra no cache" NetUtil.java
+must "menu arrasto desarma rolagem" "requestDisallowInterceptTouchEvent(true)" MainMenuViews.java
+must "voltar não age atrás da splash" "voltar não age atrás da tela de início" MainActivity.java
+must "texto sobre destaque por contraste" "ACCENT_TEXT = ColorUtil.contrastText" ThemeApplier.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

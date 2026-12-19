@@ -28,11 +28,11 @@ public final class AdBlock {
         "adcash.com", "bidvertiser.com", "infolinks.com", "vibrantmedia.com",
         "media.net", "chitika.net", "kontera.com", "popunder.net",
         "adskeeper.com", "adblade.com", "content.ad", "zergnet.com",
-        "facebook.net", "connect.facebook.net", "analytics.twitter.com",
+        "analytics.twitter.com",
         "ads.twitter.com", "ads.linkedin.com", "snap.licdn.com",
         "bat.bing.com", "ads.yahoo.com", "analytics.yahoo.com",
-        "hotjar.com", "fullstory.com", "mixpanel.com", "segment.io",
-        "segment.com", "amplitude.com", "heapanalytics.com",
+        "hotjar.com", "fullstory.com", "mixpanel.com",
+        "amplitude.com", "heapanalytics.com",
         "clarity.ms", "mouseflow.com", "smartlook.com", "luckyorange.com",
         "onesignal.com", "pushwoosh.com", "addthis.com", "sharethis.com",
         "disqusads.com", "yieldlab.net", "adition.com", "stroeer.com",
@@ -77,16 +77,22 @@ public final class AdBlock {
         int hostEnd = u.indexOf('/', hostStart);
         String host = hostEnd < 0 ? u.substring(hostStart)
                 : u.substring(hostStart, hostEnd);
+        int at = host.lastIndexOf('@'); // userinfo não é o host de verdade
+        if (at >= 0) host = host.substring(at + 1);
         int port = host.indexOf(':');
         if (port >= 0) host = host.substring(0, port);
         for (String blocked : BLOCKED_HOSTS) {
-            if (host.equals(blocked) || host.endsWith("." + blocked)
-                    || host.startsWith(blocked)) {
-                return true;
-            }
+            // entrada terminada em "." é prefixo de subdomínio (ads., trk.);
+            // domínio completo só casa exato ou como sufixo de subdomínio,
+            // nunca como prefixo (content.ad != content.advantage.com)
+            boolean hit = blocked.endsWith(".")
+                    ? host.startsWith(blocked)
+                    : host.equals(blocked) || host.endsWith("." + blocked);
+            if (hit) return true;
         }
+        String path = hostEnd < 0 ? "" : u.substring(hostEnd);
         for (String part : BLOCKED_PATH_PARTS) {
-            if (u.contains(part)) return true;
+            if (path.contains(part)) return true;
         }
         return false;
     }

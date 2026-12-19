@@ -24,6 +24,7 @@ public final class FlingPhysics {
 
     /** Velocidade após dtMs de decaimento exponencial. */
     public static float decay(float velocity, float dtMs) {
+        if (Float.isNaN(velocity) || Float.isInfinite(velocity)) return 0f;
         return velocity * (float) Math.exp(-dtMs / TAU_MS);
     }
 
@@ -44,7 +45,8 @@ public final class FlingPhysics {
      */
     public static float axisStep(float pos, float velocity, float dtMs,
                                  float min, float max) {
-        if (velocity == 0f || dtMs <= 0f || max <= min) return 0f;
+        if (velocity == 0f || dtMs <= 0f || max <= min
+                || Float.isNaN(velocity) || Float.isNaN(pos)) return 0f;
         float dist = velocity > 0f ? max - pos : pos - min;
         if (dist <= 0f) return 0f;
         if (dist < 0.35f) return velocity > 0f ? dist : -dist;
@@ -61,12 +63,14 @@ public final class FlingPhysics {
     }
 
     public static boolean settled(float vx, float vy) {
+        if (Float.isNaN(vx) || Float.isNaN(vy)) return true;
         return Math.hypot(vx, vy) < STOP_PX_S;
     }
 
     /** Limita a magnitude preservando a direção. */
     public static float[] cap(float vx, float vy) {
         double speed = Math.hypot(vx, vy);
+        if (Double.isNaN(speed)) return new float[]{0f, 0f};
         if (speed <= MAX_PX_S || speed == 0) return new float[]{vx, vy};
         float factor = (float) (MAX_PX_S / speed);
         return new float[]{vx * factor, vy * factor};

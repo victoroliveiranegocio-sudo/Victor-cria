@@ -10,7 +10,7 @@ public final class BookScanner {
         try {
             stack.push(new String[]{android.provider.DocumentsContract.getTreeDocumentId(treeUri), ""});
         } catch (Exception e) {
-            return result;
+            return null; // erro de leitura não é pasta vazia
         }
         java.util.Set<String> visited = new java.util.HashSet<>();
         String[] cols = {"document_id", "_display_name", "mime_type", "_size", "last_modified"};
@@ -24,7 +24,7 @@ public final class BookScanner {
                 cursor = ctx.getContentResolver().query(
                     android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId),
                     cols, null, null, null);
-                if (cursor == null) continue;
+                if (cursor == null) return null;
                 while (cursor.moveToNext()) {
                     String childId = cursor.getString(0);
                     String name = cursor.getString(1);
@@ -41,10 +41,13 @@ public final class BookScanner {
                         b.folderPath = path;
                         try { b.size = cursor.isNull(3) ? 0 : cursor.getLong(3); } catch (Exception ignored) { }
                         try { b.modified = cursor.isNull(4) ? 0 : cursor.getLong(4); } catch (Exception ignored) { }
-                        result.add(b);
+                        if (visited.add("book:" + childId)) result.add(b);
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                // falha parcial não pode apagar livros da biblioteca
+                if (cursor != null) cursor.close();
+                return null;
             } finally {
                 if (cursor != null) cursor.close();
             }

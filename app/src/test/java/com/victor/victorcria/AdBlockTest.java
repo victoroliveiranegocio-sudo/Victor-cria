@@ -21,6 +21,21 @@ public final class AdBlockTest {
         check(!AdBlock.shouldBlock(
                 "https://www.doubleclick.net/", true),
                 "página principal nunca bloqueada");
+        check(!AdBlock.shouldBlock(
+                "https://content.advantage.com/script.js", false),
+                "content.ad não casa como prefixo");
+        check(!AdBlock.shouldBlock(
+                "https://media.network.example/x.js", false),
+                "media.net não casa como prefixo");
+        check(AdBlock.shouldBlock(
+                "https://ads.exemplo.com/banner.js", false),
+                "prefixo ads. bloqueado");
+        check(!AdBlock.shouldBlock(
+                "https://doubleclick.net@exemplo.com/x.js", false),
+                "userinfo não é host");
+        check(!AdBlock.shouldBlock(
+                "https://connect.facebook.net/pt_BR/sdk.js", false),
+                "login social liberado");
         System.out.println("AdBlockTest: todos passaram");
     }
 

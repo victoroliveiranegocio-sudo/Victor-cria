@@ -45,6 +45,7 @@ public final class NetUtil {
 
     static final class JsonParser {
         private int pos;
+        private int depth;
         private final String s;
 
         JsonParser(String str) {
@@ -171,11 +172,14 @@ public final class NetUtil {
                 return null;
             }
             char charAt = this.s.charAt(this.pos);
-            if (charAt == '{') {
-                return readObject();
-            }
-            if (charAt == '[') {
-                return readArray();
+            if (charAt == '{' || charAt == '[') {
+                // JSON forjado profundamente aninhado não estoura a pilha
+                if (++this.depth > 64) throw new IllegalArgumentException("JSON fundo demais");
+                try {
+                    return charAt == '{' ? readObject() : readArray();
+                } finally {
+                    this.depth--;
+                }
             }
             if (charAt == '\"') {
                 return readString();
@@ -1004,7 +1008,7 @@ public final class NetUtil {
                         }
                     }
                 }
-            } catch (Exception unused) {
+            } catch (Throwable unused) {
             }
         }
         return arrayList;
@@ -1214,14 +1218,16 @@ public final class NetUtil {
                     fetched[idx] = parseYouTubeResults(fetchText(
                             youtubeSearchUrl(strArr[idx][0], strArr[idx][1], strArr[idx][2]),
                             strArr[idx][3]));
-                } catch (IOException ex) {
-                    fetchErr[idx] = ex;
+                } catch (Throwable ex) {
+                    fetchErr[idx] = ex instanceof IOException
+                            ? (IOException) ex : new IOException(ex);
                 }
             });
             threads[t].start();
         }
         for (Thread th : threads) {
-            try { th.join(30000); } catch (InterruptedException ignored) { }
+            try { th.join(30000); }
+            catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
         }
         for (int i2 = 0; i2 < 2; i2++) {
             if (fetchErr[i2] != null) e = fetchErr[i2];
@@ -1247,7 +1253,10 @@ public final class NetUtil {
         }
         if (!arrayList.isEmpty() || e == null) {
             List<Video> ranked = filterAndRank(arrayList, trim, z);
-            if (!ranked.isEmpty()) {
+            // resultado parcial (um lado falhou) não entra no cache:
+            // repetir a busca tenta de novo o lado que faltou
+            if (!ranked.isEmpty() && e == null) {
+                if (lessonCache.size() > 40) lessonCache.clear();
                 lessonCache.put(cacheKey,
                         new Object[]{System.currentTimeMillis(), ranked});
             }

@@ -32,12 +32,14 @@ public final class ImageUtil {
                 bitmap.recycle();
             }
             return createBitmap;
-        } catch (Exception unused) {
+        } catch (Throwable unused) {
+            // OOM na rotação EXIF devolve o bitmap sem girar, não derruba
             return bitmap;
         }
     }
 
     public static Bitmap decodeSampled(File file, int i) {
+        if (i <= 0) i = 256;
         if (file != null && file.exists()) {
             BitmapFactory.Options options = new BitmapFactory.Options();
             int i2 = 1;

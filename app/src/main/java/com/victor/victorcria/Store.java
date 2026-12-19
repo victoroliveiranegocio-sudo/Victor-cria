@@ -339,6 +339,13 @@ public final class Store {
         set.add(imageItem.sourceKey);
     }
 
+    /** Float finito e dentro de faixa: NaN/Infinity de backup editado
+     *  não pode travar a prancheta nem todos os saves futuros. */
+    private static float finiteFloat(double v, float fallback, float min, float max) {
+        if (Double.isNaN(v) || Double.isInfinite(v)) return fallback;
+        return Math.max(min, Math.min(max, (float) v));
+    }
+
     private static Board boardFromJson(JSONObject jSONObject) {
         String str;
         String str2;
@@ -347,10 +354,10 @@ public final class Store {
         String str4 = "id";
         Board board = new Board(jSONObject.optString("id", UUID.randomUUID().toString()), jSONObject.optString("name", "Prancheta"));
         board.createdAt = jSONObject.optLong("createdAt", board.createdAt);
-        board.scale = (float) jSONObject.optDouble("scale", 1.0d);
+        board.scale = finiteFloat(jSONObject.optDouble("scale", 1.0d), 1.0f, 0.15f, 5.0f);
         double d = 0.0d;
-        board.tx = (float) jSONObject.optDouble("tx", 0.0d);
-        board.ty = (float) jSONObject.optDouble("ty", 0.0d);
+        board.tx = finiteFloat(jSONObject.optDouble("tx", 0.0d), 0.0f, -100000f, 100000f);
+        board.ty = finiteFloat(jSONObject.optDouble("ty", 0.0d), 0.0f, -100000f, 100000f);
         JSONArray optJSONArray = jSONObject.optJSONArray("items");
         String str5 = "";
         if (optJSONArray != null) {
@@ -365,7 +372,7 @@ public final class Store {
                     str2 = str5;
                     jSONArray = optJSONArray;
                     str3 = str4;
-                    board.items.add(new BoardItem(optJSONObject.optString(str4, UUID.randomUUID().toString()), optJSONObject.optString("imageId", str5), (float) optJSONObject.optDouble("x", d), (float) optJSONObject.optDouble("y", d), (float) optJSONObject.optDouble("w", 220.0d), (float) optJSONObject.optDouble("h", 220.0d)));
+                    board.items.add(new BoardItem(optJSONObject.optString(str4, UUID.randomUUID().toString()), optJSONObject.optString("imageId", str5), finiteFloat(optJSONObject.optDouble("x", d), 0.0f, -100000f, 100000f), finiteFloat(optJSONObject.optDouble("y", d), 0.0f, -100000f, 100000f), finiteFloat(optJSONObject.optDouble("w", 220.0d), 220.0f, 1.0f, 10000f), finiteFloat(optJSONObject.optDouble("h", 220.0d), 220.0f, 1.0f, 10000f)));
                 }
                 i++;
                 str5 = str2;
@@ -920,6 +927,7 @@ public final class Store {
     public void deleteTrashImagePermanently(TrashImage trashImage) {
         this.trashImages.remove(trashImage);
         deleteImageFiles(trashImage.item);
+        pruneBoards();
         save();
     }
 
@@ -929,6 +937,7 @@ public final class Store {
         while (it.hasNext()) {
             deleteImageFiles(it.next());
         }
+        pruneBoards();
         save();
     }
 
@@ -953,6 +962,7 @@ public final class Store {
         this.trashTopics.clear();
         this.trashBoards.clear();
         this.trashBooks.clear();
+        pruneBoards();
         if (trashCount > 0) {
             save();
         }
@@ -1134,6 +1144,7 @@ public final class Store {
             }
         }
         if (i > 0) {
+            pruneBoards();
             save();
         }
         return i;
@@ -1238,10 +1249,22 @@ public final class Store {
                 return t;
             });
     private java.util.concurrent.ScheduledFuture<?> pendingSave;
+    private volatile boolean frozenForRestore = false;
+
+    /** Congela gravações da Store antiga durante a restauração de backup:
+     *  cancela o save pendente e bloqueia save/flush até descongelar, para
+     *  nunca gravar por cima dos dados recém-restaurados. */
+    public synchronized void freezeForRestore() {
+        frozenForRestore = true;
+        if (this.pendingSave != null) { this.pendingSave.cancel(false); this.pendingSave = null; }
+    }
+
+    public synchronized void unfreezeAfterRestore() { frozenForRestore = false; }
 
     /** Agenda a gravação agrupando chamadas seguidas (350 ms): salvar
      *  não trava mais a tela serializando o banco inteiro a cada toque. */
     public synchronized void save() {
+        if (frozenForRestore) return;
         if (this.pendingSave != null) this.pendingSave.cancel(false);
         this.pendingSave = this.saveExecutor.schedule(
                 () -> { synchronized (Store.this) { saveNowLocked(); } },
@@ -1250,11 +1273,19 @@ public final class Store {
 
     /** Grava já, se houver gravação pendente (pausa/exportar backup). */
     public synchronized void flushSave() {
+        if (frozenForRestore) return;
         if (this.pendingSave != null) {
             this.pendingSave.cancel(false);
             this.pendingSave = null;
             saveNowLocked();
         }
+    }
+
+    /** Grava agora, mesmo sem pendência (flush completo antes de exportar). */
+    public synchronized void saveNow() {
+        if (frozenForRestore) return;
+        if (this.pendingSave != null) { this.pendingSave.cancel(false); this.pendingSave = null; }
+        saveNowLocked();
     }
 
     private synchronized void saveNowLocked() {

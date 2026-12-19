@@ -47,6 +47,7 @@ final class ViewerController {
     // fosco do menu): retângulo de origem, captura borrada da tela
     // anterior e miniatura para a animação começar já visível.
     private Rect fromRect = null;
+    private String openedImageId = null;
     private Bitmap backdropBitmap = null;
     private Bitmap fromBitmap = null;
     private boolean openAnimPending = false;
@@ -108,6 +109,7 @@ final class ViewerController {
         openAnimPending = true;
         this.topic = topic;
         image = imageItem;
+        openedImageId = imageItem != null ? imageItem.id : null;
         // sequência do deslize: mesma ordem da grade de onde abriu
         list.clear();
         if (host.currentTopic != null && topic == host.currentTopic) {
@@ -143,26 +145,31 @@ final class ViewerController {
         topic = ref.topic;
         image = ref.item;
         enterDirection = direction;
-        enterBitmapId = previewCache.containsKey(ref.item.id)
-                ? ref.item.id : null;
+        String key = previewKey(ref.item);
+        enterBitmapId = previewCache.containsKey(key) ? key : null;
         host.render();
     }
 
     /** Carrega (1280px) as prévias da anterior/próxima e poda o
      *  cache para só atual + vizinhas, sem estourar a memória. */
+    private String previewKey(Store.ImageItem item) {
+        return item.id + ":" + host.store.imageFile(item).lastModified();
+    }
+
     private void loadPreviews(final ImageView prevPreview,
                               final ImageView nextPreview) {
         final String currentId = image.id;
         java.util.Set<String> keep = new java.util.HashSet<>();
-        keep.add(currentId);
+        keep.add(previewKey(image));
         for (int direction = -1; direction <= 1; direction += 2) {
             int target = index + direction;
             if (target < 0 || target >= list.size()) continue;
             final ImageRef ref = list.get(target);
-            keep.add(ref.item.id);
+            final String key = previewKey(ref.item);
+            keep.add(key);
             final ImageView preview =
                     direction < 0 ? prevPreview : nextPreview;
-            Bitmap cached = previewCache.get(ref.item.id);
+            Bitmap cached = previewCache.get(key);
             if (cached != null) {
                 preview.setImageBitmap(cached);
                 continue;
@@ -174,7 +181,7 @@ final class ViewerController {
                 host.runOnUiThread(() -> {
                     if (!open || image == null
                             || !currentId.equals(image.id)) return;
-                    previewCache.put(ref.item.id, bitmap);
+                    previewCache.put(key, bitmap);
                     preview.setImageBitmap(bitmap);
                 });
             });
@@ -353,14 +360,32 @@ final class ViewerController {
         overlay = null;
         backdropView = null;
         veilView = null;
+        // libera já: fechar evita render(), então esperar o próximo
+        // render para limpar reteria prévias/backdrop à toa
+        previewCache.clear();
+        list.clear();
+        index = -1;
+        zoom = null;
+        fromRect = null;
+        fromBitmap = null;
+        openedImageId = null;
+        if (backdropBitmap != null) {
+            try { backdropBitmap.recycle(); } catch (Exception ignored) { }
+            backdropBitmap = null;
+        }
     }
 
     /** Fecha encolhendo de volta para a miniatura de origem. */
     void closeAnimated() {
         final ZoomImageView zv = zoom;
         final Rect from = fromRect;
+        // deslizou para outra imagem ou deu zoom: encolher trocaria a
+        // imagem atual pela miniatura de abertura (piscada) — fecha direto
+        boolean sameImage = image != null && image.id != null
+                && image.id.equals(openedImageId);
         if (zv == null || from == null || zv.getWidth() <= 0
-                || zv.getTranslationX() != 0f) {
+                || zv.getTranslationX() != 0f || !sameImage
+                || zv.zoomFactor() > 1.01f) {
             dismissOverlay();
             return;
         }

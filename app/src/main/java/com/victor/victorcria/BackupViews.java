@@ -39,6 +39,7 @@ final class BackupViews {
         linearLayout.addView(importBtn);
         Button autoBtn = host.chip("📁 Backup de todos os dados na pasta do celular", false);
         autoBtn.setOnClickListener(v -> new Thread(() -> {
+            host.flushAllPendingSaves();
             String path = BackupUtil.autoBackupToPhone(host);
             host.runOnUiThread(() -> host.toast(path != null
                     ? "Backup salvo em " + path + " — essa pasta fica mesmo se desinstalar o app."

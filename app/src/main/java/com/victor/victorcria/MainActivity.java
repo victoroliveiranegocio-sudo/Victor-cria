@@ -175,6 +175,8 @@ public class MainActivity extends Activity {
     View mainMenuScrim;
     Bitmap mainMenuBlurBitmap;
     boolean mainMenuClosing = false;
+    boolean splashShowing = false;
+    Runnable afterSplash = null;
     volatile boolean restoringBackup = false;
     boolean socialPopupClosing = false;
     int socialRestoreGen = 0;
@@ -1437,12 +1439,25 @@ public class MainActivity extends Activity {
 
     private void setCoverFromFile(java.io.File src) {
         this.ioPool.execute(() -> {
+            boolean ok = false;
+            java.io.File tmp = new java.io.File(this.store.profileCoverFile().getParentFile(),
+                    "profile-cover.tmp");
             try (java.io.InputStream in = new java.io.FileInputStream(src);
-                 java.io.OutputStream out = new java.io.FileOutputStream(this.store.profileCoverFile())) {
+                 java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
                 byte[] buf = new byte[65536]; int r;
                 while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+                out.flush();
             } catch (Exception ignored) { }
-            runOnUiThread(() -> { toast("Capa atualizada 🖼️"); renderPreservingScroll(); });
+            // só substitui a capa atual se a nova for imagem válida
+            if (FileUtil.isDecodableImage(tmp)) {
+                ok = tmp.renameTo(this.store.profileCoverFile());
+            }
+            if (!ok) tmp.delete();
+            final boolean done = ok;
+            runOnUiThread(() -> {
+                toast(done ? "Capa atualizada 🖼️" : "Não consegui usar essa imagem como capa.");
+                if (done) renderPreservingScroll();
+            });
         });
     }
 
@@ -1882,6 +1897,7 @@ public class MainActivity extends Activity {
     }
 
     void applySavedTheme() {
+        Appearance.load(this); // estampa salva entra na conta do contraste
         int[] photo = ThemeApplier.applySaved(this);
         this.themePhotoActive = photo[0] != 0;
         this.themePhotoBlur = photo[1];
@@ -1914,6 +1930,21 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
+    /** Flush completo e síncrono: estudo pendente, página do leitor e
+     *  save agrupado — usado antes de exportar (local/Drive/pasta) e no
+     *  fim do onPause, para nenhum backup sair atrasado nem perder o
+     *  trecho final se o processo morrer em segundo plano. */
+    public void flushAllPendingSaves() {
+        if (this.store == null || this.restoringBackup) return;
+        accumulateStudyTime();
+        this.studyUnsaved = false;
+        if (this.readerController != null && this.readerController.readerOpen
+                && this.readerController.readerBook != null) {
+            this.readerController.readerBook.lastPage = this.readerController.readerPage;
+        }
+        this.store.saveNow();
+    }
+
     public void saveStoreAsyncCoalesced() {
         if (this.restoringBackup) return;
         synchronized (this.store) {
@@ -2405,6 +2436,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (this.splashShowing) return; // voltar não age atrás da tela de início
         if (this.viewerController.open) {
             closeViewerAnimated();
             return;
@@ -2540,6 +2572,7 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent keyEvent) {
         WebView webView;
         if (keyEvent.getKeyCode() == TAB_LESSONS && keyEvent.getAction() == 1) {
+            if (this.splashShowing) return true;
             if (this.mainMenuOverlay != null) {
                 closeMainMenuAnimated(null);
                 return true;
@@ -3297,7 +3330,7 @@ public class MainActivity extends Activity {
             final boolean leve = this.pendingExportLeve;
             new Thread(() -> {
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    this.store.flushSave(); BackupUtil.exportBackup(this, out, scope, leve);
+                    this.flushAllPendingSaves(); BackupUtil.exportBackup(this, out, scope, leve);
                     runOnUiThread(() -> toast("Backup exportado (" + BackupUtil.scopeLabel(scope)
                             + (leve ? ", leve" : "") + ")! Guarde esse arquivo."));
                 } catch (Exception e) {
@@ -3309,7 +3342,7 @@ public class MainActivity extends Activity {
         if (i == REQ_EXPORT_BACKUP_LEVE && intent.getData() != null) {
             new Thread(() -> {
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    this.store.flushSave(); BackupUtil.exportBackup(this, out, true);
+                    this.flushAllPendingSaves(); BackupUtil.exportBackup(this, out, true);
                     runOnUiThread(() -> toast("Backup leve exportado! Só caminhos e URLs: na restauração o app reimporta e baixa as mídias de novo."));
                 } catch (Exception e) {
                     runOnUiThread(() -> toast("Não consegui exportar o backup leve."));
@@ -3332,12 +3365,24 @@ public class MainActivity extends Activity {
             if (intent.getData() != null) {
                 final Uri coverUri = intent.getData();
                 this.ioPool.execute(() -> {
+                    boolean ok = false;
+                    java.io.File tmp = new java.io.File(this.store.profileCoverFile().getParentFile(),
+                            "profile-cover.tmp");
                     try (java.io.InputStream in = getContentResolver().openInputStream(coverUri);
-                         java.io.OutputStream out = new java.io.FileOutputStream(this.store.profileCoverFile())) {
+                         java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
                         byte[] buf = new byte[65536]; int r;
                         while (in != null && (r = in.read(buf)) > 0) out.write(buf, 0, r);
+                        out.flush();
                     } catch (Exception ignored) { }
-                    runOnUiThread(() -> { toast("Capa atualizada 🖼️"); renderPreservingScroll(); });
+                    if (FileUtil.isDecodableImage(tmp)) {
+                        ok = tmp.renameTo(this.store.profileCoverFile());
+                    }
+                    if (!ok) tmp.delete();
+                    final boolean done = ok;
+                    runOnUiThread(() -> {
+                        toast(done ? "Capa atualizada 🖼️" : "Não consegui usar essa imagem como capa.");
+                        if (done) renderPreservingScroll();
+                    });
                 });
             }
             return;
@@ -3502,11 +3547,17 @@ public class MainActivity extends Activity {
             toast(sb.toString());
         }
         publishSharingShortcut();
-        BackupRestore.checkAutoBackup(this);
-        UpdateUtil.checkForUpdate(this, false);
-        UpdateUtil.checkMuseUpdate(this, false);
-        if (!DriveViews.handleRedirect(this, getIntent())) handleShareIntent(getIntent());
-        handleBreakIntent(getIntent());
+        // diálogos só depois do Iniciar: nada abre por cima da splash
+        this.afterSplash = () -> {
+            BackupRestore.checkAutoBackup(this);
+            UpdateUtil.checkForUpdate(this, false);
+            UpdateUtil.checkMuseUpdate(this, false);
+            if (!DriveViews.handleRedirect(this, getIntent())) handleShareIntent(getIntent());
+            handleBreakIntent(getIntent());
+        };
+        if (!this.splashShowing) {
+            Runnable r = this.afterSplash; this.afterSplash = null; r.run();
+        }
     }
 
     /** Tela de início: surge esmaecida e uniforme por ~2 s (ou até
@@ -3576,14 +3627,8 @@ public class MainActivity extends Activity {
     @Override // android.app.Activity
     protected void onPause() {
         Store.Book book;
-        if (this.store != null) this.store.flushSave();
         stopMascotIdleAnimation();
         this.lastStudySaveElapsed = 0;
-        accumulateStudyTime();
-        if (this.studyUnsaved) {
-            this.studyUnsaved = false;
-            saveStoreAsyncCoalesced();
-        }
         // app em segundo plano: nenhuma aba roda JS/mídia/timers
         for (SocialTab t : this.socialTabs.values()) {
             if (t.webView != null) {
@@ -3606,11 +3651,8 @@ public class MainActivity extends Activity {
             CookieManager.getInstance().flush();
         } catch (Exception unused) {
         }
-        if (!this.readerController.readerOpen || (book = this.readerController.readerBook) == null) {
-            return;
-        }
-        book.lastPage = this.readerController.readerPage;
-        this.store.save();
+        // estudo + página do leitor acumulados ANTES do flush final síncrono
+        flushAllPendingSaves();
     }
 
     @Override // android.app.Activity

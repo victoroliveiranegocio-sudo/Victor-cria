@@ -42,6 +42,7 @@ public class GifView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (movie == null || !isShown()) return;
+        if (getWidth() <= 0 || getHeight() <= 0 || movie.width() <= 0 || movie.height() <= 0) return;
         long now = SystemClock.uptimeMillis();
         if (start == 0) start = now;
         int dur = movie.duration();

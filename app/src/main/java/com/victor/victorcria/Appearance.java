@@ -110,6 +110,9 @@ final class Appearance {
         }
     }
 
+    /** Relê as preferências (ex.: após restaurar backup no mesmo processo). */
+    static void reload(Context ctx) { loaded = false; load(ctx); }
+
     static void save(Context ctx) {
         try {
             prefs(ctx).edit()

@@ -264,6 +264,7 @@ final class SocialBrowser {
     }
 
     static void showSocialBrowser(MainActivity host) {
+        if (host.socialWebView == null) return;
         // já montado: não desanexa/reanexa o WebView (frame em branco =
         // tremulação) nem recria botões a cada host.render
         if (host.socialWebView != null && host.socialWebView.getParent() instanceof ViewGroup
@@ -786,7 +787,7 @@ final class SocialBrowser {
             public void doUpdateVisitedHistory(WebView webView, String str, boolean z2) {
                 // troca de tela SPA (pushState, ex.: Pinterest) nao dispara
                 // host.onPageStarted: sem isto a leitura misturava duas pastas
-                if (!z && host.scrollCollectActive && str != null
+                if (!z && tab == host.activeSocialTab && host.scrollCollectActive && str != null
                         && !str.equals(host.scrollCollectUrl)) {
                     cancelScrollCollect(host, false);
                 }
@@ -1655,6 +1656,9 @@ final class SocialBrowser {
             host.themedDialog().setTitle("Sem internet").setMessage("Abrir as redes sociais precisa de internet. As imagens que você já baixou e o resto do app continuam funcionando offline.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
             return;
         }
+        // trocar de site cancela coleta em andamento: a resposta da aba
+        // antiga não pode abrir a grade na aba nova
+        cancelScrollCollect(host, false);
         rememberSocialPage(host);
         if (!host.socialWebOpen) {
             host.socialReturnTab = host.tab;

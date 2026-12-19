@@ -300,6 +300,8 @@ final class LessonsController {
 
         if (trim.isEmpty()) {
 
+            this.lessonSearchGeneration++;
+
             host.toast("Digite o assunto da aula. Ex.: fundamentos do desenho");
 
             return;
@@ -311,6 +313,8 @@ final class LessonsController {
         this.showFavoriteLessons = false;
 
         if (!host.isOnline()) {
+
+            this.lessonSearchGeneration++;
 
             this.lessonSearching = false;
 
@@ -694,7 +698,9 @@ final class LessonsController {
 
         file.mkdirs();
 
-        File file2 = new File(file, video.id + ".jpg");
+        String safeId = video.id == null ? "video"
+                : video.id.replaceAll("[^A-Za-z0-9_-]", "_");
+        File file2 = new File(file, safeId + ".jpg");
 
         Bitmap decodeSampled = (!file2.exists() || file2.length() <= 0) ? null : ImageUtil.decodeSampled(file2, 480);
 
@@ -766,7 +772,7 @@ final class LessonsController {
 
         lessonStatus = str2;
 
-        host.render();
+        if (host.tab == MainActivity.TAB_LESSONS && !host.socialWebOpen) host.render();
 
     }
 
@@ -786,7 +792,7 @@ final class LessonsController {
 
         lessonStatus = "⚠ Não consegui buscar no YouTube agora (sem conexão ou o YouTube bloqueou a busca). Use o botão abaixo para abrir a mesma busca direto no YouTube — o resto do app segue offline.";
 
-        host.render();
+        if (host.tab == MainActivity.TAB_LESSONS && !host.socialWebOpen) host.render();
 
     }
 

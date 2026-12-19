@@ -52,6 +52,9 @@ public final class FlingPhysicsTest {
                 - FlingPhysics.MAX_PX_S) < 1f, "teto de velocidade");
         check(Math.abs(capped[1] / capped[0] - 4f / 3f) < 0.01f,
                 "direção preservada no teto");
+        check(FlingPhysics.settled(Float.NaN, 0f), "NaN pousa");
+        check(FlingPhysics.decay(Float.NaN, 16f) == 0f, "decay NaN zera");
+        check(FlingPhysics.cap(Float.NaN, 0f)[0] == 0f, "cap NaN zera");
         System.out.println("FlingPhysicsTest: todos passaram");
     }
 

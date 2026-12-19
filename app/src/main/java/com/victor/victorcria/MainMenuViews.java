@@ -60,6 +60,8 @@ final class MainMenuViews {
             return;
         }
         host.mainMenuClosing = true;
+        // durante a saída a gaveta não aceita outro toque (ação dupla)
+        if (host.mainMenuOverlay != null) disableClicks(host.mainMenuOverlay);
         // retorno suave: a gaveta sai desacelerando e a tela nova só
         // começa a assentar no fim do movimento (antes eram 110ms com
         // aceleração dura e as duas animações brigavam)
@@ -95,6 +97,14 @@ final class MainMenuViews {
                         host.recycleMenuBlur();
                     }
                 }).start();
+    }
+
+    private static void disableClicks(View v) {
+        v.setClickable(false);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) disableClicks(g.getChildAt(i));
+        }
     }
 
     /** Uma função da tela atual no menu unificado. */
@@ -162,7 +172,7 @@ final class MainMenuViews {
             a.add(new MenuAction("☑  Selecionar imagens", host.selectionMode, () -> {
                 host.selectionMode = true; host.selectedIds.clear(); host.render();
             }));
-            a.add(new MenuAction("⇅  Ordenação das imagens", false, () -> sortDialog(host,
+            if (!host.reorderImagesMode) a.add(new MenuAction("⇅  Ordenação das imagens", false, () -> sortDialog(host,
                     "Ordenação das imagens",
                     new String[]{"Minha ordem", "A–Z", "Z–A", "Criação ↑", "Criação ↓", "Data ↑", "Data ↓"},
                     host.imageSortMode, mode -> { host.imageSortMode = mode; host.render(); })));
@@ -306,9 +316,7 @@ final class MainMenuViews {
                         () -> UpdateUtil.checkMuseUpdate(host, true)));
                 a.add(new MenuAction("🧹  Limpar cache", false, () -> BackupViews.askClearCache(host)));
                 break;
-            default: // Ajuda e demais
-                a.add(new MenuAction("🛍️  Loja de temas", false, host::showThemePicker));
-                a.add(new MenuAction("👁️  Tela cheia", host.appFullscreen, host::toggleAppFullscreen));
+            default: // Ajuda e demais: loja/tela cheia vêm dos globais abaixo
                 break;
         }
         // globais úteis em qualquer tela (sem duplicar onde já estão)
@@ -528,6 +536,7 @@ final class MainMenuViews {
         tabsBox.setOrientation(1);
         listBox.addView(tabsBox);
         final Runnable[] rebuild = new Runnable[1];
+        final Runnable[] adaptRef = new Runnable[1];
         rebuild[0] = () -> {
             menuRefs.removeIf(ref -> ref.view.getParent() == tabsBox);
             tabsBox.removeAllViews();
@@ -553,6 +562,11 @@ final class MainMenuViews {
                             startY = e.getRawY(); lastDy = 0f; dragging = false;
                         } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE) {
                             float dy = e.getRawY() - startY;
+                            // desarma a interceptação da rolagem antes que
+                            // ela roube o gesto de reordenar
+                            if (Math.abs(dy) > host.dp(6) && v.getParent() != null) {
+                                v.getParent().requestDisallowInterceptTouchEvent(true);
+                            }
                             if (!dragging && Math.abs(dy) > host.dp(24)) {
                                 dragging = true;
                                 v.animate().cancel();
@@ -602,6 +616,9 @@ final class MainMenuViews {
                 tabsBox.addView(item);
                 menuRefs.add(new MenuRef(item, current, false));
             }
+            // itens recriados reaplicam a cor adaptada ao desfoque já,
+            // sem esperar o usuário rolar o menu
+            if (adaptRef[0] != null) tabsBox.post(adaptRef[0]);
         };
         rebuild[0].run();
         Button close = host.chip("✕ Fechar menu", false);
@@ -650,6 +667,7 @@ final class MainMenuViews {
         // abrir, ao assentar a gaveta e a cada rolagem do menu
         Runnable adapt = () -> adaptMenuItems(host, backdrop, overlay,
                 menuRefs, iconBuckets);
+        adaptRef[0] = adapt;
         overlay.post(adapt);
         host.mainHandler.postDelayed(adapt, 320L);
         drawerScroll.setOnScrollChangeListener(

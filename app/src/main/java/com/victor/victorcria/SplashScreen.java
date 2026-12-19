@@ -18,6 +18,7 @@ final class SplashScreen {
     private SplashScreen() { }
 
     static void show(MainActivity host, FrameLayout root, Store store) {
+        host.splashShowing = true;
         try {
             FrameLayout splash = new FrameLayout(host);
             // já nasce pronta e opaca no primeiro quadro (sem a tela
@@ -161,6 +162,11 @@ final class SplashScreen {
             Runnable dismiss = () -> {
                 if (dismissed[0]) return;
                 dismissed[0] = true;
+                host.splashShowing = false;
+                if (host.afterSplash != null) {
+                    Runnable r = host.afterSplash; host.afterSplash = null;
+                    host.mainHandler.postDelayed(r, 450L);
+                }
                 splash.animate().alpha(0f).setDuration(400L)
                         .withEndAction(() -> {
                             if (splash.getParent() instanceof ViewGroup) {
@@ -170,6 +176,11 @@ final class SplashScreen {
             };
             // o app só inicia ao tocar em Iniciar
             startBtn.setOnClickListener(v -> dismiss.run());
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+            host.splashShowing = false;
+            if (host.afterSplash != null) {
+                Runnable r = host.afterSplash; host.afterSplash = null; r.run();
+            }
+        }
     }
 }

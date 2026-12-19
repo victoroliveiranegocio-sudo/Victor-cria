@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 3.4.4
+- Varredura completa do app: backup passa a levar a loja de temas e
+  nunca é sobrescrito por save pendente, exportações gravam tudo antes,
+  importações não travam em arquivo ruim, adblock sem bloquear login
+  nem domínios parecidos, coleta de imagens não atravessa abas, aulas
+  sem cache parcial, lixeira poda a prancheta, visualizador libera
+  memória ao fechar e menu/splash sem ações duplicadas ou atrás da
+  tela de início.
+
 ## 3.4.3
 - Correção urgente: o app não abria na 3.4.2 (a pilha de conteúdo do
   cabeçalho sobreposto tentava se adicionar dentro dela mesma).

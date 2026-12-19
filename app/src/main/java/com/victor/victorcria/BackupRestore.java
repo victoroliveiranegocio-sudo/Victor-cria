@@ -10,6 +10,7 @@ final class BackupRestore {
 
     static void restoreFrom(MainActivity host, android.net.Uri uri) {
         host.restoringBackup = true;
+        if (host.store != null) host.store.freezeForRestore();
         final AlertDialog restoring = host.themedDialog().setTitle("Restaurando backup 💾")
                 .setMessage("Restaurando seus dados e reimportando as mídias… não feche o app.")
                 .setCancelable(false).show();
@@ -28,7 +29,7 @@ final class BackupRestore {
                 for (Store.ImageItem item : allItems) {
                     {
                         java.io.File dest = restored.imageFile(item);
-                        if (dest.exists() || item.sourceOrigin == null || item.sourceOrigin.isEmpty()) continue;
+                        if ((dest.exists() && dest.length() > 0) || item.sourceOrigin == null || item.sourceOrigin.isEmpty()) continue;
                         if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
                         try {
                             if (item.sourceOrigin.startsWith("local:")) {
@@ -45,6 +46,7 @@ final class BackupRestore {
                     }
                 }
                 host.runOnUiThread(() -> {
+                    Appearance.reload(host);
                     host.toast("Backup restaurado: " + n + " arquivos. Reiniciando o app…");
                     android.content.Intent restart = new android.content.Intent(host, MainActivity.class);
                     restart.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -53,6 +55,7 @@ final class BackupRestore {
                 });
             } catch (Exception e) {
                 host.restoringBackup = false;
+                if (host.store != null) host.store.unfreezeAfterRestore();
                 host.runOnUiThread(() -> {
                     restoring.dismiss();
                     host.toast("Não consegui restaurar esse backup.");

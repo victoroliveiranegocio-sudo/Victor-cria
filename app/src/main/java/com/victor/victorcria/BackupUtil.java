@@ -291,7 +291,7 @@ public class BackupUtil {
     private static void addPrefs(ZipOutputStream zip, Context ctx) {
         try {
             org.json.JSONObject root = new org.json.JSONObject();
-            for (String name : new String[]{"victorcria", "victorcria_ui"}) {
+            for (String name : new String[]{"victorcria", "victorcria_ui", "victorcria_aparencia"}) {
                 org.json.JSONObject o = new org.json.JSONObject();
                 for (java.util.Map.Entry<String, ?> e
                         : ctx.getSharedPreferences(name, Context.MODE_PRIVATE).getAll().entrySet()) {
@@ -322,7 +322,7 @@ public class BackupUtil {
             String json = new String(java.nio.file.Files.readAllBytes(prefsFile.toPath()),
                     java.nio.charset.StandardCharsets.UTF_8);
             org.json.JSONObject root = new org.json.JSONObject(json);
-            for (String name : new String[]{"victorcria", "victorcria_ui"}) {
+            for (String name : new String[]{"victorcria", "victorcria_ui", "victorcria_aparencia"}) {
                 org.json.JSONObject o = root.optJSONObject(name);
                 if (o == null) continue;
                 android.content.SharedPreferences.Editor ed =

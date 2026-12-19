@@ -75,7 +75,7 @@ final class ImageGridAdapter extends BaseAdapter {
             layoutParams2.setMargins(host.dp(MainActivity.TAB_PROFILE), host.dp(MainActivity.TAB_PROFILE), 0, 0);
             imageHolder.noteBadge.setLayoutParams(layoutParams2);
             frameLayout.addView(imageHolder.noteBadge);
-            imageHolder.titleLabel = host.text("", 12.0f, Ui.TEXT, true);
+            imageHolder.titleLabel = host.text("", 12.0f, 0xFFFFFFFF, true);
             imageHolder.titleLabel.setSingleLine(true);
             imageHolder.titleLabel.setEllipsize(TextUtils.TruncateAt.END);
             imageHolder.titleLabel.setPadding(host.dp(8), host.dp(3), host.dp(8), host.dp(3));
@@ -104,6 +104,7 @@ final class ImageGridAdapter extends BaseAdapter {
         imageHolder.noteBadge.setBackground(host.roundedBg(Ui.SELECT, 16));
         imageHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 18));
         imageHolder.titleLabel.setTypeface(Appearance.typeface(true));
+        imageHolder.titleLabel.setTextColor(0xFFFFFFFF); // faixa preta: texto branco em qualquer tema
         frameLayout.setLayoutParams(new AbsListView.LayoutParams(dp, min));
         ImageRef imageRef = this.refs.get(i);
         host.loadThumbInto(imageHolder.image, imageRef.item);

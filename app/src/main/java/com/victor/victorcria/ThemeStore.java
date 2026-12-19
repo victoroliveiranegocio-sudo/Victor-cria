@@ -204,12 +204,19 @@ final class ThemeStore {
         bar.setProgress(Appearance.backdropBlurLevel);
         bar.setContentDescription(host.accessibilityOn()
                 ? "Nível de desfoque do fundo" : null);
+        final boolean[] tracking = {false};
         bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int prog, boolean user) {
                 blurLabel.setText(blurLabelText(prog));
+                // ajuste por acessibilidade/teclado (sem arrastar) também aplica
+                if (user && !tracking[0]) {
+                    sb.removeCallbacks(null);
+                    sb.postDelayed(() -> ThemePhotoController.setBackgroundBlurLevel(host, sb.getProgress()), 350L);
+                }
             }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { tracking[0] = true; }
             @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                tracking[0] = false;
                 // aplica ao soltar: arrastar não redecodifica a foto
                 // nem redesenha a estampa a cada pixel do dedo
                 ThemePhotoController.setBackgroundBlurLevel(host, sb.getProgress());
@@ -288,6 +295,9 @@ final class ThemeStore {
                 tri.close();
                 canvas.drawPath(tri, paint);
             }
+            paint.setColor(surface);
+            canvas.drawRoundRect(new RectF(4 * u, 4 * u, 96 * u, 22 * u),
+                    radius(18, u), radius(18, u), paint);
             if (preset.clock) {
                 paint.setColor(ColorUtil.withAlpha(ink, 140));
                 paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL));
@@ -295,9 +305,6 @@ final class ThemeStore {
                 paint.setTextAlign(Paint.Align.CENTER);
                 canvas.drawText("11:17", 50 * u, 20 * u, paint);
             }
-            paint.setColor(surface);
-            canvas.drawRoundRect(new RectF(4 * u, 4 * u, 96 * u, 22 * u),
-                    radius(18, u), radius(18, u), paint);
             // ícones da barra conforme o estilo
             drawIcon(canvas, 13 * u, 13 * u, 6 * u, accent, ink);
             drawIcon(canvas, 87 * u, 13 * u, 6 * u, accent, ink);

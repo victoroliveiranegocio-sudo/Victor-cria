@@ -16,12 +16,19 @@ final class ThumbLoader {
 
     boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
         if (host.thumbLoading.add(key)) return true;
-        // outra célula já está carregando: quando terminar, preenche esta do cache
-        host.mainHandler.postDelayed(() -> {
-            Bitmap b = host.thumbCache.get(key);
-            if (b != null && expectedTag.equals(imageView.getTag())) imageView.setImageBitmap(b);
-        }, 700L);
+        // outra célula já está carregando: espera o cache repetindo a
+        // checagem (decode lento/fila não deixa a célula em branco)
+        waitForThumb(key, imageView, expectedTag, 0);
         return false;
+    }
+
+    private void waitForThumb(String key, ImageView imageView, Object expectedTag, int attempt) {
+        host.mainHandler.postDelayed(() -> {
+            if (!expectedTag.equals(imageView.getTag())) return;
+            Bitmap b = host.thumbCache.get(key);
+            if (b != null) { imageView.setImageBitmap(b); return; }
+            if (attempt < 10) waitForThumb(key, imageView, expectedTag, attempt + 1);
+        }, 700L);
     }
 
     void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {

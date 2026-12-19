@@ -106,6 +106,7 @@ final class DriveViews {
         host.toast("Enviando backup (" + BackupUtil.scopeLabel(scope) + ") para o Drive de " + account.email + "…");
         host.ioPool.execute(() -> {
             try {
+                host.flushAllPendingSaves();
                 String name = DriveBackup.uploadBackup(host, account, scope, leve);
                 host.runOnUiThread(() -> host.toast("Backup salvo no Drive ☁️ " + name));
             } catch (Exception e) {

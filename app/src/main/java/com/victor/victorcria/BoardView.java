@@ -44,6 +44,7 @@ public class BoardView extends View {
     private float lastY;
     private Listener listener;
     private final Set<String> loading;
+    private final Set<String> failedThumbs = new HashSet();
     private boolean moved;
     private final Paint paint;
     private float scale;
@@ -254,16 +255,24 @@ public class BoardView extends View {
             return bitmap;
         }
         synchronized (this.loading) {
-            if (this.loading.contains(imageItem.id)) {
+            // imagem quebrada não reenfileira decode a cada desenho, e
+            // pool já liberado não derruba o onDraw
+            if (this.loading.contains(imageItem.id)
+                    || this.failedThumbs.contains(imageItem.id)
+                    || this.thumbPool.isShutdown()) {
                 return null;
             }
             this.loading.add(imageItem.id);
-            this.thumbPool.execute(new Runnable() { // from class: com.victor.victorcria.BoardView$$ExternalSyntheticLambda0
-                @Override // java.lang.Runnable
-                public final void run() {
-                    BoardView.this.m0lambda$thumbFor$0$comvictorvictorcriaBoardView(imageItem);
-                }
-            });
+            try {
+                this.thumbPool.execute(new Runnable() {
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        BoardView.this.m0lambda$thumbFor$0$comvictorvictorcriaBoardView(imageItem);
+                    }
+                });
+            } catch (Exception rejected) {
+                this.loading.remove(imageItem.id);
+            }
             return null;
         }
     }
@@ -296,6 +305,8 @@ public class BoardView extends View {
         if (decodeSampled != null) {
             this.cache.put(imageItem.id, decodeSampled);
             postInvalidate();
+        } else {
+            synchronized (this.loading) { this.failedThumbs.add(imageItem.id); }
         }
     }
 
@@ -319,6 +330,7 @@ public class BoardView extends View {
     /** Esvazia o cache (botão Limpar cache): as imagens recarregam dos
      *  arquivos do app quando a prancheta abrir de novo. */
     public void clearCache() {
+        synchronized (this.loading) { this.failedThumbs.clear(); }
         this.cache.evictAll();
         postInvalidate();
     }
@@ -504,6 +516,7 @@ public class BoardView extends View {
                     || motionEvent.getActionMasked() == MotionEvent.ACTION_CANCEL) {
                 this.twoFingerDrag = false;
                 this.dragMode = 0;
+                this.moved = true; // dedo restante não vira toque simples
                 boolean cancelled = motionEvent.getActionMasked() == MotionEvent.ACTION_CANCEL;
                 float velocityX = 0.0f;
                 float velocityY = 0.0f;
@@ -526,6 +539,7 @@ public class BoardView extends View {
         }
         if (this.twoFingerDrag) {
             this.twoFingerDrag = false;
+            this.moved = true;
             persistView();
             this.dragMode = 0;
             invalidate();
@@ -737,6 +751,7 @@ public class BoardView extends View {
     }
 
     public void setBoard(Store store, Store.Board board, Listener listener) {
+        synchronized (this.loading) { this.failedThumbs.clear(); }
         cancelInertia();
         recycleVelocity();
         this.store = store;
@@ -747,7 +762,8 @@ public class BoardView extends View {
         this.connectSource = null;
         this.connectMode = false;
         if (board != null) {
-            this.scale = board.scale <= 0.0f ? 1.0f : board.scale;
+            this.scale = (board.scale <= 0.0f || Float.isNaN(board.scale)
+                    || Float.isInfinite(board.scale)) ? 1.0f : board.scale;
             this.tx = board.tx;
             this.ty = board.ty;
         }

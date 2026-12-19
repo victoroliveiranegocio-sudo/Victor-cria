@@ -547,6 +547,7 @@ final class ImportController {
     /* renamed from: lambda$finishImport$299$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m79lambda$finishImport$299$comvictorvictorcriaMainActivity(MainActivity host, Store.Topic topic, DialogInterface dialogInterface, int i) {
         host.socialWebOpen = false;
+        host.closeSocialPopup(false);
         // fora do site a página não roda JS/timers/mídia em segundo plano
         if (host.socialWebView != null) {
             try { host.socialWebView.onPause(); } catch (Exception ignored) { }
@@ -665,7 +666,6 @@ final class ImportController {
                         textView.setText("  Importando " + incrementAndGet + " de " + i + "…");
                     }
                 });
-                countDownLatch.countDown();
                 throw th3;
             }
         } catch (Exception unused) {
@@ -702,7 +702,6 @@ final class ImportController {
             atomicInteger2.incrementAndGet();
             int doneBad = atomicInteger3.incrementAndGet();
             host.runOnUiThread(() -> textView.setText("  Importando " + doneBad + " de " + i + "…"));
-            countDownLatch.countDown();
             return;
         }
         Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
@@ -719,13 +718,13 @@ final class ImportController {
             }
         };
         host.runOnUiThread(runnable);
-        countDownLatch.countDown();
     }
 
     /* renamed from: lambda$importImages$73$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m92lambda$importImages$73$comvictorvictorcriaMainActivity(MainActivity host, AlertDialog alertDialog, Store.Topic topic, int i, int i2) {
         alertDialog.dismiss();
         host.socialWebOpen = false;
+        host.closeSocialPopup(false);
         // fora do site a página não roda JS/timers/mídia em segundo plano
         if (host.socialWebView != null) {
             try { host.socialWebView.onPause(); } catch (Exception ignored) { }
@@ -758,7 +757,9 @@ final class ImportController {
             newFixedThreadPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda221
                 @Override // java.lang.Runnable
                 public final void run() {
-                    try { host.m91lambda$importImages$72$comvictorvictorcriaMainActivity(uri, topic, atomicInteger, atomicInteger2, atomicInteger4, textView, size, countDownLatch); } catch (Exception e) { }
+                    try { host.m91lambda$importImages$72$comvictorvictorcriaMainActivity(uri, topic, atomicInteger, atomicInteger2, atomicInteger4, textView, size, countDownLatch); }
+                    catch (Exception e) { atomicInteger2.incrementAndGet(); }
+                    finally { countDownLatch.countDown(); }
                 }
             });
             atomicInteger3 = atomicInteger3;

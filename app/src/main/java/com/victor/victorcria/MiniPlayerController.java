@@ -112,6 +112,7 @@ final class MiniPlayerController {
 
     /* JADX INFO: Access modifiers changed from: private */
     static void refresh(MainActivity host) {
+        if (!host.appForeground) return; // refresh atrasado não ressuscita em 2º plano
         Store store;
         if (host.miniPlayerView == null || (store = host.store) == null) {
             return;
@@ -242,6 +243,7 @@ final class MiniPlayerController {
     }
 
     static void startMonitoring(MainActivity host) {
+        if (!host.appForeground) return;
         if (host.mediaSessionManager == null) {
             host.mediaSessionManager = (MediaSessionManager) host.getSystemService("media_session");
         }

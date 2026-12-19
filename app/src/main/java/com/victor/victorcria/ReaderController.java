@@ -341,7 +341,7 @@ final class ReaderController {
 
             }
 
-            if (book.pageCount == 0) {
+            if (book.pageCount <= 0) {
 
                 book.pageCount = PdfUtil.pageCount(bookFdSupplier(book));
 
@@ -477,7 +477,11 @@ final class ReaderController {
 
             public final void run() {
 
-                try { m90lambda$importBooks$107$comvictorvictorcriaMainActivity(list, create); } catch (Exception e) { }
+                try { m90lambda$importBooks$107$comvictorvictorcriaMainActivity(list, create); }
+                catch (Throwable e) {
+                    host.runOnUiThread(() -> { create.dismiss();
+                        host.toast("Não consegui importar os livros."); });
+                }
 
             }
 
@@ -1997,7 +2001,11 @@ final class ReaderController {
 
             if (openInputStream == null) {
 
-                throw new IllegalStateException("sem acesso");
+                // sem acesso a ESTE arquivo: conta falha e segue o lote,
+                // sem travar o diálogo nem perder os já importados
+                newBookFile.delete();
+                i2++;
+                continue;
 
             }
 

@@ -65,10 +65,15 @@ final class FolderDetailViews {
         if (host.reorderImagesMode) {
             screenLayout.addView(host.reorderBanner("Reorganizando imagens\nSegure e arraste para mover"));
         }
-        screenLayout.addView(host.chipsRow(new String[]{"Minha ordem", "A–Z", "Z–A", "Criação ↑", "Criação ↓", "Data ↑", "Data ↓"}, host.imageSortMode, (Consumer<Integer>) mode -> {
-            host.imageSortMode = mode;
-            host.render();
-        }));
+        // durante a reorganização a ordenação fica escondida: os índices
+        // do arrastar são os da ordem manual, trocar a ordenação no meio
+        // moveria as imagens erradas
+        if (!host.reorderImagesMode) {
+            screenLayout.addView(host.chipsRow(new String[]{"Minha ordem", "A–Z", "Z–A", "Criação ↑", "Criação ↓", "Data ↑", "Data ↓"}, host.imageSortMode, (Consumer<Integer>) mode -> {
+                host.imageSortMode = mode;
+                host.render();
+            }));
+        }
         ArrayList arrayList = host.folderImageRefs(topic);
         if (arrayList.isEmpty()) {
             screenLayout.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new LinearLayout.LayoutParams(-1, 0, 1.0f));
