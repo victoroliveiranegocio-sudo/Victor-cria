@@ -24,6 +24,82 @@ public class ZoomImageView extends ImageView {
     private final GestureDetector gestureDetector;
     private final OverScroller scroller;
     private VelocityTracker velocity;
+    // Inércia do PDF (fitMode != 0): decaimento exponencial próprio
+    // (FlingPhysics), desacelerando até pousar suavemente. O
+    // OverScroller cortava de vez ao bater no fim da faixa de
+    // páginas antes de a próxima renderizar, perdendo a inércia.
+    // Aqui a velocidade vive na vista: atravessa o avanço de faixa
+    // (keepViewWithShift) e, encostada na borda, só decai — se a
+    // faixa avançar, retoma; se é o fim do livro, pousa na borda.
+    private boolean inertiaActive = false;
+    private float inertiaVx = 0f, inertiaVy = 0f;
+    private long inertiaLastMs = 0L;
+    private boolean inertiaFramePosted = false;
+    private final Runnable inertiaFrame = new Runnable() {
+        @Override public void run() {
+            inertiaFramePosted = false;
+            if (!inertiaActive) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            float dt = inertiaLastMs == 0L ? 16f
+                    : Math.min(34f, Math.max(1f, now - inertiaLastMs));
+            inertiaLastMs = now;
+            float[] v = new float[9];
+            matrix.getValues(v);
+            float scale = v[Matrix.MSCALE_X];
+            float iw = contentWidth() * scale;
+            float ih = contentHeight() * scale;
+            float minX = Math.min(0f, getWidth() - iw);
+            float minY = Math.min(0f, getHeight() - ih);
+            float dx = FlingPhysics.axisStep(v[Matrix.MTRANS_X],
+                    inertiaVx, dt, minX, 0f);
+            float dy = FlingPhysics.axisStep(v[Matrix.MTRANS_Y],
+                    inertiaVy, dt, minY, 0f);
+            inertiaVx = FlingPhysics.braking(dx, inertiaVx, dt)
+                    ? FlingPhysics.decayAtEdge(inertiaVx, dt)
+                    : FlingPhysics.decay(inertiaVx, dt);
+            inertiaVy = FlingPhysics.braking(dy, inertiaVy, dt)
+                    ? FlingPhysics.decayAtEdge(inertiaVy, dt)
+                    : FlingPhysics.decay(inertiaVy, dt);
+            if (dx != 0f || dy != 0f) {
+                matrix.postTranslate(dx, dy);
+                clampTranslation();
+                setImageMatrix(matrix);
+                invalidate();
+                notifyPan(); // avanço de faixa reavalia a cada quadro
+            }
+            if (FlingPhysics.settled(inertiaVx, inertiaVy)) {
+                cancelInertia();
+                return;
+            }
+            inertiaFramePosted = true;
+            postOnAnimation(this);
+        }
+    };
+
+    private void startInertia(float vx, float vy) {
+        float[] capped = FlingPhysics.cap(vx, vy);
+        inertiaVx = capped[0];
+        inertiaVy = capped[1];
+        if (FlingPhysics.settled(inertiaVx, inertiaVy)) return;
+        inertiaActive = true;
+        inertiaLastMs = 0L;
+        if (!inertiaFramePosted) {
+            inertiaFramePosted = true;
+            postOnAnimation(inertiaFrame);
+        }
+    }
+
+    /** Toque/pinça interrompe a inércia na hora, sem pouso forçado. */
+    private void cancelInertia() {
+        inertiaActive = false;
+        inertiaVx = 0f;
+        inertiaVy = 0f;
+        inertiaLastMs = 0L;
+        if (inertiaFramePosted) {
+            removeCallbacks(inertiaFrame);
+            inertiaFramePosted = false;
+        }
+    }
     private float lastX, lastY;
     private boolean dragging = false;
     // Leitura contínua de PDF: 0 = imagem inteira, 1 = largura da tela (rola na vertical),
@@ -359,6 +435,22 @@ public class ZoomImageView extends ImageView {
         if (!hasContent() || getWidth() == 0 || getHeight() == 0) { resetZoom(); return; }
         float iw = contentWidth(), ih = contentHeight();
         baseScale = computeBaseScale(iw, ih);
+        // inércia do PDF atravessa o avanço de faixa com a velocidade
+        // que tinha (inclusive se estava encostada freando na borda
+        // da faixa antiga): só desloca o ponto visual, sem relançar
+        // nem zerar — era o relançamento/corte que parava a rolagem
+        if (inertiaActive) {
+            matrix.postTranslate(dx, dy);
+            clampTranslation();
+            setImageMatrix(matrix);
+            fitted = true;
+            if (!inertiaFramePosted) {
+                inertiaFramePosted = true;
+                inertiaLastMs = 0L;
+                postOnAnimation(inertiaFrame);
+            }
+            return;
+        }
         // preserva a inércia: captura a velocidade e relança no composto novo,
         // senão a rolagem "morre" a cada avanço de página
         float flingVx = 0f, flingVy = 0f;
@@ -508,6 +600,7 @@ public class ZoomImageView extends ImageView {
     /** Zoom do toque duplo deslizando até o alvo, sem salto seco. */
     private void animateMatrixTo(Matrix target) {
         cancelZoomAnimation();
+        cancelInertia();
         scroller.forceFinished(true);
         final float[] from = new float[9];
         final float[] to = new float[9];
@@ -597,6 +690,7 @@ public class ZoomImageView extends ImageView {
             if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN || lastSpan <= 0f) {
                 lastSpan = span; lastFocusX = fx; lastFocusY = fy;
                 pinching = true; pinchedThisGesture = true; dragging = false;
+                cancelInertia(); // pinça assume: inércia para na hora
                 scroller.forceFinished(true);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && span > 0f) {
@@ -634,6 +728,7 @@ public class ZoomImageView extends ImageView {
         velocity.addMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                cancelInertia(); // toque segura a página onde está
                 scroller.forceFinished(true);
                 pinchedThisGesture = false;
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
@@ -767,11 +862,26 @@ public class ZoomImageView extends ImageView {
                         if (verticalContinuous()) vx = 0f; else vy = 0f;
                     } else if (panAxisLock == 1) vy = 0f;
                     else if (panAxisLock == 2) vx = 0f;
-                    int minX = (int) Math.min(0, getWidth() - iw);
-                    int minY = (int) Math.min(0, getHeight() - ih);
-                    scroller.fling((int) v[Matrix.MTRANS_X], (int) v[Matrix.MTRANS_Y],
-                            (int) vx, (int) vy, minX, 0, minY, 0);
-                    postInvalidateOnAnimation();
+                    if (fitMode != 0) {
+                        // PDF: inércia com desaceleração gradual até
+                        // pousar suavemente (FlingPhysics), em todos
+                        // os modos de leitura; eixo sem rolagem não
+                        // ganha velocidade e a borda do livro pousa
+                        // em curva, sem bater nem encaixar página
+                        int minFling = ViewConfiguration.get(getContext())
+                                .getScaledMinimumFlingVelocity();
+                        if (iw <= getWidth()) vx = 0f;
+                        if (ih <= getHeight()) vy = 0f;
+                        if (Math.hypot(vx, vy) >= minFling) {
+                            startInertia(vx, vy);
+                        }
+                    } else {
+                        int minX = (int) Math.min(0, getWidth() - iw);
+                        int minY = (int) Math.min(0, getHeight() - ih);
+                        scroller.fling((int) v[Matrix.MTRANS_X], (int) v[Matrix.MTRANS_Y],
+                                (int) vx, (int) vy, minX, 0, minY, 0);
+                        postInvalidateOnAnimation();
+                    }
                 }
                 if (pinchedThisGesture) notifyPan();
                 if (velocity != null) {
@@ -797,8 +907,15 @@ public class ZoomImageView extends ImageView {
         }
     }
 
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelInertia();
+        super.onDetachedFromWindow();
+    }
+
     public void resetZoom() {
         cancelZoomAnimation();
+        cancelInertia();
         if (swipeAnimator != null) swipeAnimator.cancel();
         swipeTracking = false;
         swipeSettling = false;

@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.4.1
+- Rolagem rápida do PDF desacelera gradualmente e pousa suave, em
+  todos os modos de leitura, atravessando páginas sem parar de vez e
+  encostando macio no início/fim do livro.
+
 ## 3.4.0
 - Menu sem faixa/chip/contorno atrás dos itens: glifo e texto soltos
   sobre o desfoque, com cor adaptada ao fundo real amostrado atrás de

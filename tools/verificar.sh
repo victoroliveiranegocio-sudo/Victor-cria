@@ -80,6 +80,8 @@ must "menu amostra o desfoque real atrás de cada item" "sampleMenuBackdrop" Mai
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
 must "cabeçalho some em gradiente na borda inferior" "headerFadeBg" UiChrome.java
 check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
+must "PDF inércia desacelera até pousar suave" "FlingPhysics.axisStep" ZoomImageView.java
+must "PDF inércia atravessa avanço de faixa" "inertiaActive" ZoomImageView.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
