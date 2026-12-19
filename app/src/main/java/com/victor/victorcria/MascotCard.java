@@ -37,20 +37,38 @@ final class MascotCard {
     }
 
     static LinearLayout header(MainActivity host, String str, String str2, int i) {
+        return headerEmotion(host, str, str2, emotionForDrawable(i), 0);
+    }
+
+    private static String emotionForDrawable(int i) {
+        if (i == R.drawable.mascot_angry) return MascotEmotions.BRAVO;
+        if (i == R.drawable.mascot_annoyed) return MascotEmotions.IMPACIENTE;
+        if (i == R.drawable.mascot_worried) return MascotEmotions.CHAMANDO;
+        return MascotEmotions.FELIZ;
+    }
+
+    /**
+     * Cabeçalho com a emoção pedida: GIF do pacote instalado se
+     * houver, senão o GIF gerado do mascote atual (mesmo personagem
+     * em todas as emoções, fundo transparente), senão a imagem
+     * estática de sempre. stage acelera a animação (paciência).
+     */
+    static LinearLayout headerEmotion(MainActivity host, String str,
+                                      String str2, String emotion,
+                                      int stage) {
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
-        if (host.isPatoncio()) {
-            String gif = i == R.drawable.mascot_angry ? "mascotes/patoncio-bravo.gif"
-                    : i == R.drawable.mascot_annoyed ? "mascotes/patoncio-impaciente.gif"
-                    : i == R.drawable.mascot_worried ? "mascotes/patoncio-impaciente.gif"
-                    : "mascotes/patoncio-cafe.gif";
-            GifView gv = new GifView(host, gif);
-            int mh = host.isLandscape() ? 118 : 148;
-            gv.setLayoutParams(new LinearLayout.LayoutParams(host.dp(Math.round(mh * 0.9f)), host.dp(mh)));
+        int mh = host.isLandscape() ? 118 : 148;
+        GifView gv = emotionGif(host, emotion);
+        if (gv != null) {
+            gv.setSpeed(MascotEmotions.speedForStage(stage));
+            gv.setLayoutParams(new LinearLayout.LayoutParams(
+                    host.dp(Math.round(mh * 0.9f)), host.dp(mh)));
+            host.mascotCardImage = null;
             linearLayout.addView(gv);
         } else {
-            ImageView mascotImageView = imageView(host, host.isLandscape() ? 118 : 148, i);
+            ImageView mascotImageView = imageView(host, mh);
             host.mascotCardImage = mascotImageView;
             linearLayout.addView(mascotImageView);
         }
@@ -196,5 +214,22 @@ final class MascotCard {
             animatorSet.cancel();
             host.mascotIdleAnimator = null;
         }
+    }
+
+    /** GIF da emoção: pacote instalado > gerado do mascote atual. */
+    static GifView emotionGif(MainActivity host, String emotion) {
+        if (!MascotEmotions.isEmotion(emotion)) {
+            emotion = MascotEmotions.FELIZ;
+        }
+        java.io.File packFile = InstalledMascotPacks.emotionFile(
+                host, host.store.mascotPackId, emotion);
+        if (packFile != null) {
+            GifView gv = new GifView(host, packFile);
+            if (gv.hasMovie()) return gv;
+        }
+        String who = host.isPatoncio() ? "patoncio" : "xereka";
+        GifView gv = new GifView(host,
+                "mascotes/" + who + "/" + emotion + ".gif");
+        return gv.hasMovie() ? gv : null;
     }
 }

@@ -96,6 +96,7 @@ final class TabsController {
                     break;
                 }
                 Button b = host.bigButton("🔗 " + shortUrl(link[0]) + "  ·  " + link[1], false);
+                SiteFavicons.applyToButton(host, b, link[0], false);
                 b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 b.setPadding(host.dp(14), 0, host.dp(14), 0);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));

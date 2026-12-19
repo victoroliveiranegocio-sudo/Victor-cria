@@ -148,9 +148,20 @@ final class ProfileTab {
         linearLayout2.setOrientation(0);
         linearLayout2.setGravity(16);
         linearLayout2.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
-        if (host.isPatoncio()) {
-            GifView gv = new GifView(host, "mascotes/patoncio-timer.gif");
-            gv.setLayoutParams(new LinearLayout.LayoutParams(host.dp(84), host.dp(84)));
+        // emoção de contexto: dormindo na pausa, cansado em sessão
+        // longa, feliz no resto — mesmo personagem, GIF transparente
+        long nowMs = System.currentTimeMillis();
+        long sessionMin = host.store.breakSessionStartedAt > 0
+                ? Math.max(0L, (nowMs - host.store.breakSessionStartedAt)
+                        / StudyUtil.MINUTE_MS)
+                : 0L;
+        String contextEmotion = MascotEmotions.contextEmotion(
+                host.store.breakPauseEndsAt > nowMs, sessionMin,
+                host.store.breakRemindersEnabled);
+        GifView gv = MascotCard.emotionGif(host, contextEmotion);
+        if (gv != null) {
+            gv.setLayoutParams(new LinearLayout.LayoutParams(
+                    host.dp(84), host.dp(84)));
             linearLayout2.addView(gv);
         } else {
             linearLayout2.addView(host.mascotImageView(84));
@@ -173,6 +184,11 @@ final class ProfileTab {
         Button patoncioBtn = host.chip("🦆 PATÔNCIO", host.isPatoncio());
         patoncioBtn.setOnClickListener(v -> { host.store.mascotId = "patoncio"; host.store.save(); host.renderPreservingScroll(); });
         mascotRow.addView(patoncioBtn);
+        Button plusMascotBtn = host.chip("+ mascotes",
+                host.store.mascotPackId != null
+                        && !host.store.mascotPackId.isEmpty());
+        plusMascotBtn.setOnClickListener(v -> showMascotPacks(host));
+        mascotRow.addView(plusMascotBtn);
         linearLayout.addView(mascotRow);
         Switch r0 = new Switch(host);
         r0.setText("Lembretes de pausa");
@@ -402,7 +418,8 @@ final class ProfileTab {
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
         linearLayout2.setPadding(0, host.dp(12), 0, 0);
-        Button chip = host.chip("📌 Pinterest", false);
+        Button chip = host.chip("Pinterest", false);
+        SiteFavicons.applyToButton(host, chip, "https://www.pinterest.com/", true);
         chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda133
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -410,7 +427,8 @@ final class ProfileTab {
             }
         });
         linearLayout2.addView(chip);
-        Button chip2 = host.chip("📷 Instagram", false);
+        Button chip2 = host.chip("Instagram", false);
+        SiteFavicons.applyToButton(host, chip2, "https://www.instagram.com/", true);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams);
@@ -756,7 +774,8 @@ final class ProfileTab {
         StringBuilder social = new StringBuilder();
         for (Store.SocialLink l : host.store.socialLinks) {
             social.append(l.id).append(',').append(l.name)
-                    .append(',').append(l.url).append(';');
+                    .append(',').append(l.url).append(',')
+                    .append(SiteFavicons.stamp(host, l.url)).append(';');
         }
         long studySeconds = 0;
         StringBuilder studyBoards = new StringBuilder();
@@ -1339,4 +1358,127 @@ final class ProfileTab {
         }
     }
 
+
+    /** "+ mascotes": emoções, instalar do celular, buscar GIFs
+     *  transparentes online e pacotes instalados — caminho isolado
+     *  igual ao das fontes/ícones, validado antes de aplicar. */
+    private static void showMascotPacks(MainActivity host) {
+        java.util.List<InstalledMascotPacks.Pack> packs =
+                InstalledMascotPacks.packs(host);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        items.add("Ver as emoções do mascote");
+        items.add("Instalar do celular (.vcmascote ou GIF transparente)");
+        items.add("Buscar GIFs sem fundo online");
+        items.add("Usar o mascote atual (sem pacote)");
+        for (InstalledMascotPacks.Pack pack : packs) {
+            boolean active = pack.id.equals(host.store.mascotPackId);
+            items.add((active ? "✓ " : "") + pack.name + " — "
+                    + pack.emotions.size() + " emoções");
+        }
+        host.themedDialog().setTitle("+ mascotes")
+                .setItems(items.toArray(new String[0]), (d, which) -> {
+                    if (which == 0) {
+                        showMascotEmotions(host);
+                    } else if (which == 1) {
+                        android.content.Intent intent =
+                                new android.content.Intent(
+                                        android.content.Intent.ACTION_OPEN_DOCUMENT);
+                        intent.setType("*/*");
+                        intent.addCategory(
+                                android.content.Intent.CATEGORY_OPENABLE);
+                        try {
+                            host.startActivityForResult(intent,
+                                    MainActivity.REQ_INSTALL_MASCOT);
+                        } catch (Exception e) {
+                            host.toast("Nenhum seletor de arquivos "
+                                    + "disponível.");
+                        }
+                    } else if (which == 2) {
+                        showTransparentGifSites(host);
+                    } else if (which == 3) {
+                        host.store.mascotPackId = "";
+                        host.store.save();
+                        host.toast("Voltou o mascote atual.");
+                        host.renderPreservingScroll();
+                    } else {
+                        InstalledMascotPacks.Pack pack =
+                                packs.get(which - 4);
+                        host.themedDialog().setTitle(pack.name)
+                                .setMessage((pack.desc == null ? ""
+                                        : pack.desc + "\n\n")
+                                        + "Emoções: " + pack.emotions.size()
+                                        + " de " + MascotEmotions.KEYS.length
+                                        + ". A que faltar cai para o "
+                                        + "mascote atual.")
+                                .setPositiveButton("Usar este", (dd, w) -> {
+                                    host.store.mascotPackId = pack.id;
+                                    host.store.save();
+                                    host.toast("Mascote \"" + pack.name
+                                            + "\" em uso.");
+                                    host.renderPreservingScroll();
+                                })
+                                .setNegativeButton("Remover", (dd, w) ->
+                                        host.ioPool.execute(() -> {
+                                            String msg;
+                                            try {
+                                                msg = InstalledMascotPacks
+                                                        .remove(host, pack.id);
+                                            } catch (Exception e) {
+                                                msg = "Não removi: "
+                                                        + e.getMessage();
+                                            }
+                                            final String done = msg;
+                                            host.runOnUiThread(() -> {
+                                                host.toast(done);
+                                                host.renderPreservingScroll();
+                                            });
+                                        }))
+                                .setNeutralButton("Voltar", null).show();
+                    }
+                })
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    private static void showMascotEmotions(MainActivity host) {
+        android.widget.ScrollView scroll =
+                new android.widget.ScrollView(host);
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        for (int i = 0; i < MascotEmotions.KEYS.length; i++) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(16);
+            GifView gv = MascotCard.emotionGif(
+                    host, MascotEmotions.KEYS[i]);
+            if (gv != null) {
+                gv.setLayoutParams(new LinearLayout.LayoutParams(
+                        host.dp(72), host.dp(72)));
+                row.addView(gv);
+            }
+            row.addView(host.text(MascotEmotions.LABELS[i], 16.0f,
+                    Ui.TEXT, true));
+            box.addView(row);
+        }
+        scroll.addView(box);
+        host.themedDialog().setTitle("Emoções do mascote")
+                .setView(scroll)
+                .setPositiveButton("Fechar", null).show();
+    }
+
+    private static void showTransparentGifSites(MainActivity host) {
+        String[] names = {"GIPHY Stickers (sem fundo)",
+                "Tenor Stickers (sem fundo)", "Pixabay GIFs"};
+        String[] urls = {"https://giphy.com/stickers",
+                "https://tenor.com/search/transparent-stickers",
+                "https://pixabay.com/gifs/"};
+        host.themedDialog().setTitle("GIFs sem fundo")
+                .setMessage("Baixe um GIF transparente e ele cai no "
+                        + "caminho do mascote: o app pergunta a emoção "
+                        + "e valida antes de aplicar. Uso pessoal; "
+                        + "respeite os direitos de quem criou.")
+                .setItems(names, (d, which) ->
+                        host.openSocialUrl(names[which], urls[which]))
+                .setNegativeButton("Cancelar", null).show();
+    }
 }

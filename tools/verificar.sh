@@ -273,6 +273,36 @@ must "svg gradiente local artístico" "parseGradients" SvgIcon.java
 must "loja de temas com glifo próprio" "THEME = 75" AppIcons.java
 must "loja de temas pelo rótulo" "loja de temas" AppIcons.java
 must "tema no catálogo de funções" '"tema", "Loja de temas"' IconCatalog.java
+# favicon real dos sites salvos: cache por host, sem filtro, letra de reserva
+must "favicon candidatos declarados" "parseIconLinks" SiteFavicon.java
+must "favicon só https" "resolveHttps" SiteFavicon.java
+must "favicon fareja formato" "sniffFormat" SiteFavicon.java
+must "favicon cache por host" "site-favicons" SiteFavicons.java
+must "favicon sem filtro de conteúdo" "Sem filtro de conteúdo" SiteFavicons.java
+must "favicon da WebView guardado" "onReceivedIcon" SocialBrowser.java
+must "favicon não sobrescreve outro domínio" "não sobrescreve o" SocialBrowser.java
+must "selo do site no Perfil" "SiteFavicons.badgeView" MainActivity.java
+must "favicon respeita adblock" "AdBlock.shouldBlock(candidate" SiteFavicons.java
+must "backup leva favicons" "addSiteFavicons" BackupUtil.java
+must "whitelist favicons no backup" 'startsWith("favicons/")' FileUtil.java
+# mascote animado: emoções, escalada de paciência, pacote validado
+must "catálogo de emoções do mascote" "PAUSA_INTERROMPIDA" MascotEmotions.java
+must "escalada de paciência por ignorado" "reminderEmotion" MascotEmotions.java
+must "lembrete usa emoção escalada" "mascotCardHeaderEmotion" StudyController.java
+must "pausa feita comemora" "COMEMORANDO" StudyController.java
+must "pacote mascote exige GIF transparente" "gifOk" MascotPack.java
+must "sites GIF sem fundo conhecidos" "isTransparentGifSite" MascotPack.java
+must "download mascote isolado" "looksLikeMascotDownload" SocialBrowser.java
+must "instalar mascote transacional" "tmp-install" InstalledMascotPacks.java
+must "fallback mascote atual por emoção" "emotionFile" MascotCard.java
+must "botão + mascotes no Perfil" "+ mascotes" ProfileTab.java
+must "backup leva mascotes" "addInstalledMascots" BackupUtil.java
+must "whitelist mascotes no backup" 'startsWith("mascotes/")' FileUtil.java
+for who in xereka patoncio; do
+  for emo in feliz cansado chamando-atencao comemorando dormindo pausa-interrompida impaciente bravo; do
+    if [ -s "app/src/main/assets/mascotes/$who/$emo.gif" ]; then echo "ok: GIF $who/$emo"; else echo "FALHOU: GIF $who/$emo ausente"; FAIL=1; fi
+  done
+done
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

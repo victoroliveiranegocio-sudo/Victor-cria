@@ -520,6 +520,16 @@ final class SocialBrowser {
         dl.setLayoutParams(dlLp);
         dl.setOnClickListener(v -> collectImagesFromPage(host));
         frame.addView(dl);
+        // selo com o favicon real do site aberto (letra enquanto não
+        // chega): identifica a aba sem ocupar a página
+        FrameLayout badge = SiteFavicons.badgeView(host,
+                host.socialWebHomeUrl, host.socialWebName, 40);
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
+                host.dp(40), host.dp(40),
+                android.view.Gravity.BOTTOM | android.view.Gravity.START);
+        badgeLp.setMargins(host.dp(12), 0, 0, host.dp(16));
+        badge.setLayoutParams(badgeLp);
+        frame.addView(badge);
         host.contentFrame.addView(frame);
         updateSocialChrome(host, host.socialWebView.getUrl(), host.socialWebView.getTitle());
         // aba que terminou de carregar em segundo plano: aplica a grade
@@ -585,7 +595,18 @@ final class SocialBrowser {
     /** ☰ do navegador de sites: voltar, recarregar, abrir fora e grade. */
     static void showSocialMenu(MainActivity host) {
         String[] opts = {"✕  Voltar ao app", "⟳  Recarregar", "↗  Abrir no navegador", "▦  Grade (quantidade de colunas)"};
-        host.themedDialog().setTitle(host.socialWebName == null ? "Site" : host.socialWebName)
+        LinearLayout titleBox = new LinearLayout(host);
+        titleBox.setOrientation(0);
+        titleBox.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        titleBox.setPadding(host.dp(20), host.dp(16), host.dp(20), host.dp(4));
+        titleBox.addView(SiteFavicons.badgeView(host, host.socialWebHomeUrl,
+                host.socialWebName, 36));
+        TextView titleText = host.text(
+                host.socialWebName == null ? "Site" : host.socialWebName,
+                18.0f, Ui.TEXT, true);
+        titleText.setPadding(host.dp(12), 0, 0, 0);
+        titleBox.addView(titleText);
+        host.themedDialog().setCustomTitle(titleBox)
             .setItems(opts, (d, w) -> {
                 if (w == 0) closeSocialBrowser(host);
                 else if (w == 1) reloadSocial(host);
@@ -862,7 +883,7 @@ final class SocialBrowser {
         webView.setBackground(host.screenBg());
         webView.addJavascriptInterface(new ImageCollectorBridge(host), "VictorCriaImages");
         webView.setWebViewClient(socialWebViewClient(host, z, tab));
-        webView.setWebChromeClient(socialWebChromeClient(host, z));
+        webView.setWebChromeClient(socialWebChromeClient(host, z, tab));
         webView.setDownloadListener(new DownloadListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda177
             @Override // android.webkit.DownloadListener
             public final void onDownloadStart(String str, String str2, String str3, String str4, long j) {
@@ -918,7 +939,12 @@ final class SocialBrowser {
     }
 
     static WebChromeClient socialWebChromeClient(MainActivity host, boolean z) {
-        return new SocialChromeClient(host, z);
+        return socialWebChromeClient(host, z, null);
+    }
+
+    static WebChromeClient socialWebChromeClient(MainActivity host,
+                                                 boolean z, SocialTab tab) {
+        return new SocialChromeClient(host, z, tab);
     }
 
     static WebViewClient socialWebViewClient(MainActivity host, final boolean z) {
@@ -1166,6 +1192,18 @@ final class SocialBrowser {
 
     /* renamed from: lambda$createSocialWebView$218$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void onSocialDownload(MainActivity host, String str, String str2, String str3, String str4, long j) {
+        // mascote baixado (.vcmascote ou GIF transparente de site de
+        // stickers) cai no fluxo isolado do "+ mascotes", validado
+        // igual; página congelada e imagem/grade intocadas abaixo
+        if (MascotPack.looksLikeMascotDownload(str, str4)) {
+            host.toast("Baixando e instalando…");
+            host.ioPool.execute(() -> {
+                String message = InstalledMascotPacks
+                        .downloadAndInstall(host, str, str4);
+                host.runOnUiThread(() -> host.toast(message));
+            });
+            return;
+        }
         // pacote de ícones baixado (.vcicones) cai no fluxo isolado
         // do "+ ícones", validado igual ao seletor do celular. Só o
         // download é desviado: a página fica congelada onde parou,
@@ -1293,11 +1331,29 @@ final class SocialBrowser {
     /* renamed from: com.victor.victorcria.MainActivity$13, reason: invalid class host.name */
     static final class SocialChromeClient extends WebChromeClient {
         private final MainActivity host;
+        private final SocialTab tab;
         final /* synthetic */ boolean val$popup;
 
-        SocialChromeClient(MainActivity host, boolean z) {
+        SocialChromeClient(MainActivity host, boolean z, SocialTab tab) {
             this.host = host;
             val$popup = z;
+            this.tab = tab;
+        }
+
+        @Override // android.webkit.WebChromeClient
+        public void onReceivedIcon(WebView webView, Bitmap icon) {
+            // favicon real entregue pela própria página: guarda no
+            // cache do site salvo, sem filtro — só não sobrescreve o
+            // ícone do site com o de outro domínio navegado depois
+            if (val$popup || icon == null) return;
+            String siteUrl = tab != null && tab.link != null
+                    ? tab.link.url
+                    : tab != null ? tab.homeUrl : host.socialWebHomeUrl;
+            String pageUrl = webView.getUrl();
+            if (siteUrl == null || pageUrl == null) return;
+            if (!SiteFavicon.hostKey(siteUrl)
+                    .equals(SiteFavicon.hostKey(pageUrl))) return;
+            SiteFavicons.saveReceived(host, siteUrl, icon);
         }
 
         @Override // android.webkit.WebChromeClient
@@ -2073,6 +2129,9 @@ final class SocialBrowser {
             }
         }
         host.activeSocialTab = tab;
+        // favicon do site em segundo plano: identificar a aba/perfil
+        // pelo ícone real; falha aqui não toca navegação nem rolagem
+        SiteFavicons.ensure(host, str2, null);
         host.socialWebLink = socialLink;
         host.socialWebHomeUrl = str2;
         if (tab.webView == null) {
@@ -2489,6 +2548,7 @@ final class SocialBrowser {
             socialLink.url = normalizeSocialUrl;
         }
         host.store.save();
+        SiteFavicons.ensure(host, socialLink.url, null);
         if (z) {
             openSocialLink(host, socialLink);
         } else {

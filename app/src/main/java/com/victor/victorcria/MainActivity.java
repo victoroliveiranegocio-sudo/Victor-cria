@@ -157,6 +157,7 @@ public class MainActivity extends Activity {
     static final int REQ_PICK_THEME_PHOTO = 1016;
     static final int REQ_INSTALL_THEME = 1017;
     static final int REQ_INSTALL_ICONS = 1018;
+    static final int REQ_INSTALL_MASCOT = 1019;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
@@ -1320,6 +1321,11 @@ public class MainActivity extends Activity {
         return MascotCard.header(this, str, str2, i);
     }
 
+    LinearLayout mascotCardHeaderEmotion(String str, String str2,
+                                         String emotion, int stage) {
+        return MascotCard.headerEmotion(this, str, str2, emotion, stage);
+    }
+
     ImageView mascotImageView(int i) {
         return MascotCard.imageView(this, i);
     }
@@ -1586,13 +1592,29 @@ public class MainActivity extends Activity {
             toast("Nenhum site salvo no Perfil ainda.");
             return;
         }
-        String[] names = new String[this.store.socialLinks.size()];
-        for (int i = 0; i < names.length; i++) names[i] = this.store.socialLinks.get(i).name;
-        themedDialog().setTitle("🌐 Abrir qual site?")
-            .setItems(names, (d, which) -> {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(1);
+        box.setPadding(dp(16), dp(8), dp(16), dp(8));
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        for (Store.SocialLink link : this.store.socialLinks) {
+            Button b = bigButton(link.name, false);
+            b.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            b.setPadding(dp(16), 0, dp(16), 0);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, dp(52));
+            lp.topMargin = dp(6);
+            b.setLayoutParams(lp);
+            SiteFavicons.applyToButton(this, b, link.url, true);
+            b.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
                 toast("Abra a foto e use ⬇ Baixar imagens da tela: ela pergunta a pasta e vira capa se você escolher.");
-                openSocialLink(this.store.socialLinks.get(which));
-            })
+                openSocialLink(link);
+            });
+            box.addView(b);
+        }
+        holder[0] = themedDialog().setTitle("🌐 Abrir qual site?")
+            .setView(box)
             .setNegativeButton("✕ Fechar", null).show();
     }
 
@@ -2775,11 +2797,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = dp(8);
         linearLayout.setLayoutParams(layoutParams);
-        TextView text = text(socialLink.name.isEmpty() ? "?" : socialLink.name.substring(0, 1).toUpperCase(Locale.ROOT), 18.0f, Ui.ACCENT_TEXT, true);
-        text.setGravity(17);
-        text.setBackground(roundedBg(Ui.SELECT, 22));
-        text.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
-        linearLayout.addView(text);
+        // ícone real do site (favicon em cache, offline depois de
+        // baixado); sem ícone válido fica a letra, como antes
+        linearLayout.addView(SiteFavicons.badgeView(
+                this, socialLink.url, socialLink.name, 44));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
         linearLayout2.setPadding(dp(12), 0, dp(TAB_LESSONS), 0);
@@ -3811,6 +3832,9 @@ public class MainActivity extends Activity {
             ThemeStore.show(this); // cancelou: volta à loja, nada muda
             return;
         }
+        if (i == REQ_INSTALL_MASCOT && i2 != -1) {
+            return; // cancelou: nada muda
+        }
         if (i2 != -1 || intent == null) {
             return;
         }
@@ -3848,6 +3872,80 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     toast(done);
                     ThemeStore.show(this);
+                });
+            });
+            return;
+        }
+        if (i == REQ_INSTALL_MASCOT && intent.getData() != null) {
+            final android.net.Uri mascotUri = intent.getData();
+            this.ioPool.execute(() -> {
+                String message;
+                try {
+                    String name = displayName(mascotUri);
+                    String ext = FileUtil.extensionOf(
+                            name == null ? "" : name);
+                    if ("gif".equals(ext)) {
+                        // GIF solto do celular: pergunta a emoção
+                        byte[] data;
+                        try (java.io.InputStream in =
+                                     getContentResolver()
+                                             .openInputStream(mascotUri)) {
+                            java.io.ByteArrayOutputStream out =
+                                    new java.io.ByteArrayOutputStream();
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while (in != null && (n = in.read(buf)) > 0) {
+                                out.write(buf, 0, n);
+                                if (out.size() > MascotPack.MAX_GIF_BYTES) {
+                                    throw new java.io.IOException(
+                                            "GIF grande demais");
+                                }
+                            }
+                            data = out.toByteArray();
+                        }
+                        if (!MascotPack.gifOk(data)) {
+                            throw new java.io.IOException("GIF inválido "
+                                    + "ou sem fundo transparente");
+                        }
+                        runOnUiThread(() -> themedDialog()
+                                .setTitle("Esse GIF é qual emoção?")
+                                .setItems(MascotEmotions.LABELS, (d, w) -> {
+                                    String emotion =
+                                            MascotEmotions.KEYS[w];
+                                    ioPool.execute(() -> {
+                                        String msg;
+                                        try {
+                                            msg = InstalledMascotPacks
+                                                    .installSingleGif(
+                                                            this, data,
+                                                            emotion);
+                                            store.mascotPackId = "meus-gifs";
+                                            store.save();
+                                        } catch (Exception e) {
+                                            msg = "Não instalei: "
+                                                    + e.getMessage();
+                                        }
+                                        final String done = msg;
+                                        runOnUiThread(() -> {
+                                            toast(done);
+                                            renderPreservingScroll();
+                                        });
+                                    });
+                                })
+                                .setNegativeButton("Cancelar", null)
+                                .show());
+                        return;
+                    }
+                    message = InstalledMascotPacks.install(this, mascotUri);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "arquivo inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                runOnUiThread(() -> {
+                    toast(done);
+                    renderPreservingScroll();
                 });
             });
             return;

@@ -404,10 +404,20 @@ final class StudyController {
         } else {
             str = "";
         }
-        int moodForSnoozes = StudyUtil.moodForSnoozes(host.store.breakSnoozeCount);
-        int i = moodForSnoozes == 2 ? R.drawable.mascot_angry : moodForSnoozes == 1 ? R.drawable.mascot_annoyed : R.drawable.mascot_worried;
+        // Escalada de paciência: cada adiado/ignorado muda a
+        // animação (chamando -> pausa interrompida -> impaciente
+        // -> bravo, cada vez mais rápido), nunca a mesma sempre.
+        long overdueMinutes = host.store.nextBreakReminderAt > 0
+                ? Math.max(0L, (currentTimeMillis
+                        - host.store.nextBreakReminderAt)
+                        / StudyUtil.MINUTE_MS)
+                : 0L;
+        int stage = MascotEmotions.patienceStage(
+                host.store.breakSnoozeCount, overdueMinutes);
+        String emotion = MascotEmotions.reminderEmotion(
+                host.store.breakSnoozeCount, overdueMinutes);
         host.mascotContent.removeAllViews();
-        LinearLayout mascotCardHeader = host.mascotCardHeader(StudyUtil.reminderTitle(host.store.breakSnoozeCount), StudyUtil.reminderOpening(host.store.breakSnoozeCount) + suggestion + str, i);
+        LinearLayout mascotCardHeader = host.mascotCardHeaderEmotion(StudyUtil.reminderTitle(host.store.breakSnoozeCount), StudyUtil.reminderOpening(host.store.breakSnoozeCount) + suggestion + str, emotion, stage);
         host.mascotContent.addView(mascotCardHeader);
         Button mascotButton = host.mascotButton("Ok, pausar (5 min)", true, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda61
             @Override // java.lang.Runnable
@@ -472,7 +482,7 @@ final class StudyController {
         host.mascotShowing = true;
         host.mascotPauseDoneMode = true;
         host.mascotContent.removeAllViews();
-        LinearLayout mascotCardHeader = host.mascotCardHeader("Pausa feita, safado 🎨", "Seus 5 min acabaram. Bora voltar pra prancheta? Eu te lembro de novo em " + host.store.breakIntervalMinutes + " min.", R.drawable.mascot);
+        LinearLayout mascotCardHeader = host.mascotCardHeaderEmotion("Pausa feita, safado 🎨", "Seus 5 min acabaram. Bora voltar pra prancheta? Eu te lembro de novo em " + host.store.breakIntervalMinutes + " min.", MascotEmotions.COMEMORANDO, 0);
         host.mascotContent.addView(mascotCardHeader);
         Button mascotButton = host.mascotButton("Voltar ao estudo", true, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda249
             @Override // java.lang.Runnable

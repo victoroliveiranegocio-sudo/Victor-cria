@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 3.9.0
+- Sites salvos mostram o ícone real do site (favicon) no Perfil,
+  abas e menu, com cache offline e letra de reserva; vale para os
+  já salvos e os futuros, sem filtro.
+- Mascote animado com emoções e escalada de paciência: cada
+  lembrete adiado muda a animação e acelera, pausa feita comemora.
+  Botão "+ mascotes" com caminho isolado igual fontes/ícones para
+  instalar GIFs sem fundo do celular ou buscar online.
+
 ## 3.8.3
 - Conjuntos artísticos coloridos nos conjuntos prontos: Fluent
   Color e Fluent Emoji (Microsoft, MIT), mapeados por função no

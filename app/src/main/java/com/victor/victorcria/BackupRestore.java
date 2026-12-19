@@ -104,6 +104,7 @@ final class BackupRestore {
                     try {
                         InstalledThemes.invalidate();
                         InstalledIconPacks.invalidate();
+                        InstalledMascotPacks.invalidate();
                         Appearance.reload(host);
                         host.toast(mediaFailed[0] > 0
                                 ? "Backup restaurado: " + n + " arquivos, mas "

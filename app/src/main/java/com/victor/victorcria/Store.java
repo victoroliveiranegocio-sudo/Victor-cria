@@ -52,6 +52,7 @@ public final class Store {
     public int breakSuggestionIndex = 0;
     public int breakSnoozeCount = 0;
     public String mascotId = "xereka"; // xereka | patoncio
+    public String mascotPackId = ""; // pacote instalado em uso ("" = mascote atual)
     public int breakLastEntrySide = -1;
     public final List<StudyUtil.Entry> studyTime = new ArrayList();
     public boolean trashEnabled = true;
@@ -705,6 +706,7 @@ public final class Store {
                 this.breakSuggestionIndex = jSONObject.optInt("breakSuggestionIndex", 0);
                 this.breakSnoozeCount = Math.max(0, jSONObject.optInt("breakSnoozeCount", 0));
                 this.mascotId = jSONObject.optString("mascotId", "xereka");
+                this.mascotPackId = jSONObject.optString("mascotPackId", "");
                 this.breakLastEntrySide = jSONObject.optInt("breakLastEntrySide", -1);
                 JSONArray optJSONArray9 = jSONObject.optJSONArray("studyTime");
                 if (optJSONArray9 != null) {
@@ -1469,6 +1471,7 @@ public final class Store {
             jSONObject.put("breakSuggestionIndex", this.breakSuggestionIndex);
             jSONObject.put("breakSnoozeCount", this.breakSnoozeCount);
             jSONObject.put("mascotId", this.mascotId);
+            jSONObject.put("mascotPackId", this.mascotPackId);
             jSONObject.put("breakLastEntrySide", this.breakLastEntrySide);
             JSONArray jSONArray9 = new JSONArray();
             for (StudyUtil.Entry entry2 : this.studyTime) {

@@ -115,6 +115,7 @@ public class BackupUtil {
             addJson(zip, manifest, "backup.json");
             if (scope == SCOPE_SITES) {
                 addJson(zip, sitesJson(ctx, root), "sites.json");
+                addSiteFavicons(zip, base);
                 return;
             }
             if (scope == SCOPE_MEDIA) {
@@ -130,6 +131,8 @@ public class BackupUtil {
             addPrefs(zip, ctx);
             addInstalledThemes(zip, base);
             addInstalledIcons(zip, base);
+            addInstalledMascots(zip, base);
+            addSiteFavicons(zip, base);
             if (!leve) {
                 addDir(zip, new File(base, "images"), "images");
                 addDir(zip, new File(base, "books"), "books");
@@ -387,6 +390,57 @@ public class BackupUtil {
         addFile(zip, registry, "icons/registry.json");
     }
 
+    /** Pacotes de mascote instalados ("+ mascotes"): registry +
+     *  GIF de cada emoção. Registro apontando para arquivo ausente
+     *  falha o backup em vez de sair incompleto dizendo sucesso. */
+    private static void addInstalledMascots(ZipOutputStream zip, File base)
+            throws Exception {
+        File dir = new File(base, InstalledMascotPacks.DIR);
+        File registry = new File(dir, "registry.json");
+        if (!registry.isFile()) return;
+        org.json.JSONArray packs = readJson(registry).optJSONArray("packs");
+        if (packs != null) for (int i = 0; i < packs.length(); i++) {
+            org.json.JSONObject o = packs.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id", "");
+            if (!MascotPack.isSafeId(id)) {
+                throw new java.io.IOException(
+                        "Registro de mascotes com pacote inválido: " + id);
+            }
+            org.json.JSONArray emotions = o.optJSONArray("emotions");
+            if (emotions != null) for (int k = 0; k < emotions.length(); k++) {
+                String key = emotions.optString(k, "");
+                if (!MascotEmotions.isEmotion(key)) {
+                    throw new java.io.IOException(
+                            "Registro de mascotes com emoção inválida: " + key);
+                }
+                addRequiredFile(zip,
+                        new File(new File(dir, id), key + ".gif"),
+                        "mascotes/" + id + "/" + key + ".gif");
+            }
+        }
+        addFile(zip, registry, "mascotes/registry.json");
+    }
+
+    /** Favicons dos sites salvos: cache PNG por host. É cache
+     *  recriável, então arquivo estranho é pulado — nunca derruba o
+     *  backup nem entra nome fora da whitelist. */
+    private static void addSiteFavicons(ZipOutputStream zip, File base)
+            throws Exception {
+        File dir = new File(base, SiteFavicons.DIR);
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (!f.isFile()) continue;
+            String name = f.getName();
+            if (FileUtil.classifyBackupEntry("favicons/" + name)
+                    != FileUtil.ENTRY_FAVICON) continue;
+            if (f.length() == 0 || f.length() > SiteFavicon.MAX_ICON_BYTES) {
+                continue;
+            }
+            addFile(zip, f, "favicons/" + name);
+        }
+    }
+
     /** Tema, ordem do menu e posições dos botões vivem em SharedPreferences. */
     private static void addPrefs(ZipOutputStream zip, Context ctx) throws Exception {
         // sem engolir exceção: preferência que não entrou no ZIP não pode
@@ -642,7 +696,10 @@ public class BackupUtil {
                     if (!"images/".equals(name) && !"books/".equals(name)
                             && !"themes/".equals(name)
                             && !"icons/".equals(name)
-                            && !name.matches("icons/[a-z0-9][a-z0-9-]{0,48}/")) {
+                            && !"favicons/".equals(name)
+                            && !"mascotes/".equals(name)
+                            && !name.matches("icons/[a-z0-9][a-z0-9-]{0,48}/")
+                            && !name.matches("mascotes/[a-z0-9][a-z0-9-]{0,48}/")) {
                         throw new java.io.IOException(
                                 "Backup com pasta estranha: " + name);
                     }
@@ -789,6 +846,7 @@ public class BackupUtil {
         }
         if (scope == SCOPE_ALL) validateInstalledThemes(tmpDir);
         if (scope == SCOPE_ALL) validateInstalledIcons(tmpDir);
+        if (scope == SCOPE_ALL) validateInstalledMascots(tmpDir);
         int[] items = {0};
         validateTopics(root.optJSONArray("topics"), items);
         org.json.JSONArray trashTopics = root.optJSONArray("trashTopics");
@@ -945,6 +1003,71 @@ public class BackupUtil {
         if (!found.equals(expected)) {
             throw new java.io.IOException(
                     "Backup com arquivo de ícones fora do registro");
+        }
+    }
+
+    /** Registro de mascotes do backup: IDs/emoções seguros, todo
+     *  GIF referenciado presente e válido (animado, transparente,
+     *  no teto) e nenhum arquivo extra. Inválido recusa o backup
+     *  inteiro antes de tocar nos dados atuais. */
+    private static void validateInstalledMascots(File tmpDir)
+            throws Exception {
+        File dir = new File(tmpDir, "mascotes");
+        File registry = new File(dir, "registry.json");
+        java.util.Set<String> expected = new java.util.HashSet<>();
+        expected.add("registry.json");
+        if (!registry.isFile()) {
+            if (dir.isDirectory() && countFilesRecursively(dir) > 0) {
+                throw new java.io.IOException(
+                        "Backup com mascotes instalados sem registry.json");
+            }
+            return;
+        }
+        if (registry.length() > 256L * 1024) {
+            throw new java.io.IOException(
+                    "registry.json de mascotes grande demais");
+        }
+        org.json.JSONArray packs = readJson(registry).optJSONArray("packs");
+        if (packs != null) {
+            if (packs.length() > InstalledMascotPacks.MAX_PACKS) {
+                throw new java.io.IOException(
+                        "Backup com pacotes de mascote demais");
+            }
+            java.util.Set<String> seenIds = new java.util.HashSet<>();
+            for (int i = 0; i < packs.length(); i++) {
+                org.json.JSONObject o = packs.optJSONObject(i);
+                String id = o == null ? "" : o.optString("id", "");
+                org.json.JSONArray emotions =
+                        o == null ? null : o.optJSONArray("emotions");
+                if (!MascotPack.isSafeId(id) || !seenIds.add(id)
+                        || emotions == null || emotions.length() == 0
+                        || emotions.length() > MascotEmotions.KEYS.length) {
+                    throw new java.io.IOException(
+                            "Backup com pacote de mascote inválido: " + id);
+                }
+                java.util.Set<String> seenKeys = new java.util.HashSet<>();
+                for (int k = 0; k < emotions.length(); k++) {
+                    String key = emotions.optString(k, "");
+                    File gif = new File(new File(dir, id), key + ".gif");
+                    if (!MascotEmotions.isEmotion(key) || !seenKeys.add(key)
+                            || !gif.isFile()
+                            || gif.length() > MascotPack.MAX_GIF_BYTES
+                            || !MascotPack.gifOk(
+                                    java.nio.file.Files.readAllBytes(
+                                            gif.toPath()))) {
+                        throw new java.io.IOException(
+                                "Backup com GIF de mascote inválido: "
+                                        + id + "/" + key);
+                    }
+                    expected.add(id + "/" + key + ".gif");
+                }
+            }
+        }
+        java.util.Set<String> found = new java.util.HashSet<>();
+        collectRelativeFiles(dir, dir, found);
+        if (!found.equals(expected)) {
+            throw new java.io.IOException(
+                    "Backup com arquivo de mascote fora do registro");
         }
     }
 
@@ -1172,6 +1295,14 @@ public class BackupUtil {
             // pacotes de ícones idem (backup antigo sem icons/ limpa)
             moveMediaDir(new File(tmpDir, "icons"),
                     new File(base, InstalledIconPacks.DIR), true, rollback);
+            // favicons dos sites idem (cache; antigo sem favicons/
+            // limpa e recria ao abrir os sites)
+            moveMediaDir(new File(tmpDir, "favicons"),
+                    new File(base, SiteFavicons.DIR), true, rollback);
+            // pacotes de mascote idem (antigo sem mascotes/ limpa)
+            moveMediaDir(new File(tmpDir, "mascotes"),
+                    new File(base, InstalledMascotPacks.DIR), true, rollback);
+            SiteFavicons.clearMemory();
             // foto/capa ausentes no backup nao herdam as atuais sobre dados novos
             restoreOptionalFile(tmpDir, base, "profile-photo.img", rollback);
             restoreOptionalFile(tmpDir, base, "profile-cover.img", rollback);
@@ -1492,6 +1623,22 @@ public class BackupUtil {
                 }
             }
             writeData(base, current);
+            // favicons do backup de sites mesclam no cache (só os da
+            // whitelist já validada na extração)
+            File favFrom = new File(tmpDir, "favicons");
+            File[] favs = favFrom.listFiles();
+            if (favs != null) {
+                File favTo = new File(base, SiteFavicons.DIR);
+                favTo.mkdirs();
+                for (File f : favs) {
+                    if (f.isFile() && FileUtil.classifyBackupEntry(
+                            "favicons/" + f.getName())
+                            == FileUtil.ENTRY_FAVICON) {
+                        moveFile(f, new File(favTo, f.getName()));
+                    }
+                }
+                SiteFavicons.clearMemory();
+            }
         } catch (Exception | Error e) {
             restorePrefsSnapshot(ctx, prefsSnap);
             throw e;

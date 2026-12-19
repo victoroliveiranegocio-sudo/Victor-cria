@@ -198,6 +198,8 @@ public final class FileUtil {
     public static final int ENTRY_PROFILE = 3;
     public static final int ENTRY_THEME = 4;
     public static final int ENTRY_ICON_PACK = 5;
+    public static final int ENTRY_FAVICON = 6;
+    public static final int ENTRY_MASCOT = 7;
 
     /**
      * Whitelist exata do que o exportBackup grava — nada além disso é
@@ -256,6 +258,28 @@ public final class FileUtil {
             }
             return ENTRY_INVALID;
         }
+        if (name.startsWith("favicons/")) {
+            // favicon real dos sites salvos: só favicons/<host>.png
+            String flat = name.substring("favicons/".length());
+            if (flat.matches("[a-z0-9][a-z0-9.-]*\\.png")
+                    && !flat.contains("..")) {
+                return ENTRY_FAVICON;
+            }
+            return ENTRY_INVALID;
+        }
+        if (name.startsWith("mascotes/")) {
+            // pacotes de mascote ("+ mascotes"): só o registro e
+            // mascotes/<id>/<emoção>.gif, nada além
+            String rest = name.substring("mascotes/".length());
+            if (rest.equals("registry.json")) return ENTRY_MASCOT;
+            String[] parts = rest.split("/", -1);
+            if (parts.length == 2
+                    && parts[0].matches("[a-z0-9][a-z0-9-]{0,48}")
+                    && parts[1].matches("[a-z-]+\\.gif")) {
+                return ENTRY_MASCOT;
+            }
+            return ENTRY_INVALID;
+        }
         if (name.startsWith("books/")) {
             String flat = name.substring("books/".length());
             if (isSafeFlatFileName(flat) && "pdf".equals(extensionOf(flat))) {
@@ -274,6 +298,8 @@ public final class FileUtil {
             case ENTRY_BOOK: return MAX_BOOK_BYTES;
             case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
             case ENTRY_ICON_PACK: return 256L * 1024; // teto de ícone/registro
+            case ENTRY_FAVICON: return 512L * 1024; // teto do favicon
+            case ENTRY_MASCOT: return 3L * 1024 * 1024; // teto do GIF de emoção
             default: return 0;
         }
     }

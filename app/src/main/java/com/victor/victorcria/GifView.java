@@ -11,6 +11,25 @@ import java.io.InputStream;
 public class GifView extends View {
     private Movie movie;
     private long start;
+    private float speed = 1.0f;
+
+    /** GIF de pacote instalado (arquivo validado antes de aplicar). */
+    public GifView(Context ctx, java.io.File file) {
+        super(ctx);
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            movie = Movie.decodeStream(in);
+        } catch (Exception ignored) { }
+        setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+    }
+
+    /** Acelera a animação (perda de paciência a cada ignorado). */
+    void setSpeed(float speed) {
+        this.speed = Math.max(0.25f, Math.min(3.0f, speed));
+    }
+
+    boolean hasMovie() {
+        return movie != null && movie.width() > 0;
+    }
 
     public GifView(Context ctx, String assetPath) {
         super(ctx);
@@ -47,7 +66,7 @@ public class GifView extends View {
         if (start == 0) start = now;
         int dur = movie.duration();
         if (dur <= 0) dur = 1000;
-        movie.setTime((int) ((now - start) % dur));
+        movie.setTime((int) (((now - start) * speed) % dur));
         float scale = Math.min((float) getWidth() / movie.width(), (float) getHeight() / movie.height());
         canvas.save();
         canvas.translate((getWidth() - movie.width() * scale) / 2f,

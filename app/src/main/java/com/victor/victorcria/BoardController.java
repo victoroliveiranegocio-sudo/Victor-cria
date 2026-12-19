@@ -666,7 +666,8 @@ final class BoardController {
         box.addView(host.text("Qual site salvo você quer abrir?", 15.0f, Ui.TEXT, true));
         box.addView(host.text("Ao abrir, baixe as imagens da tela para uma pasta e depois importe com 📥 Pastas.", 13.0f, Ui.TEXT_DIM, false));
         for (Store.SocialLink link : host.store.socialLinks) {
-            Button b = host.bigButton("🌐 " + link.name, false);
+            Button b = host.bigButton(link.name, false);
+            SiteFavicons.applyToButton(host, b, link.url, true);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             b.setPadding(host.dp(16), 0, host.dp(16), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
