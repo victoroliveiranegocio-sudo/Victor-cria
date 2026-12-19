@@ -339,14 +339,10 @@ public final class AppIcons {
      *  do preto ou do branco (o lado oposto ao fundo) até a
      *  luminância separar de verdade, mantendo o matiz o quanto der. */
     static int ensureContrast(int color, int bg) {
-        float bgLum = ColorUtil.luminance(bg);
-        int target = bgLum > 0.45f ? 0xFF000000 : 0xFFFFFFFF;
-        int out = color;
-        for (int i = 0; i < 8
-                && Math.abs(ColorUtil.luminance(out) - bgLum) < 0.34f; i++) {
-            out = ColorUtil.blend(out, target, 0.35f);
-        }
-        return out;
+        // razão de contraste de verdade contra o fundo real atrás do
+        // glifo: diferença de luminância simples deixava roxo sobre
+        // verde e rosa sobre laranja ilegíveis no menu desfocado
+        return ColorUtil.readableColor(color, bg, 4.2f);
     }
 
     private static int dotColor(String label) {
@@ -406,10 +402,6 @@ public final class AppIcons {
                         bg != 0 ? bg : effectiveBg()));
                 paint.setAlpha(alpha);
                 canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.30f, paint);
-                paint.clearShadowLayer();
-                paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
-                        Math.round(alpha * 0.35f)));
-                canvas.drawCircle(x + s * 0.40f, y + s * 0.40f, s * 0.10f, paint);
                 return;
             }
             // sem halo/círculo atrás do glifo em nenhum estilo: a
@@ -484,8 +476,9 @@ public final class AppIcons {
         }
 
         private int glyphAlpha() {
-            return Appearance.iconStyle == Appearance.ICON_FROSTED
-                    ? Math.round(alpha * 0.82f) : alpha;
+            // sem transparência no glifo: alpha menor misturava a cor
+            // com o fundo colorido e derrubava o contraste calculado
+            return alpha;
         }
 
         /** Sem sombra nem halo em volta do glifo, em nenhum estilo:
@@ -758,7 +751,8 @@ public final class AppIcons {
                     for (int i = 0; i < dots.length; i++) {
                         double a = Math.toRadians(i * 60 - 90);
                         paint.setXfermode(null);
-                        paint.setColor(dots[i]);
+                        paint.setColor(ensureContrast(dots[i],
+                                bg != 0 ? bg : effectiveBg()));
                         paint.setAlpha(alpha);
                         c.drawCircle(50 + (float) Math.cos(a) * 16,
                                 50 + (float) Math.sin(a) * 16, 6.5f, paint);
@@ -981,7 +975,8 @@ public final class AppIcons {
                     p.cubicTo(68, 78, 38, 78, 30, 66);
                     c.drawPath(p, paint);
                     paint.setXfermode(null);
-                    paint.setColor(0xFFFB8C00);
+                    paint.setColor(ensureContrast(0xFFFB8C00,
+                            bg != 0 ? bg : effectiveBg()));
                     paint.setAlpha(alpha);
                     p.reset();
                     p.moveTo(58, 42); p.lineTo(78, 48); p.lineTo(58, 54); p.close();

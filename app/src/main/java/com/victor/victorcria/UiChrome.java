@@ -108,7 +108,8 @@ final class UiChrome {
         button.setTextSize(16.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
-        button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
+        button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
+                : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
         button.setElevation(iconOnly ? 0 : host.dp(2));
@@ -209,7 +210,8 @@ final class UiChrome {
         button.setTextSize(13.0f);
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
-        button.setTextColor(z ? Ui.ACCENT_TEXT : Ui.TEXT);
+        button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
+                : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
         button.setElevation(iconOnly ? 0 : host.dp(1));
@@ -312,8 +314,8 @@ final class UiChrome {
         editText.setHint(str);
         editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26), Ui.SEARCH_BG), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(10));
-        editText.setHintTextColor(Ui.TEXT_DIM);
-        editText.setTextColor(Ui.TEXT);
+        editText.setHintTextColor(ColorUtil.dimText(Ui.SEARCH_BG));
+        editText.setTextColor(ColorUtil.contrastText(Ui.SEARCH_BG));
         editText.setTextSize(16.0f);
         editText.setSingleLine(true);
         editText.setBackground(roundedBg(host, Ui.SEARCH_BG, 26));
@@ -453,6 +455,22 @@ final class UiChrome {
         parent.addView(b, lp);
     }
 
+    /** Gradiente da borda inferior do cabeçalho: superfície do tema
+     *  (ou véu da foto) no topo sumindo até transparente na borda,
+     *  em qualquer tela/tema, sem custo por quadro. */
+    static GradientDrawable headerFadeBg(MainActivity host) {
+        int base = themePhotoOn(host) ? Ui.BG : Ui.SURFACE;
+        int[] alphas = {242, 240, 228, 190, 120, 45, 0};
+        int[] colors = new int[alphas.length];
+        for (int i = 0; i < alphas.length; i++) {
+            colors[i] = ColorUtil.withAlpha(base, alphas[i]);
+        }
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, colors);
+        gd.setCornerRadius(0f);
+        return gd;
+    }
+
     static LinearLayout tabsHeader(MainActivity host) {
         if (host.appFullscreen) {
             // sem barra: o 🙈 flutua sobre o conteúdo (prancheta em 100% da tela)
@@ -480,13 +498,14 @@ final class UiChrome {
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(0);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bar.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
-        android.graphics.drawable.GradientDrawable barBg = themePhotoOn(host)
-                ? host.glassGradient(Ui.SURFACE, 0, 226) : host.monoGradient(Ui.SURFACE, 0);
-        int barR = host.dp(Appearance.radiusFor(24));
-        barBg.setCornerRadii(new float[]{0, 0, 0, 0, barR, barR, barR, barR});
-        bar.setBackground(barBg);
-        bar.setElevation(host.dp(3));
+        // respiro extra embaixo é a zona do gradiente de saída
+        bar.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(24));
+        // sem cápsula/contorno atrás dos glifos e sem corte seco na
+        // borda inferior: o fundo do cabeçalho é um gradiente que
+        // vai sumindo até invisível na bordinha, revelando o fundo/
+        // estampa/foto da tela sem linha reta (e sem sombra)
+        bar.setBackground(headerFadeBg(host));
+        bar.setElevation(0f);
         FrameLayout avatar = host.avatarView(42, 18.0f);
         avatar.setContentDescription(host.accessibilityOn() ? "Abrir perfil" : null);
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -506,11 +525,18 @@ final class UiChrome {
         subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(subView);
         bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        int headerBg = ColorUtil.blend(
+                themePhotoOn(host) ? Ui.BG : Ui.SURFACE,
+                AppIcons.effectiveBg(), 0.15f);
+        titleView.setTextColor(ColorUtil.contrastText(headerBg));
+        subView.setTextColor(ColorUtil.dimText(headerBg));
         Button palette = chip(host, "🎨", false);
+        refreshIconBg(host, palette, headerBg);
         palette.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
         palette.setOnClickListener(v -> host.showThemePicker());
         bar.addView(palette);
         Button eye = chip(host, "👁️", false);
+        refreshIconBg(host, eye, headerBg);
         eye.setOnClickListener(v -> host.toggleAppFullscreen());
         LinearLayout.LayoutParams eyeLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
         eyeLp.leftMargin = host.dp(8);
@@ -518,6 +544,7 @@ final class UiChrome {
         bar.addView(eye);
         // ☰ no canto superior direito: funções da tela atual + abas do app
         Button menu = chip(host, "☰", false);
+        refreshIconBg(host, menu, headerBg);
         menu.setTextSize(20.0f);
         LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
         menuLp.leftMargin = host.dp(8);

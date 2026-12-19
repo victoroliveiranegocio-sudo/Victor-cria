@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.4.0
+- Menu sem faixa/chip/contorno atrás dos itens: glifo e texto soltos
+  sobre o desfoque, com cor adaptada ao fundo real amostrado atrás de
+  cada item e contraste de verdade. Cabeçalho some em gradiente até
+  invisível na borda inferior, sem corte seco nem cápsula atrás dos
+  ícones.
+
 ## 3.3.9
 - Botões só de ícone sem caixa/borda na cor do tema em volta do glifo,
   em todos os temas, abas, menus e submenus: só o desenho solto,

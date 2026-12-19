@@ -310,9 +310,47 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
 
     }
 
-    /** Texto principal legível sobre qualquer fundo (preto ou branco). */
+    /** Luminância relativa WCAG (não a média simples): é ela que
+     *  decide se roxo sobre verde ou rosa sobre laranja se lê. */
+    public static float relativeLuminance(int c) {
+        float r = channel(Color.red(c) / 255f);
+        float g = channel(Color.green(c) / 255f);
+        float b = channel(Color.blue(c) / 255f);
+        return 0.2126f * r + 0.7152f * g + 0.0722f * b;
+    }
+
+    private static float channel(float v) {
+        return v <= 0.03928f ? v / 12.92f
+                : (float) Math.pow((v + 0.055f) / 1.055f, 2.4);
+    }
+
+    public static float contrastRatio(int a, int b) {
+        float la = relativeLuminance(a), lb = relativeLuminance(b);
+        float hi = Math.max(la, lb), lo = Math.min(la, lb);
+        return (hi + 0.05f) / (lo + 0.05f);
+    }
+
+    /** Ajusta a cor preferida até contraste legível com o fundo
+     *  REAL atrás dela (desfoque colorido, item selecionado, barra
+     *  colorida), clareando/escurecendo e mantendo o matiz o quanto
+     *  der; se o matiz não alcança, cai para preto/branco. */
+    public static int readableColor(int preferred, int bg, float minRatio) {
+        if (contrastRatio(preferred, bg) >= minRatio) return preferred;
+        int black = 0xFF14181D, white = 0xFFFFFFFF;
+        int target = contrastRatio(black, bg) >= contrastRatio(white, bg)
+                ? black : white;
+        int out = preferred;
+        for (int i = 0; i < 24 && contrastRatio(out, bg) < minRatio; i++) {
+            out = blend(out, target, 0.14f);
+        }
+        return contrastRatio(out, bg) >= minRatio ? out : target;
+    }
+
+    /** Texto principal legível sobre qualquer fundo (preto ou branco,
+     *  o que der maior razão de contraste com esse fundo). */
     public static int contrastText(int bg) {
-        return luminance(bg) > 0.45f ? 0xFF14181D : 0xFFFFFFFF;
+        return contrastRatio(0xFF14181D, bg) >= contrastRatio(0xFFFFFFFF, bg)
+                ? 0xFF14181D : 0xFFFFFFFF;
     }
 
     /** Texto secundário adaptativo: mistura o texto principal com o
@@ -320,8 +358,7 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
      *  acontecia com o cinza fixo sobre estampa azul clara). */
     public static int dimText(int bg) {
         int ink = contrastText(bg);
-        // 62% de tinta: secundário, mas com contraste de verdade
-        return blend(bg, ink, 0.62f);
+        return readableColor(blend(bg, ink, 0.62f), bg, 4.5f);
     }
 
     public static String hexOf(int i) {

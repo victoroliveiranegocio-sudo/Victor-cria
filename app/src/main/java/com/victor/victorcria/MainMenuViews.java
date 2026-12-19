@@ -320,16 +320,140 @@ final class MainMenuViews {
         return a;
     }
 
-    /** Fundo translúcido dos itens: o desfoque aparece através deles,
-     *  sem caixa opaca; o selecionado mantém o destaque do tema. */
+    /** Item do menu SEM faixa/chip/contorno atrás do glifo: fundo
+     *  transparente (só ripple ao tocar), glifo e texto soltos sobre
+     *  o desfoque. Selecionado se marca por negrito + cor de destaque
+     *  adaptada, não por faixa colorida atrás. */
     private static void menuItemStyle(MainActivity host, Button item, boolean selected) {
-        item.setBackground(host.glassGradient(selected ? Ui.ACCENT : Ui.SURFACE_ALT,
-                18, selected ? 205 : 105));
+        item.setBackground(UiChrome.iconOnlyBg());
         item.setElevation(0f);
-        // item translúcido sobre o desfoque: a cor do glifo se adapta
-        // à mistura real da superfície com o fundo, não só ao tema
-        UiChrome.refreshIconBg(host, item, selected ? Ui.ACCENT
-                : ColorUtil.blend(Ui.SURFACE_ALT, AppIcons.effectiveBg(), 0.55f));
+        item.setStateListAnimator(null);
+        item.setSelected(selected);
+        item.setTypeface(Appearance.typeface(selected));
+    }
+
+    /** Fundo efetivo do menu: bitmap desfocado + véu neutro cuja
+     *  força cresce com a variação de luminância atrás (arco-íris da
+     *  roda de cores pede véu forte; tela uniforme, véu leve). */
+    private static final class MenuBackdrop {
+        android.graphics.Bitmap bmp;
+        int veilColor;
+        float veilAlpha;
+        int fallback;
+    }
+
+    private static MenuBackdrop captureMenuBackdrop(MainActivity host) {
+        MenuBackdrop bd = new MenuBackdrop();
+        host.recycleMenuBlur();
+        bd.bmp = host.captureBlurredBackdrop();
+        if (bd.bmp != null) BlurUtil.boxBlur(bd.bmp, 4);
+        host.mainMenuBlurBitmap = bd.bmp;
+        float avgLum = ColorUtil.relativeLuminance(Ui.BG);
+        float range = 0f;
+        if (bd.bmp != null && !bd.bmp.isRecycled()) {
+            long r = 0, g = 0, b = 0; int n = 0;
+            float lo = 1f, hi = 0f;
+            for (int gy = 0; gy < 12; gy++) {
+                for (int gx = 0; gx < 6; gx++) {
+                    int px = bd.bmp.getPixel(
+                            Math.min(bd.bmp.getWidth() - 1,
+                                    (int) ((gx + 0.5f) * bd.bmp.getWidth() / 6f)),
+                            Math.min(bd.bmp.getHeight() - 1,
+                                    (int) ((gy + 0.5f) * bd.bmp.getHeight() / 12f)));
+                    r += android.graphics.Color.red(px);
+                    g += android.graphics.Color.green(px);
+                    b += android.graphics.Color.blue(px);
+                    n++;
+                    float lum = ColorUtil.relativeLuminance(px);
+                    lo = Math.min(lo, lum); hi = Math.max(hi, lum);
+                }
+            }
+            if (n > 0) avgLum = ColorUtil.relativeLuminance(
+                    android.graphics.Color.rgb((int) (r / n), (int) (g / n), (int) (b / n)));
+            range = hi - lo;
+        }
+        bd.veilColor = avgLum > 0.55f ? 0xFFFFFFFF : 0xFF000000;
+        bd.veilAlpha = bd.bmp == null ? 0.85f
+                : Math.max(0.38f, Math.min(0.72f, 0.38f + range * 0.45f));
+        bd.fallback = ColorUtil.blend(Ui.BG, bd.veilColor, bd.veilAlpha);
+        return bd;
+    }
+
+    /** Cor real atrás de uma vista do menu: amostra o bitmap
+     *  desfocado na posição dela (vários pontos da largura) e aplica
+     *  o véu — é contra essa cor que glifo e texto se adaptam. */
+    private static int sampleMenuBackdrop(MenuBackdrop bd, View overlay, View view) {
+        if (bd.bmp == null || bd.bmp.isRecycled()
+                || overlay.getWidth() <= 0 || overlay.getHeight() <= 0
+                || view.getWidth() <= 0) return bd.fallback;
+        int[] ov = new int[2]; overlay.getLocationOnScreen(ov);
+        int[] vv = new int[2]; view.getLocationOnScreen(vv);
+        // desconta a translação da gaveta (animação de entrada) para
+        // amostrar onde o item vai assentar, não onde está passando
+        float left = vv[0] - ov[0];
+        View parent = view;
+        while (parent != null && parent != overlay) {
+            left -= parent.getTranslationX();
+            parent = parent.getParent() instanceof View
+                    ? (View) parent.getParent() : null;
+        }
+        float top = vv[1] - ov[1] - view.getTranslationY();
+        long r = 0, g = 0, b = 0; int n = 0;
+        float[] fracs = {0.08f, 0.30f, 0.55f, 0.80f};
+        for (float f : fracs) {
+            float x = left + view.getWidth() * f;
+            float y = top + view.getHeight() / 2f;
+            int bx = Math.max(0, Math.min(bd.bmp.getWidth() - 1,
+                    (int) (x / overlay.getWidth() * bd.bmp.getWidth())));
+            int by = Math.max(0, Math.min(bd.bmp.getHeight() - 1,
+                    (int) (y / overlay.getHeight() * bd.bmp.getHeight())));
+            int px = bd.bmp.getPixel(bx, by);
+            r += android.graphics.Color.red(px);
+            g += android.graphics.Color.green(px);
+            b += android.graphics.Color.blue(px);
+            n++;
+        }
+        int avg = android.graphics.Color.rgb(
+                (int) (r / n), (int) (g / n), (int) (b / n));
+        return ColorUtil.blend(avg, bd.veilColor, bd.veilAlpha);
+    }
+
+    private static final class MenuRef {
+        final View view; final boolean selected; final boolean dim;
+        MenuRef(View view, boolean selected, boolean dim) {
+            this.view = view; this.selected = selected; this.dim = dim;
+        }
+    }
+
+    /** Reaplica texto/glifo de cada item contra o fundo amostrado
+     *  atrás dele (ao abrir, ao assentar e ao rolar o menu). */
+    private static void adaptMenuItems(MainActivity host, MenuBackdrop bd,
+            View overlay, java.util.List<MenuRef> refs,
+            java.util.Map<View, Integer> iconBuckets) {
+        for (MenuRef ref : refs) {
+            if (ref.view.getParent() == null) continue;
+            int bg = sampleMenuBackdrop(bd, overlay, ref.view);
+            if (ref.view instanceof Button) {
+                Button item = (Button) ref.view;
+                item.setTextColor(ref.selected
+                        ? ColorUtil.readableColor(Ui.ACCENT, bg, 4.5f)
+                        : ColorUtil.contrastText(bg));
+                int bucket = ((bg >> 20) & 0xF) << 8
+                        | ((bg >> 12) & 0xF) << 4 | ((bg >> 4) & 0xF);
+                Integer last = iconBuckets.get(item);
+                if (last == null || last != bucket) {
+                    iconBuckets.put(item, bucket);
+                    UiChrome.refreshIconBg(host, item, bg);
+                }
+            } else if (ref.view instanceof android.widget.TextView) {
+                ((android.widget.TextView) ref.view).setTextColor(
+                        ref.dim ? ColorUtil.dimText(bg)
+                                : ColorUtil.contrastText(bg));
+            } else {
+                ref.view.setBackgroundColor(
+                        ColorUtil.withAlpha(ColorUtil.dimText(bg), 160));
+            }
+        }
     }
 
     static void showMainMenu(MainActivity host) {
@@ -337,6 +461,9 @@ final class MainMenuViews {
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
                           "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda", "🔗  Histórico de links",
                           "💾  Backup"};
+        final MenuBackdrop backdrop = captureMenuBackdrop(host);
+        final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
+        final java.util.Map<View, Integer> iconBuckets = new java.util.HashMap<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(16));
@@ -349,9 +476,15 @@ final class MainMenuViews {
         LinearLayout who = new LinearLayout(host);
         who.setOrientation(1);
         who.setPadding(host.dp(12), 0, 0, 0);
-        who.addView(host.text(host.store.profileName == null || host.store.profileName.trim().isEmpty()
-                ? "Victor" : host.store.profileName.trim(), 18.0f, Ui.TEXT, true));
-        who.addView(host.text(currentScreenName(host) + " · VICTOR CRIA", 11.0f, Ui.TEXT_DIM, false));
+        android.widget.TextView whoName = host.text(
+                host.store.profileName == null || host.store.profileName.trim().isEmpty()
+                        ? "Victor" : host.store.profileName.trim(), 18.0f, Ui.TEXT, true);
+        android.widget.TextView whoSub = host.text(
+                currentScreenName(host) + " · VICTOR CRIA", 11.0f, Ui.TEXT_DIM, false);
+        who.addView(whoName);
+        who.addView(whoSub);
+        menuRefs.add(new MenuRef(whoName, false, false));
+        menuRefs.add(new MenuRef(whoSub, false, true));
         head.addView(who, new LinearLayout.LayoutParams(0, -2, 1.0f));
         drawer.addView(head);
         ScrollView drawerScroll = new ElasticScrollView(host);
@@ -364,8 +497,8 @@ final class MainMenuViews {
         android.widget.TextView section1 = host.text("Nesta tela · " + currentScreenName(host),
                 12.0f, Ui.TEXT_DIM, true);
         section1.setPadding(host.dp(4), host.dp(16), 0, host.dp(8));
-        section1.setShadowLayer(host.dp(3), 0f, host.dp(1), 0x66000000);
         listBox.addView(section1);
+        menuRefs.add(new MenuRef(section1, false, true));
         for (MenuAction action : contextualActions(host)) {
             Button item = host.bigButton((action.selected ? "✓ " : "") + action.label, action.selected);
             menuItemStyle(host, item, action.selected);
@@ -376,18 +509,19 @@ final class MainMenuViews {
             item.setLayoutParams(lp);
             item.setOnClickListener(v -> closeMainMenuAnimated(host, action.run));
             listBox.addView(item);
+            menuRefs.add(new MenuRef(item, action.selected, false));
         }
         // ---- linha separadora ----
         View divider = new View(host);
-        divider.setBackground(host.monoGradient(Ui.SURFACE_ALT, 1));
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
         divLp.setMargins(0, host.dp(12), 0, host.dp(4));
         listBox.addView(divider, divLp);
+        menuRefs.add(new MenuRef(divider, false, true));
         android.widget.TextView section2 = host.text("Abas do app · segure e arraste para reordenar",
                 12.0f, Ui.TEXT_DIM, true);
         section2.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
-        section2.setShadowLayer(host.dp(3), 0f, host.dp(1), 0x66000000);
         listBox.addView(section2);
+        menuRefs.add(new MenuRef(section2, false, true));
         // ---- segunda parte: abas do app (reordenável) ----
         final java.util.List<Integer> order = menuOrder(host);
         final LinearLayout tabsBox = new LinearLayout(host);
@@ -395,6 +529,7 @@ final class MainMenuViews {
         listBox.addView(tabsBox);
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
+            menuRefs.removeIf(ref -> ref.view.getParent() == tabsBox);
             tabsBox.removeAllViews();
             for (int pos = 0; pos < order.size(); pos++) {
                 final int tabIndex = order.get(pos);
@@ -465,6 +600,7 @@ final class MainMenuViews {
                     }
                 });
                 tabsBox.addView(item);
+                menuRefs.add(new MenuRef(item, current, false));
             }
         };
         rebuild[0].run();
@@ -475,18 +611,11 @@ final class MainMenuViews {
         close.setLayoutParams(closeLp);
         close.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         drawer.addView(close);
+        menuRefs.add(new MenuRef(close, false, false));
         int width = Math.min(host.dp(360), (int) (host.getResources().getDisplayMetrics().widthPixels * 0.82f));
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(24));
-        // fundo desfocado (vidro fosco): captura leve já borrada + véu escuro
-        host.recycleMenuBlur();
-        host.mainMenuBlurBitmap = host.captureBlurredBackdrop();
-        if (host.mainMenuBlurBitmap != null) {
-            // vidro fosco forte: passada extra sobre a captura já
-            // reduzida/desfocada, uma única vez ao abrir (sem custo
-            // por quadro ao rolar o menu)
-            BlurUtil.boxBlur(host.mainMenuBlurBitmap, 4);
-        }
+        // fundo desfocado (vidro fosco) já capturado/amostrado acima
         if (host.mainMenuBlurBitmap != null) {
             ImageView blurBg = new ImageView(host);
             blurBg.setImageBitmap(host.mainMenuBlurBitmap);
@@ -497,9 +626,8 @@ final class MainMenuViews {
                     .setInterpolator(host.motionDecelerate()).start();
         }
         View scrim = new View(host);
-        boolean lightText = ColorUtil.luminance(Ui.TEXT) > 0.5f;
-        int veil = host.mainMenuBlurBitmap != null ? 0x59 : 0xB3;
-        scrim.setBackgroundColor((veil << 24) | (lightText ? 0x000000 : 0xFFFFFF));
+        scrim.setBackgroundColor(ColorUtil.withAlpha(backdrop.veilColor,
+                Math.round(backdrop.veilAlpha * 255f)));
         scrim.setAlpha(0.0f);
         scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
@@ -518,6 +646,14 @@ final class MainMenuViews {
                 .setInterpolator(host.motionDecelerate()).start();
         drawer.animate().translationX(0.0f).alpha(1.0f)
                 .setDuration(300L).setInterpolator(host.motionDecelerate()).start();
+        // texto/glifo contra o fundo real atrás de cada item: ao
+        // abrir, ao assentar a gaveta e a cada rolagem do menu
+        Runnable adapt = () -> adaptMenuItems(host, backdrop, overlay,
+                menuRefs, iconBuckets);
+        overlay.post(adapt);
+        host.mainHandler.postDelayed(adapt, 320L);
+        drawerScroll.setOnScrollChangeListener(
+                (v, x, y, ox, oy) -> adapt.run());
     }
 
     /** Seção "Abas do app" reutilizável (linha separadora + abas na
@@ -540,6 +676,11 @@ final class MainMenuViews {
             boolean current = host.tab == tabIndex && host.currentTopic == null
                     && !host.trashOpen && !host.socialWebOpen;
             Button item = host.bigButton(names[tabIndex], current);
+            menuItemStyle(host, item, current);
+            item.setTextColor(current
+                    ? ColorUtil.readableColor(Ui.ACCENT, Ui.SURFACE, 4.5f)
+                    : ColorUtil.contrastText(Ui.SURFACE));
+            UiChrome.refreshIconBg(host, item, Ui.SURFACE);
             item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             item.setPadding(host.dp(16), 0, host.dp(16), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));

@@ -75,6 +75,11 @@ check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
 check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
 check "sem contorno na cor do tema em volta do ícone (gradientes)" "setStroke(" ThemeApplier.java
+check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
+must "menu amostra o desfoque real atrás de cada item" "sampleMenuBackdrop" MainMenuViews.java
+must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
+must "cabeçalho some em gradiente na borda inferior" "headerFadeBg" UiChrome.java
+check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
