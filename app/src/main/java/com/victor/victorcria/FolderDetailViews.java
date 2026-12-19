@@ -125,7 +125,7 @@ final class FolderDetailViews {
                 });
                 linearLayout4.addView(chip);
                 Button chip2 = host.chip("Nenhuma", false);
-                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
                 layoutParams2.leftMargin = host.dp(8);
                 chip2.setLayoutParams(layoutParams2);
                 chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda107

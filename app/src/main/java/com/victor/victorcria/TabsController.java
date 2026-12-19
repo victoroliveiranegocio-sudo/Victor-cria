@@ -301,7 +301,7 @@ final class TabsController {
             });
             box.addView(bar);
         }
-        box.addView(host.text("Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar.", 11.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar.", 12.0f, Ui.TEXT_DIM, false));
         int width = (int) (host.getResources().getDisplayMetrics().widthPixels * 0.92f);
         android.widget.PopupWindow popup = new android.widget.PopupWindow(
             box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
@@ -549,7 +549,7 @@ final class TabsController {
         linearLayout3.addView(chip);
         Button chip2 = host.chip("Excluir de vez", false);
         chip2.setTextColor(Ui.DANGER);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams2.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams2);
         chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda42

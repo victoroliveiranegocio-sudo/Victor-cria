@@ -103,6 +103,48 @@ final class UiChrome {
         button.setCompoundDrawables(null, null, null, null);
         button.setGravity(android.view.Gravity.CENTER);
         button.setText(iconText(host, label, iconDp));
+        // Acessibilidade: leitor de tela anuncia a ação, não o emoji.
+        // Botão com texto usa o texto limpo; só ícone ganha o nome da ação.
+        if (host.accessibilityOn()) {
+            String clean = AppIcons.clean(label);
+            button.setContentDescription(clean.isEmpty()
+                    ? iconActionName(label) : clean);
+        } else {
+            button.setContentDescription(null);
+        }
+    }
+
+    /** Nome falado de botões que só têm ícone. */
+    static String iconActionName(String label) {
+        if (label == null) return "Botão";
+        String l = label.trim();
+        if (l.contains("☰")) return "Abrir menu";
+        if (l.contains("👁")) return "Tela cheia";
+        if (l.contains("🎨")) return "Tema do app";
+        if (l.contains("🚪")) return "Sair do app";
+        if (l.contains("✕") || l.contains("×")) return "Fechar";
+        if (l.contains("＋") || l.equals("+")) return "Abrir opções";
+        if (l.contains("⋮") || l.contains("⋯")) return "Mais opções";
+        if (l.contains("⌖")) return "Enquadrar";
+        if (l.contains("⬇")) return "Baixar imagens";
+        if (l.contains("⬆")) return "Enviar";
+        if (l.contains("⟳") || l.contains("↻")) return "Recarregar";
+        if (l.contains("←") || l.contains("‹")) return "Voltar";
+        if (l.contains("→") || l.contains("›")) return "Avançar";
+        if (l.contains("⏸")) return "Pausar";
+        if (l.contains("▶")) return "Tocar";
+        if (l.contains("⏮")) return "Anterior";
+        if (l.contains("⏭")) return "Próxima";
+        if (l.contains("★") || l.contains("☆")) return "Favoritar";
+        if (l.contains("✓") || l.contains("✔")) return "Confirmar";
+        if (l.contains("🔍") || l.contains("⌕")) return "Buscar";
+        if (l.contains("🗑")) return "Excluir";
+        if (l.contains("✎") || l.contains("✏")) return "Editar";
+        if (l.contains("▦")) return "Grade";
+        if (l.contains("🚫")) return "Parar";
+        if (l.contains("▾")) return "Recolher";
+        if (l.contains("▴")) return "Expandir";
+        return "Botão";
     }
 
     static Button chip(MainActivity host, String str, boolean z) {
@@ -114,7 +156,7 @@ final class UiChrome {
         button.setBackground(roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
         button.setElevation(host.dp(1));
         button.setStateListAnimator(null);
-        button.setMinHeight(host.dp(38));
+        button.setMinHeight(host.touchDp(38)); // alvo ampliado com acessibilidade
         button.setPadding(host.dp(14), 0, host.dp(14), 0);
         return button;
     }
@@ -126,7 +168,7 @@ final class UiChrome {
         int i2 = 0;
         while (i2 < strArr.length) {
             Button chip = chip(host, strArr[i2], i2 == i);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
             layoutParams.rightMargin = host.dp(8);
             chip.setLayoutParams(layoutParams);
             final int fi2 = i2;
@@ -375,6 +417,8 @@ final class UiChrome {
         bar.setBackground(barBg);
         bar.setElevation(host.dp(3));
         FrameLayout avatar = host.avatarView(42, 18.0f);
+        avatar.setContentDescription(host.accessibilityOn() ? "Abrir perfil" : null);
+        avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         avatar.setOnClickListener(v -> { host.tab = MainActivity.TAB_PROFILE; host.currentTopic = null; host.render(); });
         bar.addView(avatar);
         Button menu = chip(host, "☰", false);
@@ -521,7 +565,7 @@ final class UiChrome {
         button.setTextColor(Ui.TEXT);
         button.setBackground(roundedBg(host, Ui.SURFACE_ALT, 14));
         button.setPadding(0, 0, 0, 0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.dp(40), host.dp(44));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.touchDp(40), host.touchDp(44));
         layoutParams.leftMargin = host.dp(MainActivity.TAB_PROFILE);
         button.setLayoutParams(layoutParams);
         button.setEnabled(z);

@@ -466,7 +466,7 @@ final class LessonsController {
 
         Button chip2 = host.chip(sb.toString(), this.showFavoriteLessons);
 
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
 
         layoutParams2.leftMargin = host.dp(8);
 
@@ -546,7 +546,7 @@ final class LessonsController {
 
                 Button chip3 = host.chip(str, false);
 
-                LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.dp(38));
+                LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
 
                 layoutParams3.bottomMargin = host.dp(8);
 

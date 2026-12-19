@@ -313,7 +313,7 @@ public class DriveBackup {
             int initCode = init.getResponseCode();
             String session = init.getHeaderField("Location");
             if (initCode < 200 || initCode >= 300 || session == null || session.isEmpty()) {
-                throw new IOException("Drive nao abriu a sessao de envio (" + initCode + ").");
+                throw new IOException("Drive não abriu a sessão de envio (" + initCode + ").");
             }
             long total = tmp.length();
             if (total <= 0) throw new IOException("Backup temporario vazio.");
@@ -341,7 +341,7 @@ public class DriveBackup {
                     if (sent >= total) {
                         JSONObject res = new JSONObject(readAll(c));
                         if (res.optString("id").isEmpty()) {
-                            throw new IOException("Drive nao confirmou o envio.");
+                            throw new IOException("Drive não confirmou o envio.");
                         }
                     } else if (code != 308) {
                         throw new IOException("Drive interrompeu o envio (" + code + ").");

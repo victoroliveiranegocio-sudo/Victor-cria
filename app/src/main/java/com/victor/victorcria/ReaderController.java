@@ -1495,7 +1495,7 @@ final class ReaderController {
 
             Button chip2 = host.chip("Remover pasta", false);
 
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
 
             layoutParams2.leftMargin = host.dp(8);
 

@@ -579,6 +579,25 @@ public class MainActivity extends Activity {
     }
 
 
+    /** Acessibilidade (Perfil): descrições faladas e alvos de toque
+     *  ampliados. Padrão DESLIGADA ao atualizar; só liga se o usuário
+     *  ligar no Perfil. Correções de texto/defeito valem sempre. */
+    boolean accessibilityOn() {
+        return getSharedPreferences("victorcria_ui", MODE_PRIVATE)
+                .getBoolean("accessibility", false);
+    }
+
+    void setAccessibilityOn(boolean on) {
+        getSharedPreferences("victorcria_ui", MODE_PRIVATE).edit()
+                .putBoolean("accessibility", on).apply();
+        renderPreservingScroll();
+    }
+
+    /** Altura de alvo de toque: ampliada só com acessibilidade ligada. */
+    int touchDp(int normalDp) {
+        return dp(accessibilityOn() ? Math.max(48, normalDp) : normalDp);
+    }
+
     boolean animationsReduced() {
         try {
             return Settings.Global.getFloat(getContentResolver(), "animator_duration_scale", 1.0f) == 0.0f;

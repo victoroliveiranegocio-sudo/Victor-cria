@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.2.2
+- Acessibilidade opcional: interruptor no Perfil (vem desligado),
+  descrições faladas e alvos de toque ampliados quando ligado.
+- Textos revisados, dicas mais legíveis e mais testes automatizados
+  (estudo/pausas e lixeira).
+
 ## 3.2.1
 - Arquitetura: aba Cores, abas Histórico/Perspectiva/Inspiração/
   Ajuda/Lixeira e carregamento de miniaturas em arquivos próprios.

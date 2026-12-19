@@ -709,7 +709,7 @@ final class ColorsController {
             this.chartWeights.clear();
             host.renderPreservingScroll();
         });
-        LinearLayout.LayoutParams genLp = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams genLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         genLp.rightMargin = host.dp(6);
         genBtn.setLayoutParams(genLp);
         srcRow.addView(genBtn);
@@ -726,7 +726,7 @@ final class ColorsController {
                     this.chartWeights.clear();
                     host.renderPreservingScroll();
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, host.dp(38));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
                 lp.rightMargin = host.dp(6);
                 b.setLayoutParams(lp);
                 srcRow.addView(b);
@@ -852,7 +852,7 @@ final class ColorsController {
         });
         actions.addView(invert);
         Button clear = host.chip("Limpar seleção", false);
-        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         clearLp.leftMargin = host.dp(6);
         clear.setLayoutParams(clearLp);
         clear.setOnClickListener(v -> {
@@ -898,13 +898,13 @@ final class ColorsController {
             Button down = host.chip("↓", false);
             down.setEnabled(i < this.chartLayers.size() - 1);
             down.setAlpha(i < this.chartLayers.size() - 1 ? 1f : 0.4f);
-            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
             downLp.leftMargin = host.dp(4);
             down.setLayoutParams(downLp);
             down.setOnClickListener(v -> moveChartLayer(layerPos, 1));
             head.addView(down);
             Button remove = host.chip("✕", false);
-            LinearLayout.LayoutParams remLp = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams remLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
             remLp.leftMargin = host.dp(4);
             remove.setLayoutParams(remLp);
             remove.setOnClickListener(v -> toggleChartLayer(colorIndex));
@@ -1014,7 +1014,7 @@ final class ColorsController {
         recipe.append(". Toque num quadro para copiar o HEX já com os ajustes aplicados.");
         this.chartResultBox.addView(host.text(recipe.toString(), 12.0f, Ui.TEXT_DIM, false));
         Button save = host.chip("💾 Salvar resultado como paleta (entra no backup)", true);
-        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         saveLp.topMargin = host.dp(8);
         save.setLayoutParams(saveLp);
         save.setOnClickListener(v -> saveChartResult());
@@ -1182,7 +1182,9 @@ final class ColorsController {
                     + 0.114 * Color.blue(colorInt)) / 255.0;
             sw.setTextColor(lum > 0.6 ? Color.BLACK : Color.WHITE);
             sw.setBackgroundColor(colorInt);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.dp(38), host.dp(38));
+            sw.setContentDescription(host.accessibilityOn() ? "Cor " + colors[i]
+                    + (mixSelection.contains(colorInt) ? ", selecionada para mesclar" : "") : null);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.touchDp(38), host.touchDp(38));
             lp.setMargins(host.dp(2), host.dp(2), host.dp(2), host.dp(2));
             sw.setLayoutParams(lp);
             sw.setOnClickListener(v -> {
@@ -1192,6 +1194,7 @@ final class ColorsController {
                 } else {
                     mixSelection.add(colorInt);
                     sw.setText("✓");
+                    sw.setContentDescription(host.accessibilityOn() ? "Cor selecionada para mesclar" : null);
                 }
                 updateMixResult(mixResult);
             });

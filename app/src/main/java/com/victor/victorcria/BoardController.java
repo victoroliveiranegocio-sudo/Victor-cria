@@ -161,7 +161,7 @@ final class BoardController {
         linearLayout2.setGravity(16);
         Button chip = host.chip("Selecionar todas", false);
         Button chip2 = host.chip("Nenhuma", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams);
         TextView text2 = host.text("↕ rolar", 12.0f, Ui.TEXT_DIM, true);

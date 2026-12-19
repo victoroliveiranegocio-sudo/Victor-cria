@@ -208,7 +208,7 @@ final class ProfileTab {
         for (int i = 0; i < MainActivity.TAB_LESSONS; i++) {
             int i2 = iArr[i];
             Button chip = host.chip(i2 + " min", i2 == host.store.breakIntervalMinutes);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
             layoutParams.rightMargin = host.dp(8);
             chip.setLayoutParams(layoutParams);
             chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda313
@@ -220,7 +220,7 @@ final class ProfileTab {
             linearLayout4.addView(chip);
         }
         Button chip2 = host.chip("Outro…", false);
-        chip2.setLayoutParams(new LinearLayout.LayoutParams(-2, host.dp(38)));
+        chip2.setLayoutParams(new LinearLayout.LayoutParams(-2, host.touchDp(38)));
         chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda314
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -299,6 +299,25 @@ final class ProfileTab {
             host.toast("Lembretes de pausa desativados.");
         }
         host.renderPreservingScroll();
+    }
+
+    /** Acessibilidade: desligada por padrão; ligada, o leitor de tela
+     *  anuncia as ações dos botões e os alvos de toque ficam maiores. */
+    static void addAccessibilitySection(MainActivity host, LinearLayout linearLayout) {
+        TextView title = host.text("♿  Acessibilidade", 22.0f, Ui.TEXT, true);
+        title.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
+        linearLayout.addView(title);
+        Switch sw = new Switch(host);
+        sw.setText("Acessibilidade");
+        sw.setTextSize(16.0f);
+        sw.setTextColor(Ui.TEXT);
+        sw.setChecked(host.accessibilityOn());
+        sw.setContentDescription("Ligar ou desligar a acessibilidade");
+        sw.setOnCheckedChangeListener((v, checked) -> host.setAccessibilityOn(checked));
+        linearLayout.addView(sw);
+        TextView desc = host.text("Ligada, o leitor de tela anuncia o que cada botão faz (menu, fechar, tocar, pausar…) e os botões ficam maiores para tocar. Desligada, o app fica exatamente como sempre foi.", 13.0f, Ui.TEXT_DIM, false);
+        desc.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
+        linearLayout.addView(desc);
     }
 
     static void addMiniPlayerSection(MainActivity host, LinearLayout linearLayout) {
@@ -393,7 +412,7 @@ final class ProfileTab {
         });
         linearLayout2.addView(chip);
         Button chip2 = host.chip("📷 Instagram", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams);
         chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda134
@@ -404,7 +423,7 @@ final class ProfileTab {
         });
         linearLayout2.addView(chip2);
         Button chip3 = host.chip("+ Outra rede", false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams2.leftMargin = host.dp(8);
         chip3.setLayoutParams(layoutParams2);
         chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda135
@@ -451,7 +470,7 @@ final class ProfileTab {
             });
             linearLayout.addView(rb);
         }
-        TextView text3 = host.text("Precisa de internet para abrir as redes; as imagens já baixadas e o resto do app seguem offline. Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, para voltar logado — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com o email e a senha da rede (ex.: Pinterest) aqui dentro. O app não contorna CAPTCHA nem verificações.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("Precisa de internet para abrir as redes; as imagens já baixadas e o resto do app seguem offline. Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, para voltar logado — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com o e-mail e a senha da rede (ex.: Pinterest) aqui dentro. O app não contorna CAPTCHA nem verificações.", 12.0f, Ui.TEXT_DIM, false);
         text3.setPadding(0, host.dp(10), 0, 0);
         linearLayout.addView(text3);
     }
@@ -490,7 +509,7 @@ final class ProfileTab {
         int i = 0;
         while (i < 3) {
             Button chip = host.chip(strArr[i], i == host.studyStatsPeriod);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
             layoutParams.rightMargin = host.dp(8);
             chip.setLayoutParams(layoutParams);
             final int fi = i;
@@ -557,7 +576,7 @@ final class ProfileTab {
         text4.setPadding(0, host.dp(12), 0, 0);
         linearLayout.addView(text4);
         Button chip2 = host.chip("Zerar estatísticas", false);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams3.topMargin = host.dp(10);
         chip2.setLayoutParams(layoutParams3);
         chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda320
@@ -804,7 +823,7 @@ final class ProfileTab {
         linearLayout5.addView(chip);
         if (host.store.hasProfilePhoto()) {
             Button chip2 = host.chip("Remover foto", false);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
             layoutParams2.leftMargin = host.dp(8);
             chip2.setLayoutParams(layoutParams2);
             chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda278
@@ -865,7 +884,7 @@ final class ProfileTab {
         linearLayout6.setPadding(0, host.dp(26), 0, host.dp(8));
         linearLayout6.addView(host.text("Estudando agora", 22.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button bigButton = host.bigButton("+  Adicionar", true);
-        bigButton.setLayoutParams(new LinearLayout.LayoutParams(-2, host.dp(48)));
+        bigButton.setLayoutParams(new LinearLayout.LayoutParams(-2, host.touchDp(38)));
         bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda279
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -920,6 +939,7 @@ final class ProfileTab {
         }
         addBreakReminderSection(host, linearLayout8);
         addMiniPlayerSection(host, linearLayout8);
+        addAccessibilitySection(host, linearLayout8);
         addSocialLinksSection(host, linearLayout8);
         TextView text7 = host.text("Trazer do Pinterest", 22.0f, Ui.TEXT, true);
         text7.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));

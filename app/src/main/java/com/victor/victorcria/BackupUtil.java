@@ -421,7 +421,7 @@ public class BackupUtil {
             }
             int scope = detectScope(tmpDir);
             if (count == 0 || scope < 0) {
-                throw new java.io.IOException("ZIP sem dados do Victor Cria: nao e um backup");
+                throw new java.io.IOException("ZIP sem dados do Victor Cria: não é um backup");
             }
             if (scope == SCOPE_MEDIA) restoreMedia(ctx, base, tmpDir);
             else if (scope == SCOPE_SITES) restoreSites(ctx, base, tmpDir);

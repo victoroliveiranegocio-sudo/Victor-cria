@@ -13,8 +13,13 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/StudyUtil.java \
   app/src/main/java/com/victor/victorcria/FormatUtil.java \
   app/src/test/java/com/victor/victorcria/UrlUtilTest.java \
-  app/src/test/java/com/victor/victorcria/FormatUtilTest.java
+  app/src/main/java/com/victor/victorcria/TrashUtil.java \
+  app/src/test/java/com/victor/victorcria/FormatUtilTest.java \
+  app/src/test/java/com/victor/victorcria/StudyUtilTest.java \
+  app/src/test/java/com/victor/victorcria/TrashUtilTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FormatUtilTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.StudyUtilTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.TrashUtilTest

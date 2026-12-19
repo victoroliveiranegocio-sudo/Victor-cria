@@ -78,7 +78,7 @@ final class MiniPlayerViews {
                 host.m39lambda$buildMiniPlayer$285$comvictorvictorcriaMainActivity(view);
             }
         });
-        linearLayout2.addView(host.miniPlayerPrev, new LinearLayout.LayoutParams(host.dp(44), host.dp(44)));
+        linearLayout2.addView(host.miniPlayerPrev, new LinearLayout.LayoutParams(host.touchDp(44), host.touchDp(44)));
         Button miniPlayerButton2 = button(host, "⏸");
         host.miniPlayerPlayPause = miniPlayerButton2;
         miniPlayerButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda303
@@ -98,7 +98,7 @@ final class MiniPlayerViews {
                 host.m41lambda$buildMiniPlayer$287$comvictorvictorcriaMainActivity(view);
             }
         });
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(host.dp(44), host.dp(44));
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(host.touchDp(44), host.touchDp(44));
         layoutParams2.leftMargin = host.dp(MainActivity.TAB_LESSONS);
         linearLayout2.addView(host.miniPlayerNext, layoutParams2);
         Button miniPlayerButton4 = button(host, "▾");
@@ -109,7 +109,7 @@ final class MiniPlayerViews {
                 host.m42lambda$buildMiniPlayer$288$comvictorvictorcriaMainActivity(view);
             }
         });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(host.dp(36), host.dp(44));
+        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(host.touchDp(36), host.touchDp(44));
         layoutParams3.leftMargin = host.dp(2);
         linearLayout2.addView(miniPlayerButton4, layoutParams3);
         Button miniPlayerButton5 = button(host, "✕");
@@ -120,7 +120,7 @@ final class MiniPlayerViews {
                 host.m43lambda$buildMiniPlayer$289$comvictorvictorcriaMainActivity(view);
             }
         });
-        linearLayout2.addView(miniPlayerButton5, new LinearLayout.LayoutParams(host.dp(36), host.dp(44)));
+        linearLayout2.addView(miniPlayerButton5, new LinearLayout.LayoutParams(host.touchDp(36), host.touchDp(44)));
         host.miniPlayerExpanded.addView(linearLayout2);
         LinearLayout linearLayout5 = new LinearLayout(host);
         linearLayout5.setOrientation(0);
@@ -128,6 +128,7 @@ final class MiniPlayerViews {
         SeekBar seekBar = new SeekBar(host);
         host.miniPlayerSeek = seekBar;
         seekBar.setMax(1000);
+        seekBar.setContentDescription(host.accessibilityOn() ? "Posição da música" : null);
         host.miniPlayerSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { // from class: com.victor.victorcria.MainActivity.17
             @Override // android.widget.SeekBar.OnSeekBarChangeListener
             public void onProgressChanged(SeekBar seekBar2, int i, boolean z) {

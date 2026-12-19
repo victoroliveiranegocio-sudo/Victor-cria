@@ -172,8 +172,8 @@ final class StudyController {
             Button button = new Button(host);
             button.setTextSize(f);
             button.setAllCaps(false);
-            button.setMinHeight(host.dp(46));
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, host.dp(46), 1.0f);
+            button.setMinHeight(host.touchDp(46));
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, host.touchDp(46), 1.0f);
             if (i2 > 0) {
                 layoutParams.leftMargin = host.dp(8);
             }

@@ -1908,11 +1908,11 @@ final class SocialBrowser {
         linearLayout2.setGravity(16);
         Button chip = host.chip("Selecionar todas", false);
         Button chip2 = host.chip("Limpar", false);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams);
         final Button chip3 = host.chip("Grade: " + iArr[0], false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.dp(38));
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams2.leftMargin = host.dp(8);
         chip3.setLayoutParams(layoutParams2);
         final TextView text2 = host.text("0 selecionadas", 13.0f, Ui.TEXT_DIM, true);
