@@ -55,18 +55,24 @@ final class ThemePhotoController {
         grid.setVerticalSpacing(host.dp(6));
         grid.setAdapter(new android.widget.BaseAdapter() {
             @Override public int getCount() { return topic.images.size(); }
-            @Override public Object getItem(int i) { return topic.images.get(i); }
+            @Override public Object getItem(int i) {
+                return i >= 0 && topic.images != null && i < topic.images.size()
+                        ? topic.images.get(i) : null;
+            }
             @Override public long getItemId(int i) { return i; }
             @Override public android.view.View getView(int i, android.view.View cv, android.view.ViewGroup parent) {
                 ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(host);
                 iv.setLayoutParams(new android.widget.GridView.LayoutParams(-1, host.dp(96)));
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                host.loadThumbInto(iv, topic.images.get(i));
+                host.loadThumbInto(iv, i >= 0 && topic.images != null && i < topic.images.size()
+                        ? topic.images.get(i) : null);
                 return iv;
             }
         });
         final AlertDialog[] holder = new AlertDialog[1];
         grid.setOnItemClickListener((parent, view, pos, id) -> {
+            if (pos < 0 || topic.images == null || pos >= topic.images.size()
+                    || topic.images.get(pos) == null) return;
             if (holder[0] != null) holder[0].dismiss();
             final java.io.File src = host.store.imageFile(topic.images.get(pos));
             host.ioPool.execute(() -> {

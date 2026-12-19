@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.4.6
+- Correção urgente: o mesmo aperto do botão de retorno chegava por
+  mais de um caminho e era tratado duas vezes, fechando o app ao sair
+  de pasta. Agora um único voltar por aperto em todas as abas, menus
+  e funções, com guardas anti-crash no retorno às listas e
+  miniaturas de pastas atuais e futuras.
+
 ## 3.4.5
 - Correção urgente: o gesto de voltar fechava o app ao sair de pasta
   e de qualquer tela interna. Agora tecla, gesto e predictive back

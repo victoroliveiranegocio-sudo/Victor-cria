@@ -21,6 +21,14 @@ import java.util.function.IntBinaryOperator;
 final class FolderImageSelection {
     private FolderImageSelection() { }
 
+    private static int imageCount(Store.Topic topic) {
+        return topic == null || topic.images == null ? 0 : topic.images.size();
+    }
+
+    private static String topicName(Store.Topic topic) {
+        return topic == null || topic.name == null ? "" : topic.name;
+    }
+
     static void enterFolderReorder(MainActivity host) {
         host.query = "";
         host.sortMode = 3;
@@ -109,9 +117,12 @@ final class FolderImageSelection {
             host.currentGridKey = host.gridScrollKey();
         }
         host.filteredTopics.clear();
-        String lowerCase = host.query.trim().toLowerCase(Locale.ROOT);
+        String lowerCase = host.query == null ? ""
+                : host.query.trim().toLowerCase(Locale.ROOT);
         for (Store.Topic topic : host.store.topics) {
-            if (lowerCase.isEmpty() || topic.name.toLowerCase(Locale.ROOT).contains(lowerCase)) {
+            if (topic == null) continue;
+            if (lowerCase.isEmpty() || (topic.name != null
+                    && topic.name.toLowerCase(Locale.ROOT).contains(lowerCase))) {
                 host.filteredTopics.add(topic);
             }
         }
@@ -130,7 +141,7 @@ final class FolderImageSelection {
                 @Override // java.util.Comparator
                 public final int compare(Object obj, Object obj2) {
                     int compareToIgnoreCase;
-                    compareToIgnoreCase = ((Store.Topic) obj).name.compareToIgnoreCase(((Store.Topic) obj2).name);
+                    compareToIgnoreCase = topicName((Store.Topic) obj).compareToIgnoreCase(topicName((Store.Topic) obj2));
                     return compareToIgnoreCase;
                 }
             });
@@ -139,7 +150,7 @@ final class FolderImageSelection {
                 @Override // java.util.Comparator
                 public final int compare(Object obj, Object obj2) {
                     int compare;
-                    compare = Integer.compare(((Store.Topic) obj2).images.size(), ((Store.Topic) obj).images.size());
+                    compare = Integer.compare(imageCount((Store.Topic) obj2), imageCount((Store.Topic) obj));
                     return compare;
                 }
             });

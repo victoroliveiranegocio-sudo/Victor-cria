@@ -121,7 +121,9 @@ final class FolderAdapter extends BaseAdapter {
     }
 
     private void loadCover(ImageView imageView, Store.Topic topic, int i) {
-        if (i < topic.images.size()) {
+        if (imageView == null) return;
+        if (topic != null && topic.images != null && i < topic.images.size()
+                && topic.images.get(i) != null) {
             host.loadThumbInto(imageView, topic.images.get(i));
         } else {
             imageView.setTag(null);
@@ -136,7 +138,8 @@ final class FolderAdapter extends BaseAdapter {
 
     @Override // android.widget.Adapter
     public Object getItem(int i) {
-        return host.filteredTopics.get(i);
+        return i >= 0 && i < host.filteredTopics.size()
+                ? host.filteredTopics.get(i) : null;
     }
 
     @Override // android.widget.Adapter
@@ -208,9 +211,23 @@ final class FolderAdapter extends BaseAdapter {
         if (folderHolder.strip != null) applyStripStyle(folderHolder.strip, frameH);
         layoutCover(folderHolder, cellW, frameH);
         folderHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 20));
-        Store.Topic topic = (Store.Topic) host.filteredTopics.get(i);
-        folderHolder.name.setText(topic.name.toUpperCase(Locale.ROOT));
-        int size = topic.images.size();
+        // guarda de índice/nulo: a lista pode ter mudado entre a
+        // contagem do adapter e este bind (refresh ao voltar)
+        Store.Topic topic = i >= 0 && i < host.filteredTopics.size()
+                ? host.filteredTopics.get(i) : null;
+        if (topic == null) {
+            folderHolder.name.setText("");
+            folderHolder.count.setText("");
+            loadCover(folderHolder.big, null, 0);
+            loadCover(folderHolder.top, null, 1);
+            loadCover(folderHolder.bottom, null, 2);
+            if (folderHolder.extra1 != null) loadCover(folderHolder.extra1, null, 3);
+            linearLayout.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
+            return linearLayout;
+        }
+        folderHolder.name.setText(topic.name == null ? ""
+                : topic.name.toUpperCase(Locale.ROOT));
+        int size = topic.images == null ? 0 : topic.images.size();
         TextView textView = folderHolder.count;
         StringBuilder sb = new StringBuilder();
         sb.append(size);

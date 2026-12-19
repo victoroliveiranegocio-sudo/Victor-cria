@@ -113,6 +113,14 @@ must "voltar unificado handleBack" "boolean handleBack()" MainActivity.java
 must "predictive back mesmo caminho" "registerOnBackInvokedCallback" MainActivity.java
 must "voltar consome DOWN e UP" "KEYCODE_BACK" MainActivity.java
 must "espera de miniatura para fora da tela" "isAttachedToWindow" ThumbLoader.java
+# um aperto do botão de retorno = um voltar (tecla+callback+onBackPressed)
+must "voltar único por aperto (BackGuard)" "backGuard.onSystemBack" MainActivity.java
+must "voltar tecla DOWN/UP no BackGuard" "backGuard.onKeyUp" MainActivity.java
+must "confirmação de saída instância única" "exitDialog.isShowing" ProfileTab.java
+must "bind de pasta com guarda de índice" "guarda de índice/nulo" FolderAdapter.java
+must "bind de imagem com guarda de índice" "guarda de índice/nulo" ImageGridAdapter.java
+must "miniatura sem bitmap reciclado" "isRecycled" GradientImageView.java
+must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayout.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

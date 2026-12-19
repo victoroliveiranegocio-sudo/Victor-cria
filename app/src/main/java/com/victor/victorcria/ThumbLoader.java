@@ -27,7 +27,8 @@ final class ThumbLoader {
             // saiu da tela (voltar/troca de aba): não segura a vista
             // nem continua a cadeia de espera por até 7 s
             if (!imageView.isAttachedToWindow()) return;
-            if (!expectedTag.equals(imageView.getTag())) return;
+            if (expectedTag == null ? imageView.getTag() != null
+                    : !expectedTag.equals(imageView.getTag())) return;
             Bitmap b = host.thumbCache.get(key);
             if (b != null) { imageView.setImageBitmap(b); return; }
             if (attempt < 10) waitForThumb(key, imageView, expectedTag, attempt + 1);
@@ -35,6 +36,12 @@ final class ThumbLoader {
     }
 
     void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
+        if (imageView == null) return;
+        if (imageItem == null || imageItem.id == null || host.store == null) {
+            imageView.setTag(null);
+            imageView.setImageBitmap(null);
+            return;
+        }
         imageView.setTag(imageItem.id);
         final String key = imageItem.id + ":" + host.store.imageFile(imageItem).lastModified();
         Bitmap bitmap = host.thumbCache.get(key);

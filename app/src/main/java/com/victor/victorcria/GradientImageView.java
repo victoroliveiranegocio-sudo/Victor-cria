@@ -76,6 +76,16 @@ final class GradientImageView extends ImageView {
             canvas.clipPath(cornerPath);
         }
         Drawable d = getDrawable();
+        // bitmap reciclado ainda referenciado: desenhar derruba o
+        // app (Canvas: trying to use a recycled bitmap)
+        if (d instanceof android.graphics.drawable.BitmapDrawable) {
+            android.graphics.Bitmap bmp =
+                    ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+            if (bmp != null && bmp.isRecycled()) {
+                setImageBitmap(null);
+                return;
+            }
+        }
         int fadeL = Math.min(fadeLeftPx, w);
         int fadeT = Math.min(fadeTopPx, h);
         if ((fadeL <= 0 && fadeT <= 0) || w <= 0 || h <= 0 || d == null) {

@@ -30,7 +30,7 @@ final class ImageGridAdapter extends BaseAdapter {
 
     @Override // android.widget.Adapter
     public Object getItem(int i) {
-        return this.refs.get(i);
+        return i >= 0 && i < this.refs.size() ? this.refs.get(i) : null;
     }
 
     @Override // android.widget.Adapter
@@ -106,7 +106,17 @@ final class ImageGridAdapter extends BaseAdapter {
         imageHolder.titleLabel.setTypeface(Appearance.typeface(true));
         imageHolder.titleLabel.setTextColor(0xFFFFFFFF); // faixa preta: texto branco em qualquer tema
         frameLayout.setLayoutParams(new AbsListView.LayoutParams(dp, min));
-        ImageRef imageRef = this.refs.get(i);
+        // guarda de índice/nulo: refs pode mudar entre contagem e bind
+        ImageRef imageRef = i >= 0 && i < this.refs.size() ? this.refs.get(i) : null;
+        if (imageRef == null || imageRef.item == null) {
+            imageHolder.image.setTag(null);
+            imageHolder.image.setImageBitmap(null);
+            imageHolder.check.setVisibility(8);
+            imageHolder.noteBadge.setVisibility(8);
+            imageHolder.titleLabel.setVisibility(8);
+            imageHolder.dragBadge.setVisibility(8);
+            return frameLayout;
+        }
         host.loadThumbInto(imageHolder.image, imageRef.item);
         imageHolder.noteBadge.setVisibility(imageRef.item.hasNote() ? 0 : 8);
         if (imageRef.item.hasTitle()) {

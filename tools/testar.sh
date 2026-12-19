@@ -18,7 +18,9 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/StudyUtilTest.java \
   app/src/test/java/com/victor/victorcria/TrashUtilTest.java \
   app/src/main/java/com/victor/victorcria/FlingPhysics.java \
-  app/src/test/java/com/victor/victorcria/FlingPhysicsTest.java
+  app/src/test/java/com/victor/victorcria/FlingPhysicsTest.java \
+  app/src/main/java/com/victor/victorcria/BackGuard.java \
+  app/src/test/java/com/victor/victorcria/BackGuardTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
@@ -26,3 +28,4 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.StudyUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.TrashUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FlingPhysicsTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BackGuardTest

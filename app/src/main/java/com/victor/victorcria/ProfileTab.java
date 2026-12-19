@@ -1040,6 +1040,10 @@ final class ProfileTab {
     }
 
     static void confirmExit(MainActivity host) {
+        // instância única: disparo duplicado do voltar nunca empilha
+        // diálogos de saída nem tenta abrir com a Activity saindo
+        if (host.exitDialog != null && host.exitDialog.isShowing()) return;
+        if (host.isFinishing() || host.isDestroyed()) return;
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
@@ -1057,10 +1061,11 @@ final class ProfileTab {
         q.setGravity(android.view.Gravity.CENTER);
         q.setPadding(0, host.dp(10), 0, 0);
         box.addView(q);
-        host.themedDialog().setView(box)
+        host.exitDialog = host.themedDialog().setView(box)
             .setPositiveButton("Sim", (d, w) -> host.finish())
             .setNegativeButton("Não", null)
             .show();
+        host.exitDialog.setOnDismissListener(d -> host.exitDialog = null);
     }
 
     static void promptName(MainActivity host, String str, String str2, final boolean z, final Consumer<String> consumer) {

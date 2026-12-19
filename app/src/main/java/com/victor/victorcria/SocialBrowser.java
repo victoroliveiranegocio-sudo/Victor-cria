@@ -1428,7 +1428,8 @@ final class SocialBrowser {
 
             @Override // android.widget.Adapter
             public Object getItem(int i) {
-                return host.denseGridImages.get(i);
+                return i >= 0 && i < host.denseGridImages.size()
+                        ? host.denseGridImages.get(i) : null;
             }
 
             @Override // android.widget.Adapter
@@ -1451,8 +1452,13 @@ final class SocialBrowser {
                 ((GradientImageView) imageView).setCornerRadiusPx(
                         host.dp(Math.min(Appearance.radiusFor(10), 16)));
                 imageView.setLayoutParams(new AbsListView.LayoutParams(-1, Math.max(host.dp(48), (host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) / host.denseGridColumns)));
-                MainActivity mainActivity = host;
-                mainActivity.loadWebThumbInto(imageView, (NetUtil.WebImage) mainActivity.denseGridImages.get(i), host.denseGridColumns);
+                if (i >= 0 && i < host.denseGridImages.size()
+                        && host.denseGridImages.get(i) != null) {
+                    host.loadWebThumbInto(imageView, host.denseGridImages.get(i), host.denseGridColumns);
+                } else {
+                    imageView.setTag(null);
+                    imageView.setImageBitmap(null);
+                }
                 return imageView;
             }
         };

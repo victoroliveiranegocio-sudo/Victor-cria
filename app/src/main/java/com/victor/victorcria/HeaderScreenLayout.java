@@ -120,9 +120,17 @@ final class HeaderScreenLayout extends LinearLayout {
 
     /** Ajusta respiro/inset conforme o tipo de tela. Idempotente:
      *  roda a cada measure, mas só mexe quando algo muda. */
-    private void prepare() {
+    private void prepare() { prepare(false); }
+
+    /** fromMeasure: durante o measure só o espaçador pode mudar
+     *  (mutação direta). setPadding/fading edge chamam
+     *  requestLayout e dentro do measure isso repete a travessia
+     *  e pode derrubar o layout em aparelhos/ROMs mais rígidos —
+     *  inset e fading edge são aplicados no attach, antes do
+     *  primeiro measure. */
+    private void prepare(boolean fromMeasure) {
         int spacerH = 0;
-        if (header == null) {
+        if (header == null && !fromMeasure) {
             // tela com cabeçalho próprio no fluxo (pasta aberta,
             // lixeira): sem camada, mas o rolável ainda esmaece
             // no topo em vez de cortar seco sob a barra dela
@@ -140,14 +148,14 @@ final class HeaderScreenLayout extends LinearLayout {
                 // nasce abaixo da zona de esmaecimento (inset) e,
                 // ao rolar, passa por baixo do gradiente sumindo
                 spacerH = contentZonePx;
-                applyInset(first, scrollable);
+                if (!fromMeasure) applyInset(first, scrollable);
             } else {
                 // barra fixa abaixo do cabeçalho: respiro cobre o
                 // cabeçalho todo (a cauda transparente do gradiente
                 // cai sobre o respiro da própria barra) e o rolável
                 // esmaece no topo da viewport dele
                 spacerH = contentZonePx + fadePx - fadePx / 5;
-                View any = anyScrollable();
+                View any = fromMeasure ? null : anyScrollable();
                 if (any != null && !any.isVerticalFadingEdgeEnabled()) {
                     any.setVerticalFadingEdgeEnabled(true);
                     any.setFadingEdgeLength(fadePx);
@@ -220,7 +228,7 @@ final class HeaderScreenLayout extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        prepare();
+        prepare(true);
         // Mede pilha e cabeçalho à mão, sem alternar visibilidade:
         // setVisibility dentro de measure/layout chama
         // requestLayout a cada travessia e o Android repete o

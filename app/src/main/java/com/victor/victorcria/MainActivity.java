@@ -171,6 +171,10 @@ public class MainActivity extends Activity {
     private int lastNavDepth = 0;
     private int lastColorsTopic = 0;
     FrameLayout mainMenuOverlay;
+    // um único voltar por aperto (tecla + callback + onBackPressed
+    // podem disparar juntos no mesmo aperto; ver BackGuard)
+    final BackGuard backGuard = new BackGuard();
+    AlertDialog exitDialog;
     LinearLayout mainMenuDrawer;
     View mainMenuScrim;
     Bitmap mainMenuBlurBitmap;
@@ -1203,7 +1207,8 @@ public class MainActivity extends Activity {
     }
 
     static /* synthetic */ void lambda$loadThumbInto$33(Store.ImageItem imageItem, ImageView imageView, Bitmap bitmap) {
-        if (imageItem.id.equals(imageView.getTag())) {
+        if (imageItem != null && imageItem.id != null
+                && imageItem.id.equals(imageView.getTag())) {
             imageView.setImageBitmap(bitmap);
         }
     }
@@ -1482,18 +1487,24 @@ public class MainActivity extends Activity {
         grid.setVerticalSpacing(dp(6));
         grid.setAdapter(new android.widget.BaseAdapter() {
             @Override public int getCount() { return topic.images.size(); }
-            @Override public Object getItem(int i) { return topic.images.get(i); }
+            @Override public Object getItem(int i) {
+                return i >= 0 && topic.images != null && i < topic.images.size()
+                        ? topic.images.get(i) : null;
+            }
             @Override public long getItemId(int i) { return i; }
             @Override public android.view.View getView(int i, android.view.View cv, android.view.ViewGroup parent) {
                 ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(MainActivity.this);
                 iv.setLayoutParams(new android.widget.GridView.LayoutParams(-1, dp(96)));
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                loadThumbInto(iv, topic.images.get(i));
+                loadThumbInto(iv, i >= 0 && topic.images != null && i < topic.images.size()
+                        ? topic.images.get(i) : null);
                 return iv;
             }
         });
         final AlertDialog[] holder = new AlertDialog[1];
         grid.setOnItemClickListener((parent, view, pos, id) -> {
+            if (pos < 0 || topic.images == null || pos >= topic.images.size()
+                    || topic.images.get(pos) == null) return;
             if (holder[0] != null) holder[0].dismiss();
             setCoverFromFile(this.store.imageFile(topic.images.get(pos)));
         });
@@ -2447,8 +2458,21 @@ public class MainActivity extends Activity {
 
     /** Único caminho do voltar (tecla, gesto e predictive back):
      *  fecha a camada mais interna; na tela principal pergunta
-     *  antes de sair. Retorna sempre true (consumido). */
+     *  antes de sair. Retorna sempre true (consumido).
+     *  O mesmo aperto pode chegar por vários caminhos (tecla,
+     *  callback preditivo e onBackPressed): o BackGuard garante
+     *  um único voltar por aperto — sem ele, o segundo disparo
+     *  caía na tela principal logo após sair da pasta e abria a
+     *  confirmação de saída por cima do render (fechamento/crash
+     *  ao voltar da pasta no aparelho do usuário). */
     boolean handleBack() {
+        if (!this.backGuard.onSystemBack(android.os.SystemClock.uptimeMillis())) {
+            return true; // duplicata do mesmo aperto
+        }
+        return doHandleBack();
+    }
+
+    private boolean doHandleBack() {
         if (this.splashShowing) return true; // voltar não age atrás da tela de início
         if (this.mainMenuOverlay != null) {
             closeMainMenuAnimated(null);
@@ -2653,8 +2677,16 @@ public class MainActivity extends Activity {
         if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_BACK) {
             // consome DOWN e UP: sem isso o Activity rastreia o DOWN
             // e o sistema chama onBackPressed depois do nosso UP,
-            // fechando o app logo após voltar uma tela
-            if (keyEvent.getAction() == KeyEvent.ACTION_UP) handleBack();
+            // fechando o app logo após voltar uma tela.
+            // E um aperto só trata uma vez: se o callback preditivo
+            // já tratou no DOWN, o UP não trata de novo (BackGuard).
+            if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
+                this.backGuard.onKeyDown();
+            } else if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
+                if (this.backGuard.onKeyUp(android.os.SystemClock.uptimeMillis())) {
+                    doHandleBack();
+                }
+            }
             return true;
         }
         return super.dispatchKeyEvent(keyEvent);
