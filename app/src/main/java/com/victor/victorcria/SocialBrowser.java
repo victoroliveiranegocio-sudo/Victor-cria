@@ -1173,7 +1173,7 @@ final class SocialBrowser {
             host.ioPool.execute(() -> {
                 String message;
                 try {
-                    message = InstalledThemes.downloadAndInstall(host, str, null);
+                    message = InstalledThemes.downloadAndInstall(host, str, str3);
                 } catch (Exception e) {
                     message = "Não instalei: " + (e.getMessage() == null
                             ? "download inválido" : e.getMessage())

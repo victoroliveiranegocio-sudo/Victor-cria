@@ -212,6 +212,10 @@ check "sem botão + temas (rótulo antigo)" '"+ temas"' ThemeStore.java
 must "instalar do celular na loja" "Instalar do celular" ThemeStore.java
 must "buscar online Google Fonts" "fonts.google.com" InstalledThemes.java
 must "download cai no instalar validado" "downloadAndInstall" SocialBrowser.java
+must "google fonts download sem extensão" "fonts.googleapis.com" ThemePack.java
+must "host google fonts exato" "isGoogleFontsHost" ThemePack.java
+must "zip farejado pelo conteúdo" "isZipMagic" InstalledThemes.java
+must "disposition do download aproveitado" "downloadAndInstall(host, str, str3)" SocialBrowser.java
 must "fonte instalada manda na aparência" "installedFontId" Appearance.java
 must "validação magic de fonte" "isFontMagic" InstalledThemes.java
 must "pacote de tema parse estrito" "victor-cria-tema" ThemePack.java

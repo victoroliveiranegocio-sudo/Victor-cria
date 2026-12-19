@@ -74,6 +74,54 @@ public final class ThemePackTest {
         check(!ThemePack.isSafeId(""), "id vazio recusado");
         check(!ThemePack.isSafeId(null), "id null recusado");
 
+        // download do Google Fonts: endpoint sem .zip no caminho
+        check(ThemePack.looksLikeThemeDownload(
+                "https://fonts.google.com/download?family=Cherry+Cream+Soda",
+                null, "application/zip"),
+                "google fonts /download sem extensão (mime zip)");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://fonts.google.com/download?family=Cherry+Cream+Soda",
+                "attachment", "application/octet-stream"),
+                "google fonts /download sem filename (octet-stream)");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://fonts.googleapis.com/download?family=Lato",
+                null, null), "googleapis /download sem mime");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://fonts.gstatic.com/s/lato/v24/abc.ttf",
+                null, "font/ttf"), "gstatic fonte direta");
+        check(!ThemePack.looksLikeThemeDownload(
+                "https://fonts.google.com.evil.com/download?family=Lato",
+                null, "application/octet-stream"),
+                "host parecido não passa");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://exemplo.com/pacote.zip", null, null),
+                "zip de outro site cai no fluxo validado");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://exemplo.com/baixar?id=1", null, "application/zip"),
+                "mime zip sem extensão cai no fluxo validado");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://exemplo.com/Fonte.ttf", null, null),
+                "ttf direto");
+        check(ThemePack.looksLikeThemeDownload(
+                "https://exemplo.com/meu.vctema", null, null),
+                "vctema direto");
+        check(!ThemePack.looksLikeThemeDownload(
+                "https://exemplo.com/programa.exe", null,
+                "application/octet-stream"), "exe continua ignorado");
+        check(!ThemePack.looksLikeThemeDownload(
+                "https://exemplo.com/foto.png", null, "image/png"),
+                "imagem não é fonte/tema");
+        check(!ThemePack.looksLikeThemeDownload(null, null, null),
+                "null não é download de fonte");
+        check(ThemePack.isZipMagic(new byte[]{'P', 'K', 3, 4}),
+                "magic ZIP");
+        check(!ThemePack.isZipMagic(new byte[]{0, 1, 0, 0}),
+                "TTF não é ZIP");
+        check(ThemePack.isGoogleFontsHost("fonts.google.com"),
+                "host google fonts");
+        check(!ThemePack.isGoogleFontsHost("fonts.google.com.evil.com"),
+                "host google fonts exato");
+
         System.out.println("ThemePackTest ok (" + checks + " checagens)");
     }
 }

@@ -541,7 +541,13 @@ final class InstalledThemes {
         d.mkdirs();
         File tmp = new File(d, "download.tmp-install");
         tmp.delete();
+        // suggestedName pode vir como Content-Disposition cru do
+        // listener de download: extrai o filename dele
         String name = suggestedName;
+        if (name != null && name.toLowerCase(Locale.ROOT)
+                .contains("filename")) {
+            name = fileNameFromDisposition(name);
+        }
         try {
             String current = url;
             for (int hop = 0; hop <= 5; hop++) {
@@ -586,10 +592,23 @@ final class InstalledThemes {
             }
             if (name == null || name.isEmpty()) name = "tema.zip";
             // Google Fonts entrega ZIP com várias fontes dentro: se o
-            // ZIP não for pacote de tema, instala as fontes dele
+            // ZIP não for pacote de tema, instala as fontes dele. O
+            // endpoint /download?family=… não traz .zip no nome, então
+            // o conteúdo manda: fareja o magic antes de decidir
             String ext = FileUtil.extensionOf(name);
-            if ("zip".equals(ext) && !isThemeZip(tmp)) {
-                return installFontsFromZip(host, tmp);
+            byte[] head = readHead(tmp);
+            if (ThemePack.isZipMagic(head)) {
+                return isThemeZip(tmp)
+                        ? installDownloaded(host, tmp, "tema.zip")
+                        : installFontsFromZip(host, tmp);
+            }
+            if (!ThemePack.isFontExtension(ext)
+                    && ThemePack.isFontMagic(head)) {
+                // fonte solta sem extensão no nome (download direto)
+                boolean otf = head.length >= 4 && head[0] == 'O'
+                        && head[1] == 'T' && head[2] == 'T' && head[3] == 'O';
+                return installDownloaded(host, tmp,
+                        name + (otf ? ".otf" : ".ttf"));
             }
             return installDownloaded(host, tmp, name);
         } finally {
@@ -681,24 +700,23 @@ final class InstalledThemes {
         }
     }
 
-    /** Download do navegador interno é fonte/tema? (extensão/mime) */
+    /** Download do navegador interno é fonte/tema? Lógica pura no
+     *  ThemePack (testável): cobre o endpoint sem extensão do
+     *  Google Fonts, mime de fonte/ZIP e extensão .ttf/.otf/.zip. */
     static boolean looksLikeThemeDownload(String url, String disposition,
                                           String mime) {
-        String name = fileNameFromDisposition(disposition);
-        if (name == null || name.isEmpty()) name = fileNameFromUrl(url);
-        String ext = FileUtil.extensionOf(name == null ? "" : name);
-        if (ThemePack.isFontExtension(ext) || "vctema".equals(ext)) return true;
-        if (mime != null && (mime.startsWith("font/")
-                || mime.equals("application/x-font-ttf")
-                || mime.equals("application/x-font-otf"))) return true;
-        // ZIP só vira tema/fonte vindo do Google Fonts (download de
-        // família); ZIP de outro site continua ignorado como antes
-        if ("zip".equals(ext) && url != null) {
-            String lower = url.toLowerCase(Locale.ROOT);
-            return lower.contains("fonts.google.com")
-                    || lower.contains("fonts.gstatic.com");
+        return ThemePack.looksLikeThemeDownload(url, disposition, mime);
+    }
+
+    private static byte[] readHead(File f) {
+        byte[] head = new byte[4];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int n = in.read(head);
+            if (n < 4) return new byte[0];
+        } catch (Exception e) {
+            return new byte[0];
         }
-        return false;
+        return head;
     }
 
     private static byte[] readAll(File f) throws Exception {

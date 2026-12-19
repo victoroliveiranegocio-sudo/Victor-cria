@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.7.1
+- Download do Google Fonts instala de verdade: a família vem sem
+  extensão no caminho e era ignorada como "não é uma imagem"; agora
+  a detecção reconhece o download e fareja o conteúdo, mantendo as
+  validações. Downloads de imagem seguem como antes.
+
 ## 3.7.0
 - Botão "+ fontes" na loja: instalar fonte (.ttf/.otf), tema
   (.vctema/.json) ou pacote (.zip) do celular, com validação antes

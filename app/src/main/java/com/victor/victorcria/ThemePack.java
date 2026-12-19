@@ -205,4 +205,107 @@ final class ThemePack {
     static boolean isSafeId(String id) {
         return id != null && id.matches("[a-z0-9][a-z0-9-]{0,48}");
     }
+
+    /** Assinatura de ZIP (PK\x03\x04, ou arquivo vazio PK\x05\x06). */
+    static boolean isZipMagic(byte[] head) {
+        if (head == null || head.length < 4) return false;
+        return head[0] == 'P' && head[1] == 'K'
+                && (head[2] == 3 || head[2] == 5 || head[2] == 7)
+                && (head[3] == 4 || head[3] == 6 || head[3] == 8);
+    }
+
+    /** Host exato de download do Google Fonts (sem contains: host
+     *  parecido tipo fonts.google.com.evil.com não passa). */
+    static boolean isGoogleFontsHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(Locale.ROOT);
+        return h.equals("fonts.google.com")
+                || h.equals("fonts.googleapis.com")
+                || h.equals("fonts.gstatic.com");
+    }
+
+    /**
+     * Download do navegador interno é fonte/tema? O Google Fonts
+     * entrega a família por https://fonts.google.com/download?family=…
+     * — sem .zip no caminho e muitas vezes sem filename no
+     * Content-Disposition — então extensão sozinha não basta: vale
+     * host exato do Google Fonts + caminho /download, mime de
+     * fonte/ZIP, ou extensão .ttf/.otf/.vctema/.zip. Quem aceita aqui
+     * ainda passa pela validação de conteúdo antes de instalar
+     * (https, teto de tamanho, magic e parse estrito); ZIP sem fonte
+     * nem tema válido é recusado sem tocar em nada.
+     */
+    static boolean looksLikeThemeDownload(String url, String disposition,
+                                          String mime) {
+        String name = fileNameFromDisposition(disposition);
+        if (name == null || name.isEmpty()) name = fileNameFromUrl(url);
+        String ext = extensionOf(name == null ? "" : name);
+        if (isFontExtension(ext) || "vctema".equals(ext)) return true;
+        String m = mime == null ? "" : mime.toLowerCase(Locale.ROOT)
+                .split(";", 2)[0].trim();
+        if (m.startsWith("font/") || m.startsWith("application/font-")
+                || m.startsWith("application/x-font-")) return true;
+        // ZIP (extensão ou mime) cai no fluxo validado de instalar:
+        // só instala se tiver fonte/tema válido dentro
+        if ("zip".equals(ext) || m.equals("application/zip")
+                || m.equals("application/x-zip-compressed")
+                || m.equals("multipart/x-zip")) return true;
+        // endpoint de família do Google Fonts, sem extensão no caminho
+        String host = hostOf(url);
+        if (isGoogleFontsHost(host)) {
+            String path = pathOf(url).toLowerCase(Locale.ROOT);
+            return path.contains("/download")
+                    || m.equals("application/octet-stream")
+                    || ext.isEmpty();
+        }
+        return false;
+    }
+
+    private static String extensionOf(String name) {
+        int dot = name.lastIndexOf('.');
+        if (dot <= 0 || dot == name.length() - 1) return "";
+        String ext = name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        return ext.matches("[a-z0-9]{1,8}") ? ext : "";
+    }
+
+    private static String hostOf(String url) {
+        try {
+            return new java.net.URL(url).getHost();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String pathOf(String url) {
+        try {
+            String p = new java.net.URL(url).getPath();
+            return p == null ? "" : p;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String fileNameFromDisposition(String disposition) {
+        if (disposition == null) return null;
+        Matcher m = Pattern.compile(
+                "filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?",
+                Pattern.CASE_INSENSITIVE).matcher(disposition);
+        if (!m.find()) return null;
+        try {
+            return java.net.URLDecoder.decode(m.group(1).trim(), "UTF-8");
+        } catch (Exception e) {
+            return m.group(1).trim();
+        }
+    }
+
+    private static String fileNameFromUrl(String url) {
+        try {
+            String path = new java.net.URL(url).getPath();
+            int slash = path.lastIndexOf('/');
+            String name = slash >= 0 ? path.substring(slash + 1) : path;
+            return java.net.URLDecoder.decode(name, "UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
+    }
 }
