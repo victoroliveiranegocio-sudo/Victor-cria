@@ -129,6 +129,7 @@ public class BackupUtil {
             addFile(zip, new File(base, "theme-photo.img"), "theme-photo.img");
             addPrefs(zip, ctx);
             addInstalledThemes(zip, base);
+            addInstalledIcons(zip, base);
             if (!leve) {
                 addDir(zip, new File(base, "images"), "images");
                 addDir(zip, new File(base, "books"), "books");
@@ -355,6 +356,37 @@ public class BackupUtil {
         addFile(zip, registry, "themes/registry.json");
     }
 
+    /** Pacotes de ícones instalados ("+ ícones"): registry + PNG de
+     *  cada glifo. Registro apontando para arquivo ausente falha o
+     *  backup em vez de sair incompleto dizendo sucesso. */
+    private static void addInstalledIcons(ZipOutputStream zip, File base)
+            throws Exception {
+        File dir = new File(base, InstalledIconPacks.DIR);
+        File registry = new File(dir, "registry.json");
+        if (!registry.isFile()) return;
+        org.json.JSONArray packs = readJson(registry).optJSONArray("packs");
+        if (packs != null) for (int i = 0; i < packs.length(); i++) {
+            org.json.JSONObject o = packs.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id", "");
+            if (!ThemePack.isSafeId(id)) {
+                throw new java.io.IOException(
+                        "Registro de ícones com pacote inválido: " + id);
+            }
+            org.json.JSONArray keys = o.optJSONArray("icons");
+            if (keys != null) for (int k = 0; k < keys.length(); k++) {
+                String key = keys.optString(k, "");
+                if (IconPack.glyphForKey(key) < 0) {
+                    throw new java.io.IOException(
+                            "Registro de ícones com glifo inválido: " + key);
+                }
+                addRequiredFile(zip,
+                        new File(new File(dir, id), key + ".png"),
+                        "icons/" + id + "/" + key + ".png");
+            }
+        }
+        addFile(zip, registry, "icons/registry.json");
+    }
+
     /** Tema, ordem do menu e posições dos botões vivem em SharedPreferences. */
     private static void addPrefs(ZipOutputStream zip, Context ctx) throws Exception {
         // sem engolir exceção: preferência que não entrou no ZIP não pode
@@ -409,7 +441,8 @@ public class BackupUtil {
                     || key.equals("splash_clock") || key.equals("backdrop_blur")
                     || key.equals("backdrop_blur_level")) return "i";
             if (key.equals("font_installed_id")
-                    || key.equals("preset_installed_id")) return "s";
+                    || key.equals("preset_installed_id")
+                    || key.equals("icon_pack_installed_id")) return "s";
         }
         return null;
     }
@@ -607,7 +640,9 @@ public class BackupUtil {
                 if (e.isDirectory()) {
                     // pasta só as duas conhecidas; qualquer outra é estranha
                     if (!"images/".equals(name) && !"books/".equals(name)
-                            && !"themes/".equals(name)) {
+                            && !"themes/".equals(name)
+                            && !"icons/".equals(name)
+                            && !name.matches("icons/[a-z0-9][a-z0-9-]{0,48}/")) {
                         throw new java.io.IOException(
                                 "Backup com pasta estranha: " + name);
                     }
@@ -753,6 +788,7 @@ public class BackupUtil {
             }
         }
         if (scope == SCOPE_ALL) validateInstalledThemes(tmpDir);
+        if (scope == SCOPE_ALL) validateInstalledIcons(tmpDir);
         int[] items = {0};
         validateTopics(root.optJSONArray("topics"), items);
         org.json.JSONArray trashTopics = root.optJSONArray("trashTopics");
@@ -851,6 +887,86 @@ public class BackupUtil {
         if (presets != null
                 && presets.length() > ThemePack.MAX_INSTALLED_PRESETS) {
             throw new java.io.IOException("Backup com temas demais");
+        }
+    }
+
+    /** Registro de pacotes de ícones do backup: estrutura, IDs/chaves
+     *  seguros, todo PNG referenciado presente e válido (assinatura,
+     *  dimensão, fundo transparente sem moldura) e nenhum arquivo
+     *  extra. Inválido recusa o backup inteiro antes de tocar nos
+     *  dados atuais. */
+    private static void validateInstalledIcons(File tmpDir) throws Exception {
+        File dir = new File(tmpDir, "icons");
+        File registry = new File(dir, "registry.json");
+        java.util.Set<String> expected = new java.util.HashSet<>();
+        expected.add("registry.json");
+        if (!registry.isFile()) {
+            if (dir.isDirectory() && countFilesRecursively(dir) > 0) {
+                throw new java.io.IOException(
+                        "Backup com ícones instalados sem registry.json");
+            }
+            return;
+        }
+        if (registry.length() > 256L * 1024) {
+            throw new java.io.IOException("registry.json de ícones grande demais");
+        }
+        org.json.JSONArray packs = readJson(registry).optJSONArray("packs");
+        if (packs != null) {
+            if (packs.length() > IconPack.MAX_INSTALLED_PACKS) {
+                throw new java.io.IOException("Backup com pacotes de ícones demais");
+            }
+            java.util.Set<String> seenIds = new java.util.HashSet<>();
+            for (int i = 0; i < packs.length(); i++) {
+                org.json.JSONObject o = packs.optJSONObject(i);
+                String id = o == null ? "" : o.optString("id", "");
+                org.json.JSONArray keys = o == null ? null : o.optJSONArray("icons");
+                if (!ThemePack.isSafeId(id) || !seenIds.add(id)
+                        || keys == null || keys.length() == 0
+                        || keys.length() > IconPack.maxGlyphs()) {
+                    throw new java.io.IOException(
+                            "Backup com pacote de ícones inválido: " + id);
+                }
+                java.util.Set<String> seenKeys = new java.util.HashSet<>();
+                for (int k = 0; k < keys.length(); k++) {
+                    String key = keys.optString(k, "");
+                    File icon = new File(new File(dir, id), key + ".png");
+                    if (IconPack.glyphForKey(key) < 0 || !seenKeys.add(key)
+                            || InstalledIconPacks.validateIconFile(icon) != null) {
+                        throw new java.io.IOException(
+                                "Backup com ícone instalado inválido: "
+                                        + id + "/" + key);
+                    }
+                    expected.add(id + "/" + key + ".png");
+                }
+            }
+        }
+        java.util.Set<String> found = new java.util.HashSet<>();
+        collectRelativeFiles(dir, dir, found);
+        if (!found.equals(expected)) {
+            throw new java.io.IOException(
+                    "Backup com arquivo de ícones fora do registro");
+        }
+    }
+
+    private static int countFilesRecursively(File dir) {
+        int n = 0;
+        File[] children = dir.listFiles();
+        if (children != null) for (File c : children) {
+            n += c.isDirectory() ? countFilesRecursively(c) : 1;
+        }
+        return n;
+    }
+
+    private static void collectRelativeFiles(File root, File dir,
+                                             java.util.Set<String> out) {
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File c : children) {
+            if (c.isDirectory()) {
+                collectRelativeFiles(root, c, out);
+            } else {
+                out.add(root.toURI().relativize(c.toURI()).getPath());
+            }
         }
     }
 
@@ -1053,6 +1169,9 @@ public class BackupUtil {
             // antigo sem themes/ limpa os instalados, sem herdar)
             moveMediaDir(new File(tmpDir, "themes"),
                     new File(base, InstalledThemes.DIR), true, rollback);
+            // pacotes de ícones idem (backup antigo sem icons/ limpa)
+            moveMediaDir(new File(tmpDir, "icons"),
+                    new File(base, InstalledIconPacks.DIR), true, rollback);
             // foto/capa ausentes no backup nao herdam as atuais sobre dados novos
             restoreOptionalFile(tmpDir, base, "profile-photo.img", rollback);
             restoreOptionalFile(tmpDir, base, "profile-cover.img", rollback);

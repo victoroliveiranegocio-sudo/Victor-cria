@@ -156,6 +156,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_COVER = 1015;
     static final int REQ_PICK_THEME_PHOTO = 1016;
     static final int REQ_INSTALL_THEME = 1017;
+    static final int REQ_INSTALL_ICONS = 1018;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
@@ -1982,7 +1983,8 @@ public class MainActivity extends Activity {
      *  retida não serve, reconstrói. Dados (perfil, busca, paletas)
      *  ficam fora daqui: o refresh ao revelar atualiza no lugar. */
     String retainedSignatureCore(String extra) {
-        return Appearance.shape + "," + Appearance.iconStyle + ","
+        return Appearance.shape + "," + Appearance.iconStyle + ":"
+                + Appearance.installedIconPackId + ","
                 + Appearance.font + ":" + Appearance.installedFontId + ","
                 + Appearance.folder + ","
                 + Appearance.backdrop + "," + Appearance.backdropBlurLevel
@@ -3805,6 +3807,10 @@ public class MainActivity extends Activity {
             ThemeStore.show(this); // cancelou: volta à loja, nada muda
             return;
         }
+        if (i == REQ_INSTALL_ICONS && i2 != -1) {
+            ThemeStore.show(this); // cancelou: volta à loja, nada muda
+            return;
+        }
         if (i2 != -1 || intent == null) {
             return;
         }
@@ -3814,6 +3820,25 @@ public class MainActivity extends Activity {
                 String message;
                 try {
                     message = InstalledThemes.install(this, themeUri);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "arquivo inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                runOnUiThread(() -> {
+                    toast(done);
+                    ThemeStore.show(this);
+                });
+            });
+            return;
+        }
+        if (i == REQ_INSTALL_ICONS && intent.getData() != null) {
+            final Uri iconsUri = intent.getData();
+            this.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledIconPacks.install(this, iconsUri);
                 } catch (Exception e) {
                     message = "Não instalei: " + (e.getMessage() == null
                             ? "arquivo inválido" : e.getMessage())

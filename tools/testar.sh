@@ -28,7 +28,13 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/PinchZoom.java \
   app/src/test/java/com/victor/victorcria/PinchZoomTest.java \
   app/src/main/java/com/victor/victorcria/ThemePack.java \
-  app/src/test/java/com/victor/victorcria/ThemePackTest.java
+  app/src/test/java/com/victor/victorcria/ThemePackTest.java \
+  app/src/main/java/com/victor/victorcria/IconPack.java \
+  app/src/test/java/com/victor/victorcria/IconPackTest.java \
+  app/src/main/java/com/victor/victorcria/IconCatalog.java \
+  app/src/test/java/com/victor/victorcria/IconCatalogTest.java \
+  app/src/main/java/com/victor/victorcria/SvgPath.java \
+  app/src/test/java/com/victor/victorcria/SvgPathTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
@@ -41,6 +47,9 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SocialScrollGuardTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.PinchZoomTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ThemePackTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconPackTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconCatalogTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SvgPathTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""
@@ -55,7 +64,9 @@ if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name androi
   app/src/test/java/com/victor/victorcria/FileUtilTest.java \
   app/src/main/java/com/victor/victorcria/RetainedScreen.java \
   app/src/test/java/com/victor/victorcria/RetainedScreenTest.java \
-  app/src/test/java/com/victor/victorcria/EmbeddedFontsTest.java
+  app/src/test/java/com/victor/victorcria/EmbeddedFontsTest.java \
+  app/src/test/java/com/victor/victorcria/IconStylesTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.FileUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.RetainedScreenTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.EmbeddedFontsTest .
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconStylesTest .

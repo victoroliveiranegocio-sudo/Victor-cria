@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  *  "cores":{"fundo":"#101418","superficie":"#1A2027",
  *           "destaque":"#7FD4E6"}}
  *
- * forma 0..2, icones 0..8, fonte 0..9 (sistema/embutidas; fonte do
+ * forma 0..2, icones 0..13, fonte 0..9 (sistema/embutidas; fonte do
  * pacote ZIP entra instalada e manda), pastas 0..3, transicao 0..4,
  * fundo 0..4. Cores só #RRGGBB. Qualquer desvio = pacote recusado
  * inteiro, sem tocar aparência nem dados. Só forma/cor/fonte: tema
@@ -64,7 +64,7 @@ final class ThemePack {
         Integer folder = intField(s, "pastas");
         Integer transition = intField(s, "transicao");
         Integer backdrop = intField(s, "fundo");
-        if (!in(shape, 0, 2) || !in(icon, 0, 8) || !in(font, 0, 9)
+        if (!in(shape, 0, 2) || !in(icon, 0, 13) || !in(font, 0, 9)
                 || !in(folder, 0, 3) || !in(transition, 0, 4)
                 || !in(backdrop, 0, 4)) return null;
         p.shape = shape; p.icon = icon; p.font = font;

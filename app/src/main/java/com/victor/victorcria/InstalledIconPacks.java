@@ -1,0 +1,854 @@
+package com.victor.victorcria;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Pacotes de ícones instalados pelo usuário (botão "+ ícones" da
+ * loja), caminho isolado igual ao das fontes ("+ fontes",
+ * InstalledThemes/ThemePack) para não misturar os fluxos. Vivem em
+ * filesDir/installed-icons/ (registry.json + <id>/<chave>.png),
+ * entram no backup completo (pasta icons/ do ZIP) e voltam na
+ * restauração. Instalação é transacional: valida tudo num staging
+ * antes de mexer no registro/aparência — pacote inválido, corrompido
+ * ou grande demais é recusado sem tocar em nada, e instalar NÃO
+ * aplica: quem aplica é o toque no pacote na loja.
+ *
+ * Dimensão independente e mesclável (critério do usuário): o pacote
+ * em uso (Appearance.installedIconPackId) combina com qualquer tema
+ * aplicado — trocar de tema não troca os ícones, e trocar os ícones
+ * não desmonta o tema. Glifo que o pacote não traz continua o
+ * desenhado do app, no estilo de ícones escolhido.
+ */
+final class InstalledIconPacks {
+    private InstalledIconPacks() { }
+
+    static final String DIR = "installed-icons";
+    /** Busca online de pacotes no formato do app (.vcicones): ainda
+     *  não há catálogo público do formato novo, então abre a busca
+     *  pelo formato dentro do app; o download .vcicones/.zip com
+     *  icones.json cai no mesmo fluxo validado de instalação. */
+    static final String ONLINE_URL = "https://www.google.com/search?q="
+            + "%22.vcicones%22+OR+%22victor-cria-icones%22";
+
+    static final class InstalledPack {
+        String id, name, desc;
+        final List<String> keys = new ArrayList<>();
+    }
+
+    private static List<InstalledPack> packs;
+    private static Context appContext;
+    private static final Map<String, Bitmap> bitmapCache = new HashMap<>();
+    private static final Map<String, Integer> avgCache = new HashMap<>();
+    private static final Set<String> failedCache = new HashSet<>();
+
+    static void rememberContext(Context ctx) {
+        if (ctx == null) return;
+        try { appContext = ctx.getApplicationContext(); }
+        catch (Exception ignored) { appContext = ctx; }
+    }
+
+    static File dir(Context ctx) {
+        return new File(ctx.getFilesDir(), DIR);
+    }
+
+    static synchronized List<InstalledPack> packs(Context ctx) {
+        rememberContext(ctx);
+        load(ctx);
+        return new ArrayList<>(packs);
+    }
+
+    static synchronized InstalledPack packById(Context ctx, String id) {
+        if (id == null || id.isEmpty()) return null;
+        rememberContext(ctx);
+        load(ctx);
+        for (InstalledPack p : packs) if (id.equals(p.id)) return p;
+        return null;
+    }
+
+    /** Força reler o registro (após restaurar backup). */
+    static synchronized void invalidate() {
+        packs = null;
+        bitmapCache.clear();
+        avgCache.clear();
+        failedCache.clear();
+    }
+
+    private static void load(Context ctx) {
+        if (packs != null) return;
+        packs = new ArrayList<>();
+        File registry = new File(dir(ctx), "registry.json");
+        if (!registry.isFile() || registry.length() > 256L * 1024) return;
+        try {
+            String text = new String(readLimited(
+                    new FileInputStream(registry), 256L * 1024),
+                    StandardCharsets.UTF_8);
+            org.json.JSONArray pa = new org.json.JSONObject(text)
+                    .optJSONArray("packs");
+            if (pa == null) return;
+            Set<String> seenIds = new HashSet<>();
+            for (int i = 0; i < pa.length()
+                    && packs.size() < IconPack.MAX_INSTALLED_PACKS; i++) {
+                org.json.JSONObject o = pa.optJSONObject(i);
+                if (o == null) continue;
+                InstalledPack p = new InstalledPack();
+                p.id = o.optString("id", "");
+                p.name = ThemePack.cleanName(o.optString("name", ""), 40);
+                p.desc = ThemePack.cleanName(o.optString("desc", ""), 120);
+                // registro adulterado não aponta para fora da pasta
+                if (!ThemePack.isSafeId(p.id) || p.name == null
+                        || !seenIds.add(p.id)) continue;
+                if (p.desc == null) p.desc = "Pacote de ícones instalado.";
+                org.json.JSONArray keys = o.optJSONArray("icons");
+                if (keys == null) continue;
+                Set<String> seenKeys = new HashSet<>();
+                for (int k = 0; k < keys.length()
+                        && p.keys.size() < IconPack.maxGlyphs(); k++) {
+                    String key = keys.optString(k, "");
+                    if (IconPack.glyphForKey(key) < 0
+                            || !seenKeys.add(key)) continue;
+                    if (iconFile(ctx, p.id, key).isFile()) p.keys.add(key);
+                }
+                if (!p.keys.isEmpty()) packs.add(p);
+            }
+        } catch (Exception ignored) {
+            // registro corrompido: loja abre sem pacotes, app não trava
+            packs = new ArrayList<>();
+        }
+    }
+
+    private static File iconFile(Context ctx, String packId, String key) {
+        return new File(new File(dir(ctx), packId), key + ".png");
+    }
+
+    private static void saveRegistry(Context ctx) throws Exception {
+        org.json.JSONArray pa = new org.json.JSONArray();
+        for (InstalledPack p : packs) {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("id", p.id); o.put("name", p.name); o.put("desc", p.desc);
+            o.put("icons", new org.json.JSONArray(p.keys));
+            pa.put(o);
+        }
+        org.json.JSONObject root = new org.json.JSONObject();
+        root.put("packs", pa);
+        File d = dir(ctx);
+        d.mkdirs();
+        File tmp = new File(d, "registry.json.tmp-install");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        }
+        FileUtil.atomicReplace(tmp, new File(d, "registry.json"));
+    }
+
+    // ---- instalação --------------------------------------------------
+
+    /** Instala pacote .vcicones/.zip do celular. Devolve mensagem de
+     *  sucesso; lança com motivo legível sem ter tocado em nada. */
+    static synchronized String install(MainActivity host, Uri uri)
+            throws Exception {
+        rememberContext(host);
+        String display = host.displayName(uri);
+        File d = dir(host);
+        d.mkdirs();
+        File tmp = new File(d, "install.tmp-install");
+        tmp.delete();
+        try {
+            try (InputStream in = host.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException(
+                        "sem acesso ao arquivo escolhido");
+                FileUtil.copyLimitedToFile(in, tmp,
+                        IconPack.MAX_PACK_BYTES, null);
+            }
+            return installFile(host, tmp, display);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    /** Mesmo fluxo para arquivo já baixado dentro do app (online) ou
+     *  delegado pelo caminho das fontes (ZIP com icones.json). */
+    static synchronized String installDownloaded(MainActivity host, File file,
+                                                 String displayName)
+            throws Exception {
+        rememberContext(host);
+        return installFile(host, file, displayName);
+    }
+
+    private static String installFile(MainActivity host, File tmp,
+                                      String display) throws Exception {
+        load(host);
+        if (tmp.length() == 0) throw new java.io.IOException("arquivo vazio");
+        if (tmp.length() > IconPack.MAX_PACK_BYTES) {
+            throw new java.io.IOException("pacote de ícones grande demais "
+                    + "(teto de 8 MB)");
+        }
+        String ext = FileUtil.extensionOf(display == null ? "" : display);
+        if (!"vcicones".equals(ext) && !"zip".equals(ext)) {
+            throw new java.io.IOException("formato não aceito: escolha um "
+                    + "pacote de ícones .vcicones (ou .zip com icones.json)");
+        }
+        if (!ThemePack.isZipMagic(readHead(tmp, 4))) {
+            throw new java.io.IOException(
+                    "esse arquivo não é um pacote de ícones válido");
+        }
+        InstalledPack p = installZip(host, tmp);
+        return "Ícones instalados: " + p.name + " (" + p.keys.size()
+                + (p.keys.size() == 1 ? " ícone" : " ícones")
+                + "). Toque nele em Estilo de ícones da loja para usar "
+                + "com qualquer tema.";
+    }
+
+    private static InstalledPack installZip(MainActivity host, File tmp)
+            throws Exception {
+        File staging = new File(dir(host), "staging.tmp-install");
+        deleteRecursively(staging);
+        try (ZipFile zip = new ZipFile(tmp)) {
+            Map<String, ZipEntry> entries = new HashMap<>();
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                if (e.isDirectory()
+                        || !IconPack.isIconPackEntry(e.getName())) {
+                    throw new java.io.IOException(
+                            "pacote com arquivo não permitido: " + e.getName());
+                }
+                if (entries.put(e.getName().toLowerCase(Locale.ROOT), e)
+                        != null) {
+                    throw new java.io.IOException(
+                            "pacote com arquivo duplicado: " + e.getName());
+                }
+                if (entries.size() > IconPack.maxGlyphs() + 1) {
+                    throw new java.io.IOException("pacote com arquivos demais");
+                }
+            }
+            ZipEntry jsonEntry = entries.get("icones.json");
+            if (jsonEntry == null) {
+                throw new java.io.IOException("pacote sem icones.json");
+            }
+            String json;
+            try (InputStream in = zip.getInputStream(jsonEntry)) {
+                json = new String(readLimited(in, IconPack.MAX_JSON_BYTES),
+                        StandardCharsets.UTF_8);
+            }
+            IconPack.Parsed parsed = IconPack.parse(json);
+            if (parsed == null) {
+                throw new java.io.IOException(
+                        "icones.json não é um pacote de ícones válido");
+            }
+            // o ZIP tem exatamente o manifesto + os PNGs referenciados:
+            // extra não referenciado ou referência faltando recusa tudo
+            Set<String> referenced = new HashSet<>();
+            for (String file : parsed.icons.values()) {
+                referenced.add(file.toLowerCase(Locale.ROOT));
+            }
+            for (String name : entries.keySet()) {
+                if (!name.equals("icones.json")
+                        && !referenced.contains(name)) {
+                    throw new java.io.IOException(
+                            "pacote com arquivo fora do manifesto: " + name);
+                }
+            }
+            String id = ThemePack.makeId(parsed.name, FileUtil.sha256Hex(tmp));
+            for (InstalledPack existing : packs) {
+                if (id.equals(existing.id)) return existing; // já instalado
+            }
+            if (packs.size() >= IconPack.MAX_INSTALLED_PACKS) {
+                throw new java.io.IOException("limite de pacotes de ícones ("
+                        + IconPack.MAX_INSTALLED_PACKS + "); remova um antes");
+            }
+            // extrai e valida cada ícone no staging, antes de registrar
+            staging.mkdirs();
+            long total = 0;
+            List<String> keys = new ArrayList<>();
+            for (Map.Entry<String, String> icon : parsed.icons.entrySet()) {
+                ZipEntry e = entries.get(
+                        icon.getValue().toLowerCase(Locale.ROOT));
+                if (e == null) {
+                    throw new java.io.IOException("pacote sem o arquivo "
+                            + icon.getValue() + " do ícone " + icon.getKey());
+                }
+                File dest = new File(staging, icon.getKey() + ".png");
+                long written;
+                try (InputStream in = zip.getInputStream(e)) {
+                    written = FileUtil.copyLimitedToFile(in, dest,
+                            IconPack.MAX_ICON_BYTES, null);
+                }
+                total += written;
+                if (total > IconPack.MAX_TOTAL_ICON_BYTES) {
+                    throw new java.io.IOException(
+                            "pacote de ícones grande demais no total");
+                }
+                String problem = validateIconFile(dest);
+                if (problem != null) {
+                    throw new java.io.IOException("ícone " + icon.getKey()
+                            + " inválido: " + problem);
+                }
+                keys.add(icon.getKey());
+            }
+            return registerStagedPack(host, id, parsed.name, parsed.desc,
+                    keys, staging);
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /** Registra pacote já validado no staging (rename + registro,
+     *  com rollback): único caminho de entrada, venha do celular,
+     *  de download .vcicones ou de conjunto pronto do catálogo. */
+    private static synchronized InstalledPack registerStagedPack(
+            MainActivity host, String id, String name, String desc,
+            List<String> keys, File staging) throws Exception {
+        load(host);
+        for (InstalledPack existing : packs) {
+            if (id.equals(existing.id)) return existing; // já instalado
+        }
+        if (packs.size() >= IconPack.MAX_INSTALLED_PACKS) {
+            throw new java.io.IOException("limite de pacotes de ícones ("
+                    + IconPack.MAX_INSTALLED_PACKS + "); remova um antes");
+        }
+        InstalledPack p = new InstalledPack();
+        p.id = id;
+        p.name = uniqueName(name);
+        p.desc = desc;
+        p.keys.addAll(keys);
+        File destDir = new File(dir(host), id);
+        deleteRecursively(destDir); // órfão de instalação interrompida
+        if (!staging.renameTo(destDir)) {
+            throw new java.io.IOException(
+                    "não consegui guardar o pacote de ícones");
+        }
+        packs.add(p);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            packs.remove(p);
+            deleteRecursively(destDir);
+            throw e;
+        }
+        return p;
+    }
+
+    /**
+     * Baixa um conjunto pronto pré-configurado (Lucide, Tabler,
+     * Phosphor ou Iconify/Material — licença livre): para cada
+     * função do app, só o ícone relacionado do catálogo
+     * (IconCatalog), da API do Iconify por https, validado e
+     * rasterizado aqui dentro. Função sem equivalente ou que falhar
+     * fica de fora e cai para o desenho atual — nunca entra desenho
+     * sem relação com a função. Nada manual: instala como pacote e
+     * o toque na loja aplica, com qualquer tema.
+     */
+    static String downloadCatalogSet(MainActivity host, int set)
+            throws Exception {
+        rememberContext(host);
+        if (set < 0 || set >= IconCatalog.SET_COUNT) {
+            throw new java.io.IOException("conjunto de ícones desconhecido");
+        }
+        IconCatalog.IconSet iconSet = IconCatalog.SETS[set];
+        String name = iconSet.label + " (catálogo)";
+        String desc = "Ícones relacionados às funções do app, conjunto "
+                + "livre " + iconSet.label + " (licença "
+                + iconSet.license + ").";
+        StringBuilder seed = new StringBuilder(iconSet.prefix);
+        for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
+            seed.append('|').append(e.key).append('=')
+                    .append(IconCatalog.iconName(set, e));
+        }
+        String id = ThemePack.makeId(name, sha256Hex(seed.toString()));
+        synchronized (InstalledIconPacks.class) {
+            load(host);
+            for (InstalledPack existing : packs) {
+                if (id.equals(existing.id)) {
+                    return "Ícones já instalados: " + existing.name
+                            + " (" + existing.keys.size() + " de "
+                            + IconCatalog.ENTRIES.length + " funções). "
+                            + "Toque nele em Estilo de ícones da loja.";
+                }
+            }
+        }
+        File staging = new File(dir(host), "catalog.tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        List<String> keys = new ArrayList<>();
+        try {
+            for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {
+                String url = IconCatalog.downloadUrl(set, entry);
+                if (url == null) continue; // sem equivalente: desenho atual
+                try {
+                    String svg = downloadSvg(url);
+                    int glyph = IconPack.glyphForKey(entry.key);
+                    Bitmap bmp = SvgIcon.rasterize(svg, 192,
+                            AppIcons.colorFor(glyph));
+                    if (bmp == null) continue;
+                    try {
+                        int[] pixels = new int[192 * 192];
+                        bmp.getPixels(pixels, 0, 192, 0, 0, 192, 192);
+                        if (!IconPack.glyphPixelsOk(pixels, 192, 192)) {
+                            continue;
+                        }
+                        File dest = new File(staging, entry.key + ".png");
+                        try (FileOutputStream out = new FileOutputStream(dest)) {
+                            if (!bmp.compress(Bitmap.CompressFormat.PNG,
+                                    100, out)) continue;
+                            out.flush();
+                            out.getFD().sync();
+                        }
+                        if (validateIconFile(dest) != null) {
+                            dest.delete();
+                            continue;
+                        }
+                        keys.add(entry.key);
+                    } finally {
+                        bmp.recycle();
+                    }
+                } catch (Exception ignored) {
+                    // ícone que falhou não derruba o conjunto: a
+                    // função cai para o desenho atual
+                }
+            }
+            if (keys.size() < 20) {
+                throw new java.io.IOException("não consegui baixar o "
+                        + "conjunto " + iconSet.label
+                        + " (internet/API indisponível)");
+            }
+            InstalledPack p = registerStagedPack(host, id, name, desc,
+                    keys, staging);
+            int missing = IconCatalog.ENTRIES.length - p.keys.size();
+            return "Ícones instalados: " + p.name + " (" + p.keys.size()
+                    + " de " + IconCatalog.ENTRIES.length + " funções"
+                    + (missing > 0 ? "; nas " + missing
+                            + " faltantes fica o desenho atual" : "")
+                    + "). Toque nele em Estilo de ícones da loja para "
+                    + "usar com qualquer tema.";
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /** SVG do catálogo: só https da API do Iconify, com teto. */
+    private static String downloadSvg(String url) throws Exception {
+        if (!IconCatalog.isAllowedDownloadUrl(url)) {
+            throw new java.io.IOException("download fora do catálogo");
+        }
+        java.net.HttpURLConnection conn =
+                (java.net.HttpURLConnection) new java.net.URL(url)
+                        .openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
+        try {
+            if (conn.getResponseCode() != 200) {
+                throw new java.io.IOException("download falhou ("
+                        + conn.getResponseCode() + ")");
+            }
+            try (InputStream in = conn.getInputStream()) {
+                return new String(readLimited(in, SvgIcon.MAX_SVG_BYTES),
+                        StandardCharsets.UTF_8);
+            }
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private static String sha256Hex(String text) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(text.getBytes(StandardCharsets.UTF_8));
+        StringBuilder out = new StringBuilder();
+        for (byte b : digest) out.append(String.format("%02x", b));
+        return out.toString();
+    }
+
+    /** Valida um PNG de glifo já em disco: assinatura, dimensão
+     *  quadrada com teto, decodificação real pelo Android e fundo
+     *  transparente sem moldura. Null = válido; senão o motivo. */
+    static String validateIconFile(File file) {
+        if (file == null || !file.isFile() || file.length() == 0) {
+            return "arquivo vazio";
+        }
+        if (file.length() > IconPack.MAX_ICON_BYTES) {
+            return "grande demais (teto de 256 KB por ícone)";
+        }
+        if (!IconPack.isPngMagic(readHead(file, 8))) {
+            return "não é um PNG de verdade";
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getPath(), bounds);
+        if (!IconPack.dimensionsOk(bounds.outWidth, bounds.outHeight)) {
+            return "precisa ser quadrado, de " + IconPack.MIN_ICON_PX
+                    + " a " + IconPack.MAX_ICON_PX + " px";
+        }
+        Bitmap bmp = null;
+        try {
+            bmp = BitmapFactory.decodeFile(file.getPath());
+            if (bmp == null) return "o Android não conseguiu abrir a imagem";
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            int[] pixels = new int[w * h];
+            bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+            if (!IconPack.glyphPixelsOk(pixels, w, h)) {
+                return "precisa de fundo transparente, glifo solto "
+                        + "sem moldura/caixinha atrás";
+            }
+            return null;
+        } catch (Exception | OutOfMemoryError e) {
+            return "o Android não conseguiu abrir a imagem";
+        } finally {
+            if (bmp != null) bmp.recycle();
+        }
+    }
+
+    private static String uniqueName(String name) {
+        Set<String> used = new HashSet<>();
+        for (InstalledPack p : packs) used.add(p.name.toLowerCase(Locale.ROOT));
+        if (!used.contains(name.toLowerCase(Locale.ROOT))) return name;
+        for (int i = 2; i < 100; i++) {
+            String candidate = name + " " + i;
+            if (!used.contains(candidate.toLowerCase(Locale.ROOT))) {
+                return candidate;
+            }
+        }
+        return name;
+    }
+
+    // ---- aplicar / remover -------------------------------------------
+    // Dimensão independente: aplicar/remover pacote mexe SÓ no pacote
+    // em uso — tema, cores, fonte e estilo de ícones ficam intactos.
+
+    static void applyPack(MainActivity host, InstalledPack p) {
+        Appearance.installedIconPackId = p.id;
+        Appearance.save(host);
+    }
+
+    static void clearPack(MainActivity host) {
+        Appearance.installedIconPackId = "";
+        Appearance.save(host);
+    }
+
+    /** Remove pacote; se estiver em uso, volta aos ícones desenhados
+     *  do app (tema e estilo atuais continuam como estão). */
+    static synchronized void removePack(MainActivity host, InstalledPack p)
+            throws Exception {
+        load(host);
+        packs.remove(p);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            packs.add(p);
+            throw e;
+        }
+        deleteRecursively(new File(dir(host), p.id));
+        bitmapCache.keySet().removeIf(k -> k.startsWith(p.id + "/"));
+        avgCache.keySet().removeIf(k -> k.startsWith(p.id + "/"));
+        failedCache.removeIf(k -> k.startsWith(p.id + "/"));
+        if (p.id.equals(Appearance.installedIconPackId)) clearPack(host);
+    }
+
+    // ---- desenho -------------------------------------------------------
+
+    /**
+     * Glifo do pacote em uso para este ícone do app, ou null para o
+     * AppIcons desenhar o glifo próprio (pacote sem esse ícone, sem
+     * pacote em uso ou arquivo que sumiu — nunca ícone invisível).
+     * bg = fundo real da superfície (0 = fundo da tela), igual ao
+     * glifo desenhado: a legibilidade se adapta a ele.
+     */
+    static Drawable drawableForGlyph(int glyph, int sizePx, int bg) {
+        String packId = Appearance.installedIconPackId;
+        if (packId == null || packId.isEmpty() || appContext == null) {
+            return null;
+        }
+        String key = IconPack.keyForGlyph(glyph);
+        if (key == null) return null;
+        Bitmap bmp;
+        int avg;
+        synchronized (InstalledIconPacks.class) {
+            load(appContext);
+            InstalledPack pack = null;
+            for (InstalledPack p : packs) {
+                if (packId.equals(p.id)) { pack = p; break; }
+            }
+            if (pack == null || !pack.keys.contains(key)) return null;
+            String cacheKey = packId + "/" + key;
+            if (failedCache.contains(cacheKey)) return null;
+            bmp = bitmapCache.get(cacheKey);
+            if (bmp == null || bmp.isRecycled()) {
+                bmp = decodeIcon(iconFile(appContext, packId, key));
+                if (bmp == null) {
+                    failedCache.add(cacheKey);
+                    return null;
+                }
+                bitmapCache.put(cacheKey, bmp);
+                int w = bmp.getWidth(), h = bmp.getHeight();
+                int[] pixels = new int[w * h];
+                bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+                avgCache.put(cacheKey, IconPack.averageColor(pixels));
+            }
+            Integer cachedAvg = avgCache.get(cacheKey);
+            avg = cachedAvg == null ? 0 : cachedAvg;
+        }
+        PackIconDrawable d = new PackIconDrawable(bmp, avg, bg);
+        d.setBounds(0, 0, sizePx, sizePx);
+        return d;
+    }
+
+    private static Bitmap decodeIcon(File file) {
+        try {
+            if (!file.isFile() || file.length() > IconPack.MAX_ICON_BYTES) {
+                return null;
+            }
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getPath(), bounds);
+            if (!IconPack.dimensionsOk(bounds.outWidth, bounds.outHeight)) {
+                return null;
+            }
+            return BitmapFactory.decodeFile(file.getPath());
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
+    /** Glifo do pacote solto, sem moldura: cores próprias do pacote,
+     *  com resgate de legibilidade contra o fundo real da superfície
+     *  (tinge pela forma/alpha quando sumiria) e respeito aos estilos
+     *  monocromáticos da loja. Nunca desenha caixinha atrás. */
+    private static final class PackIconDrawable extends Drawable {
+        private final Bitmap bitmap;
+        private final int avgColor;
+        private final int bg;
+        private final Paint paint = new Paint(
+                Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private int alpha = 255;
+        private ColorFilter filter;
+
+        PackIconDrawable(Bitmap bitmap, int avgColor, int bg) {
+            this.bitmap = bitmap;
+            this.avgColor = avgColor;
+            this.bg = bg;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            int s = Math.min(b.width(), b.height());
+            if (s <= 0 || bitmap.isRecycled()) return;
+            int x = b.left + (b.width() - s) / 2;
+            int y = b.top + (b.height() - s) / 2;
+            paint.setAlpha(alpha);
+            paint.setColorFilter(filter != null ? filter : tintFilter());
+            canvas.drawBitmap(bitmap, null,
+                    new Rect(x, y, x + s, y + s), paint);
+        }
+
+        private ColorFilter tintFilter() {
+            int surface = bg != 0 ? bg : AppIcons.effectiveBg();
+            int style = Appearance.iconStyle;
+            Integer tint = null;
+            if (style == Appearance.ICON_MONO
+                    || style == Appearance.ICON_MONO_BLACK) {
+                // estilos monocromáticos tingem o glifo do pacote
+                // pela forma; os demais mantêm as cores do pacote
+                tint = ColorUtil.contrastText(surface);
+            } else if (IconPack.needsTint(avgColor, surface)) {
+                // cor do pacote sumiria nesta superfície: tinge pela
+                // forma até contrastar, sem apagar o desenho
+                tint = IconPack.readableTint(avgColor, surface);
+            }
+            return tint == null ? null : new PorterDuffColorFilter(
+                    tint, PorterDuff.Mode.SRC_IN);
+        }
+
+        @Override public void setAlpha(int a) { alpha = a; }
+        @Override public void setColorFilter(ColorFilter cf) { filter = cf; }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    // ---- download online -----------------------------------------------
+
+    /** Baixa pacote https com teto e instala pelo mesmo fluxo
+     *  validado do seletor. A página do site não é tocada: quem chama
+     *  (SocialBrowser) só desvia o download, sem recarregar nada. */
+    static String downloadAndInstall(MainActivity host, String url,
+                                     String suggestedName) throws Exception {
+        rememberContext(host);
+        if (url == null || !url.toLowerCase(Locale.ROOT).startsWith("https://")) {
+            throw new java.io.IOException("download só por https");
+        }
+        File d = dir(host);
+        d.mkdirs();
+        File tmp = new File(d, "download.tmp-install");
+        tmp.delete();
+        String name = suggestedName;
+        if (name != null && name.toLowerCase(Locale.ROOT).contains("filename")) {
+            name = fileNameFromDisposition(name);
+        }
+        try {
+            String current = url;
+            for (int hop = 0; hop <= 5; hop++) {
+                java.net.HttpURLConnection conn =
+                        (java.net.HttpURLConnection) new java.net.URL(current)
+                                .openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                int code = conn.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String location = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (location == null || hop == 5) {
+                        throw new java.io.IOException("download sem destino");
+                    }
+                    current = new java.net.URL(
+                            new java.net.URL(current), location).toString();
+                    if (!current.toLowerCase(Locale.ROOT).startsWith("https://")) {
+                        throw new java.io.IOException("download só por https");
+                    }
+                    continue;
+                }
+                if (code != 200) {
+                    conn.disconnect();
+                    throw new java.io.IOException("download falhou (" + code + ")");
+                }
+                if (name == null || name.isEmpty()) {
+                    name = fileNameFromDisposition(
+                            conn.getHeaderField("Content-Disposition"));
+                }
+                if (name == null || name.isEmpty()) {
+                    name = fileNameFromUrl(current);
+                }
+                try (InputStream in = conn.getInputStream()) {
+                    FileUtil.copyLimitedToFile(in, tmp,
+                            IconPack.MAX_PACK_BYTES, null);
+                } finally {
+                    conn.disconnect();
+                }
+                break;
+            }
+            if (name == null || name.isEmpty()) name = "icones.vcicones";
+            if (!ThemePack.isZipMagic(readHead(tmp, 4))) {
+                throw new java.io.IOException(
+                        "o arquivo baixado não é um pacote de ícones");
+            }
+            String ext = FileUtil.extensionOf(name);
+            if (!"vcicones".equals(ext) && !"zip".equals(ext)) {
+                name = name + ".vcicones";
+            }
+            return installDownloaded(host, tmp, name);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    static boolean looksLikeIconDownload(String url, String disposition,
+                                         String mime) {
+        return IconPack.looksLikeIconDownload(url, disposition, mime);
+    }
+
+    /** ZIP baixado pelo caminho das fontes é pacote de ícones?
+     *  (icones.json dentro — o conteúdo manda, não a extensão.) */
+    static boolean isIconPackZip(File tmp) {
+        try (ZipFile zip = new ZipFile(tmp)) {
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                if (en.nextElement().getName().equals("icones.json")) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private static String fileNameFromDisposition(String disposition) {
+        if (disposition == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(disposition);
+        if (!m.find()) return null;
+        try {
+            return java.net.URLDecoder.decode(m.group(1).trim(), "UTF-8");
+        } catch (Exception e) {
+            return m.group(1).trim();
+        }
+    }
+
+    private static String fileNameFromUrl(String url) {
+        try {
+            String path = new java.net.URL(url).getPath();
+            int slash = path.lastIndexOf('/');
+            String name = slash >= 0 ? path.substring(slash + 1) : path;
+            return java.net.URLDecoder.decode(name, "UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static byte[] readHead(File f, int n) {
+        byte[] head = new byte[n];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int read = 0;
+            while (read < n) {
+                int r = in.read(head, read, n - read);
+                if (r < 0) return new byte[0];
+                read += r;
+            }
+        } catch (Exception e) {
+            return new byte[0];
+        }
+        return head;
+    }
+
+    private static byte[] readLimited(InputStream in, long max)
+            throws Exception {
+        try (InputStream closeMe = in) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            long total = 0;
+            int n;
+            while ((n = closeMe.read(buf)) != -1) {
+                total += n;
+                if (total > max) {
+                    throw new java.io.IOException("arquivo grande demais");
+                }
+                out.write(buf, 0, n);
+            }
+            return out.toByteArray();
+        }
+    }
+
+    private static void deleteRecursively(File f) {
+        if (f == null || !f.exists()) return;
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File child : children) deleteRecursively(child);
+        }
+        f.delete();
+    }
+}

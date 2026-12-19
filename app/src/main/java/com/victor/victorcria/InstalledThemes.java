@@ -130,7 +130,7 @@ final class InstalledThemes {
                 p.fontId = o.optString("fontId", "");
                 if (!ThemePack.isSafeId(p.id) || p.name == null
                         || p.shape < 0 || p.shape > 2
-                        || p.icon < 0 || p.icon > 8
+                        || p.icon < 0 || p.icon > 13
                         || p.font < 0 || p.font > 9
                         || p.folder < 0 || p.folder > 3
                         || p.transition < 0 || p.transition > 4
@@ -449,6 +449,8 @@ final class InstalledThemes {
         Appearance.splashClock = p.clock ? 1 : 0;
         Appearance.preset = -1;
         Appearance.installedPresetId = p.id;
+        // installedIconPackId fica: pacote de ícones é dimensão
+        // independente e combina com o tema que acabou de aplicar
         Appearance.save(host);
         host.saveTheme(p.bg, p.surface, p.accent);
     }
@@ -598,6 +600,13 @@ final class InstalledThemes {
             String ext = FileUtil.extensionOf(name);
             byte[] head = readHead(tmp);
             if (ThemePack.isZipMagic(head)) {
+                // o conteúdo manda: ZIP com icones.json é pacote de
+                // ícones e delega ao caminho isolado dele ("+ ícones"),
+                // sem passar pelo instalador de tema/fonte
+                if (InstalledIconPacks.isIconPackZip(tmp)) {
+                    return InstalledIconPacks.installDownloaded(
+                            host, tmp, "icones.vcicones");
+                }
                 return isThemeZip(tmp)
                         ? installDownloaded(host, tmp, "tema.zip")
                         : installFontsFromZip(host, tmp);

@@ -1,0 +1,99 @@
+# Pacotes de ícones instaláveis ("+ ícones" na loja)
+
+Botão **+ ícones** na dimensão *Estilo de ícones* da Loja de temas,
+caminho isolado igual ao das fontes ("+ fontes"):
+
+- **Instalar do celular**: pacote `.vcicones` (ou `.zip` com
+  `icones.json`). Validação completa antes de instalar (manifesto
+  estrito, whitelist de glifos e arquivos, assinatura PNG, dimensão,
+  abertura pelo Android, fundo transparente sem moldura, tetos):
+  arquivo inválido/corrompido/grande demais é recusado sem tocar
+  aparência nem dados. Instalar **não aplica** — toque no pacote na
+  loja para usar.
+- **Baixar conjunto pronto**: caminhos já instalados no app para os
+  conjuntos livres **Lucide** (ISC), **Tabler** (MIT), **Phosphor**
+  (MIT) e **Iconify/Material** (Apache 2.0) — nada proprietário. Um
+  toque baixa, para cada função do app, só o ícone **relacionado** do
+  catálogo de funções (abaixo), valida, rasteriza e instala como
+  pacote. Nada manual.
+- **Buscar por função nos sites livres**: catálogo com cada
+  ícone/função do app identificado (nome, id, semântica e termos de
+  busca pt/en). Tocar numa função abre o site escolhido já no ícone
+  relacionado daquela função (ou na busca filtrada pelo termo dela).
+- **Buscar pacote `.vcicones` online**: abre a busca por pacotes do
+  formato dentro do app. Baixar um `.vcicones` — ou um `.zip` com
+  `icones.json` dentro — cai no mesmo fluxo validado de instalação,
+  sem recarregar a página (ela fica congelada onde parou) e sem mexer
+  no download de imagens nem na grade de imagens do site.
+
+## Catálogo de funções (nada de ícone nada a ver)
+
+Cada função tem id/semântica/termos e o ícone relacionado em cada
+conjunto (`IconCatalog.java`, nomes conferidos na API do Iconify).
+Ex.: **fechar é X em todos os conjuntos — exclamação é só do aviso**.
+Função sem equivalente relacionado num conjunto (ex.: sapo) não baixa
+desenho inventado: fica o desenho atual naquela função. O pacote só
+aplica cobrindo as funções que traz; nas faltantes, desenho atual —
+a loja mostra a cobertura ("Cobre X de 73 funções"). Cobertura atual:
+Lucide 66, Tabler 71, Phosphor 68, Iconify/Material 70 de 73.
+
+**Dimensão independente e mesclável:** o pacote em uso combina com
+qualquer tema aplicado (pronto ou instalado) e com o estilo de
+ícones escolhido. Trocar de tema não troca os ícones; trocar os
+ícones não desmonta o tema. Glifo que o pacote não traz continua o
+desenhado do app, no estilo escolhido. Para voltar aos desenhados:
+chip **Ícones desenhados do app** na mesma dimensão.
+
+Use só material de licença livre. Pacote nunca carrega código, SVG,
+script nem imagem externa — só PNGs de glifo.
+
+## Formato do pacote (.vcicones = ZIP)
+
+ZIP chapado (sem subpastas) com `icones.json` + um PNG por glifo:
+
+```json
+{"formato":"victor-cria-icones","versao":1,"nome":"Meus ícones",
+ "descricao":"...","icones":{"imagem":"imagem.png","pasta":"pasta.png",
+ "menu":"menu.png","buscar":"buscar.png"}}
+```
+
+Regras (qualquer desvio recusa o pacote inteiro):
+
+- Só as chaves de glifo da whitelist abaixo; o mesmo PNG pode servir
+  a mais de um glifo. Arquivo no ZIP fora do manifesto, referência
+  faltando, duplicado, subpasta ou `..` = recusado.
+- PNG de verdade (assinatura conferida), quadrado, de 48 a 512 px
+  (192 px recomendado), até 256 KB por ícone, 6 MB de ícones no
+  total, 8 MB de pacote, até 16 pacotes instalados.
+- **Fundo transparente, glifo solto, sem moldura/caixinha/tile atrás**
+  do desenho (imagem opaca ou retângulo opaco atrás é recusado).
+- A legibilidade se adapta ao fundo real onde o ícone está (aba,
+  menu, submenu, diálogo): se a cor do glifo sumiria naquela
+  superfície, ele é tingido pela forma até contrastar; nos estilos
+  monocromáticos da loja, o glifo do pacote vira mono como os demais.
+
+## Chaves de glifo (whitelist)
+
+`imagem, pasta, prancheta, livro, play, paleta, perfil, ideia, ajuda,
+link, salvar, nuvem, baixar, enviar, lixeira, buscar, camera, musica,
+relogio, escudo, olho, menu, fechar, mais, confirmar, estrela, globo,
+pin, frasco, roda_cores, lapis, grade, sair, atualizar, aviso, brilho,
+alvo, roupa, pata, predio, caixa, celular, ajustes, grafico, camadas,
+coracao, cadeado, engrenagem, voltar, cima, baixo, compartilhar, sapo,
+pato, adulto, rosto, corpo, mao, osso, mulher, homem, calendario,
+parar, pontos, expandir, nota, abrir, ordenar, pausar, anime, anterior,
+proximo, chevron`
+
+(A bolinha de cor dos temas não é substituível: ela carrega a cor do
+tema que representa.)
+
+## Onde fica / backup / remover
+
+Instalados vivem em `installed-icons/` (registro + PNGs), aparecem na
+dimensão *Estilo de ícones* com prévia e botão **Remover** (remover o
+pacote em uso volta aos ícones desenhados, com o tema intacto) e
+entram no backup completo (pasta `icons/` do ZIP), voltando na
+restauração.
+
+Exemplo pronto para testar: `exemplos/icones-exemplo.vcicones`
+(glifos simples desenhados para este formato, uso livre).

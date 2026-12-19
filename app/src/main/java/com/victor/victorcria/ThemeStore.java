@@ -26,8 +26,10 @@ final class ThemeStore {
 
     private static final String[][] DIMENSIONS = {
         {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
-        {"Estilo de ícones (sem moldura)", "Colorido", "Colorido suave", "Colorido forte", "Linha fina", "Monocromático",
-                "Vidro adaptativo", "Preto / branco", "Pastel", "Fosco translúcido"},
+        {"Estilo de ícones (sem moldura)", "Preenchido colorido", "Duplo tom", "Traço grosso",
+                "Traço fino", "Mono suave", "Vidro com brilho interno", "Mono vazado preto/branco",
+                "Pastel", "Natureza fosca", "Vazado colorido", "Petróleo",
+                "Fosco translúcido", "Contorno tingido", "Pontilhado"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
@@ -116,6 +118,11 @@ final class ThemeStore {
         for (int d = 0; d < DIMENSIONS.length; d++) {
             final int dim = d;
             box.addView(sectionTitle(host, DIMENSIONS[d][0]));
+            if (dim == 1) box.addView(host.text("Troque à vontade: o estilo de "
+                    + "ícones é independente do tema aplicado — mudar aqui não "
+                    + "mexe em cores, fonte, forma nem pastas, e trocar o tema "
+                    + "depois não prende você ao ícone dele.",
+                    12.0f, Ui.TEXT_DIM, false));
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(1);
             for (int o = 1; o < DIMENSIONS[d].length; o++) {
@@ -126,6 +133,19 @@ final class ThemeStore {
                 Button chip = host.chip(DIMENSIONS[d][o], selected);
                 chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 chip.setPadding(host.dp(16), 0, host.dp(16), 0);
+                if (dim == 1) { // ícone: o botão mostra o glifo de verdade no estilo
+                    int savedStyle = Appearance.iconStyle;
+                    String savedPack = Appearance.installedIconPackId;
+                    Appearance.iconStyle = value;
+                    // prévia do estilo desenhado, mesmo com pacote em uso
+                    Appearance.installedIconPackId = "";
+                    chip.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
+                            host.dp(30), selected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                            null, null, null);
+                    chip.setCompoundDrawablePadding(host.dp(10));
+                    Appearance.iconStyle = savedStyle;
+                    Appearance.installedIconPackId = savedPack;
+                }
                 if (dim == 2) { // fonte: o próprio botão mostra a fonte
                     int saved = Appearance.font;
                     Appearance.font = value;
@@ -155,6 +175,7 @@ final class ThemeStore {
                 row.addView(chip);
             }
             box.addView(row);
+            if (dim == 1) addInstalledIconPacks(host, box, refresh, dismissDialog);
             if (dim == 2) addInstalledFonts(host, box, refresh);
             if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
         }
@@ -277,6 +298,285 @@ final class ThemeStore {
                 refresh.run();
             });
             box.addView(card);
+        }
+    }
+
+    /** Pacotes de ícones instalados na dimensão Ícones, com prévia,
+     *  remover e o botão "+ ícones". Dimensão independente: o pacote
+     *  em uso combina com qualquer tema aplicado (e com o estilo de
+     *  ícones acima, que vale para os glifos que o pacote não traz);
+     *  trocar de tema não troca os ícones e vice-versa. */
+    private static void addInstalledIconPacks(MainActivity host, LinearLayout box,
+                                              Runnable refresh, Runnable dismissDialog) {
+        boolean drawnSelected = Appearance.installedIconPackId.isEmpty();
+        Button drawn = host.chip("Ícones desenhados do app", drawnSelected);
+        drawn.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        drawn.setPadding(host.dp(16), 0, host.dp(16), 0);
+        LinearLayout.LayoutParams drawnLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(44));
+        drawnLp.topMargin = host.dp(6);
+        drawn.setLayoutParams(drawnLp);
+        drawn.setContentDescription(host.accessibilityOn()
+                ? "Usar os ícones desenhados do app" : null);
+        drawn.setOnClickListener(v -> {
+            if (drawnSelected) return;
+            InstalledIconPacks.clearPack(host);
+            host.render();
+            host.toast("Ícones do app de volta (o tema continua o mesmo).");
+            refresh.run();
+        });
+        box.addView(drawn);
+        for (InstalledIconPacks.InstalledPack pack
+                : InstalledIconPacks.packs(host)) {
+            boolean selected = pack.id.equals(Appearance.installedIconPackId);
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            // prévia com glifos de verdade do pacote, sem aplicar
+            String savedPack = Appearance.installedIconPackId;
+            Appearance.installedIconPackId = pack.id;
+            try {
+                int shown = 0;
+                for (String key : pack.keys) {
+                    if (shown >= 4) break;
+                    android.graphics.drawable.Drawable d = AppIcons.forGlyph(
+                            IconPack.glyphForKey(key), host.dp(28),
+                            selected ? Ui.ACCENT : Ui.SURFACE_ALT);
+                    android.widget.ImageView preview =
+                            new android.widget.ImageView(host);
+                    preview.setImageDrawable(d);
+                    LinearLayout.LayoutParams pvLp = new LinearLayout.LayoutParams(
+                            host.dp(28), host.dp(28));
+                    pvLp.rightMargin = host.dp(4);
+                    row.addView(preview, pvLp);
+                    shown++;
+                }
+            } finally {
+                Appearance.installedIconPackId = savedPack;
+            }
+            Button chip = host.chip(pack.name + " (instalado)"
+                    + (selected ? "  ✓" : ""), selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(12), 0, host.dp(12), 0);
+            chip.setContentDescription(host.accessibilityOn()
+                    ? "Usar pacote de ícones " + pack.name
+                            + " com o tema atual" : null);
+            chip.setOnClickListener(v -> {
+                if (selected) return;
+                InstalledIconPacks.applyPack(host, pack);
+                host.render();
+                host.toast("Ícones aplicados: " + pack.name
+                        + " (com o tema atual).");
+                refresh.run();
+            });
+            row.addView(chip, new LinearLayout.LayoutParams(
+                    0, host.touchDp(44), 1.0f));
+            Button remove = host.chip("Remover", false);
+            LinearLayout.LayoutParams removeLp =
+                    new LinearLayout.LayoutParams(-2, host.touchDp(44));
+            removeLp.leftMargin = host.dp(6);
+            remove.setLayoutParams(removeLp);
+            remove.setContentDescription(host.accessibilityOn()
+                    ? "Remover pacote de ícones " + pack.name : null);
+            remove.setOnClickListener(v -> confirmRemove(host,
+                    "Remover ícones " + pack.name + "?",
+                    selected ? "Ele está em uso: voltam os ícones "
+                            + "desenhados do app. O tema continua o mesmo."
+                            : "O pacote sai da loja. Nada mais muda.",
+                    () -> {
+                        try {
+                            InstalledIconPacks.removePack(host, pack);
+                            host.toast("Ícones removidos: " + pack.name);
+                        } catch (Exception e) {
+                            host.toast("Não consegui remover esse pacote.");
+                        }
+                        host.render();
+                        refresh.run();
+                    }));
+            row.addView(remove);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+            rowLp.topMargin = host.dp(6);
+            row.setLayoutParams(rowLp);
+            box.addView(row);
+            // cobertura por função: faltante cai para o desenho atual,
+            // nunca para desenho sem relação com a função
+            box.addView(host.text("Cobre " + pack.keys.size() + " de "
+                    + IconCatalog.ENTRIES.length + " funções do app"
+                    + (pack.keys.size() < IconCatalog.ENTRIES.length
+                            ? "; nas faltantes fica o desenho atual." : "."),
+                    12.0f, Ui.TEXT_DIM, false));
+        }
+        Button more = host.chip("+ ícones", false);
+        more.setGravity(android.view.Gravity.CENTER);
+        more.setPadding(host.dp(16), 0, host.dp(16), 0);
+        LinearLayout.LayoutParams moreLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(48));
+        moreLp.topMargin = host.dp(10);
+        more.setLayoutParams(moreLp);
+        more.setContentDescription(host.accessibilityOn()
+                ? "Adicionar pacote de ícones: instalar do celular ou "
+                        + "buscar online" : null);
+        more.setOnClickListener(v -> host.themedDialog()
+                .setTitle("+ ícones")
+                .setItems(new String[]{
+                        "Baixar conjunto pronto (Lucide, Tabler, "
+                                + "Phosphor, Iconify)",
+                        "Buscar por função nos sites livres",
+                        "Instalar do celular (.vcicones)",
+                        "Buscar pacote .vcicones online"},
+                        (d, w) -> {
+                            if (w == 0) {
+                                showCatalogSets(host, dismissDialog);
+                            } else if (w == 1) {
+                                showFunctionCatalog(host, dismissDialog);
+                            } else if (w == 2) {
+                                dismissDialog.run();
+                                pickIconPackFile(host);
+                            } else {
+                                dismissDialog.run();
+                                SocialBrowser.openSocialUrl(host, "Ícones",
+                                        InstalledIconPacks.ONLINE_URL);
+                            }
+                        })
+                .setNegativeButton("Cancelar", null)
+                .show());
+        box.addView(more);
+        box.addView(host.text("Pacotes de ícones entram no backup "
+                + "completo e voltam na restauração. Use só material de "
+                + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+    }
+
+    /** Conjuntos livres pré-configurados: um toque baixa só os
+     *  ícones relacionados às funções do app (catálogo), valida e
+     *  instala como pacote — nada manual. */
+    private static void showCatalogSets(MainActivity host,
+                                        Runnable dismissDialog) {
+        String[] items = new String[IconCatalog.SET_COUNT];
+        for (int i = 0; i < IconCatalog.SET_COUNT; i++) {
+            IconCatalog.IconSet set = IconCatalog.SETS[i];
+            items[i] = set.label + " — " + IconCatalog.coverage(i)
+                    + " de " + IconCatalog.ENTRIES.length
+                    + " funções (licença " + set.license + ")";
+        }
+        host.themedDialog()
+                .setTitle("Baixar conjunto pronto")
+                .setItems(items, (d, w) -> {
+                    dismissDialog.run();
+                    host.toast("Baixando ícones relacionados às funções…");
+                    host.ioPool.execute(() -> {
+                        String message;
+                        try {
+                            message = InstalledIconPacks
+                                    .downloadCatalogSet(host, w);
+                        } catch (Exception e) {
+                            message = "Não instalei: " + (e.getMessage() == null
+                                    ? "download inválido" : e.getMessage())
+                                    + ". Nada foi alterado.";
+                        }
+                        final String done = message;
+                        host.runOnUiThread(() -> {
+                            host.toast(done);
+                            ThemeStore.show(host);
+                        });
+                    });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /** Catálogo de funções do app: cada função identificada, com
+     *  semântica e termos de busca pt/en. Tocar numa função abre o
+     *  site livre escolhido já no ícone relacionado (ou na busca
+     *  filtrada pelo termo da função) — nada de ícone nada a ver. */
+    private static void showFunctionCatalog(MainActivity host,
+                                            Runnable dismissDialog) {
+        ScrollView scroll = new ElasticScrollView(host);
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
+        scroll.addView(box);
+        box.addView(host.text("Toque numa função para ver o ícone "
+                + "relacionado nos sites livres (Lucide, Tabler, "
+                + "Phosphor, Iconify). Para instalar tudo de uma vez, "
+                + "use Baixar conjunto pronto.", 12.5f, Ui.TEXT_DIM, false));
+        final AlertDialog[] holder = new AlertDialog[1];
+        for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(host.dp(10), host.dp(8), host.dp(10), host.dp(8));
+            row.setBackground(host.roundedBg(Ui.SURFACE_ALT, 14));
+            // glifo desenhado atual da função (identificação visual)
+            String savedPack = Appearance.installedIconPackId;
+            Appearance.installedIconPackId = "";
+            android.widget.ImageView preview = new android.widget.ImageView(host);
+            preview.setImageDrawable(AppIcons.forGlyph(
+                    IconPack.glyphForKey(entry.key), host.dp(32),
+                    Ui.SURFACE_ALT));
+            Appearance.installedIconPackId = savedPack;
+            LinearLayout.LayoutParams pvLp = new LinearLayout.LayoutParams(
+                    host.dp(32), host.dp(32));
+            pvLp.rightMargin = host.dp(10);
+            row.addView(preview, pvLp);
+            LinearLayout texts = new LinearLayout(host);
+            texts.setOrientation(1);
+            texts.addView(host.text(entry.label + "  ·  " + entry.key,
+                    14.5f, Ui.TEXT, true));
+            texts.addView(host.text(entry.semantic, 12.0f, Ui.TEXT_DIM, false));
+            texts.addView(host.text("Buscar: " + entry.termsPt
+                    + "  ·  " + entry.termsEn, 11.5f, Ui.TEXT_DIM, false));
+            row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            LinearLayout.LayoutParams rowLp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            rowLp.topMargin = host.dp(6);
+            row.setLayoutParams(rowLp);
+            row.setContentDescription(host.accessibilityOn()
+                    ? "Função " + entry.label + ": " + entry.semantic : null);
+            row.setOnClickListener(v -> {
+                String[] sites = new String[IconCatalog.SET_COUNT];
+                for (int i = 0; i < IconCatalog.SET_COUNT; i++) {
+                    String name = IconCatalog.iconName(i, entry);
+                    sites[i] = IconCatalog.SETS[i].label
+                            + (name != null ? " — " + name
+                                    : " — buscar “"
+                                            + entry.termsEn.split(" ")[0] + "”");
+                }
+                host.themedDialog()
+                        .setTitle(entry.label + " (" + entry.key + ")")
+                        .setItems(sites, (d, w) -> {
+                            if (holder[0] != null) holder[0].dismiss();
+                            dismissDialog.run();
+                            SocialBrowser.openSocialUrl(host,
+                                    IconCatalog.SETS[w].label,
+                                    IconCatalog.siteUrl(w, entry));
+                        })
+                        .setNegativeButton("Cancelar", null)
+                        .show();
+            });
+            box.addView(row);
+        }
+        holder[0] = host.themedDialog()
+                .setTitle("Funções do app")
+                .setView(scroll)
+                .setNegativeButton("✕ Fechar", null)
+                .show();
+    }
+
+    private static void pickIconPackFile(MainActivity host) {
+        android.content.Intent intent =
+                new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(android.content.Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/zip", "application/x-zip-compressed",
+                "application/octet-stream"});
+        try {
+            host.startActivityForResult(intent, MainActivity.REQ_INSTALL_ICONS);
+        } catch (Exception e) {
+            host.toast("Nenhum seletor de arquivos encontrado no celular.");
+            show(host);
         }
     }
 
@@ -498,9 +798,10 @@ final class ThemeStore {
                 paint.setTextAlign(Paint.Align.CENTER);
                 canvas.drawText("11:17", 50 * u, 20 * u, paint);
             }
-            // ícones da barra conforme o estilo
-            drawIcon(canvas, 13 * u, 13 * u, 6 * u, accent, ink);
-            drawIcon(canvas, 87 * u, 13 * u, 6 * u, accent, ink);
+            // ícones da barra conforme o estilo (dois glifos distintos
+            // mostram preenchido/vazado/duplo tom/brilho de verdade)
+            drawIcon(canvas, 14 * u, 13 * u, 7.5f * u, AppIcons.PALETTE);
+            drawIcon(canvas, 86 * u, 13 * u, 7.5f * u, AppIcons.FOLDER);
             // pasta conforme a forma
             float folderR = preset.folder == Appearance.FOLDER_SQUARE ? 3 * u
                     : preset.folder == Appearance.FOLDER_ROUND ? 18 * u : 10 * u;
@@ -537,7 +838,7 @@ final class ThemeStore {
             canvas.drawText("Aa", 50 * u, 87 * u, paint);
         }
 
-        private void drawIcon(Canvas canvas, float cx, float cy, float r, int accent, int ink) {
+        private void drawIcon(Canvas canvas, float cx, float cy, float r, int glyph) {
             // prévia com o glifo de verdade, sem moldura, no estilo
             // do preset (o mesmo desenho que o app inteiro usa)
             int savedStyle = Appearance.iconStyle;
@@ -545,7 +846,7 @@ final class ThemeStore {
             Appearance.iconStyle = preset.icon;
             Ui.BG = Color.parseColor(preset.bg);
             android.graphics.drawable.Drawable d =
-                    AppIcons.forGlyph(AppIcons.PALETTE, Math.round(r * 2.6f), Ui.BG);
+                    AppIcons.forGlyph(glyph, Math.round(r * 2.6f), Ui.BG);
             int half = Math.round(r * 1.3f);
             d.setBounds(Math.round(cx) - half, Math.round(cy) - half,
                     Math.round(cx) + half, Math.round(cy) + half);

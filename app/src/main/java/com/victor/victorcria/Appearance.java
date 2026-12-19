@@ -27,16 +27,26 @@ final class Appearance {
     // valor 3 era a forma pílula, removida: quem a tinha salva migra
     // para a arredondada atual (ver load)
 
-    // estilo de ícones
-    static final int ICON_CURRENT = 0;    // glifo colorido solto, sem moldura (atual)
-    static final int ICON_CIRCLE = 1;     // glifo colorido suave (sem halo)
-    static final int ICON_SQUARE = 2;     // glifo colorido forte (sem sombra)
-    static final int ICON_LINE = 3;       // linha fina, sem fundo
-    static final int ICON_MONO = 4;       // glifo monocromático (contraste do tema)
-    static final int ICON_GLASS_DARK = 5; // glifo vidro adaptativo ao fundo
-    static final int ICON_MONO_BLACK = 6; // glifo preto/branco puro
-    static final int ICON_PASTEL = 7;     // glifo pastel suave da própria cor
-    static final int ICON_FROSTED = 8;    // glifo fosco translúcido adaptativo
+    // estilo de ícones: cada valor é um DESENHO distinto do glifo
+    // (preenchido, vazado, traço, duplo tom, brilho interno...),
+    // nunca só troca de cor e nunca moldura/caixa atrás do glifo.
+    // Valores 0..8 são os antigos (persistidos/temas instalados):
+    // mantidos, mas agora com o desenho que o nome promete.
+    static final int ICON_CURRENT = 0;    // preenchido colorido solto (atual)
+    static final int ICON_CIRCLE = 1;     // duplo tom: forma + detalhe em 2º tom
+    static final int ICON_SQUARE = 2;     // traço grosso: preenchido + contorno grosso
+    static final int ICON_LINE = 3;       // traço fino colorido (só contorno fino)
+    static final int ICON_MONO = 4;       // mono suave preenchido (contraste do fundo)
+    static final int ICON_GLASS_DARK = 5; // vidro: gradiente + brilho interno no glifo
+    static final int ICON_MONO_BLACK = 6; // mono vazado preto/branco (contorno grosso)
+    static final int ICON_PASTEL = 7;     // pastel preenchido com luz suave interna
+    static final int ICON_FROSTED = 8;    // natureza fosca: tons de mata/areia, fosco
+    static final int ICON_OUTLINE = 9;    // vazado colorido (contorno médio, sem encher)
+    static final int ICON_PETROLEO = 10;  // petróleo: verde-azulado profundo com brilho
+    static final int ICON_MATTE = 11;     // fosco translúcido: mate, detalhe claro interno
+    static final int ICON_TINTED = 12;    // contorno com preenchimento tingido suave
+    static final int ICON_DOTS = 13;      // pontilhado: contorno em pontos redondos
+    static final int ICON_MAX = ICON_DOTS;
 
     // fonte: 0..5 são as famílias do sistema Android (valores antigos,
     // intactos para não quebrar quem já tinha escolhido); 6..9 são
@@ -100,6 +110,12 @@ final class Appearance {
     // o valor numérico de font enquanto a fonte existir no aparelho
     static String installedFontId = "";
     static String installedPresetId = "";
+    // pacote de ícones instalado em uso ("+ ícones"): dimensão
+    // INDEPENDENTE e mesclável — combina com qualquer tema aplicado;
+    // trocar de tema não troca os ícones e trocar os ícones não
+    // desmonta o tema (critério do usuário). Vazio = ícones
+    // desenhados do app, no estilo iconStyle acima
+    static String installedIconPackId = "";
     private static boolean loaded = false;
 
     private static SharedPreferences prefs(Context ctx) {
@@ -114,6 +130,8 @@ final class Appearance {
         if (ctx != null) {
             try { appContext = ctx.getApplicationContext(); }
             catch (Exception ignored) { appContext = ctx; }
+            // o desenho do glifo do pacote precisa da pasta do app
+            InstalledIconPacks.rememberContext(appContext);
         }
         if (loaded) return;
         try {
@@ -123,13 +141,14 @@ final class Appearance {
             // tinha salva passa para a arredondada atual, a mais próxima
             shape = savedShape == 3 ? SHAPE_CURRENT : clamp(savedShape, 0, 2);
             if (savedShape == 3) p.edit().putInt("shape", shape).apply();
-            iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, 8);
+            iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, ICON_MAX);
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
             transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, 4);
             preset = clamp(p.getInt("preset", 0), -1, 64);
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedPresetId = safeId(p.getString("preset_installed_id", ""));
+            installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
@@ -162,6 +181,7 @@ final class Appearance {
                     .putInt("backdrop_blur_level", backdropBlurLevel)
                     .putString("font_installed_id", installedFontId)
                     .putString("preset_installed_id", installedPresetId)
+                    .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();
         } catch (Exception ignored) { }
     }
@@ -316,10 +336,10 @@ final class Appearance {
         new Preset("Vidro atual", "O visual de hoje: cantos generosos, vidro fosco e ícones coloridos.",
                 SHAPE_CURRENT, ICON_CURRENT, FONT_SYSTEM, FOLDER_CURRENT, TRANS_CURRENT,
                 "#000000", "#161616", "#FFFFFF"),
-        new Preset("Clássico brilhante", "Inspirado nos sistemas móveis antigos: ícones com brilho, pastas quadradas e fonte serifada nos títulos.",
+        new Preset("Clássico brilhante", "Inspirado nos sistemas móveis antigos: ícones de traço grosso bem marcados, pastas quadradas e fonte serifada nos títulos.",
                 SHAPE_SOFT, ICON_SQUARE, FONT_SERIF, FOLDER_SQUARE, TRANS_SLIDE,
                 "#101820", "#1E2A36", "#4FC3F7"),
-        new Preset("Redondo suave", "Inspirado em interfaces topo de linha asiáticas: tudo redondo, ícones em círculo e pastas panorâmicas.",
+        new Preset("Redondo suave", "Inspirado em interfaces topo de linha asiáticas: tudo redondo, ícones em duplo tom e pastas panorâmicas.",
                 SHAPE_CURRENT, ICON_CIRCLE, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_ZOOM,
                 "#0B0F14", "#18222E", "#FF7A1A"),
         new Preset("Cartões grandes", "Inspirado em interfaces de cartões amplos: cantos bem redondos, ícones de linha e pastas redondas.",
@@ -340,27 +360,36 @@ final class Appearance {
         new Preset("Vidro preto", "Preto profundo com brilho de vidro, glifos reluzentes sem moldura e relógio grande na abertura.",
                 SHAPE_CURRENT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_SPHERES, true, "#000000", "#101418", "#7FD4E6"),
-        new Preset("Natureza fosca", "Verde de mata sob neblina: superfícies foscas, pastas panorâmicas e relógio translúcido.",
+        new Preset("Natureza fosca", "Verde de mata sob neblina: ícones em tons de natureza fosca, pastas panorâmicas e relógio translúcido.",
                 SHAPE_CURRENT, ICON_FROSTED, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_GRADIENT, true, "#101812", "#1C2A20", "#A8C3A0"),
-        new Preset("Mono preto", "Glifos pretos/brancos soltos sobre fundo grafite, direto e elegante.",
+        new Preset("Mono preto", "Glifos vazados pretos/brancos soltos sobre fundo grafite, direto e elegante.",
                 SHAPE_SOFT, ICON_MONO_BLACK, FONT_SYSTEM, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0B0B0C", "#1A1A1C", "#FFFFFF"),
         new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e ícones clarinhos.",
                 SHAPE_CURRENT, ICON_PASTEL, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
                 BACKDROP_SPHERES, true, "#8FA3E8", "#C3CFF5", "#4A5FC1"),
-        new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, destaque verde-água e ondas no fundo.",
-                SHAPE_CURRENT, ICON_FROSTED, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
+        new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, ícones petróleo com brilho interno e ondas no fundo.",
+                SHAPE_CURRENT, ICON_PETROLEO, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_WAVES, true, "#062A33", "#0D3D47", "#4FD1C5"),
-        new Preset("Paisagem translúcida", "Céu de paisagem em gradiente, vidro fosco e relógio grande translúcido.",
-                SHAPE_SOFT, ICON_FROSTED, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
+        new Preset("Paisagem translúcida", "Céu de paisagem em gradiente, ícones foscos translúcidos e relógio grande translúcido.",
+                SHAPE_SOFT, ICON_MATTE, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_GRADIENT, true, "#16324A", "#23465F", "#BFE3F2"),
-        new Preset("Mínimo escuro", "Quase nada: escuro, quadrado, ícones pretos e sem distração.",
+        new Preset("Mínimo escuro", "Quase nada: escuro, quadrado, ícones mono vazados e sem distração.",
                 SHAPE_SQUARE, ICON_MONO_BLACK, FONT_CONDENSED, FOLDER_SQUARE, TRANS_NONE,
                 BACKDROP_CURRENT, false, "#0A0D0B", "#151A17", "#D8D8D8"),
         new Preset("Azul geométrico", "Azul intenso com formas geométricas no fundo e ícones de vidro.",
                 SHAPE_SOFT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_SLIDE,
                 BACKDROP_GEOMETRIC, true, "#0A2E7A", "#123E96", "#7FC4FF"),
+        new Preset("Vazado colorido", "Ícones só no contorno colorido, leves sobre fundo escuro e pastas redondas.",
+                SHAPE_CURRENT, ICON_OUTLINE, FONT_SYSTEM, FOLDER_ROUND, TRANS_FADE,
+                BACKDROP_CURRENT, false, "#0D1117", "#1A2230", "#4FC3F7"),
+        new Preset("Contorno tingido", "Contorno marcado com preenchimento suave tingido, clima pastel azul/roxo.",
+                SHAPE_CURRENT, ICON_TINTED, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
+                BACKDROP_SPHERES, true, "#2A2A4A", "#3D3D66", "#B39DDB"),
+        new Preset("Pontilhado", "Ícones desenhados em pontos redondos sobre grafite, direto e diferente.",
+                SHAPE_SOFT, ICON_DOTS, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
+                BACKDROP_CURRENT, false, "#101014", "#1E1E26", "#FFD54F"),
     };
 
     /** Aplica um preset inteiro (dimensões + paleta). A paleta passa
@@ -380,16 +409,24 @@ final class Appearance {
         preset = index;
         installedFontId = "";
         installedPresetId = "";
+        // installedIconPackId fica: ícones são dimensão independente,
+        // o pacote em uso combina com o tema que acabou de aplicar
         save(host);
         host.saveTheme(p.bg, p.surface, p.accent);
     }
 
     /** Mescla manual de uma dimensão: o preset deixa de ser "o tema"
-     *  e vira combinação do usuário. */
+     *  e vira combinação do usuário. Cada dimensão é independente:
+     *  trocar só os ícones (dim 1) não mexe em forma/fonte/pastas/
+     *  fundo/cores do tema aplicado, e trocar qualquer outra peça
+     *  não reseta os ícones — o usuário troca de ícone à vontade,
+     *  independente do tema. Só aplicar um tema pronto inteiro
+     *  (applyPreset) traz o ícone dele, que pode ser trocado em
+     *  seguida sem perder o resto do tema. */
     static void setDimension(MainActivity host, int which, int value) {
         switch (which) {
             case 0: shape = clamp(value, 0, 2); break;
-            case 1: iconStyle = clamp(value, 0, 8); break;
+            case 1: iconStyle = clamp(value, 0, ICON_MAX); break;
             case 2: font = clamp(value, 0, FONT_MAX);
                 installedFontId = ""; break;
             case 3: folder = clamp(value, 0, 3); break;
@@ -399,8 +436,13 @@ final class Appearance {
             case 7: setBackdropBlurLevel(clamp(value, 0, 1) == 1 ? 60 : 0); break;
             default: return;
         }
-        preset = -1;
-        installedPresetId = "";
+        // trocar o estilo de ícones (dimensão 1) não desmonta o tema
+        // aplicado nem o pacote de ícones em uso: são dimensões
+        // independentes e mescláveis; as demais viram mescla manual
+        if (which != 1) {
+            preset = -1;
+            installedPresetId = "";
+        }
         save(host);
     }
 

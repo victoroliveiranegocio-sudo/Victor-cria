@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 3.8.0
+- Ícones com desenhos realmente variados: 14 estilos na loja
+  (preenchido, duplo tom, traço fino/grosso, vazado, vidro, pastel,
+  natureza fosca, petróleo, pontilhado e mais), trocáveis à vontade
+  independente do tema. Botão "+ ícones" com caminho isolado igual
+  ao das fontes: instalar do celular, buscar online e baixar
+  conjunto pronto (Lucide, Tabler, Phosphor, Iconify) mapeado por
+  função — cada ícone relacionado à sua função, validado antes de
+  aplicar e entrando no backup.
+
 ## 3.7.1
 - Download do Google Fonts instala de verdade: a família vem sem
   extensão no caminho e era ignorada como "não é uma imagem"; agora

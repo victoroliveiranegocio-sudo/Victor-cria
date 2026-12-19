@@ -197,6 +197,7 @@ public final class FileUtil {
     public static final int ENTRY_BOOK = 2;
     public static final int ENTRY_PROFILE = 3;
     public static final int ENTRY_THEME = 4;
+    public static final int ENTRY_ICON_PACK = 5;
 
     /**
      * Whitelist exata do que o exportBackup grava — nada além disso é
@@ -242,6 +243,19 @@ public final class FileUtil {
             }
             return ENTRY_INVALID;
         }
+        if (name.startsWith("icons/")) {
+            // pacotes de ícones instalados ("+ ícones"): só o registro
+            // e icons/<id-do-pacote>/<chave-do-glifo>.png, nada além
+            String rest = name.substring("icons/".length());
+            if (rest.equals("registry.json")) return ENTRY_ICON_PACK;
+            String[] parts = rest.split("/", -1);
+            if (parts.length == 2
+                    && parts[0].matches("[a-z0-9][a-z0-9-]{0,48}")
+                    && parts[1].matches("[a-z_]+\\.png")) {
+                return ENTRY_ICON_PACK;
+            }
+            return ENTRY_INVALID;
+        }
         if (name.startsWith("books/")) {
             String flat = name.substring("books/".length());
             if (isSafeFlatFileName(flat) && "pdf".equals(extensionOf(flat))) {
@@ -259,6 +273,7 @@ public final class FileUtil {
             case ENTRY_IMAGE: case ENTRY_PROFILE: return MAX_IMAGE_BYTES;
             case ENTRY_BOOK: return MAX_BOOK_BYTES;
             case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
+            case ENTRY_ICON_PACK: return 256L * 1024; // teto de ícone/registro
             default: return 0;
         }
     }

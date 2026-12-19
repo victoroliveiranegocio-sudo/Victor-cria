@@ -24,7 +24,7 @@ cores.
  "cores":{"fundo":"#101418","superficie":"#1A2027","destaque":"#7FD4E6"}}
 ```
 
-- `forma` 0..2, `icones` 0..8, `fonte` 0..9 (sistema/embutidas),
+- `forma` 0..2, `icones` 0..13, `fonte` 0..9 (sistema/embutidas),
   `pastas` 0..3, `transicao` 0..4, `fundo` 0..4
 - cores só `#RRGGBB`
 

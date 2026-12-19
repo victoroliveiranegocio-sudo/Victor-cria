@@ -1166,8 +1166,32 @@ final class SocialBrowser {
 
     /* renamed from: lambda$createSocialWebView$218$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void onSocialDownload(MainActivity host, String str, String str2, String str3, String str4, long j) {
+        // pacote de ícones baixado (.vcicones) cai no fluxo isolado
+        // do "+ ícones", validado igual ao seletor do celular. Só o
+        // download é desviado: a página fica congelada onde parou,
+        // sem recarregar, e imagem/grade seguem intocadas abaixo
+        if (InstalledIconPacks.looksLikeIconDownload(str, str3, str4)) {
+            host.toast("Baixando e instalando…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledIconPacks.downloadAndInstall(host, str, str3);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "download inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    host.toast(done);
+                    if (done.startsWith("Ícones")) ThemeStore.show(host);
+                });
+            });
+            return;
+        }
         // fonte/tema baixado (ex.: Google Fonts) cai no fluxo de
         // instalar do "+ fontes", validado igual ao seletor do celular
+        // (ZIP com icones.json dentro delega aos ícones lá dentro)
         if (InstalledThemes.looksLikeThemeDownload(str, str3, str4)) {
             host.toast("Baixando e instalando…");
             host.ioPool.execute(() -> {
@@ -1183,7 +1207,7 @@ final class SocialBrowser {
                 host.runOnUiThread(() -> {
                     host.toast(done);
                     if (done.startsWith("Fonte") || done.contains("fontes instaladas")
-                            || done.startsWith("Tema")) {
+                            || done.startsWith("Tema") || done.startsWith("Ícones")) {
                         ThemeStore.show(host);
                     }
                 });

@@ -33,6 +33,15 @@ must "loja de temas presente" "ThemeStore.show" ThemeDialogs.java
 must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
 must "presets inspirados nas referências" "Vidro preto" Appearance.java
 must "ícones vidro escuro/pastel/fosco" "ICON_GLASS_DARK" AppIcons.java
+must "estilos de ícone desenho distinto até 13" "ICON_MAX = ICON_DOTS" Appearance.java
+must "clamp do ícone cobre estilos novos" "clamp(value, 0, ICON_MAX)" Appearance.java
+check "clamp antigo do ícone 0..8" "clamp(value, 0, 8)" Appearance.java
+must "ícone vazado/contorno desenhado" "outlineStyle" AppIcons.java
+must "brilho interno só dentro do glifo" "PorterDuff.Mode.SRC_IN" AppIcons.java
+must "duplo tom com segundo tom" "secondaryColor" AppIcons.java
+must "loja lista estilos novos com prévia" "Pontilhado" ThemeStore.java
+must "ícone independente do tema aplicado" "independente do tema aplicado" ThemeStore.java
+must "tema instalável aceita ícone até 13" "!in(icon, 0, 13)" ThemePack.java
 must "fundo procedural de tema" "ThemeBackdrop" UiChrome.java
 must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAdapter.java
 must "miniaturas sem espaçamento" "setHorizontalSpacing(0)" MainActivity.java
@@ -225,6 +234,32 @@ must "backup leva temas instalados" "addInstalledThemes" BackupUtil.java
 must "whitelist themes no backup" 'startsWith("themes/")' FileUtil.java
 must "restauração valida registro de temas" "validateInstalledThemes" BackupUtil.java
 must "prefs fonte/tema instalado" "font_installed_id" BackupUtil.java
+# "+ ícones": pacote instalável isolado, dimensão independente do tema
+must "botão + ícones na loja" '"+ ícones"' ThemeStore.java
+must "pacote de ícones parse estrito" "victor-cria-icones" IconPack.java
+must "zip de ícones whitelist" "isIconPackEntry" InstalledIconPacks.java
+must "validação magic PNG do ícone" "isPngMagic" InstalledIconPacks.java
+must "glifo do pacote sem moldura" "glyphPixelsOk" IconPack.java
+must "pacote manda no glifo central" "drawableForGlyph" AppIcons.java
+must "pacote independente do tema" "installedIconPackId fica" Appearance.java
+must "tema instalado preserva pacote" "installedIconPackId fica" InstalledThemes.java
+must "trocar ícone não desmonta tema" "which != 1" Appearance.java
+must "download .vcicones desvia p/ ícones" "looksLikeIconDownload" SocialBrowser.java
+must "zip com icones.json delega" "isIconPackZip" InstalledThemes.java
+must "página congelada no download de ícones" "página fica congelada onde parou" SocialBrowser.java
+must "backup leva pacotes de ícones" "addInstalledIcons" BackupUtil.java
+must "whitelist icons no backup" 'startsWith("icons/")' FileUtil.java
+must "restauração valida pacotes de ícones" "validateInstalledIcons" BackupUtil.java
+must "prefs pacote de ícones" "icon_pack_installed_id" BackupUtil.java
+must "remover pacote volta aos desenhados" "clearPack" InstalledIconPacks.java
+must "catálogo de funções com semântica" "termsPt" IconCatalog.java
+must "conjuntos livres pré-configurados" "phosphoricons.com" IconCatalog.java
+must "fechar é X nunca exclamação" "nunca exclamação" IconCatalog.java
+must "baixar conjunto pronto do catálogo" "downloadCatalogSet" InstalledIconPacks.java
+must "download do catálogo só Iconify" "isAllowedDownloadUrl" InstalledIconPacks.java
+must "buscar por função nos sites" "showFunctionCatalog" ThemeStore.java
+must "svg do catálogo com whitelist" "fora da whitelist" SvgIcon.java
+must "svg recusa script" "lower.contains(\"<script\")" SvgIcon.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)
