@@ -45,7 +45,9 @@ public final class IconCatalogTest {
         IconCatalog.Entry fechar = IconCatalog.entryForKey("fechar");
         for (int set = 0; set < IconCatalog.SET_COUNT; set++) {
             String name = IconCatalog.iconName(set, fechar);
-            check("x".equals(name) || name.startsWith("close"),
+            check("x".equals(name) || name.startsWith("close")
+                    || name.startsWith("dismiss")
+                    || name.startsWith("cross"),
                     "fechar é X, nunca exclamação: " + name);
         }
         IconCatalog.Entry aviso = IconCatalog.entryForKey("aviso");
@@ -54,6 +56,7 @@ public final class IconCatalogTest {
         // sem equivalente relacionado = sem nome (desenho atual fica)
         IconCatalog.Entry sapo = IconCatalog.entryForKey("sapo");
         for (int set = 0; set < IconCatalog.SET_COUNT; set++) {
+            if (set == IconCatalog.SET_FLUENT_EMOJI) continue;
             check(IconCatalog.iconName(set, sapo) == null,
                     "sapo sem equivalente não inventa desenho");
             check(IconCatalog.downloadUrl(set, sapo) == null,
@@ -67,8 +70,8 @@ public final class IconCatalogTest {
                 "pato relacionado no Iconify");
         // cobertura real de cada conjunto livre pré-configurado
         for (int set = 0; set < IconCatalog.SET_COUNT; set++) {
-            check(IconCatalog.coverage(set) >= 60,
-                    IconCatalog.SETS[set].label + " cobre 60+ funções: "
+            check(IconCatalog.coverage(set) >= 40,
+                    IconCatalog.SETS[set].label + " cobre 40+ funções: "
                             + IconCatalog.coverage(set));
             check(IconCatalog.SETS[set].homeUrl.startsWith("https://"),
                     "site pré-configurado: " + IconCatalog.SETS[set].label);
@@ -77,7 +80,7 @@ public final class IconCatalogTest {
                     "licença livre declarada: " + IconCatalog.SETS[set].label);
         }
         // Solar (CC BY 4.0): conjunto pronto com atribuição registrada
-        check(IconCatalog.SET_COUNT == 5, "cinco conjuntos prontos");
+        check(IconCatalog.SET_COUNT == 7, "sete conjuntos prontos");
         check("solar".equals(IconCatalog.SETS[IconCatalog.SET_SOLAR].prefix),
                 "prefixo Solar na API do Iconify");
         check(IconCatalog.SETS[IconCatalog.SET_SOLAR].attribution
@@ -87,6 +90,35 @@ public final class IconCatalogTest {
                         + IconCatalog.coverage(IconCatalog.SET_SOLAR));
         check("close-bold".equals(IconCatalog.iconName(
                 IconCatalog.SET_SOLAR, fechar)), "Solar fechar é X");
+        // artísticos/coloridos Fluent (MIT): ilustrados tipo Xiaomi,
+        // sem copiar proprietário; fechar continua X
+        check("fluent-color".equals(IconCatalog.SETS[
+                IconCatalog.SET_FLUENT_COLOR].prefix), "prefixo Fluent Color");
+        check("fluent-emoji-flat".equals(IconCatalog.SETS[
+                IconCatalog.SET_FLUENT_EMOJI].prefix), "prefixo Fluent Emoji");
+        check(IconCatalog.coverage(IconCatalog.SET_FLUENT_COLOR) >= 40,
+                "Fluent Color cobre 40+: "
+                        + IconCatalog.coverage(IconCatalog.SET_FLUENT_COLOR));
+        check(IconCatalog.coverage(IconCatalog.SET_FLUENT_EMOJI) >= 65,
+                "Fluent Emoji cobre 65+: "
+                        + IconCatalog.coverage(IconCatalog.SET_FLUENT_EMOJI));
+        check("dismiss-circle-24".equals(IconCatalog.iconName(
+                IconCatalog.SET_FLUENT_COLOR, fechar)),
+                "Fluent Color fechar é X");
+        check("cross-mark".equals(IconCatalog.iconName(
+                IconCatalog.SET_FLUENT_EMOJI, fechar)),
+                "Fluent Emoji fechar é X");
+        check("frog".equals(IconCatalog.iconName(
+                IconCatalog.SET_FLUENT_EMOJI, sapo)),
+                "sapo tem equivalente no Fluent Emoji");
+        // loja de temas tem função/ícone próprio em todos os conjuntos
+        IconCatalog.Entry tema = IconCatalog.entryForKey("tema");
+        check(tema != null, "loja de temas catalogada");
+        for (int set = 0; set < IconCatalog.SET_COUNT; set++) {
+            check(IconCatalog.iconName(set, tema) != null,
+                    "tema com ícone relacionado: "
+                            + IconCatalog.SETS[set].label);
+        }
         // contexto de site de ícones (não confundir com imagens)
         check(IconCatalog.isIconSiteUrl(
                 "https://icon-sets.iconify.design/solar/"),
@@ -99,7 +131,7 @@ public final class IconCatalogTest {
         check(!IconCatalog.isAllowedDownloadUrl(
                 "https://exemplo.com/lucide/x.svg"), "host estranho recusado");
         // Solar (CC BY 4.0): conjunto pronto com atribuição registrada
-        check(IconCatalog.SET_COUNT == 5, "cinco conjuntos prontos");
+        check(IconCatalog.SET_COUNT == 7, "sete conjuntos prontos");
         check("solar".equals(IconCatalog.SETS[IconCatalog.SET_SOLAR].prefix),
                 "prefixo Solar na API do Iconify");
         check(IconCatalog.SETS[IconCatalog.SET_SOLAR].attribution
@@ -109,6 +141,35 @@ public final class IconCatalogTest {
                         + IconCatalog.coverage(IconCatalog.SET_SOLAR));
         check("close-bold".equals(IconCatalog.iconName(
                 IconCatalog.SET_SOLAR, fechar)), "Solar fechar é X");
+        // artísticos/coloridos Fluent (MIT): ilustrados tipo Xiaomi,
+        // sem copiar proprietário; fechar continua X
+        check("fluent-color".equals(IconCatalog.SETS[
+                IconCatalog.SET_FLUENT_COLOR].prefix), "prefixo Fluent Color");
+        check("fluent-emoji-flat".equals(IconCatalog.SETS[
+                IconCatalog.SET_FLUENT_EMOJI].prefix), "prefixo Fluent Emoji");
+        check(IconCatalog.coverage(IconCatalog.SET_FLUENT_COLOR) >= 40,
+                "Fluent Color cobre 40+: "
+                        + IconCatalog.coverage(IconCatalog.SET_FLUENT_COLOR));
+        check(IconCatalog.coverage(IconCatalog.SET_FLUENT_EMOJI) >= 65,
+                "Fluent Emoji cobre 65+: "
+                        + IconCatalog.coverage(IconCatalog.SET_FLUENT_EMOJI));
+        check("dismiss-circle-24".equals(IconCatalog.iconName(
+                IconCatalog.SET_FLUENT_COLOR, fechar)),
+                "Fluent Color fechar é X");
+        check("cross-mark".equals(IconCatalog.iconName(
+                IconCatalog.SET_FLUENT_EMOJI, fechar)),
+                "Fluent Emoji fechar é X");
+        check("frog".equals(IconCatalog.iconName(
+                IconCatalog.SET_FLUENT_EMOJI, sapo)),
+                "sapo tem equivalente no Fluent Emoji");
+        // loja de temas tem função/ícone próprio em todos os conjuntos
+        IconCatalog.Entry tema2 = IconCatalog.entryForKey("tema");
+        check(tema2 != null, "loja de temas catalogada");
+        for (int set = 0; set < IconCatalog.SET_COUNT; set++) {
+            check(IconCatalog.iconName(set, tema2) != null,
+                    "tema com ícone relacionado: "
+                            + IconCatalog.SETS[set].label);
+        }
         // contexto de site de ícones (não confundir com imagens)
         check(IconCatalog.isIconSiteUrl(
                 "https://icon-sets.iconify.design/solar/"),

@@ -422,7 +422,8 @@ final class ThemeStore {
                 .setTitle("+ ícones")
                 .setItems(new String[]{
                         "Baixar conjunto pronto (Lucide, Tabler, "
-                                + "Phosphor, Iconify, Solar)",
+                                + "Phosphor, Iconify, Solar, "
+                                + "Fluent artístico)",
                         "Buscar por função nos sites livres",
                         "Instalar do celular (.vcicones)",
                         "Abrir sites livres de ícones"},
@@ -447,7 +448,7 @@ final class ThemeStore {
     }
 
     /** Buscar online de ícones: abre diretamente os sites livres
-     *  pré-configurados (Iconify, Lucide, Tabler, Phosphor, Solar) — nunca
+     *  pré-configurados (Iconify, Lucide, Tabler, Phosphor, Solar, Fluent) — nunca
      *  busca genérica pelo formato do app (.vcicones), que não existe
      *  fora daqui e não encontra nada. */
     private static void showFreeIconSites(MainActivity host,

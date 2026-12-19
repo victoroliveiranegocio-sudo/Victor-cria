@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.8.3
+- Conjuntos artísticos coloridos nos conjuntos prontos: Fluent
+  Color e Fluent Emoji (Microsoft, MIT), mapeados por função no
+  espírito dos temas Xiaomi, sem material proprietário. Loja de
+  temas ganha ícone próprio de pincel no menu, seguindo o estilo e
+  o pacote ativos.
+
 ## 3.8.2
 - Conjunto Solar (CC BY 4.0, com atribuição) nos conjuntos prontos
   de ícones, mapeado por função. Em site de ícones, baixar imagens

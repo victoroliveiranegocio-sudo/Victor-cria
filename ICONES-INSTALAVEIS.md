@@ -12,9 +12,13 @@ caminho isolado igual ao das fontes ("+ fontes"):
   loja para usar.
 - **Baixar conjunto pronto**: caminhos já instalados no app para os
   conjuntos livres **Lucide** (ISC), **Tabler** (MIT), **Phosphor**
-  (MIT), **Iconify/Material** (Apache 2.0) e **Solar** (CC BY 4.0,
+  (MIT), **Iconify/Material** (Apache 2.0), **Solar** (CC BY 4.0,
   atribuição: Solar Icon Set por 480 Design — registrada no app, na
-  descrição do pacote instalado e aqui) — nada proprietário. Outros
+  descrição do pacote instalado e aqui) e os **artísticos/coloridos**
+  **Fluent Color** e **Fluent Emoji Flat** (MIT, Microsoft —
+  ilustrados no espírito dos temas Xiaomi, sem copiar ícone
+  proprietário; gradiente local do SVG é pintado pelo rasterizador)
+  — nada proprietário. Outros
   conjuntos populares do Iconify foram avaliados; só entram os de
   licença livre compatível e mapeáveis por função sem desenho sem
   relação. Um
@@ -26,7 +30,7 @@ caminho isolado igual ao das fontes ("+ fontes"):
   busca pt/en). Tocar numa função abre o site escolhido já no ícone
   relacionado daquela função (ou na busca filtrada pelo termo dela).
 - **Abrir sites livres de ícones**: abre diretamente Iconify,
-  Lucide, Tabler, Phosphor ou Solar (nunca busca genérica pelo formato do
+  Lucide, Tabler, Phosphor, Solar ou Fluent (nunca busca genérica pelo formato do
   app, que só existe aqui dentro). Baixar um `.vcicones` — ou um `.zip` com
   `icones.json` dentro — cai no mesmo fluxo validado de instalação,
   sem recarregar a página (ela fica congelada onde parou) e sem mexer
@@ -40,8 +44,10 @@ Ex.: **fechar é X em todos os conjuntos — exclamação é só do aviso**.
 Função sem equivalente relacionado num conjunto (ex.: sapo) não baixa
 desenho inventado: fica o desenho atual naquela função. O pacote só
 aplica cobrindo as funções que traz; nas faltantes, desenho atual —
-a loja mostra a cobertura ("Cobre X de 73 funções"). Cobertura atual:
-Lucide 66, Tabler 71, Phosphor 68, Iconify/Material 70 de 73.
+a loja mostra a cobertura ("Cobre X de 74 funções"). Cobertura atual:
+Lucide 67, Tabler 72, Phosphor 69, Iconify/Material 71, Solar 69,
+Fluent Color 40 e Fluent Emoji 68 de 74 (a loja de temas é a função
+74, com ícone de aparência/pincel em todos os conjuntos e no menu).
 
 **Dimensão independente e mesclável:** o pacote em uso combina com
 qualquer tema aplicado (pronto ou instalado) e com o estilo de

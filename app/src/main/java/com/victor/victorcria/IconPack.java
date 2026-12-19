@@ -54,7 +54,7 @@ final class IconPack {
         "rosto", "corpo", "mao", "osso", "mulher",              // 56..60
         "homem", "calendario", "parar", "pontos", "expandir",   // 61..65
         "nota", null, "abrir", "ordenar", "pausar",             // 66..70
-        "anime", "anterior", "proximo", "chevron",              // 71..74
+        "anime", "anterior", "proximo", "chevron", "tema",      // 71..75
     };
 
     static String keyForGlyph(int glyph) {

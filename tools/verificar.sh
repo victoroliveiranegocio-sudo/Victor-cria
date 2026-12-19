@@ -267,6 +267,12 @@ must "Solar mapeado por função" "SET_SOLAR" IconCatalog.java
 must "site de ícones orienta conjunto pronto" "isIconSiteUrl" SocialBrowser.java
 must "baixar imagens mesmo assim em site de ícones" "collectImagesFromPageForce" SocialBrowser.java
 must "svg recusa script" "lower.contains(\"<script\")" SvgIcon.java
+must "Fluent Color artístico mapeado" "SET_FLUENT_COLOR" IconCatalog.java
+must "Fluent Emoji artístico mapeado" "SET_FLUENT_EMOJI" IconCatalog.java
+must "svg gradiente local artístico" "parseGradients" SvgIcon.java
+must "loja de temas com glifo próprio" "THEME = 75" AppIcons.java
+must "loja de temas pelo rótulo" "loja de temas" AppIcons.java
+must "tema no catálogo de funções" '"tema", "Loja de temas"' IconCatalog.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

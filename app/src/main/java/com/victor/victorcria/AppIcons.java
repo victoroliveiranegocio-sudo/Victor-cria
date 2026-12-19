@@ -43,7 +43,8 @@ public final class AppIcons {
             DOWN = 51, SHARE = 52, FROG = 53, DUCK = 54, ADULT = 55, FACE = 56,
             BODY = 57, HAND = 58, BONE = 59, WOMAN = 60, MAN = 61, CALENDAR = 62,
             STOP = 63, DOTS = 64, EXPAND = 65, NOTE = 66, COLOR_DOT = 67,
-            OPEN = 68, SORT = 69, PAUSE = 70, ANIME = 71, PREV = 72, NEXT = 73, CHEVRON = 74;
+            OPEN = 68, SORT = 69, PAUSE = 70, ANIME = 71, PREV = 72, NEXT = 73, CHEVRON = 74,
+            THEME = 75; // loja de temas: pincel de aparência
 
     private AppIcons() { }
 
@@ -105,6 +106,8 @@ public final class AppIcons {
         if (l.contains("exportar")) return UPLOAD;
         if (l.contains("importar") || l.contains("restaurar")) return DOWNLOAD;
         if (l.contains("atualiza")) return REFRESH;
+        if (l.contains("loja de temas") || l.contains("aparência")
+                || l.contains("aparencia")) return THEME;
         if (l.contains("prancheta")) return BOARD;
         if (l.contains("inspira")) return IDEA;
         if (l.contains("histórico de links") || l.contains("historico de links")) return LINK;
@@ -159,6 +162,7 @@ public final class AppIcons {
             case 0x1F4DA: case 0x1F4D6: case 0x1F4D5: return BOOK; // 📚 📖
             case 0x1F393: case 0x1F3AC: return PLAY;                // 🎓 🎬
             case 0x1F3A8: return PALETTE;                           // 🎨
+            case 0x1F6CD: return THEME;                             // 🛍 loja de temas
             case 0x1F464: case 0x1F465: return PROFILE;             // 👤
             case 0x1F4A1: return IDEA;                              // 💡
             case 0x2753: case 0x2754: return HELP;                  // ❓
@@ -244,6 +248,7 @@ public final class AppIcons {
             case BOOK: return 0xFFFF7043;
             case PLAY: return 0xFFE53935;
             case PALETTE: return 0xFFEC407A;
+            case THEME: return 0xFF8E24AA;
             case PROFILE: return 0xFF1E88E5;
             case IDEA: return 0xFFFFB300;
             case HELP: return 0xFF26A69A;
@@ -790,6 +795,22 @@ public final class AppIcons {
                     c.drawCircle(56, 34, 5.5f, paint);
                     c.drawCircle(66, 48, 5.5f, paint);
                     c.drawCircle(60, 64, 7, paint);
+                    break;
+                case THEME:
+                    // pincel de aparência: cabo diagonal + cerda com
+                    // gota — loja de temas, distinto da paleta
+                    fill();
+                    p.moveTo(62, 20); p.lineTo(80, 38); p.lineTo(52, 66);
+                    p.lineTo(38, 52); p.close();
+                    c.drawPath(p, paint);
+                    p.reset();
+                    p.moveTo(38, 52); p.lineTo(52, 66);
+                    p.cubicTo(44, 78, 30, 82, 22, 78);
+                    p.cubicTo(24, 68, 30, 58, 38, 52);
+                    p.close();
+                    c.drawPath(p, paint);
+                    hole();
+                    c.drawCircle(72, 28, 4, paint);
                     break;
                 case PROFILE: case WOMAN: case MAN:
                     fill();

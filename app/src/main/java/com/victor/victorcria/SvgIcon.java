@@ -3,7 +3,10 @@ package com.victor.victorcria;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Path;
 import android.graphics.RectF;
 
@@ -22,7 +25,10 @@ import java.util.regex.Pattern;
  * nada na mão. Whitelist de elementos (svg/g/path/circle/rect/line/
  * polyline/polygon/ellipse); script, imagem externa, use, href,
  * DOCTYPE/entidade ou qualquer elemento fora da lista = recusado
- * (a função cai para o desenho atual). currentColor vira a cor da
+ * (a função cai para o desenho atual). Gradiente linear/radial
+ * local (defs + fill=url(#id), conjuntos artísticos Fluent) é
+ * pintado como shader; url externa continua recusada.
+ * currentColor vira a cor da
  * função no app; a legibilidade adaptativa continua valendo depois.
  */
 final class SvgIcon {
@@ -64,10 +70,13 @@ final class SvgIcon {
         String lower = svg.toLowerCase(Locale.ROOT);
         if (lower.contains("<!doctype") || lower.contains("<!entity")
                 || lower.contains("<script") || lower.contains("href")
-                || lower.contains("url(") || lower.contains("javascript:")
+                || Pattern.compile("url\\(\\s*(?!#)").matcher(lower).find()
+                || lower.contains("javascript:")
                 || Pattern.compile("\\bon\\w+\\s*=").matcher(lower).find()) {
             return null;
         }
+        Map<String, Gradient> gradients = parseGradients(svg);
+        if (gradients == null) return null;
         float[] viewBox = null;
         Bitmap bitmap = Bitmap.createBitmap(sizePx, sizePx,
                 Bitmap.Config.ARGB_8888);
@@ -128,11 +137,14 @@ final class SvgIcon {
                     if (!style.transform.isIdentity()) {
                         path.transform(style.transform);
                     }
-                    if (drawShape(canvas, path, style, color)) drew = true;
+                    if (drawShape(canvas, path, style, color, gradients))
+                        drew = true;
                     break;
                 }
                 case "title": case "desc": case "defs":
-                    break; // texto/metadado: ignorado, nunca executado
+                case "lineargradient": case "radialgradient":
+                case "stop":
+                    break; // metadado/gradiente já lido no pré-parse
                 default:
                     bitmap.recycle();
                     return null; // fora da whitelist: recusa o ícone
@@ -143,21 +155,26 @@ final class SvgIcon {
     }
 
     private static boolean drawShape(Canvas canvas, Path path, Style style,
-                                     int color) {
+                                     int color,
+                                     Map<String, Gradient> gradients) {
         boolean drew = false;
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStrokeCap(style.cap);
         paint.setStrokeJoin(style.join);
-        Integer fill = resolveColor(style.fill, color);
+        Shader shader = gradientShader(style.fill, path, gradients);
+        Integer fill = shader != null ? 0xFFFFFFFF
+                : resolveColor(style.fill, color);
         if (fill != null) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(fill);
+            paint.setShader(shader);
             paint.setAlpha(clampAlpha(style.opacity * style.fillOpacity));
             path.setFillType(style.evenOdd
                     ? Path.FillType.EVEN_ODD : Path.FillType.WINDING);
             canvas.drawPath(path, paint);
             drew = true;
         }
+        paint.setShader(null);
         Integer stroke = resolveColor(style.stroke, color);
         if (stroke != null && style.strokeWidth > 0) {
             paint.setStyle(Paint.Style.STROKE);
@@ -168,6 +185,108 @@ final class SvgIcon {
             drew = true;
         }
         return drew;
+    }
+
+    /** Gradiente local do SVG (conjuntos artísticos Fluent):
+     *  só stops de cor, sem referência externa. */
+    private static final class Gradient {
+        boolean radial, userSpace;
+        float x1, y1, x2 = 1f, y2, cx = 0.5f, cy = 0.5f, r = 0.5f;
+        int[] colors; float[] offsets;
+    }
+
+    private static Map<String, Gradient> parseGradients(String svg) {
+        Map<String, Gradient> out = new HashMap<>();
+        Matcher blocks = Pattern.compile(
+                "<(linearGradient|radialGradient)\\b([^>]*)>(.*?)</\\1>",
+                Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(svg);
+        while (blocks.find()) {
+            if (out.size() >= 32) return null;
+            Map<String, String> attrs = attrs(blocks.group(2));
+            String id = attrs.get("id");
+            if (id == null || id.isEmpty()) continue;
+            Gradient g = new Gradient();
+            g.radial = blocks.group(1).equalsIgnoreCase("radialGradient");
+            g.userSpace = "userspaceonuse".equalsIgnoreCase(
+                    attrs.getOrDefault("gradientunits", ""));
+            g.x1 = coord(attrs.get("x1"), 0f); g.y1 = coord(attrs.get("y1"), 0f);
+            g.x2 = coord(attrs.get("x2"), 1f); g.y2 = coord(attrs.get("y2"), 0f);
+            g.cx = coord(attrs.get("cx"), 0.5f);
+            g.cy = coord(attrs.get("cy"), 0.5f);
+            g.r = coord(attrs.get("r"), 0.5f);
+            java.util.List<Integer> colors = new java.util.ArrayList<>();
+            java.util.List<Float> offsets = new java.util.ArrayList<>();
+            Matcher stops = Pattern.compile("<stop\\b([^>]*)/?>",
+                    Pattern.CASE_INSENSITIVE).matcher(blocks.group(3));
+            while (stops.find()) {
+                if (colors.size() >= 16) return null;
+                Map<String, String> sa = attrs(stops.group(1));
+                String inline = sa.get("style");
+                if (inline != null) {
+                    for (String decl : inline.split(";")) {
+                        int colon = decl.indexOf(':');
+                        if (colon > 0) sa.put(
+                                decl.substring(0, colon).trim()
+                                        .toLowerCase(Locale.ROOT),
+                                decl.substring(colon + 1).trim());
+                    }
+                }
+                Integer c = resolveColor(sa.get("stop-color"), 0xFF000000);
+                if (c == null) c = 0xFF000000;
+                float op = num(sa.get("stop-opacity"), 1f);
+                colors.add((clampAlpha(op) << 24) | (c & 0xFFFFFF));
+                offsets.add(Math.max(0f, Math.min(1f,
+                        coord(sa.get("offset"), 0f))));
+            }
+            if (colors.isEmpty()) continue;
+            if (colors.size() == 1) { colors.add(colors.get(0));
+                offsets.add(1f); }
+            g.colors = new int[colors.size()];
+            g.offsets = new float[offsets.size()];
+            for (int i = 0; i < colors.size(); i++) {
+                g.colors[i] = colors.get(i); g.offsets[i] = offsets.get(i);
+            }
+            out.put(id, g);
+        }
+        return out;
+    }
+
+    private static float coord(String v, float fallback) {
+        if (v == null) return fallback;
+        v = v.trim();
+        try {
+            if (v.endsWith("%"))
+                return Float.parseFloat(v.substring(0, v.length() - 1)) / 100f;
+            return Float.parseFloat(v);
+        } catch (NumberFormatException e) { return fallback; }
+    }
+
+    private static Shader gradientShader(String fill, Path path,
+                                         Map<String, Gradient> gradients) {
+        if (fill == null) return null;
+        Matcher m = Pattern.compile("url\\(\\s*#([A-Za-z0-9_-]+)\\s*\\)")
+                .matcher(fill.trim());
+        if (!m.matches()) return null;
+        Gradient g = gradients.get(m.group(1));
+        if (g == null) return null;
+        RectF b = new RectF();
+        path.computeBounds(b, true);
+        if (b.width() <= 0 || b.height() <= 0) return null;
+        if (g.radial) {
+            float cx = g.userSpace ? g.cx : b.left + g.cx * b.width();
+            float cy = g.userSpace ? g.cy : b.top + g.cy * b.height();
+            float r = g.userSpace ? g.r
+                    : Math.max(1f, g.r * Math.max(b.width(), b.height()));
+            return new RadialGradient(cx, cy, Math.max(0.01f, r),
+                    g.colors, g.offsets, Shader.TileMode.CLAMP);
+        }
+        float x1 = g.userSpace ? g.x1 : b.left + g.x1 * b.width();
+        float y1 = g.userSpace ? g.y1 : b.top + g.y1 * b.height();
+        float x2 = g.userSpace ? g.x2 : b.left + g.x2 * b.width();
+        float y2 = g.userSpace ? g.y2 : b.top + g.y2 * b.height();
+        if (x1 == x2 && y1 == y2) x2 = x1 + 0.01f;
+        return new LinearGradient(x1, y1, x2, y2,
+                g.colors, g.offsets, Shader.TileMode.CLAMP);
     }
 
     private static int clampAlpha(float v) {
