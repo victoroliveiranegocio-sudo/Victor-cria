@@ -102,7 +102,12 @@ final class FolderImageSelection {
             }
         }
         BaseAdapter baseAdapter = host.imageAdapter;
-        if (baseAdapter != null) {
+        // sem notify antes do primeiro layout: apagaria a posição
+        // de restauração agendada e a grade voltaria ao início
+        if (baseAdapter != null && host.currentGridView != null
+                && host.currentGridView.getAdapter() == baseAdapter
+                && GridScrollRestore.shouldNotifyAdapter(
+                        host.currentGridView.getHeight())) {
             baseAdapter.notifyDataSetChanged();
         }
         TextView textView = host.imageEmpty;
@@ -156,7 +161,12 @@ final class FolderImageSelection {
             });
         }
         BaseAdapter baseAdapter = host.folderAdapter;
-        if (baseAdapter != null) {
+        // sem notify antes do primeiro layout: apagaria a posição
+        // de restauração agendada e a lista voltaria ao início
+        if (baseAdapter != null && host.currentGridView != null
+                && host.currentGridView.getAdapter() == baseAdapter
+                && GridScrollRestore.shouldNotifyAdapter(
+                        host.currentGridView.getHeight())) {
             baseAdapter.notifyDataSetChanged();
         }
         TextView textView = host.folderEmpty;

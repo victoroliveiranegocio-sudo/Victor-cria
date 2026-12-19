@@ -129,6 +129,13 @@ must "grade restaura antes do desenho" "antes do primeiro desenho visível" Main
 must "grade memoriza rolagem ao rolar" "memoriza ao rolar" MainActivity.java
 must "rolagem por contexto de tela" "scrollByKey" MainActivity.java
 must "transição só com tela nova montada" "transição só com a tela nova já montada" MainActivity.java
+# retorno ao início: notify antes do layout apagava a posição salva
+must "grade sem notify antes do layout" "shouldNotifyAdapter" FolderImageSelection.java
+must "livros sem notify antes do layout" "shouldNotifyAdapter" ReaderController.java
+must "grade força ida se nasceu no topo" "needsForcedScroll" MainActivity.java
+must "captura posição ao abrir pasta/imagem" "captureCurrentGridScroll" FolderImageTabs.java
+must "captura posição ao abrir imagem da pasta" "captureCurrentGridScroll" FolderDetailViews.java
+must "scrollview restauração pendente não grava topo" "scrollRestorePendingY" MainActivity.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

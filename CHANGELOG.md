@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.4.8
+- Posição de rolagem preservada de verdade ao voltar de pasta,
+  imagem, livro ou aba: a posição salva não é mais apagada antes do
+  primeiro desenho da grade, em Pastas, Imagens e Livros, com
+  captura explícita ao abrir e guarda nas listas roláveis e na loja.
+
 ## 3.4.7
 - Sem bloco negro abaixo do cabeçalho e com a transparência real
   preservada; listas voltam na mesma posição de rolagem ao sair de

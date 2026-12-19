@@ -797,7 +797,12 @@ final class ReaderController {
 
         BaseAdapter baseAdapter = this.bookAdapter;
 
-        if (baseAdapter != null) {
+        // sem notify antes do primeiro layout: apagaria a posição
+        // de restauração agendada e a grade voltaria ao início
+        if (baseAdapter != null && host.currentGridView != null
+                && host.currentGridView.getAdapter() == baseAdapter
+                && GridScrollRestore.shouldNotifyAdapter(
+                        host.currentGridView.getHeight())) {
 
             baseAdapter.notifyDataSetChanged();
 
@@ -2577,6 +2582,8 @@ final class ReaderController {
     /* synthetic */ void m163lambda$showBooksTab$90$comvictorvictorcriaMainActivity(AdapterView adapterView, View view, int i, long j) {
 
         if (i < filteredBooks.size()) {
+
+            host.captureCurrentGridScroll(); // voltar retorna nesta posição
 
             openReader(filteredBooks.get(i));
 

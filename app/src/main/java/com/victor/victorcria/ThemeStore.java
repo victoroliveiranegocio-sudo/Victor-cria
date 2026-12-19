@@ -55,7 +55,18 @@ final class ThemeStore {
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
+            // restaura depois do layout do conteúdo novo (post sozinho
+            // podia clamp-ar para o topo antes da altura existir)
             scroll.post(() -> scroll.scrollTo(0, y));
+            scroll.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                        @Override public boolean onPreDraw() {
+                            scroll.getViewTreeObserver()
+                                    .removeOnPreDrawListener(this);
+                            scroll.scrollTo(0, y);
+                            return true;
+                        }
+                    });
         };
         refresh[0].run();
     }
