@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.3.2
+- Miniaturas coladas sem espaçamento, cantos arredondados recortados
+  de verdade e transição em gradiente entre as fotos das capas de
+  pasta (panorâmica e colagem), sem corte seco.
+
 ## 3.3.1
 - Loja de temas expandida: 8 novos temas inspirados nas referências
   do usuário (vidro preto, natureza fosca, mono preto, pastel azul,

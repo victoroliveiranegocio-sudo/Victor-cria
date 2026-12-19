@@ -21,15 +21,15 @@ final class ViewHolders {
     }
 
     static final class FolderHolder {
-        ImageView big;
-        ImageView bottom;
-        ImageView extra1;
-        ImageView extra2;
+        GradientImageView big;
+        GradientImageView bottom;
+        GradientImageView extra1;
+        GradientImageView extra2;
         int folderStyle = -1;
         TextView count;
         TextView dragBadge;
         TextView name;
-        ImageView top;
+        GradientImageView top;
 
         FolderHolder() {
         }

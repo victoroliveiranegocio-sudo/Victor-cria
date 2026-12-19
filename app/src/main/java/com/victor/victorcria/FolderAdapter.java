@@ -20,10 +20,12 @@ final class FolderAdapter extends BaseAdapter {
         this.host = host;
     }
 
-    private ImageView collageImage() {
-        ImageView imageView = new ImageView(host);
+    private GradientImageView collageImage() {
+        GradientImageView imageView = new GradientImageView(host);
         imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        imageView.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+        // sem fundo próprio: o recipiente já tem a superfície e recorta
+        // a faixa inteira nos cantos arredondados; fundo aqui vazaria
+        // no gradiente de transição entre imagens vizinhas
         return imageView;
     }
 
@@ -84,30 +86,34 @@ final class FolderAdapter extends BaseAdapter {
             folderHolder.bottom = collageImage();
             folderHolder.extra1 = collageImage();
             folderHolder.extra2 = collageImage();
+            // miniaturas coladas, sem espaçamento: cada imagem se
+            // sobrepõe à vizinha pela largura do gradiente e esmaece
+            // sobre ela (crossfade), sem corte seco entre uma e outra
+            int fade = host.dp(18);
             if (Appearance.folderPanorama()) {
                 // panorâmica: faixa larga com as fotos internas lado a lado
-                ImageView[] strip = {folderHolder.big, folderHolder.top,
+                GradientImageView[] strip = {folderHolder.big, folderHolder.top,
                         folderHolder.bottom, folderHolder.extra1};
                 for (int k = 0; k < strip.length; k++) {
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1.0f);
-                    if (k < strip.length - 1) lp.rightMargin = host.dp(2);
+                    if (k > 0) lp.leftMargin = -fade;
                     strip[k].setLayoutParams(lp);
                     linearLayout2.addView(strip[k]);
                 }
             } else {
-                LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -1, 2.0f);
-                layoutParams.rightMargin = host.dp(2);
-                folderHolder.big.setLayoutParams(layoutParams);
+                folderHolder.big.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 2.0f));
                 linearLayout2.addView(folderHolder.big);
                 LinearLayout linearLayout3 = new LinearLayout(host);
                 linearLayout3.setOrientation(1);
-                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
-                layoutParams2.bottomMargin = host.dp(2);
-                folderHolder.top.setLayoutParams(layoutParams2);
+                folderHolder.top.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
                 linearLayout3.addView(folderHolder.top);
-                folderHolder.bottom.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
+                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
+                layoutParams2.topMargin = -fade;
+                folderHolder.bottom.setLayoutParams(layoutParams2);
                 linearLayout3.addView(folderHolder.bottom);
-                linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -1, 1.0f));
+                LinearLayout.LayoutParams columnParams = new LinearLayout.LayoutParams(0, -1, 1.0f);
+                columnParams.leftMargin = -fade;
+                linearLayout2.addView(linearLayout3, columnParams);
             }
             FrameLayout frameLayout = new FrameLayout(host);
             frameLayout.setLayoutParams(new LinearLayout.LayoutParams(-1,
@@ -145,6 +151,20 @@ final class FolderAdapter extends BaseAdapter {
         loadCover(folderHolder.top, topic, 1);
         loadCover(folderHolder.bottom, topic, 2);
         if (folderHolder.extra1 != null) loadCover(folderHolder.extra1, topic, 3);
+        // gradiente só onde há imagem dos dois lados da junção; slot
+        // vazio continua mostrando a superfície da faixa, sem vazar fundo
+        int fade = host.dp(18);
+        folderHolder.big.setFadeLeftPx(0);
+        folderHolder.big.setFadeTopPx(0);
+        folderHolder.top.setFadeLeftPx(size > 1 ? fade : 0);
+        folderHolder.top.setFadeTopPx(0);
+        folderHolder.bottom.setFadeLeftPx(size > 2 ? fade : 0);
+        folderHolder.bottom.setFadeTopPx(
+                !Appearance.folderPanorama() && size > 2 ? fade : 0);
+        if (folderHolder.extra1 != null) {
+            folderHolder.extra1.setFadeLeftPx(size > 3 ? fade : 0);
+            folderHolder.extra1.setFadeTopPx(0);
+        }
         // nome/contagem acompanham a fonte escolhida mesmo em vista reciclada
         folderHolder.name.setTypeface(Appearance.typeface(true));
         folderHolder.count.setTypeface(Appearance.typeface(false));

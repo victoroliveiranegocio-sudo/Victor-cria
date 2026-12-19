@@ -1108,9 +1108,11 @@ public class MainActivity extends Activity {
     GridView imageGrid() {
         GridView gridView = new ElasticGridView(this);
         gridView.setNumColumns(imageColumns());
-        gridView.setHorizontalSpacing(dp(3));
-        gridView.setVerticalSpacing(dp(3));
-        gridView.setPadding(dp(3), dp(8), dp(3), dp(16));
+        // miniaturas coladas, sem espaçamento entre elas
+        gridView.setHorizontalSpacing(0);
+        gridView.setVerticalSpacing(0);
+        gridView.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        gridView.setPadding(0, dp(8), 0, dp(16));
         gridView.setClipToPadding(false);
         gridView.setVerticalScrollBarEnabled(true);
         gridView.setScrollbarFadingEnabled(false);

@@ -34,6 +34,8 @@ must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
 must "presets inspirados nas referências" "Vidro preto" Appearance.java
 must "ícones vidro escuro/pastel/fosco" "ICON_GLASS_DARK" AppIcons.java
 must "fundo procedural de tema" "ThemeBackdrop" UiChrome.java
+must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAdapter.java
+must "miniaturas sem espaçamento" "setHorizontalSpacing(0)" MainActivity.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

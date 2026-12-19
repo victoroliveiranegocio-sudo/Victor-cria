@@ -1411,8 +1411,8 @@ final class SocialBrowser {
         GridView gridView = new ElasticGridView(host);
         host.denseGridView = gridView;
         gridView.setNumColumns(host.denseGridColumns);
-        host.denseGridView.setHorizontalSpacing(host.dp(3));
-        host.denseGridView.setVerticalSpacing(host.dp(3));
+        host.denseGridView.setHorizontalSpacing(0);
+        host.denseGridView.setVerticalSpacing(0);
         host.denseGridView.setStretchMode(2);
         host.denseGridView.setVerticalScrollBarEnabled(true);
         host.denseGridView.setScrollbarFadingEnabled(false);
@@ -1444,6 +1444,15 @@ final class SocialBrowser {
                     imageView = new ImageView(host);
                     imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
                     imageView.setBackground(host.roundedBg(Ui.SURFACE_ALT, MainActivity.TAB_PROFILE));
+                    final int thumbRadius = Math.min(Appearance.radiusFor(10), 16);
+                    imageView.setClipToOutline(true);
+                    imageView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                        @Override
+                        public void getOutline(View view2, android.graphics.Outline outline) {
+                            outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
+                                    host.dp(thumbRadius));
+                        }
+                    });
                 }
                 imageView.setLayoutParams(new AbsListView.LayoutParams(-1, Math.max(host.dp(48), (host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) / host.denseGridColumns)));
                 MainActivity mainActivity = host;

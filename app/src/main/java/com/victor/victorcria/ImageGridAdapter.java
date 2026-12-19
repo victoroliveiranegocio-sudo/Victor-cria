@@ -1,8 +1,10 @@
 package com.victor.victorcria;
 
+import android.graphics.Outline;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
@@ -42,7 +44,7 @@ final class ImageGridAdapter extends BaseAdapter {
         FrameLayout frameLayout;
         ViewHolders.ImageHolder imageHolder;
         int imageColumns = (this.selectable && host.selectionMode) ? MainActivity.TAB_LESSONS : host.imageColumns();
-        int dp = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(MainActivity.TAB_PROFILE)) - host.dp((imageColumns - 1) * 3)) / imageColumns;
+        int dp = host.getResources().getDisplayMetrics().widthPixels / imageColumns;
         int min = (this.selectable && host.selectionMode) ? Math.min(dp, Math.max(host.dp(56), ((int) (host.getResources().getDisplayMetrics().heightPixels * 0.62f)) / MainActivity.TAB_LESSONS)) : dp;
         int i2 = 8;
         if ((view instanceof FrameLayout) && (view.getTag() instanceof ViewHolders.ImageHolder)) {
@@ -54,6 +56,17 @@ final class ImageGridAdapter extends BaseAdapter {
             imageHolder.image = new ImageView(host);
             imageHolder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             imageHolder.image.setBackground(host.roundedBg(Ui.SURFACE_ALT, 10));
+            // cantos arredondados de verdade: recorta a foto no raio da
+            // forma escolhida (teto para a miniatura não virar círculo)
+            final int thumbRadius = Math.min(Appearance.radiusFor(10), 16);
+            imageHolder.image.setClipToOutline(true);
+            imageHolder.image.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view2, Outline outline) {
+                    outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
+                            host.dp(thumbRadius));
+                }
+            });
             frameLayout.addView(imageHolder.image, new FrameLayout.LayoutParams(-1, -1));
             imageHolder.check = host.text("✓", 18.0f, Ui.ACCENT_TEXT, true);
             imageHolder.check.setGravity(17);
