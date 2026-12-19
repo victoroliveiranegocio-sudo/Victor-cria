@@ -172,6 +172,38 @@ final class SocialBrowser {
         host.render();
     }
 
+    /** Congela a rolagem da página coberta (janela do site ou grade
+     *  de download por cima): qualquer desvio — site rolando ao topo
+     *  ao abrir imagem, foco, resize — é corrigido em até 50 ms
+     *  atrás da camada opaca, invisível. A página PERMANECE onde
+     *  estava; nada de ir ao topo e voltar na frente do usuário.
+     *  Retorna a geração, para parar só este congelamento. */
+    static int startScrollGuard(MainActivity host, final WebView webView,
+            final int keepX, final int keepY) {
+        final int gen = ++host.socialScrollGuardGen;
+        if (webView == null || keepY <= 0) return gen;
+        final String keepUrl = webView.getUrl();
+        final Runnable[] loop = new Runnable[1];
+        loop[0] = () -> {
+            if (gen != host.socialScrollGuardGen) return;
+            // página trocou (auth/SPA): não congela a página nova;
+            // em segundo plano não gasta ciclo corrigindo
+            if (host.appForeground
+                    && (keepUrl == null || keepUrl.equals(webView.getUrl()))
+                    && SocialScrollGuard.shouldCorrect(
+                            webView.getScrollY(), keepY)) {
+                webView.scrollTo(keepX, keepY);
+            }
+            host.mainHandler.postDelayed(loop[0], 50L);
+        };
+        loop[0].run();
+        return gen;
+    }
+
+    static void stopScrollGuard(MainActivity host, int gen) {
+        if (gen == host.socialScrollGuardGen) host.socialScrollGuardGen++;
+    }
+
     /* JADX INFO: Access modifiers changed from: private */
     static void closeSocialPopup(MainActivity host, boolean z) {
         if (host.socialPopupClosing) return;
@@ -209,40 +241,50 @@ final class SocialBrowser {
                 }
             }
         };
-        if (view != null && host.appForeground && !host.isFinishing()
-                && (view.getParent() instanceof ViewGroup)) {
-            host.socialPopupClosing = true;
-            view.animate().cancel();
-            view.animate().alpha(1.0f).translationY(host.dp(6))
-                    .setDuration(140L).setInterpolator(host.motionAccelerate())
-                    .withEndAction(finishClose).start();
-        } else {
-            finishClose.run();
-        }
-        // Só recarrega a página principal quando quem chama decidiu que é
-        // login/autenticação (host.shouldReloadAfterPopup/host.onCloseWindow com
-        // domínio de auth). Fechar uma imagem/janela do mesmo site NÃO
-        // recarrega: recarregar zerava a rolagem e a lista infinita.
-        if (!z && host.socialWebOpen && host.socialWebView != null
-                && host.popupKeepScrollY > 0) {
-            final int kx = host.popupKeepScrollX;
-            final int ky = host.popupKeepScrollY;
-            final String kUrl = host.popupKeepUrl;
-            final int gen = host.socialRestoreGen;
-            // no máximo 3 tentativas, e só corrige se estiver fora
-            // do alvo (a barragem de 5 brigava com o SPA)
-            for (long delay : new long[]{0L, 350L, 900L}) {
-                host.socialWebView.postDelayed(() -> {
-                    if (gen != host.socialRestoreGen) return;
-                    if (host.socialWebView == null) return;
-                    if (kUrl != null && !kUrl.equals(host.socialWebView.getUrl())) return;
-                    if (Math.abs(host.socialWebView.getScrollY() - ky) > 40) {
-                        host.socialWebView.scrollTo(kx, ky);
-                        host.socialWebView.evaluateJavascript(
-                                "window.scrollTo(" + kx + "," + ky + ")", null);
-                    }
-                }, delay);
+        // A página principal ficou congelada na posição atrás da
+        // janela (startScrollGuard). Ao fechar, corrige atrás da
+        // janela ainda opaca e só revela já assentada: sem a antiga
+        // barragem de scrollTo agendados que fazia a página voltar
+        // visivelmente do topo até onde estava. Só recarrega quando
+        // quem chama decidiu que é login/autenticação; fechar imagem
+        // do mesmo site NÃO recarrega (zerava rolagem/lista infinita).
+        final int guardGen = host.popupScrollGuardGen;
+        final boolean keepPage = !z && host.socialWebOpen
+                && host.socialWebView != null && host.popupKeepScrollY > 0
+                && (host.popupKeepUrl == null
+                        || host.popupKeepUrl.equals(host.socialWebView.getUrl()));
+        final int kx = host.popupKeepScrollX;
+        final int ky = host.popupKeepScrollY;
+        Runnable reveal = () -> {
+            stopScrollGuard(host, guardGen);
+            if (keepPage && SocialScrollGuard.shouldCorrect(
+                    host.socialWebView.getScrollY(), ky)) {
+                host.socialWebView.scrollTo(kx, ky);
             }
+            if (view != null && host.appForeground && !host.isFinishing()
+                    && (view.getParent() instanceof ViewGroup)) {
+                host.socialPopupClosing = true;
+                view.animate().cancel();
+                // esmaece sobre a página JÁ na posição: sem translação
+                // revelando faixa da página fora do lugar
+                view.animate().alpha(0.0f)
+                        .setDuration(120L)
+                        .setInterpolator(host.motionAccelerate())
+                        .withEndAction(finishClose).start();
+            } else {
+                finishClose.run();
+            }
+        };
+        if (keepPage) {
+            if (SocialScrollGuard.shouldCorrect(
+                    host.socialWebView.getScrollY(), ky)) {
+                host.socialWebView.scrollTo(kx, ky);
+            }
+            // um respiro com a janela opaca para o WebView assentar
+            // a correção antes de revelar (congelamento segue ativo)
+            host.mainHandler.postDelayed(reveal, 90L);
+        } else {
+            reveal.run();
         }
         if (z && host.socialWebOpen && (webView = host.socialWebView) != null) {
             rememberSocialPage(host);
@@ -281,9 +323,19 @@ final class SocialBrowser {
             android.view.View child = host.contentFrame.getChildAt(i);
             if (frameTag.equals(child.getTag())) {
                 // frame da aba continuou vivo e oculto: só revela,
-                // sem desanexar a WebView nem repintar do zero
+                // sem desanexar a WebView nem repintar do zero.
+                // Se o site mexeu na rolagem enquanto oculto, corrige
+                // ANTES de revelar — nunca depois, na frente dele
                 host.clearContentFrame();
                 child.setBackground(host.screenBg());
+                int savedY = host.savedSocialScroll(host.activeSocialTab,
+                        host.socialWebView.getUrl());
+                if (SocialScrollGuard.shouldCorrect(
+                        host.socialWebView.getScrollY(), savedY)
+                        && host.socialWebView.getScrollY() <= 40) {
+                    host.socialWebView.scrollTo(
+                            host.socialWebView.getScrollX(), savedY);
+                }
                 child.setVisibility(android.view.View.VISIBLE);
                 try { host.socialWebView.onResume(); } catch (Exception ignored) { }
                 updateSocialChrome(host, host.socialWebView.getUrl(),
@@ -405,8 +457,18 @@ final class SocialBrowser {
     static void showSocialPopup(MainActivity host, final WebView webView) {
         if (host.socialWebView != null) {
             host.popupKeepScrollX = host.socialWebView.getScrollX();
-            host.popupKeepScrollY = host.socialWebView.getScrollY();
             host.popupKeepUrl = host.socialWebView.getUrl();
+            // se o site já zerou a rolagem entre o toque e a janela,
+            // vale a última posição salva desta página
+            host.popupKeepScrollY = SocialScrollGuard.captureKeepY(
+                    host.socialWebView.getScrollY(),
+                    host.savedSocialScroll(host.activeSocialTab,
+                            host.popupKeepUrl));
+            // congela a página onde estava durante toda a janela:
+            // ela não rola ao topo atrás da imagem nem volta visível
+            host.popupScrollGuardGen = startScrollGuard(host,
+                    host.socialWebView, host.popupKeepScrollX,
+                    host.popupKeepScrollY);
         }
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(1);
@@ -2097,29 +2159,18 @@ final class SocialBrowser {
                 pickerDownload(host, hashSet, list, create, view);
             }
         });
-        // Ao fechar a grade de download, volta para a rolagem de onde o
-        // usuário estava nesta aba/página (a leitura automática e sites
-        // de lista infinita às vezes deixavam a página no topo).
+        // A página fica congelada onde o usuário estava enquanto a
+        // grade de download está aberta (a leitura automática e sites
+        // de lista infinita às vezes deixavam a página no topo):
+        // correção atrás do diálogo, sem barragem visível ao fechar.
         final SocialTab pickerTab = host.activeSocialTab;
         final WebView pickerWebView = activeSocialWebView(host);
         final String pickerUrl = pickerWebView == null ? null : pickerWebView.getUrl();
         final int pickerScrollY = host.savedSocialScroll(pickerTab, pickerUrl);
+        final int pickerGuardGen = (pickerWebView != null && pickerScrollY > 0)
+                ? startScrollGuard(host, pickerWebView, 0, pickerScrollY) : -1;
         create.setOnDismissListener(dialog -> {
-            if (pickerWebView == null || pickerUrl == null || pickerScrollY <= 0) return;
-            if (pickerTab != null && pickerTab != host.activeSocialTab) return;
-            if (!pickerUrl.equals(pickerWebView.getUrl())) return;
-            if (pickerWebView.getScrollY() >= pickerScrollY - host.dp(48)) return;
-            final int restoreGen = host.socialRestoreGen;
-            for (long delay : new long[]{0L, 600L, 1500L}) {
-                pickerWebView.postDelayed(() -> {
-                    if (restoreGen != host.socialRestoreGen) return;
-                    if (!pickerUrl.equals(pickerWebView.getUrl())) return;
-                    if (Math.abs(pickerWebView.getScrollY() - pickerScrollY) <= 40) return;
-                    pickerWebView.scrollTo(0, pickerScrollY);
-                    pickerWebView.evaluateJavascript(
-                            "window.scrollTo(0," + pickerScrollY + ")", null);
-                }, delay);
-            }
+            if (pickerGuardGen >= 0) stopScrollGuard(host, pickerGuardGen);
         });
         create.show();
         if (create.getWindow() != null) {

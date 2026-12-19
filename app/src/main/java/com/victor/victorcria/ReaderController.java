@@ -490,6 +490,11 @@ final class ReaderController {
     }
 
     public void loadBookThumbInto(final ImageView imageView, final TextView textView, final Store.Book book) {
+        loadBookThumbInto(imageView, textView, book, true);
+    }
+
+    private void loadBookThumbInto(final ImageView imageView,
+            final TextView textView, final Store.Book book, boolean mayRetry) {
 
         String str = "book:" + book.id;
 
@@ -509,15 +514,20 @@ final class ReaderController {
 
             textView.setVisibility(0);
 
-            if (!host.beginThumbLoad(str, imageView, str)) return;
+            // espera com entrega garantida: capa que já carrega em
+            // outra célula chega aqui e esconde o marcador; falha
+            // da dona faz esta célula tentar uma vez
+            if (!host.beginThumbLoad(str, imageView, str,
+                    mayRetry ? () -> loadBookThumbInto(imageView, textView, book, false) : null,
+                    () -> textView.setVisibility(8))) return;
 
             try { host.thumbPool.execute(() -> {
 
                 try { m103lambda$loadBookThumbInto$94$comvictorvictorcriaMainActivity(book, str, imageView, textView); }
 
-                finally { host.thumbLoading.remove(str); }
+                finally { host.finishThumbLoad(str); }
 
-            }); } catch (RuntimeException e) { host.thumbLoading.remove(str); }
+            }); } catch (RuntimeException e) { host.finishThumbLoad(str); }
 
         }
 

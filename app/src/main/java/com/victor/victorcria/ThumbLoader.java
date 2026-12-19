@@ -7,35 +7,109 @@ import java.util.Locale;
 import android.webkit.CookieManager;
 
 /** Carregamento de miniaturas (cache, pool, dedupe). Extraído da
- *  MainActivity sem mudar comportamento. */
+ *  MainActivity sem mudar comportamento.
+ *
+ *  Dedupe com entrega garantida: quem pede uma miniatura que já está
+ *  carregando (ex.: a 1ª imagem da pasta, cuja carga começou na capa
+ *  da lista de Pastas) entra num registro de espera e recebe o bitmap
+ *  no instante em que a carga termina — sem depender de polling com
+ *  prazo, de a vista estar anexada num instante específico nem de a
+ *  célula dona da carga ainda existir. A versão anterior esperava
+ *  checando o cache a cada 700 ms e desistia: se a fila do pool
+ *  demorava ou a vista estava fora da janela numa checagem, a célula
+ *  ficava negra para sempre (só rebind ao rolar e voltar resolvia).
+ *  Se a carga falhar (bitmap nulo), quem esperava tenta uma vez como
+ *  dono da carga, em vez de ficar em branco. */
 final class ThumbLoader {
     private final MainActivity host;
     ThumbLoader(MainActivity host) { this.host = host; }
 
-
-
-    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
-        if (host.thumbLoading.add(key)) return true;
-        // outra célula já está carregando: espera o cache repetindo a
-        // checagem (decode lento/fila não deixa a célula em branco)
-        waitForThumb(key, imageView, expectedTag, 0);
-        return false;
+    private static final class Waiter {
+        final java.lang.ref.WeakReference<ImageView> view;
+        final Object tag;
+        final Runnable retry;
+        final Runnable onDelivered;
+        Waiter(ImageView v, Object tag, Runnable retry, Runnable onDelivered) {
+            this.view = new java.lang.ref.WeakReference<>(v);
+            this.tag = tag;
+            this.retry = retry;
+            this.onDelivered = onDelivered;
+        }
     }
 
-    private void waitForThumb(String key, ImageView imageView, Object expectedTag, int attempt) {
-        host.mainHandler.postDelayed(() -> {
-            // saiu da tela (voltar/troca de aba): não segura a vista
-            // nem continua a cadeia de espera por até 7 s
-            if (!imageView.isAttachedToWindow()) return;
+    /** Espera por chave, sob a mesma trava do conjunto de cargas. */
+    private final java.util.Map<String, java.util.List<Waiter>> waiters =
+            new java.util.HashMap<>();
+
+    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
+        return beginThumbLoad(key, imageView, expectedTag, null, null);
+    }
+
+    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag,
+            Runnable retry, Runnable onDelivered) {
+        synchronized (waiters) {
+            Bitmap cached = host.thumbCache.get(key);
+            if (cached != null) {
+                // terminou entre a checagem do chamador e aqui:
+                // entrega já, sem nova carga nem espera
+                deliver(imageView, expectedTag, cached, onDelivered);
+                return false;
+            }
+            if (host.thumbLoading.add(key)) return true;
+            java.util.List<Waiter> list = waiters.get(key);
+            if (list == null) {
+                list = new java.util.ArrayList<>();
+                waiters.put(key, list);
+            }
+            list.add(new Waiter(imageView, expectedTag, retry, onDelivered));
+            return false;
+        }
+    }
+
+    /** Fim de uma carga (sucesso ou falha): libera a chave e entrega
+     *  o resultado a TODAS as células que esperavam por ela. */
+    void finishThumbLoad(String key) {
+        java.util.List<Waiter> list;
+        synchronized (waiters) {
+            host.thumbLoading.remove(key);
+            list = waiters.remove(key);
+        }
+        if (list == null || list.isEmpty()) return;
+        Bitmap cached = host.thumbCache.get(key);
+        for (Waiter w : list) {
+            ImageView v = w.view.get();
+            if (v == null) continue;
+            if (cached != null) {
+                deliver(v, w.tag, cached, w.onDelivered);
+            } else if (w.retry != null) {
+                // carga falhou: quem esperava assume uma tentativa,
+                // só se a célula ainda mostra o mesmo item
+                host.mainHandler.post(() -> {
+                    if (w.tag == null ? v.getTag() == null
+                            : w.tag.equals(v.getTag())) {
+                        w.retry.run();
+                    }
+                });
+            }
+        }
+    }
+
+    private void deliver(ImageView imageView, Object expectedTag,
+            Bitmap bitmap, Runnable onDelivered) {
+        host.mainHandler.post(() -> {
             if (expectedTag == null ? imageView.getTag() != null
                     : !expectedTag.equals(imageView.getTag())) return;
-            Bitmap b = host.thumbCache.get(key);
-            if (b != null) { imageView.setImageBitmap(b); return; }
-            if (attempt < 10) waitForThumb(key, imageView, expectedTag, attempt + 1);
-        }, 700L);
+            imageView.setImageBitmap(bitmap);
+            if (onDelivered != null) onDelivered.run();
+        });
     }
 
     void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
+        loadThumbInto(imageView, imageItem, true);
+    }
+
+    private void loadThumbInto(final ImageView imageView,
+            final Store.ImageItem imageItem, boolean mayRetry) {
         if (imageView == null) return;
         if (imageItem == null || imageItem.id == null || host.store == null) {
             imageView.setTag(null);
@@ -49,11 +123,13 @@ final class ThumbLoader {
             imageView.setImageBitmap(bitmap);
         } else {
             imageView.setImageBitmap(null);
-            if (!host.beginThumbLoad(key, imageView, imageItem.id)) return;
+            Runnable retry = mayRetry
+                    ? () -> loadThumbInto(imageView, imageItem, false) : null;
+            if (!beginThumbLoad(key, imageView, imageItem.id, retry, null)) return;
             try { host.thumbPool.execute(() -> {
                 try { m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView); }
-                finally { host.thumbLoading.remove(key); }
-            }); } catch (RuntimeException e) { host.thumbLoading.remove(key); }
+                finally { finishThumbLoad(key); }
+            }); } catch (RuntimeException e) { finishThumbLoad(key); }
         }
     }
 
@@ -62,6 +138,11 @@ final class ThumbLoader {
     }
 
     void loadWebThumbIntoTarget(final ImageView imageView, NetUtil.WebImage webImage, final int i) {
+        loadWebThumbIntoTarget(imageView, webImage, i, true);
+    }
+
+    private void loadWebThumbIntoTarget(final ImageView imageView,
+            NetUtil.WebImage webImage, final int i, boolean mayRetry) {
         String str = "web:" + webImage.sourceKey + ":" + i;
         imageView.setTag(str);
         Bitmap bitmap = host.thumbCache.get(str);
@@ -75,11 +156,13 @@ final class ThumbLoader {
             return;
         }
         final String currentSocialUrl = host.currentSocialUrl();
-        if (!host.beginThumbLoad(str, imageView, str)) return;
+        Runnable retry = mayRetry
+                ? () -> loadWebThumbIntoTarget(imageView, webImage, i, false) : null;
+        if (!beginThumbLoad(str, imageView, str, retry, null)) return;
         try { host.thumbPool.execute(() -> {
             try { m108xd4e4fd8d(str, i, bestUrl, currentSocialUrl, imageView); }
-            finally { host.thumbLoading.remove(str); }
-        }); } catch (RuntimeException e) { host.thumbLoading.remove(str); }
+            finally { finishThumbLoad(str); }
+        }); } catch (RuntimeException e) { finishThumbLoad(str); }
     }
 
     void m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(final Store.ImageItem imageItem, final ImageView imageView) {

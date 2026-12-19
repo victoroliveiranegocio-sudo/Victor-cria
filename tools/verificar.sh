@@ -96,7 +96,8 @@ must "latch da importação em finally" "finally { countDownLatch.countDown(); }
 must "mini player não ressuscita em 2º plano" "refresh atrasado não ressuscita" MiniPlayerController.java
 must "reorganizar sem chips de ordenação" "durante a reorganização a ordenação fica escondida" FolderDetailViews.java
 must "lixeira definitiva poda prancheta" "pruneBoards();" Store.java
-must "miniatura espera cache repetindo" "waitForThumb" ThumbLoader.java
+must "miniatura espera com entrega garantida" "finishThumbLoad" ThumbLoader.java
+check "sem polling de miniatura com prazo" "waitForThumb" ThumbLoader.java
 must "visualizador libera prévias ao fechar" "libera já: fechar evita render" ViewerController.java
 must "prancheta imagem quebrada não redecodifica" "failedThumbs" BoardView.java
 must "coleta cancela ao trocar de site" "trocar de site cancela coleta" SocialBrowser.java
@@ -112,7 +113,8 @@ check "voltar sem super.onBackPressed" "super.onBackPressed" MainActivity.java
 must "voltar unificado handleBack" "boolean handleBack()" MainActivity.java
 must "predictive back mesmo caminho" "registerOnBackInvokedCallback" MainActivity.java
 must "voltar consome DOWN e UP" "KEYCODE_BACK" MainActivity.java
-must "espera de miniatura para fora da tela" "isAttachedToWindow" ThumbLoader.java
+must "espera de miniatura registrada por chave" "waiters" ThumbLoader.java
+must "falha de miniatura tenta uma vez" "mayRetry" ThumbLoader.java
 # um aperto do botão de retorno = um voltar (tecla+callback+onBackPressed)
 must "voltar único por aperto (BackGuard)" "backGuard.onSystemBack" MainActivity.java
 must "voltar tecla DOWN/UP no BackGuard" "backGuard.onKeyUp" MainActivity.java
@@ -154,6 +156,14 @@ must "exclusão persiste antes de apagar arquivo" "remoção persistida ANTES de
 check "sem allowBackup com tokens/mídia" 'android:allowBackup="true"' ../../../AndroidManifest.xml
 must "mini player posição fracionária" "(float) layoutParams.leftMargin / max" MiniPlayerController.java
 must "rascunho Pinterest não se perde" "host.store.pinterestUrl = s.toString().trim()" ProfileTab.java
+# página do site congelada atrás da janela: sem ir ao topo e voltar
+must "congelamento de rolagem do site" "startScrollGuard" SocialBrowser.java
+must "janela congela página ao abrir" "popupScrollGuardGen = startScrollGuard" SocialBrowser.java
+must "captura resiste a site zerar rolagem" "SocialScrollGuard.captureKeepY" SocialBrowser.java
+must "revela página já assentada" "janela ainda opaca" SocialBrowser.java
+check "sem barragem de retorno da janela" "0L, 350L, 900L" SocialBrowser.java
+check "sem barragem de retorno da grade" "0L, 600L, 1500L" SocialBrowser.java
+must "grade de download congela página" "pickerGuardGen" SocialBrowser.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

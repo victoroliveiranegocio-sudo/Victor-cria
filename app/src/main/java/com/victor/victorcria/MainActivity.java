@@ -184,6 +184,10 @@ public class MainActivity extends Activity {
     volatile boolean restoringBackup = false;
     boolean socialPopupClosing = false;
     int socialRestoreGen = 0;
+    /** Geração do congelamento de rolagem da página atrás da
+     *  janela do site / grade de download (SocialScrollGuard). */
+    int socialScrollGuardGen = 0;
+    int popupScrollGuardGen = 0;
     Store.Board currentBoard;
     ScrollView currentScrollView;
     Store.Topic currentTopic;
@@ -258,6 +262,16 @@ public class MainActivity extends Activity {
     public int bookColumns() { return readerController.bookColumns(); }
     boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag) {
         return thumbLoader.beginThumbLoad(key, imageView, expectedTag);
+    }
+
+    boolean beginThumbLoad(String key, ImageView imageView, Object expectedTag,
+            Runnable retry, Runnable onDelivered) {
+        return thumbLoader.beginThumbLoad(key, imageView, expectedTag,
+                retry, onDelivered);
+    }
+
+    void finishThumbLoad(String key) {
+        thumbLoader.finishThumbLoad(key);
     }
 
     public void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {

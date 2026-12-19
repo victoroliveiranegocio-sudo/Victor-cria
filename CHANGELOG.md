@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.5.1
+- Primeira imagem da pasta nunca mais negra: miniatura em carga tem
+  entrega garantida a quem espera, sem polling nem desistência.
+- Site permanece onde estava ao abrir/fechar imagem ou janela:
+  página congelada na posição atrás da camada, sem rolar ao topo e
+  voltar.
+
 ## 3.5.0
 - Arquitetura de telas vivas: Pastas, Imagens, pasta aberta e Livros
   continuam vivos ao sair e voltar só revela a mesma tela, na posição

@@ -259,6 +259,11 @@ final class LessonsController {
     }
 
     void loadLessonThumbInto(final ImageView imageView, final NetUtil.Video video) {
+        loadLessonThumbInto(imageView, video, true);
+    }
+
+    private void loadLessonThumbInto(final ImageView imageView,
+            final NetUtil.Video video, boolean mayRetry) {
 
         String str = "yt:" + video.id;
 
@@ -282,15 +287,17 @@ final class LessonsController {
 
         }
 
-        if (!host.beginThumbLoad(str, imageView, str)) return;
+        if (!host.beginThumbLoad(str, imageView, str,
+                mayRetry ? () -> loadLessonThumbInto(imageView, video, false) : null,
+                null)) return;
 
         try { host.thumbPool.execute(() -> {
 
             try { m104xd9fd2865(video, str, imageView); }
 
-            finally { host.thumbLoading.remove(str); }
+            finally { host.finishThumbLoad(str); }
 
-        }); } catch (RuntimeException e) { host.thumbLoading.remove(str); }
+        }); } catch (RuntimeException e) { host.finishThumbLoad(str); }
 
     }
 
