@@ -60,16 +60,19 @@ final class MainMenuViews {
             return;
         }
         host.mainMenuClosing = true;
+        // retorno suave: a gaveta sai desacelerando e a tela nova só
+        // começa a assentar no fim do movimento (antes eram 110ms com
+        // aceleração dura e as duas animações brigavam)
         final FrameLayout overlay = host.mainMenuOverlay;
         final LinearLayout drawer = host.mainMenuDrawer;
         final View scrim = host.mainMenuScrim;
         // a tela nova começa a assentar enquanto a gaveta sai por cima:
         // movimento coordenado, sem esperar a gaveta sumir para trocar
-        if (after != null) host.mainHandler.postDelayed(after, 110L);
+        if (after != null) host.mainHandler.postDelayed(after, 170L);
         if (scrim != null) {
             scrim.animate().cancel();
-            scrim.animate().alpha(0.0f).setDuration(220L)
-                    .setInterpolator(host.motionAccelerate()).start();
+            scrim.animate().alpha(0.0f).setDuration(300L)
+                    .setInterpolator(host.motionDecelerate()).start();
         }
         if (drawer == null) {
             closeMainMenuImmediately(host);
@@ -78,8 +81,8 @@ final class MainMenuViews {
         float outX = (drawer.getWidth() > 0 ? drawer.getWidth()
                 : host.getResources().getDisplayMetrics().widthPixels * 0.82f);
         drawer.animate().cancel();
-        drawer.animate().translationX(outX).alpha(0.94f)
-                .setDuration(230L).setInterpolator(host.motionAccelerate())
+        drawer.animate().translationX(outX).alpha(0.92f)
+                .setDuration(300L).setInterpolator(host.motionDecelerate())
                 .withEndAction(() -> {
                     if (overlay.getParent() instanceof ViewGroup) {
                         ((ViewGroup) overlay.getParent()).removeView(overlay);
@@ -511,5 +514,39 @@ final class MainMenuViews {
                 .setInterpolator(host.motionDecelerate()).start();
         drawer.animate().translationX(0.0f).alpha(1.0f)
                 .setDuration(300L).setInterpolator(host.motionDecelerate()).start();
+    }
+
+    /** Seção "Abas do app" reutilizável (linha separadora + abas na
+     *  ordem salva), para diálogos como Cores/Loja também terem a
+     *  continuidade de navegação do menu unificado. */
+    static void addTabsSection(MainActivity host, LinearLayout box, Runnable beforeNavigate) {
+        String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
+                          "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda",
+                          "🔗  Histórico de links", "💾  Backup"};
+        View divider = new View(host);
+        divider.setBackground(host.monoGradient(Ui.SURFACE_ALT, 1));
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
+        divLp.setMargins(0, host.dp(16), 0, host.dp(4));
+        box.addView(divider, divLp);
+        android.widget.TextView section = host.text("Abas do app", 12.0f, Ui.TEXT_DIM, true);
+        section.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
+        box.addView(section);
+        for (int tabIndex : menuOrder(host)) {
+            final int target = tabIndex;
+            boolean current = host.tab == tabIndex && host.currentTopic == null
+                    && !host.trashOpen && !host.socialWebOpen;
+            Button item = host.bigButton(names[tabIndex], current);
+            item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            item.setPadding(host.dp(16), 0, host.dp(16), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
+            lp.bottomMargin = host.dp(5);
+            item.setLayoutParams(lp);
+            item.setOnClickListener(v -> {
+                if (beforeNavigate != null) beforeNavigate.run();
+                // espera a saída suave do diálogo antes de trocar de tela
+                host.mainHandler.postDelayed(() -> goTab(host, target), 180L);
+            });
+            box.addView(item);
+        }
     }
 }

@@ -310,7 +310,14 @@ final class UiChrome {
         }
         textView.setTextSize(f * host.uiScale());
         if (f >= 17.0f) textView.setLetterSpacing(-0.015f);
-        textView.setTextColor(i);
+        // adaptatividade: texto principal/secundário contrasta com o
+        // fundo efetivo (tema + estampa), não com um cinza fixo
+        int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
+                && !themePhotoOn(host)
+                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+        if (i == Ui.TEXT) textView.setTextColor(ColorUtil.contrastText(effectiveBg));
+        else if (i == Ui.TEXT_DIM) textView.setTextColor(ColorUtil.dimText(effectiveBg));
+        else textView.setTextColor(i);
         textView.setTypeface(Appearance.typeface(z));
         return textView;
     }

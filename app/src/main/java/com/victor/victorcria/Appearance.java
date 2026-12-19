@@ -73,6 +73,7 @@ final class Appearance {
     static final int BACKDROP_WAVES = 4;     // ondas translúcidas
     static int backdrop = BACKDROP_CURRENT;
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
+    static int backdropBlur = 0; // 1 = estampa de fundo desfocada (como foto de tema)
     static int preset = 0; // índice do último preset aplicado (-1 = mescla manual)
     private static boolean loaded = false;
 
@@ -97,6 +98,7 @@ final class Appearance {
             preset = p.getInt("preset", 0);
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
+            backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
         }
@@ -113,6 +115,7 @@ final class Appearance {
                     .putInt("preset", preset)
                     .putInt("backdrop", backdrop)
                     .putInt("splash_clock", splashClock)
+                    .putInt("backdrop_blur", backdropBlur)
                     .apply();
         } catch (Exception ignored) { }
     }
@@ -276,6 +279,7 @@ final class Appearance {
             case 4: transition = clamp(value, 0, 4); break;
             case 5: backdrop = clamp(value, 0, 4); break;
             case 6: splashClock = clamp(value, 0, 1); break;
+            case 7: backdropBlur = clamp(value, 0, 1); break;
             default: return;
         }
         preset = -1;
@@ -290,6 +294,7 @@ final class Appearance {
             case 3: return folder;
             case 5: return backdrop;
             case 6: return splashClock;
+            case 7: return backdropBlur;
             default: return transition;
         }
     }

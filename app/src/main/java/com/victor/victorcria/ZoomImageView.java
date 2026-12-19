@@ -79,6 +79,7 @@ public class ZoomImageView extends ImageView {
             }
             if (Math.abs(getTranslationX() - swipeShownX) > 0.1f) {
                 setTranslationX(swipeShownX);
+                applySwipeStyle(swipeShownX);
                 if (swipeListener != null) swipeListener.onSwipeProgress(swipeShownX);
             }
             // convergiu: para o laço (dedo parado não acorda a CPU);
@@ -143,8 +144,40 @@ public class ZoomImageView extends ImageView {
         return swipeListener != null && fitMode == 0 && !isZoomed();
     }
 
+    /** Estilo de transição da loja aplicado ao deslize entre imagens:
+     *  fade esmaece com deslocamento curto, zoom encolhe/amplia,
+     *  deslize/atual mantém a saída lateral, sem animação é direto.
+     *  O progresso continua avisando a prévia (sem vazamento). */
+    private void applySwipeStyle(float dx) {
+        int trans = Appearance.transition;
+        float w = Math.max(1f, getWidth());
+        float p = Math.min(1f, Math.abs(dx) / w);
+        if (trans == Appearance.TRANS_FADE) {
+            setAlpha(1f - 0.85f * p);
+            setScaleX(1f); setScaleY(1f);
+        } else if (trans == Appearance.TRANS_ZOOM) {
+            float scale = 1f - 0.10f * p;
+            setScaleX(scale); setScaleY(scale);
+            setAlpha(1f - 0.45f * p);
+        } else {
+            setAlpha(1f); setScaleX(1f); setScaleY(1f);
+        }
+    }
+
+    private void clearSwipeStyle() {
+        setAlpha(1f); setScaleX(1f); setScaleY(1f);
+    }
+
     /** Assenta o deslize: sai da tela (troca) ou volta ao lugar (curto). */
     private void animateSwipeTo(float target, long duration, Runnable endAction) {
+        if (Appearance.transition == Appearance.TRANS_NONE) {
+            swipeShownX = target; swipeTargetX = target;
+            setTranslationX(target);
+            clearSwipeStyle();
+            if (swipeListener != null) swipeListener.onSwipeProgress(target);
+            if (endAction != null) endAction.run();
+            return;
+        }
         if (swipeAnimator != null) swipeAnimator.cancel();
         swipeSettling = true;
         final float from = getTranslationX();
@@ -157,6 +190,7 @@ public class ZoomImageView extends ImageView {
             swipeShownX = value;
             swipeTargetX = value;
             setTranslationX(value);
+            applySwipeStyle(value);
             if (swipeListener != null) swipeListener.onSwipeProgress(value);
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -168,6 +202,7 @@ public class ZoomImageView extends ImageView {
                 swipeShownX = target;
                 swipeTargetX = target;
                 setTranslationX(target);
+                if (target == 0f) clearSwipeStyle();
                 // sincroniza a prévia com a posição FINAL: sem isso,
                 // ao assentar em 0 (entrada deslizando ou deslize
                 // curto que volta), a prévia ficava visível no
@@ -399,9 +434,17 @@ public class ZoomImageView extends ImageView {
         float iw = getDrawable().getIntrinsicWidth() * scale;
         float ih = getDrawable().getIntrinsicHeight() * scale;
         float tx = v[Matrix.MTRANS_X], ty = v[Matrix.MTRANS_Y];
-        float newTx = iw <= getWidth() ? (getWidth() - iw) / 2f
+        // rolagem livre no PDF contínuo: o eixo da rolagem NÃO
+        // centraliza/encaixa a página no meio da tela (era isso que
+        // fazia a página "parar encaixada" ao trocar); só limita às
+        // bordas do composto. O eixo transversal continua centrado.
+        float newTx = fitMode == 2
+                ? Math.max(Math.min(0, getWidth() - iw), Math.min(0, tx))
+                : iw <= getWidth() ? (getWidth() - iw) / 2f
                 : Math.max(getWidth() - iw, Math.min(0, tx));
-        float newTy = ih <= getHeight() ? (getHeight() - ih) / 2f
+        float newTy = fitMode == 1
+                ? Math.max(Math.min(0, getHeight() - ih), Math.min(0, ty))
+                : ih <= getHeight() ? (getHeight() - ih) / 2f
                 : Math.max(getHeight() - ih, Math.min(0, ty));
         if (newTx != tx || newTy != ty) target.postTranslate(newTx - tx, newTy - ty);
     }
@@ -618,6 +661,7 @@ public class ZoomImageView extends ImageView {
         swipeShownX = 0f;
         swipeTargetX = 0f;
         setTranslationX(0f);
+        clearSwipeStyle();
         // reset também esconde as prévias: zerar a translação sem
         // avisar deixava a prévia congelada atrás da imagem
         if (swipeListener != null) swipeListener.onSwipeProgress(0f);

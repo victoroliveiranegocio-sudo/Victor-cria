@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.3.6
+- Correções das capturas: abas do app também no fim dos diálogos de
+  cores e da loja, ícones monocromático/fosco legíveis, capas de pasta
+  proporcionais em todos os estilos, saída de menu/diálogo suave,
+  desfoque opcional das estampas de fundo, transição escolhida no
+  deslize de imagens, rolagem livre contínua no PDF e texto adaptativo
+  ao fundo.
+
 ## 3.3.5
 - Forma pílula removida da loja de temas (quem a usava migra para a
   arredondada) e menu unificado sem fundo sólido, só com o conteúdo

@@ -377,9 +377,15 @@ public final class AppIcons {
             if (frosted) bg = ColorUtil.blend(Ui.SURFACE_ALT, 0xFFFFFFFF,
                     ColorUtil.luminance(Ui.BG) > 0.55f ? 0.25f : 0.38f);
             modeHole = modeLine ? Ui.SURFACE_ALT : bg;
+            // glifo sempre legível sobre o fundo do estilo: preto ou
+            // branco conforme a luminância real do tile (antes o
+            // monocromático/fosco usava Ui.TEXT e virava mancha quando
+            // o tema invertia o contraste)
+            boolean lightTile = ColorUtil.luminance(bg) > 0.45f;
             modeGlyph = modeLine ? color
-                    : style == Appearance.ICON_MONO || frosted ? Ui.TEXT
-                    : pastel ? darken(color, 0.38f) : Color.WHITE;
+                    : style == Appearance.ICON_MONO || frosted || pastel
+                        ? (lightTile ? 0xFF14181D : Color.WHITE)
+                    : Color.WHITE;
             float corner = style == Appearance.ICON_CIRCLE ? 0.5f
                     : style == Appearance.ICON_SQUARE ? 0.08f : 0.28f;
             if (modeLine) {
@@ -402,14 +408,19 @@ public final class AppIcons {
                 paint.setShader(null);
                 if (glassDark || frosted) {
                     // brilho de vidro na metade superior + fio de luz
-                    paint.setColor(0x2EFFFFFF);
-                    paint.setAlpha(alpha);
+                    // alpha combinado: setAlpha(alpha) depois de uma
+                    // cor translúcida tornava o brilho OPACO e ele
+                    // cobria a metade superior do glifo (mancha branca
+                    // nos estilos fosco/vidro)
+                    paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
+                            Math.round(alpha * 0.16f)));
                     canvas.drawRoundRect(new RectF(x + s * 0.06f, y + s * 0.05f,
                                     x + s * 0.94f, y + s * 0.46f),
                             s * corner, s * corner, paint);
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(Math.max(1f, s * 0.02f));
-                    paint.setColor(0x55FFFFFF);
+                    paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
+                            Math.round(alpha * 0.30f)));
                     float inset = s * 0.015f;
                     canvas.drawRoundRect(new RectF(x + inset, y + inset,
                                     x + s - inset, y + s - inset),
@@ -418,8 +429,8 @@ public final class AppIcons {
                 }
             }
             if (glyph == COLOR_DOT) {
-                paint.setColor(0x33FFFFFF);
-                paint.setAlpha(alpha);
+                paint.setColor(ColorUtil.withAlpha(0xFFFFFF,
+                        Math.round(alpha * 0.20f)));
                 canvas.drawCircle(x + s * 0.5f, y + s * 0.5f, s * 0.20f, paint);
                 return;
             }

@@ -33,6 +33,7 @@ final class ThemeStore {
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação"},
         {"Fundo da tela", "Atual", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
+        {"Desfoque da estampa de fundo", "Nítida", "Desfocada"},
     };
 
     static void show(MainActivity host) {
@@ -42,21 +43,25 @@ final class ThemeStore {
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
         scroll.addView(box);
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
         AlertDialog dialog = host.themedDialog()
                 .setTitle("Loja de temas")
                 .setView(scroll)
                 .setNegativeButton("✕ Fechar", null)
                 .show();
+        dialogHolder[0] = dialog;
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
             int y = scroll.getScrollY();
-            build(host, box, refresh[0]);
+            build(host, box, refresh[0], () -> {
+                if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+            });
             scroll.post(() -> scroll.scrollTo(0, y));
         };
         refresh[0].run();
     }
 
-    private static void build(MainActivity host, LinearLayout box, Runnable refresh) {
+    private static void build(MainActivity host, LinearLayout box, Runnable refresh, Runnable dismissDialog) {
         box.removeAllViews();
         box.addView(host.text("Temas prontos", 17.0f, Ui.TEXT, true));
         box.addView(host.text("Um toque aplica o visual inteiro. Depois você pode mesclar "
@@ -133,6 +138,8 @@ final class ThemeStore {
         box.addView(host.text("Fontes desta versão são as do sistema Android (livres e já "
                 + "no aparelho). Baixar fontes de sites gratuitos pode vir depois, "
                 + "com licença conferida.", 12.0f, Ui.TEXT_DIM, false));
+        // continuidade: depois da linha, as abas do app (como no menu ☰)
+        MainMenuViews.addTabsSection(host, box, dismissDialog);
     }
 
     private static TextView sectionTitle(MainActivity host, String title) {

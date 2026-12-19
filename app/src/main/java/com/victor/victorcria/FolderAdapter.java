@@ -13,7 +13,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Grade de pastas com colagem de capas. Extraído da MainActivity na refatoração. */
+/** Grade de pastas com colagem de capas. Extraído da MainActivity na refatoração.
+ *
+ *  Layout da capa em coordenadas proporcionais absolutas (FrameLayout),
+ *  reaplicado a cada bind: a versão anterior usava pesos de LinearLayout
+ *  com margens negativas para o gradiente, e a distribuição de pesos
+ *  deformava a colagem (imagens de tamanhos irregulares, buracos e
+ *  cantos inconsistentes entre pastas, em todos os estilos). */
 final class FolderAdapter extends BaseAdapter {
     private final MainActivity host;
     FolderAdapter(MainActivity host) {
@@ -29,8 +35,14 @@ final class FolderAdapter extends BaseAdapter {
         return imageView;
     }
 
+    /** Raio efetivo da capa: estilo escolhido, com teto pela altura
+     *  (redonda não vira oval cortando a colagem em célula baixa). */
+    private float stripRadiusPx(int frameH) {
+        return Math.min(host.dp(Appearance.folderRadiusDp()), frameH / 2f);
+    }
+
     /** Fundo + recorte arredondado da faixa, lendo o estilo ATUAL. */
-    private void applyStripStyle(final LinearLayout strip) {
+    private void applyStripStyle(final FrameLayout strip, final int frameH) {
         strip.setBackground(host.monoGradientExact(Ui.SURFACE_ALT,
                 Appearance.folderRadiusDp()));
         strip.setClipToOutline(true);
@@ -38,10 +50,47 @@ final class FolderAdapter extends BaseAdapter {
             @Override
             public void getOutline(View view2, Outline outline) {
                 outline.setRoundRect(0, 0, view2.getWidth(), view2.getHeight(),
-                        host.dp(Appearance.folderRadiusDp()));
+                        stripRadiusPx(frameH));
             }
         });
         strip.invalidateOutline();
+    }
+
+    private void place(GradientImageView v, int x, int y, int w, int h) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                Math.max(1, w), Math.max(1, h));
+        lp.leftMargin = x;
+        lp.topMargin = y;
+        v.setLayoutParams(lp);
+    }
+
+    /** Posições proporcionais da capa, iguais para toda pasta do mesmo
+     *  estilo; a sobreposição é só a largura do gradiente. */
+    private void layoutCover(ViewHolders.FolderHolder holder, int cellW, int frameH) {
+        int fade = host.dp(18);
+        if (Appearance.folderPanorama()) {
+            GradientImageView[] strip = {holder.big, holder.top,
+                    holder.bottom, holder.extra1};
+            int quarter = cellW / 4;
+            for (int k = 0; k < strip.length; k++) {
+                int x = k * quarter - (k > 0 ? fade : 0);
+                int w = (k == strip.length - 1 ? cellW - k * quarter : quarter)
+                        + (k > 0 ? fade : 0);
+                place(strip[k], x, 0, w, frameH);
+                strip[k].setVisibility(View.VISIBLE);
+            }
+            if (holder.extra2 != null) holder.extra2.setVisibility(View.GONE);
+        } else {
+            int bigW = cellW * 2 / 3;
+            int sideX = bigW - fade;
+            int sideW = cellW - bigW + fade;
+            int halfH = frameH / 2;
+            place(holder.big, 0, 0, bigW, frameH);
+            place(holder.top, sideX, 0, sideW, halfH);
+            place(holder.bottom, sideX, halfH - fade, sideW, frameH - halfH + fade);
+            if (holder.extra1 != null) holder.extra1.setVisibility(View.GONE);
+            if (holder.extra2 != null) holder.extra2.setVisibility(View.GONE);
+        }
     }
 
     private void loadCover(ImageView imageView, Store.Topic topic, int i) {
@@ -82,51 +131,22 @@ final class FolderAdapter extends BaseAdapter {
             linearLayout.setOrientation(1);
             folderHolder = new ViewHolders.FolderHolder();
             folderHolder.folderStyle = Appearance.folder;
-            LinearLayout linearLayout2 = new LinearLayout(host);
-            linearLayout2.setOrientation(0);
-            folderHolder.strip = linearLayout2;
-            applyStripStyle(linearLayout2);
-            int folderColumns = host.folderColumns();
-            int dp = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(32)) - host.dp((folderColumns - 1) * 12)) / folderColumns;
-            linearLayout2.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout strip = new FrameLayout(host);
+            folderHolder.strip = strip;
             folderHolder.big = collageImage();
             folderHolder.top = collageImage();
             folderHolder.bottom = collageImage();
             folderHolder.extra1 = collageImage();
             folderHolder.extra2 = collageImage();
-            // miniaturas coladas, sem espaçamento: cada imagem se
-            // sobrepõe à vizinha pela largura do gradiente e esmaece
-            // sobre ela (crossfade), sem corte seco entre uma e outra
-            int fade = host.dp(18);
-            if (Appearance.folderPanorama()) {
-                // panorâmica: faixa larga com as fotos internas lado a lado
-                GradientImageView[] strip = {folderHolder.big, folderHolder.top,
-                        folderHolder.bottom, folderHolder.extra1};
-                for (int k = 0; k < strip.length; k++) {
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1.0f);
-                    if (k > 0) lp.leftMargin = -fade;
-                    strip[k].setLayoutParams(lp);
-                    linearLayout2.addView(strip[k]);
-                }
-            } else {
-                folderHolder.big.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 2.0f));
-                linearLayout2.addView(folderHolder.big);
-                LinearLayout linearLayout3 = new LinearLayout(host);
-                linearLayout3.setOrientation(1);
-                folderHolder.top.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1.0f));
-                linearLayout3.addView(folderHolder.top);
-                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, 0, 1.0f);
-                layoutParams2.topMargin = -fade;
-                folderHolder.bottom.setLayoutParams(layoutParams2);
-                linearLayout3.addView(folderHolder.bottom);
-                LinearLayout.LayoutParams columnParams = new LinearLayout.LayoutParams(0, -1, 1.0f);
-                columnParams.leftMargin = -fade;
-                linearLayout2.addView(linearLayout3, columnParams);
-            }
+            strip.addView(folderHolder.big);
+            strip.addView(folderHolder.top);
+            strip.addView(folderHolder.bottom);
+            strip.addView(folderHolder.extra1);
+            strip.addView(folderHolder.extra2);
             FrameLayout frameLayout = new FrameLayout(host);
-            frameLayout.setLayoutParams(new LinearLayout.LayoutParams(-1,
-                    (int) (dp * (Appearance.folderPanorama() ? 0.36f : 0.82f))));
-            frameLayout.addView(linearLayout2);
+            folderHolder.coverFrame = frameLayout;
+            strip.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+            frameLayout.addView(strip);
             folderHolder.dragBadge = host.text("⠿", 18.0f, Ui.ACCENT_TEXT, true);
             folderHolder.dragBadge.setGravity(17);
             folderHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 20));
@@ -145,10 +165,19 @@ final class FolderAdapter extends BaseAdapter {
             linearLayout.addView(folderHolder.count);
             linearLayout.setTag(folderHolder);
         }
-        // estilo reaplicado a cada bind: vista reciclada ou troca de
-        // tema nunca fica com raio/fundo antigos (algumas pastas
-        // apareciam quadradas enquanto outras arredondavam)
-        if (folderHolder.strip != null) applyStripStyle(folderHolder.strip);
+        int folderColumns = host.folderColumns();
+        int cellW = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(32))
+                - host.dp((folderColumns - 1) * 12)) / folderColumns;
+        int frameH = (int) (cellW * (Appearance.folderPanorama() ? 0.36f : 0.82f));
+        if (folderHolder.coverFrame != null) {
+            folderHolder.coverFrame.setLayoutParams(
+                    new LinearLayout.LayoutParams(-1, frameH));
+        }
+        // estilo + layout reaplicados a cada bind: vista reciclada ou
+        // troca de tema nunca fica com raio/posições antigos (algumas
+        // pastas apareciam sem o estilo enquanto outras pegavam)
+        if (folderHolder.strip != null) applyStripStyle(folderHolder.strip, frameH);
+        layoutCover(folderHolder, cellW, frameH);
         folderHolder.dragBadge.setBackground(host.roundedBg(Ui.SELECT, 20));
         Store.Topic topic = (Store.Topic) host.filteredTopics.get(i);
         folderHolder.name.setText(topic.name.toUpperCase(Locale.ROOT));
@@ -178,9 +207,13 @@ final class FolderAdapter extends BaseAdapter {
             folderHolder.extra1.setFadeLeftPx(size > 3 ? fade : 0);
             folderHolder.extra1.setFadeTopPx(0);
         }
-        // nome/contagem acompanham a fonte escolhida mesmo em vista reciclada
+        // nome/contagem acompanham fonte e contraste mesmo em vista reciclada
         folderHolder.name.setTypeface(Appearance.typeface(true));
         folderHolder.count.setTypeface(Appearance.typeface(false));
+        int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
+                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+        folderHolder.name.setTextColor(ColorUtil.contrastText(effectiveBg));
+        folderHolder.count.setTextColor(ColorUtil.dimText(effectiveBg));
         folderHolder.dragBadge.setVisibility(host.reorderFoldersMode ? 0 : 8);
         if (host.reorderFoldersMode && i == host.dragFromPosition) {
             f = 0.35f;

@@ -1620,6 +1620,7 @@ public class MainActivity extends Activity {
                 direction = 1;
             } else if (depth < this.lastNavDepth) {
                 direction = -1;
+                soft = true; // retorno suave, sem tranco ao sair de menu/tela
             } else if (this.tab != this.lastRenderTab) {
                 direction = Integer.compare(menuPosition(this.tab), menuPosition(this.lastRenderTab));
                 if (direction == 0) direction = 1;

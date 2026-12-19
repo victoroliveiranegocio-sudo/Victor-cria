@@ -210,6 +210,10 @@ final class ThemeDialogs {
         });
         box.addView(custom);
         box.addView(host.text("O tema muda fundo, abas, sub-abas e botões do app inteiro e fica salvo. No tema por foto, a foto vira o fundo (nítida ou desfocada, você regula o borrão) e as cores combinam com ela.", 12.0f, Ui.TEXT_DIM, false));
+        // continuidade: depois da linha, as abas do app (como no menu ☰)
+        MainMenuViews.addTabsSection(host, box, () -> {
+            if (holder[0] != null) holder[0].dismiss();
+        });
         ScrollView themeScroll = new ElasticScrollView(host);
         themeScroll.addView(box);
         holder[0] = host.themedDialog()

@@ -310,6 +310,20 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
 
     }
 
+    /** Texto principal legível sobre qualquer fundo (preto ou branco). */
+    public static int contrastText(int bg) {
+        return luminance(bg) > 0.45f ? 0xFF14181D : 0xFFFFFFFF;
+    }
+
+    /** Texto secundário adaptativo: mistura o texto principal com o
+     *  fundo só até onde continua legível (nunca some no fundo, como
+     *  acontecia com o cinza fixo sobre estampa azul clara). */
+    public static int dimText(int bg) {
+        int ink = contrastText(bg);
+        // 62% de tinta: secundário, mas com contraste de verdade
+        return blend(bg, ink, 0.62f);
+    }
+
     public static String hexOf(int i) {
         return String.format(Locale.ROOT, "#%02X%02X%02X", Integer.valueOf(Color.red(i)), Integer.valueOf(Color.green(i)), Integer.valueOf(Color.blue(i)));
     }

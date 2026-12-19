@@ -1,5 +1,6 @@
 package com.victor.victorcria;
 
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -40,18 +41,24 @@ final class ThemeBackdrop extends Drawable {
         canvas.drawRect(b, paint);
         paint.setShader(null);
 
+        // desfoque opcional da estampa (loja): formas borradas como a
+        // foto de tema desfocada; a base em gradiente continua nítida
+        if (Appearance.backdropBlur == 1) {
+            paint.setMaskFilter(new BlurMaskFilter(
+                    Math.max(12f, w * 0.045f), BlurMaskFilter.Blur.NORMAL));
+        }
         switch (Appearance.backdrop) {
             case Appearance.BACKDROP_SPHERES: {
                 // esferas grandes e suaves, como nos temas pastel/vidro
-                sphere(canvas, w * 0.78f, h * 0.20f, w * 0.55f, accent, light ? 70 : 46);
+                sphere(canvas, w * 0.78f, h * 0.20f, w * 0.55f, accent, light ? 52 : 36);
                 sphere(canvas, w * 0.15f, h * 0.52f, w * 0.42f,
-                        ColorUtil.blend(accent, Ui.SURFACE, 0.4f), light ? 60 : 38);
-                sphere(canvas, w * 0.85f, h * 0.88f, w * 0.62f, accent, light ? 55 : 34);
+                        ColorUtil.blend(accent, Ui.SURFACE, 0.4f), light ? 44 : 30);
+                sphere(canvas, w * 0.85f, h * 0.88f, w * 0.62f, accent, light ? 40 : 26);
                 break;
             }
             case Appearance.BACKDROP_GRADIENT: {
                 // faixa de "horizonte" translúcida na parte baixa
-                paint.setColor(ColorUtil.withAlpha(accent, light ? 60 : 42));
+                paint.setColor(ColorUtil.withAlpha(accent, light ? 44 : 32));
                 paint.setAlpha(alpha);
                 Path hill = new Path();
                 hill.moveTo(0, h * 0.78f);
@@ -98,7 +105,7 @@ final class ThemeBackdrop extends Drawable {
             case Appearance.BACKDROP_WAVES: {
                 for (int i = 0; i < 3; i++) {
                     float baseY = h * (0.62f + i * 0.13f);
-                    paint.setColor(ColorUtil.withAlpha(accent, 30 + i * 14));
+                    paint.setColor(ColorUtil.withAlpha(accent, 22 + i * 10));
                     paint.setAlpha(alpha);
                     Path wave = new Path();
                     wave.moveTo(0, baseY);
@@ -115,6 +122,7 @@ final class ThemeBackdrop extends Drawable {
             default:
                 break;
         }
+        paint.setMaskFilter(null);
     }
 
     private void sphere(Canvas canvas, float cx, float cy, float r, int color, int a) {

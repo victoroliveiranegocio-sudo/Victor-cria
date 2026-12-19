@@ -67,9 +67,12 @@ final class ThemeApplier {
         Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.45f);
         Ui.SEARCH_BG = Ui.SURFACE_ALT;
         Ui.SELECT = Ui.ACCENT;
-        boolean light = ColorUtil.luminance(Ui.BG) > 0.55f;
-        Ui.TEXT = light ? android.graphics.Color.parseColor("#1A1A1A") : android.graphics.Color.WHITE;
-        Ui.TEXT_DIM = light ? android.graphics.Color.parseColor("#5A5A5A") : android.graphics.Color.parseColor("#A8A8A8");
+        // texto adaptativo ao fundo real (inclui estampa procedural,
+        // que clareia o fundo): nunca ilegível em preset/mescla
+        int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
+                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+        Ui.TEXT = ColorUtil.contrastText(effectiveBg);
+        Ui.TEXT_DIM = ColorUtil.dimText(effectiveBg);
         Ui.ACCENT_TEXT = ColorUtil.luminance(Ui.ACCENT) > 0.55f ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
         return new int[]{photoActive ? 1 : 0, photoBlur};
     }

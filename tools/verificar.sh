@@ -45,6 +45,15 @@ check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImag
 must "estilo de pasta reaplicado no bind" "applyStripStyle" FolderAdapter.java
 must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore.java
 must "menu ☰ no canto superior direito" "☰ no canto superior direito" UiChrome.java
+must "abas após a linha também nos diálogos" "addTabsSection" ThemeDialogs.java
+check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
+must "glifo legível por luminância do tile" "lightTile" AppIcons.java
+must "capa de pasta proporcional sem margem negativa" "layoutCover" FolderAdapter.java
+must "retorno de menu suave" "retorno suave" MainMenuViews.java
+must "desfoque da estampa de fundo" "backdropBlur" ThemeBackdrop.java
+must "transição da loja no deslize de imagens" "applySwipeStyle" ZoomImageView.java
+must "PDF contínuo sem encaixar página" "rolagem livre no PDF" ZoomImageView.java
+must "texto adaptativo ao fundo" "dimText" ColorUtil.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

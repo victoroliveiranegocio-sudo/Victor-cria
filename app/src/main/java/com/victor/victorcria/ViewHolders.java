@@ -27,7 +27,8 @@ final class ViewHolders {
         GradientImageView extra1;
         GradientImageView extra2;
         int folderStyle = -1;
-        android.widget.LinearLayout strip;
+        android.widget.FrameLayout strip;
+        android.widget.FrameLayout coverFrame;
         TextView count;
         TextView dragBadge;
         TextView name;
