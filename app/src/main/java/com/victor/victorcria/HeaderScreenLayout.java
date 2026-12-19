@@ -206,8 +206,9 @@ final class HeaderScreenLayout extends LinearLayout {
                         boolean topAligned = vg == 0
                                 || vg == android.view.Gravity.TOP;
                         if (topAligned && flp.topMargin < targetPad) {
+                            // mutação direta: setLayoutParams aqui
+                            // pediria relayout dentro do measure
                             flp.topMargin = targetPad;
-                            c.setLayoutParams(flp);
                         }
                     }
                 }

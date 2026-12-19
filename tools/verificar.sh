@@ -107,6 +107,12 @@ must "aulas parcial fora do cache" "resultado parcial (um lado falhou) não entr
 must "menu arrasto desarma rolagem" "requestDisallowInterceptTouchEvent(true)" MainMenuViews.java
 must "voltar não age atrás da splash" "voltar não age atrás da tela de início" MainActivity.java
 must "texto sobre destaque por contraste" "ACCENT_TEXT = ColorUtil.contrastText" ThemeApplier.java
+# voltar nunca fecha o app de tela interna (gesto/predictive back)
+check "voltar sem super.onBackPressed" "super.onBackPressed" MainActivity.java
+must "voltar unificado handleBack" "boolean handleBack()" MainActivity.java
+must "predictive back mesmo caminho" "registerOnBackInvokedCallback" MainActivity.java
+must "voltar consome DOWN e UP" "KEYCODE_BACK" MainActivity.java
+must "espera de miniatura para fora da tela" "isAttachedToWindow" ThumbLoader.java
 check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

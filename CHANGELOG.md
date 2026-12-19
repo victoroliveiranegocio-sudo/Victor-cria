@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.4.5
+- Correção urgente: o gesto de voltar fechava o app ao sair de pasta
+  e de qualquer tela interna. Agora tecla, gesto e predictive back
+  seguem o mesmo caminho: voltam uma tela por vez e só pedem
+  confirmação na tela principal.
+
 ## 3.4.4
 - Varredura completa do app: backup passa a levar a loja de temas e
   nunca é sobrescrito por save pendente, exportações gravam tudo antes,

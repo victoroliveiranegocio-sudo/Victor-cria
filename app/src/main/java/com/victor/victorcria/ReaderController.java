@@ -511,13 +511,13 @@ final class ReaderController {
 
             if (!host.beginThumbLoad(str, imageView, str)) return;
 
-            host.thumbPool.execute(() -> {
+            try { host.thumbPool.execute(() -> {
 
                 try { m103lambda$loadBookThumbInto$94$comvictorvictorcriaMainActivity(book, str, imageView, textView); }
 
                 finally { host.thumbLoading.remove(str); }
 
-            });
+            }); } catch (RuntimeException e) { host.thumbLoading.remove(str); }
 
         }
 

@@ -2436,22 +2436,102 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (this.splashShowing) return; // voltar não age atrás da tela de início
-        if (this.viewerController.open) {
-            closeViewerAnimated();
-            return;
-        }
+        // NUNCA o voltar padrao da Activity: ele fecha o app em qualquer
+        // tela interna (pasta aberta, prancheta, livro, site,
+        // lixeira, cores...). O gesto de voltar do sistema e o
+        // predictive back chamam onBackPressed/callback direto,
+        // sem passar pelo dispatchKeyEvent — era o "app fecha ao
+        // sair da pasta" do vídeo. Todo voltar passa por handleBack.
+        handleBack();
+    }
+
+    /** Único caminho do voltar (tecla, gesto e predictive back):
+     *  fecha a camada mais interna; na tela principal pergunta
+     *  antes de sair. Retorna sempre true (consumido). */
+    boolean handleBack() {
+        if (this.splashShowing) return true; // voltar não age atrás da tela de início
         if (this.mainMenuOverlay != null) {
             closeMainMenuAnimated(null);
-            return;
+            return true;
         }
-        // voltar na tela principal = sair: pergunta com o mascote
-        if (this.currentTopic == null && !this.readerController.readerOpen && !this.viewerController.open
-                && !this.trashOpen && !this.socialWebOpen && !this.boardOpen) {
-            confirmExit();
-        } else {
-            super.onBackPressed();
+        if (this.socialPopupClosing) {
+            return true;
         }
+        if (this.socialPopupOverlay != null) {
+            WebView webView2 = this.socialPopupWebView;
+            if (webView2 == null || !webView2.canGoBack()) {
+                closeSocialPopup(shouldReloadAfterPopup());
+            } else {
+                this.socialPopupWebView.goBack();
+            }
+            return true;
+        }
+        if (this.socialWebOpen && this.socialWebView != null) {
+            if (this.socialWebView.canGoBack()) {
+                cancelScrollCollect(false);
+                this.socialWebView.goBack();
+            } else {
+                closeSocialBrowser();
+            }
+            return true;
+        }
+        if (this.readerController.readerOpen) {
+            closeReader();
+            return true;
+        }
+        if (this.viewerController.open) {
+            closeViewerAnimated();
+            return true;
+        }
+        if (this.notesPopup != null && this.notesPopup.isShowing()) {
+            this.notesPopup.dismiss();
+            return true;
+        }
+        if (this.tabsController.jointPopup != null
+                && this.tabsController.jointPopup.isShowing()) {
+            this.tabsController.jointPopup.dismiss();
+            return true;
+        }
+        if (this.trashOpen) {
+            this.trashOpen = false;
+            this.tab = TAB_PROFILE;
+            render();
+            return true;
+        }
+        if (this.reorderImagesMode || this.reorderFoldersMode) {
+            finishReorder();
+            return true;
+        }
+        if (this.selectionMode) {
+            exitSelection();
+            render();
+            return true;
+        }
+        if (this.appFullscreen || this.boardFullscreen) {
+            this.appFullscreen = false;
+            this.boardFullscreen = false;
+            render();
+            return true;
+        }
+        if (this.currentTopic != null) {
+            this.currentTopic = null;
+            this.tab = TAB_FOLDERS;
+            render();
+            return true;
+        }
+        if (this.tab == TAB_BOARD && this.boardOpen) {
+            this.boardOpen = false;
+            render();
+            return true;
+        }
+        if (this.tab == TAB_COLORS && this.colorsController.colorsTopic > 0) {
+            this.colorsController.colorsTopic = 0;
+            render();
+            return true;
+        }
+        // tela principal: sair só com confirmação do mascote
+        confirmExit();
+        return true;
     }
 
     /** Menu ☰ estilo Telegram: gaveta com todas as abas; tocar abre a aba em tela cheia. */
@@ -2570,88 +2650,15 @@ public class MainActivity extends Activity {
 
     @Override // android.app.Activity, android.view.Window.Callback
     public boolean dispatchKeyEvent(KeyEvent keyEvent) {
-        WebView webView;
-        if (keyEvent.getKeyCode() == TAB_LESSONS && keyEvent.getAction() == 1) {
-            if (this.splashShowing) return true;
-            if (this.mainMenuOverlay != null) {
-                closeMainMenuAnimated(null);
-                return true;
-            }
-            if (this.socialPopupClosing) {
-                return true;
-            }
-            if (this.socialPopupOverlay != null) {
-                WebView webView2 = this.socialPopupWebView;
-                if (webView2 == null || !webView2.canGoBack()) {
-                    closeSocialPopup(shouldReloadAfterPopup());
-                } else {
-                    this.socialPopupWebView.goBack();
-                }
-                return true;
-            }
-            if (this.socialWebOpen && (webView = this.socialWebView) != null) {
-                if (webView.canGoBack()) {
-                    cancelScrollCollect(false);
-                    this.socialWebView.goBack();
-                } else {
-                    closeSocialBrowser();
-                }
-                return true;
-            }
-            if (this.readerController.readerOpen) {
-                closeReader();
-                return true;
-            }
-            if (this.trashOpen) {
-                this.trashOpen = false;
-                this.tab = TAB_PROFILE;
-                render();
-                return true;
-            }
-            if (this.viewerController.open) {
-                this.viewerController.open = false;
-                render();
-                return true;
-            }
-            if (this.reorderImagesMode || this.reorderFoldersMode) {
-                finishReorder();
-                return true;
-            }
-            if (this.selectionMode) {
-                exitSelection();
-                render();
-                return true;
-            }
-            if (this.currentTopic != null) {
-                this.currentTopic = null;
-                this.tab = 1;
-                render();
-                return true;
-            }
-            if (this.tab == 2 && this.boardOpen) {
-                this.boardOpen = false;
-                render();
-                return true;
-            }
-            if (this.notesPopup != null && this.notesPopup.isShowing()) {
-                this.notesPopup.dismiss();
-                return true;
-            }
-            if (this.appFullscreen || this.boardFullscreen) {
-                this.appFullscreen = false;
-                this.boardFullscreen = false;
-                render();
-                return true;
-            }
-            if (this.tab == TAB_COLORS && this.colorsController.colorsTopic > 0) {
-                this.colorsController.colorsTopic = 0;
-                render();
-                return true;
-            }
+        if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            // consome DOWN e UP: sem isso o Activity rastreia o DOWN
+            // e o sistema chama onBackPressed depois do nosso UP,
+            // fechando o app logo após voltar uma tela
+            if (keyEvent.getAction() == KeyEvent.ACTION_UP) handleBack();
+            return true;
         }
         return super.dispatchKeyEvent(keyEvent);
     }
-
 
     /* renamed from: lambda$boardPickerDialog$56$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m33lambda$boardPickerDialog$56$comvictorvictorcriaMainActivity(Consumer consumer, String str) {
@@ -3528,6 +3535,13 @@ public class MainActivity extends Activity {
         MiniPlayerViews.build(this);
         buildMascotCard();
         setContentView(this.root);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            // gesto/predictive back: mesmo caminho da tecla voltar,
+            // nunca fecha o app de uma tela interna
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    () -> handleBack());
+        }
         // app preenche 100% da tela, inclusive a área da câmera (cutout)
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();

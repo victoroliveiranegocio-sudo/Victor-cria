@@ -171,6 +171,7 @@ final class FolderImageTabs {
         if (host.reorderFoldersMode) {
             return;
         }
+        if (i < 0 || i >= host.filteredTopics.size()) return;
         host.currentTopic = host.filteredTopics.get(i);
         host.exitSelection();
         host.render();
@@ -181,6 +182,7 @@ final class FolderImageTabs {
             host.startReorderDrag(view, i, host.folderAdapter);
             return true;
         }
+        if (i < 0 || i >= host.filteredTopics.size()) return true;
         host.folderOptions(host.filteredTopics.get(i));
         return true;
     }
@@ -195,11 +197,13 @@ final class FolderImageTabs {
     }
 
     static void m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(MainActivity host, AdapterView adapterView, View view, int i, long j) {
+        if (i < 0 || i >= host.filteredImages.size()) return;
         ImageRef imageRef = host.filteredImages.get(i);
         host.openViewer(imageRef.topic, imageRef.item, view);
     }
 
     static boolean m211lambda$showImagesTab$32$comvictorvictorcriaMainActivity(MainActivity host, AdapterView adapterView, View view, int i, long j) {
+        if (i < 0 || i >= host.filteredImages.size()) return true;
         ImageRef imageRef = host.filteredImages.get(i);
         host.imageOptions(imageRef.topic, imageRef.item, false);
         return true;

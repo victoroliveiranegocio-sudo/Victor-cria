@@ -253,6 +253,7 @@ final class FolderDetailViews {
         if (host.reorderImagesMode) {
             return;
         }
+        if (i < 0 || i >= list.size()) return;
         ImageRef imageRef = (ImageRef) list.get(i);
         if (!host.selectionMode) {
             host.openViewer(imageRef.topic, imageRef.item, view);
@@ -269,6 +270,7 @@ final class FolderDetailViews {
         if (host.reorderImagesMode) {
             host.startReorderDrag(view, i, imageGridAdapter);
         } else if (!host.selectionMode) {
+            if (i < 0 || i >= list.size()) return true;
             ImageRef imageRef = (ImageRef) list.get(i);
             host.imageOptions(imageRef.topic, imageRef.item, true);
         }

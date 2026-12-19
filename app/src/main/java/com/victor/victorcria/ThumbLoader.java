@@ -24,6 +24,9 @@ final class ThumbLoader {
 
     private void waitForThumb(String key, ImageView imageView, Object expectedTag, int attempt) {
         host.mainHandler.postDelayed(() -> {
+            // saiu da tela (voltar/troca de aba): não segura a vista
+            // nem continua a cadeia de espera por até 7 s
+            if (!imageView.isAttachedToWindow()) return;
             if (!expectedTag.equals(imageView.getTag())) return;
             Bitmap b = host.thumbCache.get(key);
             if (b != null) { imageView.setImageBitmap(b); return; }
@@ -40,10 +43,10 @@ final class ThumbLoader {
         } else {
             imageView.setImageBitmap(null);
             if (!host.beginThumbLoad(key, imageView, imageItem.id)) return;
-            host.thumbPool.execute(() -> {
+            try { host.thumbPool.execute(() -> {
                 try { m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView); }
                 finally { host.thumbLoading.remove(key); }
-            });
+            }); } catch (RuntimeException e) { host.thumbLoading.remove(key); }
         }
     }
 
@@ -66,10 +69,10 @@ final class ThumbLoader {
         }
         final String currentSocialUrl = host.currentSocialUrl();
         if (!host.beginThumbLoad(str, imageView, str)) return;
-        host.thumbPool.execute(() -> {
+        try { host.thumbPool.execute(() -> {
             try { m108xd4e4fd8d(str, i, bestUrl, currentSocialUrl, imageView); }
             finally { host.thumbLoading.remove(str); }
-        });
+        }); } catch (RuntimeException e) { host.thumbLoading.remove(str); }
     }
 
     void m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(final Store.ImageItem imageItem, final ImageView imageView) {
