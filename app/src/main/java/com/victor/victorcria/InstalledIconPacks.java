@@ -50,12 +50,6 @@ final class InstalledIconPacks {
     private InstalledIconPacks() { }
 
     static final String DIR = "installed-icons";
-    /** Busca online de pacotes no formato do app (.vcicones): ainda
-     *  não há catálogo público do formato novo, então abre a busca
-     *  pelo formato dentro do app; o download .vcicones/.zip com
-     *  icones.json cai no mesmo fluxo validado de instalação. */
-    static final String ONLINE_URL = "https://www.google.com/search?q="
-            + "%22.vcicones%22+OR+%22victor-cria-icones%22";
 
     static final class InstalledPack {
         String id, name, desc;

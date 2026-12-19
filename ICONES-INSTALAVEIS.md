@@ -20,8 +20,9 @@ caminho isolado igual ao das fontes ("+ fontes"):
   ícone/função do app identificado (nome, id, semântica e termos de
   busca pt/en). Tocar numa função abre o site escolhido já no ícone
   relacionado daquela função (ou na busca filtrada pelo termo dela).
-- **Buscar pacote `.vcicones` online**: abre a busca por pacotes do
-  formato dentro do app. Baixar um `.vcicones` — ou um `.zip` com
+- **Abrir sites livres de ícones**: abre diretamente Iconify,
+  Lucide, Tabler ou Phosphor (nunca busca genérica pelo formato do
+  app, que só existe aqui dentro). Baixar um `.vcicones` — ou um `.zip` com
   `icones.json` dentro — cai no mesmo fluxo validado de instalação,
   sem recarregar a página (ela fica congelada onde parou) e sem mexer
   no download de imagens nem na grade de imagens do site.

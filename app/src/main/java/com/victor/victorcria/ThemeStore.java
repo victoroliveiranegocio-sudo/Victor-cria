@@ -425,7 +425,7 @@ final class ThemeStore {
                                 + "Phosphor, Iconify)",
                         "Buscar por função nos sites livres",
                         "Instalar do celular (.vcicones)",
-                        "Buscar pacote .vcicones online"},
+                        "Abrir sites livres de ícones"},
                         (d, w) -> {
                             if (w == 0) {
                                 showCatalogSets(host, dismissDialog);
@@ -435,9 +435,7 @@ final class ThemeStore {
                                 dismissDialog.run();
                                 pickIconPackFile(host);
                             } else {
-                                dismissDialog.run();
-                                SocialBrowser.openSocialUrl(host, "Ícones",
-                                        InstalledIconPacks.ONLINE_URL);
+                                showFreeIconSites(host, dismissDialog);
                             }
                         })
                 .setNegativeButton("Cancelar", null)
@@ -446,6 +444,30 @@ final class ThemeStore {
         box.addView(host.text("Pacotes de ícones entram no backup "
                 + "completo e voltam na restauração. Use só material de "
                 + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+    }
+
+    /** Buscar online de ícones: abre diretamente os sites livres
+     *  pré-configurados (Iconify, Lucide, Tabler, Phosphor) — nunca
+     *  busca genérica pelo formato do app (.vcicones), que não existe
+     *  fora daqui e não encontra nada. */
+    private static void showFreeIconSites(MainActivity host,
+                                          Runnable dismissDialog) {
+        String[] items = new String[IconCatalog.SET_COUNT];
+        for (int i = 0; i < IconCatalog.SET_COUNT; i++) {
+            IconCatalog.IconSet set = IconCatalog.SETS[i];
+            items[i] = set.label + " — " + set.homeUrl
+                    + " (licença " + set.license + ")";
+        }
+        host.themedDialog()
+                .setTitle("Sites livres de ícones")
+                .setItems(items, (d, w) -> {
+                    dismissDialog.run();
+                    SocialBrowser.openSocialUrl(host,
+                            IconCatalog.SETS[w].label,
+                            IconCatalog.SETS[w].homeUrl);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     /** Conjuntos livres pré-configurados: um toque baixa só os

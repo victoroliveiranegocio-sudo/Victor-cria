@@ -258,6 +258,9 @@ must "fechar é X nunca exclamação" "nunca exclamação" IconCatalog.java
 must "baixar conjunto pronto do catálogo" "downloadCatalogSet" InstalledIconPacks.java
 must "download do catálogo só Iconify" "isAllowedDownloadUrl" InstalledIconPacks.java
 must "buscar por função nos sites" "showFunctionCatalog" ThemeStore.java
+must "buscar online ícones abre sites livres" "showFreeIconSites" ThemeStore.java
+check "sem busca genérica pelo formato de ícones" "victor-cria-icones%22" InstalledIconPacks.java
+check "sem opção buscar pacote online" "Buscar pacote .vcicones online" ThemeStore.java
 must "svg do catálogo com whitelist" "fora da whitelist" SvgIcon.java
 must "svg recusa script" "lower.contains(\"<script\")" SvgIcon.java
 # versionCode sempre maior que a última versão entregue

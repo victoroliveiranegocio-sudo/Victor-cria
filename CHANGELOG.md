@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.8.1
+- "+ ícones" sem busca inútil pelo formato do app: a opção virou
+  "Abrir sites livres de ícones" (Iconify, Lucide, Tabler,
+  Phosphor) direto dentro do app.
+
 ## 3.8.0
 - Ícones com desenhos realmente variados: 14 estilos na loja
   (preenchido, duplo tom, traço fino/grosso, vazado, vidro, pastel,
