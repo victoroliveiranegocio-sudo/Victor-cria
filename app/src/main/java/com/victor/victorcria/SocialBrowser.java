@@ -1447,6 +1447,30 @@ final class SocialBrowser {
     }
 
     static void collectImagesFromPage(MainActivity host, int i) {
+        // Site de ícones: os desenhos são ícones (a coleta os ignora
+        // e dizia "nenhuma imagem"). Orienta para o conjunto pronto
+        // mapeado por função, sem tocar página/posição; quem quiser
+        // imagens mesmo assim segue pelo botão neutro.
+        if (IconCatalog.isIconSiteUrl(currentSocialUrl(host))) {
+            host.themedDialog().setTitle("Site de ícones")
+                    .setMessage("Aqui os desenhos são ícones, não "
+                            + "imagens para a pasta. Para usar este "
+                            + "estilo no app, baixe o conjunto pronto: "
+                            + "só os ícones relacionados às funções, "
+                            + "num toque, sem nada manual.")
+                    .setPositiveButton("Baixar conjunto pronto",
+                            (d, w) -> ThemeStore.showCatalogSets(host,
+                                    () -> { }))
+                    .setNeutralButton("Baixar imagens mesmo assim",
+                            (d, w) -> collectImagesFromPageForce(host, i))
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+            return;
+        }
+        collectImagesFromPageForce(host, i);
+    }
+
+    private static void collectImagesFromPageForce(MainActivity host, int i) {
         if (host.scrollCollectActive) {
             // Tocar no ⬇ de novo no meio da leitura reiniciava do zero e
             // apagava tudo que já tinha sido acumulado.

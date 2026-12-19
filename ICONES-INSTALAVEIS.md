@@ -12,7 +12,12 @@ caminho isolado igual ao das fontes ("+ fontes"):
   loja para usar.
 - **Baixar conjunto pronto**: caminhos já instalados no app para os
   conjuntos livres **Lucide** (ISC), **Tabler** (MIT), **Phosphor**
-  (MIT) e **Iconify/Material** (Apache 2.0) — nada proprietário. Um
+  (MIT), **Iconify/Material** (Apache 2.0) e **Solar** (CC BY 4.0,
+  atribuição: Solar Icon Set por 480 Design — registrada no app, na
+  descrição do pacote instalado e aqui) — nada proprietário. Outros
+  conjuntos populares do Iconify foram avaliados; só entram os de
+  licença livre compatível e mapeáveis por função sem desenho sem
+  relação. Um
   toque baixa, para cada função do app, só o ícone **relacionado** do
   catálogo de funções (abaixo), valida, rasteriza e instala como
   pacote. Nada manual.
@@ -21,7 +26,7 @@ caminho isolado igual ao das fontes ("+ fontes"):
   busca pt/en). Tocar numa função abre o site escolhido já no ícone
   relacionado daquela função (ou na busca filtrada pelo termo dela).
 - **Abrir sites livres de ícones**: abre diretamente Iconify,
-  Lucide, Tabler ou Phosphor (nunca busca genérica pelo formato do
+  Lucide, Tabler, Phosphor ou Solar (nunca busca genérica pelo formato do
   app, que só existe aqui dentro). Baixar um `.vcicones` — ou um `.zip` com
   `icones.json` dentro — cai no mesmo fluxo validado de instalação,
   sem recarregar a página (ela fica congelada onde parou) e sem mexer
@@ -98,3 +103,8 @@ restauração.
 
 Exemplo pronto para testar: `exemplos/icones-exemplo.vcicones`
 (glifos simples desenhados para este formato, uso livre).
+
+Em site de ícones, "Baixar imagens desta tela" não confunde mais:
+o app reconhece o contexto e oferece baixar o conjunto pronto
+mapeado por função (com opção de baixar imagens mesmo assim), sem
+tocar página nem posição.

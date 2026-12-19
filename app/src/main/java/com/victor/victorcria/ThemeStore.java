@@ -422,7 +422,7 @@ final class ThemeStore {
                 .setTitle("+ ícones")
                 .setItems(new String[]{
                         "Baixar conjunto pronto (Lucide, Tabler, "
-                                + "Phosphor, Iconify)",
+                                + "Phosphor, Iconify, Solar)",
                         "Buscar por função nos sites livres",
                         "Instalar do celular (.vcicones)",
                         "Abrir sites livres de ícones"},
@@ -447,7 +447,7 @@ final class ThemeStore {
     }
 
     /** Buscar online de ícones: abre diretamente os sites livres
-     *  pré-configurados (Iconify, Lucide, Tabler, Phosphor) — nunca
+     *  pré-configurados (Iconify, Lucide, Tabler, Phosphor, Solar) — nunca
      *  busca genérica pelo formato do app (.vcicones), que não existe
      *  fora daqui e não encontra nada. */
     private static void showFreeIconSites(MainActivity host,
@@ -456,7 +456,9 @@ final class ThemeStore {
         for (int i = 0; i < IconCatalog.SET_COUNT; i++) {
             IconCatalog.IconSet set = IconCatalog.SETS[i];
             items[i] = set.label + " — " + set.homeUrl
-                    + " (licença " + set.license + ")";
+                    + " (licença " + set.license
+                    + (set.attribution.isEmpty() ? "" : ", " + set.attribution)
+                    + ")";
         }
         host.themedDialog()
                 .setTitle("Sites livres de ícones")
@@ -473,7 +475,7 @@ final class ThemeStore {
     /** Conjuntos livres pré-configurados: um toque baixa só os
      *  ícones relacionados às funções do app (catálogo), valida e
      *  instala como pacote — nada manual. */
-    private static void showCatalogSets(MainActivity host,
+    static void showCatalogSets(MainActivity host,
                                         Runnable dismissDialog) {
         String[] items = new String[IconCatalog.SET_COUNT];
         for (int i = 0; i < IconCatalog.SET_COUNT; i++) {
@@ -521,7 +523,7 @@ final class ThemeStore {
         scroll.addView(box);
         box.addView(host.text("Toque numa função para ver o ícone "
                 + "relacionado nos sites livres (Lucide, Tabler, "
-                + "Phosphor, Iconify). Para instalar tudo de uma vez, "
+                + "Phosphor, Iconify, Solar). Para instalar tudo de uma vez, "
                 + "use Baixar conjunto pronto.", 12.5f, Ui.TEXT_DIM, false));
         final AlertDialog[] holder = new AlertDialog[1];
         for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {

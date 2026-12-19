@@ -352,7 +352,7 @@ final class InstalledIconPacks {
 
     /**
      * Baixa um conjunto pronto pré-configurado (Lucide, Tabler,
-     * Phosphor ou Iconify/Material — licença livre): para cada
+     * Phosphor, Iconify/Material ou Solar — licença livre): para cada
      * função do app, só o ícone relacionado do catálogo
      * (IconCatalog), da API do Iconify por https, validado e
      * rasterizado aqui dentro. Função sem equivalente ou que falhar
@@ -370,7 +370,9 @@ final class InstalledIconPacks {
         String name = iconSet.label + " (catálogo)";
         String desc = "Ícones relacionados às funções do app, conjunto "
                 + "livre " + iconSet.label + " (licença "
-                + iconSet.license + ").";
+                + iconSet.license + ")."
+                + (iconSet.attribution.isEmpty() ? ""
+                        : " Atribuição: " + iconSet.attribution + ".");
         StringBuilder seed = new StringBuilder(iconSet.prefix);
         for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
             seed.append('|').append(e.key).append('=')

@@ -262,6 +262,10 @@ must "buscar online ícones abre sites livres" "showFreeIconSites" ThemeStore.ja
 check "sem busca genérica pelo formato de ícones" "victor-cria-icones%22" InstalledIconPacks.java
 check "sem opção buscar pacote online" "Buscar pacote .vcicones online" ThemeStore.java
 must "svg do catálogo com whitelist" "fora da whitelist" SvgIcon.java
+must "Solar conjunto pronto com atribuição" "480 Design" IconCatalog.java
+must "Solar mapeado por função" "SET_SOLAR" IconCatalog.java
+must "site de ícones orienta conjunto pronto" "isIconSiteUrl" SocialBrowser.java
+must "baixar imagens mesmo assim em site de ícones" "collectImagesFromPageForce" SocialBrowser.java
 must "svg recusa script" "lower.contains(\"<script\")" SvgIcon.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

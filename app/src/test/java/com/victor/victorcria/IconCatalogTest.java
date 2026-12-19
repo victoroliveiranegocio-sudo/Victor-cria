@@ -45,7 +45,7 @@ public final class IconCatalogTest {
         IconCatalog.Entry fechar = IconCatalog.entryForKey("fechar");
         for (int set = 0; set < IconCatalog.SET_COUNT; set++) {
             String name = IconCatalog.iconName(set, fechar);
-            check("x".equals(name) || "close".equals(name),
+            check("x".equals(name) || name.startsWith("close"),
                     "fechar é X, nunca exclamação: " + name);
         }
         IconCatalog.Entry aviso = IconCatalog.entryForKey("aviso");
@@ -76,8 +76,48 @@ public final class IconCatalogTest {
                     && !IconCatalog.SETS[set].license.isEmpty(),
                     "licença livre declarada: " + IconCatalog.SETS[set].label);
         }
+        // Solar (CC BY 4.0): conjunto pronto com atribuição registrada
+        check(IconCatalog.SET_COUNT == 5, "cinco conjuntos prontos");
+        check("solar".equals(IconCatalog.SETS[IconCatalog.SET_SOLAR].prefix),
+                "prefixo Solar na API do Iconify");
+        check(IconCatalog.SETS[IconCatalog.SET_SOLAR].attribution
+                .contains("480 Design"), "atribuição Solar registrada");
+        check(IconCatalog.coverage(IconCatalog.SET_SOLAR) >= 65,
+                "Solar cobre 65+ funções: "
+                        + IconCatalog.coverage(IconCatalog.SET_SOLAR));
+        check("close-bold".equals(IconCatalog.iconName(
+                IconCatalog.SET_SOLAR, fechar)), "Solar fechar é X");
+        // contexto de site de ícones (não confundir com imagens)
+        check(IconCatalog.isIconSiteUrl(
+                "https://icon-sets.iconify.design/solar/"),
+                "Iconify/Solar é site de ícones");
+        check(IconCatalog.isIconSiteUrl("https://lucide.dev/icons/"),
+                "Lucide é site de ícones");
+        check(!IconCatalog.isIconSiteUrl("https://www.pinterest.com/"),
+                "Pinterest não é site de ícones");
+        check(!IconCatalog.isIconSiteUrl(null), "sem URL, sem contexto");
         check(!IconCatalog.isAllowedDownloadUrl(
                 "https://exemplo.com/lucide/x.svg"), "host estranho recusado");
+        // Solar (CC BY 4.0): conjunto pronto com atribuição registrada
+        check(IconCatalog.SET_COUNT == 5, "cinco conjuntos prontos");
+        check("solar".equals(IconCatalog.SETS[IconCatalog.SET_SOLAR].prefix),
+                "prefixo Solar na API do Iconify");
+        check(IconCatalog.SETS[IconCatalog.SET_SOLAR].attribution
+                .contains("480 Design"), "atribuição Solar registrada");
+        check(IconCatalog.coverage(IconCatalog.SET_SOLAR) >= 65,
+                "Solar cobre 65+ funções: "
+                        + IconCatalog.coverage(IconCatalog.SET_SOLAR));
+        check("close-bold".equals(IconCatalog.iconName(
+                IconCatalog.SET_SOLAR, fechar)), "Solar fechar é X");
+        // contexto de site de ícones (não confundir com imagens)
+        check(IconCatalog.isIconSiteUrl(
+                "https://icon-sets.iconify.design/solar/"),
+                "Iconify/Solar é site de ícones");
+        check(IconCatalog.isIconSiteUrl("https://lucide.dev/icons/"),
+                "Lucide é site de ícones");
+        check(!IconCatalog.isIconSiteUrl("https://www.pinterest.com/"),
+                "Pinterest não é site de ícones");
+        check(!IconCatalog.isIconSiteUrl(null), "sem URL, sem contexto");
         check(!IconCatalog.isAllowedDownloadUrl(
                 "http://api.iconify.design/lucide/x.svg"), "http recusado");
         System.out.println("IconCatalogTest: " + checks + " verificações ok");

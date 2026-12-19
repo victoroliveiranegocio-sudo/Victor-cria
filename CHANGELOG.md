@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.8.2
+- Conjunto Solar (CC BY 4.0, com atribuição) nos conjuntos prontos
+  de ícones, mapeado por função. Em site de ícones, baixar imagens
+  da tela agora reconhece o contexto e oferece baixar o conjunto
+  pronto, sem o diálogo confuso de nenhuma imagem.
+
 ## 3.8.1
 - "+ ícones" sem busca inútil pelo formato do app: a opção virou
   "Abrir sites livres de ícones" (Iconify, Lucide, Tabler,
