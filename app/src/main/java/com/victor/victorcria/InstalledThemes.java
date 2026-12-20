@@ -530,6 +530,114 @@ final class InstalledThemes {
         }
     }
 
+
+    /**
+     * Link colado de site de fontes: baixa e instala pelo app.
+     * Arquivo direto (.ttf/.otf/.zip) vai pelo fluxo validado;
+     * página do Google Fonts vira o download da família; página
+     * comum é lida e só entram fontes .ttf/.otf/.zip ligadas nela.
+     */
+    static String installFromLink(MainActivity host, String rawUrl)
+            throws Exception {
+        String url = rawUrl == null ? "" : rawUrl.trim();
+        if (!url.startsWith("https://")) {
+            throw new java.io.IOException(
+                    "cole um link https de site de fontes");
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        String path = lower.split("[?#]")[0];
+        if (path.endsWith(".ttf") || path.endsWith(".otf")
+                || path.endsWith(".zip")
+                || lower.contains("/download")) {
+            return downloadAndInstall(host, url, null);
+        }
+        java.util.regex.Matcher gf = java.util.regex.Pattern.compile(
+                "fonts\\.google\\.com/specimen/([^/?#]+)")
+                .matcher(url);
+        if (gf.find()) {
+            String family = java.net.URLDecoder.decode(
+                    gf.group(1).replace('+', ' '), "UTF-8");
+            return downloadAndInstall(host,
+                    "https://fonts.google.com/download?family="
+                            + java.net.URLEncoder.encode(family, "UTF-8"),
+                    family + ".zip");
+        }
+        // página comum: procura fontes ligadas nela
+        String html = new String(downloadPageBytes(url,
+                2 * 1024 * 1024), StandardCharsets.UTF_8);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(?:href|src)\\s*=\\s*\"([^\"]+\\.(?:ttf|otf|zip)"
+                        + "(?:\\?[^\\\"]*)?)\"",
+                java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(html);
+        java.net.URL base = new java.net.URL(url);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int installed = 0;
+        String lastMessage = null;
+        String firstError = null;
+        while (m.find() && seen.size() < 12) {
+            java.net.URL abs = new java.net.URL(base, m.group(1));
+            if (!"https".equals(abs.getProtocol())) continue;
+            if (!seen.add(abs.toString())) continue;
+            try {
+                lastMessage = downloadAndInstall(host,
+                        abs.toString(), null);
+                installed++;
+            } catch (Exception e) {
+                if (firstError == null) {
+                    firstError = e.getMessage();
+                }
+            }
+        }
+        if (installed == 0) {
+            throw new java.io.IOException("não achei fonte "
+                    + "compatível (.ttf/.otf/.zip) nesse link"
+                    + (firstError == null ? "" : " (" + firstError + ")")
+                    + ". Cole o link direto do arquivo ou da página "
+                    + "da fonte no Google Fonts.");
+        }
+        return installed == 1 && lastMessage != null ? lastMessage
+                : installed + " fontes instaladas a partir do link. "
+                        + "Elas já aparecem na dimensão Fonte da loja.";
+    }
+
+    private static byte[] downloadPageBytes(String url, long max)
+            throws Exception {
+        java.net.HttpURLConnection conn =
+                (java.net.HttpURLConnection) new java.net.URL(url)
+                        .openConnection();
+        conn.setInstanceFollowRedirects(true);
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
+        conn.setRequestProperty("User-Agent", "VictorCria");
+        try {
+            if (conn.getResponseCode() != 200) {
+                throw new java.io.IOException("download falhou ("
+                        + conn.getResponseCode() + ")");
+            }
+            if (!conn.getURL().toString().startsWith("https://")) {
+                throw new java.io.IOException(
+                        "link redirecionou para fora do https");
+            }
+            try (InputStream in = conn.getInputStream()) {
+                java.io.ByteArrayOutputStream out =
+                        new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    if (out.size() > max) {
+                        throw new java.io.IOException(
+                                "página grande demais");
+                    }
+                }
+                return out.toByteArray();
+            }
+        } finally {
+            conn.disconnect();
+        }
+    }
+
     // ---- download online (Google Fonts) -------------------------------
 
     /** Baixa fonte/pacote https com teto e instala pelo mesmo fluxo

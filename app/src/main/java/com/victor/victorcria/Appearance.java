@@ -261,6 +261,54 @@ final class Appearance {
         }
     }
 
+    // Padronização da fonte: qualquer fonte (sistema, embutida ou
+    // instalada) é medida contra a fonte original do app e o
+    // tamanho é corrigido para ocupar a mesma largura e altura —
+    // trocar de fonte não muda o layout (pastas, botões, cartões).
+    private static Typeface factorFace;
+    private static boolean factorBold;
+    private static float factorCache = 1.0f;
+
+    static float fontScaleFactor(boolean bold) {
+        Typeface face = typeface(bold);
+        if (face == factorFace && bold == factorBold) {
+            return factorCache;
+        }
+        float factor = 1.0f;
+        try {
+            String sample = "Victor Cria pastas 1234567890 áéíóú";
+            android.graphics.Paint paint = new android.graphics.Paint();
+            paint.setTextSize(100f);
+            paint.setTypeface(bold ? Typeface.DEFAULT_BOLD
+                    : Typeface.DEFAULT);
+            float refWidth = paint.measureText(sample);
+            android.graphics.Paint.FontMetrics refFm =
+                    paint.getFontMetrics();
+            float refHeight = refFm.descent - refFm.ascent;
+            paint.setTypeface(face);
+            float width = paint.measureText(sample);
+            android.graphics.Paint.FontMetrics fm =
+                    paint.getFontMetrics();
+            float height = fm.descent - fm.ascent;
+            if (width > 0 && height > 0 && refWidth > 0
+                    && refHeight > 0) {
+                float byWidth = refWidth / width;
+                float byHeight = refHeight / height;
+                // o menor dos dois: nunca estoura nem largura nem
+                // altura do layout original; teto/piso evitam
+                // fonte decorativa virar ilegível ou gigante
+                factor = Math.min(byWidth, byHeight);
+                factor = Math.max(0.78f, Math.min(1.12f, factor));
+            }
+        } catch (Exception ignored) {
+            factor = 1.0f;
+        }
+        factorFace = face;
+        factorBold = bold;
+        factorCache = factor;
+        return factor;
+    }
+
     // cache das embutidas: [fonte][normal|negrito]; null = ainda não
     // tentou, FAILED = tentou e falhou (não repete a leitura do asset
     // a cada texto desenhado)

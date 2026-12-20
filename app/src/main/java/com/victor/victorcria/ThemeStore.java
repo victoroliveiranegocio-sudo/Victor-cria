@@ -201,25 +201,92 @@ final class ThemeStore {
                 ? "Adicionar temas e fontes: instalar do celular ou buscar online" : null);
         more.setOnClickListener(v -> host.themedDialog()
                 .setTitle("+ fontes")
-                .setMessage("Instale uma fonte (.ttf/.otf) ou um tema "
-                        + "(.vctema/.json/.zip) baixado no celular, ou busque "
-                        + "fontes livres online. O que você baixar online "
-                        + "é instalado aqui dentro, com validação.")
-                .setPositiveButton("Instalar do celular", (d, w) -> {
-                    dismissDialog.run();
-                    pickThemeFile(host);
-                })
-                .setNeutralButton("Buscar online", (d, w) -> {
-                    dismissDialog.run();
-                    SocialBrowser.openSocialUrl(host, "Google Fonts",
-                            InstalledThemes.GOOGLE_FONTS_URL);
-                })
+                .setItems(new String[]{
+                        "Colar link de site de fontes 🔍",
+                        "Instalar do celular (.ttf/.otf/.zip)",
+                        "Abrir Google Fonts"},
+                        (d, w) -> {
+                            if (w == 0) {
+                                showFontLinkSearch(host, dismissDialog);
+                            } else if (w == 1) {
+                                dismissDialog.run();
+                                pickThemeFile(host);
+                            } else {
+                                dismissDialog.run();
+                                SocialBrowser.openSocialUrl(host,
+                                        "Google Fonts",
+                                        InstalledThemes.GOOGLE_FONTS_URL);
+                            }
+                        })
                 .setNegativeButton("Cancelar", null)
                 .show());
         box.addView(more);
         box.addView(host.text("Fontes e temas instalados entram no backup "
                 + "completo e voltam na restauração. Use só material de "
                 + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+    }
+
+
+    /** Colar link de site de fontes + botão de pesquisa: baixa
+     *  e instala pelo próprio app, com validação. */
+    private static void showFontLinkSearch(MainActivity host,
+                                           Runnable dismissDialog) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.addView(host.text("Cole o link de um site de fontes, da "
+                + "página da fonte no Google Fonts ou direto do "
+                + "arquivo (.ttf/.otf/.zip). A busca baixa e instala "
+                + "aqui dentro, só fonte compatível e validada — e o "
+                + "tamanho dela é padronizado pelo da fonte original, "
+                + "para não mudar o layout.", 12.5f, Ui.TEXT_DIM, false));
+        android.widget.EditText input =
+                new android.widget.EditText(host);
+        input.setHint("https://…");
+        input.setSingleLine(true);
+        input.setTextSize(15f);
+        box.addView(input);
+        AlertDialog[] holder = new AlertDialog[1];
+        Button search = host.bigButton("🔍 Buscar fontes", true);
+        search.setOnClickListener(v -> {
+            String link = input.getText() == null ? ""
+                    : input.getText().toString().trim();
+            if (link.isEmpty()) {
+                host.toast("Cole um link primeiro.");
+                return;
+            }
+            if (holder[0] != null) holder[0].dismiss();
+            dismissDialog.run();
+            host.toast("Buscando fontes compatíveis…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledThemes
+                            .installFromLink(host, link);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "link inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    ThemeStore.show(host);
+                    host.themedDialog()
+                            .setTitle(done.startsWith("Não instalei")
+                                    ? "Fontes não instaladas"
+                                    : "Fontes do link")
+                            .setMessage(done)
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
+            });
+        });
+        box.addView(search);
+        holder[0] = host.themedDialog()
+                .setTitle("Colar link de fontes")
+                .setView(box)
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private static void pickThemeFile(MainActivity host) {
@@ -441,6 +508,7 @@ final class ThemeStore {
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
                         "Buscar por função nos sites livres",
+                        "Colar link de site de ícones 🔍",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
                         "Instalar pasta de ícones",
                         "Abrir sites livres de ícones"},
@@ -450,9 +518,11 @@ final class ThemeStore {
                             } else if (w == 1) {
                                 showFunctionCatalog(host, dismissDialog);
                             } else if (w == 2) {
+                                showIconLinkSearch(host, dismissDialog);
+                            } else if (w == 3) {
                                 dismissDialog.run();
                                 pickIconPackFile(host);
-                            } else if (w == 3) {
+                            } else if (w == 4) {
                                 dismissDialog.run();
                                 pickIconFolder(host);
                             } else {
@@ -696,6 +766,69 @@ final class ThemeStore {
                             IconCatalog.SETS[w].label,
                             IconCatalog.SETS[w].homeUrl);
                 })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+
+    /** Colar link de site de ícones + botão de pesquisa: o
+     *  resultado só traz ícones compatíveis com as funções do
+     *  app, já instalados como pacote. */
+    private static void showIconLinkSearch(MainActivity host,
+                                           Runnable dismissDialog) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.addView(host.text("Cole o link de um site ou coleção de "
+                + "ícones (ex.: icon-sets.iconify.design, lucide.dev, "
+                + "tabler.io). A busca só traz ícones compatíveis com "
+                + "as funções do app, validados e instalados como "
+                + "pacote.", 12.5f, Ui.TEXT_DIM, false));
+        android.widget.EditText input =
+                new android.widget.EditText(host);
+        input.setHint("https://…");
+        input.setSingleLine(true);
+        input.setTextSize(15f);
+        box.addView(input);
+        AlertDialog[] holder = new AlertDialog[1];
+        Button search = host.bigButton("🔍 Buscar ícones", true);
+        search.setOnClickListener(v -> {
+            String link = input.getText() == null ? ""
+                    : input.getText().toString().trim();
+            if (link.isEmpty()) {
+                host.toast("Cole um link primeiro.");
+                return;
+            }
+            if (holder[0] != null) holder[0].dismiss();
+            dismissDialog.run();
+            host.toast("Buscando ícones compatíveis…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledIconPacks
+                            .installFromLink(host, link);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "link inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    ThemeStore.show(host);
+                    host.themedDialog()
+                            .setTitle(done.startsWith("Não instalei")
+                                    ? "Ícones não instalados"
+                                    : "Ícones do link")
+                            .setMessage(done)
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
+            });
+        });
+        box.addView(search);
+        holder[0] = host.themedDialog()
+                .setTitle("Colar link de ícones")
+                .setView(box)
                 .setNegativeButton("Cancelar", null)
                 .show();
     }

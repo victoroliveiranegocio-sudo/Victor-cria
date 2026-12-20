@@ -701,6 +701,247 @@ final class InstalledIconPacks {
         }
     }
 
+
+    /**
+     * Link colado de site de ícones: busca só ícones compatíveis
+     * com as funções do app. Coleção do Iconify (ou site conhecido
+     * dela) baixa, para cada função, o ícone relacionado daquela
+     * coleção; página comum é lida e só entram SVG/PNG cujo nome
+     * casa com uma função, validados como glifo transparente.
+     */
+    static String installFromLink(MainActivity host, String rawUrl)
+            throws Exception {
+        rememberContext(host);
+        String url = rawUrl == null ? "" : rawUrl.trim();
+        if (!url.startsWith("https://")) {
+            throw new java.io.IOException(
+                    "cole um link https de site de ícones");
+        }
+        String prefix = iconifyPrefixOf(url);
+        if (prefix != null) return downloadCollection(host, prefix);
+        return downloadFromPage(host, url);
+    }
+
+    /** Prefixo da coleção Iconify a partir do link colado. */
+    static String iconifyPrefixOf(String url) {
+        String u = url.toLowerCase(Locale.ROOT);
+        String[][] known = {
+            {"lucide.dev", "lucide"}, {"tabler.io", "tabler"},
+            {"phosphoricons.com", "ph"},
+            {"materialdesignicons.com", "mdi"},
+            {"pictogrammers.com", "mdi"},
+        };
+        for (String[] k : known) if (u.contains(k[0])) return k[1];
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(?:icon-sets\\.iconify\\.design|api\\.iconify\\.design)"
+                        + "/([a-z0-9][a-z0-9-]*)").matcher(u);
+        if (m.find()) {
+            String p = m.group(1);
+            if (!p.equals("search") && !p.equals("collection")) {
+                return p;
+            }
+        }
+        m = java.util.regex.Pattern.compile(
+                "iconify\\.design/icon-sets/([a-z0-9][a-z0-9-]*)")
+                .matcher(u);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static String downloadCollection(MainActivity host,
+                                             String prefix)
+            throws Exception {
+        File staging = new File(dir(host),
+                "link-" + uniqueSuffix() + ".tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        List<String> keys = new ArrayList<>();
+        int failed = 0;
+        try {
+            for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {
+                try {
+                    String name = searchIconify(prefix, entry);
+                    if (name == null) continue;
+                    String svg = downloadSvg(
+                            "https://api.iconify.design/" + prefix
+                                    + "/" + name + ".svg");
+                    Bitmap bmp = SvgIcon.rasterize(svg, 192,
+                            AppIcons.colorFor(
+                                    IconPack.glyphForKey(entry.key)));
+                    if (bmp == null) { failed++; continue; }
+                    try {
+                        int[] pixels = new int[192 * 192];
+                        bmp.getPixels(pixels, 0, 192, 0, 0, 192, 192);
+                        if (!IconPack.glyphPixelsOk(pixels, 192, 192)) {
+                            failed++;
+                            continue;
+                        }
+                        File dest = new File(staging,
+                                entry.key + ".png");
+                        try (FileOutputStream out =
+                                     new FileOutputStream(dest)) {
+                            if (!bmp.compress(
+                                    Bitmap.CompressFormat.PNG,
+                                    100, out)) continue;
+                            out.flush();
+                            out.getFD().sync();
+                        }
+                        if (validateIconFile(dest) != null) {
+                            failed++;
+                            dest.delete();
+                            continue;
+                        }
+                        keys.add(entry.key);
+                    } finally {
+                        bmp.recycle();
+                    }
+                } catch (Exception e) {
+                    failed++;
+                }
+            }
+            if (keys.size() < 8) {
+                throw new java.io.IOException("achei só " + keys.size()
+                        + " ícones compatíveis nessa coleção ("
+                        + prefix + "). Confira o link e tente outro "
+                        + "site/coleção.");
+            }
+            String name = prefix + " (link)";
+            String id = ThemePack.makeId(name,
+                    sha256Hex(prefix + keys.toString()));
+            InstalledPack p = registerStagedPack(host, id, name,
+                    "Ícones da coleção " + prefix
+                            + " buscados pelo link colado, só os "
+                            + "relacionados às funções do app.",
+                    keys, staging);
+            return "Ícones instalados: " + p.name + " (" + p.keys.size()
+                    + " de " + IconCatalog.ENTRIES.length
+                    + " funções; nas faltantes fica o desenho atual"
+                    + (failed > 0 ? "; " + failed
+                            + " falharam ao baixar/validar" : "")
+                    + "). Toque nele em Estilo de ícones da loja.";
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /** Busca na API do Iconify o ícone da função na coleção. */
+    private static String searchIconify(String prefix,
+                                        IconCatalog.Entry entry)
+            throws Exception {
+        // nome já conhecido do catálogo, se a coleção é uma das
+        // pré-configuradas: resultado exato, sem busca
+        for (int i = 0; i < IconCatalog.SET_COUNT; i++) {
+            if (IconCatalog.SETS[i].prefix.equals(prefix)) {
+                return IconCatalog.iconName(i, entry);
+            }
+        }
+        String term = entry.termsEn.split(" ")[0];
+        String url = "https://api.iconify.design/search?query="
+                + java.net.URLEncoder.encode(term, "UTF-8")
+                + "&prefix=" + prefix + "&limit=10";
+        String json = downloadText(url, 256 * 1024);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "\"" + java.util.regex.Pattern.quote(prefix)
+                        + ":([a-z0-9][a-z0-9-]*)\"").matcher(json);
+        String first = null;
+        while (m.find()) {
+            String name = m.group(1);
+            if (first == null) first = name;
+            if (name.equals(term) || name.startsWith(term + "-")
+                    || name.endsWith("-" + term)) {
+                return name;
+            }
+        }
+        return first;
+    }
+
+    private static String downloadFromPage(MainActivity host,
+                                           String url) throws Exception {
+        String html = downloadText(url, 2 * 1024 * 1024);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(?:href|src)\\s*=\\s*\"([^\"]+\\.(?:svg|png)"
+                        + "(?:\\?[^\\\"]*)?)\"",
+                java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(html);
+        Map<String, File> mapped = new HashMap<>();
+        File staging = new File(dir(host),
+                "linkpage-" + uniqueSuffix() + ".tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        int seen = 0;
+        try {
+            java.net.URL base = new java.net.URL(url);
+            while (m.find() && seen < 400) {
+                seen++;
+                String href = m.group(1);
+                String key = IconCatalog.keyForFileName(
+                        href.split("[?#]")[0]);
+                if (key == null || mapped.containsKey(key)) continue;
+                java.net.URL abs = new java.net.URL(base, href);
+                if (!"https".equals(abs.getProtocol())) continue;
+                String ext = FileUtil.extensionOf(abs.getPath());
+                File dest = new File(staging, key + "." + ext);
+                byte[] data = downloadBytes(abs.toString(),
+                        IconPack.MAX_ICON_BYTES);
+                try (FileOutputStream out =
+                             new FileOutputStream(dest)) {
+                    out.write(data);
+                    out.flush();
+                    out.getFD().sync();
+                }
+                mapped.put(key, dest);
+            }
+            if (mapped.isEmpty()) {
+                throw new java.io.IOException("não achei ícone "
+                        + "compatível nessa página (só entram SVG/PNG "
+                        + "com nome de função do app, ex.: folder.svg, "
+                        + "fechar.png). Cole o link da coleção no "
+                        + "Iconify para buscar o conjunto inteiro.");
+            }
+            InstalledPack p = registerLoose(host, mapped,
+                    packNameFrom(base.getHost(), "Ícones do link"));
+            return "Ícones instalados: " + p.name + " (" + p.keys.size()
+                    + " de " + IconCatalog.ENTRIES.length
+                    + " funções compatíveis achadas no link; nas "
+                    + "faltantes fica o desenho atual). Toque nele em "
+                    + "Estilo de ícones da loja.";
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    private static String downloadText(String url, long max)
+            throws Exception {
+        return new String(downloadBytes(url, max),
+                StandardCharsets.UTF_8);
+    }
+
+    private static byte[] downloadBytes(String url, long max)
+            throws Exception {
+        java.net.HttpURLConnection conn =
+                (java.net.HttpURLConnection) new java.net.URL(url)
+                        .openConnection();
+        conn.setInstanceFollowRedirects(true);
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
+        conn.setRequestProperty("User-Agent", "VictorCria");
+        try {
+            if (conn.getResponseCode() != 200) {
+                throw new java.io.IOException("download falhou ("
+                        + conn.getResponseCode() + ")");
+            }
+            String finalUrl = conn.getURL().toString();
+            if (!finalUrl.startsWith("https://")) {
+                throw new java.io.IOException(
+                        "link redirecionou para fora do https");
+            }
+            try (InputStream in = conn.getInputStream()) {
+                return readLimited(in, max);
+            }
+        } finally {
+            conn.disconnect();
+        }
+    }
+
     /** SVG do catálogo: só https da API do Iconify, com teto. */
     private static String downloadSvg(String url) throws Exception {
         if (!IconCatalog.isAllowedDownloadUrl(url)) {

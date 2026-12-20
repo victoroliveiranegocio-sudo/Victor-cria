@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 3.10.0
+- Busca por link na loja: em "+ ícones" e "+ fontes", colar o
+  link de um site e tocar em Buscar. Ícones: só os compatíveis
+  com as funções do app (coleção Iconify/site conhecido baixa o
+  relacionado de cada função; página comum só aceita SVG/PNG
+  com nome de função), validados e instalados como pacote.
+  Fontes: arquivo direto, página do Google Fonts ou página com
+  .ttf/.otf/.zip ligados — baixa e instala pelo app, validado.
+- Fonte padronizada: qualquer fonte (sistema, embutida ou
+  instalada) é medida contra a original e o tamanho corrigido
+  em largura e altura, para trocar de fonte não mudar o layout
+  de pastas, botões e cartões.
+
 ## 3.9.11
 - Mascote aceita WebP animado além de GIF, mesmas regras:
   fundo transparente, 32–1024 px, 2–240 quadros, até 10 MB por
