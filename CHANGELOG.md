@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.9.9
+- Correção da verificação de ponta a ponta: o teto do GIF de
+  mascote no backup também sobe para 10 MB (estava fixo em 3 MB
+  na restauração). Sem isso, GIF grande entrava no app mas o
+  backup dele seria recusado ao restaurar.
+
 ## 3.9.8
 - GIF de mascote até 10 MB por emoção (antes 3 MB), na galeria,
   no pacote instalável e no backup. Teto do pacote sobe para

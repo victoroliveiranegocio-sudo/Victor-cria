@@ -299,7 +299,7 @@ public final class FileUtil {
             case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
             case ENTRY_ICON_PACK: return 256L * 1024; // teto de ícone/registro
             case ENTRY_FAVICON: return 512L * 1024; // teto do favicon
-            case ENTRY_MASCOT: return 3L * 1024 * 1024; // teto do GIF de emoção
+            case ENTRY_MASCOT: return MascotPack.MAX_GIF_BYTES; // teto do GIF de emoção
             default: return 0;
         }
     }
