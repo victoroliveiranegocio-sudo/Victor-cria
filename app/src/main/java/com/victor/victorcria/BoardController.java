@@ -489,7 +489,7 @@ final class BoardController {
         for (Store.Topic topic : host.store.topics) {
             Button b = host.bigButton("🗂️ " + topic.name + " (" + topic.images.size() + " imagens)", false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), 0, host.dp(16), 0);
+            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
             lp.topMargin = host.dp(6);
             b.setLayoutParams(lp);
@@ -580,7 +580,7 @@ final class BoardController {
         for (String[] opt : options) {
             Button b = host.bigButton(opt[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), 0, host.dp(16), 0);
+            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(54));
             lp.topMargin = host.dp(6);
             b.setLayoutParams(lp);
@@ -669,7 +669,7 @@ final class BoardController {
             Button b = host.bigButton(link.name, false);
             SiteFavicons.applyToButton(host, b, link.url, true);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), 0, host.dp(16), 0);
+            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
             lp.topMargin = host.dp(6);
             b.setLayoutParams(lp);
@@ -918,7 +918,7 @@ final class BoardController {
             child.setPadding(child.getPaddingLeft(), host.dp(6),
                     child.getPaddingRight(), host.dp(6));
             if (child instanceof Button) {
-                ((Button) child).setSingleLine(true);
+                ((Button) child).setSingleLine(false);
                 ((Button) child).setMinHeight(host.dp(64));
             }
         }

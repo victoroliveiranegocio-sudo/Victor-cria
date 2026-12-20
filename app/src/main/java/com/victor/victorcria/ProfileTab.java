@@ -547,7 +547,7 @@ final class ProfileTab {
             rlp.bottomMargin = host.dp(6);
             rb.setLayoutParams(rlp);
             rb.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            rb.setPadding(host.dp(14), 0, host.dp(14), 0);
+            rb.setPadding(host.dp(14), host.dp(8), host.dp(14), host.dp(8));
             rb.setOnClickListener(v -> {
                 Store.SocialLink link = new Store.SocialLink(
                         java.util.UUID.randomUUID().toString(), r[0], r[1]);

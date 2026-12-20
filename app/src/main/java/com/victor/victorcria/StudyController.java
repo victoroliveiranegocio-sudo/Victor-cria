@@ -169,9 +169,8 @@ final class StudyController {
         };
         int i2 = 0;
         while (i2 < i) {
-            Button button = new Button(host);
+            Button button = host.chip("", false);
             button.setTextSize(f);
-            button.setAllCaps(false);
             button.setMinHeight(host.touchDp(46));
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, host.touchDp(46), 1.0f);
             if (i2 > 0) {

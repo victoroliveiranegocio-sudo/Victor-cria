@@ -534,9 +534,9 @@ final class MainMenuViews {
             Button item = host.bigButton((action.selected ? "✓ " : "") + action.label, action.selected);
             menuItemStyle(host, item, action.selected);
             item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(16), 0, host.dp(16), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
-            lp.bottomMargin = host.dp(5);
+            item.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
             item.setLayoutParams(lp);
             item.setOnClickListener(v -> closeMainMenuAnimated(host, action.run));
             listBox.addView(item);
@@ -571,9 +571,9 @@ final class MainMenuViews {
                 Button item = host.bigButton(names[tabIndex], current);
                 menuItemStyle(host, item, current);
                 item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                item.setPadding(host.dp(16), 0, host.dp(16), 0);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
-                lp.bottomMargin = host.dp(5);
+                item.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
                 item.setLayoutParams(lp);
                 item.setOnClickListener(v -> closeMainMenuAnimated(host, () -> goTab(host, tabIndex)));
                 // segurar e arrastar para cima/baixo reordena (salvo ao soltar;
@@ -601,8 +601,9 @@ final class MainMenuViews {
                             }
                             if (dragging) {
                                 lastDy = dy;
-                                float maxDy = (order.size() - 1 - myPos) * host.dp(55);
-                                float minDy = -myPos * host.dp(55);
+                                int step = (v.getHeight() > 0 ? v.getHeight() : host.dp(56)) + host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+                                float maxDy = (order.size() - 1 - myPos) * step;
+                                float minDy = -myPos * step;
                                 v.setTranslationY(Math.max(minDy, Math.min(maxDy, dy)));
                                 return true;
                             }
@@ -610,9 +611,10 @@ final class MainMenuViews {
                                 || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
                             if (dragging) {
                                 boolean cancelled = e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL;
-                                int shift = cancelled ? 0 : Math.round(lastDy / host.dp(55));
+                                int stepUp = (v.getHeight() > 0 ? v.getHeight() : host.dp(56)) + host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+                                int shift = cancelled ? 0 : Math.round(lastDy / stepUp);
                                 final int target = Math.max(0, Math.min(order.size() - 1, myPos + shift));
-                                float settleY = (target - myPos) * host.dp(55);
+                                float settleY = (target - myPos) * stepUp;
                                 v.animate().cancel();
                                 v.animate().translationY(settleY).alpha(1.0f)
                                         .scaleX(1.0f).scaleY(1.0f)
@@ -723,9 +725,9 @@ final class MainMenuViews {
                     : ColorUtil.contrastText(Ui.SURFACE));
             UiChrome.refreshIconBg(host, item, Ui.SURFACE);
             item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(16), 0, host.dp(16), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(50));
-            lp.bottomMargin = host.dp(5);
+            item.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
             item.setLayoutParams(lp);
             item.setOnClickListener(v -> {
                 if (beforeNavigate != null) beforeNavigate.run();

@@ -357,6 +357,37 @@ check "staging compartilhado de catálogo" '"catalog.tmp-install"' InstalledIcon
 must "falha de ícone contada e mostrada" "falharam ao baixar/validar" InstalledIconPacks.java
 must "resultado do conjunto em diálogo visível" "Ícones não instalados" ThemeStore.java
 must "lista de pacotes sem limite de mostragem" "sem limite de pacotes: lista mostra todos" InstalledIconPacks.java
+# padrão único de espaçamento/alinhamento de botões (todas as abas/menus)
+must "padrão de botões definido" "STACK_GAP_DP = 10" ButtonLayoutStandard.java
+must "respiro de fileira definido" "ROW_GAP_DP = 8" ButtonLayoutStandard.java
+must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 56" ButtonLayoutStandard.java
+must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 44" ButtonLayoutStandard.java
+must "botão da fábrica garante o padrão ao entrar" "applyStandardSpacing(this)" UiChrome.java
+must "respiro da pilha aplicado" "stackTopMargin" UiChrome.java
+must "respiro da fileira aplicado" "rowLeftMargin" UiChrome.java
+must "fileira sem deslocamento vertical" "rowVerticalMargin" UiChrome.java
+must "fileira alinhada pelo centro" "CENTER_VERTICAL" UiChrome.java
+must "texto do botão quebra sem cortar" "standardButtonText" UiChrome.java
+must "botões do diálogo no padrão" "dialog.getButton(which)" UiChrome.java
+must "menu com respiro padrão" "ButtonLayoutStandard.STACK_GAP_DP" MainMenuViews.java
+check "menu com respiro antigo de 5" "bottomMargin = host.dp(5)" MainMenuViews.java
+check "toolbar prancheta linha única cortando" "setSingleLine(true)" BoardController.java
+if python3 - <<'PYEOF'
+import glob, re, sys
+bad = []
+for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
+    if f.endswith('ColorsController.java'):
+        continue  # amostra de cor: grade apertada de propósito
+    s = open(f, encoding='utf-8').read()
+    if 'new Button(' in s:
+        bad.append(f)
+    # padding vertical zerado em botão de ação corta o texto
+    if re.search(r'\b(item|rb|store|b|bigButton|chip|more|drawn|moreIcons|gallery|saved)\.setPadding\(host\.dp\(\d+\), 0,', s):
+        bad.append(f + ' padding')
+print('fora do padrão:', bad) if bad else None
+sys.exit(1 if bad else 0)
+PYEOF
+then echo "ok: nenhum botão fora da fábrica/padrão"; else echo "FALHOU: botão fora da fábrica/padrão"; FAIL=1; fi
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

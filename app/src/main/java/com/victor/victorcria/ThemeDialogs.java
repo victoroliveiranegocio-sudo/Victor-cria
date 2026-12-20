@@ -168,7 +168,7 @@ final class ThemeDialogs {
         final AlertDialog[] holder = new AlertDialog[1];
         Button store = host.bigButton("Loja de temas (aparência completa)", true);
         store.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-        store.setPadding(host.dp(16), 0, host.dp(16), 0);
+        store.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams storeLp = new LinearLayout.LayoutParams(-1, host.dp(56));
         storeLp.bottomMargin = host.dp(10);
         store.setLayoutParams(storeLp);
@@ -181,7 +181,7 @@ final class ThemeDialogs {
         for (String[] t : themes) {
             Button b = host.bigButton(t[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), 0, host.dp(16), 0);
+            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
             lp.bottomMargin = host.dp(6);
             b.setLayoutParams(lp);

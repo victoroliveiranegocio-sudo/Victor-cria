@@ -132,7 +132,7 @@ final class ThemeStore {
                         && !(dim == 2 && !Appearance.installedFontId.isEmpty());
                 Button chip = host.chip(DIMENSIONS[d][o], selected);
                 chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                chip.setPadding(host.dp(16), 0, host.dp(16), 0);
+                chip.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
                 if (dim == 1) { // ícone: o botão mostra o glifo de verdade no estilo
                     int savedStyle = Appearance.iconStyle;
                     String savedPack = Appearance.installedIconPackId;
@@ -193,7 +193,7 @@ final class ThemeStore {
                                             Runnable refresh, Runnable dismissDialog) {
         Button more = host.chip("+ fontes", false);
         more.setGravity(android.view.Gravity.CENTER);
-        more.setPadding(host.dp(16), 0, host.dp(16), 0);
+        more.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(48));
         lp.topMargin = host.dp(14);
         more.setLayoutParams(lp);
@@ -312,7 +312,7 @@ final class ThemeStore {
         Button drawn = host.chip("Ícones desenhados do app", drawnSelected);
         drawn.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
-        drawn.setPadding(host.dp(16), 0, host.dp(16), 0);
+        drawn.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams drawnLp =
                 new LinearLayout.LayoutParams(-1, host.touchDp(44));
         drawnLp.topMargin = host.dp(6);
@@ -359,7 +359,7 @@ final class ThemeStore {
                     + (selected ? "  ✓" : ""), selected);
             chip.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
-            chip.setPadding(host.dp(12), 0, host.dp(12), 0);
+            chip.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8));
             chip.setContentDescription(host.accessibilityOn()
                     ? "Usar pacote de ícones " + pack.name
                             + " com o tema atual" : null);
@@ -413,7 +413,7 @@ final class ThemeStore {
                 + (packCount > 0 ? " (" + packCount + " baixado"
                         + (packCount == 1 ? "" : "s") + ")" : ""), false);
         moreIcons.setGravity(android.view.Gravity.CENTER);
-        moreIcons.setPadding(host.dp(16), 0, host.dp(16), 0);
+        moreIcons.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams moreIconsLp =
                 new LinearLayout.LayoutParams(-1, host.touchDp(48));
         moreIconsLp.topMargin = host.dp(10);
@@ -426,7 +426,7 @@ final class ThemeStore {
         box.addView(moreIcons);
         Button more = host.chip("+ ícones", false);
         more.setGravity(android.view.Gravity.CENTER);
-        more.setPadding(host.dp(16), 0, host.dp(16), 0);
+        more.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams moreLp =
                 new LinearLayout.LayoutParams(-1, host.touchDp(48));
         moreLp.topMargin = host.dp(10);
@@ -869,7 +869,7 @@ final class ThemeStore {
             Button chip = host.chip(f.name + " (instalada)", selected);
             chip.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
-            chip.setPadding(host.dp(16), 0, host.dp(16), 0);
+            chip.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             android.graphics.Typeface tf = InstalledThemes.typeface(host, f.id, false);
             if (tf != null) chip.setTypeface(tf);
             chip.setContentDescription(host.accessibilityOn()
@@ -932,7 +932,7 @@ final class ThemeStore {
                 ? "🖼️ Imagem da galeria (em uso) — trocar"
                 : "🖼️ Imagem da galeria como fundo", imageActive);
         gallery.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-        gallery.setPadding(host.dp(16), 0, host.dp(16), 0);
+        gallery.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams galleryLp =
                 new LinearLayout.LayoutParams(-1, host.touchDp(44));
         galleryLp.topMargin = host.dp(6);
@@ -947,7 +947,7 @@ final class ThemeStore {
         if (hasSaved && !imageActive) {
             Button saved = host.chip("Usar a imagem de fundo salva", false);
             saved.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            saved.setPadding(host.dp(16), 0, host.dp(16), 0);
+            saved.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             LinearLayout.LayoutParams savedLp =
                     new LinearLayout.LayoutParams(-1, host.touchDp(44));
             savedLp.topMargin = host.dp(6);

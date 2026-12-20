@@ -656,7 +656,7 @@ final class SocialBrowser {
         frame.title = text;
         frame.fromGesture = fromGesture;
         Button bigButton = host.bigButton("Fechar", false);
-        bigButton.setPadding(host.dp(18), 0, host.dp(18), 0);
+        bigButton.setPadding(host.dp(18), host.dp(8), host.dp(18), host.dp(8));
         bigButton.setOnClickListener(view -> {
             if (frame == topFrame()) {
                 closeSocialPopup(host, shouldReloadAfterPopup(host));
@@ -1581,7 +1581,7 @@ final class SocialBrowser {
 
     static void showScrollStopButton(MainActivity host) {
         hideScrollStopButton(host);
-        Button stop = new Button(host);
+        Button stop = host.chip("🚫", false);
         host.applyAppIcon(stop, "🚫", 38, 0xFFFFFFFF); // glifo solto sobre a página: escuro, sem caixa branca
         stop.setTextSize(22.0f);
         stop.setTextColor(-16777216);

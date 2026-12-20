@@ -40,7 +40,9 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/MascotEmotions.java \
   app/src/main/java/com/victor/victorcria/MascotPack.java \
   app/src/main/java/com/victor/victorcria/MascotCreator.java \
-  app/src/test/java/com/victor/victorcria/MascotEmotionsTest.java
+  app/src/test/java/com/victor/victorcria/MascotEmotionsTest.java \
+  app/src/main/java/com/victor/victorcria/ButtonLayoutStandard.java \
+  app/src/test/java/com/victor/victorcria/ButtonLayoutStandardTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
@@ -58,6 +60,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SvgPathTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SiteFaviconTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MascotEmotionsTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ButtonLayoutStandardTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""

@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.9.6
+- Padrão único de botões em todo o app: respiro consistente na
+  pilha e na fileira, mesma linha para todos, altura mínima e texto
+  que quebra em vez de cortar. Botão novo já nasce no padrão.
+
 ## 3.9.5
 - Baixar vários conjuntos de ícones em sequência não se apaga mais:
   cada instalação usa pasta temporária própria. Sem limite de

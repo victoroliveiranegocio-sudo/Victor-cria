@@ -1367,7 +1367,12 @@ final class ColorsController {
             if (i % perRow == 0) { row = new LinearLayout(host); row.setOrientation(0); wrap.addView(row); }
             final int colorInt;
             try { colorInt = android.graphics.Color.parseColor(colors[i]); } catch (Exception e) { continue; }
+            // amostra de cor: grade apertada de propósito (fora do
+            // padrão de botões de ação), só sem corte do ✓
             Button sw = new Button(host);
+            sw.setMinWidth(0);
+            sw.setMinimumWidth(0);
+            sw.setPadding(0, 0, 0, 0);
             sw.setText(mixSelection.contains(colorInt) ? "✓" : "");
             double lum = (0.299 * Color.red(colorInt) + 0.587 * Color.green(colorInt)
                     + 0.114 * Color.blue(colorInt)) / 255.0;

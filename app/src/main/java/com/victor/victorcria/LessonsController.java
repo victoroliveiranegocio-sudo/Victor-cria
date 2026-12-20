@@ -198,7 +198,7 @@ final class LessonsController {
 
         boolean isFavoriteLesson = host.store.isFavoriteLesson(video.id);
 
-        Button button = new Button(host);
+        Button button = host.chip("★", false);
 
         host.applyAppIcon(button, "★", 30, Ui.SURFACE);
 

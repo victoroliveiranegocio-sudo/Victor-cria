@@ -97,9 +97,124 @@ final class UiChrome {
                 new ColorDrawable(Color.TRANSPARENT), mask);
     }
 
+    /** Botão da fábrica comum: ao entrar numa pilha/fileira ele
+     *  mesmo garante o padrão de espaçamento/alinhamento
+     *  (ButtonLayoutStandard), sem cada tela precisar lembrar de
+     *  margem — era a ausência de margem na pilha que deixava os
+     *  botões colados/sobrepostos no Perfil/Backup e nas outras
+     *  abas. Só ajusta para cima: margem maior de propósito fica. */
+    static final class VcButton extends Button {
+        final MainActivity host;
+        boolean big;
+        boolean iconOnlyBtn;
+        VcButton(MainActivity host) { super(host); this.host = host; }
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            applyStandardSpacing(this);
+        }
+    }
+
+    /** Padrão único em qualquer LinearLayout (aba, menu, diálogo,
+     *  lista): respiro entre vizinhos, mesma linha na fileira
+     *  (ninguém mais abaixo que o outro, sem corte nas bordas) e
+     *  altura mínima que não corta o texto. */
+    static void applyStandardSpacing(VcButton button) {
+        if (!(button.getParent() instanceof LinearLayout)) return;
+        LinearLayout parent = (LinearLayout) button.getParent();
+        if (!(button.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) button.getLayoutParams();
+        int index = parent.indexOfChild(button);
+        View prev = null;
+        for (int i = index - 1; i >= 0; i--) {
+            View sib = parent.getChildAt(i);
+            if (sib.getVisibility() != View.GONE) { prev = sib; break; }
+        }
+        int prevBottom = 0, prevRight = 0;
+        if (prev != null && prev.getLayoutParams()
+                instanceof android.view.ViewGroup.MarginLayoutParams) {
+            android.view.ViewGroup.MarginLayoutParams plp =
+                    (android.view.ViewGroup.MarginLayoutParams) prev.getLayoutParams();
+            prevBottom = plp.bottomMargin;
+            prevRight = plp.rightMargin;
+        }
+        boolean changed = false;
+        if (parent.getOrientation() == LinearLayout.VERTICAL) {
+            if (prev != null) {
+                int top = ButtonLayoutStandard.stackTopMargin(lp.topMargin,
+                        prevBottom, button.host.dp(ButtonLayoutStandard.STACK_GAP_DP));
+                if (top != lp.topMargin) { lp.topMargin = top; changed = true; }
+            }
+            // botão grande de ação ocupa a largura da pilha, alinhado
+            // com os vizinhos (chip continua no tamanho do conteúdo)
+            if (button.big && !button.iconOnlyBtn
+                    && lp.width == LinearLayout.LayoutParams.WRAP_CONTENT) {
+                lp.width = LinearLayout.LayoutParams.MATCH_PARENT;
+                changed = true;
+            }
+        } else {
+            if (prev != null) {
+                int left = ButtonLayoutStandard.rowLeftMargin(lp.leftMargin,
+                        prevRight, button.host.dp(ButtonLayoutStandard.ROW_GAP_DP));
+                if (left != lp.leftMargin) { lp.leftMargin = left; changed = true; }
+            }
+            // mesma fileira, mesma linha: sem margem de topo/fundo
+            // deslocando um botão para baixo dos outros
+            if (lp.topMargin != ButtonLayoutStandard.rowVerticalMargin()) {
+                lp.topMargin = ButtonLayoutStandard.rowVerticalMargin();
+                changed = true;
+            }
+            if (lp.bottomMargin != ButtonLayoutStandard.rowVerticalMargin()) {
+                lp.bottomMargin = ButtonLayoutStandard.rowVerticalMargin();
+                changed = true;
+            }
+            if ((lp.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK) == 0) {
+                lp.gravity |= android.view.Gravity.CENTER_VERTICAL;
+                changed = true;
+            }
+        }
+        if (!button.iconOnlyBtn) {
+            int h = ButtonLayoutStandard.standardHeight(lp.height,
+                    button.host.dp(ButtonLayoutStandard.minHeightDp(button.big)));
+            if (h != lp.height) { lp.height = h; changed = true; }
+        }
+        if (changed) button.setLayoutParams(lp);
+    }
+
+    /** Texto do botão no padrão: nunca cortado — quebra em até 3
+     *  linhas com padding vertical, sem linha única forçada nem
+     *  reticências, ícone e texto centrados na mesma linha. */
+    static void standardButtonText(MainActivity host, Button button,
+                                   boolean big, boolean iconOnly) {
+        button.setSingleLine(false);
+        button.setMaxLines(iconOnly ? 1 : ButtonLayoutStandard.MAX_LINES);
+        button.setEllipsize(null);
+        button.setIncludeFontPadding(true);
+        button.setLineSpacing(0f, 1.05f);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        if (iconOnly) {
+            button.setPadding(0, 0, 0, 0);
+        } else if (big) {
+            button.setPadding(host.dp(ButtonLayoutStandard.BIG_PAD_H_DP),
+                    host.dp(ButtonLayoutStandard.BIG_PAD_V_DP),
+                    host.dp(ButtonLayoutStandard.BIG_PAD_H_DP),
+                    host.dp(ButtonLayoutStandard.BIG_PAD_V_DP));
+        } else {
+            button.setPadding(host.dp(ButtonLayoutStandard.CHIP_PAD_H_DP),
+                    host.dp(ButtonLayoutStandard.CHIP_PAD_V_DP),
+                    host.dp(ButtonLayoutStandard.CHIP_PAD_H_DP),
+                    host.dp(ButtonLayoutStandard.CHIP_PAD_V_DP));
+        }
+    }
+
     static Button bigButton(MainActivity host, String str, boolean z) {
-        Button button = new Button(host);
+        VcButton button = new VcButton(host);
+        button.big = true;
         boolean iconOnly = iconOnly(str);
+        button.iconOnlyBtn = iconOnly;
         // ícone adaptativo à superfície real do botão (selecionado =
         // destaque, que pode ser claro: glifo branco sumiria nele);
         // só ícone não tem superfície: adapta ao fundo da tela
@@ -114,8 +229,8 @@ final class UiChrome {
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
         button.setElevation(iconOnly ? 0 : host.dp(2));
         button.setStateListAnimator(null);
-        button.setMinHeight(host.dp(56));
-        button.setPadding(host.dp(16), 0, host.dp(16), 0);
+        button.setMinHeight(host.dp(ButtonLayoutStandard.BIG_MIN_HEIGHT_DP));
+        standardButtonText(host, button, true, iconOnly);
         return button;
     }
 
@@ -203,8 +318,10 @@ final class UiChrome {
     }
 
     static Button chip(MainActivity host, String str, boolean z) {
-        Button button = new Button(host);
+        VcButton button = new VcButton(host);
+        button.big = false;
         boolean iconOnly = iconOnly(str);
+        button.iconOnlyBtn = iconOnly;
         applyAppIcon(host, button, str, iconOnly ? 30 : 24,
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(13.0f);
@@ -216,8 +333,8 @@ final class UiChrome {
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
         button.setElevation(iconOnly ? 0 : host.dp(1));
         button.setStateListAnimator(null);
-        button.setMinHeight(host.touchDp(38)); // alvo ampliado com acessibilidade
-        button.setPadding(host.dp(14), 0, host.dp(14), 0);
+        button.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
+        standardButtonText(host, button, false, iconOnly);
         return button;
     }
 
@@ -228,7 +345,7 @@ final class UiChrome {
         int i2 = 0;
         while (i2 < strArr.length) {
             Button chip = chip(host, strArr[i2], i2 == i);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
             layoutParams.rightMargin = host.dp(8);
             chip.setLayoutParams(layoutParams);
             final int fi2 = i2;
@@ -348,7 +465,8 @@ final class UiChrome {
             }
         });
         linearLayout.addView(editText, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
-        Button button = new Button(host);
+        VcButton button = new VcButton(host);
+        button.iconOnlyBtn = true;
         applyAppIcon(host, button, "+", 34, 0);
         button.setTextSize(28.0f);
         button.setTextColor(Ui.ACCENT_TEXT);
@@ -685,11 +803,22 @@ final class UiChrome {
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setBackgroundDrawable(popupBg(host));
             }
+            // botões do diálogo no mesmo padrão: altura mínima,
+            // padding e texto que quebra em vez de cortar
+            for (int which : new int[]{DialogInterface.BUTTON_POSITIVE,
+                    DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL}) {
+                Button b = dialog.getButton(which);
+                if (b != null) {
+                    b.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
+                    standardButtonText(host, b, false, false);
+                }
+            }
         } catch (Exception ignored) { }
     }
 
     static Button smallIconButton(MainActivity host, String str, boolean z) {
-        Button button = new Button(host);
+        VcButton button = new VcButton(host);
+        button.iconOnlyBtn = true;
         applyAppIcon(host, button, str, 30, 0);
         button.setTextSize(16.0f);
         button.setTextColor(Ui.TEXT);
