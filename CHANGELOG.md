@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.3
+- Notificação de atualização na barra do celular, sem segundo
+  plano: ao abrir o app, se a checagem achar versão nova,
+  notifica na barra além da janela; tocar baixa o APK. Pede a
+  permissão de notificação na abertura. Antes nunca notificava.
+
 ## 3.10.2
 - Ícones também em WebP e ICO (além de SVG/PNG), em arquivo
   solto, ZIP, pasta, pasta de entrada e busca por link —

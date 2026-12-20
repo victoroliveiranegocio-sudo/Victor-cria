@@ -4220,6 +4220,14 @@ public class MainActivity extends Activity {
         // diálogos só depois do Iniciar: nada abre por cima da splash
         this.afterSplash = () -> {
             BackupRestore.checkAutoBackup(this);
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(
+                            "android.permission.POST_NOTIFICATIONS")
+                            != android.content.pm.PackageManager
+                                    .PERMISSION_GRANTED) {
+                requestPermissions(new String[]{
+                        "android.permission.POST_NOTIFICATIONS"}, 1701);
+            }
             UpdateUtil.checkForUpdate(this, false);
             UpdateUtil.checkMuseUpdate(this, false);
             if (!DriveViews.handleRedirect(this, getIntent())) handleShareIntent(getIntent());
