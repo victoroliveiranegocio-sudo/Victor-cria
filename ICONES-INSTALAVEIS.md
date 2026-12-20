@@ -76,7 +76,8 @@ Regras (qualquer desvio recusa o pacote inteiro):
   faltando, duplicado, subpasta ou `..` = recusado.
 - PNG de verdade (assinatura conferida), quadrado, de 48 a 512 px
   (192 px recomendado), até 256 KB por ícone, 6 MB de ícones no
-  total, 8 MB de pacote, até 16 pacotes instalados.
+  total, 8 MB de pacote. Sem limite de quantidade de pacotes
+  instalados/exibidos — só tetos de segurança por arquivo.
 - **Fundo transparente, glifo solto, sem moldura/caixinha/tile atrás**
   do desenho (imagem opaca ou retângulo opaco atrás é recusado).
 - A legibilidade se adapta ao fundo real onde o ícone está (aba,

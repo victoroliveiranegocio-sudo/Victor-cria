@@ -965,14 +965,11 @@ public class BackupUtil {
             }
             return;
         }
-        if (registry.length() > 256L * 1024) {
+        if (registry.length() > 8L * 1024 * 1024) {
             throw new java.io.IOException("registry.json de ícones grande demais");
         }
         org.json.JSONArray packs = readJson(registry).optJSONArray("packs");
         if (packs != null) {
-            if (packs.length() > IconPack.MAX_INSTALLED_PACKS) {
-                throw new java.io.IOException("Backup com pacotes de ícones demais");
-            }
             java.util.Set<String> seenIds = new java.util.HashSet<>();
             for (int i = 0; i < packs.length(); i++) {
                 org.json.JSONObject o = packs.optJSONObject(i);

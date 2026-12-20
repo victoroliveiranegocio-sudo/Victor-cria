@@ -68,6 +68,15 @@ final class InstalledIconPacks {
         catch (Exception ignored) { appContext = ctx; }
     }
 
+    /** Sufixo único por operação: baixar vários conjuntos em
+     *  sequência roda em paralelo no ioPool e cada um usa seu
+     *  staging — antes todos compartilhavam a mesma pasta temporária
+     *  e um apagava os ícones do outro, então pacotes baixados
+     *  sumiam da lista sem motivo visível. */
+    private static String uniqueSuffix() {
+        return java.util.UUID.randomUUID().toString();
+    }
+
     static File dir(Context ctx) {
         return new File(ctx.getFilesDir(), DIR);
     }
@@ -98,17 +107,17 @@ final class InstalledIconPacks {
         if (packs != null) return;
         packs = new ArrayList<>();
         File registry = new File(dir(ctx), "registry.json");
-        if (!registry.isFile() || registry.length() > 256L * 1024) return;
+        if (!registry.isFile() || registry.length() > 8L * 1024 * 1024) return;
         try {
             String text = new String(readLimited(
-                    new FileInputStream(registry), 256L * 1024),
+                    new FileInputStream(registry), 8L * 1024 * 1024),
                     StandardCharsets.UTF_8);
             org.json.JSONArray pa = new org.json.JSONObject(text)
                     .optJSONArray("packs");
             if (pa == null) return;
             Set<String> seenIds = new HashSet<>();
-            for (int i = 0; i < pa.length()
-                    && packs.size() < IconPack.MAX_INSTALLED_PACKS; i++) {
+            // sem limite de pacotes: lista mostra todos os baixados
+            for (int i = 0; i < pa.length(); i++) {
                 org.json.JSONObject o = pa.optJSONObject(i);
                 if (o == null) continue;
                 InstalledPack p = new InstalledPack();
@@ -153,7 +162,7 @@ final class InstalledIconPacks {
         root.put("packs", pa);
         File d = dir(ctx);
         d.mkdirs();
-        File tmp = new File(d, "registry.json.tmp-install");
+        File tmp = new File(d, "registry-" + uniqueSuffix() + ".tmp-install");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(root.toString().getBytes(StandardCharsets.UTF_8));
             out.flush();
@@ -172,7 +181,7 @@ final class InstalledIconPacks {
         String display = host.displayName(uri);
         File d = dir(host);
         d.mkdirs();
-        File tmp = new File(d, "install.tmp-install");
+        File tmp = new File(d, "install-" + uniqueSuffix() + ".tmp-install");
         tmp.delete();
         try {
             try (InputStream in = host.getContentResolver().openInputStream(uri)) {
@@ -248,7 +257,7 @@ final class InstalledIconPacks {
     private static InstalledPack installGenericZip(MainActivity host,
                                                    File tmp, String display)
             throws Exception {
-        File staging = new File(dir(host), "generic.tmp-install");
+        File staging = new File(dir(host), "generic-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         staging.mkdirs();
         try {
@@ -315,7 +324,7 @@ final class InstalledIconPacks {
     private static InstalledPack registerLoose(MainActivity host,
                                                Map<String, File> mapped,
                                                String name) throws Exception {
-        File staging = new File(dir(host), "loose.tmp-install");
+        File staging = new File(dir(host), "loose-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         staging.mkdirs();
         try {
@@ -382,7 +391,7 @@ final class InstalledIconPacks {
     static synchronized String installFolder(MainActivity host, Uri treeUri)
             throws Exception {
         rememberContext(host);
-        File staging = new File(dir(host), "folder.tmp-install");
+        File staging = new File(dir(host), "folder-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         staging.mkdirs();
         try {
@@ -446,7 +455,7 @@ final class InstalledIconPacks {
 
     private static InstalledPack installZip(MainActivity host, File tmp)
             throws Exception {
-        File staging = new File(dir(host), "staging.tmp-install");
+        File staging = new File(dir(host), "staging-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         try (ZipFile zip = new ZipFile(tmp)) {
             Map<String, ZipEntry> entries = new HashMap<>();
@@ -498,10 +507,6 @@ final class InstalledIconPacks {
             for (InstalledPack existing : packs) {
                 if (id.equals(existing.id)) return existing; // já instalado
             }
-            if (packs.size() >= IconPack.MAX_INSTALLED_PACKS) {
-                throw new java.io.IOException("limite de pacotes de ícones ("
-                        + IconPack.MAX_INSTALLED_PACKS + "); remova um antes");
-            }
             // extrai e valida cada ícone no staging, antes de registrar
             staging.mkdirs();
             long total = 0;
@@ -547,10 +552,6 @@ final class InstalledIconPacks {
         load(host);
         for (InstalledPack existing : packs) {
             if (id.equals(existing.id)) return existing; // já instalado
-        }
-        if (packs.size() >= IconPack.MAX_INSTALLED_PACKS) {
-            throw new java.io.IOException("limite de pacotes de ícones ("
-                    + IconPack.MAX_INSTALLED_PACKS + "); remova um antes");
         }
         InstalledPack p = new InstalledPack();
         p.id = id;
@@ -614,10 +615,12 @@ final class InstalledIconPacks {
                 }
             }
         }
-        File staging = new File(dir(host), "catalog.tmp-install");
+        File staging = new File(dir(host), "catalog-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         staging.mkdirs();
         List<String> keys = new ArrayList<>();
+        int failed = 0;
+        String firstFailure = null;
         try {
             for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {
                 String url = IconCatalog.downloadUrl(set, entry);
@@ -627,11 +630,20 @@ final class InstalledIconPacks {
                     int glyph = IconPack.glyphForKey(entry.key);
                     Bitmap bmp = SvgIcon.rasterize(svg, 192,
                             AppIcons.colorFor(glyph));
-                    if (bmp == null) continue;
+                    if (bmp == null) {
+                        failed++;
+                        if (firstFailure == null) firstFailure =
+                                "SVG recusado na validação (" + entry.key + ")";
+                        continue;
+                    }
                     try {
                         int[] pixels = new int[192 * 192];
                         bmp.getPixels(pixels, 0, 192, 0, 0, 192, 192);
                         if (!IconPack.glyphPixelsOk(pixels, 192, 192)) {
+                            failed++;
+                            if (firstFailure == null) firstFailure =
+                                    "glifo sem fundo transparente ("
+                                            + entry.key + ")";
                             continue;
                         }
                         File dest = new File(staging, entry.key + ".png");
@@ -641,7 +653,11 @@ final class InstalledIconPacks {
                             out.flush();
                             out.getFD().sync();
                         }
-                        if (validateIconFile(dest) != null) {
+                        String problem = validateIconFile(dest);
+                        if (problem != null) {
+                            failed++;
+                            if (firstFailure == null) firstFailure =
+                                    problem + " (" + entry.key + ")";
                             dest.delete();
                             continue;
                         }
@@ -649,15 +665,23 @@ final class InstalledIconPacks {
                     } finally {
                         bmp.recycle();
                     }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
                     // ícone que falhou não derruba o conjunto: a
-                    // função cai para o desenho atual
+                    // função cai para o desenho atual — mas a falha
+                    // é contada e mostrada, nunca calada
+                    failed++;
+                    if (firstFailure == null) firstFailure =
+                            e.getMessage() == null ? "download falhou"
+                                    : e.getMessage();
                 }
             }
             if (keys.size() < 20) {
                 throw new java.io.IOException("não consegui baixar o "
-                        + "conjunto " + iconSet.label
-                        + " (internet/API indisponível)");
+                        + "conjunto " + iconSet.label + ": só "
+                        + keys.size() + " ícones vieram"
+                        + (firstFailure == null ? ""
+                                : " (ex.: " + firstFailure + ")")
+                        + ". Confira a internet e tente de novo.");
             }
             InstalledPack p = registerStagedPack(host, id, name, desc,
                     keys, staging);
@@ -666,6 +690,10 @@ final class InstalledIconPacks {
                     + " de " + IconCatalog.ENTRIES.length + " funções"
                     + (missing > 0 ? "; nas " + missing
                             + " faltantes fica o desenho atual" : "")
+                    + (failed > 0 ? "; " + failed
+                            + " falharam ao baixar/validar"
+                            + (firstFailure == null ? ""
+                                    : " (ex.: " + firstFailure + ")") : "")
                     + "). Toque nele em Estilo de ícones da loja para "
                     + "usar com qualquer tema.";
         } finally {
@@ -946,7 +974,7 @@ final class InstalledIconPacks {
         }
         File d = dir(host);
         d.mkdirs();
-        File tmp = new File(d, "download.tmp-install");
+        File tmp = new File(d, "download-" + uniqueSuffix() + ".tmp-install");
         tmp.delete();
         String name = suggestedName;
         if (name != null && name.toLowerCase(Locale.ROOT).contains("filename")) {

@@ -729,8 +729,18 @@ final class ThemeStore {
                         }
                         final String done = message;
                         host.runOnUiThread(() -> {
-                            host.toast(done);
+                            // resultado em diálogo, nunca só toast
+                            // curto atrás da loja reaberta: sucesso e
+                            // falha (com motivo) ficam visíveis até
+                            // o usuário fechar
                             ThemeStore.show(host);
+                            host.themedDialog()
+                                    .setTitle(done.startsWith("Não instalei")
+                                            ? "Ícones não instalados"
+                                            : "Conjunto de ícones")
+                                    .setMessage(done)
+                                    .setPositiveButton("OK", null)
+                                    .show();
                         });
                     });
                 })

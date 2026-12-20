@@ -31,7 +31,8 @@ final class IconPack {
     static final long MAX_ICON_BYTES = 256L * 1024;
     static final long MAX_TOTAL_ICON_BYTES = 6L * 1024 * 1024;
     static final long MAX_JSON_BYTES = 32L * 1024;
-    static final int MAX_INSTALLED_PACKS = 16;
+    // sem limite de quantidade de pacotes instalados/exibidos:
+    // só tetos de segurança por arquivo/pacote acima
     /** Índice destino ao reordenar pacote (↑/↓), preso às pontas:
      *  a ordem da lista é a ordem salva no registro e no backup. */
     static int movedIndex(int index, int delta, int size) {

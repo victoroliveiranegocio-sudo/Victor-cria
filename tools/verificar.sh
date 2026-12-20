@@ -348,6 +348,15 @@ for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
 sys.exit(1 if bad else 0)
 PYEOF
 then echo "ok: nenhum diálogo setMessage+setItems sem saída"; else echo "FALHOU: diálogo setMessage+setItems esconde a lista"; FAIL=1; fi
+# pacotes de ícones sem limite e downloads em paralelo sem se apagar
+check "sem teto de pacotes de ícones" "MAX_INSTALLED_PACKS" InstalledIconPacks.java
+check "sem teto de pacotes no backup" "MAX_INSTALLED_PACKS" BackupUtil.java
+check "sem constante de teto de pacotes" "MAX_INSTALLED_PACKS" IconPack.java
+must "staging único por download de ícones" "uniqueSuffix" InstalledIconPacks.java
+check "staging compartilhado de catálogo" '"catalog.tmp-install"' InstalledIconPacks.java
+must "falha de ícone contada e mostrada" "falharam ao baixar/validar" InstalledIconPacks.java
+must "resultado do conjunto em diálogo visível" "Ícones não instalados" ThemeStore.java
+must "lista de pacotes sem limite de mostragem" "sem limite de pacotes: lista mostra todos" InstalledIconPacks.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)

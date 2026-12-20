@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.9.5
+- Baixar vários conjuntos de ícones em sequência não se apaga mais:
+  cada instalação usa pasta temporária própria. Sem limite de
+  pacotes de ícones nem de exibição; resultado de cada download
+  aparece em diálogo, falha nunca calada.
+
 ## 3.9.4
 - Botão "mais ícones" na loja abrindo janela com todos os pacotes
   baixados, prévia visual de cada um, aplicar, apagar, instalar e
