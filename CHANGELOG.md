@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.9.10
+- Conserta a compilação no GitHub, quebrada desde a 3.6.0: os
+  textos de licença OFL das fontes embutidas faltavam no
+  repositório e o teste parava o build antes do APK. Licenças
+  restauradas da origem (google/fonts) e teste do backup
+  compilando com o teto de 10 MB da fonte única.
+
 ## 3.9.9
 - Correção da verificação de ponta a ponta: o teto do GIF de
   mascote no backup também sobe para 10 MB (estava fixo em 3 MB
