@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 3.10.1
+- Pasta própria do app em Download/VICTOR CRIA (obb não serve:
+  expansão de jogo sem acesso do usuário): entrada/fontes e
+  entrada/icones para jogar .ttf/.otf/.zip/.svg/.png — pode
+  descompactar o ZIP na pasta — e o botão "Ler pasta de
+  entrada" na aba Backup instala o compatível, marcando o
+  arquivo com prefixo instalado-. Backup com paletas,
+  configurações e links salvos continua nessa pasta.
+
 ## 3.10.0
 - Busca por link na loja: em "+ ícones" e "+ fontes", colar o
   link de um site e tocar em Buscar. Ícones: só os compatíveis

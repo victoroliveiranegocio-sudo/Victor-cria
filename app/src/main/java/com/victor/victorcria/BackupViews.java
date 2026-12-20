@@ -62,6 +62,48 @@ final class BackupViews {
         });
         linearLayout.addView(autoBtn);
         linearLayout.addView(host.text("Salva todos os dados (versão leve, só caminhos/URLs) na pasta Download/VICTOR CRIA do celular, que continua lá mesmo se desinstalar o app. Faça quando quiser — sem avisos automáticos.", 13.0f, Ui.TEXT_DIM, false));
+        Button folderBtn = host.chip("🗂️ Pasta do app (Download/VICTOR CRIA)", false);
+        folderBtn.setOnClickListener(v -> new Thread(() -> {
+            String message;
+            try {
+                message = "Pasta pronta em " + AppFolder.ensure(host)
+                        + " — entrada/fontes, entrada/icones e dados. "
+                        + "Jogue fonte/ícone lá (pode descompactar o "
+                        + "ZIP na pasta) e toque em Ler pasta de "
+                        + "entrada. O backup com paletas, "
+                        + "configurações e links salvos fica nessa "
+                        + "pasta pelo botão acima.";
+            } catch (Exception e) {
+                message = "Não consegui criar a pasta: "
+                        + e.getMessage();
+            }
+            final String done = message;
+            host.runOnUiThread(() -> host.themedDialog()
+                    .setTitle("Pasta do app")
+                    .setMessage(done)
+                    .setPositiveButton("OK", null).show());
+        }).start());
+        linearLayout.addView(folderBtn);
+        Button scanBtn = host.chip("📥 Ler pasta de entrada (fontes e ícones)", false);
+        scanBtn.setOnClickListener(v -> {
+            host.toast("Lendo a pasta de entrada…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = AppFolder.scanEntrada(host);
+                } catch (Exception e) {
+                    message = "Não consegui ler a pasta: "
+                            + e.getMessage();
+                }
+                final String done = message;
+                host.runOnUiThread(() -> host.themedDialog()
+                        .setTitle("Pasta de entrada")
+                        .setMessage(done)
+                        .setPositiveButton("OK", null).show());
+            });
+        });
+        linearLayout.addView(scanBtn);
+        linearLayout.addView(host.text("Android/obb não serve para isso (é expansão de jogo, sem acesso seu). A pasta do app fica em Download/VICTOR CRIA, você acessa pelo gerenciador de arquivos e ela continua lá mesmo desinstalando o app. Arquivo já lido ganha o prefixo instalado- e não é lido de novo; nada é apagado.", 13.0f, Ui.TEXT_DIM, false));
         Button updateBtn = host.chip("🔄 Verificar atualização (GitHub)", false);
         updateBtn.setOnClickListener(v -> UpdateUtil.checkForUpdate(host, true));
         linearLayout.addView(updateBtn);
