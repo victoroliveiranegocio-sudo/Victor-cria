@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.10.7
+- PDF abrangente para qualquer formato de página (deitada,
+  larga, estreita, mista): avanço/recuo da faixa quando o
+  centro da tela cruza a fronteira da página, em vez de
+  fração da página — que travava a rolagem na borda nos dois
+  sentidos em página baixa/larga.
+
 ## 3.10.6
 - Rolagem do PDF sem travar ao subir: recorte de detalhe é
   cancelado para dar prioridade ao avanço de faixa e trava de

@@ -930,25 +930,26 @@ final class ReaderController {
         // página nova do limiar de recuo (0,80) e vice-versa — com
         // páginas de tamanhos muito diferentes (PDF misto), o limiar
         // fixo fazia avançar e recuar em seguida, repetindo a página
-        float advanceAt = currStart + 0.35f * this.readerCurrSize;
-        if (this.readerNextSize > 0) {
-            advanceAt = Math.max(advanceAt, currStart + this.readerCurrSize
-                    + gap - 0.65f * this.readerNextSize);
-        }
-        float recedeAt = currStart - 0.80f * this.readerCurrSize;
-        if (this.readerPrevSize > 0) {
-            recedeAt = Math.min(recedeAt, currStart - gap
-                    - this.readerPrevSize + 0.20f * this.readerPrevSize);
-        }
+        // Regra abrangente para qualquer formato de página
+        // (deitada, larga, estreita, mista): avança/recua quando
+        // o CENTRO da tela cruza a fronteira da página atual.
+        // Fração da página quebrava em página baixa/larga: o
+        // limiar ficava inalcançável ou oscilava, e a rolagem
+        // travava na borda nos dois sentidos.
+        float viewport = (vertical ? this.readerZoom.getHeight()
+                : this.readerZoom.getWidth()) / scale;
+        float center = top + viewport / 2f;
+        float advanceAt = currStart + this.readerCurrSize + gap / 2f;
+        float recedeAt = currStart - gap / 2f;
 
         if (this.readerPage + 1 < this.readerPageCount
                 && this.readerNextSize > 0
-                && top >= advanceAt) {
+                && center >= advanceAt) {
 
             advanceReaderContinuous(1);
 
         } else if (this.readerPage > 0 && this.readerPrevSize > 0
-                && top <= recedeAt) {
+                && center < recedeAt) {
 
             advanceReaderContinuous(-1);
 
