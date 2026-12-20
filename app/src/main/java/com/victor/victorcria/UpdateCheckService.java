@@ -4,11 +4,6 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.job.JobInfo;
-import android.app.job.JobParameters;
-import android.app.job.JobScheduler;
-import android.app.job.JobService;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -24,48 +19,16 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Aviso de atualização na barra de notificações: checagem
- * periódica em segundo plano (JobScheduler, ~6h, só com rede)
- * da última Release do GitHub. Achou versão maior que a
- * instalada, notifica uma vez por versão; tocar abre o
- * download do APK, que instala por cima mantendo os dados.
+ * Aviso de atualização na barra de notificações, SEM segundo
+ * plano: só quando o app abre e a checagem acha versão maior
+ * que a instalada. Tocar abre o download do APK, que instala
+ * por cima mantendo os dados.
  */
-public class UpdateCheckService extends JobService {
+final class UpdateCheckService {
+    private UpdateCheckService() { }
+
     static final String CHANNEL_ID = "atualizacoes";
     static final int NOTIFICATION_ID = 1701;
-    private static final int JOB_ID = 1701;
-
-    static void schedule(Context ctx) {
-        try {
-            JobScheduler scheduler = (JobScheduler) ctx
-                    .getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (scheduler == null) return;
-            JobInfo job = new JobInfo.Builder(JOB_ID,
-                    new ComponentName(ctx, UpdateCheckService.class))
-                    .setPeriodic(6L * 60 * 60 * 1000)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPersisted(true)
-                    .build();
-            scheduler.schedule(job);
-        } catch (Exception ignored) { }
-    }
-
-    @Override
-    public boolean onStartJob(JobParameters params) {
-        new Thread(() -> {
-            try {
-                checkAndNotify(this);
-            } finally {
-                jobFinished(params, false);
-            }
-        }).start();
-        return true;
-    }
-
-    @Override
-    public boolean onStopJob(JobParameters params) {
-        return false;
-    }
 
     static void checkAndNotify(Context ctx) {
         try {
