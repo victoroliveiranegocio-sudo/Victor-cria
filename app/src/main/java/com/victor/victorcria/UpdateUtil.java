@@ -71,10 +71,6 @@ public class UpdateUtil {
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (apkUrl != null && isNewer(tag, current)) {
                     String url = apkUrl;
-                    if (!manual) {
-                        UpdateCheckService.notifyUpdate(activity, tag,
-                                current, url);
-                    }
                     activity.runOnUiThread(() -> { if (activity.isFinishing() || activity.isDestroyed()) return; new AlertDialog.Builder(activity)
                             .setTitle("Atualização disponível 🎨")
                             .setMessage("Nova versão " + tag + " do VICTOR CRIA (você está na " + current + ").\n\nBaixar e instalar por cima? Seus dados, pastas e pranchetas ficam intactos.")

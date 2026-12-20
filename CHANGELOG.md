@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.5
+- Atualização volta a avisar só no pop-up ao abrir o app,
+  perguntando se quer baixar — sem balão de permissão de
+  notificação e sem notificação na barra (decisão do Victor).
+
 ## 3.10.4
 - Loja de temas memoriza a última posição: voltar da janela
   de download de ícones/fontes ou reabrir a loja retorna do
