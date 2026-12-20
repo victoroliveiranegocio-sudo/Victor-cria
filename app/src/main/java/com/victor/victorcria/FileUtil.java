@@ -275,7 +275,7 @@ public final class FileUtil {
             String[] parts = rest.split("/", -1);
             if (parts.length == 2
                     && parts[0].matches("[a-z0-9][a-z0-9-]{0,48}")
-                    && parts[1].matches("[a-z-]+\\.gif")) {
+                    && parts[1].matches("[a-z-]+\\.(gif|webp)")) {
                 return ENTRY_MASCOT;
             }
             return ENTRY_INVALID;

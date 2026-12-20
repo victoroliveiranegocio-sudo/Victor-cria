@@ -97,9 +97,19 @@ final class InstalledMascotPacks {
                                          String emotion) {
         Pack p = packById(ctx, packId);
         if (p == null || !p.emotions.contains(emotion)) return null;
-        File f = new File(new File(dir(ctx), p.id), emotion + ".gif");
-        return f.isFile() && f.length() > 0
-                && f.length() <= MascotPack.MAX_GIF_BYTES ? f : null;
+        return emotionFileIn(new File(dir(ctx), p.id), emotion);
+    }
+
+    /** Arquivo da emoção numa pasta, GIF ou WebP, no teto. */
+    static File emotionFileIn(File folder, String emotion) {
+        for (String ext : new String[]{".gif", ".webp"}) {
+            File f = new File(folder, emotion + ext);
+            if (f.isFile() && f.length() > 0
+                    && f.length() <= MascotPack.MAX_GIF_BYTES) {
+                return f;
+            }
+        }
+        return null;
     }
 
     private static void load(Context ctx) {
@@ -125,8 +135,9 @@ final class InstalledMascotPacks {
                 if (em != null) for (int k = 0; k < em.length(); k++) {
                     String key = em.optString(k, "");
                     if (MascotEmotions.isEmotion(key)
-                            && new File(new File(dir(ctx), p.id),
-                                    key + ".gif").isFile()) {
+                            && emotionFileIn(
+                                    new File(dir(ctx), p.id),
+                                    key) != null) {
                         p.emotions.add(key);
                     }
                 }
@@ -228,7 +239,7 @@ final class InstalledMascotPacks {
                     desc = clean(o.optString("descricao", ""), 120);
                 } else {
                     String emotion = MascotPack.emotionOfEntry(entry);
-                    if (!MascotPack.gifOk(data)) {
+                    if (!MascotPack.animationOk(data)) {
                         throw new java.io.IOException("GIF da emoção "
                                 + MascotEmotions.label(emotion)
                                 + " inválido ou sem fundo transparente");
@@ -256,7 +267,7 @@ final class InstalledMascotPacks {
         if (!MascotEmotions.isEmotion(emotion)) {
             throw new java.io.IOException("emoção desconhecida");
         }
-        if (!MascotPack.gifOk(data)) {
+        if (!MascotPack.animationOk(data)) {
             throw new java.io.IOException(
                     "GIF inválido ou sem fundo transparente");
         }
@@ -300,7 +311,9 @@ final class InstalledMascotPacks {
         staging.mkdirs();
         try {
             for (java.util.Map.Entry<String, byte[]> e : gifs.entrySet()) {
-                File out = new File(staging, e.getKey() + ".gif");
+                String ext = MascotPack.extensionOf(e.getValue());
+                File out = new File(staging, e.getKey()
+                        + (ext == null ? ".gif" : ext));
                 try (FileOutputStream fos = new FileOutputStream(out)) {
                     fos.write(e.getValue());
                     fos.flush();
@@ -359,7 +372,7 @@ final class InstalledMascotPacks {
         long total = 0;
         for (java.util.Map.Entry<String, byte[]> e : gifs.entrySet()) {
             if (!MascotEmotions.isEmotion(e.getKey())
-                    || !MascotPack.gifOk(e.getValue())) {
+                    || !MascotPack.animationOk(e.getValue())) {
                 throw new java.io.IOException("GIF da emoção "
                         + MascotEmotions.label(e.getKey())
                         + " inválido ou sem fundo transparente");
@@ -414,9 +427,7 @@ final class InstalledMascotPacks {
 
     static File draftFile(Context ctx, String emotion) {
         if (!MascotEmotions.isEmotion(emotion)) return null;
-        File f = new File(draftDir(ctx), emotion + ".gif");
-        return f.isFile() && f.length() > 0
-                && f.length() <= MascotPack.MAX_GIF_BYTES ? f : null;
+        return emotionFileIn(draftDir(ctx), emotion);
     }
 
     /** Emoções já escolhidas no rascunho, na ordem do catálogo. */
@@ -435,24 +446,30 @@ final class InstalledMascotPacks {
         if (!MascotEmotions.isEmotion(emotion)) {
             throw new java.io.IOException("emoção desconhecida");
         }
-        if (!MascotPack.gifOk(data)) {
+        if (!MascotPack.animationOk(data)) {
             throw new java.io.IOException("esse GIF não é animado com "
                     + "fundo transparente");
         }
         File d = draftDir(ctx);
         d.mkdirs();
-        File tmp = new File(d, emotion + ".gif.tmp-draft");
+        String ext = MascotPack.extensionOf(data);
+        if (ext == null) ext = ".gif";
+        File tmp = new File(d, emotion + ext + ".tmp-draft");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(data);
             out.flush();
             out.getFD().sync();
         }
-        FileUtil.atomicReplace(tmp, new File(d, emotion + ".gif"));
+        FileUtil.atomicReplace(tmp, new File(d, emotion + ext));
+        // troca de formato não deixa o outro arquivo para trás
+        new File(d, emotion
+                + (ext.equals(".gif") ? ".webp" : ".gif")).delete();
     }
 
     static synchronized void removeDraftGif(Context ctx, String emotion) {
         if (!MascotEmotions.isEmotion(emotion)) return;
         new File(draftDir(ctx), emotion + ".gif").delete();
+        new File(draftDir(ctx), emotion + ".webp").delete();
     }
 
     /** Bytes do rascunho p/ criar o mascote (revalidados na criação). */
@@ -536,7 +553,7 @@ final class InstalledMascotPacks {
                     tmp.delete();
                 }
             }
-            if (!MascotPack.gifOk(data)) {
+            if (!MascotPack.animationOk(data)) {
                 return "Esse GIF não tem fundo transparente ou não é "
                         + "animado; não instalei como mascote.";
             }

@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.9.11
+- Mascote aceita WebP animado além de GIF, mesmas regras:
+  fundo transparente, 32–1024 px, 2–240 quadros, até 10 MB por
+  emoção. Vale no criador (galeria), pacote instalável, arquivo
+  solto, download de stickers e backup/restauração. Extensão
+  decidida pelo conteúdo; reprodução via AnimatedImageDrawable
+  (Android 9+), quadro parado sem crash antes disso.
+
 ## 3.9.10
 - Conserta a compilação no GitHub, quebrada desde a 3.6.0: os
   textos de licença OFL das fontes embutidas faltavam no

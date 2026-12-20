@@ -413,9 +413,15 @@ public class BackupUtil {
                     throw new java.io.IOException(
                             "Registro de mascotes com emoção inválida: " + key);
                 }
-                addRequiredFile(zip,
-                        new File(new File(dir, id), key + ".gif"),
-                        "mascotes/" + id + "/" + key + ".gif");
+                File anim = InstalledMascotPacks.emotionFileIn(
+                        new File(dir, id), key);
+                if (anim == null) {
+                    throw new java.io.IOException(
+                            "Mascote sem arquivo da emoção: "
+                                    + id + "/" + key);
+                }
+                addRequiredFile(zip, anim,
+                        "mascotes/" + id + "/" + anim.getName());
             }
         }
         addFile(zip, registry, "mascotes/registry.json");
@@ -1045,18 +1051,19 @@ public class BackupUtil {
                 java.util.Set<String> seenKeys = new java.util.HashSet<>();
                 for (int k = 0; k < emotions.length(); k++) {
                     String key = emotions.optString(k, "");
-                    File gif = new File(new File(dir, id), key + ".gif");
+                    File gif = InstalledMascotPacks.emotionFileIn(
+                            new File(dir, id), key);
                     if (!MascotEmotions.isEmotion(key) || !seenKeys.add(key)
-                            || !gif.isFile()
+                            || gif == null || !gif.isFile()
                             || gif.length() > MascotPack.MAX_GIF_BYTES
-                            || !MascotPack.gifOk(
+                            || !MascotPack.animationOk(
                                     java.nio.file.Files.readAllBytes(
                                             gif.toPath()))) {
                         throw new java.io.IOException(
                                 "Backup com GIF de mascote inválido: "
                                         + id + "/" + key);
                     }
-                    expected.add(id + "/" + key + ".gif");
+                    expected.add(id + "/" + gif.getName());
                 }
             }
         }
