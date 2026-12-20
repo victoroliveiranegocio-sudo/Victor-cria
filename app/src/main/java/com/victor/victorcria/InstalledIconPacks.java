@@ -215,7 +215,7 @@ final class InstalledIconPacks {
         }
         String ext = FileUtil.extensionOf(display == null ? "" : display);
         InstalledPack p;
-        if ("png".equals(ext) || "svg".equals(ext)) {
+        if (isIconExt(ext)) {
             // SVG/PNG solto: mapeado pelo nome para a função
             p = installLooseIcons(host,
                     java.util.Collections.singletonMap(display, tmp),
@@ -229,7 +229,7 @@ final class InstalledIconPacks {
                     : installGenericZip(host, tmp, display);
         } else {
             throw new java.io.IOException("formato não aceito: escolha "
-                    + ".vcicones, ZIP de ícones, SVG/PNG solto ou pasta "
+                    + ".vcicones, ZIP de ícones, SVG/PNG/WebP/ICO solto ou pasta "
                     + "de ícones");
         }
         return "Ícones instalados: " + p.name + " (" + p.keys.size()
@@ -273,7 +273,7 @@ final class InstalledIconPacks {
                             "ZIP com arquivos demais");
                     String name = e.getName();
                     String ext = FileUtil.extensionOf(name);
-                    String key = ("png".equals(ext) || "svg".equals(ext))
+                    String key = isIconExt(ext)
                             ? IconCatalog.keyForFileName(name) : null;
                     if (key == null || mapped.containsKey(key)) {
                         ignored++;
@@ -352,6 +352,21 @@ final class InstalledIconPacks {
                     } finally {
                         bmp.recycle();
                     }
+                } else if ("webp".equals(ext) || "ico".equals(ext)) {
+                    Bitmap bmp = decodeRasterIcon(e.getValue(), ext);
+                    if (bmp == null) throw new java.io.IOException(
+                            "ícone " + e.getKey() + " ." + ext
+                                    + " não abriu no Android");
+                    try (FileOutputStream out = new FileOutputStream(dest)) {
+                        if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                            throw new java.io.IOException(
+                                    "não consegui converter o ícone");
+                        }
+                        out.flush();
+                        out.getFD().sync();
+                    } finally {
+                        bmp.recycle();
+                    }
                 } else {
                     try (InputStream in = new FileInputStream(e.getValue())) {
                         FileUtil.copyLimitedToFile(in, dest,
@@ -372,6 +387,50 @@ final class InstalledIconPacks {
         } finally {
             deleteRecursively(staging);
         }
+    }
+
+
+    /** Formatos de ícone aceitos: SVG/PNG/WebP/ICO (todos com
+     *  transparência). JPG/BMP não têm fundo transparente e
+     *  EPS/AI/ICNS o Android não abre — ficam de fora. */
+    static boolean isIconExt(String ext) {
+        return "png".equals(ext) || "svg".equals(ext)
+                || "webp".equals(ext) || "ico".equals(ext);
+    }
+
+    /** WebP decodifica direto; ICO guarda PNG/BMP dentro — pega
+     *  a maior imagem do diretório e decodifica. */
+    private static Bitmap decodeRasterIcon(File file, String ext)
+            throws Exception {
+        if ("webp".equals(ext)) {
+            return BitmapFactory.decodeFile(file.getPath());
+        }
+        byte[] data = readLimited(new FileInputStream(file),
+                IconPack.MAX_ICON_BYTES);
+        if (data.length < 6) return null;
+        int count = (data[4] & 0xFF) | ((data[5] & 0xFF) << 8);
+        int bestOff = -1, bestLen = 0, bestSize = -1;
+        for (int i = 0; i < count; i++) {
+            int at = 6 + i * 16;
+            if (at + 16 > data.length) break;
+            int w = data[at] == 0 ? 256 : data[at] & 0xFF;
+            int len = (data[at + 8] & 0xFF)
+                    | ((data[at + 9] & 0xFF) << 8)
+                    | ((data[at + 10] & 0xFF) << 16)
+                    | ((data[at + 11] & 0xFF) << 24);
+            int off = (data[at + 12] & 0xFF)
+                    | ((data[at + 13] & 0xFF) << 8)
+                    | ((data[at + 14] & 0xFF) << 16)
+                    | ((data[at + 15] & 0xFF) << 24);
+            if (off < 0 || len <= 0 || off + len > data.length) continue;
+            if (w > bestSize) {
+                bestSize = w;
+                bestOff = off;
+                bestLen = len;
+            }
+        }
+        if (bestOff < 0) return null;
+        return BitmapFactory.decodeByteArray(data, bestOff, bestLen);
     }
 
     private static String packNameFrom(String display, String fallback) {
@@ -434,7 +493,7 @@ final class InstalledIconPacks {
                             depth + 1);
                 } else if (name != null) {
                     String ext = FileUtil.extensionOf(name);
-                    if (!"png".equals(ext) && !"svg".equals(ext)) continue;
+                    if (!isIconExt(ext)) continue;
                     Uri doc = android.provider.DocumentsContract
                             .buildDocumentUriUsingTree(treeUri, id);
                     File dest = new File(staging,
@@ -858,7 +917,7 @@ final class InstalledIconPacks {
                                            String url) throws Exception {
         String html = downloadText(url, 2 * 1024 * 1024);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-                "(?:href|src)\\s*=\\s*\"([^\"]+\\.(?:svg|png)"
+                "(?:href|src)\\s*=\\s*\"([^\"]+\\.(?:svg|png|webp|ico)"
                         + "(?:\\?[^\\\"]*)?)\"",
                 java.util.regex.Pattern.CASE_INSENSITIVE)
                 .matcher(html);

@@ -161,7 +161,7 @@ final class AppFolder {
         for (Entry e : entries) {
             String ext = FileUtil.extensionOf(e.name);
             boolean font = "ttf".equals(ext) || "otf".equals(ext);
-            boolean icon = "svg".equals(ext) || "png".equals(ext)
+            boolean icon = InstalledIconPacks.isIconExt(ext)
                     || "vcicones".equals(ext);
             boolean zip = "zip".equals(ext);
             if (!font && !icon && !zip) {

@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.10.2
+- Ícones também em WebP e ICO (além de SVG/PNG), em arquivo
+  solto, ZIP, pasta, pasta de entrada e busca por link —
+  convertidos e validados como glifo transparente. JPG/BMP
+  ficam de fora (sem transparência) e EPS/AI/ICNS o Android
+  não abre.
+
 ## 3.10.1
 - Pasta própria do app em Download/VICTOR CRIA (obb não serve:
   expansão de jogo sem acesso do usuário): entrada/fontes e
