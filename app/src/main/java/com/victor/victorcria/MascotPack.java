@@ -11,8 +11,8 @@ package com.victor.victorcria;
 final class MascotPack {
     private MascotPack() { }
 
-    static final long MAX_GIF_BYTES = 3L * 1024 * 1024;
-    static final long MAX_PACK_BYTES = 16L * 1024 * 1024;
+    static final long MAX_GIF_BYTES = 10L * 1024 * 1024;
+    static final long MAX_PACK_BYTES = 96L * 1024 * 1024;
     static final int MAX_DIMENSION = 1024;
     static final int MIN_DIMENSION = 32;
     static final int MAX_FRAMES = 240;

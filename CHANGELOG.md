@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.9.8
+- GIF de mascote até 10 MB por emoção (antes 3 MB), na galeria,
+  no pacote instalável e no backup. Teto do pacote sobe para
+  96 MB para caber as 8 emoções no novo limite.
+
 ## 3.9.7
 - Favicon pelo site real: link encurtado (pin.it) segue o redirect
   até o domínio final e pega o logo de verdade. Ícone do site
