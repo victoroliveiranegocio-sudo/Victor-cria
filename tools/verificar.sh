@@ -355,3 +355,17 @@ if [ "${CI:-}" = "true" ]; then
   if [ "${VC:-0}" -ge "$LAST" ]; then echo "ok: versionCode $VC >= $LAST (CI)"; else echo "FALHOU: versionCode $VC menor que $LAST"; FAIL=1; fi
 elif [ "${VC:-0}" -gt "$LAST" ]; then echo "ok: versionCode $VC > $LAST"; else echo "FALHOU: versionCode $VC não é maior que $LAST"; FAIL=1; fi
 exit $FAIL
+
+# aba "mais ícones": todos os pacotes com amostra, aplicar/apagar/instalar/reordenar
+must "botão mais ícones acima do + ícones" "mais ícones" ThemeStore.java
+must "janela mais ícones" "showMoreIcons" ThemeStore.java
+must "amostra visual do pacote" "amostra: até 8 glifos" ThemeStore.java
+must "reordenar pacote persiste" "movePack" InstalledIconPacks.java
+must "ordem salva no registro" "saveRegistry(host)" InstalledIconPacks.java
+must "destino de reordenação preso às pontas" "movedIndex" IconPack.java
+
+must "mapeia arquivo para função" "keyForFileName" IconCatalog.java
+must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
+must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
+must "pasta de ícones" "installFolder" InstalledIconPacks.java
+must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java

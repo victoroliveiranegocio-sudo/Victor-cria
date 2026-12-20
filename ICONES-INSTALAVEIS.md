@@ -114,3 +114,8 @@ Em site de ícones, "Baixar imagens desta tela" não confunde mais:
 o app reconhece o contexto e oferece baixar o conjunto pronto
 mapeado por função (com opção de baixar imagens mesmo assim), sem
 tocar página nem posição.
+
+
+## Outros formatos
+
+Além do `.vcicones`, a loja aceita ZIP comum de ícones, SVG/PNG soltos e pasta de ícones: o nome do arquivo é mapeado para a função do app (ex.: `pasta.png`, `folder.svg`, `close.svg` vira fechar). O que não casa com função nenhuma fica de fora ou é recusado com motivo.

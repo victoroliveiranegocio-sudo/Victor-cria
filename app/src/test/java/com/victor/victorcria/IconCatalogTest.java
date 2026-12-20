@@ -181,6 +181,18 @@ public final class IconCatalogTest {
         check(!IconCatalog.isIconSiteUrl(null), "sem URL, sem contexto");
         check(!IconCatalog.isAllowedDownloadUrl(
                 "http://api.iconify.design/lucide/x.svg"), "http recusado");
+        // formatos genéricos: nome do arquivo mapeia para a função
+        check("pasta".equals(IconCatalog.keyForFileName("pasta.png")), "pasta.png");
+        check("pasta".equals(IconCatalog.keyForFileName("icons/folder.svg")), "folder.svg");
+        check("fechar".equals(IconCatalog.keyForFileName("close-bold.svg")), "close vira fechar X");
+        check("fechar".equals(IconCatalog.keyForFileName("ic-x-24.png")), "x vira fechar");
+        check(IconCatalog.keyForFileName("exclamation.svg") == null
+                || !"fechar".equals(IconCatalog.keyForFileName("exclamation.svg")),
+                "exclamação nunca vira fechar");
+        check(IconCatalog.keyForFileName("qualquer-coisa.png") == null,
+                "sem relação não mapeia");
+        check("tema".equals(IconCatalog.keyForFileName("paintbrush.svg")),
+                "pincel vira loja de temas");
         System.out.println("IconCatalogTest: " + checks + " verificações ok");
     }
 }

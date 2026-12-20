@@ -136,6 +136,13 @@ public final class IconPackTest {
                 "https://fonts.google.com/download?family=X", null,
                 "application/zip"), "google fonts continua fonte");
 
+        // reordenar pacotes na aba "mais ícones": preso às pontas
+        check(IconPack.movedIndex(1, -1, 3) == 0, "subir pacote");
+        check(IconPack.movedIndex(0, -1, 3) == 0, "primeiro não sobe mais");
+        check(IconPack.movedIndex(1, 1, 3) == 2, "descer pacote");
+        check(IconPack.movedIndex(2, 1, 3) == 2, "último não desce mais");
+        check(IconPack.movedIndex(0, 1, 0) == -1, "lista vazia sem destino");
+
         System.out.println("IconPackTest: " + checks + " verificações ok");
     }
 }

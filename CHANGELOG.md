@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.9.4
+- Botão "mais ícones" na loja abrindo janela com todos os pacotes
+  baixados, prévia visual de cada um, aplicar, apagar, instalar e
+  reordenar com ordem salva e no backup. Instalação aceita também
+  ZIP comum de ícones, SVG/PNG soltos e pasta de ícones, mapeados
+  por função com validação.
+
 ## 3.9.3
 - Mascote criado/selecionado aparece na fileira do Perfil com nome
   e animação, na hora. Limite de 4 mascotes seus na fileira

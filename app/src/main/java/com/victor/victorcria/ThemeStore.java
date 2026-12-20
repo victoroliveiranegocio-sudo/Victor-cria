@@ -408,6 +408,22 @@ final class ThemeStore {
                             ? "; nas faltantes fica o desenho atual." : "."),
                     12.0f, Ui.TEXT_DIM, false));
         }
+        int packCount = InstalledIconPacks.packs(host).size();
+        Button moreIcons = host.chip("mais ícones"
+                + (packCount > 0 ? " (" + packCount + " baixado"
+                        + (packCount == 1 ? "" : "s") + ")" : ""), false);
+        moreIcons.setGravity(android.view.Gravity.CENTER);
+        moreIcons.setPadding(host.dp(16), 0, host.dp(16), 0);
+        LinearLayout.LayoutParams moreIconsLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(48));
+        moreIconsLp.topMargin = host.dp(10);
+        moreIcons.setLayoutParams(moreIconsLp);
+        moreIcons.setContentDescription(host.accessibilityOn()
+                ? "Ver todos os pacotes de ícones baixados: aplicar, "
+                        + "apagar, instalar e reordenar" : null);
+        moreIcons.setOnClickListener(v -> showMoreIcons(host, refresh,
+                dismissDialog));
+        box.addView(moreIcons);
         Button more = host.chip("+ ícones", false);
         more.setGravity(android.view.Gravity.CENTER);
         more.setPadding(host.dp(16), 0, host.dp(16), 0);
@@ -425,7 +441,8 @@ final class ThemeStore {
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
                         "Buscar por função nos sites livres",
-                        "Instalar do celular (.vcicones)",
+                        "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
+                        "Instalar pasta de ícones",
                         "Abrir sites livres de ícones"},
                         (d, w) -> {
                             if (w == 0) {
@@ -435,6 +452,9 @@ final class ThemeStore {
                             } else if (w == 2) {
                                 dismissDialog.run();
                                 pickIconPackFile(host);
+                            } else if (w == 3) {
+                                dismissDialog.run();
+                                pickIconFolder(host);
                             } else {
                                 showFreeIconSites(host, dismissDialog);
                             }
@@ -445,6 +465,213 @@ final class ThemeStore {
         box.addView(host.text("Pacotes de ícones entram no backup "
                 + "completo e voltam na restauração. Use só material de "
                 + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+    }
+
+
+    /** Aba "mais ícones": janela com TODOS os pacotes baixados
+     *  (amostra de glifos de cada um), aplicar, apagar com
+     *  confirmação, instalar novos e reordenar com ↑/↓ — a ordem
+     *  persiste no registro e entra no backup. */
+    private static void showMoreIcons(MainActivity host, Runnable storeRefresh,
+                                      Runnable dismissStore) {
+        ScrollView scroll = new ElasticScrollView(host);
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
+        scroll.addView(box);
+        final AlertDialog[] holder = new AlertDialog[1];
+        Runnable[] self = new Runnable[1];
+        self[0] = () -> {
+            int y = scroll.getScrollY();
+            buildMoreIcons(host, box, self[0], storeRefresh, dismissStore,
+                    () -> { if (holder[0] != null) holder[0].dismiss(); });
+            scroll.scrollTo(0, y);
+            scroll.post(() -> scroll.scrollTo(0, y));
+        };
+        AlertDialog dialog = host.themedDialog()
+                .setTitle("mais ícones")
+                .setView(scroll)
+                .setNegativeButton("✕ Fechar", null)
+                .show();
+        holder[0] = dialog;
+        self[0].run();
+    }
+
+    private static void buildMoreIcons(MainActivity host, LinearLayout box,
+                                       Runnable refresh, Runnable storeRefresh,
+                                       Runnable dismissStore,
+                                       Runnable dismissSelf) {
+        box.removeAllViews();
+        java.util.List<InstalledIconPacks.InstalledPack> packs =
+                InstalledIconPacks.packs(host);
+        box.addView(host.text(packs.isEmpty()
+                ? "Nenhum pacote baixado ainda. Instale um conjunto "
+                        + "pronto ou um pacote do celular aqui embaixo."
+                : packs.size() + " pacote(s) baixado(s). Toque em "
+                        + "Aplicar para usar com o tema atual; ↑/↓ "
+                        + "reordena a lista (a ordem fica salva e entra "
+                        + "no backup).",
+                12.5f, Ui.TEXT_DIM, false));
+        for (int i = 0; i < packs.size(); i++) {
+            final int idx = i;
+            InstalledIconPacks.InstalledPack pack = packs.get(i);
+            boolean selected = pack.id.equals(Appearance.installedIconPackId);
+            LinearLayout card = new LinearLayout(host);
+            card.setOrientation(1);
+            card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
+            card.setBackground(host.roundedBg(
+                    selected ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+            card.addView(host.text(pack.name + (selected ? "  ✓ em uso" : ""),
+                    15.0f, selected ? Ui.ACCENT_TEXT : Ui.TEXT, true));
+            // amostra: até 8 glifos de verdade do pacote, sem aplicar
+            LinearLayout sample = new LinearLayout(host);
+            sample.setOrientation(0);
+            String savedPack = Appearance.installedIconPackId;
+            Appearance.installedIconPackId = pack.id;
+            try {
+                int shown = 0;
+                for (String key : pack.keys) {
+                    if (shown >= 8) break;
+                    android.widget.ImageView preview =
+                            new android.widget.ImageView(host);
+                    preview.setImageDrawable(AppIcons.forGlyph(
+                            IconPack.glyphForKey(key), host.dp(30),
+                            selected ? Ui.ACCENT : Ui.SURFACE_ALT));
+                    LinearLayout.LayoutParams pvLp =
+                            new LinearLayout.LayoutParams(
+                                    host.dp(30), host.dp(30));
+                    pvLp.rightMargin = host.dp(4);
+                    pvLp.topMargin = host.dp(6);
+                    sample.addView(preview, pvLp);
+                    shown++;
+                }
+            } finally {
+                Appearance.installedIconPackId = savedPack;
+            }
+            card.addView(sample);
+            card.addView(host.text("Cobre " + pack.keys.size() + " de "
+                    + IconCatalog.ENTRIES.length + " funções do app"
+                    + (pack.keys.size() < IconCatalog.ENTRIES.length
+                            ? "; nas faltantes fica o desenho atual." : "."),
+                    12.0f, selected ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
+            LinearLayout actions = new LinearLayout(host);
+            actions.setOrientation(0);
+            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            Button apply = host.chip(selected ? "✓ Em uso" : "Aplicar",
+                    selected);
+            apply.setOnClickListener(v -> {
+                if (selected) return;
+                InstalledIconPacks.applyPack(host, pack);
+                host.render();
+                host.toast("Ícones aplicados: " + pack.name
+                        + " (com o tema atual).");
+                refresh.run();
+                storeRefresh.run();
+            });
+            actions.addView(apply, new LinearLayout.LayoutParams(
+                    0, host.touchDp(44), 1.0f));
+            Button up = host.chip("↑", false);
+            up.setContentDescription(host.accessibilityOn()
+                    ? "Subir " + pack.name + " na lista" : null);
+            up.setOnClickListener(v -> moveIconPack(host, pack, -1,
+                    refresh, storeRefresh));
+            LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(
+                    host.dp(48), host.touchDp(44));
+            upLp.leftMargin = host.dp(6);
+            actions.addView(up, upLp);
+            Button down = host.chip("↓", false);
+            down.setContentDescription(host.accessibilityOn()
+                    ? "Descer " + pack.name + " na lista" : null);
+            down.setOnClickListener(v -> moveIconPack(host, pack, 1,
+                    refresh, storeRefresh));
+            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(
+                    host.dp(48), host.touchDp(44));
+            downLp.leftMargin = host.dp(6);
+            actions.addView(down, downLp);
+            Button remove = host.chip("Apagar", false);
+            LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(
+                    -2, host.touchDp(44));
+            removeLp.leftMargin = host.dp(6);
+            remove.setLayoutParams(removeLp);
+            remove.setContentDescription(host.accessibilityOn()
+                    ? "Apagar pacote de ícones " + pack.name : null);
+            remove.setOnClickListener(v -> confirmRemove(host,
+                    "Apagar ícones " + pack.name + "?",
+                    selected ? "Ele está em uso: voltam os ícones "
+                            + "desenhados do app. O tema continua o mesmo."
+                            : "O pacote sai da loja. Nada mais muda.",
+                    () -> {
+                        try {
+                            InstalledIconPacks.removePack(host, pack);
+                            host.toast("Ícones apagados: " + pack.name);
+                        } catch (Exception e) {
+                            host.toast("Não consegui apagar esse pacote.");
+                        }
+                        host.render();
+                        refresh.run();
+                        storeRefresh.run();
+                    }));
+            actions.addView(remove);
+            LinearLayout.LayoutParams actLp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            actLp.topMargin = host.dp(8);
+            actions.setLayoutParams(actLp);
+            card.addView(actions);
+            LinearLayout.LayoutParams cardLp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            cardLp.topMargin = host.dp(8);
+            card.setLayoutParams(cardLp);
+            box.addView(card);
+        }
+        Button install = host.chip("Instalar ícones", false);
+        install.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams instLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(48));
+        instLp.topMargin = host.dp(12);
+        install.setLayoutParams(instLp);
+        install.setOnClickListener(v -> host.themedDialog()
+                .setTitle("Instalar ícones")
+                .setItems(new String[]{
+                        "Baixar conjunto pronto (Lucide, Tabler, "
+                                + "Phosphor, Iconify, Solar, "
+                                + "Fluent artístico)",
+                        "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
+                        "Instalar pasta de ícones",
+                        "Buscar por função nos sites livres",
+                        "Abrir sites livres de ícones"},
+                        (d, w) -> {
+                            dismissSelf.run();
+                            if (w == 0) {
+                                showCatalogSets(host, dismissStore);
+                            } else if (w == 1) {
+                                dismissStore.run();
+                                pickIconPackFile(host);
+                            } else if (w == 2) {
+                                dismissStore.run();
+                                pickIconFolder(host);
+                            } else if (w == 3) {
+                                showFunctionCatalog(host, dismissStore);
+                            } else {
+                                showFreeIconSites(host, dismissStore);
+                            }
+                        })
+                .setNegativeButton("Cancelar", null)
+                .show());
+        box.addView(install);
+    }
+
+    private static void moveIconPack(MainActivity host,
+                                     InstalledIconPacks.InstalledPack pack,
+                                     int delta, Runnable refresh,
+                                     Runnable storeRefresh) {
+        try {
+            if (!InstalledIconPacks.movePack(host, pack, delta)) return;
+        } catch (Exception e) {
+            host.toast("Não consegui reordenar agora.");
+            return;
+        }
+        refresh.run();
+        storeRefresh.run();
     }
 
     /** Buscar online de ícones: abre diretamente os sites livres
@@ -589,6 +816,18 @@ final class ThemeStore {
                 .show();
     }
 
+    private static void pickIconFolder(MainActivity host) {
+        android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
+        try {
+            host.startActivityForResult(intent,
+                    MainActivity.REQ_INSTALL_ICON_FOLDER);
+        } catch (Exception e) {
+            host.toast("Nenhum seletor de pastas encontrado no celular.");
+            show(host);
+        }
+    }
+
     private static void pickIconPackFile(MainActivity host) {
         android.content.Intent intent =
                 new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
@@ -596,6 +835,7 @@ final class ThemeStore {
         intent.setType("*/*");
         intent.putExtra(android.content.Intent.EXTRA_MIME_TYPES, new String[]{
                 "application/zip", "application/x-zip-compressed",
+                "image/png", "image/svg+xml",
                 "application/octet-stream"});
         try {
             host.startActivityForResult(intent, MainActivity.REQ_INSTALL_ICONS);

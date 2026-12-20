@@ -205,19 +205,243 @@ final class InstalledIconPacks {
                     + "(teto de 8 MB)");
         }
         String ext = FileUtil.extensionOf(display == null ? "" : display);
-        if (!"vcicones".equals(ext) && !"zip".equals(ext)) {
-            throw new java.io.IOException("formato não aceito: escolha um "
-                    + "pacote de ícones .vcicones (ou .zip com icones.json)");
+        InstalledPack p;
+        if ("png".equals(ext) || "svg".equals(ext)) {
+            // SVG/PNG solto: mapeado pelo nome para a função
+            p = installLooseIcons(host,
+                    java.util.Collections.singletonMap(display, tmp),
+                    display);
+        } else if ("vcicones".equals(ext) || "zip".equals(ext)) {
+            if (!ThemePack.isZipMagic(readHead(tmp, 4))) {
+                throw new java.io.IOException(
+                        "esse arquivo não é um pacote de ícones válido");
+            }
+            p = hasManifest(tmp) ? installZip(host, tmp)
+                    : installGenericZip(host, tmp, display);
+        } else {
+            throw new java.io.IOException("formato não aceito: escolha "
+                    + ".vcicones, ZIP de ícones, SVG/PNG solto ou pasta "
+                    + "de ícones");
         }
-        if (!ThemePack.isZipMagic(readHead(tmp, 4))) {
-            throw new java.io.IOException(
-                    "esse arquivo não é um pacote de ícones válido");
-        }
-        InstalledPack p = installZip(host, tmp);
         return "Ícones instalados: " + p.name + " (" + p.keys.size()
                 + (p.keys.size() == 1 ? " ícone" : " ícones")
                 + "). Toque nele em Estilo de ícones da loja para usar "
                 + "com qualquer tema.";
+    }
+
+
+    private static boolean hasManifest(File tmp) {
+        try (ZipFile zip = new ZipFile(tmp)) {
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                if (en.nextElement().getName().toLowerCase(Locale.ROOT)
+                        .endsWith("icones.json")) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** ZIP comum de ícones (site específico, sem icones.json):
+     *  PNG/SVG em qualquer subpasta, mapeados pelo nome para as
+     *  funções do app; o que não casa é ignorado e contado, e ZIP
+     *  sem nenhum ícone relacionado é recusado com motivo. */
+    private static InstalledPack installGenericZip(MainActivity host,
+                                                   File tmp, String display)
+            throws Exception {
+        File staging = new File(dir(host), "generic.tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        try {
+            Map<String, File> mapped = new HashMap<>();
+            int ignored = 0;
+            try (ZipFile zip = new ZipFile(tmp)) {
+                java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+                int count = 0;
+                while (en.hasMoreElements()) {
+                    ZipEntry e = en.nextElement();
+                    if (e.isDirectory()) continue;
+                    if (++count > 2000) throw new java.io.IOException(
+                            "ZIP com arquivos demais");
+                    String name = e.getName();
+                    String ext = FileUtil.extensionOf(name);
+                    String key = ("png".equals(ext) || "svg".equals(ext))
+                            ? IconCatalog.keyForFileName(name) : null;
+                    if (key == null || mapped.containsKey(key)) {
+                        ignored++;
+                        continue;
+                    }
+                    File dest = new File(staging, key + "." + ext);
+                    try (InputStream in = zip.getInputStream(e)) {
+                        FileUtil.copyLimitedToFile(in, dest,
+                                IconPack.MAX_ICON_BYTES, null);
+                    }
+                    mapped.put(key, dest);
+                }
+            }
+            if (mapped.isEmpty()) throw new java.io.IOException(
+                    "nenhum ícone desse ZIP casou com uma função do app "
+                            + "(nomes como pasta.png, fechar.svg, "
+                            + "folder.svg ajudam o app a reconhecer)");
+            InstalledPack p = registerLoose(host, mapped,
+                    packNameFrom(display, "Ícones do ZIP"));
+            if (ignored > 0) p.desc += " " + ignored
+                    + " arquivo(s) sem função relacionada ficaram de fora.";
+            return p;
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /** SVG/PNG soltos ou pasta: nome do arquivo diz a função. */
+    private static InstalledPack installLooseIcons(
+            MainActivity host, Map<String, File> byName, String display)
+            throws Exception {
+        Map<String, File> mapped = new HashMap<>();
+        for (Map.Entry<String, File> e : byName.entrySet()) {
+            String key = IconCatalog.keyForFileName(e.getKey());
+            if (key != null && !mapped.containsKey(key)) {
+                mapped.put(key, e.getValue());
+            }
+        }
+        if (mapped.isEmpty()) throw new java.io.IOException(
+                "esse ícone não casou com nenhuma função do app pelo "
+                        + "nome — renomeie para a função (ex.: pasta.png, "
+                        + "fechar.svg, folder.svg) e tente de novo");
+        return registerLoose(host, mapped,
+                packNameFrom(display, "Meus ícones"));
+    }
+
+    /** Valida/rasteriza os ícones mapeados e registra como pacote. */
+    private static InstalledPack registerLoose(MainActivity host,
+                                               Map<String, File> mapped,
+                                               String name) throws Exception {
+        File staging = new File(dir(host), "loose.tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        try {
+            List<String> keys = new ArrayList<>();
+            for (Map.Entry<String, File> e : mapped.entrySet()) {
+                File dest = new File(staging, e.getKey() + ".png");
+                String ext = FileUtil.extensionOf(e.getValue().getName());
+                if ("svg".equals(ext)) {
+                    String svg = new String(readLimited(
+                            new FileInputStream(e.getValue()),
+                            SvgIcon.MAX_SVG_BYTES), StandardCharsets.UTF_8);
+                    Bitmap bmp = SvgIcon.rasterize(svg, 192,
+                            AppIcons.colorFor(
+                                    IconPack.glyphForKey(e.getKey())));
+                    if (bmp == null) throw new java.io.IOException(
+                            "SVG do ícone " + e.getKey()
+                                    + " inválido ou com elemento não aceito");
+                    try (FileOutputStream out = new FileOutputStream(dest)) {
+                        if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                            throw new java.io.IOException(
+                                    "não consegui converter o SVG");
+                        }
+                        out.flush();
+                        out.getFD().sync();
+                    } finally {
+                        bmp.recycle();
+                    }
+                } else {
+                    try (InputStream in = new FileInputStream(e.getValue())) {
+                        FileUtil.copyLimitedToFile(in, dest,
+                                IconPack.MAX_ICON_BYTES, null);
+                    }
+                }
+                String problem = validateIconFile(dest);
+                if (problem != null) throw new java.io.IOException(
+                        "ícone " + e.getKey() + " inválido: " + problem);
+                keys.add(e.getKey());
+            }
+            StringBuilder seed = new StringBuilder(name);
+            for (String k : keys) seed.append('|').append(k);
+            String id = ThemePack.makeId(name, sha256Hex(seed.toString()));
+            return registerStagedPack(host, id, name,
+                    "Ícones instalados do celular, mapeados por função.",
+                    keys, staging);
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    private static String packNameFrom(String display, String fallback) {
+        if (display == null) return fallback;
+        String base = display.replace('\\', '/');
+        int slash = base.lastIndexOf('/');
+        if (slash >= 0) base = base.substring(slash + 1);
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) base = base.substring(0, dot);
+        String clean = ThemePack.cleanName(
+                base.replaceAll("[-_]+", " ").trim(), 40);
+        return clean == null || clean.isEmpty() ? fallback : clean;
+    }
+
+    /** Pasta de ícones do celular (árvore escolhida): percorre
+     *  subpastas, mapeia PNG/SVG pelo nome e instala como pacote. */
+    static synchronized String installFolder(MainActivity host, Uri treeUri)
+            throws Exception {
+        rememberContext(host);
+        File staging = new File(dir(host), "folder.tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        try {
+            Map<String, File> byName = new HashMap<>();
+            String rootId = android.provider.DocumentsContract
+                    .getTreeDocumentId(treeUri);
+            collectFolder(host, treeUri, rootId, staging, byName, 0);
+            if (byName.isEmpty()) throw new java.io.IOException(
+                    "nenhum PNG/SVG nessa pasta");
+            InstalledPack p = installLooseIcons(host, byName,
+                    "Ícones da pasta");
+            return "Ícones instalados: " + p.name + " (" + p.keys.size()
+                    + " funções). Toque nele em mais ícones para usar.";
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    private static void collectFolder(MainActivity host, Uri treeUri,
+                                      String docId, File staging,
+                                      Map<String, File> byName, int depth)
+            throws Exception {
+        if (depth > 6 || byName.size() > 2000) return;
+        Uri children = android.provider.DocumentsContract
+                .buildChildDocumentsUriUsingTree(treeUri, docId);
+        String[] cols = {
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try (android.database.Cursor c = host.getContentResolver()
+                .query(children, cols, null, null, null)) {
+            if (c == null) return;
+            while (c.moveToNext()) {
+                String id = c.getString(0);
+                String name = c.getString(1);
+                String mime = c.getString(2);
+                if (android.provider.DocumentsContract.Document
+                        .MIME_TYPE_DIR.equals(mime)) {
+                    collectFolder(host, treeUri, id, staging, byName,
+                            depth + 1);
+                } else if (name != null) {
+                    String ext = FileUtil.extensionOf(name);
+                    if (!"png".equals(ext) && !"svg".equals(ext)) continue;
+                    Uri doc = android.provider.DocumentsContract
+                            .buildDocumentUriUsingTree(treeUri, id);
+                    File dest = new File(staging,
+                            byName.size() + "-" + name);
+                    try (InputStream in = host.getContentResolver()
+                            .openInputStream(doc)) {
+                        if (in == null) continue;
+                        FileUtil.copyLimitedToFile(in, dest,
+                                IconPack.MAX_ICON_BYTES, null);
+                    } catch (Exception ignored) {
+                        continue;
+                    }
+                    byName.put(name, dest);
+                }
+            }
+        }
     }
 
     private static InstalledPack installZip(MainActivity host, File tmp)
@@ -546,6 +770,28 @@ final class InstalledIconPacks {
     static void clearPack(MainActivity host) {
         Appearance.installedIconPackId = "";
         Appearance.save(host);
+    }
+
+    /** Reordena pacote na lista (↑/↓ na aba "mais ícones"): a
+     *  ordem vive no registry.json, então persiste e entra no
+     *  backup completo junto dos pacotes. Falha ao salvar desfaz. */
+    static synchronized boolean movePack(MainActivity host,
+                                         InstalledPack p, int delta)
+            throws Exception {
+        load(host);
+        int from = packs.indexOf(p);
+        int to = IconPack.movedIndex(from, delta, packs.size());
+        if (from < 0 || to < 0 || to == from) return false;
+        packs.remove(from);
+        packs.add(to, p);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            packs.remove(to);
+            packs.add(from, p);
+            throw e;
+        }
+        return true;
     }
 
     /** Remove pacote; se estiver em uso, volta aos ícones desenhados

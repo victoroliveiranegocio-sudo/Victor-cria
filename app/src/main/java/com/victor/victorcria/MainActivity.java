@@ -159,6 +159,7 @@ public class MainActivity extends Activity {
     static final int REQ_INSTALL_ICONS = 1018;
     static final int REQ_INSTALL_MASCOT = 1019;
     static final int REQ_PICK_MASCOT_GIF = 1020;
+    static final int REQ_INSTALL_ICON_FOLDER = 1021;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
@@ -3832,7 +3833,8 @@ public class MainActivity extends Activity {
             ThemeStore.show(this); // cancelou: volta à loja, nada muda
             return;
         }
-        if (i == REQ_INSTALL_ICONS && i2 != -1) {
+        if ((i == REQ_INSTALL_ICONS || i == REQ_INSTALL_ICON_FOLDER)
+                && i2 != -1) {
             ThemeStore.show(this); // cancelou: volta à loja, nada muda
             return;
         }
@@ -3867,12 +3869,16 @@ public class MainActivity extends Activity {
             });
             return;
         }
-        if (i == REQ_INSTALL_ICONS && intent.getData() != null) {
+        if ((i == REQ_INSTALL_ICONS || i == REQ_INSTALL_ICON_FOLDER)
+                && intent.getData() != null) {
             final Uri iconsUri = intent.getData();
+            final boolean folder = i == REQ_INSTALL_ICON_FOLDER;
             this.ioPool.execute(() -> {
                 String message;
                 try {
-                    message = InstalledIconPacks.install(this, iconsUri);
+                    message = folder
+                            ? InstalledIconPacks.installFolder(this, iconsUri)
+                            : InstalledIconPacks.install(this, iconsUri);
                 } catch (Exception e) {
                     message = "Não instalei: " + (e.getMessage() == null
                             ? "arquivo inválido" : e.getMessage())

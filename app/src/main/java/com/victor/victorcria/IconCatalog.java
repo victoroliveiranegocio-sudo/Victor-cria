@@ -247,6 +247,59 @@ final class IconCatalog {
                 || u.contains("://solar-icons.vercel.app");
     }
 
+    /** Mapeia nome de arquivo baixado (ZIP comum, SVG/PNG solto ou
+     *  pasta de ícones) para a função do app, pelo significado:
+     *  chave da função, nome do ícone nos conjuntos livres ou termo
+     *  pt/en exato. Ambíguo ou sem relação devolve null — nunca
+     *  entra desenho nada a ver (ex.: exclamação não vira fechar). */
+    static String keyForFileName(String fileName) {
+        if (fileName == null) return null;
+        String base = fileName.replace('\\', '/');
+        int slash = base.lastIndexOf('/');
+        if (slash >= 0) base = base.substring(slash + 1);
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) base = base.substring(0, dot);
+        String norm = normalizeName(base);
+        if (norm.isEmpty()) return null;
+        // tamanhos/estilos comuns no fim: folder-24, ic-close-bold…
+        String stripped = norm.replaceAll(
+                "-(16|20|24|32|48|64|128|192|256|512|bold|fill|filled"
+                        + "|outline|regular|light|thin|duotone|icon|icons"
+                        + "|svg|png)$", "");
+        String found = null;
+        for (Entry e : ENTRIES) {
+            if (matchesName(e, norm) || matchesName(e, stripped)) {
+                if (found != null && !found.equals(e.key)) return null;
+                found = e.key;
+            }
+        }
+        return found;
+    }
+
+    private static boolean matchesName(Entry e, String norm) {
+        if (norm.equals(normalizeName(e.key))) return true;
+        for (String name : e.names) {
+            if (name != null && !name.equals("-")
+                    && norm.equals(normalizeName(name))) return true;
+        }
+        for (String term : (e.termsPt + " " + e.termsEn).split(" ")) {
+            if (norm.equals(normalizeName(term))) return true;
+        }
+        return false;
+    }
+
+    private static String normalizeName(String s) {
+        String n = java.text.Normalizer.normalize(
+                s == null ? "" : s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+        if (n.startsWith("ic-")) n = n.substring(3);
+        if (n.startsWith("icon-")) n = n.substring(5);
+        return n;
+    }
+
     private static String encode(String s) {
         try {
             return java.net.URLEncoder.encode(s, "UTF-8")
