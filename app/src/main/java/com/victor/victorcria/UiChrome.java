@@ -220,7 +220,7 @@ final class UiChrome {
         // só ícone não tem superfície: adapta ao fundo da tela
         applyAppIcon(host, button, str, iconOnly ? 36 : 32,
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
-        button.setTextSize(16.0f);
+        button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
@@ -324,7 +324,7 @@ final class UiChrome {
         button.iconOnlyBtn = iconOnly;
         applyAppIcon(host, button, str, iconOnly ? 30 : 24,
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
-        button.setTextSize(13.0f);
+        button.setTextSize(13.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
@@ -494,7 +494,8 @@ final class UiChrome {
         } else {
             textView.setText(str);
         }
-        textView.setTextSize(f * host.uiScale());
+        textView.setTextSize(f * host.uiScale()
+                * Appearance.fontScaleFactor(z));
         if (f >= 17.0f) textView.setLetterSpacing(-0.015f);
         // adaptatividade: texto principal/secundário contrasta com o
         // fundo efetivo (tema + estampa), não com um cinza fixo
