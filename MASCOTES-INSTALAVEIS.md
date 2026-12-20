@@ -15,7 +15,7 @@ ZIP com extensão `.vcmascote`:
   `pausa-interrompida.gif`, `impaciente.gif`, `bravo.gif`.
 
 Regras: só essas entradas; GIF de verdade (magic, 32–1024 px,
-2–240 quadros, flag de transparência), até 3 MB por GIF e 16 MB
+2–240 quadros, flag de transparência), até 10 MB por GIF e 96 MB
 o pacote. Emoção que o pacote não traz cai para o mascote atual
 (Xereka/Patôncio, mesmo personagem em todas as emoções).
 
@@ -30,7 +30,7 @@ recusado. Uso pessoal: respeite os direitos de quem criou o GIF.
 
 Em "+ mascotes" → "Emoções e criar novo mascote", tocar numa
 emoção abre a galeria do celular para escolher um GIF transparente
-dela (validado igual: animado, sem fundo, até 3 MB), com prévia na
+dela (validado igual: animado, sem fundo, até 10 MB), com prévia na
 tela. No fim, dar um nome e tocar em "Criar novo mascote" salva o
 mascote no Perfil, ao lado de XEREKA/PATÔNCIO, já em uso; emoção
 não escolhida cai para o mascote atual. O rascunho sobrevive à ida

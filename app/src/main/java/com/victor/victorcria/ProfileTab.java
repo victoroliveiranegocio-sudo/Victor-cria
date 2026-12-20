@@ -1726,7 +1726,7 @@ final class ProfileTab {
                         out.write(buf, 0, n);
                         if (out.size() > MascotPack.MAX_GIF_BYTES) {
                             throw new java.io.IOException(
-                                    "GIF grande demais (máx. 3 MB)");
+                                    "GIF grande demais (máx. 10 MB)");
                         }
                     }
                     data = out.toByteArray();
