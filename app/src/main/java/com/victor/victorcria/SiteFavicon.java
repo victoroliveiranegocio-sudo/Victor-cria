@@ -244,6 +244,147 @@ final class SiteFavicon {
                 | ((d[at + 2] & 0xFFL) << 16) | ((d[at + 3] & 0xFFL) << 24);
     }
 
+
+    /** URL exata (caminho/query preservados) forçada para https:
+     *  é ela que resolve o redirect de encurtador (pin.it/xyz ->
+     *  pinterest.com/...), não a raiz do encurtador. "" se inválida. */
+    static String httpsExactUrl(String url) {
+        if (url == null) return "";
+        try {
+            URI uri = new URI(url.trim());
+            String scheme = uri.getScheme();
+            if (scheme == null) return "";
+            scheme = scheme.toLowerCase(Locale.ROOT);
+            if (!scheme.equals("https") && !scheme.equals("http")) return "";
+            if (hostKey(url).isEmpty() || uri.getHost() == null) return "";
+            String path = uri.getRawPath();
+            if (path == null || path.isEmpty()) path = "/";
+            StringBuilder out = new StringBuilder("https://")
+                    .append(uri.getHost().toLowerCase(Locale.ROOT));
+            if (uri.getPort() > 0 && uri.getPort() != 443
+                    && uri.getPort() != 80) {
+                out.append(':').append(uri.getPort());
+            }
+            out.append(path);
+            if (uri.getRawQuery() != null) {
+                out.append('?').append(uri.getRawQuery());
+            }
+            String result = out.toString();
+            return isHttpsUrl(result) ? result : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Encurtadores conhecidos: o ícone do site salvo é o do destino,
+     *  não o do encurtador. A resolução por redirect vale para
+     *  qualquer host; esta lista só libera também o favicon entregue
+     *  pela WebView já no domínio final. */
+    static boolean isShortenerHost(String hostKey) {
+        if (hostKey == null) return false;
+        switch (hostKey) {
+            case "pin.it": case "bit.ly": case "t.co": case "goo.gl":
+            case "tinyurl.com": case "rb.gy": case "cutt.ly":
+            case "is.gd": case "v.gd": case "s.id": case "ow.ly":
+            case "buff.ly": case "lnkd.in": case "fb.me":
+            case "shorturl.at": case "rebrand.ly": case "youtu.be":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * O destino de um redirect pode mandar no favicon do site salvo?
+     * Sim para encurtador -> site real; não para tela de login/auth
+     * (site que redireciona p/ accounts./login. não vira esse ícone).
+     */
+    static boolean acceptResolvedSite(String savedUrl, String finalUrl) {
+        String savedHost = hostKey(savedUrl);
+        String finalHost = hostKey(finalUrl);
+        if (savedHost.isEmpty() || finalHost.isEmpty()
+                || !isHttpsUrl(finalUrl)) {
+            return false;
+        }
+        if (savedHost.equals(finalHost)) return true;
+        if (finalHost.startsWith("accounts.") || finalHost.startsWith("login.")
+                || finalHost.startsWith("auth.")
+                || finalHost.startsWith("signin.")) {
+            return false;
+        }
+        try {
+            String path = new URI(finalUrl).getPath();
+            if (path != null) {
+                String low = path.toLowerCase(Locale.ROOT);
+                if (low.contains("/login") || low.contains("/signin")
+                        || low.contains("/sign-in") || low.contains("/auth/")
+                        || low.contains("/oauth")) {
+                    return false;
+                }
+            }
+        } catch (Exception ignored) { }
+        return true;
+    }
+
+    /** Favicon entregue pela WebView pode ser guardado sob a
+     *  identidade do site salvo? Mesmo host sempre; host final de
+     *  encurtador também; navegar p/ outro domínio, nunca. */
+    static boolean receivedIconAccepted(String savedUrl, String pageUrl) {
+        String savedHost = hostKey(savedUrl);
+        String pageHost = hostKey(pageUrl);
+        if (savedHost.isEmpty() || pageHost.isEmpty()) return false;
+        if (savedHost.equals(pageHost)) return true;
+        return isShortenerHost(savedHost)
+                && acceptResolvedSite(savedUrl, pageUrl);
+    }
+
+    /** <link rel="canonical"> da página: outro caminho p/ descobrir
+     *  o site real atrás de um encurtador/espelho. "" se não houver. */
+    static String parseCanonical(String html, String pageUrl) {
+        if (html == null || pageUrl == null) return "";
+        Matcher tags = LINK_TAG.matcher(html);
+        while (tags.find()) {
+            String rel = "", href = "";
+            Matcher attrs = ATTR.matcher(tags.group());
+            while (attrs.find()) {
+                String name = attrs.group(1).toLowerCase(Locale.ROOT);
+                String value = attrs.group(2) != null ? attrs.group(2)
+                        : attrs.group(3) != null ? attrs.group(3)
+                        : attrs.group(4);
+                if (value == null) value = "";
+                if (name.equals("rel")) rel = value.toLowerCase(Locale.ROOT);
+                else if (name.equals("href")) href = value.trim();
+            }
+            if (rel.contains("canonical") && !href.isEmpty()) {
+                return resolveHttps(href, pageUrl, hostKey(pageUrl));
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Exibição circular preenchendo o círculo: ícone opaco de fundo
+     * cheio (quadrado colorido) cobre o círculo inteiro (cantos do
+     * fundo são recortados, desenho central intacto); glifo com
+     * transparência é escalado pelo raio máximo do desenho, tocando
+     * o círculo sem cortar nada e sem sobrar margem.
+     */
+    static boolean circleCover(int w, int h, double opaqueRatio) {
+        if (w <= 0 || h <= 0) return false;
+        double aspect = (double) w / h;
+        return aspect >= 0.8 && aspect <= 1.25 && opaqueRatio >= 0.92;
+    }
+
+    static double circleScale(int px, int w, int h, double opaqueRatio,
+                              double maxRadius) {
+        if (px <= 0 || w <= 0 || h <= 0) return 0;
+        if (circleCover(w, h, opaqueRatio)) {
+            return Math.max((double) px / w, (double) px / h);
+        }
+        if (maxRadius > 0) return (px / 2.0) / maxRadius;
+        return Math.min((double) px / w, (double) px / h);
+    }
+
     /** Dimensão aceitável de favicon decodificado. */
     static boolean dimensionOk(int w, int h) {
         return w >= 8 && h >= 8 && w <= 1024 && h <= 1024;

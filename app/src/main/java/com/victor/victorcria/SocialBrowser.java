@@ -1344,15 +1344,16 @@ final class SocialBrowser {
         public void onReceivedIcon(WebView webView, Bitmap icon) {
             // favicon real entregue pela própria página: guarda no
             // cache do site salvo, sem filtro — só não sobrescreve o
-            // ícone do site com o de outro domínio navegado depois
+            // ícone do site com o de outro domínio navegado depois;
+            // encurtador (pin.it) aceita o ícone do domínio final
+            // (pinterest.com) sob a identidade do site salvo
             if (val$popup || icon == null) return;
             String siteUrl = tab != null && tab.link != null
                     ? tab.link.url
                     : tab != null ? tab.homeUrl : host.socialWebHomeUrl;
             String pageUrl = webView.getUrl();
             if (siteUrl == null || pageUrl == null) return;
-            if (!SiteFavicon.hostKey(siteUrl)
-                    .equals(SiteFavicon.hostKey(pageUrl))) return;
+            if (!SiteFavicon.receivedIconAccepted(siteUrl, pageUrl)) return;
             SiteFavicons.saveReceived(host, siteUrl, icon);
         }
 

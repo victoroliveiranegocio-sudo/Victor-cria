@@ -123,6 +123,58 @@ public final class SiteFaviconTest {
         check(!SiteFavicon.dimensionOk(4, 4), "minúsculo fora");
         check(!SiteFavicon.dimensionOk(2048, 2048), "gigante fora");
 
+
+        // encurtador: favicon é o do site real, cache é do site salvo
+        check("https://pin.it/4Va8wmO75".equals(
+                SiteFavicon.httpsExactUrl("https://pin.it/4Va8wmO75")),
+                "URL exata do encurtador preservada p/ redirect");
+        check("https://pin.it/abc?x=1".equals(
+                SiteFavicon.httpsExactUrl("http://pin.it/abc?x=1")),
+                "URL exata sobe p/ https com query");
+        check(SiteFavicon.httpsExactUrl("javascript:alert(1)").isEmpty(),
+                "esquema estranho fora");
+        check(SiteFavicon.isShortenerHost("pin.it"), "pin.it encurtador");
+        check(!SiteFavicon.isShortenerHost("pinterest.com"),
+                "pinterest não é encurtador");
+        check(SiteFavicon.acceptResolvedSite("https://pin.it/abc",
+                "https://www.pinterest.com/pin/123/"),
+                "destino real do encurtador aceito");
+        check(!SiteFavicon.acceptResolvedSite("https://exemplo.com/",
+                "https://accounts.google.com/login"),
+                "login não vira ícone do site");
+        check(SiteFavicon.acceptResolvedSite("https://exemplo.com/",
+                "https://exemplo.com/login"),
+                "mesmo host é o próprio site");
+        check(SiteFavicon.receivedIconAccepted("https://pin.it/abc",
+                "https://www.pinterest.com/pin/123/"),
+                "WebView: ícone do destino entra no site salvo");
+        check(!SiteFavicon.receivedIconAccepted(
+                "https://www.pinterest.com/",
+                "https://www.pornpics.com/"),
+                "WebView: outro domínio não sobrescreve");
+        check(SiteFavicon.receivedIconAccepted(
+                "https://www.pornpics.com/", "https://pornpics.com/x"),
+                "WebView: mesmo site sem www aceito");
+        check("https://www.pinterest.com/pin/1/".equals(
+                SiteFavicon.parseCanonical(
+                        "<link rel=\"canonical\""
+                        + " href=\"https://www.pinterest.com/pin/1/\">",
+                        "https://pin.it/abc")),
+                "canonical revela site real");
+
+        // círculo cheio: opaco cobre, glifo escala pelo raio
+        check(SiteFavicon.circleCover(144, 144, 1.0),
+                "quadrado opaco cobre o círculo");
+        check(!SiteFavicon.circleCover(144, 144, 0.78),
+                "logo redondo transparente não é cobertura");
+        check(!SiteFavicon.circleCover(288, 144, 1.0),
+                "retângulo largo não cobre cortando desenho");
+        check(Math.abs(SiteFavicon.circleScale(100, 144, 144, 1.0, 102)
+                - 100.0 / 144) < 0.001, "cobertura escala p/ preencher");
+        check(Math.abs(SiteFavicon.circleScale(100, 144, 144, 0.78, 72)
+                - 50.0 / 72) < 0.001,
+                "glifo toca o círculo sem cortar");
+
         System.out.println("SiteFaviconTest ok (" + checks + " checagens)");
     }
 

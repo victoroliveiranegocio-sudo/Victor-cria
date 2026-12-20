@@ -3,6 +3,12 @@ package com.victor.victorcria;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Handler;
 import android.view.Gravity;
@@ -74,6 +80,28 @@ final class SiteFavicons {
         return null;
     }
 
+    private static Bitmap cachedForHost(Context ctx, String hostKey) {
+        if (hostKey == null || hostKey.isEmpty()) return null;
+        synchronized (SiteFavicons.class) {
+            Bitmap mem = MEMORY.get(hostKey);
+            if (mem != null && !mem.isRecycled()) return mem;
+        }
+        File f = cacheFile(ctx, hostKey);
+        if (!f.isFile() || f.length() == 0
+                || f.length() > SiteFavicon.MAX_ICON_BYTES) return null;
+        try {
+            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (bmp != null && SiteFavicon.dimensionOk(
+                    bmp.getWidth(), bmp.getHeight())) {
+                synchronized (SiteFavicons.class) {
+                    MEMORY.put(hostKey, bmp);
+                }
+                return bmp;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     /** Carimbo p/ a tela retida saber que o ícone chegou/mudou. */
     static String stamp(Context ctx, String url) {
         String host = SiteFavicon.hostKey(url);
@@ -95,7 +123,7 @@ final class SiteFavicons {
         synchronized (SiteFavicons.class) {
             if (IN_FLIGHT.contains(hostKey)) return;
             // falha recente não vira martelada a cada render
-            File fail = new File(dir(host), hostKey + ".fail");
+            File fail = new File(dir(host), hostKey + ".fail-v2");
             if (fail.isFile()
                     && System.currentTimeMillis() - fail.lastModified()
                             < RETRY_AFTER_MS) {
@@ -106,7 +134,7 @@ final class SiteFavicons {
         host.ioPool.execute(() -> {
             Bitmap bmp = null;
             try {
-                bmp = fetchIcon(url);
+                bmp = fetchIcon(host, url);
             } catch (Exception ignored) { }
             synchronized (SiteFavicons.class) {
                 IN_FLIGHT.remove(hostKey);
@@ -128,7 +156,7 @@ final class SiteFavicons {
         try {
             File d = dir(ctx);
             d.mkdirs();
-            File fail = new File(d, hostKey + ".fail");
+            File fail = new File(d, hostKey + ".fail-v2");
             try (FileOutputStream out = new FileOutputStream(fail)) {
                 out.write(1);
             }
@@ -158,6 +186,7 @@ final class SiteFavicons {
                 tmp.delete();
                 return false;
             }
+            new File(d, hostKey + ".fail-v2").delete();
             new File(d, hostKey + ".fail").delete();
             return true;
         } catch (Exception e) {
@@ -165,20 +194,39 @@ final class SiteFavicons {
         }
     }
 
-    /** Busca candidatos na página e nos caminhos padrão, nessa ordem. */
-    private static Bitmap fetchIcon(String siteUrl) {
-        List<String> candidates = new ArrayList<>();
-        String home = SiteFavicon.homeUrl(siteUrl);
-        if (!home.isEmpty() && !AdBlock.shouldBlock(home, false)) {
-            byte[] html = download(home, SiteFavicon.MAX_HTML_BYTES,
-                    "text/html,*/*");
-            if (html != null) {
-                candidates.addAll(SiteFavicon.parseIconLinks(
-                        new String(html, StandardCharsets.UTF_8), home));
-            }
+    /**
+     * Busca o favicon do site real: segue o redirect da URL salva
+     * (encurtador pin.it -> pinterest.com) e procura os ícones no
+     * domínio final; quem chama guarda no cache pela identidade do
+     * site salvo (host da URL salva), então o cartão pin.it mostra o
+     * logo do Pinterest. Sem redirect, comportamento de sempre.
+     */
+    private static Bitmap fetchIcon(Context ctx, String siteUrl) {
+        String savedHost = SiteFavicon.hostKey(siteUrl);
+        String resolved = resolveFinalUrl(siteUrl);
+        String effective = SiteFavicon.acceptResolvedSite(siteUrl, resolved)
+                ? resolved : siteUrl;
+        String effectiveHost = SiteFavicon.hostKey(effective);
+        if (!effectiveHost.isEmpty() && !effectiveHost.equals(savedHost)) {
+            Bitmap reuse = cachedForHost(ctx, effectiveHost);
+            if (reuse != null) return normalize(reuse);
         }
-        for (String c : SiteFavicon.defaultCandidates(siteUrl)) {
-            if (!candidates.contains(c)) candidates.add(c);
+        List<String> candidates = new ArrayList<>();
+        String canonical = addHomeCandidates(effective, candidates);
+        if (candidates.isEmpty() && !canonical.isEmpty()
+                && SiteFavicon.acceptResolvedSite(siteUrl, canonical)
+                && !SiteFavicon.hostKey(canonical).equals(effectiveHost)) {
+            Bitmap reuse = cachedForHost(ctx, SiteFavicon.hostKey(canonical));
+            if (reuse != null) return normalize(reuse);
+            addHomeCandidates(canonical, candidates);
+            addDefaults(canonical, candidates);
+        }
+        addDefaults(effective, candidates);
+        if (!effectiveHost.equals(savedHost)) {
+            // último recurso: o próprio host salvo (nunca antes do
+            // site real, p/ não pegar o logo do encurtador)
+            addHomeCandidates(siteUrl, candidates);
+            addDefaults(siteUrl, candidates);
         }
         for (String candidate : candidates) {
             if (!SiteFavicon.isHttpsUrl(candidate)
@@ -192,6 +240,83 @@ final class SiteFavicons {
             if (bmp != null) return normalize(bmp);
         }
         return null;
+    }
+
+    private static void addDefaults(String url, List<String> candidates) {
+        for (String c : SiteFavicon.defaultCandidates(url)) {
+            if (!candidates.contains(c)) candidates.add(c);
+        }
+    }
+
+    /** Ícones declarados na home do host; devolve o canonical. */
+    private static String addHomeCandidates(String url,
+                                            List<String> candidates) {
+        String home = SiteFavicon.homeUrl(url);
+        if (home.isEmpty() || AdBlock.shouldBlock(home, false)) return "";
+        byte[] html = download(home, SiteFavicon.MAX_HTML_BYTES,
+                "text/html,*/*");
+        if (html == null) return "";
+        String text = new String(html, StandardCharsets.UTF_8);
+        for (String c : SiteFavicon.parseIconLinks(text, home)) {
+            if (!candidates.contains(c)) candidates.add(c);
+        }
+        return SiteFavicon.parseCanonical(text, home);
+    }
+
+    /**
+     * Segue os redirects da URL exata salva (HEAD, com GET só de
+     * cabeçalho como reserva) até o domínio final. Só https e
+     * respeitando o adblock; status final qualquer (403 do site real
+     * ainda revela o domínio). Devolve a última URL alcançada, ou a
+     * URL https exata se não houver redirect/falhar a rede.
+     */
+    private static String resolveFinalUrl(String siteUrl) {
+        String exact = SiteFavicon.httpsExactUrl(siteUrl);
+        if (exact.isEmpty()) return siteUrl;
+        String resolved = followRedirects(exact, "HEAD");
+        if (resolved.equals(exact)
+                && SiteFavicon.isShortenerHost(SiteFavicon.hostKey(exact))) {
+            // alguns encurtadores só redirecionam no GET
+            resolved = followRedirects(exact, "GET");
+        }
+        return resolved;
+    }
+
+    private static String followRedirects(String start, String method) {
+        String current = start;
+        for (int hop = 0; hop < 8; hop++) {
+            if (!SiteFavicon.isHttpsUrl(current)
+                    || AdBlock.shouldBlock(current, false)) {
+                return start;
+            }
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(current).openConnection();
+                conn.setRequestMethod(method);
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(8000);
+                conn.setInstanceFollowRedirects(false);
+                conn.setRequestProperty("User-Agent",
+                        "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36"
+                                + " Chrome/120.0 Mobile Safari/537.36");
+                int code = conn.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String loc = conn.getHeaderField("Location");
+                    if (loc == null || loc.isEmpty()) return current;
+                    String next = SiteFavicon.httpsExactUrl(
+                            new URL(new URL(current), loc).toString());
+                    if (next.isEmpty()) return current;
+                    current = next;
+                    continue;
+                }
+                return current;
+            } catch (Exception e) {
+                return hop == 0 ? start : current;
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+        return current;
     }
 
     /** Download https com redirect só https, teto de bytes e timeout. */
@@ -328,18 +453,93 @@ final class SiteFavicons {
                 Bitmap.Config.ARGB_8888);
     }
 
-    /** Quadrado ICON_PX no máximo, proporção mantida. */
+    /** Quadrado ICON_PX no máximo, proporção mantida e margem
+     *  transparente aparada (glifo não nasce pequeno no círculo). */
     private static Bitmap normalize(Bitmap bmp) {
         if (bmp == null
                 || !SiteFavicon.dimensionOk(bmp.getWidth(), bmp.getHeight())) {
             return null;
         }
-        int w = bmp.getWidth(), h = bmp.getHeight();
-        if (w <= ICON_PX && h <= ICON_PX) return bmp;
+        Bitmap trimmed = trimTransparent(bmp);
+        if (trimmed == null) return null;
+        int w = trimmed.getWidth(), h = trimmed.getHeight();
+        if (w <= ICON_PX && h <= ICON_PX) return trimmed;
         float scale = Math.min((float) ICON_PX / w, (float) ICON_PX / h);
         int nw = Math.max(1, Math.round(w * scale));
         int nh = Math.max(1, Math.round(h * scale));
-        return Bitmap.createScaledBitmap(bmp, nw, nh, true);
+        return Bitmap.createScaledBitmap(trimmed, nw, nh, true);
+    }
+
+    /** Caixa do desenho (alpha > 8); null se tudo transparente. */
+    private static Rect contentBounds(Bitmap bmp) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (((bmp.getPixel(x, y) >>> 24) & 0xFF) > 8) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        if (maxX < 0) return null;
+        return new Rect(minX, minY, maxX + 1, maxY + 1);
+    }
+
+    private static Bitmap trimTransparent(Bitmap bmp) {
+        Rect box = contentBounds(bmp);
+        if (box == null) return null;
+        if (box.left == 0 && box.top == 0
+                && box.width() == bmp.getWidth()
+                && box.height() == bmp.getHeight()) {
+            return bmp;
+        }
+        return Bitmap.createBitmap(bmp, box.left, box.top,
+                box.width(), box.height());
+    }
+
+    /**
+     * Favicon recortado em círculo preenchendo o selo inteiro:
+     * fundo opaco cobre o círculo (sem quadrado pequeno dentro),
+     * glifo transparente escala pelo raio do desenho (toca o
+     * círculo sem cortar). Vale também p/ cache antigo.
+     */
+    static Bitmap circularBitmap(Bitmap bmp, int px) {
+        if (bmp == null || px <= 0) return bmp;
+        Rect box = contentBounds(bmp);
+        if (box == null) return bmp;
+        int w = box.width(), h = box.height();
+        double cx = box.left + w / 2.0, cy = box.top + h / 2.0;
+        long opaque = 0;
+        double maxRadius = 0;
+        for (int y = box.top; y < box.bottom; y++) {
+            for (int x = box.left; x < box.right; x++) {
+                int alpha = (bmp.getPixel(x, y) >>> 24) & 0xFF;
+                if (alpha > 200) opaque++;
+                if (alpha > 8) {
+                    double dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+                    maxRadius = Math.max(maxRadius,
+                            Math.sqrt(dx * dx + dy * dy));
+                }
+            }
+        }
+        double opaqueRatio = (double) opaque / ((double) w * h);
+        double scale = SiteFavicon.circleScale(px, w, h, opaqueRatio,
+                maxRadius);
+        Bitmap out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
+                | Paint.FILTER_BITMAP_FLAG);
+        float dw = (float) (w * scale), dh = (float) (h * scale);
+        RectF dest = new RectF((px - dw) / 2f, (px - dh) / 2f,
+                (px + dw) / 2f, (px + dh) / 2f);
+        canvas.drawBitmap(bmp, box, dest, paint);
+        Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        canvas.drawCircle(px / 2f, px / 2f, px / 2f, mask);
+        return out;
     }
 
     /** Favicon entregue pela própria WebView (onReceivedIcon):
@@ -375,21 +575,22 @@ final class SiteFavicons {
         frame.addView(text, new FrameLayout.LayoutParams(-1, -1));
         ImageView img = new ImageView(host);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = host.dp(Math.max(3, sizeDp / 8));
-        img.setPadding(pad, pad, pad, pad);
-        img.setBackground(host.roundedBg(Ui.SELECT, sizeDp / 2));
+        // sem padding: o favicon recortado em círculo ocupa o selo
+        // inteiro; o fundo do selo só aparece na transparência
+        frame.setBackground(host.roundedBg(Ui.SELECT, sizeDp / 2));
         img.setVisibility(android.view.View.GONE);
         frame.addView(img, new FrameLayout.LayoutParams(-1, -1));
         Bitmap bmp = cached(host, url);
         if (bmp != null) {
-            img.setImageBitmap(bmp);
+            img.setImageBitmap(circularBitmap(bmp, host.dp(sizeDp)));
             img.setVisibility(android.view.View.VISIBLE);
             text.setVisibility(android.view.View.GONE);
         } else {
             ensure(host, url, () -> {
                 Bitmap got = cached(host, url);
                 if (got != null && frame.isAttachedToWindow()) {
-                    img.setImageBitmap(got);
+                    img.setImageBitmap(
+                            circularBitmap(got, host.dp(sizeDp)));
                     img.setVisibility(android.view.View.VISIBLE);
                     text.setVisibility(android.view.View.GONE);
                 }
@@ -418,8 +619,9 @@ final class SiteFavicons {
 
     private static void setButtonIcon(MainActivity host, Button button,
                                       Bitmap bmp) {
-        BitmapDrawable d = new BitmapDrawable(host.getResources(), bmp);
         int px = host.dp(24);
+        BitmapDrawable d = new BitmapDrawable(host.getResources(),
+                circularBitmap(bmp, px));
         d.setBounds(0, 0, px, px);
         button.setCompoundDrawables(d, null, null, null);
         button.setCompoundDrawablePadding(host.dp(10));

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.9.7
+- Favicon pelo site real: link encurtado (pin.it) segue o redirect
+  até o domínio final e pega o logo de verdade. Ícone do site
+  ocupando o círculo inteiro, sem quadrado pequeno dentro, no
+  Perfil, chips, abas e menu.
+
 ## 3.9.6
 - Padrão único de botões em todo o app: respiro consistente na
   pilha e na fileira, mesma linha para todos, altura mínima e texto

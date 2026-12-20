@@ -285,6 +285,15 @@ must "selo do site no Perfil" "SiteFavicons.badgeView" MainActivity.java
 must "favicon respeita adblock" "AdBlock.shouldBlock(candidate" SiteFavicons.java
 must "backup leva favicons" "addSiteFavicons" BackupUtil.java
 must "whitelist favicons no backup" 'startsWith("favicons/")' FileUtil.java
+must "favicon segue redirect do encurtador" "resolveFinalUrl" SiteFavicons.java
+must "favicon URL exata p/ redirect" "httpsExactUrl" SiteFavicon.java
+must "favicon destino real aceito" "acceptResolvedSite" SiteFavicon.java
+must "favicon login não vira ícone" "accounts." SiteFavicon.java
+must "favicon WebView destino do encurtador" "receivedIconAccepted" SocialBrowser.java
+must "favicon círculo preenchendo selo" "circularBitmap" SiteFavicons.java
+must "favicon geometria do círculo" "circleScale" SiteFavicon.java
+must "favicon falha antiga não bloqueia" "fail-v2" SiteFavicons.java
+check "favicon sem padding no selo" "img.setPadding" SiteFavicons.java
 # mascote animado: emoções, escalada de paciência, pacote validado
 must "catálogo de emoções do mascote" "PAUSA_INTERROMPIDA" MascotEmotions.java
 must "escalada de paciência por ignorado" "reminderEmotion" MascotEmotions.java
