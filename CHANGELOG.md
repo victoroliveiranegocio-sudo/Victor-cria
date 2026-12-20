@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.4
+- Loja de temas memoriza a última posição: voltar da janela
+  de download de ícones/fontes ou reabrir a loja retorna do
+  ponto onde estava, sem rolar até o início. Idem "mais
+  ícones" e catálogo de funções.
+
 ## 3.10.3
 - Notificação de atualização na barra do celular, sem segundo
   plano: ao abrir o app, se a checagem achar versão nova,

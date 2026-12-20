@@ -39,9 +39,17 @@ final class ThemeStore {
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
+    // última posição da loja: voltar de janela de download ou
+    // reabrir a loja retorna do ponto onde o usuário estava
+    private static int savedStoreScrollY = 0;
+    private static int savedMoreIconsScrollY = 0;
+    private static int savedFunctionScrollY = 0;
+
     static void show(MainActivity host) {
         Appearance.load(host);
         ScrollView scroll = new ElasticScrollView(host);
+        scroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -55,7 +63,7 @@ final class ThemeStore {
         dialogHolder[0] = dialog;
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
-            int y = scroll.getScrollY();
+            int y = Math.max(scroll.getScrollY(), savedStoreScrollY);
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
@@ -66,6 +74,7 @@ final class ThemeStore {
             scroll.post(() -> scroll.scrollTo(0, y));
         };
         refresh[0].run();
+        scroll.post(() -> scroll.scrollTo(0, savedStoreScrollY));
     }
 
     private static void build(MainActivity host, LinearLayout box, Runnable refresh, Runnable dismissDialog) {
@@ -545,6 +554,8 @@ final class ThemeStore {
     private static void showMoreIcons(MainActivity host, Runnable storeRefresh,
                                       Runnable dismissStore) {
         ScrollView scroll = new ElasticScrollView(host);
+        scroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> savedMoreIconsScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -552,7 +563,8 @@ final class ThemeStore {
         final AlertDialog[] holder = new AlertDialog[1];
         Runnable[] self = new Runnable[1];
         self[0] = () -> {
-            int y = scroll.getScrollY();
+            int y = Math.max(scroll.getScrollY(),
+                    savedMoreIconsScrollY);
             buildMoreIcons(host, box, self[0], storeRefresh, dismissStore,
                     () -> { if (holder[0] != null) holder[0].dismiss(); });
             scroll.scrollTo(0, y);
@@ -565,6 +577,7 @@ final class ThemeStore {
                 .show();
         holder[0] = dialog;
         self[0].run();
+        scroll.post(() -> scroll.scrollTo(0, savedMoreIconsScrollY));
     }
 
     private static void buildMoreIcons(MainActivity host, LinearLayout box,
@@ -888,6 +901,8 @@ final class ThemeStore {
     private static void showFunctionCatalog(MainActivity host,
                                             Runnable dismissDialog) {
         ScrollView scroll = new ElasticScrollView(host);
+        scroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> savedFunctionScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -957,6 +972,7 @@ final class ThemeStore {
                 .setView(scroll)
                 .setNegativeButton("✕ Fechar", null)
                 .show();
+        scroll.post(() -> scroll.scrollTo(0, savedFunctionScrollY));
     }
 
     private static void pickIconFolder(MainActivity host) {
