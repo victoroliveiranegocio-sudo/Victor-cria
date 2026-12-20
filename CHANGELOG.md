@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.6
+- Rolagem do PDF sem travar ao subir: recorte de detalhe é
+  cancelado para dar prioridade ao avanço de faixa e trava de
+  segurança destrava avanço preso em vez de congelar a rolagem
+  na borda da página.
+
 ## 3.10.5
 - Atualização volta a avisar só no pop-up ao abrir o app,
   perguntando se quer baixar — sem balão de permissão de
