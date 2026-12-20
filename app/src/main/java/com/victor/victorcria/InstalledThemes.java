@@ -223,6 +223,23 @@ final class InstalledThemes {
         return installFile(host, file, displayName, ext);
     }
 
+    /** ZIP qualquer (pasta de entrada): fareja o conteúdo e
+     *  delega — tema, ícones ou fontes. */
+    static String installZipSmart(MainActivity host, File tmp,
+                                  String display) throws Exception {
+        byte[] head = readHead(tmp);
+        if (ThemePack.isZipMagic(head)) {
+            if (InstalledIconPacks.isIconPackZip(tmp)) {
+                return InstalledIconPacks.installDownloaded(
+                        host, tmp, "icones.vcicones");
+            }
+            return isThemeZip(tmp)
+                    ? installDownloaded(host, tmp, "tema.zip")
+                    : installFontsFromZip(host, tmp);
+        }
+        return installDownloaded(host, tmp, display);
+    }
+
     private static String installFile(MainActivity host, File tmp,
                                       String display, String ext)
             throws Exception {
