@@ -21,7 +21,7 @@ o pacote. Emoção que o pacote não traz cai para o mascote atual
 
 ## GIF solto e sites sem fundo
 
-Um GIF transparente solto (do celular ou baixado de GIPHY
+Um GIF ou WebP animado transparente solto (do celular ou baixado de GIPHY
 Stickers, Tenor Stickers ou Pixabay GIFs dentro do app) pergunta
 a emoção e entra no pacote "Meus GIFs". GIF opaco ou parado é
 recusado. Uso pessoal: respeite os direitos de quem criou o GIF.
@@ -29,7 +29,7 @@ recusado. Uso pessoal: respeite os direitos de quem criou o GIF.
 ## Criar novo mascote (emoção por emoção)
 
 Em "+ mascotes" → "Emoções e criar novo mascote", tocar numa
-emoção abre a galeria do celular para escolher um GIF transparente
+emoção abre a galeria do celular para escolher um GIF ou WebP animado transparente
 dela (validado igual: animado, sem fundo, até 10 MB), com prévia na
 tela. No fim, dar um nome e tocar em "Criar novo mascote" salva o
 mascote no Perfil, ao lado de XEREKA/PATÔNCIO, já em uso; emoção

@@ -1684,14 +1684,18 @@ final class ProfileTab {
         Intent gallery = new Intent(Intent.ACTION_PICK);
         gallery.setDataAndType(
                 android.provider.MediaStore.Images.Media
-                        .EXTERNAL_CONTENT_URI, "image/gif");
+                        .EXTERNAL_CONTENT_URI, "image/*");
+        gallery.putExtra(Intent.EXTRA_MIME_TYPES,
+                new String[]{"image/gif", "image/webp"});
         try {
             host.startActivityForResult(gallery,
                     MainActivity.REQ_PICK_MASCOT_GIF);
             return;
         } catch (Exception ignored) { }
         Intent files = new Intent(Intent.ACTION_GET_CONTENT);
-        files.setType("image/gif");
+        files.setType("image/*");
+        files.putExtra(Intent.EXTRA_MIME_TYPES,
+                new String[]{"image/gif", "image/webp"});
         files.addCategory(Intent.CATEGORY_OPENABLE);
         try {
             host.startActivityForResult(files,
@@ -1726,7 +1730,7 @@ final class ProfileTab {
                         out.write(buf, 0, n);
                         if (out.size() > MascotPack.MAX_GIF_BYTES) {
                             throw new java.io.IOException(
-                                    "GIF grande demais (máx. 10 MB)");
+                                    "Arquivo grande demais (máx. 10 MB)");
                         }
                     }
                     data = out.toByteArray();
@@ -1740,7 +1744,7 @@ final class ProfileTab {
                 message = "Não usei esse arquivo: "
                         + (e.getMessage() == null ? "GIF inválido"
                                 : e.getMessage())
-                        + ". Escolha um GIF animado sem fundo.";
+                        + ". Escolha um GIF ou WebP animado sem fundo.";
             }
             final String done = message;
             host.runOnUiThread(() -> {
