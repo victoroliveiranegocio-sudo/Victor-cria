@@ -963,6 +963,20 @@ final class ReaderController {
         if (target < 0 || (this.readerPageCount > 0 && target >= this.readerPageCount)) return;
 
         this.readerAdvancing = true;
+        // avanço tem prioridade: recorte de detalhe em andamento
+        // é cancelado para não segurar a sessão nem a fila
+        this.detailGeneration++;
+        // trava de segurança: se a renderização não voltar, o
+        // avanço destrava sozinho em vez de congelar a rolagem
+        final int watchdogToken = this.readerRenderToken + 1;
+        host.mainHandler.postDelayed(() -> {
+            if (this.readerAdvancing
+                    && this.readerRenderToken == watchdogToken) {
+                this.readerAdvancing = false;
+                this.pendingReaderSeamless = false;
+                checkReaderContinuousEdge();
+            }
+        }, 4000L);
 
         this.readerAdvanceFrom = this.readerPage;
 
