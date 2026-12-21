@@ -10,11 +10,11 @@ package com.victor.victorcria;
  */
 public final class FlingPhysics {
     /** Constante de tempo do decaimento: v(t) = v0 * exp(-t/TAU). */
-    public static final float TAU_MS = 340f;
+    public static final float TAU_MS = 620f;
     /** Abaixo disso a inércia pousou (menos de 0,5 px por quadro). */
     public static final float STOP_PX_S = 28f;
     /** Teto de velocidade inicial: rolagem rápida sem disparar. */
-    public static final float MAX_PX_S = 13000f;
+    public static final float MAX_PX_S = 20000f;
     /** Aproximação da borda: a velocidade do passo vira dist/EDGE_TAU. */
     public static final float EDGE_TAU_MS = 170f;
     /** Freando na borda, a velocidade guardada decai mais rápido. */

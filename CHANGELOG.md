@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.16
+- PDF: corrige parede no fim da faixa de páginas (avanço não
+  disparava no último slot), histerese anti-oscilação na fronteira,
+  watchdog sem pular página, inércia com alcance de rolagem rápida
+  de verdade e textura preparada antes do fling.
+
 ## 3.10.15
 - PDF: faixa de páginas instala completa de uma vez (sem parcial
   + refill reinstalando no meio do gesto), fila de renderização

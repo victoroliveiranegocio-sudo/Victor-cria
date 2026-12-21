@@ -958,8 +958,8 @@ final class ReaderController {
         float viewport = (vertical ? this.readerZoom.getHeight()
                 : this.readerZoom.getWidth()) / scale;
         float center = top + viewport / 2f;
-        float advanceAt = currStart + this.readerCurrSize + gap / 2f;
-        float recedeAt = currStart - gap / 2f;
+        float advanceAt = currStart + this.readerCurrSize + gap / 2f + 40f; // histerese anti-oscilação
+        float recedeAt = currStart - gap / 2f - 40f;
 
         // PDF desliza dentro da faixa: se a página vizinha já está
         // renderizada num slot da faixa instalada, só o marcador
@@ -971,7 +971,7 @@ final class ReaderController {
         // ainda sem bitmap, ex.: refill não chegou).
         int slot = this.readerPage - this.stripCenterPage + 2;
         if (this.readerPage + 1 < this.readerPageCount
-                && this.readerNextSize > 0
+                && (this.readerNextSize > 0 || slot >= 4)
                 && center >= advanceAt) {
             if (slot >= 0 && slot < 4
                     && this.detailStripPages != null
@@ -982,7 +982,8 @@ final class ReaderController {
             } else {
                 advanceReaderContinuous(1);
             }
-        } else if (this.readerPage > 0 && this.readerPrevSize > 0
+        } else if (this.readerPage > 0
+                && (this.readerPrevSize > 0 || slot <= 0)
                 && center < recedeAt) {
             if (slot > 0 && slot <= 4
                     && this.detailStripPages != null
@@ -1021,7 +1022,12 @@ final class ReaderController {
         checkReaderContinuousEdge();
     }
 
+    private int lastPrefetchKey = Integer.MIN_VALUE;
+
     private void prefetchStripEdge(int direction) {
+        int key = this.stripCenterPage * 2 + (direction > 0 ? 1 : 0);
+        if (key == this.lastPrefetchKey) return;
+        this.lastPrefetchKey = key;
         final PdfUtil.Session session = this.readerSession;
         if (session == null || !this.readerOpen) return;
         final int center = this.stripCenterPage;
@@ -1056,9 +1062,10 @@ final class ReaderController {
         host.mainHandler.postDelayed(() -> {
             if (this.readerAdvancing
                     && this.readerRenderToken == watchdogToken) {
+                // só destrava: reavaliar a borda aqui pulava
+                // página e o reset de seamless jogava o zoom
+                // para o topo quando a faixa instalava
                 this.readerAdvancing = false;
-                this.pendingReaderSeamless = false;
-                checkReaderContinuousEdge();
             }
         }, 4000L);
 
@@ -2928,6 +2935,9 @@ final class ReaderController {
             readerNextSize = nextSize;
             readerCurrStart = currStart;
             stripCenterPage = i2;
+            for (Bitmap pk2 : pages) {
+                if (pk2 != null && !pk2.isRecycled()) pk2.prepareToDraw();
+            }
             boolean verticalStrip = readerMode != 2;
             int stripTotal = 0;
             boolean stripFirst = true;
