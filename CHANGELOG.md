@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.8
+- Rolagem do PDF suave e uniforme: salvar página com atraso
+  (não a cada avanço), faixa completa só instala com a
+  rolagem assentada e renderização mais leve — fim das
+  microtravas a cada página.
+
 ## 3.10.7
 - PDF abrangente para qualquer formato de página (deitada,
   larga, estreita, mista): avanço/recuo da faixa quando o
