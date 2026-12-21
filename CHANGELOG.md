@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.11.5
+- Editor em tempo real de verdade: LUT de contraste, contraste
+  local paralelo, pool fixo e HSL sem alocacao (motor ~3,5x).
+
 ## 3.11.4
 - Editor em tempo real: motor processa em paralelo (bandas de
   linhas) e previa menor; exportacao segue em resolucao cheia.

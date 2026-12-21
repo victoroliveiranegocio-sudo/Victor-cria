@@ -17,6 +17,37 @@ import android.graphics.Bitmap;
 final class EditEngine {
     private EditEngine() { }
 
+    // Pool fixo compartilhado: criar 4 threads por quadro da prévia
+    // (e mais 4 por etapa do contraste local) custava alocação e
+    // escalonamento a cada movimento do slider.
+    private static final java.util.concurrent.ExecutorService POOL =
+            java.util.concurrent.Executors.newFixedThreadPool(4, r -> {
+                Thread t = new Thread(r, "edit-engine");
+                t.setDaemon(true);
+                return t;
+            });
+
+    private interface BandTask { void run(int from, int to); }
+
+    /** Roda task em bandas paralelas sobre [0, items) e espera. */
+    private static void parallelFor(int items, BandTask task) {
+        int bands = Math.min(4, Math.max(1, items / 64));
+        if (bands == 1) { task.run(0, items); return; }
+        java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(bands);
+        for (int band = 0; band < bands; band++) {
+            final int from = items * band / bands;
+            final int to = items * (band + 1) / bands;
+            POOL.execute(() -> {
+                try { task.run(from, to); }
+                finally { latch.countDown(); }
+            });
+        }
+        try { latch.await(); } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     static Bitmap apply(Bitmap src, PhotoAdjust a) {
         int w = src.getWidth(), h = src.getHeight();
         int[] px = new int[w * h];
@@ -50,6 +81,18 @@ final class EditEngine {
             toneDelta[i] = d;
         }
         float contrastK = a.contrast / 100f;
+        // LUT do contraste: antes eram 3 Math.sin por pixel por
+        // quadro. Faixa cobre valores pós-exposição/ganhos fora
+        // de 0..255; índice = v + 512, com interpolação.
+        final float[] contrastLut;
+        if (contrastK != 0f) {
+            contrastLut = new float[2048];
+            for (int i = 0; i < contrastLut.length; i++) {
+                contrastLut[i] = contrast(i - 512f, contrastK);
+            }
+        } else {
+            contrastLut = null;
+        }
         int[] lutRgb = curveLut(a.curveRgb);
         int[] lutR = curveLut(a.curveRed);
         int[] lutG = curveLut(a.curveGreen);
@@ -74,18 +117,13 @@ final class EditEngine {
         float grainK = a.grain / 100f * 28f;
 
         final float fGainR = gainR, fGainG = gainG, fGainB = gainB;
-        final float fExpGain = expGain, fContrastK = contrastK;
+        final float fExpGain = expGain;
         final float fSatK = satK, fVibK = vibK, fDehazeSat = dehazeSat;
         final float fCx = cx, fCy = cy, fMaxDist = maxDist;
         final float fVigK = vigK, fGrainK = grainK;
         final boolean fHasHsl = hasHsl, fHasSplit = hasSplit;
         // bandas de linhas em paralelo: prévia acompanha o dedo
-        int bands = Math.min(4, Math.max(1, h / 128));
-        Thread[] threads = new Thread[bands];
-        for (int band = 0; band < bands; band++) {
-            final int y0 = h * band / bands;
-            final int y1 = h * (band + 1) / bands;
-            threads[band] = new Thread(() -> {
+        parallelFor(h, (y0, y1) -> {
         for (int y = y0; y < y1; y++) {
             int row = y * w;
             for (int x = 0; x < w; x++) {
@@ -98,10 +136,10 @@ final class EditEngine {
                 int li = clamp255(Math.round(lum));
                 float d = toneDelta[li] * 255f;
                 r += d; g += d; b += d;
-                if (fContrastK != 0f) {
-                    r = contrast(r, fContrastK);
-                    g = contrast(g, fContrastK);
-                    b = contrast(b, fContrastK);
+                if (contrastLut != null) {
+                    r = lutInterp(contrastLut, r);
+                    g = lutInterp(contrastLut, g);
+                    b = lutInterp(contrastLut, b);
                 }
                 // saturação + vibração (vibração protege já saturados)
                 float mx = Math.max(r, Math.max(g, b));
@@ -118,8 +156,10 @@ final class EditEngine {
                 int gi = clamp255(Math.round(g));
                 int bi = clamp255(Math.round(b));
                 if (fHasHsl) {
-                    int[] out = applyHsl(ri, gi, bi, a.hsl);
-                    ri = out[0]; gi = out[1]; bi = out[2];
+                    int packed = applyHslPacked(ri, gi, bi, a.hsl);
+                    ri = (packed >> 16) & 0xFF;
+                    gi = (packed >> 8) & 0xFF;
+                    bi = packed & 0xFF;
                 }
                 if (fHasSplit) {
                     float l3 = (0.2126f * ri + 0.7152f * gi
@@ -165,14 +205,7 @@ final class EditEngine {
                 px[row + x] = alpha | (ri << 16) | (gi << 8) | bi;
             }
         }
-            });
-            threads[band].start();
-        }
-        for (Thread t : threads) {
-            try { t.join(); } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }
+        });
 
         if (a.clarity != 0f || a.texture != 0f) {
             localContrast(px, w, h,
@@ -190,15 +223,26 @@ final class EditEngine {
     private static void localContrast(int[] px, int w, int h,
             float texK, int texR, float claK, int claR) {
         float[] lum = new float[w * h];
-        for (int i = 0; i < px.length; i++) {
-            int c = px[i];
-            lum[i] = 0.2126f * ((c >> 16) & 0xFF)
-                    + 0.7152f * ((c >> 8) & 0xFF)
-                    + 0.0722f * (c & 0xFF);
-        }
+        // antes: tudo numa thread só, depois do loop principal já
+        // paralelo — com clareza/textura do preset, esta etapa
+        // dominava o tempo do quadro da prévia
+        parallelFor(h, (y0, y1) -> {
+            for (int y = y0; y < y1; y++) {
+                int row = y * w;
+                for (int x = 0; x < w; x++) {
+                    int c = px[row + x];
+                    lum[row + x] = 0.2126f * ((c >> 16) & 0xFF)
+                            + 0.7152f * ((c >> 8) & 0xFF)
+                            + 0.0722f * (c & 0xFF);
+                }
+            }
+        });
         float[] blurTex = texK != 0f ? boxBlur(lum, w, h, texR) : null;
         float[] blurCla = claK != 0f ? boxBlur(lum, w, h, claR) : null;
-        for (int i = 0; i < px.length; i++) {
+        parallelFor(h, (y0, y1) -> {
+        for (int y = y0; y < y1; y++) {
+        for (int x = 0; x < w; x++) {
+            int i = y * w + x;
             float d = 0f;
             if (blurTex != null) d += (lum[i] - blurTex[i]) * texK;
             if (blurCla != null) d += (lum[i] - blurCla[i]) * claK;
@@ -209,13 +253,16 @@ final class EditEngine {
             int b = clamp255(Math.round((c & 0xFF) + d));
             px[i] = (c & 0xFF000000) | (r << 16) | (g << 8) | b;
         }
+        }
+        });
     }
 
     private static float[] boxBlur(float[] in, int w, int h, int radius) {
         float[] tmp = new float[in.length];
         float[] out = new float[in.length];
         int win = radius * 2 + 1;
-        for (int y = 0; y < h; y++) {
+        parallelFor(h, (y0, y1) -> {
+        for (int y = y0; y < y1; y++) {
             float acc = 0f;
             for (int x = -radius; x <= radius; x++) {
                 acc += in[y * w + clampInt(x, 0, w - 1)];
@@ -226,7 +273,9 @@ final class EditEngine {
                 acc += in[y * w + clampInt(x + radius + 1, 0, w - 1)];
             }
         }
-        for (int x = 0; x < w; x++) {
+        });
+        parallelFor(w, (x0, x1) -> {
+        for (int x = x0; x < x1; x++) {
             float acc = 0f;
             for (int y = -radius; y <= radius; y++) {
                 acc += tmp[clampInt(y, 0, h - 1) * w + x];
@@ -237,6 +286,7 @@ final class EditEngine {
                 acc += tmp[clampInt(y + radius + 1, 0, h - 1) * w + x];
             }
         }
+        });
         return out;
     }
 
@@ -244,10 +294,25 @@ final class EditEngine {
     private static final float[] HSL_CENTERS =
             {0f, 30f, 60f, 120f, 180f, 240f, 270f, 320f};
 
-    private static int[] applyHsl(int r, int g, int b, float[][] hsl) {
-        float[] hsv = rgbToHsv(r, g, b);
-        float hue = hsv[0], sat = hsv[1], val = hsv[2];
-        if (sat < 0.02f) return new int[]{r, g, b};
+    /** HSL dos 8 canais sem alocar arrays por pixel (antes:
+     *  float[3] + int[3] + int[3] a cada pixel com HSL ativo).
+     *  Devolve RGB empacotado. Mesma matemática de antes. */
+    private static int applyHslPacked(int r, int g, int b,
+            float[][] hsl) {
+        float rf = r / 255f, gf = g / 255f, bf = b / 255f;
+        float mx = Math.max(rf, Math.max(gf, bf));
+        float mn = Math.min(rf, Math.min(gf, bf));
+        float d = mx - mn;
+        float hue = 0f;
+        if (d > 0f) {
+            if (mx == rf) hue = 60f * (((gf - bf) / d) % 6f);
+            else if (mx == gf) hue = 60f * ((bf - rf) / d + 2f);
+            else hue = 60f * ((rf - gf) / d + 4f);
+        }
+        if (hue < 0f) hue += 360f;
+        float sat = mx <= 0f ? 0f : d / mx;
+        float val = mx;
+        if (sat < 0.02f) return (r << 16) | (g << 8) | b;
         float dHue = 0f, dSat = 0f, dLum = 0f, wSum = 0f;
         for (int i = 0; i < 8; i++) {
             float dist = hueDist(hue, HSL_CENTERS[i]);
@@ -258,11 +323,23 @@ final class EditEngine {
             dLum += hsl[i][2] * weight;
             wSum += weight;
         }
-        if (wSum <= 0f) return new int[]{r, g, b};
+        if (wSum <= 0f) return (r << 16) | (g << 8) | b;
         hue = (hue + dHue / wSum * 0.35f + 360f) % 360f;
         sat = clamp01(sat * (1f + dSat / wSum / 100f));
         val = clamp01(val * (1f + dLum / wSum / 100f * 0.6f));
-        return hsvToRgb(hue, sat, val);
+        float c = val * sat;
+        float x = c * (1f - Math.abs((hue / 60f) % 2f - 1f));
+        float m = val - c;
+        float rr, gg, bb;
+        if (hue < 60f) { rr = c; gg = x; bb = 0f; }
+        else if (hue < 120f) { rr = x; gg = c; bb = 0f; }
+        else if (hue < 180f) { rr = 0f; gg = c; bb = x; }
+        else if (hue < 240f) { rr = 0f; gg = x; bb = c; }
+        else if (hue < 300f) { rr = x; gg = 0f; bb = c; }
+        else { rr = c; gg = 0f; bb = x; }
+        return (clamp255(Math.round((rr + m) * 255f)) << 16)
+                | (clamp255(Math.round((gg + m) * 255f)) << 8)
+                | clamp255(Math.round((bb + m) * 255f));
     }
 
     static float[] rgbToHsv(int r, int g, int b) {
@@ -304,7 +381,9 @@ final class EditEngine {
     }
 
     private static float hueDist(float a, float b) {
-        float d = Math.abs(a - b) % 360f;
+        // a e b estão em 0..360: módulo é desnecessário (e caro
+        // quando chamado 8x por pixel no HSL)
+        float d = Math.abs(a - b);
         return d > 180f ? 360f - d : d;
     }
 
@@ -331,6 +410,18 @@ final class EditEngine {
             lut[i] = clamp255(Math.round(p0[1] + (p1[1] - p0[1]) * t));
         }
         return lut;
+    }
+
+    /** LUT com interpolação linear: sem isso, arredondar a
+     *  entrada mudava o resultado em até ~1 nível, e etapas
+     *  seguintes (HSL/curva) amplificavam em alguns pixels. */
+    private static float lutInterp(float[] lut, float v) {
+        float f = v + 512f;
+        int i = (int) Math.floor(f);
+        if (i < 0) return lut[0];
+        if (i >= lut.length - 1) return lut[lut.length - 1];
+        float t = f - i;
+        return lut[i] + (lut[i + 1] - lut[i]) * t;
     }
 
     private static float contrast(float v, float k) {
