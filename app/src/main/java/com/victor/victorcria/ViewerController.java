@@ -281,6 +281,18 @@ final class ViewerController {
                         .FLAG_GRANT_WRITE_URI_PERMISSION);
                 intent.setClipData(android.content.ClipData
                         .newRawUri("foto", uri));
+                // Direto no Lightroom, sem seletor, quando instalado.
+                intent.setPackage("com.adobe.lrmobile");
+                if (intent.resolveActivity(host.getPackageManager())
+                        != null) {
+                    try {
+                        host.startActivity(intent);
+                        return;
+                    } catch (Exception ignored) {
+                        // Lightroom presente mas recusou: cai no seletor.
+                    }
+                }
+                intent.setPackage(null);
                 if (intent.resolveActivity(host.getPackageManager())
                         == null) {
                     host.toast("Nenhum editor de imagem (ex.: Lightroom) encontrado no aparelho.");

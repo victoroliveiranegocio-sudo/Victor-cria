@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.13.1
+- Foto abre direto no Lightroom e PDF direto no leitor da
+  Xiaomi, sem seletor (seletor so como reserva).
+
 ## 3.13.0
 - Editor interno de fotos removido; edicao pelo editor do
   aparelho (botao Editar no Lightroom). Auditoria ponta a ponta:

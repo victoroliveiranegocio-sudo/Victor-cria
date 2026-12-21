@@ -11,6 +11,10 @@
         android:xlargeScreens="true"
         android:anyDensity="true"/>
     <queries>
+        <package android:name="com.adobe.lrmobile"/>
+        <package android:name="cn.wps.xiaomi.abroad.lite"/>
+        <package android:name="com.android.fileexplorer"/>
+        <package android:name="com.mi.android.globalFileexplorer"/>
         <intent>
             <action android:name="android.intent.action.EDIT"/>
             <data android:mimeType="image/*"/>

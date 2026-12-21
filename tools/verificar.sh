@@ -24,6 +24,11 @@ grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "o
 # correções que não podem regredir
 must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.java
 must "editar no lightroom (editor do aparelho)" "Editar no Lightroom" ViewerController.java
+must "lightroom direto sem seletor (pacote)" "com.adobe.lrmobile" ViewerController.java
+must "lightroom visivel no manifest" "com.adobe.lrmobile" ../../../../AndroidManifest.xml
+must "pdf direto leitor xiaomi (Mi Doc Viewer)" "cn.wps.xiaomi.abroad.lite" ReaderController.java
+must "pdf direto explorador hyperos" "com.android.fileexplorer" ReaderController.java
+must "pdf direto mi file manager" "com.mi.android.globalFileexplorer" ReaderController.java
 check "editor interno removido (sem photoEditorController)" "photoEditorController" MainActivity.java
 check "editor interno removido no visualizador" "photoEditorController" ViewerController.java
 check "sem importacao xmp do editor interno" "REQ_PICK_XMP" MainActivity.java

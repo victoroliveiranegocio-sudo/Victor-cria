@@ -690,6 +690,27 @@ final class ReaderController {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             intent.setClipData(android.content.ClipData
                     .newRawUri("pdf", uri));
+            // Direto no leitor interno da Xiaomi/HyperOS, sem
+            // seletor, quando presente: Mi Doc Viewer (WPS) e o
+            // explorador de arquivos nativo, nessa ordem.
+            String[] xiaomiReaders = {
+                    "cn.wps.xiaomi.abroad.lite",
+                    "com.android.fileexplorer",
+                    "com.mi.android.globalFileexplorer"};
+            for (String pkg : xiaomiReaders) {
+                Intent direct = new Intent(intent);
+                direct.setPackage(pkg);
+                if (direct.resolveActivity(host.getPackageManager())
+                        == null) {
+                    continue;
+                }
+                try {
+                    host.startActivity(direct);
+                    return true;
+                } catch (Exception ignored) {
+                    // presente mas recusou: tenta o próximo/seletor.
+                }
+            }
             if (intent.resolveActivity(host.getPackageManager())
                     == null) {
                 return false;
