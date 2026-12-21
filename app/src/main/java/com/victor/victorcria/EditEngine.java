@@ -72,9 +72,15 @@ final class EditEngine {
         float maxDist = (float) Math.hypot(cx, cy);
         float vigK = a.vignette / 100f;
         float grainK = a.grain / 100f * 28f;
-        int grainSeed = 1234567;
 
-        for (int y = 0; y < h; y++) {
+        // bandas de linhas em paralelo: prévia acompanha o dedo
+        int bands = Math.min(4, Math.max(1, h / 128));
+        Thread[] threads = new Thread[bands];
+        for (int band = 0; band < bands; band++) {
+            final int y0 = h * band / bands;
+            final int y1 = h * (band + 1) / bands;
+            threads[band] = new Thread(() -> {
+        for (int y = y0; y < y1; y++) {
             int row = y * w;
             for (int x = 0; x < w; x++) {
                 int c = px[row + x];
@@ -143,14 +149,22 @@ final class EditEngine {
                     bi = clamp255(Math.round(bi * f));
                 }
                 if (grainK > 0f) {
-                    grainSeed = grainSeed * 1103515245 + 12345;
-                    int n = Math.round((((grainSeed >> 16) & 0x7FFF)
+                    int seed = (row + x) * 1103515245 + 12345;
+                    int n = Math.round((((seed >> 16) & 0x7FFF)
                             / 32767f - 0.5f) * 2f * grainK);
                     ri = clamp255(ri + n);
                     gi = clamp255(gi + n);
                     bi = clamp255(bi + n);
                 }
                 px[row + x] = alpha | (ri << 16) | (gi << 8) | bi;
+            }
+        }
+            });
+            threads[band].start();
+        }
+        for (Thread t : threads) {
+            try { t.join(); } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
 

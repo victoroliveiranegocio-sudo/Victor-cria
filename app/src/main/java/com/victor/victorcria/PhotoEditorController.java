@@ -29,7 +29,7 @@ import java.util.Locale;
  *  como cópia nova na mesma pasta (original intacto). */
 final class PhotoEditorController {
     static final int REQ_PICK_XMP = 1022;
-    private static final int PREVIEW_SIZE = 720;
+    private static final int PREVIEW_SIZE = 560;
     private static final int EXPORT_SIZE = 6000;
 
     private final MainActivity host;

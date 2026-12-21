@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.11.3
+- Editor em tempo real: motor processa em paralelo (bandas de
+  linhas) e previa menor; exportacao segue em resolucao cheia.
+
 ## 3.11.2
 - Editor: previa responde ao arrastar os sliders (pedidos
   agrupados, so o mais recente processa).
