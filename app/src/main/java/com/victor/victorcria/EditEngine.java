@@ -122,6 +122,52 @@ final class EditEngine {
         final float fCx = cx, fCy = cy, fMaxDist = maxDist;
         final float fVigK = vigK, fGrainK = grainK;
         final boolean fHasHsl = hasHsl, fHasSplit = hasSplit;
+        // Etapas zeradas não custam por pixel: arrastar um slider
+        // só (ex.: exposição) não deve pagar luminância, tons e
+        // saturação que resultam em zero. Mesma matemática.
+        final boolean fHasTone = a.highlights != 0f || a.shadows != 0f
+                || a.whites != 0f || a.blacks != 0f || a.dehaze != 0f;
+        final boolean fHasSat = satK != 0f || vibK != 0f
+                || dehazeSat != 0f;
+        // Caminho rápido exato: sem tons/saturação/HSL/split/
+        // vinheta/grão/contraste local, cada canal depende só do
+        // próprio valor (0..255) — vira 3 LUTs de 256 entradas,
+        // com a mesma ordem de operações do caminho geral.
+        if (!fHasTone && !fHasSat && !hasHsl && !hasSplit
+                && vigK == 0f && grainK == 0f
+                && a.clarity == 0f && a.texture == 0f) {
+            int[][] chLut = new int[3][256];
+            float[] gains = {gainR, gainG, gainB};
+            int[][] chCurve = {lutR, lutG, lutB};
+            for (int ch = 0; ch < 3; ch++) {
+                for (int v = 0; v < 256; v++) {
+                    float f = v * gains[ch] * expGain;
+                    if (contrastLut != null) f = lutInterp(contrastLut, f);
+                    int iv = clamp255(Math.round(f));
+                    if (lutRgb != null) iv = lutRgb[iv];
+                    if (chCurve[ch] != null) iv = chCurve[ch][iv];
+                    chLut[ch][v] = iv;
+                }
+            }
+            final int[] lutChR = chLut[0], lutChG = chLut[1],
+                    lutChB = chLut[2];
+            parallelFor(h, (y0, y1) -> {
+                for (int y = y0; y < y1; y++) {
+                    int row = y * w;
+                    for (int x = 0; x < w; x++) {
+                        int c = px[row + x];
+                        px[row + x] = (c & 0xFF000000)
+                                | (lutChR[(c >> 16) & 0xFF] << 16)
+                                | (lutChG[(c >> 8) & 0xFF] << 8)
+                                | lutChB[c & 0xFF];
+                    }
+                }
+            });
+            Bitmap fastOut = Bitmap.createBitmap(w, h,
+                    Bitmap.Config.ARGB_8888);
+            fastOut.setPixels(px, 0, w, 0, 0, w, h);
+            return fastOut;
+        }
         // bandas de linhas em paralelo: prévia acompanha o dedo
         parallelFor(h, (y0, y1) -> {
         for (int y = y0; y < y1; y++) {
@@ -132,16 +178,19 @@ final class EditEngine {
                 float r = ((c >> 16) & 0xFF) * fGainR * fExpGain;
                 float g = ((c >> 8) & 0xFF) * fGainG * fExpGain;
                 float b = (c & 0xFF) * fGainB * fExpGain;
-                float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-                int li = clamp255(Math.round(lum));
-                float d = toneDelta[li] * 255f;
-                r += d; g += d; b += d;
+                if (fHasTone) {
+                    float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                    int li = clamp255(Math.round(lum));
+                    float d = toneDelta[li] * 255f;
+                    r += d; g += d; b += d;
+                }
                 if (contrastLut != null) {
                     r = lutInterp(contrastLut, r);
                     g = lutInterp(contrastLut, g);
                     b = lutInterp(contrastLut, b);
                 }
                 // saturação + vibração (vibração protege já saturados)
+                if (fHasSat) {
                 float mx = Math.max(r, Math.max(g, b));
                 float mn = Math.min(r, Math.min(g, b));
                 float curSat = mx <= 0 ? 0f : (mx - mn) / mx;
@@ -151,6 +200,7 @@ final class EditEngine {
                     r = l2 + (r - l2) * s;
                     g = l2 + (g - l2) * s;
                     b = l2 + (b - l2) * s;
+                }
                 }
                 int ri = clamp255(Math.round(r));
                 int gi = clamp255(Math.round(g));

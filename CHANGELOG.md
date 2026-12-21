@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.11.7
+- Editor: caminho rapido exato para sliders simples
+  (exposicao/contraste/WB/curvas) e etapas zeradas puladas.
+
 ## 3.11.6
 - Editor: previa leve enquanto arrasta o slider, cheia ao soltar.
 
