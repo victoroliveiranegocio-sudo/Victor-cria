@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.12
+- PDF como rolo entre polias: pré-render mais fundo nos dois
+  sentidos (i±5) — a página já está pronta antes de chegar,
+  a janela só desliza sobre o filme.
+
 ## 3.10.11
 - Corrige camada única: depois de deslizar uma página a
   rolagem morria (próxima/anterior zeradas bloqueavam o
