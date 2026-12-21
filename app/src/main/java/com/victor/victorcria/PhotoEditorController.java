@@ -299,7 +299,8 @@ final class PhotoEditorController {
                     out.recycle();
                     return;
                 }
-                if (previewShown != null && previewShown != previewBase) {
+                if (previewShown != null && previewShown != previewBase
+                        && previewShown != dragBase) {
                     previewShown.recycle();
                 }
                 previewShown = out;

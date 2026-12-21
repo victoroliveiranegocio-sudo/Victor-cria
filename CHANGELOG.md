@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.12.1
+- Editor: corrige fechamento ao usar a curva (previa leve era
+  reciclada por engano).
+
 ## 3.12.0
 - Editor: previa temporaria leve (256px) em tempo real, imagem
   cheia so ao salvar; aba Curva com grafico de curvas de tons
