@@ -2494,7 +2494,7 @@ final class ReaderController {
             }
             return;
         }
-        for (int page : new int[]{i + 3, i - 3}) {
+        for (int page : new int[]{i + 3, i - 3, i + 4, i - 4, i + 5, i - 5}) {
             if (page < 0 || page >= readerPageCount) continue;
             if (token != readerRenderToken || readerAdvancing) return;
             synchronized (readerPageCache) {
@@ -2506,7 +2506,7 @@ final class ReaderController {
                 for (String k : readerPageCache.keySet()) {
                     if (!k.startsWith("d:")) baseCount++;
                 }
-                if (baseCount >= 9
+                if (baseCount >= 13
                         || bytes >= CacheLimits.PDF_BYTES) return;
             }
             ReaderPageCache.cachedPage(readerPageCache, session, page, width);
