@@ -257,6 +257,14 @@ final class ViewerController {
         bigButton.setOnClickListener(
                 view -> host.chooseBoardForImage(image));
         linearLayout.addView(bigButton);
+        Button editButton = host.bigButton("🎨 Editar", false);
+        LinearLayout.LayoutParams editLp =
+                new LinearLayout.LayoutParams(-2, host.dp(52));
+        editLp.rightMargin = host.dp(8);
+        editButton.setLayoutParams(editLp);
+        editButton.setOnClickListener(
+                view -> host.photoEditorController.open(topic, image));
+        linearLayout.addView(editButton);
         Button bigButton2 = host.bigButton(
                 image.hasNote() ? "✎ Notas" : "+ Notas", false);
         LinearLayout.LayoutParams layoutParams4 =

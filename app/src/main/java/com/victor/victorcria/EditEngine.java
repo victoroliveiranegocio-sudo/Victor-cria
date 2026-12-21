@@ -1,0 +1,340 @@
+package com.victor.victorcria;
+
+import android.graphics.Bitmap;
+
+/** Motor de ajustes do editor: aplica um PhotoAdjust num Bitmap
+ *  e devolve um novo (o original nunca é tocado). Pipeline por
+ *  pixel com LUTs de 256 entradas para curva/contraste/tons —
+ *  prévia de ~1080px roda em dezenas de ms; a exportação em
+ *  resolução cheia roda na ioPool.
+ *
+ *  Aproximações honestas vs Lightroom: temperatura é ganho
+ *  R/B a partir do Kelvin alvo assumindo foto ~6500K; textura/
+ *  clareza são contraste local (unsharp sobre luminância, raios
+ *  diferentes); névoa é contraste+saturação ponderados nas
+ *  sombras/meios-tons. O resultado fica próximo, não idêntico
+ *  pixel a pixel (motor de cor da Adobe é proprietário). */
+final class EditEngine {
+    private EditEngine() { }
+
+    static Bitmap apply(Bitmap src, PhotoAdjust a) {
+        int w = src.getWidth(), h = src.getHeight();
+        int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+
+        // ganhos de balanço de branco
+        float gainR = 1f, gainG = 1f, gainB = 1f;
+        if (a.temperature > 0) {
+            // alvo menor que 6500 = foto mais quente (sobe R, desce B)
+            float t = (6500f - a.temperature) / 6500f; // -1..1 aprox
+            gainR = 1f + t * 0.55f;
+            gainB = 1f - t * 0.55f;
+        }
+        gainG = 1f - a.tint / 100f * 0.18f; // matiz + = magenta
+        gainR *= 1f + a.tint / 100f * 0.06f;
+        gainB *= 1f + a.tint / 100f * 0.06f;
+
+        float expGain = (float) Math.pow(2.0, a.exposure);
+
+        // LUT de tons: contraste + realces/sombras/brancos/pretos
+        // como deslocamento dependente da luminância (0..1)
+        float[] toneDelta = new float[256];
+        for (int i = 0; i < 256; i++) {
+            float l = i / 255f;
+            float d = 0f;
+            d += a.highlights / 100f * 0.28f * smooth(l, 0.45f, 1f);
+            d += a.shadows / 100f * 0.28f * smooth(1f - l, 0.45f, 1f);
+            d += a.whites / 100f * 0.22f * smooth(l, 0.75f, 1f);
+            d += a.blacks / 100f * 0.22f * smooth(1f - l, 0.75f, 1f);
+            d += a.dehaze / 100f * 0.16f * (l - 0.45f);
+            toneDelta[i] = d;
+        }
+        float contrastK = a.contrast / 100f;
+        int[] lutRgb = curveLut(a.curveRgb);
+        int[] lutR = curveLut(a.curveRed);
+        int[] lutG = curveLut(a.curveGreen);
+        int[] lutB = curveLut(a.curveBlue);
+
+        boolean hasHsl = false;
+        for (int i = 0; i < 8 && !hasHsl; i++) {
+            hasHsl = a.hsl[i][0] != 0 || a.hsl[i][1] != 0
+                    || a.hsl[i][2] != 0;
+        }
+        boolean hasSplit = a.splitShadowSat > 0
+                || a.splitHighlightSat > 0;
+        float[] splitShadow = hueRgb(a.splitShadowHue);
+        float[] splitHigh = hueRgb(a.splitHighlightHue);
+        float satK = a.saturation / 100f;
+        float vibK = a.vibrance / 100f;
+        float dehazeSat = a.dehaze / 100f * 0.25f;
+
+        float cx = w / 2f, cy = h / 2f;
+        float maxDist = (float) Math.hypot(cx, cy);
+        float vigK = a.vignette / 100f;
+        float grainK = a.grain / 100f * 28f;
+        int grainSeed = 1234567;
+
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                int c = px[row + x];
+                int alpha = c & 0xFF000000;
+                float r = ((c >> 16) & 0xFF) * gainR * expGain;
+                float g = ((c >> 8) & 0xFF) * gainG * expGain;
+                float b = (c & 0xFF) * gainB * expGain;
+                float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                int li = clamp255(Math.round(lum));
+                float d = toneDelta[li] * 255f;
+                r += d; g += d; b += d;
+                if (contrastK != 0f) {
+                    r = contrast(r, contrastK);
+                    g = contrast(g, contrastK);
+                    b = contrast(b, contrastK);
+                }
+                // saturação + vibração (vibração protege já saturados)
+                float mx = Math.max(r, Math.max(g, b));
+                float mn = Math.min(r, Math.min(g, b));
+                float curSat = mx <= 0 ? 0f : (mx - mn) / mx;
+                float s = 1f + satK + vibK * (1f - curSat) + dehazeSat;
+                if (s != 1f) {
+                    float l2 = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                    r = l2 + (r - l2) * s;
+                    g = l2 + (g - l2) * s;
+                    b = l2 + (b - l2) * s;
+                }
+                int ri = clamp255(Math.round(r));
+                int gi = clamp255(Math.round(g));
+                int bi = clamp255(Math.round(b));
+                if (hasHsl) {
+                    int[] out = applyHsl(ri, gi, bi, a.hsl);
+                    ri = out[0]; gi = out[1]; bi = out[2];
+                }
+                if (hasSplit) {
+                    float l3 = (0.2126f * ri + 0.7152f * gi
+                            + 0.0722f * bi) / 255f;
+                    float bal = a.splitBalance / 100f * 0.25f;
+                    float wShadow = clamp01(1f - l3 * 2f + bal)
+                            * a.splitShadowSat / 100f * 0.55f;
+                    float wHigh = clamp01(l3 * 2f - 1f + bal)
+                            * a.splitHighlightSat / 100f * 0.55f;
+                    ri = clamp255(Math.round(ri
+                            + (splitShadow[0] * 255f - ri) * wShadow
+                            + (splitHigh[0] * 255f - ri) * wHigh));
+                    gi = clamp255(Math.round(gi
+                            + (splitShadow[1] * 255f - gi) * wShadow
+                            + (splitHigh[1] * 255f - gi) * wHigh));
+                    bi = clamp255(Math.round(bi
+                            + (splitShadow[2] * 255f - bi) * wShadow
+                            + (splitHigh[2] * 255f - bi) * wHigh));
+                }
+                if (lutRgb != null) {
+                    ri = lutRgb[ri]; gi = lutRgb[gi]; bi = lutRgb[bi];
+                }
+                if (lutR != null) ri = lutR[ri];
+                if (lutG != null) gi = lutG[gi];
+                if (lutB != null) bi = lutB[bi];
+                if (vigK != 0f) {
+                    float dxn = (x - cx) / maxDist;
+                    float dyn = (y - cy) / maxDist;
+                    float dist = (float) Math.sqrt(dxn * dxn + dyn * dyn);
+                    float f = 1f + vigK * smooth(dist, 0.45f, 1f) * 0.85f;
+                    ri = clamp255(Math.round(ri * f));
+                    gi = clamp255(Math.round(gi * f));
+                    bi = clamp255(Math.round(bi * f));
+                }
+                if (grainK > 0f) {
+                    grainSeed = grainSeed * 1103515245 + 12345;
+                    int n = Math.round((((grainSeed >> 16) & 0x7FFF)
+                            / 32767f - 0.5f) * 2f * grainK);
+                    ri = clamp255(ri + n);
+                    gi = clamp255(gi + n);
+                    bi = clamp255(bi + n);
+                }
+                px[row + x] = alpha | (ri << 16) | (gi << 8) | bi;
+            }
+        }
+
+        if (a.clarity != 0f || a.texture != 0f) {
+            localContrast(px, w, h,
+                    a.texture / 100f * 0.55f, 1,
+                    a.clarity / 100f * 0.75f, 4);
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        out.setPixels(px, 0, w, 0, 0, w, h);
+        return out;
+    }
+
+    /** Contraste local: soma (original - borrado) * força, em dois
+     *  raios (textura = fino, clareza = largo), só na luminância
+     *  para não criar franja de cor. */
+    private static void localContrast(int[] px, int w, int h,
+            float texK, int texR, float claK, int claR) {
+        float[] lum = new float[w * h];
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            lum[i] = 0.2126f * ((c >> 16) & 0xFF)
+                    + 0.7152f * ((c >> 8) & 0xFF)
+                    + 0.0722f * (c & 0xFF);
+        }
+        float[] blurTex = texK != 0f ? boxBlur(lum, w, h, texR) : null;
+        float[] blurCla = claK != 0f ? boxBlur(lum, w, h, claR) : null;
+        for (int i = 0; i < px.length; i++) {
+            float d = 0f;
+            if (blurTex != null) d += (lum[i] - blurTex[i]) * texK;
+            if (blurCla != null) d += (lum[i] - blurCla[i]) * claK;
+            if (d == 0f) continue;
+            int c = px[i];
+            int r = clamp255(Math.round(((c >> 16) & 0xFF) + d));
+            int g = clamp255(Math.round(((c >> 8) & 0xFF) + d));
+            int b = clamp255(Math.round((c & 0xFF) + d));
+            px[i] = (c & 0xFF000000) | (r << 16) | (g << 8) | b;
+        }
+    }
+
+    private static float[] boxBlur(float[] in, int w, int h, int radius) {
+        float[] tmp = new float[in.length];
+        float[] out = new float[in.length];
+        int win = radius * 2 + 1;
+        for (int y = 0; y < h; y++) {
+            float acc = 0f;
+            for (int x = -radius; x <= radius; x++) {
+                acc += in[y * w + clampInt(x, 0, w - 1)];
+            }
+            for (int x = 0; x < w; x++) {
+                tmp[y * w + x] = acc / win;
+                acc -= in[y * w + clampInt(x - radius, 0, w - 1)];
+                acc += in[y * w + clampInt(x + radius + 1, 0, w - 1)];
+            }
+        }
+        for (int x = 0; x < w; x++) {
+            float acc = 0f;
+            for (int y = -radius; y <= radius; y++) {
+                acc += tmp[clampInt(y, 0, h - 1) * w + x];
+            }
+            for (int y = 0; y < h; y++) {
+                out[y * w + x] = acc / win;
+                acc -= tmp[clampInt(y - radius, 0, h - 1) * w + x];
+                acc += tmp[clampInt(y + radius + 1, 0, h - 1) * w + x];
+            }
+        }
+        return out;
+    }
+
+    // Centros de matiz dos 8 canais do Lightroom (graus)
+    private static final float[] HSL_CENTERS =
+            {0f, 30f, 60f, 120f, 180f, 240f, 270f, 320f};
+
+    private static int[] applyHsl(int r, int g, int b, float[][] hsl) {
+        float[] hsv = rgbToHsv(r, g, b);
+        float hue = hsv[0], sat = hsv[1], val = hsv[2];
+        if (sat < 0.02f) return new int[]{r, g, b};
+        float dHue = 0f, dSat = 0f, dLum = 0f, wSum = 0f;
+        for (int i = 0; i < 8; i++) {
+            float dist = hueDist(hue, HSL_CENTERS[i]);
+            float weight = Math.max(0f, 1f - dist / 45f);
+            if (weight <= 0f) continue;
+            dHue += hsl[i][0] * weight;
+            dSat += hsl[i][1] * weight;
+            dLum += hsl[i][2] * weight;
+            wSum += weight;
+        }
+        if (wSum <= 0f) return new int[]{r, g, b};
+        hue = (hue + dHue / wSum * 0.35f + 360f) % 360f;
+        sat = clamp01(sat * (1f + dSat / wSum / 100f));
+        val = clamp01(val * (1f + dLum / wSum / 100f * 0.6f));
+        return hsvToRgb(hue, sat, val);
+    }
+
+    static float[] rgbToHsv(int r, int g, int b) {
+        float rf = r / 255f, gf = g / 255f, bf = b / 255f;
+        float mx = Math.max(rf, Math.max(gf, bf));
+        float mn = Math.min(rf, Math.min(gf, bf));
+        float d = mx - mn;
+        float hue = 0f;
+        if (d > 0f) {
+            if (mx == rf) hue = 60f * (((gf - bf) / d) % 6f);
+            else if (mx == gf) hue = 60f * ((bf - rf) / d + 2f);
+            else hue = 60f * ((rf - gf) / d + 4f);
+        }
+        if (hue < 0f) hue += 360f;
+        float sat = mx <= 0f ? 0f : d / mx;
+        return new float[]{hue, sat, mx};
+    }
+
+    static int[] hsvToRgb(float hue, float sat, float val) {
+        float c = val * sat;
+        float x = c * (1f - Math.abs((hue / 60f) % 2f - 1f));
+        float m = val - c;
+        float r, g, b;
+        if (hue < 60f) { r = c; g = x; b = 0f; }
+        else if (hue < 120f) { r = x; g = c; b = 0f; }
+        else if (hue < 180f) { r = 0f; g = c; b = x; }
+        else if (hue < 240f) { r = 0f; g = x; b = c; }
+        else if (hue < 300f) { r = x; g = 0f; b = c; }
+        else { r = c; g = 0f; b = x; }
+        return new int[]{
+                clamp255(Math.round((r + m) * 255f)),
+                clamp255(Math.round((g + m) * 255f)),
+                clamp255(Math.round((b + m) * 255f))};
+    }
+
+    private static float[] hueRgb(float hue) {
+        int[] rgb = hsvToRgb(hue % 360f, 1f, 1f);
+        return new float[]{rgb[0] / 255f, rgb[1] / 255f, rgb[2] / 255f};
+    }
+
+    private static float hueDist(float a, float b) {
+        float d = Math.abs(a - b) % 360f;
+        return d > 180f ? 360f - d : d;
+    }
+
+    /** LUT 256 da curva por pontos (interpolação linear entre
+     *  pontos, extremos estendidos). null se curva é a reta. */
+    static int[] curveLut(float[][] points) {
+        if (points == null || points.length < 2) return null;
+        boolean identity = true;
+        for (float[] p : points) {
+            if (Math.abs(p[0] - p[1]) > 0.5f) { identity = false; break; }
+        }
+        if (identity) return null;
+        java.util.Arrays.sort(points,
+                (p1, p2) -> Float.compare(p1[0], p2[0]));
+        int[] lut = new int[256];
+        int seg = 0;
+        for (int i = 0; i < 256; i++) {
+            while (seg < points.length - 2
+                    && i > points[seg + 1][0]) seg++;
+            float[] p0 = points[seg];
+            float[] p1 = points[Math.min(seg + 1, points.length - 1)];
+            float t = p1[0] <= p0[0] ? 0f
+                    : clamp01((i - p0[0]) / (p1[0] - p0[0]));
+            lut[i] = clamp255(Math.round(p0[1] + (p1[1] - p0[1]) * t));
+        }
+        return lut;
+    }
+
+    private static float contrast(float v, float k) {
+        float x = v / 255f;
+        // curva S suave em torno do meio-tom
+        float y = x + k * 0.35f * (float) Math.sin((x - 0.5f) * Math.PI)
+                * 0.5f;
+        return y * 255f;
+    }
+
+    private static float smooth(float x, float lo, float hi) {
+        float t = clamp01((x - lo) / (hi - lo));
+        return t * t * (3f - 2f * t);
+    }
+
+    static int clamp255(int v) {
+        return v < 0 ? 0 : Math.min(v, 255);
+    }
+
+    private static int clampInt(int v, int lo, int hi) {
+        return v < lo ? lo : Math.min(v, hi);
+    }
+
+    private static float clamp01(float v) {
+        return v < 0f ? 0f : Math.min(v, 1f);
+    }
+}

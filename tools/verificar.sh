@@ -23,6 +23,9 @@ must() { # nome, padrão obrigatório, arquivo
 grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "ok: applicationId" || { echo "FALHOU: applicationId mudou"; FAIL=1; }
 # correções que não podem regredir
 must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.java
+must "editor de fotos com presets xmp" "REQ_PICK_XMP" PhotoEditorController.java
+must "parser de preset xmp do lightroom" "Exposure2012" XmpPreset.java
+must "motor de ajustes do editor" "localContrast" EditEngine.java
 must "salvamento agrupado fora da tela" "flushSave" Store.java
 must "teto de abas de site" "socialTabs.size() > 4" SocialBrowser.java
 must "busca de aulas com cache" "lessonCache" NetUtil.java

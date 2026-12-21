@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.11.0
+- Editor de imagens interno estilo Lightroom: luz, cor, HSL de
+  8 canais, curva de tons, divisao de tons, textura, clareza,
+  nevoa, vinheta e grao, antes/depois e salvar copia.
+- Presets .xmp do Lightroom: importar (varios de uma vez),
+  biblioteca agrupada no app e 6 presets embutidos.
+
 ## 3.10.25
 - PDF: a escolha do leitor do aparelho (Sempre/Perguntar/Não)
   é perguntada na primeira abertura da aba Livros.

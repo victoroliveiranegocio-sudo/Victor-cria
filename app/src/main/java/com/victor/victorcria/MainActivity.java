@@ -249,6 +249,8 @@ public class MainActivity extends Activity {
     Store store;
     // Núcleo do visualizador (estado viewer* mora no controlador)
     final ViewerController viewerController = new ViewerController(this);
+    final PhotoEditorController photoEditorController =
+            new PhotoEditorController(this);
     // Núcleo de aulas (estado lesson* mora no controlador)
     final LessonsController lessonsController = new LessonsController(this);
     // Núcleo de livros/leitor (estado reader* mora no controlador)
@@ -2998,6 +3000,10 @@ public class MainActivity extends Activity {
             closeReader();
             return true;
         }
+        if (this.photoEditorController.open) {
+            this.photoEditorController.close();
+            return true;
+        }
         if (this.viewerController.open) {
             closeViewerAnimated();
             return true;
@@ -4086,6 +4092,11 @@ public class MainActivity extends Activity {
                 toast("Não consegui usar essa pasta. Tente outra pasta de PDFs.");
                 render();
             }
+            return;
+        }
+        if (i == PhotoEditorController.REQ_PICK_XMP) {
+            this.photoEditorController.onXmpPicked(
+                    ShareUtil.urisFrom(intent));
             return;
         }
         if (i == REQ_PICK_BOOKS) {
