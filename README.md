@@ -41,3 +41,17 @@ Os dados ficam no armazenamento interno do app. O backup completo
 exporta dados e mídias em um `.zip` restaurável em qualquer versão
 assinada com a chave atual. Login/cookies dos sites não fazem parte
 do backup.
+
+## Recursos
+
+- Biblioteca de livros/PDF com opção de abrir no leitor nativo do
+  aparelho (Sempre / Perguntar antes / Não) ou no leitor interno
+- Editor de imagens interno estilo Lightroom, com importação de
+  presets .xmp do Lightroom e atalho para o editor do aparelho
+
+## Licença
+
+Software livre e gratuito, sob a Licença Pública Geral GNU v3
+(GPL-3.0) — ver arquivo `LICENSE`. O nome e a marca "Victor Cria"
+pertencem ao autor; forks devem usar outro nome. Chave de
+assinatura e dados de usuários ficam fora do repositório.

@@ -20,13 +20,24 @@ public final class PdfFileProvider extends ContentProvider {
         if (name == null || name.contains("/") || name.contains("..")) {
             throw new FileNotFoundException();
         }
-        File file = new File(new File(getContext().getFilesDir(), "books"), name);
+        String dir = uri.getPathSegments().size() > 1
+                && "img".equals(uri.getPathSegments().get(0))
+                ? "images" : "books";
+        File file = new File(new File(getContext().getFilesDir(), dir), name);
         if (!file.isFile()) throw new FileNotFoundException();
         return ParcelFileDescriptor.open(file,
                 ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    @Override public String getType(Uri uri) { return "application/pdf"; }
+    @Override public String getType(Uri uri) {
+        String name = uri.getLastPathSegment();
+        if (name != null && (name.endsWith(".jpg") || name.endsWith(".jpeg")))
+            return "image/jpeg";
+        if (name != null && name.endsWith(".png")) return "image/png";
+        if (name != null && name.endsWith(".webp")) return "image/webp";
+        if (name != null && name.endsWith(".gif")) return "image/gif";
+        return "application/pdf";
+    }
     @Override public Cursor query(Uri uri, String[] p, String s,
             String[] a, String o) { return null; }
     @Override public Uri insert(Uri uri, ContentValues v) { return null; }

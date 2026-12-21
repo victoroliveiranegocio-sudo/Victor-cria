@@ -265,6 +265,30 @@ final class ViewerController {
         editButton.setOnClickListener(
                 view -> host.photoEditorController.open(topic, image));
         linearLayout.addView(editButton);
+        Button externalEditButton = host.bigButton("📱 Editor do aparelho", false);
+        LinearLayout.LayoutParams extLp =
+                new LinearLayout.LayoutParams(-2, host.dp(52));
+        extLp.rightMargin = host.dp(8);
+        externalEditButton.setLayoutParams(extLp);
+        externalEditButton.setOnClickListener(view -> {
+            try {
+                android.net.Uri uri = android.net.Uri.parse(
+                        "content://com.victor.victorcria.novo.pdf/img/"
+                                + android.net.Uri.encode(image.fileName));
+                android.content.Intent intent = new android.content.Intent(
+                        android.content.Intent.ACTION_EDIT);
+                intent.setDataAndType(uri, "image/*");
+                intent.addFlags(android.content.Intent
+                        .FLAG_GRANT_READ_URI_PERMISSION
+                        | android.content.Intent
+                        .FLAG_GRANT_WRITE_URI_PERMISSION);
+                host.startActivity(android.content.Intent.createChooser(
+                        intent, "Editar imagem com"));
+            } catch (Exception e) {
+                host.toast("Nenhum editor de imagem encontrado no aparelho.");
+            }
+        });
+        linearLayout.addView(externalEditButton);
         Button bigButton2 = host.bigButton(
                 image.hasNote() ? "✎ Notas" : "+ Notas", false);
         LinearLayout.LayoutParams layoutParams4 =

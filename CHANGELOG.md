@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.11.1
+- Atalho para editar a foto no editor do aparelho, direto do
+  visualizador. Projeto sob licenca GPL-3.0 (LICENSE + README).
+
 ## 3.11.0
 - Editor de imagens interno estilo Lightroom: luz, cor, HSL de
   8 canais, curva de tons, divisao de tons, textura, clareza,
