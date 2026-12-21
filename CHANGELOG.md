@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.10.10
+- Corrige compilação que segurava as releases 3.10.8/3.10.9
+  (rolagem suave + camada única estilo Xodo).
+
 ## 3.10.9
 - PDF como camada única (estilo Xodo): avançar/recuar dentro
   da faixa instalada não renderiza nem reinstala nada, só
