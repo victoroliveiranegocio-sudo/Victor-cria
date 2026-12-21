@@ -73,6 +73,12 @@ final class EditEngine {
         float vigK = a.vignette / 100f;
         float grainK = a.grain / 100f * 28f;
 
+        final float fGainR = gainR, fGainG = gainG, fGainB = gainB;
+        final float fExpGain = expGain, fContrastK = contrastK;
+        final float fSatK = satK, fVibK = vibK, fDehazeSat = dehazeSat;
+        final float fCx = cx, fCy = cy, fMaxDist = maxDist;
+        final float fVigK = vigK, fGrainK = grainK;
+        final boolean fHasHsl = hasHsl, fHasSplit = hasSplit;
         // bandas de linhas em paralelo: prévia acompanha o dedo
         int bands = Math.min(4, Math.max(1, h / 128));
         Thread[] threads = new Thread[bands];
@@ -85,23 +91,23 @@ final class EditEngine {
             for (int x = 0; x < w; x++) {
                 int c = px[row + x];
                 int alpha = c & 0xFF000000;
-                float r = ((c >> 16) & 0xFF) * gainR * expGain;
-                float g = ((c >> 8) & 0xFF) * gainG * expGain;
-                float b = (c & 0xFF) * gainB * expGain;
+                float r = ((c >> 16) & 0xFF) * fGainR * fExpGain;
+                float g = ((c >> 8) & 0xFF) * fGainG * fExpGain;
+                float b = (c & 0xFF) * fGainB * fExpGain;
                 float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
                 int li = clamp255(Math.round(lum));
                 float d = toneDelta[li] * 255f;
                 r += d; g += d; b += d;
-                if (contrastK != 0f) {
-                    r = contrast(r, contrastK);
-                    g = contrast(g, contrastK);
-                    b = contrast(b, contrastK);
+                if (fContrastK != 0f) {
+                    r = contrast(r, fContrastK);
+                    g = contrast(g, fContrastK);
+                    b = contrast(b, fContrastK);
                 }
                 // saturação + vibração (vibração protege já saturados)
                 float mx = Math.max(r, Math.max(g, b));
                 float mn = Math.min(r, Math.min(g, b));
                 float curSat = mx <= 0 ? 0f : (mx - mn) / mx;
-                float s = 1f + satK + vibK * (1f - curSat) + dehazeSat;
+                float s = 1f + fSatK + fVibK * (1f - curSat) + fDehazeSat;
                 if (s != 1f) {
                     float l2 = 0.2126f * r + 0.7152f * g + 0.0722f * b;
                     r = l2 + (r - l2) * s;
@@ -111,11 +117,11 @@ final class EditEngine {
                 int ri = clamp255(Math.round(r));
                 int gi = clamp255(Math.round(g));
                 int bi = clamp255(Math.round(b));
-                if (hasHsl) {
+                if (fHasHsl) {
                     int[] out = applyHsl(ri, gi, bi, a.hsl);
                     ri = out[0]; gi = out[1]; bi = out[2];
                 }
-                if (hasSplit) {
+                if (fHasSplit) {
                     float l3 = (0.2126f * ri + 0.7152f * gi
                             + 0.0722f * bi) / 255f;
                     float bal = a.splitBalance / 100f * 0.25f;
@@ -139,19 +145,19 @@ final class EditEngine {
                 if (lutR != null) ri = lutR[ri];
                 if (lutG != null) gi = lutG[gi];
                 if (lutB != null) bi = lutB[bi];
-                if (vigK != 0f) {
-                    float dxn = (x - cx) / maxDist;
-                    float dyn = (y - cy) / maxDist;
+                if (fVigK != 0f) {
+                    float dxn = (x - fCx) / fMaxDist;
+                    float dyn = (y - fCy) / fMaxDist;
                     float dist = (float) Math.sqrt(dxn * dxn + dyn * dyn);
-                    float f = 1f + vigK * smooth(dist, 0.45f, 1f) * 0.85f;
+                    float f = 1f + fVigK * smooth(dist, 0.45f, 1f) * 0.85f;
                     ri = clamp255(Math.round(ri * f));
                     gi = clamp255(Math.round(gi * f));
                     bi = clamp255(Math.round(bi * f));
                 }
-                if (grainK > 0f) {
+                if (fGrainK > 0f) {
                     int seed = (row + x) * 1103515245 + 12345;
                     int n = Math.round((((seed >> 16) & 0x7FFF)
-                            / 32767f - 0.5f) * 2f * grainK);
+                            / 32767f - 0.5f) * 2f * fGrainK);
                     ri = clamp255(ri + n);
                     gi = clamp255(gi + n);
                     bi = clamp255(bi + n);

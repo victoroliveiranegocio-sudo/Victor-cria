@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## 3.11.3
+## 3.11.4
 - Editor em tempo real: motor processa em paralelo (bandas de
   linhas) e previa menor; exportacao segue em resolucao cheia.
 
