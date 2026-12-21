@@ -49,7 +49,10 @@ import java.util.function.Consumer;
 final class ReaderController {
     private final MainActivity host;
 
-    ReaderController(MainActivity host) { this.host = host; }
+    ReaderController(MainActivity host) {
+        this.host = host;
+        this.readerSavePending = () -> host.saveStoreAsyncCoalesced();
+    }
 
     BaseAdapter bookAdapter;
 
@@ -109,8 +112,7 @@ final class ReaderController {
 
     boolean readerAdvancing = false;
 
-    final Runnable readerSavePending =
-            () -> host.saveStoreAsyncCoalesced();
+    final Runnable readerSavePending;
 
     volatile long lastReaderPanMs = 0L;
 
