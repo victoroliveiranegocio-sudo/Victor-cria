@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.10.15
+- PDF: faixa de páginas instala completa de uma vez (sem parcial
+  + refill reinstalando no meio do gesto), fila de renderização
+  dedicada do leitor e pré-render das páginas da próxima faixa ao
+  aproximar da borda. Rolagem rápida sem trava, sem faixa preta e
+  sem página indo/voltando.
+
 ## 3.10.14
 - PDF: liga o deslize dentro da faixa já renderizada (a função
   existia sem chamador): atravessar página vizinha não reinstala

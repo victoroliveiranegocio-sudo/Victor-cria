@@ -134,6 +134,12 @@ final class ReaderController {
 
     volatile int readerRenderToken = 0;
 
+    // fila dedicada do leitor: render de página não disputa com
+    // Drive/miniaturas/busca no ioPool geral (era parte do
+    // travamento ao rolar rápido)
+    final java.util.concurrent.ExecutorService readerPool =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
     // Camada de detalhe do zoom: recortes nítidos da região visível
     // desenhados SOBRE a faixa base, na mesma geometria (a faixa não
     // muda de tamanho/escala, então não há snap nem perda de inércia:
@@ -1006,7 +1012,32 @@ final class ReaderController {
             host.mainHandler.postDelayed(this.readerSavePending, 1500L);
         }
         updateReaderChrome();
+        // chegando perto da borda da faixa, já renderiza as
+        // páginas da próxima faixa em segundo plano: quando o
+        // avanço completo entrar, tudo já está em cache e a
+        // instalação não espera render nenhum
+        if (slot >= 3) prefetchStripEdge(1);
+        else if (slot <= 1) prefetchStripEdge(-1);
         checkReaderContinuousEdge();
+    }
+
+    private void prefetchStripEdge(int direction) {
+        final PdfUtil.Session session = this.readerSession;
+        if (session == null || !this.readerOpen) return;
+        final int center = this.stripCenterPage;
+        final int token = this.readerRenderToken;
+        int wp = host.getResources().getDisplayMetrics().widthPixels;
+        final int width = Math.min(960, Math.max(820, wp));
+        readerPool.execute(() -> {
+            for (int page : new int[]{center + direction * 3,
+                    center + direction * 4, center + direction * 5}) {
+                if (page < 0 || page >= readerPageCount) continue;
+                if (token != readerRenderToken
+                        || session != readerSession) return;
+                ReaderPageCache.cachedPage(
+                        readerPageCache, session, page, width);
+            }
+        });
     }
 
     void advanceReaderContinuous(int delta) {
@@ -1090,7 +1121,7 @@ final class ReaderController {
 
         final int min = Math.min(960, Math.max(820, wp));
 
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
+        readerPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
 
             @Override // java.lang.Runnable
 
@@ -2406,6 +2437,21 @@ final class ReaderController {
         if (i + 1 < readerPageCount) pages.set(3,
                 ReaderPageCache.cachedPage(readerPageCache, session, i + 1, i2));
 
+        if (i3 != readerRenderToken) return;
+
+        // faixa COMPLETA antes de instalar: instalar parcial e
+        // completar depois (refill) encolhia/expandia o conteúdo,
+        // mudava o clamp no meio do gesto e deixava faixa preta
+        // nos slots nulos ao rolar rápido. Com pré-render, as
+        // distantes quase sempre já estão em cache.
+        if (i - 2 >= 0) pages.set(0,
+                ReaderPageCache.cachedPage(readerPageCache, session, i - 2, i2));
+
+        if (i3 != readerRenderToken) return;
+
+        if (i + 2 < readerPageCount) pages.set(4,
+                ReaderPageCache.cachedPage(readerPageCache, session, i + 2, i2));
+
         int gap = 24;
 
         // offsets exatos de cada página na faixa (mesma conta do
@@ -2463,9 +2509,8 @@ final class ReaderController {
         // atual ± vizinhas, já em cache)
         if (i3 == readerRenderToken) {
 
-            final java.util.List<Bitmap> partial = pages;
-
-            host.ioPool.execute(() -> refillReaderStrip(session, i, i2, i3, mode, partial));
+            readerPool.execute(
+                    () -> prerenderReaderPages(session, i, i2, i3, false));
 
         }
 
@@ -2503,7 +2548,7 @@ final class ReaderController {
         if (readerAdvancing) {
             // instalação ainda a caminho: tenta uma vez depois dela
             if (!retried) {
-                host.mainHandler.postDelayed(() -> host.ioPool.execute(
+                host.mainHandler.postDelayed(() -> readerPool.execute(
                         () -> prerenderReaderPages(session, i, width, token, true)),
                         150L);
             }
@@ -2883,13 +2928,22 @@ final class ReaderController {
             readerNextSize = nextSize;
             readerCurrStart = currStart;
             stripCenterPage = i2;
-            java.util.Arrays.fill(stripSlotSizes, 0);
-            stripSlotSizes[1] = prevSize;
-            stripSlotSizes[2] = currSize;
-            stripSlotSizes[3] = nextSize;
-            stripSlotStarts[1] = currStart - (prevSize > 0 ? prevSize + 24 : 0);
-            stripSlotStarts[2] = currStart;
-            stripSlotStarts[3] = currStart + currSize + 24;
+            boolean verticalStrip = readerMode != 2;
+            int stripTotal = 0;
+            boolean stripFirst = true;
+            for (int k = 0; k < 5; k++) {
+                Bitmap pk = pages.get(k);
+                stripSlotStarts[k] = stripTotal;
+                stripSlotSizes[k] = pk == null ? 0
+                        : (verticalStrip ? pk.getHeight() : pk.getWidth());
+                if (pk == null) continue;
+                if (!stripFirst) {
+                    stripTotal += 24;
+                    stripSlotStarts[k] = stripTotal;
+                }
+                stripFirst = false;
+                stripTotal += stripSlotSizes[k];
+            }
             readerCurrCross = currCross;
             boolean seamless = readerAdvancing && pendingReaderSeamless;
             float focus = currStart;
@@ -3069,7 +3123,7 @@ final class ReaderController {
         }
         if (jobs.isEmpty()) return;
         final int generation = ++this.detailGeneration;
-        host.ioPool.execute(() -> {
+        readerPool.execute(() -> {
             java.util.List<DetailTile> ready = new java.util.ArrayList<>();
             for (Object[] job : jobs) {
                 // avanço de faixa tem prioridade: recorte espera a
