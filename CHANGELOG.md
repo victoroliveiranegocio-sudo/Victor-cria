@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.11
+- Corrige camada única: depois de deslizar uma página a
+  rolagem morria (próxima/anterior zeradas bloqueavam o
+  avanço). Agora avança/recua sempre que há página.
+
 ## 3.10.10
 - Corrige compilação que segurava as releases 3.10.8/3.10.9
   (rolagem suave + camada única estilo Xodo).
