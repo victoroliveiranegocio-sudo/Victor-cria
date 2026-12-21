@@ -957,7 +957,6 @@ final class ReaderController {
 
         int slot = this.readerPage - this.stripCenterPage + 2;
         if (this.readerPage + 1 < this.readerPageCount
-                && this.readerNextSize > 0
                 && center >= advanceAt) {
             if (slot >= 1 && slot < 3
                     && this.stripSlotSizes[slot + 1] > 0) {
@@ -965,7 +964,7 @@ final class ReaderController {
             } else {
                 advanceReaderContinuous(1);
             }
-        } else if (this.readerPage > 0 && this.readerPrevSize > 0
+        } else if (this.readerPage > 0
                 && center < recedeAt) {
             if (slot > 1 && slot <= 3
                     && this.stripSlotSizes[slot - 1] > 0) {
