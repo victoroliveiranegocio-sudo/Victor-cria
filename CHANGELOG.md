@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.9
+- PDF como camada única (estilo Xodo): avançar/recuar dentro
+  da faixa instalada não renderiza nem reinstala nada, só
+  desliza o marcador — rolagem prolongada e fluida como um
+  arquivo só. Reinstala apenas perto da borda da faixa.
+
 ## 3.10.8
 - Rolagem do PDF suave e uniforme: salvar página com atraso
   (não a cada avanço), faixa completa só instala com a
