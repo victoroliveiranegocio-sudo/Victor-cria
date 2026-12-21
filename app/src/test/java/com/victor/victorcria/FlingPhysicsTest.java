@@ -5,7 +5,7 @@ public final class FlingPhysicsTest {
         // decaimento gradual: nunca corta de uma vez, sempre diminui
         float v = 8000f;
         float prev = v;
-        for (int i = 0; i < 500 && !FlingPhysics.settled(v, 0f); i++) // TAU maior: rolagem rápida viaja mais {
+        for (int i = 0; i < 500 && !FlingPhysics.settled(v, 0f); i++) { // TAU maior: rolagem rapida viaja mais
             v = FlingPhysics.decay(v, 16f);
             check(v < prev && v > 0f, "velocidade desacelera sem zerar de vez");
             prev = v;

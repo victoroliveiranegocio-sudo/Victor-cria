@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.18
+- PDF: lote completo das correções de rolagem (parede no fim da
+  faixa, histerese, watchdog, inércia longa, faixa completa, fila
+  dedicada) com teste de física corrigido de verdade.
+
 ## 3.10.17
 - PDF: mesmo lote da 3.10.16 (parede no fim da faixa, histerese,
   watchdog, inércia longa) com o teste de física ajustado ao novo
