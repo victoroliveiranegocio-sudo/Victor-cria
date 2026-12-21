@@ -717,31 +717,6 @@ final class ReaderController {
                             (d, w) -> openReaderInternal(book))
                     .show();
             return;
-        } else if (pref.isEmpty()) {
-            new AlertDialog.Builder(host)
-                    .setTitle("Leitor de PDF do aparelho")
-                    .setMessage("Usar o leitor de PDF nativo do aparelho "
-                            + "(ex.: o da Xiaomi) para abrir os livros? "
-                            + "Ele costuma ser mais leve e rápido. "
-                            + "Você pode mudar depois nas opções do leitor.")
-                    .setPositiveButton("Sempre", (d, w) -> {
-                        setPdfExternoPref("sempre");
-                        if (!openPdfExternally(book)) {
-                            host.toast("Nenhum leitor de PDF encontrado; "
-                                    + "abrindo aqui.");
-                            openReaderInternal(book);
-                        }
-                    })
-                    .setNeutralButton("Perguntar antes", (d, w) -> {
-                        setPdfExternoPref("perguntar");
-                        openReader(book);
-                    })
-                    .setNegativeButton("Não", (d, w) -> {
-                        setPdfExternoPref("nao");
-                        openReaderInternal(book);
-                    })
-                    .show();
-            return;
         }
         openReaderInternal(book);
     }
@@ -1670,7 +1645,30 @@ final class ReaderController {
 
     }
 
+    private boolean pdfExternoAskedThisSession = false;
+
+    private void maybeAskPdfExterno() {
+        if (this.pdfExternoAskedThisSession
+                || !pdfExternoPref().isEmpty()) return;
+        this.pdfExternoAskedThisSession = true;
+        new AlertDialog.Builder(host)
+                .setTitle("Leitor de PDF do aparelho")
+                .setMessage("Usar o leitor de PDF nativo do aparelho "
+                        + "(ex.: o da Xiaomi) para abrir os livros? "
+                        + "Ele costuma ser mais leve e rápido. "
+                        + "Você pode mudar depois nas opções do leitor.")
+                .setPositiveButton("Sempre",
+                        (d, w) -> setPdfExternoPref("sempre"))
+                .setNeutralButton("Perguntar antes",
+                        (d, w) -> setPdfExternoPref("perguntar"))
+                .setNegativeButton("Não",
+                        (d, w) -> setPdfExternoPref("nao"))
+                .show();
+    }
+
     void showBooksTab() {
+
+        maybeAskPdfExterno();
 
         boolean hasFolder = host.store.booksFolderUri != null
                 && !host.store.booksFolderUri.isEmpty();

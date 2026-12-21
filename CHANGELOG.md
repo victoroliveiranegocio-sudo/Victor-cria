@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.10.25
+- PDF: a escolha do leitor do aparelho (Sempre/Perguntar/Não)
+  é perguntada na primeira abertura da aba Livros.
+
 ## 3.10.24
 - PDF: opção de abrir os livros no leitor nativo do aparelho
   (Sempre / Perguntar antes / Não, perguntado na primeira
