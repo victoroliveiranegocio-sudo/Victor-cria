@@ -257,21 +257,18 @@ final class ViewerController {
         bigButton.setOnClickListener(
                 view -> host.chooseBoardForImage(image));
         linearLayout.addView(bigButton);
-        Button editButton = host.bigButton("🎨 Editar", false);
-        LinearLayout.LayoutParams editLp =
-                new LinearLayout.LayoutParams(-2, host.dp(52));
-        editLp.rightMargin = host.dp(8);
-        editButton.setLayoutParams(editLp);
-        editButton.setOnClickListener(
-                view -> host.photoEditorController.open(topic, image));
-        linearLayout.addView(editButton);
-        Button externalEditButton = host.bigButton("📱 Editor do aparelho", false);
+        Button externalEditButton = host.bigButton("🎨 Editar no Lightroom", false);
         LinearLayout.LayoutParams extLp =
                 new LinearLayout.LayoutParams(-2, host.dp(52));
         extLp.rightMargin = host.dp(8);
         externalEditButton.setLayoutParams(extLp);
         externalEditButton.setOnClickListener(view -> {
             try {
+                if (image.fileName == null || image.fileName.isEmpty()
+                        || !host.store.imageFile(image).isFile()) {
+                    host.toast("Não achei o arquivo desta foto no aparelho.");
+                    return;
+                }
                 android.net.Uri uri = android.net.Uri.parse(
                         "content://com.victor.victorcria.novo.pdf/img/"
                                 + android.net.Uri.encode(image.fileName));
@@ -282,10 +279,17 @@ final class ViewerController {
                         .FLAG_GRANT_READ_URI_PERMISSION
                         | android.content.Intent
                         .FLAG_GRANT_WRITE_URI_PERMISSION);
+                intent.setClipData(android.content.ClipData
+                        .newRawUri("foto", uri));
+                if (intent.resolveActivity(host.getPackageManager())
+                        == null) {
+                    host.toast("Nenhum editor de imagem (ex.: Lightroom) encontrado no aparelho.");
+                    return;
+                }
                 host.startActivity(android.content.Intent.createChooser(
                         intent, "Editar imagem com"));
             } catch (Exception e) {
-                host.toast("Nenhum editor de imagem encontrado no aparelho.");
+                host.toast("Nenhum editor de imagem (ex.: Lightroom) encontrado no aparelho.");
             }
         });
         linearLayout.addView(externalEditButton);

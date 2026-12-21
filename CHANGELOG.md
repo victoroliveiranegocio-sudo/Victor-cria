@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.13.0
+- Editor interno de fotos removido; edicao pelo editor do
+  aparelho (botao Editar no Lightroom). Auditoria ponta a ponta:
+  chooser sem editor, queries do manifest, provedor com escrita,
+  travas de verificacao que nao rodavam agora rodam.
+
 ## 3.12.2
 - Editor: protecoes anti-fechamento na previa/histograma e
   trava de verificacao contra regressao do crash da curva.

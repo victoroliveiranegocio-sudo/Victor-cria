@@ -46,8 +46,8 @@ do backup.
 
 - Biblioteca de livros/PDF com opção de abrir no leitor nativo do
   aparelho (Sempre / Perguntar antes / Não) ou no leitor interno
-- Editor de imagens interno estilo Lightroom, com importação de
-  presets .xmp do Lightroom e atalho para o editor do aparelho
+- Edição de fotos via editor do aparelho (ex.: Lightroom),
+  pelo botão "Editar no Lightroom" no visualizador
 
 ## Licença
 

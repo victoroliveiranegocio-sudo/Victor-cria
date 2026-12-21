@@ -10,6 +10,16 @@
         android:largeScreens="true"
         android:xlargeScreens="true"
         android:anyDensity="true"/>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.EDIT"/>
+            <data android:mimeType="image/*"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:mimeType="application/pdf"/>
+        </intent>
+    </queries>
     <application
         android:resizeableActivity="true"
         android:theme="@style/AppTheme"

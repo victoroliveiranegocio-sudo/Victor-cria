@@ -8,8 +8,9 @@ import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Entrega o PDF guardado no app para o leitor nativo do aparelho
- *  (sem androidx/FileProvider: provedor mínimo, só leitura). */
+/** Entrega PDF/foto guardados no app para o leitor/editor do
+ *  aparelho (sem androidx/FileProvider: provedor mínimo; o modo
+ *  de abertura pedido é honrado, ex.: editor gravando de volta). */
 public final class PdfFileProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
@@ -25,8 +26,14 @@ public final class PdfFileProvider extends ContentProvider {
                 ? "images" : "books";
         File file = new File(new File(getContext().getFilesDir(), dir), name);
         if (!file.isFile()) throw new FileNotFoundException();
-        return ParcelFileDescriptor.open(file,
-                ParcelFileDescriptor.MODE_READ_ONLY);
+        int parsed;
+        try {
+            parsed = ParcelFileDescriptor.parseMode(
+                    mode == null ? "r" : mode);
+        } catch (IllegalArgumentException e) {
+            parsed = ParcelFileDescriptor.MODE_READ_ONLY;
+        }
+        return ParcelFileDescriptor.open(file, parsed);
     }
 
     @Override public String getType(Uri uri) {

@@ -23,14 +23,10 @@ must() { # nome, padrão obrigatório, arquivo
 grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "ok: applicationId" || { echo "FALHOU: applicationId mudou"; FAIL=1; }
 # correções que não podem regredir
 must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.java
-must "editor de fotos com presets xmp" "REQ_PICK_XMP" PhotoEditorController.java
-must "parser de preset xmp do lightroom" "Exposure2012" XmpPreset.java
-must "motor de ajustes do editor" "localContrast" EditEngine.java
-must "editor previa leve temporaria 256" "DRAG_SIZE = 256" PhotoEditorController.java
-must "editor curva de tons visual" "ToneCurveView" PhotoEditorController.java
-must "grafico curva RGB canais" "curveLut" ToneCurveView.java
-must "pad balanco de branco" "WhiteBalancePadView" PhotoEditorController.java
-must "curva suave monotone cubic" "Fritsch-Carlson" EditEngine.java
+must "editar no lightroom (editor do aparelho)" "Editar no Lightroom" ViewerController.java
+check "editor interno removido (sem photoEditorController)" "photoEditorController" MainActivity.java
+check "editor interno removido no visualizador" "photoEditorController" ViewerController.java
+check "sem importacao xmp do editor interno" "REQ_PICK_XMP" MainActivity.java
 must "salvamento agrupado fora da tela" "flushSave" Store.java
 must "teto de abas de site" "socialTabs.size() > 4" SocialBrowser.java
 must "busca de aulas com cache" "lessonCache" NetUtil.java
@@ -412,8 +408,6 @@ LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)
 if [ "${CI:-}" = "true" ]; then
   if [ "${VC:-0}" -ge "$LAST" ]; then echo "ok: versionCode $VC >= $LAST (CI)"; else echo "FALHOU: versionCode $VC menor que $LAST"; FAIL=1; fi
 elif [ "${VC:-0}" -gt "$LAST" ]; then echo "ok: versionCode $VC > $LAST"; else echo "FALHOU: versionCode $VC não é maior que $LAST"; FAIL=1; fi
-exit $FAIL
-
 # aba "mais ícones": todos os pacotes com amostra, aplicar/apagar/instalar/reordenar
 must "botão mais ícones acima do + ícones" "mais ícones" ThemeStore.java
 must "janela mais ícones" "showMoreIcons" ThemeStore.java
@@ -427,6 +421,6 @@ must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
 must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
 must "pasta de ícones" "installFolder" InstalledIconPacks.java
 must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
-
-# editor: previa leve nunca reciclada por engano (crash 3.12.0)
-grep -q "previewShown != dragBase" app/src/main/java/com/victor/victorcria/PhotoEditorController.java || { echo "FALHA: guarda da previa leve sumiu"; exit 1; }
+# meta-trava: nada pode ficar depois do exit final (codigo morto)
+if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
+exit $FAIL

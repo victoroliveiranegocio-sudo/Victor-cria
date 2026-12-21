@@ -688,6 +688,12 @@ final class ReaderController {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/pdf");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.setClipData(android.content.ClipData
+                    .newRawUri("pdf", uri));
+            if (intent.resolveActivity(host.getPackageManager())
+                    == null) {
+                return false;
+            }
             host.startActivity(Intent.createChooser(intent,
                     "Abrir PDF com"));
             return true;
