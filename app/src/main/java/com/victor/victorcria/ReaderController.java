@@ -109,6 +109,11 @@ final class ReaderController {
 
     boolean readerAdvancing = false;
 
+    final Runnable readerSavePending =
+            () -> host.saveStoreAsyncCoalesced();
+
+    volatile long lastReaderPanMs = 0L;
+
     float pendingReaderShiftX = 0f;
 
     float pendingReaderShiftY = 0f;
@@ -998,11 +1003,11 @@ final class ReaderController {
         this.readerPage = target;
 
         if (this.readerBook != null) {
-
             this.readerBook.lastPage = target;
-
-            host.saveStoreAsyncCoalesced();
-
+            // salva com atraso: gravar a cada avanço competia com
+            // a renderização na mesma fila e travava a rolagem
+            host.mainHandler.removeCallbacks(this.readerSavePending);
+            host.mainHandler.postDelayed(this.readerSavePending, 1500L);
         }
 
         renderReaderPage(false);
@@ -1036,7 +1041,7 @@ final class ReaderController {
         // largura perto da tela: página nova entra sem travar a
         // rolagem e 5 páginas cabem no teto de cache (RGB_565)
 
-        final int min = Math.min(1152, Math.max(900, wp));
+        final int min = Math.min(960, Math.max(820, wp));
 
         host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
 
@@ -1135,6 +1140,7 @@ final class ReaderController {
         this.readerZoom = zoomImageView;
 
         this.readerZoom.setOnPanListener(() -> {
+            lastReaderPanMs = android.os.SystemClock.uptimeMillis();
             checkReaderContinuousEdge();
             onReaderPanForDetail();
         });
@@ -2485,7 +2491,11 @@ final class ReaderController {
         // pinça em curso: não instala no meio do gesto, mas também
         // não perde o refill (página distante ficava nula/preta ao
         // passear com zoom) — tenta de novo até a pinça soltar
-        if (readerZoom.isPinching()) {
+        if (readerZoom.isPinching()
+                || android.os.SystemClock.uptimeMillis()
+                        - lastReaderPanMs < 220L) {
+            // rolando: instalar faixa completa no meio do gesto
+            // causava microtrava; espera assentar
             host.mainHandler.postDelayed(
                     () -> installReaderStripRefill(token, page, mode, pages),
                     250L);
