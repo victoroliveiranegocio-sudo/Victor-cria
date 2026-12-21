@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.11.2
+- Editor: previa responde ao arrastar os sliders (pedidos
+  agrupados, so o mais recente processa).
+
 ## 3.11.1
 - Atalho para editar a foto no editor do aparelho, direto do
   visualizador. Projeto sob licenca GPL-3.0 (LICENSE + README).

@@ -29,7 +29,7 @@ import java.util.Locale;
  *  como cópia nova na mesma pasta (original intacto). */
 final class PhotoEditorController {
     static final int REQ_PICK_XMP = 1022;
-    private static final int PREVIEW_SIZE = 800;
+    private static final int PREVIEW_SIZE = 720;
     private static final int EXPORT_SIZE = 6000;
 
     private final MainActivity host;
@@ -221,12 +221,26 @@ final class PhotoEditorController {
 
     /** Reaplica os ajustes na prévia fora da UI; só o resultado
      *  mais recente entra (arrastar slider não enfileira lixo). */
+    private final java.util.concurrent.ExecutorService editPool =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean previewQueued =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private volatile PhotoAdjust pendingAdjust = null;
+
     private void refreshPreview() {
         if (previewBase == null) return;
-        final int gen = ++generation;
-        final PhotoAdjust snapshot = adjust.copy();
+        // coalesce: arrastar slider gera dezenas de pedidos; só o
+        // mais recente processa (antes cada tick enfileirava um
+        // processamento completo e a prévia nunca alcançava)
+        pendingAdjust = adjust.copy();
+        if (!previewQueued.compareAndSet(false, true)) return;
         final Bitmap base = previewBase;
-        host.thumbPool.execute(() -> {
+        editPool.execute(() -> {
+            PhotoAdjust snapshot = pendingAdjust;
+            pendingAdjust = null;
+            previewQueued.set(false);
+            if (snapshot == null || !open) return;
+            final int gen = ++generation;
             Bitmap out = EditEngine.apply(base, snapshot);
             host.runOnUiThread(() -> {
                 if (!open || gen != generation) {
@@ -238,6 +252,7 @@ final class PhotoEditorController {
                 }
                 previewShown = out;
                 previewView.setImageBitmap(out);
+                if (pendingAdjust != null) refreshPreview();
             });
         });
     }
