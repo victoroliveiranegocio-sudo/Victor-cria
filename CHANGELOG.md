@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.10.14
+- PDF: liga o deslize dentro da faixa já renderizada (a função
+  existia sem chamador): atravessar página vizinha não reinstala
+  faixa nem renderiza de novo. Refill passa a respeitar o marcador
+  deslizado e o pré-render fica dentro do teto do cache. Corrige
+  travamento na rolagem rápida, páginas indo/voltando e faixas
+  pretas entre páginas.
+
 ## 3.10.13
 - Desfaz camada deslizante que fazia páginas irem e voltarem
   em loop; volta ao avanço da 3.10.7 mantendo pré-render

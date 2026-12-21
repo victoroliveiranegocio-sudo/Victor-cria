@@ -214,6 +214,7 @@ must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture) gestureDetec
 must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
 must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
 must "refill da faixa não morre na pinça" "não perde o refill" ReaderController.java
+must "PDF desliza dentro da faixa sem reinstalar" "slideWithinStrip(slot" ReaderController.java
 check "sem detector de escala morto" "ScaleGestureDetector" ZoomImageView.java
 # "+ fontes": instalar fonte/tema do celular e online, com validação
 must "botão + fontes na loja" '"+ fontes"' ThemeStore.java

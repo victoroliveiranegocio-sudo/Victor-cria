@@ -955,13 +955,38 @@ final class ReaderController {
         float advanceAt = currStart + this.readerCurrSize + gap / 2f;
         float recedeAt = currStart - gap / 2f;
 
+        // PDF desliza dentro da faixa: se a página vizinha já está
+        // renderizada num slot da faixa instalada, só o marcador
+        // anda — sem token novo, sem fila, sem reinstalar faixa.
+        // Reinstalar a cada página (parcial + refill, com clamp no
+        // meio) era o que travava a rolagem rápida, fazia páginas
+        // irem/voltarem e deixava faixa preta nos slots nulos.
+        // O avanço completo só entra ao sair da faixa (ou slot
+        // ainda sem bitmap, ex.: refill não chegou).
+        int slot = this.readerPage - this.stripCenterPage + 2;
         if (this.readerPage + 1 < this.readerPageCount
                 && this.readerNextSize > 0
                 && center >= advanceAt) {
-            advanceReaderContinuous(1);
+            if (slot >= 0 && slot < 4
+                    && this.detailStripPages != null
+                    && slot + 1 < this.detailStripPages.size()
+                    && this.detailStripPages.get(slot + 1) != null
+                    && this.stripSlotSizes[slot + 1] > 0) {
+                slideWithinStrip(slot + 1);
+            } else {
+                advanceReaderContinuous(1);
+            }
         } else if (this.readerPage > 0 && this.readerPrevSize > 0
                 && center < recedeAt) {
-            advanceReaderContinuous(-1);
+            if (slot > 0 && slot <= 4
+                    && this.detailStripPages != null
+                    && slot - 1 < this.detailStripPages.size()
+                    && this.detailStripPages.get(slot - 1) != null
+                    && this.stripSlotSizes[slot - 1] > 0) {
+                slideWithinStrip(slot - 1);
+            } else {
+                advanceReaderContinuous(-1);
+            }
         }
 
     }
@@ -2484,7 +2509,10 @@ final class ReaderController {
             }
             return;
         }
-        for (int page : new int[]{i + 3, i - 3, i + 4, i - 4, i + 5, i - 5}) {
+        // só i±3: pré-render mais fundo que o teto do cache (9)
+        // despejava página útil e forçava re-render no caminho
+        // quente da rolagem
+        for (int page : new int[]{i + 3, i - 3}) {
             if (page < 0 || page >= readerPageCount) continue;
             if (token != readerRenderToken || readerAdvancing) return;
             synchronized (readerPageCache) {
@@ -2496,7 +2524,7 @@ final class ReaderController {
                 for (String k : readerPageCache.keySet()) {
                     if (!k.startsWith("d:")) baseCount++;
                 }
-                if (baseCount >= 13
+                if (baseCount >= 9
                         || bytes >= CacheLimits.PDF_BYTES) return;
             }
             ReaderPageCache.cachedPage(readerPageCache, session, page, width);
@@ -2508,8 +2536,13 @@ final class ReaderController {
      *  página atual entre as duas faixas). */
     private void installReaderStripRefill(int token, int page, int mode,
                                           java.util.List<Bitmap> pages) {
-        if (token != readerRenderToken || !readerOpen || page != readerPage
+        // o marcador pode ter deslizado dentro da faixa (readerPage
+        // != page): quem manda é a faixa instalada ser esta
+        if (token != readerRenderToken || !readerOpen
+                || page != stripCenterPage
                 || readerAdvancing || readerZoom == null) return;
+        int marker = readerPage - page + 2;
+        if (marker < 0 || marker > 4) return;
         // pinça em curso: não instala no meio do gesto, mas também
         // não perde o refill (página distante ficava nula/preta ao
         // passear com zoom) — tenta de novo até a pinça soltar
@@ -2523,7 +2556,7 @@ final class ReaderController {
                     250L);
             return;
         }
-        Bitmap curr = pages.get(2);
+        Bitmap curr = pages.get(marker);
         if (curr == null) return;
         boolean vertical = mode != 2;
         int gap = 24;
@@ -2538,15 +2571,15 @@ final class ReaderController {
             first = false;
             total += vertical ? p.getHeight() : p.getWidth();
         }
-        Bitmap prev = pages.get(1);
-        Bitmap next = pages.get(3);
+        Bitmap prev = marker > 0 ? pages.get(marker - 1) : null;
+        Bitmap next = marker < 4 ? pages.get(marker + 1) : null;
         int oldCurrStart = readerCurrStart;
         readerPrevSize = prev == null ? 0
                 : (vertical ? prev.getHeight() : prev.getWidth());
         readerCurrSize = vertical ? curr.getHeight() : curr.getWidth();
         readerNextSize = next == null ? 0
                 : (vertical ? next.getHeight() : next.getWidth());
-        readerCurrStart = offsets[2];
+        readerCurrStart = offsets[marker];
         stripCenterPage = page;
         for (int k = 0; k < 5; k++) {
             Bitmap pk = pages.get(k);
@@ -2556,13 +2589,14 @@ final class ReaderController {
         }
         readerCurrCross = vertical ? curr.getWidth() : curr.getHeight();
         readerZoom.setContinuous(mode == 0 ? 3 : mode,
-                mode == 2 ? offsets[2] : 0f,
-                mode != 2 ? offsets[2] : 0f,
+                mode == 2 ? offsets[marker] : 0f,
+                mode != 2 ? offsets[marker] : 0f,
                 readerCurrCross, readerCurrSize);
         readerZoom.setPageStrip(pages, mode != 2, gap);
         snapshotDetailStrip(pages, page, mode != 2);
         scheduleDetailCheck();
-        float shift = (oldCurrStart - offsets[2]) * readerZoom.currentScale();
+        float shift = (oldCurrStart - offsets[marker])
+                * readerZoom.currentScale();
         readerZoom.keepViewWithShift(vertical ? 0f : shift,
                 vertical ? shift : 0f);
         checkReaderContinuousEdge();
