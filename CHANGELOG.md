@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.20
+- PDF: corrige loop avanço/recuo que prendia a página no lugar:
+  após instalar a faixa nova, o marcador fica na página visual,
+  não no centro alvo. Inclui cache maior e página leve da .19.
+
 ## 3.10.19
 - PDF: cache de páginas maior (15 páginas/64 MB, sem despejar a
   faixa ao pré-renderizar), página base mais leve para renderizar

@@ -2986,6 +2986,26 @@ final class ReaderController {
                     host.pendingReaderZoom = 1.0f;
                 }
             }
+            if (seamless) {
+                // marcador volta para a página VISUAL (slot 1 ou 3
+                // da faixa nova), não fica no centro alvo: com o
+                // marcador adiantado, a reavaliação imediata da
+                // borda disparava recuo, depois avanço, em loop —
+                // a página não saía do lugar em nenhum sentido
+                int markerSlot = readerAdvanceFrom - i2 + 2;
+                if (markerSlot >= 0 && markerSlot <= 4
+                        && stripSlotSizes[markerSlot] > 0) {
+                    readerPage = readerAdvanceFrom;
+                    readerCurrStart = stripSlotStarts[markerSlot];
+                    readerCurrSize = stripSlotSizes[markerSlot];
+                    readerPrevSize = markerSlot > 0
+                            ? stripSlotSizes[markerSlot - 1] : 0;
+                    readerNextSize = markerSlot < 4
+                            ? stripSlotSizes[markerSlot + 1] : 0;
+                    if (readerBook != null) readerBook.lastPage = readerPage;
+                    updateReaderChrome();
+                }
+            }
             readerAdvancing = false;
             readerAdvanceFrom = -1;
             pendingReaderShiftX = 0f;
