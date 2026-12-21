@@ -427,3 +427,6 @@ must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
 must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
 must "pasta de ícones" "installFolder" InstalledIconPacks.java
 must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
+
+# editor: previa leve nunca reciclada por engano (crash 3.12.0)
+grep -q "previewShown != dragBase" app/src/main/java/com/victor/victorcria/PhotoEditorController.java || { echo "FALHA: guarda da previa leve sumiu"; exit 1; }

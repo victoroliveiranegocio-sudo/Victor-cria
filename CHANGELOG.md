@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.12.2
+- Editor: protecoes anti-fechamento na previa/histograma e
+  trava de verificacao contra regressao do crash da curva.
+
 ## 3.12.1
 - Editor: corrige fechamento ao usar a curva (previa leve era
   reciclada por engano).

@@ -293,7 +293,13 @@ final class PhotoEditorController {
             previewQueued.set(false);
             if (snapshot == null || !open) return;
             final int gen = ++generation;
-            Bitmap out = EditEngine.apply(base, snapshot);
+            Bitmap out;
+            try {
+                if (base.isRecycled()) return;
+                out = EditEngine.apply(base, snapshot);
+            } catch (Exception e) {
+                return; // previa falha nao derruba o app
+            }
             host.runOnUiThread(() -> {
                 if (!open || gen != generation) {
                     out.recycle();
@@ -483,6 +489,11 @@ final class PhotoEditorController {
     private int[] histogram() {
         Bitmap base = dragBase != null ? dragBase : previewBase;
         if (base == null || base.isRecycled()) return null;
+        try { return histogramOf(base); }
+        catch (Exception e) { return null; }
+    }
+
+    private int[] histogramOf(Bitmap base) {
         int w = base.getWidth(), h = base.getHeight();
         int[] px = new int[w * h];
         base.getPixels(px, 0, w, 0, 0, w, h);
