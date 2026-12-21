@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.11.6
+- Editor: previa leve enquanto arrasta o slider, cheia ao soltar.
+
 ## 3.11.5
 - Editor em tempo real de verdade: LUT de contraste, contraste
   local paralelo, pool fixo e HSL sem alocacao (motor ~3,5x).

@@ -29,7 +29,7 @@ import java.util.Locale;
  *  como cópia nova na mesma pasta (original intacto). */
 final class PhotoEditorController {
     static final int REQ_PICK_XMP = 1022;
-    private static final int PREVIEW_SIZE = 560;
+    private static final int PREVIEW_SIZE = 720;
     private static final int EXPORT_SIZE = 6000;
 
     private final MainActivity host;
@@ -42,6 +42,8 @@ final class PhotoEditorController {
     private LinearLayout panel;
     private final PhotoAdjust adjust = new PhotoAdjust();
     private Bitmap previewBase;
+    private Bitmap dragBase;
+    private volatile boolean dragging = false;
     private Bitmap previewShown;
     private int generation = 0;
     private String section = "Presets";
@@ -77,6 +79,8 @@ final class PhotoEditorController {
         previewShown = null;
         if (previewBase != null) previewBase.recycle();
         previewBase = null;
+        if (dragBase != null) dragBase.recycle();
+        dragBase = null;
     }
 
     private void build() {
@@ -212,6 +216,9 @@ final class PhotoEditorController {
                     return;
                 }
                 previewBase = bmp;
+                dragBase = Bitmap.createScaledBitmap(bmp,
+                        Math.max(1, bmp.getWidth() * 2 / 5),
+                        Math.max(1, bmp.getHeight() * 2 / 5), true);
                 previewShown = bmp;
                 previewView.setImageBitmap(bmp);
                 progress.setVisibility(8);
@@ -234,7 +241,7 @@ final class PhotoEditorController {
         // processamento completo e a prévia nunca alcançava)
         pendingAdjust = adjust.copy();
         if (!previewQueued.compareAndSet(false, true)) return;
-        final Bitmap base = previewBase;
+        final Bitmap base = dragging && dragBase != null ? dragBase : previewBase;
         editPool.execute(() -> {
             PhotoAdjust snapshot = pendingAdjust;
             pendingAdjust = null;
@@ -348,9 +355,12 @@ final class PhotoEditorController {
                         refreshPreview();
                     }
                     @Override public void onStartTrackingTouch(
-                            SeekBar seekBar) { }
+                            SeekBar seekBar) { dragging = true; }
                     @Override public void onStopTrackingTouch(
-                            SeekBar seekBar) { }
+                            SeekBar seekBar) {
+                        dragging = false;
+                        refreshPreview();
+                    }
                 });
         panel.addView(row, new LinearLayout.LayoutParams(-1, host.dp(48)));
     }
