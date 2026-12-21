@@ -114,6 +114,12 @@ final class ReaderController {
 
     volatile long lastReaderPanMs = 0L;
 
+    // camada única estilo Xodo: faixa instalada é uma camada só;
+    // avançar dentro dela não reinstala nem renderiza nada
+    int stripCenterPage = -1;
+    final int[] stripSlotSizes = new int[5];
+    final int[] stripSlotStarts = new int[5];
+
     float pendingReaderShiftX = 0f;
 
     float pendingReaderShiftY = 0f;
@@ -947,19 +953,44 @@ final class ReaderController {
         float advanceAt = currStart + this.readerCurrSize + gap / 2f;
         float recedeAt = currStart - gap / 2f;
 
+        int slot = this.readerPage - this.stripCenterPage + 2;
         if (this.readerPage + 1 < this.readerPageCount
                 && this.readerNextSize > 0
                 && center >= advanceAt) {
-
-            advanceReaderContinuous(1);
-
+            if (slot >= 1 && slot < 3
+                    && this.stripSlotSizes[slot + 1] > 0) {
+                slideWithinStrip(slot + 1);
+            } else {
+                advanceReaderContinuous(1);
+            }
         } else if (this.readerPage > 0 && this.readerPrevSize > 0
                 && center < recedeAt) {
-
-            advanceReaderContinuous(-1);
-
+            if (slot > 1 && slot <= 3
+                    && this.stripSlotSizes[slot - 1] > 0) {
+                slideWithinStrip(slot - 1);
+            } else {
+                advanceReaderContinuous(-1);
+            }
         }
 
+    }
+
+    /** Desliza o marcador de página dentro da camada já
+     *  instalada: nenhuma renderização, nenhuma reinstalação —
+     *  a rolagem segue como arquivo único. */
+    private void slideWithinStrip(int slot) {
+        this.readerPage = this.stripCenterPage + slot - 2;
+        this.readerCurrStart = this.stripSlotStarts[slot];
+        this.readerCurrSize = this.stripSlotSizes[slot];
+        this.readerPrevSize = slot > 0 ? this.stripSlotSizes[slot - 1] : 0;
+        this.readerNextSize = slot < 4 ? this.stripSlotSizes[slot + 1] : 0;
+        if (this.readerBook != null) {
+            this.readerBook.lastPage = this.readerPage;
+            host.mainHandler.removeCallbacks(this.readerSavePending);
+            host.mainHandler.postDelayed(this.readerSavePending, 1500L);
+        }
+        updateReaderChrome();
+        checkReaderContinuousEdge();
     }
 
     void advanceReaderContinuous(int delta) {
@@ -2525,6 +2556,13 @@ final class ReaderController {
         readerNextSize = next == null ? 0
                 : (vertical ? next.getHeight() : next.getWidth());
         readerCurrStart = offsets[2];
+        stripCenterPage = page;
+        for (int k = 0; k < 5; k++) {
+            Bitmap pk = pages.get(k);
+            stripSlotSizes[k] = pk == null ? 0
+                    : (vertical ? pk.getHeight() : pk.getWidth());
+            stripSlotStarts[k] = offsets[k];
+        }
         readerCurrCross = vertical ? curr.getWidth() : curr.getHeight();
         readerZoom.setContinuous(mode == 0 ? 3 : mode,
                 mode == 2 ? offsets[2] : 0f,
@@ -2819,6 +2857,14 @@ final class ReaderController {
             readerCurrSize = currSize;
             readerNextSize = nextSize;
             readerCurrStart = currStart;
+            stripCenterPage = i2;
+            java.util.Arrays.fill(stripSlotSizes, 0);
+            stripSlotSizes[1] = prevSize;
+            stripSlotSizes[2] = currSize;
+            stripSlotSizes[3] = nextSize;
+            stripSlotStarts[1] = currStart - (prevSize > 0 ? prevSize + 24 : 0);
+            stripSlotStarts[2] = currStart;
+            stripSlotStarts[3] = currStart + currSize + 24;
             readerCurrCross = currCross;
             boolean seamless = readerAdvancing && pendingReaderSeamless;
             float focus = currStart;
