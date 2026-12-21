@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.10.23
+- PDF: pagina pesada tenta render menor sem slot nulo.
+
 ## 3.10.22
 - PDF: avanço na borda da faixa (da .21) + diagnóstico temporário
   no rótulo do leitor (versão, faixa, slot, avanço, modo).

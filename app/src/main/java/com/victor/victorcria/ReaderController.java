@@ -1844,7 +1844,7 @@ final class ReaderController {
         if (this.readerPageLabel != null && this.readerPageCount > 0) {
             int slot = this.readerPage - this.stripCenterPage + 2;
             this.readerPageLabel.setText(this.readerPageLabel.getText()
-                    + " • v3.10.22 faixa " + (this.stripCenterPage + 1)
+                    + " • v3.10.23 faixa " + (this.stripCenterPage + 1)
                     + " slot " + slot
                     + (this.readerAdvancing ? " AVANÇANDO" : "")
                     + " modo " + this.readerMode);

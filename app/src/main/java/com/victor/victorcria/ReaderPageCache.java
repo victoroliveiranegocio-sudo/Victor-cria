@@ -34,6 +34,10 @@ public final class ReaderPageCache {
                 if (hit != null) return hit;
             }
             Bitmap rendered = session.renderPage(page, width, 3072, 3000000L);
+            if (rendered == null) {
+                rendered = session.renderPage(page, Math.max(320, width / 2),
+                        2048, 1200000L);
+            }
             Bitmap bmp = to565(rendered);
             if (bmp != null) put(cache, key, bmp);
             return bmp;
