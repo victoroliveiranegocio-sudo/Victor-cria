@@ -30,6 +30,10 @@ import java.util.Locale;
 final class PhotoEditorController {
     static final int REQ_PICK_XMP = 1022;
     private static final int PREVIEW_SIZE = 720;
+    // bitmap temporário bem leve só para ver a edição em tempo
+    // real enquanto arrasta; a imagem de verdade (resolução
+    // cheia) só é processada ao salvar a cópia
+    private static final int DRAG_SIZE = 256;
     private static final int EXPORT_SIZE = 6000;
 
     private final MainActivity host;
@@ -45,7 +49,17 @@ final class PhotoEditorController {
     private Bitmap dragBase;
     private volatile boolean dragging = false;
     private Bitmap previewShown;
+    private boolean shownIsLight = false;
+    private volatile boolean lightOnce = false;
+    private boolean fullAfterLight = false;
     private int generation = 0;
+    private int loadGeneration = 0;
+    private int curveChannel = 0; // 0 RGB, 1 R, 2 G, 3 B
+    private WhiteBalancePadView wbPad;
+    private SeekBar tempBar;
+    private TextView tempValue;
+    private SeekBar tintBar;
+    private TextView tintValue;
     private String section = "Presets";
     private List<XmpPreset> presets = new ArrayList<>();
     private String activePreset = "";
@@ -69,18 +83,25 @@ final class PhotoEditorController {
     void close() {
         open = false;
         generation++;
+        loadGeneration++;
         if (overlay != null && overlay.getParent() instanceof ViewGroup) {
             ((ViewGroup) overlay.getParent()).removeView(overlay);
         }
         overlay = null;
-        if (previewShown != null && previewShown != previewBase) {
-            previewShown.recycle();
+        // recicla cada bitmap uma vez só (leve pode ser alias)
+        Bitmap[] bitmaps = {previewShown, previewBase, dragBase};
+        for (int i = 0; i < bitmaps.length; i++) {
+            if (bitmaps[i] == null) continue;
+            boolean dup = false;
+            for (int j = 0; j < i; j++) {
+                if (bitmaps[j] == bitmaps[i]) dup = true;
+            }
+            if (!dup) bitmaps[i].recycle();
         }
         previewShown = null;
-        if (previewBase != null) previewBase.recycle();
         previewBase = null;
-        if (dragBase != null) dragBase.recycle();
         dragBase = null;
+        shownIsLight = false;
     }
 
     private void build() {
@@ -114,7 +135,7 @@ final class PhotoEditorController {
             adjust.reset();
             activePreset = "";
             buildPanel();
-            refreshPreview();
+            refreshPreviewLightThenFull();
         });
         top.addView(resetBtn, new LinearLayout.LayoutParams(
                 -2, host.dp(52)));
@@ -163,7 +184,7 @@ final class PhotoEditorController {
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(host.dp(10), host.dp(4), host.dp(10), 0);
         for (String name : new String[]{
-                "Presets", "Luz", "Cor", "Efeitos"}) {
+                "Presets", "Luz", "Curva", "Cor", "Efeitos"}) {
             Button tab = host.bigButton(name, name.equals(section));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, host.dp(48), 1f);
@@ -179,6 +200,9 @@ final class PhotoEditorController {
                     previewView.setImageBitmap(previewBase);
                     progress.setVisibility(8);
                 }
+                // se o que estava na tela era a prévia leve,
+                // refina para a cheia ao trocar de seção
+                if (shownIsLight && !dragging) refreshPreview();
             });
             tabs.addView(tab);
         }
@@ -201,26 +225,44 @@ final class PhotoEditorController {
     private void loadPreview() {
         progress.setVisibility(0);
         final Store.ImageItem item = image;
-        final int gen = ++generation;
+        final int gen = ++loadGeneration;
         host.thumbPool.execute(() -> {
-            Bitmap bmp = ImageUtil.decodeSampled(
-                    host.store.imageFile(item), PREVIEW_SIZE);
+            // 1) bitmap temporário leve: editor abre e já responde
+            Bitmap light = ImageUtil.decodeSampled(
+                    host.store.imageFile(item), DRAG_SIZE);
             host.runOnUiThread(() -> {
-                if (!open || gen != generation) {
-                    if (bmp != null) bmp.recycle();
+                if (!open || gen != loadGeneration) {
+                    if (light != null) light.recycle();
                     return;
                 }
-                if (bmp == null) {
+                if (light == null) {
                     host.toast("Não consegui abrir esta foto para editar.");
                     close();
                     return;
                 }
+                dragBase = light;
+                if (previewBase == null) {
+                    previewBase = light;
+                    previewShown = light;
+                    shownIsLight = true;
+                    previewView.setImageBitmap(light);
+                    progress.setVisibility(8);
+                }
+            });
+            // 2) prévia cheia (720px) para conferir ao soltar
+            Bitmap bmp = ImageUtil.decodeSampled(
+                    host.store.imageFile(item), PREVIEW_SIZE);
+            host.runOnUiThread(() -> {
+                if (!open || gen != loadGeneration) {
+                    if (bmp != null) bmp.recycle();
+                    return;
+                }
+                if (bmp == null) return; // fica com a leve
                 previewBase = bmp;
-                dragBase = Bitmap.createScaledBitmap(bmp,
-                        Math.max(1, bmp.getWidth() * 2 / 5),
-                        Math.max(1, bmp.getHeight() * 2 / 5), true);
-                previewShown = bmp;
-                previewView.setImageBitmap(bmp);
+                if (!dragging) {
+                    // refina a tela na cheia (com ajustes, se houver)
+                    refreshPreview();
+                }
                 progress.setVisibility(8);
             });
         });
@@ -241,7 +283,10 @@ final class PhotoEditorController {
         // processamento completo e a prévia nunca alcançava)
         pendingAdjust = adjust.copy();
         if (!previewQueued.compareAndSet(false, true)) return;
-        final Bitmap base = dragging && dragBase != null ? dragBase : previewBase;
+        final boolean useLight = (dragging || lightOnce)
+                && dragBase != null;
+        lightOnce = false;
+        final Bitmap base = useLight ? dragBase : previewBase;
         editPool.execute(() -> {
             PhotoAdjust snapshot = pendingAdjust;
             pendingAdjust = null;
@@ -258,10 +303,24 @@ final class PhotoEditorController {
                     previewShown.recycle();
                 }
                 previewShown = out;
+                shownIsLight = useLight || base == dragBase;
                 previewView.setImageBitmap(out);
-                if (pendingAdjust != null) refreshPreview();
+                if (pendingAdjust != null) {
+                    refreshPreview();
+                } else if (fullAfterLight && useLight && !dragging) {
+                    fullAfterLight = false;
+                    refreshPreview();
+                }
             });
         });
+    }
+
+    /** Mostra primeiro a prévia leve (resposta imediata) e
+     *  refina para a cheia logo em seguida. */
+    private void refreshPreviewLightThenFull() {
+        lightOnce = true;
+        fullAfterLight = true;
+        refreshPreview();
     }
 
     // ---------- painel por seção ----------
@@ -269,6 +328,9 @@ final class PhotoEditorController {
     private void buildPanel() {
         if (panel == null) return;
         panel.removeAllViews();
+        wbPad = null;
+        tempBar = null;
+        tintBar = null;
         switch (section) {
             case "Luz":
                 slider("Exposição", -500, 500,
@@ -286,14 +348,25 @@ final class PhotoEditorController {
                 slider("Pretos", -100, 100, (int) adjust.blacks,
                         v -> adjust.blacks = v);
                 break;
+            case "Curva":
+                buildCurve();
+                break;
             case "Cor":
-                slider("Temperatura (K)", 2000, 10000,
+                buildWhiteBalance();
+                tempBar = slider("Temperatura (K)", 2000, 10000,
                         adjust.temperature > 0
                                 ? (int) adjust.temperature : 6500,
                         v -> adjust.temperature = v == 6500 ? 0 : v,
-                        v -> v + "K");
-                slider("Matiz", -100, 100, (int) adjust.tint,
-                        v -> adjust.tint = v);
+                        v -> v + "K",
+                        () -> { if (wbPad != null) wbPad.setValues(
+                                adjust.temperature, adjust.tint); });
+                tempValue = (TextView) tempBar.getTag();
+                tintBar = slider("Matiz", -100, 100, (int) adjust.tint,
+                        v -> adjust.tint = v,
+                        v -> (v > 0 ? "+" : "") + v,
+                        () -> { if (wbPad != null) wbPad.setValues(
+                                adjust.temperature, adjust.tint); });
+                tintValue = (TextView) tintBar.getTag();
                 slider("Vibração", -100, 100, (int) adjust.vibrance,
                         v -> adjust.vibrance = v);
                 slider("Saturação", -100, 100, (int) adjust.saturation,
@@ -326,8 +399,13 @@ final class PhotoEditorController {
                 v -> (v > 0 ? "+" : "") + v);
     }
 
-    private void slider(String name, int min, int max, int value,
+    private SeekBar slider(String name, int min, int max, int value,
             IntSetter setter, IntLabel label) {
+        return slider(name, min, max, value, setter, label, null);
+    }
+
+    private SeekBar slider(String name, int min, int max, int value,
+            IntSetter setter, IntLabel label, Runnable afterSet) {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(16);
@@ -340,6 +418,7 @@ final class PhotoEditorController {
         row.addView(bar, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView valueView = host.text(
                 label.label(value), 13f, Ui.TEXT_DIM, true);
+        bar.setTag(valueView);
         valueView.setGravity(5);
         row.addView(valueView, new LinearLayout.LayoutParams(
                 host.dp(58), -2));
@@ -352,6 +431,7 @@ final class PhotoEditorController {
                         int v = progress + min;
                         setter.set(v);
                         valueView.setText(label.label(v));
+                        if (afterSet != null) afterSet.run();
                         refreshPreview();
                     }
                     @Override public void onStartTrackingTouch(
@@ -363,6 +443,155 @@ final class PhotoEditorController {
                     }
                 });
         panel.addView(row, new LinearLayout.LayoutParams(-1, host.dp(48)));
+        return bar;
+    }
+
+
+    // ---------- curva de tons (RGB/R/G/B) ----------
+
+    private float[][] curveOf(int channel) {
+        switch (channel) {
+            case 1: return adjust.curveRed;
+            case 2: return adjust.curveGreen;
+            case 3: return adjust.curveBlue;
+            default: return adjust.curveRgb;
+        }
+    }
+
+    private void setCurveOf(int channel, float[][] points) {
+        // reta = sem curva (null), como o motor espera
+        boolean identity = points == null;
+        if (!identity) {
+            identity = true;
+            for (float[] pt : points) {
+                if (Math.abs(pt[0] - pt[1]) > 0.5f) {
+                    identity = false;
+                    break;
+                }
+            }
+        }
+        float[][] value = identity ? null : points;
+        switch (channel) {
+            case 1: adjust.curveRed = value; break;
+            case 2: adjust.curveGreen = value; break;
+            case 3: adjust.curveBlue = value; break;
+            default: adjust.curveRgb = value;
+        }
+    }
+
+    private int[] histogram() {
+        Bitmap base = dragBase != null ? dragBase : previewBase;
+        if (base == null || base.isRecycled()) return null;
+        int w = base.getWidth(), h = base.getHeight();
+        int[] px = new int[w * h];
+        base.getPixels(px, 0, w, 0, 0, w, h);
+        int[] bins = new int[256];
+        int max = 1;
+        for (int c : px) {
+            int lum = (int) (0.2126f * ((c >> 16) & 0xFF)
+                    + 0.7152f * ((c >> 8) & 0xFF)
+                    + 0.0722f * (c & 0xFF));
+            if (++bins[lum] > max) max = bins[lum];
+        }
+        for (int i = 0; i < 256; i++) {
+            bins[i] = (int) (Math.sqrt(bins[i] / (double) max) * 1000);
+        }
+        return bins;
+    }
+
+    private void buildCurve() {
+        TextView header = host.text("Curva de tons", 14f, Ui.TEXT, true);
+        header.setPadding(0, host.dp(4), 0, host.dp(6));
+        panel.addView(header);
+
+        String[] names = {"RGB", "Vermelho", "Verde", "Azul"};
+        int[] colors = {0xFFFFFFFF, 0xFFFF5252, 0xFF69F06E, 0xFF4DA3FF};
+        LinearLayout channels = new LinearLayout(host);
+        channels.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 4; i++) {
+            final int ch = i;
+            Button btn = host.bigButton(names[i], ch == curveChannel);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, host.dp(44), 1f);
+            lp.rightMargin = host.dp(6);
+            btn.setLayoutParams(lp);
+            btn.setOnClickListener(v -> {
+                curveChannel = ch;
+                buildPanel();
+            });
+            channels.addView(btn);
+        }
+        panel.addView(channels);
+
+        ToneCurveView curve = new ToneCurveView(host);
+        curve.setChannelColor(colors[curveChannel]);
+        curve.setHistogram(histogram());
+        curve.setPoints(curveOf(curveChannel));
+        curve.setListener((points, isDragging) -> {
+            setCurveOf(curveChannel, points);
+            dragging = isDragging;
+            refreshPreview();
+        });
+        LinearLayout.LayoutParams curveLp = new LinearLayout.LayoutParams(
+                -1, -2);
+        curveLp.gravity = 1; // centro horizontal
+        curveLp.topMargin = host.dp(8);
+        panel.addView(curve, curveLp);
+
+        TextView tip = host.text(
+                "Toque para criar um ponto e arraste. Segure um ponto "
+                        + "ou arraste para fora para remover.",
+                12f, Ui.TEXT_DIM, false);
+        tip.setPadding(0, host.dp(6), 0, host.dp(6));
+        panel.addView(tip);
+
+        Button resetCurve = host.bigButton(
+                "Resetar curva " + names[curveChannel], false);
+        resetCurve.setOnClickListener(v -> {
+            setCurveOf(curveChannel, null);
+            buildPanel();
+            refreshPreviewLightThenFull();
+        });
+        panel.addView(resetCurve, new LinearLayout.LayoutParams(
+                -1, host.dp(48)));
+    }
+
+    // ---------- balanço de branco (pad 2D) ----------
+
+    private void buildWhiteBalance() {
+        TextView header = host.text("Balanço de branco", 14f, Ui.TEXT, true);
+        header.setPadding(0, host.dp(4), 0, host.dp(2));
+        panel.addView(header);
+        TextView tip = host.text(
+                "Arraste no gráfico: ← azul · amarelo → · "
+                        + "magenta ↑ · verde ↓",
+                12f, Ui.TEXT_DIM, false);
+        tip.setPadding(0, 0, 0, host.dp(4));
+        panel.addView(tip);
+
+        wbPad = new WhiteBalancePadView(host);
+        wbPad.setValues(adjust.temperature, adjust.tint);
+        wbPad.setListener((temperatureK, tint, isDragging) -> {
+            adjust.temperature = Math.round(temperatureK) == 6500
+                    ? 0 : temperatureK;
+            adjust.tint = tint;
+            dragging = isDragging;
+            // sincroniza os sliders sem disparar o listener deles
+            if (tempBar != null) {
+                int t = Math.round(temperatureK);
+                tempBar.setProgress(t - 2000);
+                if (tempValue != null) tempValue.setText(t + "K");
+            }
+            if (tintBar != null) {
+                int t = Math.round(tint);
+                tintBar.setProgress(t + 100);
+                if (tintValue != null) {
+                    tintValue.setText((t > 0 ? "+" : "") + t);
+                }
+            }
+            refreshPreview();
+        });
+        panel.addView(wbPad, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private static final String[] HSL_LABELS = {
@@ -434,7 +663,7 @@ final class PhotoEditorController {
                 adjust.setFrom(preset.adjust);
                 activePreset = preset.name;
                 buildPanel();
-                refreshPreview();
+                refreshPreviewLightThenFull();
                 host.toast("Preset aplicado: " + preset.name);
             });
             chipsRow.addView(chip);

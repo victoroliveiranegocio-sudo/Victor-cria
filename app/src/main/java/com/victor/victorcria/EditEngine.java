@@ -448,16 +448,51 @@ final class EditEngine {
         if (identity) return null;
         java.util.Arrays.sort(points,
                 (p1, p2) -> Float.compare(p1[0], p2[0]));
+        // monotone cubic (Fritsch-Carlson): curva suave estilo
+        // Lightroom passando pelos pontos, sem overshoot/anel
+        int n = points.length;
+        float[] dx = new float[n - 1];
+        float[] slope = new float[n - 1];
+        for (int i = 0; i < n - 1; i++) {
+            dx[i] = Math.max(1f, points[i + 1][0] - points[i][0]);
+            slope[i] = (points[i + 1][1] - points[i][1]) / dx[i];
+        }
+        float[] m = new float[n];
+        m[0] = slope[0];
+        m[n - 1] = slope[n - 2];
+        for (int i = 1; i < n - 1; i++) {
+            m[i] = slope[i - 1] * slope[i] <= 0f ? 0f
+                    : (slope[i - 1] + slope[i]) / 2f;
+        }
+        for (int i = 0; i < n - 1; i++) {
+            if (slope[i] == 0f) {
+                m[i] = 0f;
+                m[i + 1] = 0f;
+            } else {
+                float a = m[i] / slope[i];
+                float b = m[i + 1] / slope[i];
+                float s = a * a + b * b;
+                if (s > 9f) {
+                    float t = 3f / (float) Math.sqrt(s);
+                    m[i] = t * a * slope[i];
+                    m[i + 1] = t * b * slope[i];
+                }
+            }
+        }
         int[] lut = new int[256];
         int seg = 0;
         for (int i = 0; i < 256; i++) {
-            while (seg < points.length - 2
-                    && i > points[seg + 1][0]) seg++;
+            while (seg < n - 2 && i > points[seg + 1][0]) seg++;
             float[] p0 = points[seg];
-            float[] p1 = points[Math.min(seg + 1, points.length - 1)];
-            float t = p1[0] <= p0[0] ? 0f
-                    : clamp01((i - p0[0]) / (p1[0] - p0[0]));
-            lut[i] = clamp255(Math.round(p0[1] + (p1[1] - p0[1]) * t));
+            float[] p1 = points[seg + 1];
+            float t = clamp01((i - p0[0]) / dx[seg]);
+            float t2 = t * t;
+            float t3 = t2 * t;
+            float y = (2f * t3 - 3f * t2 + 1f) * p0[1]
+                    + (t3 - 2f * t2 + t) * dx[seg] * m[seg]
+                    + (-2f * t3 + 3f * t2) * p1[1]
+                    + (t3 - t2) * dx[seg] * m[seg + 1];
+            lut[i] = clamp255(Math.round(y));
         }
         return lut;
     }

@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.12.0
+- Editor: previa temporaria leve (256px) em tempo real, imagem
+  cheia so ao salvar; aba Curva com grafico de curvas de tons
+  RGB/vermelho/verde/azul e pad de balanco de branco.
+
 ## 3.11.7
 - Editor: caminho rapido exato para sliders simples
   (exposicao/contraste/WB/curvas) e etapas zeradas puladas.

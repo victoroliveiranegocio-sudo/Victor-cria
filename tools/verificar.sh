@@ -26,6 +26,11 @@ must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.ja
 must "editor de fotos com presets xmp" "REQ_PICK_XMP" PhotoEditorController.java
 must "parser de preset xmp do lightroom" "Exposure2012" XmpPreset.java
 must "motor de ajustes do editor" "localContrast" EditEngine.java
+must "editor previa leve temporaria 256" "DRAG_SIZE = 256" PhotoEditorController.java
+must "editor curva de tons visual" "ToneCurveView" PhotoEditorController.java
+must "grafico curva RGB canais" "curveLut" ToneCurveView.java
+must "pad balanco de branco" "WhiteBalancePadView" PhotoEditorController.java
+must "curva suave monotone cubic" "Fritsch-Carlson" EditEngine.java
 must "salvamento agrupado fora da tela" "flushSave" Store.java
 must "teto de abas de site" "socialTabs.size() > 4" SocialBrowser.java
 must "busca de aulas com cache" "lessonCache" NetUtil.java
