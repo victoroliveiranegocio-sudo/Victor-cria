@@ -1019,6 +1019,20 @@ final class ReaderController {
         // instalação não espera render nenhum
         if (slot >= 3) prefetchStripEdge(1);
         else if (slot <= 1) prefetchStripEdge(-1);
+        // na última página da faixa o centro da tela NUNCA cruza a
+        // fronteira seguinte (não há página depois na faixa e o
+        // clamp para meia tela antes): esperar o limiar prendia a
+        // rolagem a cada ~2 páginas. Chegou na borda da faixa,
+        // avança já — a faixa nova instala com o marcador na
+        // página visual e ainda sobra uma página de folga.
+        if (slot == 4 && this.readerPage + 1 < this.readerPageCount) {
+            advanceReaderContinuous(1);
+            return;
+        }
+        if (slot == 0 && this.readerPage > 0) {
+            advanceReaderContinuous(-1);
+            return;
+        }
         checkReaderContinuousEdge();
     }
 

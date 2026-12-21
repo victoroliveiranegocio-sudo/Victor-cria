@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.21
+- PDF: avanço/recuo dispara ao chegar na borda da faixa de
+  páginas (o limiar pelo centro da tela era inalcançável na
+  última página da faixa e prendia a rolagem a cada ~2 páginas,
+  nos dois sentidos e em todos os modos).
+
 ## 3.10.20
 - PDF: corrige loop avanço/recuo que prendia a página no lugar:
   após instalar a faixa nova, o marcador fica na página visual,
