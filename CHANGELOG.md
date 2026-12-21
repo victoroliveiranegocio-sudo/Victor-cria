@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.19
+- PDF: cache de páginas maior (15 páginas/64 MB, sem despejar a
+  faixa ao pré-renderizar), página base mais leve para renderizar
+  rápido, duas threads no leitor e desenho sem retângulo gigante
+  por quadro.
+
 ## 3.10.18
 - PDF: lote completo das correções de rolagem (parede no fim da
   faixa, histerese, watchdog, inércia longa, faixa completa, fila

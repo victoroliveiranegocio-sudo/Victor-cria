@@ -98,7 +98,7 @@ public final class ReaderPageCache {
             // teto por bytes (CacheLimits.PDF_BYTES) + contagens
             // separadas: 9 páginas base (faixa de 5 + pré-render) e
             // 3 recortes; despeja recorte velho antes de página base
-            while (baseCount > 9 || detailCount > 3
+            while (baseCount > 15 || detailCount > 3
                     || cacheBytes > CacheLimits.PDF_BYTES) {
                 String victim = null;
                 for (String k : cache.keySet()) {

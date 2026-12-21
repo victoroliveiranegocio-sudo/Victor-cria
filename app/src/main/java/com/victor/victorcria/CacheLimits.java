@@ -16,7 +16,7 @@ final class CacheLimits {
     static final int MB = 1024 * 1024;
     static final int TOTAL_BYTES = 100 * MB;
     static final int THUMB_BYTES = 27 * MB;
-    static final int PDF_BYTES = 32 * MB;
+    static final int PDF_BYTES = 64 * MB;
     static final int BOARD_BYTES = 28 * MB;
     static final int COVER_BYTES = 4 * MB;
     static final int WHEEL_BYTES = 1 * MB;

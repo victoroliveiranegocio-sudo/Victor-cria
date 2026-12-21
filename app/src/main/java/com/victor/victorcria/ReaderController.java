@@ -138,7 +138,7 @@ final class ReaderController {
     // Drive/miniaturas/busca no ioPool geral (era parte do
     // travamento ao rolar rápido)
     final java.util.concurrent.ExecutorService readerPool =
-            java.util.concurrent.Executors.newSingleThreadExecutor();
+            java.util.concurrent.Executors.newFixedThreadPool(2);
 
     // Camada de detalhe do zoom: recortes nítidos da região visível
     // desenhados SOBRE a faixa base, na mesma geometria (a faixa não
@@ -1033,7 +1033,7 @@ final class ReaderController {
         final int center = this.stripCenterPage;
         final int token = this.readerRenderToken;
         int wp = host.getResources().getDisplayMetrics().widthPixels;
-        final int width = Math.min(960, Math.max(820, wp));
+        final int width = Math.min(840, Math.max(720, wp));
         readerPool.execute(() -> {
             for (int page : new int[]{center + direction * 3,
                     center + direction * 4, center + direction * 5}) {
@@ -1126,7 +1126,7 @@ final class ReaderController {
         // largura perto da tela: página nova entra sem travar a
         // rolagem e 5 páginas cabem no teto de cache (RGB_565)
 
-        final int min = Math.min(960, Math.max(820, wp));
+        final int min = Math.min(840, Math.max(720, wp));
 
         readerPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
 
@@ -2576,7 +2576,7 @@ final class ReaderController {
                 for (String k : readerPageCache.keySet()) {
                     if (!k.startsWith("d:")) baseCount++;
                 }
-                if (baseCount >= 9
+                if (baseCount >= 15
                         || bytes >= CacheLimits.PDF_BYTES) return;
             }
             ReaderPageCache.cachedPage(readerPageCache, session, page, width);

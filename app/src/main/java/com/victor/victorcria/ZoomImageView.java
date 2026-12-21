@@ -175,7 +175,6 @@ public class ZoomImageView extends ImageView {
         canvas.concat(matrix);
         stripPaint.setStyle(android.graphics.Paint.Style.FILL);
         stripPaint.setColor(0xFF000000);
-        canvas.drawRect(0f, 0f, contentW, contentH, stripPaint);
         float scale = currentScale();
         float[] v = new float[9];
         matrix.getValues(v);
