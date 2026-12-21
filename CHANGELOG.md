@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.13
+- Desfaz camada deslizante que fazia páginas irem e voltarem
+  em loop; volta ao avanço da 3.10.7 mantendo pré-render
+  fundo (rolo entre polias).
+
 ## 3.10.12
 - PDF como rolo entre polias: pré-render mais fundo nos dois
   sentidos (i±5) — a página já está pronta antes de chegar,
