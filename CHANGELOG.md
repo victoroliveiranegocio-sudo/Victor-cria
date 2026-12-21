@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.10.17
+- PDF: mesmo lote da 3.10.16 (parede no fim da faixa, histerese,
+  watchdog, inércia longa) com o teste de física ajustado ao novo
+  alcance da rolagem rápida — a .16 não publicou por esse teste.
+
 ## 3.10.16
 - PDF: corrige parede no fim da faixa de páginas (avanço não
   disparava no último slot), histerese anti-oscilação na fronteira,
