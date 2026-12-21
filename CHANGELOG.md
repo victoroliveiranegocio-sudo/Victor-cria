@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.10.22
+- PDF: avanço na borda da faixa (da .21) + diagnóstico temporário
+  no rótulo do leitor (versão, faixa, slot, avanço, modo).
+
 ## 3.10.21
 - PDF: avanço/recuo dispara ao chegar na borda da faixa de
   páginas (o limiar pelo centro da tela era inalcançável na

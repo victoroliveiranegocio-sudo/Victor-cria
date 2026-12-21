@@ -1839,6 +1839,17 @@ final class ReaderController {
 
                 this.readerNextButton, this.readerPage, this.readerPageCount);
 
+        // diagnóstico temporário da rolagem (remover depois):
+        // versão, centro da faixa, slot do marcador, avanço preso?
+        if (this.readerPageLabel != null && this.readerPageCount > 0) {
+            int slot = this.readerPage - this.stripCenterPage + 2;
+            this.readerPageLabel.setText(this.readerPageLabel.getText()
+                    + " • v3.10.22 faixa " + (this.stripCenterPage + 1)
+                    + " slot " + slot
+                    + (this.readerAdvancing ? " AVANÇANDO" : "")
+                    + " modo " + this.readerMode);
+        }
+
     }
 
     void scanBookFolderInner(Uri uri, final int i, final AlertDialog alertDialog) {
