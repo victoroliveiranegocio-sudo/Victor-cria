@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.10.24
+- PDF: opção de abrir os livros no leitor nativo do aparelho
+  (Sempre / Perguntar antes / Não, perguntado na primeira
+  abertura e trocável nas opções do leitor). Leitor interno
+  continua disponível. Diagnóstico do rótulo removido.
+
 ## 3.10.23
 - PDF: pagina pesada tenta render menor sem slot nulo.
 

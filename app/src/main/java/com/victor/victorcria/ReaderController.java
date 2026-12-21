@@ -661,7 +661,92 @@ final class ReaderController {
 
     }
 
+    // Leitor de PDF do aparelho: "sempre" abre direto no leitor
+    // nativo, "perguntar" pergunta a cada abertura, "nao" usa o
+    // leitor interno. Sem escolha ainda: pergunta na 1ª abertura.
+    private String pdfExternoPref() {
+        return host.getSharedPreferences("victorcria", 0)
+                .getString("pdf_externo", "");
+    }
+
+    private void setPdfExternoPref(String value) {
+        host.getSharedPreferences("victorcria", 0).edit()
+                .putString("pdf_externo", value).apply();
+    }
+
+    private boolean openPdfExternally(Store.Book book) {
+        try {
+            Uri uri = null;
+            if (book.uri != null && book.uri.startsWith("content://")) {
+                uri = Uri.parse(book.uri);
+            } else if (book.fileName != null && !book.fileName.isEmpty()
+                    && host.store.bookFile(book).isFile()) {
+                uri = Uri.parse("content://com.victor.victorcria.novo.pdf/"
+                        + Uri.encode(book.fileName));
+            }
+            if (uri == null) return false;
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/pdf");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            host.startActivity(Intent.createChooser(intent,
+                    "Abrir PDF com"));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     void openReader(Store.Book book) {
+        String pref = pdfExternoPref();
+        if ("sempre".equals(pref)) {
+            if (openPdfExternally(book)) return;
+            host.toast("Nenhum leitor de PDF encontrado; abrindo aqui.");
+        } else if ("perguntar".equals(pref)) {
+            new AlertDialog.Builder(host)
+                    .setTitle(book.title)
+                    .setMessage("Abrir com o leitor de PDF do aparelho "
+                            + "ou com o leitor do Victor Cria?")
+                    .setPositiveButton("Leitor do aparelho", (d, w) -> {
+                        if (!openPdfExternally(book)) {
+                            host.toast("Nenhum leitor de PDF encontrado; "
+                                    + "abrindo aqui.");
+                            openReaderInternal(book);
+                        }
+                    })
+                    .setNegativeButton("Victor Cria",
+                            (d, w) -> openReaderInternal(book))
+                    .show();
+            return;
+        } else if (pref.isEmpty()) {
+            new AlertDialog.Builder(host)
+                    .setTitle("Leitor de PDF do aparelho")
+                    .setMessage("Usar o leitor de PDF nativo do aparelho "
+                            + "(ex.: o da Xiaomi) para abrir os livros? "
+                            + "Ele costuma ser mais leve e rápido. "
+                            + "Você pode mudar depois nas opções do leitor.")
+                    .setPositiveButton("Sempre", (d, w) -> {
+                        setPdfExternoPref("sempre");
+                        if (!openPdfExternally(book)) {
+                            host.toast("Nenhum leitor de PDF encontrado; "
+                                    + "abrindo aqui.");
+                            openReaderInternal(book);
+                        }
+                    })
+                    .setNeutralButton("Perguntar antes", (d, w) -> {
+                        setPdfExternoPref("perguntar");
+                        openReader(book);
+                    })
+                    .setNegativeButton("Não", (d, w) -> {
+                        setPdfExternoPref("nao");
+                        openReaderInternal(book);
+                    })
+                    .show();
+            return;
+        }
+        openReaderInternal(book);
+    }
+
+    void openReaderInternal(Store.Book book) {
 
         closeReaderSession();
 
@@ -1537,6 +1622,32 @@ final class ReaderController {
 
         }
 
+        Button externalBtn = host.bigButton(
+                "📱 Abrir no leitor do aparelho", false);
+        externalBtn.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(52)));
+        externalBtn.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            if (this.readerBook == null
+                    || !openPdfExternally(this.readerBook)) {
+                host.toast("Nenhum leitor de PDF encontrado no aparelho.");
+            }
+        });
+        box.addView(externalBtn);
+
+        Button prefBtn = host.bigButton(
+                "⚙️ Leitor do aparelho: " + ("sempre".equals(pdfExternoPref())
+                        ? "sempre" : "perguntar".equals(pdfExternoPref())
+                        ? "perguntar antes" : "não"), false);
+        prefBtn.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(52)));
+        prefBtn.setOnClickListener(v -> {
+            String cur = pdfExternoPref();
+            setPdfExternoPref("sempre".equals(cur) ? "perguntar"
+                    : "perguntar".equals(cur) ? "nao" : "sempre");
+            if (holder[0] != null) holder[0].dismiss();
+            host.toast("Leitor do aparelho: " + pdfExternoPref());
+        });
+        box.addView(prefBtn);
+
         Button goPage = host.bigButton("🔢 Selecionar página…", false);
 
         goPage.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(52)));
@@ -1838,17 +1949,6 @@ final class ReaderController {
         ReaderChrome.update(this.readerPageLabel, this.readerPrevButton,
 
                 this.readerNextButton, this.readerPage, this.readerPageCount);
-
-        // diagnóstico temporário da rolagem (remover depois):
-        // versão, centro da faixa, slot do marcador, avanço preso?
-        if (this.readerPageLabel != null && this.readerPageCount > 0) {
-            int slot = this.readerPage - this.stripCenterPage + 2;
-            this.readerPageLabel.setText(this.readerPageLabel.getText()
-                    + " • v3.10.23 faixa " + (this.stripCenterPage + 1)
-                    + " slot " + slot
-                    + (this.readerAdvancing ? " AVANÇANDO" : "")
-                    + " modo " + this.readerMode);
-        }
 
     }
 
