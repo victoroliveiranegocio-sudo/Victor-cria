@@ -71,7 +71,7 @@ public class UpdateUtil {
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (apkUrl != null && isNewer(tag, current)) {
                     String url = apkUrl;
-                    activity.runOnUiThread(() -> { if (activity.isFinishing() || activity.isDestroyed()) return; new AlertDialog.Builder(activity)
+                    activity.runOnUiThread(() -> { if (activity.isFinishing() || activity.isDestroyed()) return; ((activity instanceof MainActivity) ? ((MainActivity) activity).themedDialog() : new AlertDialog.Builder(activity))
                             .setTitle("Atualização disponível 🎨")
                             .setMessage("Nova versão " + tag + " do VICTOR CRIA (você está na " + current + ").\n\nBaixar e instalar por cima? Seus dados, pastas e pranchetas ficam intactos.")
                             .setPositiveButton("Baixar atualização", (d, w) -> {
@@ -126,7 +126,7 @@ public class UpdateUtil {
                 String current = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (!apk.isEmpty() && isNewer(version, current)) {
-                    activity.runOnUiThread(() -> { if (activity.isFinishing() || activity.isDestroyed()) return; new AlertDialog.Builder(activity)
+                    activity.runOnUiThread(() -> { if (activity.isFinishing() || activity.isDestroyed()) return; ((activity instanceof MainActivity) ? ((MainActivity) activity).themedDialog() : new AlertDialog.Builder(activity))
                             .setTitle("Atualização disponível 🎨")
                             .setMessage("Nova versão " + version + " do VICTOR CRIA pelo canal Muse (você está na " + current + "). Baixar e instalar por cima, sem perder dados?")
                             .setPositiveButton("Baixar atualização", (d, w) -> {

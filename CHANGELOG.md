@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.14.0
+- Menus e dialogos em cartao flutuante creme fosco, cantos
+  arredondados, sombra e fundo desfocado atras.
+
 ## 3.13.1
 - Foto abre direto no Lightroom e PDF direto no leitor da
   Xiaomi, sem seletor (seletor so como reserva).

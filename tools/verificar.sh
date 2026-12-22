@@ -426,6 +426,13 @@ must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
 must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
 must "pasta de ícones" "installFolder" InstalledIconPacks.java
 must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
+# popup creme fosco (referencia Gemini): cartao claro, blur atras,
+# divisorias de lista e nenhum dialogo fora do helper central
+must "cartao popup creme" "popupCardColor" UiChrome.java
+must "blur atras do popup API31" "FLAG_BLUR_BEHIND" UiChrome.java
+must "divisoria fina dos itens do menu" "list.setDivider" UiChrome.java
+must "tinta escura no cartao claro" "recolorForPopupCard" UiChrome.java
+if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

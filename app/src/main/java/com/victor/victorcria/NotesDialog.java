@@ -56,9 +56,10 @@ final class NotesDialog {
         editText.setSelection(editText.getText().length());
         editText.setMinLines(5);
         editText.setGravity(48);
-        editText.setTextColor(Ui.TEXT);
-        editText.setHintTextColor(Ui.TEXT_DIM);
-        android.graphics.drawable.GradientDrawable fieldBg = host.monoGradient(Ui.SURFACE_ALT, 16);
+        editText.setTextColor(UiChrome.POPUP_INK);
+        editText.setHintTextColor(UiChrome.POPUP_INK_DIM);
+        android.graphics.drawable.GradientDrawable fieldBg =
+                host.monoGradient(0xFFFFFFFF, 16);
         editText.setBackground(fieldBg);
         editText.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
         // Janela popup móvel embaixo, com ✕ para fechar (mesmo padrão do menu da articulação):
@@ -67,8 +68,8 @@ final class NotesDialog {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(host.dp(16), host.dp(10), host.dp(16), host.dp(14));
-        android.graphics.drawable.GradientDrawable bg = host.monoGradient(Ui.SURFACE, 26);
-        box.setBackground(bg);
+        // mesmo cartao popup creme fosco dos dialogos
+        UiChrome.applyPopupCard(host, box);
         LinearLayout header = new LinearLayout(host);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -97,10 +98,13 @@ final class NotesDialog {
         actions.addView(save);
         box.addView(actions);
         box.addView(UiChrome.text(host, "Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar sem salvar.", 11.0f, Ui.TEXT_DIM, false));
+        UiChrome.recolorForPopupCard(box); // filhos ja montados
         int width = (int) (host.getResources().getDisplayMetrics().widthPixels * 0.92f);
         android.widget.PopupWindow popup = new android.widget.PopupWindow(
                 box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setOutsideTouchable(false);
+        popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        popup.setElevation(host.dp(12));
         popup.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         close.setOnClickListener(v -> UiChrome.dismissPopupAnimated(host, popup, box, null));
         cancel.setOnClickListener(v -> UiChrome.dismissPopupAnimated(host, popup, box, null));

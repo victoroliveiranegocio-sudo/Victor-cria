@@ -729,7 +729,7 @@ final class ReaderController {
             if (openPdfExternally(book)) return;
             host.toast("Nenhum leitor de PDF encontrado; abrindo aqui.");
         } else if ("perguntar".equals(pref)) {
-            new AlertDialog.Builder(host)
+            host.themedDialog()
                     .setTitle(book.title)
                     .setMessage("Abrir com o leitor de PDF do aparelho "
                             + "ou com o leitor do Victor Cria?")
@@ -1678,7 +1678,7 @@ final class ReaderController {
         if (this.pdfExternoAskedThisSession
                 || !pdfExternoPref().isEmpty()) return;
         this.pdfExternoAskedThisSession = true;
-        new AlertDialog.Builder(host)
+        host.themedDialog()
                 .setTitle("Leitor de PDF do aparelho")
                 .setMessage("Usar o leitor de PDF nativo do aparelho "
                         + "(ex.: o da Xiaomi) para abrir os livros? "
