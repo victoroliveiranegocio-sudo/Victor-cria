@@ -56,10 +56,10 @@ final class NotesDialog {
         editText.setSelection(editText.getText().length());
         editText.setMinLines(5);
         editText.setGravity(48);
-        editText.setTextColor(UiChrome.POPUP_INK);
-        editText.setHintTextColor(UiChrome.POPUP_INK_DIM);
+        editText.setTextColor(UiChrome.popupInk());
+        editText.setHintTextColor(UiChrome.popupInkDim());
         android.graphics.drawable.GradientDrawable fieldBg =
-                host.monoGradient(0xFFFFFFFF, 16);
+                host.monoGradient(ColorUtil.blend(UiChrome.popupCardColor(), UiChrome.popupInk(), 0.07f), 16);
         editText.setBackground(fieldBg);
         editText.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
         // Janela popup móvel embaixo, com ✕ para fechar (mesmo padrão do menu da articulação):
@@ -68,7 +68,7 @@ final class NotesDialog {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(host.dp(16), host.dp(10), host.dp(16), host.dp(14));
-        // mesmo cartao popup creme fosco dos dialogos
+        // mesmo cartao fosco do tema dos dialogos
         UiChrome.applyPopupCard(host, box);
         LinearLayout header = new LinearLayout(host);
         header.setOrientation(LinearLayout.HORIZONTAL);

@@ -56,7 +56,7 @@ must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAda
 must "miniaturas sem espaçamento" "setHorizontalSpacing(0)" MainActivity.java
 must "menu unificado com funções da tela" "contextualActions" MainMenuViews.java
 must "abas após a linha no menu" "Abas do app" MainMenuViews.java
-must "menu sem fundo sólido, só desfoque" "menu sem fundo sólido" MainMenuViews.java
+must "menu principal cartao fosco do tema" "drawer.setBackground(UiChrome.popupBg(host))" MainMenuViews.java
 check "sem forma pílula na loja" "SHAPE_PILL" Appearance.java
 must "migração da forma pílula removida" "savedShape == 3" Appearance.java
 check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImageView.java
@@ -94,7 +94,7 @@ check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" Soci
 check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
 check "sem contorno na cor do tema em volta do ícone (gradientes)" "setStroke(" ThemeApplier.java
 check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
-must "menu amostra o desfoque real atrás de cada item" "sampleMenuBackdrop" MainMenuViews.java
+check "menu sem amostragem de cor por item (cartao fixo)" "sampleMenuBackdrop" MainMenuViews.java
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
 must "cabeçalho some em gradiente na borda inferior" "headerFadeBg" UiChrome.java
 check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
@@ -426,12 +426,22 @@ must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
 must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
 must "pasta de ícones" "installFolder" InstalledIconPacks.java
 must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
-# popup creme fosco (referencia Gemini): cartao claro, blur atras,
+# popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central
-must "cartao popup creme" "popupCardColor" UiChrome.java
+must "cartao popup acompanha o tema" "blend(Ui.SURFACE, Ui.BG" UiChrome.java
 must "blur atras do popup API31" "FLAG_BLUR_BEHIND" UiChrome.java
 must "divisoria fina dos itens do menu" "list.setDivider" UiChrome.java
-must "tinta escura no cartao claro" "recolorForPopupCard" UiChrome.java
+must "tinta legivel no cartao do tema" "recolorForPopupCard" UiChrome.java
+must "desfoque proprio atras do dialogo" "attachDialogBackdrop" UiChrome.java
+must "backdrop do dialogo sai ao fechar" "onViewDetachedFromWindow" UiChrome.java
+check "sem creme fixo no cartao" "0xFFF4EEE7" UiChrome.java
+check "sem tinta fixa do cartao" "POPUP_INK" UiChrome.java
+# todos os menus no mesmo estilo: menu principal/gaveta tambem e
+# cartao creme fosco com tinta escura sobre o fundo desfocado
+must "menu principal tinta do tema no cartao" "UiChrome.popupInk()" MainMenuViews.java
+must "menu principal sombra do cartao" "drawer.setElevation(host.dp(16))" MainMenuViews.java
+must "secao de abas tinta do cartao" "UiChrome.popupCardColor()" MainMenuViews.java
+check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
 if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi

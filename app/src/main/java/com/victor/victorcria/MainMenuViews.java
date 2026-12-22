@@ -13,10 +13,10 @@ import android.widget.ScrollView;
  *  uma linha separadora, as abas do app (ordem salva, reordenável
  *  segurando e arrastando).
  *
- *  Sem fundo sólido: o painel é transparente e o que se vê atrás é
- *  o conteúdo da tela desfocado (vidro fosco forte, capturado uma
- *  única vez ao abrir) com um véu leve para legibilidade. É o
- *  padrão do menu, sem opção na loja: pedido direto do usuário. */
+ *  Mesmo estilo de todos os menus do app (referência do usuário):
+ *  cartão flutuante fosco translúcido na cor do tema, cantos arredondados e
+ *  sombra, sobre o conteúdo da tela desfocado (capturado uma única
+ *  vez ao abrir) com véu leve. Tinta escura nos textos e glifos. */
 final class MainMenuViews {
     private MainMenuViews() { }
 
@@ -99,9 +99,10 @@ final class MainMenuViews {
             return;
         }
         float outX = (drawer.getWidth() > 0 ? drawer.getWidth()
-                : host.getResources().getDisplayMetrics().widthPixels * 0.82f);
+                : host.getResources().getDisplayMetrics().widthPixels * 0.82f)
+                + host.dp(24);
         drawer.animate().cancel();
-        drawer.animate().translationX(outX).alpha(0.92f)
+        drawer.animate().translationX(outX)
                 .setDuration(300L).setInterpolator(host.motionDecelerate())
                 .withEndAction(() -> {
                     if (overlay.getParent() instanceof ViewGroup) {
@@ -361,13 +362,11 @@ final class MainMenuViews {
         item.setTypeface(Appearance.typeface(selected));
     }
 
-    /** Fundo efetivo do menu: bitmap desfocado + véu neutro cuja
-     *  força cresce com a variação de luminância atrás (arco-íris da
-     *  roda de cores pede véu forte; tela uniforme, véu leve). */
+    /** Fundo atrás do cartão: bitmap desfocado da tela (vidro
+     *  fosco) com véu leve; sem bitmap (sobre site), véu de
+     *  fallback sobre o fundo do tema. */
     private static final class MenuBackdrop {
         android.graphics.Bitmap bmp;
-        int veilColor;
-        float veilAlpha;
         int fallback;
     }
 
@@ -379,74 +378,8 @@ final class MainMenuViews {
         bd.bmp = host.socialWebOpen ? null : host.captureBlurredBackdrop();
         if (bd.bmp != null) BlurUtil.boxBlur(bd.bmp, 4);
         host.mainMenuBlurBitmap = bd.bmp;
-        float avgLum = ColorUtil.relativeLuminance(Ui.BG);
-        float range = 0f;
-        if (bd.bmp != null && !bd.bmp.isRecycled()) {
-            long r = 0, g = 0, b = 0; int n = 0;
-            float lo = 1f, hi = 0f;
-            for (int gy = 0; gy < 12; gy++) {
-                for (int gx = 0; gx < 6; gx++) {
-                    int px = bd.bmp.getPixel(
-                            Math.min(bd.bmp.getWidth() - 1,
-                                    (int) ((gx + 0.5f) * bd.bmp.getWidth() / 6f)),
-                            Math.min(bd.bmp.getHeight() - 1,
-                                    (int) ((gy + 0.5f) * bd.bmp.getHeight() / 12f)));
-                    r += android.graphics.Color.red(px);
-                    g += android.graphics.Color.green(px);
-                    b += android.graphics.Color.blue(px);
-                    n++;
-                    float lum = ColorUtil.relativeLuminance(px);
-                    lo = Math.min(lo, lum); hi = Math.max(hi, lum);
-                }
-            }
-            if (n > 0) avgLum = ColorUtil.relativeLuminance(
-                    android.graphics.Color.rgb((int) (r / n), (int) (g / n), (int) (b / n)));
-            range = hi - lo;
-        }
-        bd.veilColor = avgLum > 0.55f ? 0xFFFFFFFF : 0xFF000000;
-        bd.veilAlpha = bd.bmp == null ? 0.85f
-                : Math.max(0.38f, Math.min(0.72f, 0.38f + range * 0.45f));
-        bd.fallback = ColorUtil.blend(Ui.BG, bd.veilColor, bd.veilAlpha);
+        bd.fallback = ColorUtil.blend(Ui.BG, 0xFF000000, 0.55f);
         return bd;
-    }
-
-    /** Cor real atrás de uma vista do menu: amostra o bitmap
-     *  desfocado na posição dela (vários pontos da largura) e aplica
-     *  o véu — é contra essa cor que glifo e texto se adaptam. */
-    private static int sampleMenuBackdrop(MenuBackdrop bd, View overlay, View view) {
-        if (bd.bmp == null || bd.bmp.isRecycled()
-                || overlay.getWidth() <= 0 || overlay.getHeight() <= 0
-                || view.getWidth() <= 0) return bd.fallback;
-        int[] ov = new int[2]; overlay.getLocationOnScreen(ov);
-        int[] vv = new int[2]; view.getLocationOnScreen(vv);
-        // desconta a translação da gaveta (animação de entrada) para
-        // amostrar onde o item vai assentar, não onde está passando
-        float left = vv[0] - ov[0];
-        View parent = view;
-        while (parent != null && parent != overlay) {
-            left -= parent.getTranslationX();
-            parent = parent.getParent() instanceof View
-                    ? (View) parent.getParent() : null;
-        }
-        float top = vv[1] - ov[1] - view.getTranslationY();
-        long r = 0, g = 0, b = 0; int n = 0;
-        float[] fracs = {0.08f, 0.30f, 0.55f, 0.80f};
-        for (float f : fracs) {
-            float x = left + view.getWidth() * f;
-            float y = top + view.getHeight() / 2f;
-            int bx = Math.max(0, Math.min(bd.bmp.getWidth() - 1,
-                    (int) (x / overlay.getWidth() * bd.bmp.getWidth())));
-            int by = Math.max(0, Math.min(bd.bmp.getHeight() - 1,
-                    (int) (y / overlay.getHeight() * bd.bmp.getHeight())));
-            int px = bd.bmp.getPixel(bx, by);
-            r += android.graphics.Color.red(px);
-            g += android.graphics.Color.green(px);
-            b += android.graphics.Color.blue(px);
-            n++;
-        }
-        int avg = android.graphics.Color.rgb(
-                (int) (r / n), (int) (g / n), (int) (b / n));
-        return ColorUtil.blend(avg, bd.veilColor, bd.veilAlpha);
     }
 
     private static final class MenuRef {
@@ -456,33 +389,27 @@ final class MainMenuViews {
         }
     }
 
-    /** Reaplica texto/glifo de cada item contra o fundo amostrado
-     *  atrás dele (ao abrir, ao assentar e ao rolar o menu). */
-    private static void adaptMenuItems(MainActivity host, MenuBackdrop bd,
-            View overlay, java.util.List<MenuRef> refs,
-            java.util.Map<View, Integer> iconBuckets) {
+    /** Tinta do tema no cartão em cada item (texto, glifo e
+     *  divisória), igual aos diálogos popup; selecionado em cor de
+     *  destaque legível sobre o cartão. */
+    private static void adaptMenuItems(MainActivity host,
+            java.util.List<MenuRef> refs) {
+        int card = UiChrome.popupCardColor();
         for (MenuRef ref : refs) {
             if (ref.view.getParent() == null) continue;
-            int bg = sampleMenuBackdrop(bd, overlay, ref.view);
             if (ref.view instanceof Button) {
                 Button item = (Button) ref.view;
                 item.setTextColor(ref.selected
-                        ? ColorUtil.readableColor(Ui.ACCENT, bg, 4.5f)
-                        : ColorUtil.contrastText(bg));
-                int bucket = ((bg >> 20) & 0xF) << 8
-                        | ((bg >> 12) & 0xF) << 4 | ((bg >> 4) & 0xF);
-                Integer last = iconBuckets.get(item);
-                if (last == null || last != bucket) {
-                    iconBuckets.put(item, bucket);
-                    UiChrome.refreshIconBg(host, item, bg);
-                }
+                        ? ColorUtil.readableColor(Ui.ACCENT, card, 4.5f)
+                        : UiChrome.popupInk());
+                UiChrome.refreshIconBg(host, item, card);
             } else if (ref.view instanceof android.widget.TextView) {
                 ((android.widget.TextView) ref.view).setTextColor(
-                        ref.dim ? ColorUtil.dimText(bg)
-                                : ColorUtil.contrastText(bg));
+                        ref.dim ? UiChrome.popupInkDim()
+                                : UiChrome.popupInk());
             } else {
                 ref.view.setBackgroundColor(
-                        ColorUtil.withAlpha(ColorUtil.dimText(bg), 160));
+                        ColorUtil.withAlpha(UiChrome.popupInk(), 34));
             }
         }
     }
@@ -494,12 +421,14 @@ final class MainMenuViews {
                           "💾  Backup"};
         final MenuBackdrop backdrop = captureMenuBackdrop(host);
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
-        final java.util.Map<View, Integer> iconBuckets = new java.util.HashMap<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(16));
-        // menu sem fundo sólido: painel transparente sobre o desfoque
-        drawer.setBackground(null);
+        // cartão flutuante fosco do tema, igual aos diálogos popup:
+        // cantos arredondados, sombra e recorte do conteúdo rolável
+        drawer.setBackground(UiChrome.popupBg(host));
+        drawer.setElevation(host.dp(16));
+        drawer.setClipToOutline(true);
         LinearLayout head = new LinearLayout(host);
         head.setOrientation(0);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -641,8 +570,7 @@ final class MainMenuViews {
                 tabsBox.addView(item);
                 menuRefs.add(new MenuRef(item, current, false));
             }
-            // itens recriados reaplicam a cor adaptada ao desfoque já,
-            // sem esperar o usuário rolar o menu
+            // itens recriados reaplicam a tinta do cartão já
             if (adaptRef[0] != null) tabsBox.post(adaptRef[0]);
         };
         rebuild[0].run();
@@ -668,17 +596,20 @@ final class MainMenuViews {
                     .setInterpolator(host.motionDecelerate()).start();
         }
         View scrim = new View(host);
-        scrim.setBackgroundColor(ColorUtil.withAlpha(backdrop.veilColor,
-                Math.round(backdrop.veilAlpha * 255f)));
+        // véu leve sobre o desfoque (o cartão já garante a leitura);
+        // sem bitmap de desfoque, véu de fallback mais presente
+        scrim.setBackgroundColor(backdrop.bmp != null
+                ? ColorUtil.withAlpha(0xFF000000, 56)
+                : ColorUtil.withAlpha(backdrop.fallback, 235));
         scrim.setAlpha(0.0f);
         scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        drawer.setElevation(0f); // sem sombra de caixa: não há caixa
-        drawer.setAlpha(0.96f);
-        drawer.setTranslationX(width);
-        overlay.addView(drawer, new FrameLayout.LayoutParams(
+        drawer.setTranslationX(width + host.dp(24));
+        FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
                 width, android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.Gravity.END | android.view.Gravity.TOP));
+                android.view.Gravity.END | android.view.Gravity.TOP);
+        drawerLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
+        overlay.addView(drawer, drawerLp);
         host.mainMenuOverlay = overlay;
         host.mainMenuDrawer = drawer;
         host.mainMenuScrim = scrim;
@@ -688,15 +619,10 @@ final class MainMenuViews {
                 .setInterpolator(host.motionDecelerate()).start();
         drawer.animate().translationX(0.0f).alpha(1.0f)
                 .setDuration(300L).setInterpolator(host.motionDecelerate()).start();
-        // texto/glifo contra o fundo real atrás de cada item: ao
-        // abrir, ao assentar a gaveta e a cada rolagem do menu
-        Runnable adapt = () -> adaptMenuItems(host, backdrop, overlay,
-                menuRefs, iconBuckets);
+        // tinta escura do cartão em todos os itens ao abrir
+        Runnable adapt = () -> adaptMenuItems(host, menuRefs);
         adaptRef[0] = adapt;
         overlay.post(adapt);
-        host.mainHandler.postDelayed(adapt, 320L);
-        drawerScroll.setOnScrollChangeListener(
-                (v, x, y, ox, oy) -> adapt.run());
     }
 
     /** Seção "Abas do app" reutilizável (linha separadora + abas na
@@ -707,11 +633,13 @@ final class MainMenuViews {
                           "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda",
                           "🔗  Histórico de links", "💾  Backup"};
         View divider = new View(host);
-        divider.setBackground(host.monoGradient(Ui.SURFACE_ALT, 1));
+        divider.setBackgroundColor(
+                ColorUtil.withAlpha(UiChrome.popupInk(), 34));
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
         divLp.setMargins(0, host.dp(16), 0, host.dp(4));
         box.addView(divider, divLp);
-        android.widget.TextView section = host.text("Abas do app", 12.0f, Ui.TEXT_DIM, true);
+        android.widget.TextView section = host.text("Abas do app", 12.0f,
+                UiChrome.popupInkDim(), true);
         section.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
         box.addView(section);
         for (int tabIndex : menuOrder(host)) {
@@ -720,10 +648,13 @@ final class MainMenuViews {
                     && !host.trashOpen && !host.socialWebOpen;
             Button item = host.bigButton(names[tabIndex], current);
             menuItemStyle(host, item, current);
+            // seção vive dentro de diálogo cartão do tema: tinta e
+            // glifo na tinta do cartão, não sobre a superfície
             item.setTextColor(current
-                    ? ColorUtil.readableColor(Ui.ACCENT, Ui.SURFACE, 4.5f)
-                    : ColorUtil.contrastText(Ui.SURFACE));
-            UiChrome.refreshIconBg(host, item, Ui.SURFACE);
+                    ? ColorUtil.readableColor(Ui.ACCENT,
+                            UiChrome.popupCardColor(), 4.5f)
+                    : UiChrome.popupInk());
+            UiChrome.refreshIconBg(host, item, UiChrome.popupCardColor());
             item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             item.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT);

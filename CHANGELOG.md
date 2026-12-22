@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.14.1
+- Todos os menus no cartao fosco, inclusive o menu principal.
+- Desfoque proprio atras dos dialogos e cor do cartao seguindo o tema.
+
 ## 3.14.0
 - Menus e dialogos em cartao flutuante creme fosco, cantos
   arredondados, sombra e fundo desfocado atras.

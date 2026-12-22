@@ -708,11 +708,14 @@ final class UiChrome {
     }
 
     static AlertDialog.Builder themedDialog(MainActivity host) {
-        // cartao popup claro fosco (referencia Gemini) nos dois temas:
-        // tema claro do sistema garante titulo/mensagem/itens/botoes
-        // com tinta escura legivel sobre o creme translucido
+        // cartao fosco translucido acompanhando o tema aplicado:
+        // tema escuro = cartao escuro/tinta clara, tema claro =
+        // cartao claro/tinta escura; o tema do sistema acompanha
+        // para titulo/mensagem/itens/botoes nascerem legiveis
         return new AlertDialog.Builder(host,
-                    android.R.style.Theme_Material_Light_Dialog_Alert) {
+                    ColorUtil.luminance(popupCardColor()) > 0.5f
+                            ? android.R.style.Theme_Material_Light_Dialog_Alert
+                            : android.R.style.Theme_Material_Dialog_Alert) {
             @Override
             public AlertDialog.Builder setTitle(CharSequence title) {
                 return super.setTitle(title == null ? null : AppIcons.clean(title.toString()));
@@ -753,6 +756,10 @@ final class UiChrome {
             public AlertDialog show() {
                 AlertDialog d = super.create();
                 prepareDialogWindow(host, d);
+                // desfoque proprio atras ANTES de mostrar (sem flash
+                // de fundo nitido); FLAG_BLUR_BEHIND sozinho nao
+                // desfoca fora da janela e o HyperOS pode desliga-lo
+                attachDialogBackdrop(host, d);
                 d.show();
                 stylePopup(host, d);
                 return d;
@@ -762,38 +769,100 @@ final class UiChrome {
             public AlertDialog create() {
                 AlertDialog d = super.create();
                 prepareDialogWindow(host, d);
-                d.setOnShowListener(dlg -> stylePopup(host, d));
+                d.setOnShowListener(dlg -> {
+                    attachDialogBackdrop(host, d);
+                    stylePopup(host, d);
+                });
                 return d;
             }
         };
     }
 
-    // tinta do cartao popup claro (referencia: menu creme fosco)
-    static final int POPUP_INK = 0xFF211D19;
-    static final int POPUP_INK_DIM = 0xFF6E675F;
-
+    /** Cor do cartao de menu/dialogo: acompanha a estetica do tema
+     *  aplicado (superficie + fundo do preset), nunca creme fixo. */
     static int popupCardColor() {
-        // creme fosco com um toque da superficie do tema (preset
-        // tinge de leve, sem escurecer o cartao nem perder a tinta)
-        return ColorUtil.blend(0xFFF4EEE7, Ui.SURFACE, 0.14f);
+        return ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f);
+    }
+
+    /** Tinta principal legivel sobre o cartao do tema. */
+    static int popupInk() {
+        return ColorUtil.contrastText(popupCardColor());
+    }
+
+    /** Tinta secundaria legivel sobre o cartao do tema. */
+    static int popupInkDim() {
+        return ColorUtil.dimText(popupCardColor());
+    }
+
+    /** Fundo meio desfocado atras do dialogo, feito pelo app:
+     *  snapshot da tela em 1/8 + blur (mesmo caminho da gaveta do
+     *  menu), com veu leve tingido pelo tema. FLAG_BLUR_BEHIND
+     *  sozinho nao resolve: ele so desfoca atras da janela do
+     *  dialogo (quase opaca), nao a tela ao redor, e o HyperOS
+     *  pode desligar blur entre janelas. O overlay sai sozinho
+     *  quando a janela do dialogo desanexa (fechar/cancelar/
+     *  voltar), sem depender do OnDismissListener de cada tela. */
+    static void attachDialogBackdrop(MainActivity host, AlertDialog dialog) {
+        try {
+            if (host.root == null || host.socialWebOpen) return;
+            android.graphics.Bitmap bmp = BlurUtil.captureBlurred(
+                    host.root, Ui.BG);
+            if (bmp == null) return;
+            BlurUtil.boxBlur(bmp, 3);
+            android.widget.FrameLayout overlay =
+                    new android.widget.FrameLayout(host);
+            android.widget.ImageView blurBg = new android.widget.ImageView(host);
+            blurBg.setImageBitmap(bmp);
+            blurBg.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+            overlay.addView(blurBg, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            View veil = new View(host);
+            veil.setBackgroundColor(ColorUtil.withAlpha(
+                    ColorUtil.luminance(Ui.BG) > 0.5f
+                            ? 0xFFFFFFFF : 0xFF000000, 64));
+            overlay.addView(veil, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            overlay.setAlpha(0.0f);
+            overlay.setClickable(false);
+            host.root.addView(overlay,
+                    new android.widget.FrameLayout.LayoutParams(-1, -1));
+            overlay.animate().alpha(1.0f).setDuration(220L).start();
+            dialog.getWindow().getDecorView()
+                    .addOnAttachStateChangeListener(
+                            new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) { }
+                @Override public void onViewDetachedFromWindow(View v) {
+                    overlay.animate().cancel();
+                    overlay.animate().alpha(0.0f).setDuration(180L)
+                            .withEndAction(() -> {
+                                if (overlay.getParent()
+                                        instanceof android.view.ViewGroup) {
+                                    ((android.view.ViewGroup) overlay
+                                            .getParent()).removeView(overlay);
+                                }
+                                try { bmp.recycle(); }
+                                catch (Exception ignored) { }
+                            }).start();
+                }
+            });
+        } catch (Throwable ignored) { }
     }
 
     static android.graphics.drawable.GradientDrawable popupBg(MainActivity host) {
-        // cartao flutuante: cantos ~24dp, creme translucido para o
-        // desfoque de tras aparecer
+        // cartao flutuante: cantos ~24dp, fosco translucido na cor
+        // do tema para o desfoque de tras aparecer de leve
         int base = popupCardColor();
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.03f), 236),
-                        ColorUtil.withAlpha(base, 230),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.03f), 226)});
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.03f), 234),
+                        ColorUtil.withAlpha(base, 228),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.03f), 222)});
         gd.setCornerRadius(host.dp(24));
         return gd;
     }
 
-    /** Recolore textos pensados para o fundo do tema (Ui.TEXT/
-     *  TEXT_DIM) para a tinta escura do cartao claro. Chips/botoes
-     *  com fundo proprio e cores de destaque ficam intactos. */
+    /** Garante tinta legivel sobre o cartao do tema: texto cuja
+     *  luminancia esta do mesmo lado da do cartao (claro sobre
+     *  claro, escuro sobre escuro) vira a tinta do cartao; o resto
+     *  (destaques, chips com fundo proprio) fica intacto. */
     static void recolorForPopupCard(View v) {
         if (v == null) return;
         if (v instanceof TextView) {
@@ -803,17 +872,20 @@ final class UiChrome {
                         || v.getBackground() instanceof RippleDrawable);
             if (!(v instanceof Button) || plainButton) {
                 int c = tv.getCurrentTextColor();
-                if (c == Ui.TEXT || ColorUtil.luminance(c) > 0.88f) {
-                    tv.setTextColor(POPUP_INK);
-                } else if (c == Ui.TEXT_DIM) {
-                    tv.setTextColor(POPUP_INK_DIM);
+                float cardLum = ColorUtil.luminance(popupCardColor());
+                float textLum = ColorUtil.luminance(c);
+                if (Math.abs(textLum - cardLum) < 0.35f) {
+                    tv.setTextColor(c == Ui.TEXT_DIM
+                            ? popupInkDim() : popupInk());
                 }
             }
             if (v instanceof EditText) {
                 EditText et = (EditText) v;
                 if (et.getHintTextColors() != null
-                        && et.getHintTextColors().getDefaultColor() == Ui.TEXT_DIM) {
-                    et.setHintTextColor(POPUP_INK_DIM);
+                        && Math.abs(ColorUtil.luminance(et.getHintTextColors()
+                                .getDefaultColor())
+                                - ColorUtil.luminance(popupCardColor())) < 0.35f) {
+                    et.setHintTextColor(popupInkDim());
                 }
             }
         }
@@ -848,10 +920,10 @@ final class UiChrome {
                 // API 31+ usa o blur-behind da janela (RenderEffect do
                 // sistema, sem custo de cache do app); abaixo disso, ou
                 // se o aparelho desligar blur entre janelas, fica o
-                // fallback creme translucido + dim, sem crash
+                // fallback translucido + dim, sem crash
                 dialog.getWindow().addFlags(
                         android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-                dialog.getWindow().setDimAmount(0.22f);
+                dialog.getWindow().setDimAmount(0.12f); // veu principal e o backdrop proprio
                 if (android.os.Build.VERSION.SDK_INT >= 31) {
                     dialog.getWindow().addFlags(
                             android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
@@ -874,14 +946,14 @@ final class UiChrome {
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setBackgroundDrawable(popupBg(host));
                 // conteudo customizado pensado p/ fundo do tema:
-                // tinta escura sobre o cartao creme
+                // tinta legivel sobre o cartao do tema
                 recolorForPopupCard(dialog.getWindow().getDecorView());
             }
             // itens de menu espacados com divisoria fina (referencia)
             android.widget.ListView list = dialog.getListView();
             if (list != null) {
                 list.setDivider(new ColorDrawable(
-                        ColorUtil.withAlpha(POPUP_INK, 34)));
+                        ColorUtil.withAlpha(popupInk(), 34)));
                 list.setDividerHeight(Math.max(1, host.dp(1) / 2));
                 list.setPadding(0, host.dp(6), 0, host.dp(6));
             }
@@ -892,7 +964,7 @@ final class UiChrome {
                 Button b = dialog.getButton(which);
                 if (b != null) {
                     b.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
-                    b.setTextColor(POPUP_INK);
+                    b.setTextColor(popupInk());
                     standardButtonText(host, b, false, false);
                 }
             }
