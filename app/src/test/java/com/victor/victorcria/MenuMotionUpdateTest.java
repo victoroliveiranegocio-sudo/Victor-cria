@@ -169,9 +169,9 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.TABS.equals(root.current()) && !root.canBack(),
                 "grade de abas e a raiz, sem pagina invisivel");
         // duracoes-base do menu no ritmo unico 0,80x
-        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 336L, "abrir camada 420x0.80");
+        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 304L, "abrir camada no relogio da aba");
         ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 304L, "fechar camada 380x0.80");
-        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 288L, "trocar pagina 360x0.80");
+        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 208L, "trocar pagina no retorno suave");
         // reordenar: segurar a alca por 4 segundos
         ok(MenuNavigation.REORDER_HOLD_MS == 4000L, "segurar 4s p/ reordenar");
         ok(!MenuNavigation.reorderReady(0L, 3999L, 40f), "antes dos 4s nao reordena");
@@ -286,6 +286,70 @@ public final class MenuMotionUpdateTest {
                 "comparacao de versoes ordena");
         ok(UpdateCheckPolicy.compareVersions("3.22", "3.22.0") == 0,
                 "versao curta igual a longa zerada");
+
+        // transicao escolhida em todos os caminhos: nenhuma pose
+        // nasce identidade (exceto Sem animacao), em ida, volta,
+        // neutro e retorno suave — antes Atual suave e Deslize
+        // neutro nao animavam nada
+        for (int trans = 0; trans <= 12; trans++) {
+            for (int dir = -1; dir <= 1; dir++) {
+                for (boolean soft : new boolean[]{false, true}) {
+                    float[] pose = Motion.pose(trans, dir, soft, false);
+                    if (trans == 4) {
+                        ok(pose[Motion.POSE_DURATION_BASE] == 0f,
+                                "sem animacao continua direto");
+                    } else {
+                        ok(pose[Motion.POSE_DURATION_BASE] > 0f,
+                                "toda transicao anima em todo caminho");
+                        ok(pose[Motion.POSE_ALPHA] < 1f
+                                || pose[Motion.POSE_TX_DP] != 0f
+                                || pose[Motion.POSE_TY_DP] != 0f
+                                || pose[Motion.POSE_SCALE] < 1f
+                                || pose[Motion.POSE_ROT_Y] != 0f,
+                                "pose nunca nasce identidade");
+                    }
+                }
+            }
+            // imagem que entra: assenta em identidade exata e
+            // comeca fora dela (exceto deslize/sem animacao, que
+            // vem da largura inteira)
+            float[] in0 = Motion.incomingSwipeStyle(trans, 0f, 1);
+            float[] in1 = Motion.incomingSwipeStyle(trans, 1f, 1);
+            ok(in1[0] == 1f && in1[1] == 1f && in1[2] == 0f
+                    && in1[4] == 0f, "entrada assenta em identidade");
+            if (trans == 2 || trans == 4) {
+                ok(in0[3] == 1f, "deslize vem da largura inteira");
+            } else {
+                ok(in0[0] < 1f || in0[1] < 1f || in0[2] != 0f
+                        || in0[4] != 0f,
+                        "entrada comeca no estilo da transicao");
+                ok(in0[3] < 1f,
+                        "entrada nao desliza a largura inteira");
+            }
+            float prevAlpha = -1f;
+            for (int i = 0; i <= 10; i++) {
+                float[] in = Motion.incomingSwipeStyle(
+                        trans, i / 10f, -1);
+                ok(in[0] >= prevAlpha - 0.0001f,
+                        "alpha da entrada monotonico");
+                prevAlpha = in[0];
+            }
+            // imagem que sai muda de estilo (exceto sem animacao)
+            float[] outEnd = Motion.swipeStyle(trans, 1f);
+            if (trans == 4) {
+                ok(outEnd[0] == 1f && outEnd[1] == 1f,
+                        "sem animacao sai direto");
+            } else {
+                ok(outEnd[0] < 1f || outEnd[1] < 1f
+                        || outEnd[2] != 0f,
+                        "saida no estilo da transicao");
+            }
+        }
+        ok(MenuNavigation.OPEN_BASE_MS == Motion.TAB_BASE_MS
+                && MenuNavigation.CLOSE_BASE_MS == Motion.TAB_BASE_MS,
+                "abrir/fechar menu e assentar aba um relogio so");
+        ok(MenuNavigation.PAGE_BASE_MS == Motion.TAB_SOFT_BASE_MS,
+                "pagina do menu no retorno suave");
 
         System.out.println("MenuMotionUpdateTest: " + checks + " checagens ok");
     }

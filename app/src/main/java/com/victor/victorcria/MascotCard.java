@@ -111,7 +111,7 @@ final class MascotCard {
         host.mascotView.setTranslationX(width);
         host.mascotView.setTranslationY(host.dp(44));
         host.mascotView.setRotation(host.currentMascotSide == 0 ? -3.0f : 3.0f);
-        host.mascotView.animate().alpha(1.0f).translationX(0.0f).translationY(0.0f).rotation(0.0f).setDuration(Motion.duration(640L)).setInterpolator(MotionCurves.POP).start();
+        host.mascotView.animate().alpha(1.0f).translationX(0.0f).translationY(0.0f).rotation(0.0f).setDuration(Motion.duration(Motion.TAB_BASE_MS)).setInterpolator(MotionCurves.POP).start();
         if (linearLayout == null || linearLayout.getChildCount() < 2) {
             return;
         }
@@ -120,7 +120,7 @@ final class MascotCard {
         childAt2.setScaleX(0.82f);
         childAt2.setScaleY(0.82f);
         childAt2.setAlpha(0.0f);
-        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(Motion.delay(140L)).setDuration(Motion.duration(380L)).setInterpolator(MotionCurves.POP_STRONG).start();
+        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(Motion.delay(100L)).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS)).setInterpolator(MotionCurves.POP_STRONG).start();
         startIdle(host, childAt);
     }
 
@@ -135,7 +135,7 @@ final class MascotCard {
             host.mascotExiting = true;
             float width = (host.currentMascotSide == 0 ? -1.0f : 1.0f) * ((host.root.getWidth() * 0.75f) + host.dp(80));
             host.mascotView.animate().cancel();
-            host.mascotView.animate().translationX(width).translationY(host.dp(36)).alpha(0.0f).setDuration(Motion.duration(420L)).setInterpolator(MotionCurves.STANDARD).withEndAction(() -> {
+            host.mascotView.animate().translationX(width).translationY(host.dp(36)).alpha(0.0f).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS)).setInterpolator(MotionCurves.STANDARD).withEndAction(() -> {
                     host.mascotExiting = false;
                     host.mascotView.setVisibility(8);
                     host.mascotView.setTranslationX(0.0f);
@@ -195,17 +195,17 @@ final class MascotCard {
             return;
         }
         ObjectAnimator ofFloat = ObjectAnimator.ofFloat(view, "translationY", 0.0f, -host.dp(7), 0.0f);
-        ofFloat.setDuration(1700L);
+        ofFloat.setDuration(Motion.duration(2125L));
         ofFloat.setRepeatCount(5);
         ofFloat.setInterpolator(MotionCurves.STANDARD);
         ObjectAnimator ofFloat2 = ObjectAnimator.ofFloat(view, "rotation", -1.6f, 1.6f, -1.6f);
-        ofFloat2.setDuration(2300L);
+        ofFloat2.setDuration(Motion.duration(2875L));
         ofFloat2.setRepeatCount(4);
         ofFloat2.setInterpolator(MotionCurves.STANDARD);
         AnimatorSet animatorSet = new AnimatorSet();
         host.mascotIdleAnimator = animatorSet;
         animatorSet.playTogether(ofFloat, ofFloat2);
-        host.mascotIdleAnimator.setStartDelay(480L);
+        host.mascotIdleAnimator.setStartDelay(Motion.delay(600L));
         host.mascotIdleAnimator.start();
     }
 

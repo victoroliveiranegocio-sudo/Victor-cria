@@ -181,6 +181,8 @@ public class MainActivity extends Activity {
     private ImageView transitionSnapshot;
     private Bitmap transitionSnapshotBitmap;
     private boolean lastRenderHeavy = false;
+    private String lastTransitionKey = null;
+    private boolean transitionAnimating = false;
     private int lastNavDepth = 0;
     private int lastColorsTopic = 0;
     FrameLayout mainMenuOverlay;
@@ -258,14 +260,6 @@ public class MainActivity extends Activity {
     ImageView mascotCardImage;
     LinearLayout mascotContent;
     AnimatorSet mascotIdleAnimator;
-    // detalhe vivo acolhedor (foto/avatar): controladores das
-    // vistas na tela; onPause para todos, sem consumo atrás
-    final java.util.List<LivingDetailView> livingDetails =
-            new java.util.ArrayList<>();
-    // mascotes de perfil na tela; onPause para todos, sem
-    // consumo em segundo plano (ver ProfileMascotView)
-    final java.util.List<ProfileMascotView> profileMascotViews =
-            new java.util.ArrayList<>();
     FrameLayout mascotView;
     MediaController mediaController;
     MediaSessionManager mediaSessionManager;
@@ -280,6 +274,7 @@ public class MainActivity extends Activity {
     TextView miniPlayerTime;
     TextView miniPlayerTitle;
     FrameLayout miniPlayerView;
+    boolean miniPlayerHiding = false;
     FrameLayout root;
     TextView selectionCounterView;
     Button sendToBoardButton;
@@ -546,31 +541,31 @@ public class MainActivity extends Activity {
         this.contentFrame.setRotationY(0.0f);
     }
 
-    /** Conteúdo recua de leve enquanto o menu entra e volta ao
-     *  repouso enquanto ele sai: aba→menu e menu→aba são um
-     *  movimento só, no mesmo relógio 0,80x. Site/PDF/visualizador
-     *  nunca recebem transform (página congelada onde parou). */
+    /** Conteúdo recua na pose da transição escolhida enquanto o
+     *  menu entra e volta assentando enquanto ele sai: aba→menu
+     *  e menu→aba são um movimento só, no mesmo relógio 0,80x
+     *  da camada do menu. Site/PDF/visualizador nunca recebem
+     *  transform (página congelada onde parou) — neles quem
+     *  anima é a camada do menu e, na troca de tela, o retrato
+     *  da tela anterior. Se a troca de aba já está animando o
+     *  conteúdo, não cancela nem desencontra dela. */
     void animateContentForMenu(boolean entering, long durationMs) {
-        if (this.contentFrame == null) return;
+        if (this.contentFrame == null || this.transitionAnimating) return;
         boolean heavy = this.socialWebOpen
                 || this.readerController.readerOpen
                 || this.viewerController.open;
-        this.contentFrame.animate().cancel();
-        if (heavy || animationsReduced()) {
+        if (heavy || !TransitionAnim.enabled(this)) {
+            this.contentFrame.animate().cancel();
             resetContentTransform();
             return;
         }
-        this.contentFrame.animate()
-                .alpha(entering ? 0.94f : 1.0f)
-                .scaleX(entering ? 0.992f : 1.0f)
-                .scaleY(entering ? 0.992f : 1.0f)
-                .setDuration(durationMs)
-                .setInterpolator(entering
-                        ? MotionCurves.STANDARD : MotionCurves.OUT)
-                .withEndAction(() -> {
-                    if (!entering) resetContentTransform();
-                })
-                .start();
+        if (entering) {
+            TransitionAnim.applyExit(this, this.contentFrame, 1, false, null);
+            // recuo é parcial: não some, só assenta atrás do menu
+            this.contentFrame.animate().alpha(0.94f);
+        } else {
+            TransitionAnim.applyEnter(this, this.contentFrame, -1, false);
+        }
     }
 
     private void clearTransitionSnapshot() {
@@ -626,26 +621,72 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Transição escolhida em TODA troca de tela/contexto.
+     *  Tela comum: nasce na pose e assenta, com o retrato da
+     *  anterior saindo no mesmo relógio/curva. Site/PDF/
+     *  visualizador (heavy): a superfície viva nunca recebe
+     *  transform (página congelada onde parou, sem tremular) —
+     *  quem anima é só o retrato da tela anterior saindo na
+     *  pose espelhada sobre a nova, revelando-a sincronizada. */
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
-        // site/PDF (heavy) nunca recebe transform: a página fica
-        // congelada onde parou, sem tremular nem revelar faixa
-        if (heavySurface || Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
+        if (Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
             this.contentFrame.animate().cancel();
             clearTransitionSnapshot();
             resetContentTransform();
+            this.transitionAnimating = false;
             return;
         }
         final int seq = ++this.transitionSeq;
-        this.contentFrame.animate().cancel();
-        // a tela nova já nasce na pose da transição escolhida e
-        // assenta no lugar; a tabela é a mesma da ida e do retorno
         float[] pose = Motion.pose(Appearance.transition, direction, soft, false);
         if (pose[Motion.POSE_DURATION_BASE] <= 0f) {
             clearTransitionSnapshot();
             resetContentTransform();
+            this.transitionAnimating = false;
             return;
         }
+        final long durMs = Motion.duration(
+                Math.round(pose[Motion.POSE_DURATION_BASE]));
+        final android.view.animation.Interpolator curve =
+                MotionCurves.forKind(Math.round(pose[Motion.POSE_CURVE]));
+        this.transitionAnimating = true;
+        // retrato da anterior sai no MESMO relógio/curva em que a
+        // nova entra, na pose espelhada: crossfade único, sem
+        // quadro fantasma parado nem corte seco
+        if (this.transitionSnapshot != null) {
+            ImageView shot = this.transitionSnapshot;
+            float[] exitPose = Motion.pose(Appearance.transition,
+                    -direction, soft, false);
+            shot.setCameraDistance(dp(900));
+            shot.animate().cancel();
+            shot.animate().alpha(0.0f)
+                    .translationX(dp(Math.round(exitPose[Motion.POSE_TX_DP])))
+                    .translationY(dp(Math.round(exitPose[Motion.POSE_TY_DP])))
+                    .scaleX(exitPose[Motion.POSE_SCALE])
+                    .scaleY(exitPose[Motion.POSE_SCALE])
+                    .rotationY(exitPose[Motion.POSE_ROT_Y])
+                    .setDuration(durMs)
+                    .setInterpolator(curve)
+                    .withEndAction(() -> {
+                        if (seq == this.transitionSeq) {
+                            clearTransitionSnapshot();
+                            if (heavySurface) {
+                                this.transitionAnimating = false;
+                            }
+                        }
+                    })
+                    .start();
+        } else if (heavySurface) {
+            // sem retrato (captura falhou): nada de transform na
+            // superfície viva; a troca já está assentada
+            this.transitionAnimating = false;
+        }
+        if (heavySurface) {
+            this.contentFrame.animate().cancel();
+            resetContentTransform();
+            return;
+        }
+        this.contentFrame.animate().cancel();
         this.contentFrame.setAlpha(pose[Motion.POSE_ALPHA]);
         this.contentFrame.setTranslationX(dp(Math.round(pose[Motion.POSE_TX_DP])));
         this.contentFrame.setTranslationY(dp(Math.round(pose[Motion.POSE_TY_DP])));
@@ -653,27 +694,6 @@ public class MainActivity extends Activity {
         this.contentFrame.setScaleY(pose[Motion.POSE_SCALE]);
         this.contentFrame.setCameraDistance(dp(900));
         this.contentFrame.setRotationY(pose[Motion.POSE_ROT_Y]);
-        final long durMs = Motion.duration(
-                Math.round(pose[Motion.POSE_DURATION_BASE]));
-        final android.view.animation.Interpolator curve =
-                MotionCurves.forKind(Math.round(pose[Motion.POSE_CURVE]));
-        // a tela anterior sai no MESMO relógio/curva em que a nova
-        // entra, deslizando para o lado oposto: crossfade único,
-        // sem quadro fantasma parado nem corte seco
-        if (this.transitionSnapshot != null) {
-            ImageView shot = this.transitionSnapshot;
-            shot.animate().cancel();
-            shot.animate().alpha(0.0f)
-                    .translationX(dp(-direction * (soft ? 8 : 16)))
-                    .setDuration(durMs)
-                    .setInterpolator(curve)
-                    .withEndAction(() -> {
-                        if (seq == this.transitionSeq) {
-                            clearTransitionSnapshot();
-                        }
-                    })
-                    .start();
-        }
         // post: anima depois de a tela ser construída, sem comer o relógio
         // da animação nem piscar. Sem bloqueador: o toque já funciona.
         this.contentFrame.post(() -> {
@@ -690,6 +710,7 @@ public class MainActivity extends Activity {
                     .withEndAction(() -> {
                         if (seq != this.transitionSeq || this.contentFrame == null) return;
                         resetContentTransform();
+                        this.transitionAnimating = false;
                     })
                     .start();
         });
@@ -1932,19 +1953,41 @@ public class MainActivity extends Activity {
                 + "|" + this.appFullscreen + "|" + this.boardFullscreen;
     }
 
+    /** Chave só da transição: mais larga que a de rolagem —
+     *  busca aberta, seleção, ordenação, filtros e seção da
+     *  loja também trocam de contexto e animam na transição
+     *  escolhida, sem mexer na restauração de rolagem. */
+    private String currentTransitionKey() {
+        java.util.List<String> menus =
+                new java.util.ArrayList<>(this.openMenus);
+        java.util.Collections.sort(menus);
+        return currentRenderKey()
+                + "|" + menus
+                + "|" + this.selectionMode
+                + "|" + this.reorderImagesMode + this.reorderFoldersMode
+                + "|" + this.imageSortMode + "," + this.sortMode
+                + "|" + this.onlyWithNotes
+                + "|" + this.lessonsController.prioritizePt
+                + "," + this.lessonsController.showFavoriteLessons
+                + "|" + ThemeStore.sectionKey()
+                + "|" + (this.viewerController.image == null ? ""
+                        : this.viewerController.image.id)
+                + "|" + (this.readerController.readerBook == null ? ""
+                        : System.identityHashCode(
+                                this.readerController.readerBook))
+                + "|" + this.socialWebName;
+    }
+
     public void render() {
-        // retrato da tela anterior antes de trocar, só quando a
-        // transição vai mesmo animar: com menu aberto quem anima é
-        // a saída do menu revelando a aba já assentada; site/PDF/
-        // visualizador nunca entram no crossfade
-        boolean willAnimate = this.lastRenderKey != null
-                && !currentRenderKey().equals(this.lastRenderKey)
-                && this.menuFrames.isEmpty()
+        // retrato da tela anterior antes de trocar, em TODA
+        // troca de tela/contexto: aba, pasta, busca, seleção,
+        // ordenação, seção, site, PDF e visualizador. Com o menu
+        // fechando, o retrato e a aba nova animam no mesmo
+        // relógio da saída dele; em site/PDF/visualizador quem
+        // anima é o retrato, sem tocar na superfície viva.
+        boolean willAnimate = this.lastTransitionKey != null
+                && !currentTransitionKey().equals(this.lastTransitionKey)
                 && !this.suppressNextTransition
-                && !this.viewerController.open
-                && !this.lastRenderHeavy
-                && !this.socialWebOpen
-                && !this.readerController.readerOpen
                 && Appearance.transition != Appearance.TRANS_NONE
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
@@ -1983,9 +2026,11 @@ public class MainActivity extends Activity {
         // Avançar desliza de um lado, voltar do outro; sub-aba/menu/tema
         // usa um assentamento curto. Sem bloqueador de toque.
         String renderKey = currentRenderKey();
+        String transitionKey = currentTransitionKey();
         boolean firstRender = this.lastRenderKey == null;
         int depth = navigationDepth();
-        if (this.contentFrame != null && !firstRender && !renderKey.equals(this.lastRenderKey)) {
+        if (this.contentFrame != null && !firstRender
+                && !transitionKey.equals(this.lastTransitionKey)) {
             int direction = 0;
             boolean soft = false;
             if (depth > this.lastNavDepth) {
@@ -2002,20 +2047,25 @@ public class MainActivity extends Activity {
             } else {
                 soft = true;
             }
-            // site (WebView) e leitor de PDF só deslizam: alpha sobre eles
-            // tremulava/engasgava; as demais telas deslizam + esmaecem
-            // com o menu aberto, a transição é a saída dele
-            // revelando a aba assentada — pose por cima disso era
-            // o segundo movimento desencontrado que piscava
-            if (!this.viewerController.open && !this.suppressNextTransition
-                    && this.menuFrames.isEmpty()) {
+            // toda troca anima na transição escolhida, inclusive
+            // com o menu fechando (mesmo relógio da saída dele:
+            // sem soft, duração única da troca) e para/de site,
+            // PDF e visualizador (heavy: só o retrato anima)
+            if (!this.suppressNextTransition) {
                 this.pendingTransition = true;
                 this.pendingTransitionDirection = direction;
-                this.pendingTransitionHeavy = this.socialWebOpen || this.readerController.readerOpen;
-                this.pendingTransitionSoft = soft;
+                // heavy só quando a tela NOVA é site/PDF/
+                // visualizador; voltando deles, a aba nova
+                // assenta na pose sob o retrato que sai
+                this.pendingTransitionHeavy = this.socialWebOpen
+                        || this.readerController.readerOpen
+                        || this.viewerController.open;
+                this.pendingTransitionSoft = soft
+                        && this.menuFrames.isEmpty();
             }
         }
         this.suppressNextTransition = false;
+        this.lastTransitionKey = transitionKey;
         this.lastRenderHeavy = this.socialWebOpen
                 || this.readerController.readerOpen
                 || this.viewerController.open;
@@ -2294,9 +2344,15 @@ public class MainActivity extends Activity {
             if (!(child instanceof android.widget.FrameLayout)) continue;
             android.widget.FrameLayout avatar =
                     (android.widget.FrameLayout) child;
-            // mascote de perfil trocou: remonta o avatar no lugar
-            if (!ProfileMascots.normalize(this.store.profileMascotId)
-                    .equals(avatar.getTag())) {
+            // avatar antigo (ex.: mascote de perfil removido)
+            // sem inicial+foto: remonta so com a foto comum
+            boolean hasPhoto = false;
+            for (int j = 0; j < avatar.getChildCount(); j++) {
+                if (avatar.getChildAt(j) instanceof android.widget.ImageView) {
+                    hasPhoto = true;
+                }
+            }
+            if (!hasPhoto) {
                 ProfileTab.fillAvatar(this, avatar, 18.0f);
                 return;
             }
@@ -3071,7 +3127,7 @@ public class MainActivity extends Activity {
         }
         this.miniPlayerView.animate().cancel();
         this.miniPlayerView.setTranslationX(0.0f);
-        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(180L).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda155
+        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(225L)).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda155
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m247x783a4475(clampInt);
@@ -3661,7 +3717,7 @@ public class MainActivity extends Activity {
     /* renamed from: lambda$buildMiniPlayer$289$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m43lambda$buildMiniPlayer$289$comvictorvictorcriaMainActivity(View view) {
         this.miniPlayerDismissedKey = this.miniPlayerTrackKey;
-        this.miniPlayerView.setVisibility(8);
+        MiniPlayerController.hide(this);
     }
 
 
@@ -4816,8 +4872,6 @@ public class MainActivity extends Activity {
     protected void onPause() {
         Store.Book book;
         stopMascotIdleAnimation();
-        LivingDetailView.stopAll(this);
-        ProfileMascotView.stopAll(this);
         this.lastStudySaveElapsed = 0;
         // app em segundo plano: nenhuma aba roda JS/mídia/timers
         for (SocialTab t : this.socialTabs.values()) {
@@ -4897,8 +4951,6 @@ public class MainActivity extends Activity {
         }
         this.appForeground = true;
         BreakReminderReceiver.cancel(this);
-        LivingDetailView.resumeAll(this);
-        ProfileMascotView.resumeAll(this);
         this.lastStudyTickElapsed = SystemClock.elapsedRealtime();
         this.mainHandler.removeCallbacks(this.studyTicker);
         this.mainHandler.postDelayed(this.studyTicker, 15000L);

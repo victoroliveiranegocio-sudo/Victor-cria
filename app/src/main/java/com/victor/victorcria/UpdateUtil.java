@@ -472,8 +472,7 @@ public class UpdateUtil {
             int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
             box.setPadding(pad, pad / 2, pad, 0);
             box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            // detalhe vivo na espera do download, igual às
-            // importações: balanço calmo, sem distrair do progresso
+            // foto de perfil comum e parada na espera do download
             if (activity instanceof MainActivity) {
                 MainActivity host = (MainActivity) activity;
                 android.view.View waitingAvatar =
@@ -483,8 +482,6 @@ public class UpdateUtil {
                                 host.dp(56), host.dp(56));
                 avatarLp.bottomMargin = pad / 2;
                 box.addView(waitingAvatar, avatarLp);
-                LivingDetailView.attach(host, waitingAvatar,
-                        LivingDetail.CONTEXT_WAITING);
             }
             box.addView(statusView);
             android.widget.LinearLayout.LayoutParams barLp =

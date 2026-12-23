@@ -134,6 +134,9 @@ final class ViewerController {
         enterDirection = 0;
         enterBitmapId = null;
         open = true;
+        // abertura é o zoom a partir da miniatura, não a pose
+        // de troca de tela por cima dele
+        host.suppressNextTransition = true;
         host.render();
     }
 
@@ -150,6 +153,10 @@ final class ViewerController {
         enterDirection = direction;
         String key = previewKey(ref.item);
         enterBitmapId = previewCache.containsKey(key) ? key : null;
+        // passagem imagem→imagem já animou no deslize, nos dois
+        // lados e na transição escolhida: o render não anima de
+        // novo por cima (era movimento duplo/piscada)
+        host.suppressNextTransition = true;
         host.render();
     }
 
@@ -372,13 +379,16 @@ final class ViewerController {
         if (openAnimPending) {
             openAnimPending = false;
             final Rect from = fromRect;
-            linearLayout.setAlpha(0f);
-            text2.setAlpha(0f);
-            linearLayout.animate().alpha(1f).setDuration(Motion.duration(340L))
-                    .setInterpolator(MotionCurves.OUT).start();
-            text2.animate().alpha(1f).setDuration(Motion.duration(340L))
-                    .setInterpolator(MotionCurves.OUT).start();
+            TransitionAnim.applyEnter(host, linearLayout, 1, true);
+            TransitionAnim.applyEnter(host, text2, 1, true);
             ViewerAnimation.animateOpen(zoomImageView, from);
+        } else if (enterDirection != 0) {
+            // título/dica acompanham a passagem de imagem na
+            // transição escolhida, sem corte seco sobre a foto
+            TransitionAnim.applyEnter(host, linearLayout,
+                    enterDirection, true);
+            TransitionAnim.applyEnter(host, text2,
+                    enterDirection, true);
         }
         // decode principal PRIMEIRO na fila do thumbPool: as prévias
         // das vizinhas entravam antes e atrasavam justamente a
@@ -424,7 +434,8 @@ final class ViewerController {
      *  viva e intacta, sem recarregar (sem render()). */
     void dismissOverlay() {
         open = false;
-        host.suppressNextTransition = true;
+        // sem suprimir a próxima transição: fechar sem render
+        // vazava a supressão e comia a animação da troca seguinte
         if (overlay != null && overlay.getParent() instanceof ViewGroup) {
             ((ViewGroup) overlay.getParent()).removeView(overlay);
         }

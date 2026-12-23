@@ -131,35 +131,13 @@ final class MainMenuViews {
                         .setInterpolator(MotionCurves.OUT).start();
             }
         }
-        LinearLayout drawer = frame.drawer;
-        drawer.animate().cancel();
-        drawer.setAlpha(0.0f);
-        if (frame.level == MenuNavigation.LEVEL_MAIN) {
-            drawer.setTranslationX(host.dp(64));
-            drawer.setTranslationY(0.0f);
-            drawer.setScaleX(0.99f);
-            drawer.setScaleY(0.99f);
-        } else {
-            // pop-up de canto: cresce a partir do botão ☰
-            drawer.post(() -> {
-                drawer.setPivotX(drawer.getWidth());
-                drawer.setPivotY(0f);
-            });
-            drawer.setTranslationX(0.0f);
-            drawer.setTranslationY(-host.dp(14));
-            drawer.setScaleX(0.94f);
-            drawer.setScaleY(0.94f);
-        }
-        drawer.animate().alpha(1.0f).translationX(0.0f)
-                .translationY(0.0f).scaleX(1.0f).scaleY(1.0f)
-                .setDuration(dur)
-                .setInterpolator(MotionCurves.OUT).start();
+        // camada entra na transição escolhida na loja, no mesmo
+        // relógio da aba; a de baixo recua na pose espelhada
+        // (parcial, sem sumir) sincronizada com ela
+        TransitionAnim.applyEnter(host, frame.drawer, 1, false);
         if (below != null && below.drawer != null) {
-            below.drawer.animate().cancel();
-            below.drawer.animate().alpha(0.55f)
-                    .scaleX(0.98f).scaleY(0.98f)
-                    .setDuration(dur)
-                    .setInterpolator(MotionCurves.STANDARD).start();
+            TransitionAnim.applyExit(host, below.drawer, -1, false, null);
+            below.drawer.animate().alpha(0.55f);
         }
         // aba→menu: o conteúdo recua no mesmo relógio em que o
         // menu entra (só na primeira camada; empilhar não recua
@@ -194,13 +172,8 @@ final class MainMenuViews {
         long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS);
         MenuFrame below = host.menuFrames.size() > 1
                 ? host.menuFrames.get(host.menuFrames.size() - 2) : null;
-        if (!closeAll && below != null && below.drawer != null
-                && !host.animationsReduced()) {
-            below.drawer.animate().cancel();
-            below.drawer.animate().alpha(1.0f)
-                    .scaleX(1.0f).scaleY(1.0f)
-                    .setDuration(dur)
-                    .setInterpolator(MotionCurves.OUT).start();
+        if (!closeAll && below != null && below.drawer != null) {
+            TransitionAnim.applyEnter(host, below.drawer, -1, false);
         }
         // desfoque/véu só esmaecem quando a pilha inteira fecha;
         // descer um nível mantém o fundo da camada anterior
@@ -261,33 +234,23 @@ final class MainMenuViews {
             }
             return;
         }
-        // TODAS as camadas saem juntas no fechamento inteiro:
-        // antes só a do topo animava e as de baixo (submenu a
-        // 0,55 de alpha) ficavam congeladas como fantasma até
-        // sumirem num corte no fim
+        // TODAS as camadas saem juntas no fechamento inteiro,
+        // na transição escolhida espelhada e no mesmo relógio
+        // em que a aba nova assenta: antes só a do topo animava
+        // e as de baixo ficavam congeladas como fantasma
         java.util.List<MenuFrame> leaving = closeAll
                 ? new java.util.ArrayList<>(host.menuFrames)
                 : java.util.Collections.singletonList(top);
         for (MenuFrame f : leaving) {
             if (f.drawer == null) continue;
-            f.drawer.animate().cancel();
-            android.view.ViewPropertyAnimator anim = f.drawer.animate()
-                    .alpha(0.0f).setDuration(dur)
-                    .setInterpolator(MotionCurves.STANDARD);
-            if (f == top) anim.withEndAction(finish);
-            if (f.level == MenuNavigation.LEVEL_MAIN) {
-                anim.translationX(host.dp(64)).scaleX(0.99f).scaleY(0.99f);
-            } else {
-                anim.translationY(-host.dp(14))
-                        .scaleX(0.94f).scaleY(0.94f);
-            }
-            anim.start();
+            TransitionAnim.applyExit(host, f.drawer, -1, false,
+                    f == top ? finish : null);
         }
-        // a troca de tela acontece AGORA, embaixo do menu ainda
-        // opaco: ele sai revelando a aba já assentada, num
-        // movimento só — nada troca no meio da saída
+        // a troca de tela acontece AGORA e anima junto: retrato
+        // da anterior + aba nova na transição escolhida, no
+        // mesmo relógio da saída do menu — sem suprimir a pose
+        // (era por isso que menu→aba não mostrava a transição)
         if (after != null) {
-            host.suppressNextTransition = true;
             after.run();
         }
         // menu→aba: o conteúdo volta ao repouso no mesmo relógio
@@ -782,9 +745,6 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "geracao-ia")));
                 a.add(new MenuAction("Tela de início", false,
                         () -> ThemeStore.openSection(host, "dim-6")));
-                a.add(new MenuAction("🐾  Mascotes de perfil", false,
-                        () -> ThemeStore.openSection(host,
-                                "mascotes-perfil")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
@@ -1096,10 +1056,7 @@ final class MainMenuViews {
         who.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         android.view.View menuAvatar = host.avatarView(128, 52.0f);
         who.addView(menuAvatar);
-        // detalhe vivo no menu: saudação curta e gesto raro
-        // enquanto ele escolhe a aba, sem competir com a grade
-        LivingDetailView.attach(host, menuAvatar,
-                LivingDetail.CONTEXT_MENU);
+        // foto de perfil comum e parada no menu
         android.widget.TextView whoName = host.text(
                 host.store.profileName == null || host.store.profileName.trim().isEmpty()
                         ? "Victor" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
@@ -1250,10 +1207,8 @@ final class MainMenuViews {
                     boolean current = host.tab == tabIndex && host.currentTopic == null
                             && !host.trashOpen && !host.socialWebOpen;
                     Button item = menuGridButton(host, names[tabIndex], current, 72);
-                    item.setOnClickListener(v -> {
-                        LivingDetailView.react(host, menuAvatar);
-                        closeMainMenuAnimated(host, () -> goTab(host, tabIndex));
-                    });
+                    item.setOnClickListener(v ->
+                            closeMainMenuAnimated(host, () -> goTab(host, tabIndex)));
                     // alça de 3 tracinhos no canto: segurar por
                     // 4 segundos levanta a aba; arrastar pela alça
                     // reordena com animação em tempo real (as outras
@@ -1415,16 +1370,12 @@ final class MainMenuViews {
                 }
                 addGrid.accept(buttons, 72);
             }
-            // troca de seção desliza no sentido do caminho, a 0,80x,
-            // sem bloquear o toque nem reconstruir a tela atrás
-            if (pageDirection[0] != 0 && !host.animationsReduced()) {
-                listBox.animate().cancel();
-                listBox.setAlpha(0.55f);
-                listBox.setTranslationX(pageDirection[0] * host.dp(24));
-                listBox.animate().alpha(1.0f).translationX(0.0f)
-                        .setDuration(Motion.duration(
-                                MenuNavigation.PAGE_BASE_MS))
-                        .setInterpolator(MotionCurves.OUT).start();
+            // troca de página do menu na transição escolhida,
+            // no sentido do caminho, a 0,80x, sem bloquear o
+            // toque nem reconstruir a tela atrás
+            if (pageDirection[0] != 0) {
+                TransitionAnim.applyEnter(host, listBox,
+                        pageDirection[0], true);
             }
             pageDirection[0] = 0;
             listBox.post(adapt);

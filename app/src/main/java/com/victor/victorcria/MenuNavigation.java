@@ -25,12 +25,13 @@ final class MenuNavigation {
     // durações-base das transições do menu (Motion aplica 0,80x):
     // abrir/fechar/trocar de camada no mesmo ritmo suave nos dois
     // sentidos, sem o corte rápido que parecia duro
-    static final long OPEN_BASE_MS = 420L;
+    // abrir, fechar e assentar a aba: um relogio so
+    static final long OPEN_BASE_MS = Motion.TAB_BASE_MS;
     // fechar o menu e a aba assentar são o MESMO relógio
     // (Motion.TAB_BASE_MS): a troca acontece embaixo do menu
     // ainda opaco e ele sai revelando a aba já assentada
     static final long CLOSE_BASE_MS = Motion.TAB_BASE_MS;
-    static final long PAGE_BASE_MS = 360L;
+    static final long PAGE_BASE_MS = Motion.TAB_SOFT_BASE_MS;
     // atraso da ação que troca de tela ao fechar: zero. Antes
     // eram 210ms-base no meio da saída (304ms efetivos) e a aba
     // nova ainda animava a pose dela por cima — dois movimentos

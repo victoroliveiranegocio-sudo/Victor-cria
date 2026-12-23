@@ -546,11 +546,12 @@ must "transicao assentar na loja" "Assentar suave" ThemeStore.java
 must "transicao iris na loja" "Íris" ThemeStore.java
 must "teto de transicao 12" "TRANS_MAX = 12" Appearance.java
 must "tema instalavel aceita transicao 12" "in(transition, 0, 12)" ThemePack.java
-must "splash a 0.80" "Motion.duration(400L)" SplashScreen.java
-must "visualizador abre a 0.80" "Motion.duration(340L)" ViewerAnimation.java
+must "splash a 0.80" "TransitionAnim.applyExit(host, splash" SplashScreen.java
+must "visualizador abre a 0.80" "Motion.duration(Motion.TAB_BASE_MS)" ViewerAnimation.java
 must "secao recolhivel anima" "animateSectionToggle" UiChrome.java
 must "loja troca de secao desliza" "shownSection" ThemeStore.java
 check "sem duracao crua no visualizador" "setDuration(340L)" ViewerAnimation.java
+check "sem duracao crua em caminho nenhum" "setDuration(1" MascotCard.java
 check "sem curva propria no zoom" "new DecelerateInterpolator" ZoomImageView.java
 check "sem curva propria na prancheta" "new DecelerateInterpolator" BoardView.java
 check "sem curva propria no mascote" "new OvershootInterpolator" MascotCard.java
@@ -619,7 +620,7 @@ must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
 must "pilha de telas do app" "NavStack" NavStack.java
 must "voltar de aba vai ao menu-base" "showMainMenu(this, true)" MainActivity.java
 must "saida so do menu-base" "frame.base" MainMenuViews.java
-must "mascote cansado na saida" "MascotEmotions.CANSADO" ProfileTab.java
+must "saida sem mascote" "Tem certeza que quer sair?" ProfileTab.java
 must "alca reordenar 3 tracinhos" "Segurar para reordenar" MainMenuViews.java
 must "segurar 4s reordenar" "REORDER_HOLD_MS = 4000L" MenuNavigation.java
 must "reordenar tempo real" "preview(target)" MainMenuViews.java
@@ -638,7 +639,7 @@ check "sem troca no meio da saida do menu" "postDelayed(after, Motion.delay(210L
 must "todas camadas saem juntas" "List<MenuFrame> leaving" MainMenuViews.java
 must "conteudo recua e volta com menu" "animateContentForMenu" MainActivity.java
 must "retrato tela anterior crossfade" "captureTransitionSnapshot" MainActivity.java
-must "menu aberto suprime pose" "this.menuFrames.isEmpty()" MainActivity.java
+must "menu fechando anima junto da aba" "mesmo relógio da saída dele" MainActivity.java
 # download de atualizacao velho/preso nunca reaparece
 must "descarte download versao velha" "shouldDiscardDownload" UpdateCheckPolicy.java
 must "retomada so download valido" "shouldResumeDownload" UpdateUtil.java
@@ -668,47 +669,44 @@ must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
 must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java
 check "icone enchendo a caixa" "s / 100f * 1.30f" AppIcons.java
 must "menu respiro de cartao" "Design.CARD_PAD_H_DP" MainMenuViews.java
-# detalhe vivo acolhedor: raro, discreto, so em primeiro plano
-must "politica detalhe vivo" "shouldAnimate" LivingDetail.java
-must "ocioso raro dezenas de segundos" "24000L, 36000L" LivingDetail.java
-must "pose discreta com teto" "poseIsDiscreet" LivingDetail.java
-must "detalhe para em segundo plano" "LivingDetailView.stopAll(this)" MainActivity.java
-must "detalhe retoma em primeiro plano" "LivingDetailView.resumeAll(this)" MainActivity.java
-must "detalhe na abertura" "CONTEXT_SPLASH" SplashScreen.java
-must "reacao ao iniciar" "LivingDetailView.react(host, photo)" SplashScreen.java
-must "detalhe no menu" "CONTEXT_MENU" MainMenuViews.java
-must "reacao ao trocar de aba" "LivingDetailView.react(host, menuAvatar)" MainMenuViews.java
-must "detalhe no Perfil" "CONTEXT_PROFILE" ProfileTab.java
-must "detalhe na espera importacao" "CONTEXT_WAITING" ImportProgressViews.java
-must "detalhe na espera download" "CONTEXT_WAITING" UpdateUtil.java
-must "acessibilidade desliga detalhe" "host.accessibilityOn(), host.animationsReduced()" LivingDetailView.java
-check "detalhe sem repeticao infinita" "setRepeatCount" LivingDetailView.java
-# mascotes de perfil: loja, avatar animado, backup, sem 2o plano
-must "catalogo mascotes de perfil" "capivara" ProfileMascots.java
-must "ciclo olhar sorrir tchau piscar" "POSE_WINK" ProfileMascots.java
-must "id desconhecido volta pra foto" "normalize" ProfileMascots.java
-must "mascote desenhado por codigo fundo branco" "drawColor(Color.WHITE)" ProfileMascotView.java
-must "mascote para em segundo plano" "ProfileMascotView.stopAll(this)" MainActivity.java
-must "mascote retoma em primeiro plano" "ProfileMascotView.resumeAll(this)" MainActivity.java
-must "acessibilidade para o mascote" "!host.accessibilityOn() && !host.animationsReduced()" ProfileMascotView.java
-must "escolha persiste no data.json backup" "profileMascotId" Store.java
-must "secao mascotes na loja" "mascotes-perfil" ThemeStore.java
-must "mascotes no submenu da loja" "Mascotes de perfil" MainMenuViews.java
-must "avatar usa mascote de perfil" "fillAvatar" ProfileTab.java
-must "abertura usa mascote de perfil" "setInSplash(true)" SplashScreen.java
-check "mascote perfil sem gif" "GifView" ProfileMascotView.java
-must "oi na entrada do app" "MODE_GREET" SplashScreen.java
-must "tchau chorando na saida" "MODE_GOODBYE" ProfileTab.java
-must "cenas oi e tchau na logica" "goodbyePoseAt" ProfileMascots.java
-must "lagrimas desenhadas" "drawTears" ProfileMascotView.java
-must "balaozinho oi tchau" "drawBubble" ProfileMascotView.java
-# estetica carneirinho: pelucia pastel nos oito mascotes
-must "estilo carneirinho declarado" "carneirinho-pelucia-pastel" ProfileMascots.java
-must "corpo de pelucia nuvenzinha" "plushBody" ProfileMascotView.java
-must "topete de la do carneirinho" "woolTuft" ProfileMascotView.java
-must "olhinhos brilhantes" "shinyHighlights" ProfileMascotView.java
-must "costura aparente da pelucia" "DashPathEffect" ProfileMascotView.java
-must "halo pastel do mascote" "haloColor" ProfileMascotView.java
+# mascotes de perfil e detalhe vivo REMOVIDOS: so a foto comum
+# parada; campo legado preservado e ignorado; mascote de pausas
+# continua na Prancheta
+check "sem mascote de perfil no avatar" "ProfileMascot" ProfileTab.java
+check "sem mascote de perfil na abertura" "ProfileMascot" SplashScreen.java
+check "sem mascote de perfil na loja" "buildProfileMascotsSection" ThemeStore.java
+check "sem mascotes de perfil no submenu" "Mascotes de perfil" MainMenuViews.java
+check "sem detalhe vivo no Perfil" "LivingDetail" ProfileTab.java
+check "sem detalhe vivo na abertura" "LivingDetail" SplashScreen.java
+check "sem detalhe vivo no menu" "LivingDetail" MainMenuViews.java
+check "sem detalhe vivo na espera" "LivingDetail" ImportProgressViews.java
+check "sem detalhe vivo no download" "LivingDetail" UpdateUtil.java
+must "campo legado preservado e ignorado" "legado: mascotes de perfil removidos" Store.java
+must "foto comum parada na abertura" "foto de perfil comum, parada" SplashScreen.java
+must "saida confirmacao comum" "saída: confirmação comum" ProfileTab.java
+must "mascote de pausas continua na prancheta" "addStudySection" BoardViews.java
+if [ -e "$SRC/ProfileMascots.java" ] || [ -e "$SRC/ProfileMascotView.java" ] || [ -e "$SRC/LivingDetail.java" ] || [ -e "$SRC/LivingDetailView.java" ]; then echo "FALHOU: arquivo de mascote de perfil/detalhe vivo voltou"; FAIL=1; else echo "ok: arquivos de mascote de perfil removidos"; fi
+# transicao escolhida em TODOS os caminhos, sincronizada 0,80x
+must "ajudante unico de transicao" "static void applyEnter" TransitionAnim.java
+must "menu camada na transicao escolhida" "TransitionAnim.applyEnter(host, frame.drawer" MainMenuViews.java
+must "menu saida na transicao escolhida" "TransitionAnim.applyExit(host, f.drawer" MainMenuViews.java
+must "pagina do menu na transicao escolhida" "TransitionAnim.applyEnter(host, listBox" MainMenuViews.java
+must "secao da loja na transicao escolhida" "TransitionAnim.applyEnter(host, box" ThemeStore.java
+must "popup na transicao escolhida" "TransitionAnim.applyEnter(host, view, 1, true)" UiChrome.java
+must "dialogo estilo por transicao" "dialogAnimationStyle" UiChrome.java
+must "dialogo transicao iris" "VcDialogTrans12" UiChrome.java
+must "render anima toda troca de contexto" "currentTransitionKey" MainActivity.java
+must "render sem excluir menu da transicao" "com o menu fechando (mesmo relógio" MainActivity.java
+check "menu sem suprimir pose da aba" "suppressNextTransition = true" MainMenuViews.java
+must "heavy anima so o retrato" "heavy: só o retrato anima" MainActivity.java
+must "imagem que entra no estilo escolhido" "incomingSwipeStyle" ViewerViews.java
+must "entrada de imagem no estilo escolhido" "applyIncomingStyle" ZoomImageView.java
+must "deslize sem transicao dupla no render" "passagem imagem→imagem já animou" ViewerController.java
+must "fechar visualizador sem vazar supressao" "sem suprimir a próxima transição" ViewerController.java
+must "janela do site na transicao escolhida" "TransitionAnim.applyEnter(host, linearLayout" SocialBrowser.java
+must "mini player na transicao escolhida" "TransitionAnim.applyEnter(host, host.miniPlayerView" MiniPlayerController.java
+must "splash sai na transicao escolhida" "TransitionAnim.applyExit(host, splash" SplashScreen.java
+must "abrir fechar menu um relogio so" "OPEN_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

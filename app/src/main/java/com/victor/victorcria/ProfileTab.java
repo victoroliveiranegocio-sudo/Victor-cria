@@ -776,21 +776,12 @@ final class ProfileTab {
         return frameLayout;
     }
 
-    /** Conteúdo do avatar: mascote de perfil escolhido na Loja
-     *  de temas (fundo branco, animado) ou, sem mascote, a foto
-     *  do perfil sobre a inicial. A tag guarda o mascote em uso
-     *  para o refresh remendar no lugar quando ele trocar. */
+    /** Conteúdo do avatar: só a foto de perfil comum (parada,
+     *  sem mascote nem animação) sobre a inicial. */
     static void fillAvatar(MainActivity host, FrameLayout frameLayout,
                            float f) {
         frameLayout.removeAllViews();
-        String mascotId = ProfileMascots.normalize(
-                host.store.profileMascotId);
-        frameLayout.setTag(mascotId);
-        if (!mascotId.isEmpty()) {
-            frameLayout.addView(new ProfileMascotView(host, mascotId),
-                    new FrameLayout.LayoutParams(-1, -1));
-            return;
-        }
+        frameLayout.setTag("foto");
         String trim = host.store.profileName == null ? "" : host.store.profileName.trim();
         TextView text = host.text(trim.isEmpty() ? "?" : trim.substring(0, 1).toUpperCase(Locale.ROOT), f, Ui.TEXT, true);
         text.setGravity(17);
@@ -844,7 +835,6 @@ final class ProfileTab {
                 String.valueOf(host.profilePhotoStamp()),
                 String.valueOf(coverStamp(host)),
                 String.valueOf(host.store.hasProfilePhoto()),
-                ProfileMascots.normalize(host.store.profileMascotId),
                 String.valueOf(host.store.hasProfileCover()));
     }
 
@@ -1000,10 +990,15 @@ final class ProfileTab {
             pv.headerFocus.setText(focus);
             pv.headerFocus.setVisibility(focus.isEmpty()
                     ? View.GONE : View.VISIBLE);
-            // avatar grande: mascote de perfil trocou, remonta;
-            // senão inicial + foto remendados no lugar
-            if (!ProfileMascots.normalize(host.store.profileMascotId)
-                    .equals(pv.avatar.getTag())) {
+            // avatar grande antigo sem foto (mascote removido):
+            // remonta só com a foto comum; senão remenda no lugar
+            boolean avatarHasPhoto = false;
+            for (int i = 0; i < pv.avatar.getChildCount(); i++) {
+                if (pv.avatar.getChildAt(i) instanceof ImageView) {
+                    avatarHasPhoto = true;
+                }
+            }
+            if (!avatarHasPhoto) {
                 fillAvatar(host, pv.avatar, 52.0f);
             }
             TextView initial = null;
@@ -1130,9 +1125,6 @@ final class ProfileTab {
         linearLayout4.setGravity(1);
         FrameLayout avatarView = avatarView(host, 128, 52.0f);
         pv.avatar = avatarView;
-        // detalhe vivo no cabeçalho do Perfil (raro e discreto)
-        LivingDetailView.attach(host, avatarView,
-                LivingDetail.CONTEXT_PROFILE);
         avatarView.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda276
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -1345,15 +1337,7 @@ final class ProfileTab {
     }
 
     static void m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(MainActivity host, View view) {
-        LivingDetailView.react(host, view);
-        // com mascote de perfil em uso, tocar no avatar leva à
-        // seção da loja para trocar de personagem (ou voltar à
-        // foto); sem mascote, segue o seletor de foto de sempre
-        if (!ProfileMascots.normalize(host.store.profileMascotId)
-                .isEmpty()) {
-            ThemeStore.openSection(host, "mascotes-perfil");
-            return;
-        }
+        // tocar no avatar: seletor da foto de perfil comum
         host.pickProfilePhoto();
     }
 
@@ -1407,51 +1391,10 @@ final class ProfileTab {
         box.setOrientation(1);
         box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         box.setPadding(host.dp(20), host.dp(14), host.dp(20), host.dp(6));
-        // mascote de perfil em uso é o de saída: chora dando
-        // tchau na confirmação. Sem ele, o mascote de pausas
-        // cansado acompanha, como sempre
-        String profileMascot = ProfileMascots.normalize(
-                host.store.profileMascotId);
-        GifView tired = profileMascot.isEmpty()
-                ? MascotCard.emotionGif(host, MascotEmotions.CANSADO)
-                : null;
-        if (!profileMascot.isEmpty()) {
-            ProfileMascotView goodbye =
-                    new ProfileMascotView(host, profileMascot);
-            goodbye.setMode(ProfileMascots.MODE_GOODBYE);
-            goodbye.setBackground(host.roundedBg(
-                    android.graphics.Color.WHITE, 24));
-            goodbye.setClipToOutline(true);
-            goodbye.setOutlineProvider(
-                    new ViewOutlineProvider() {
-                @Override public void getOutline(View v,
-                        android.graphics.Outline o) {
-                    float r = host.dp(24);
-                    o.setRoundRect(0, 0, v.getWidth(),
-                            v.getHeight(), r);
-                }
-            });
-            goodbye.setLayoutParams(new LinearLayout.LayoutParams(
-                    host.dp(170), host.dp(170)));
-            box.addView(goodbye);
-        } else if (tired != null) {
-            tired.setLayoutParams(new LinearLayout.LayoutParams(
-                    host.dp(170), host.dp(170)));
-            box.addView(tired);
-        } else if (host.isPatoncio()) {
-            GifView gv = new GifView(host, "mascotes/patoncio-sair.gif");
-            gv.setLayoutParams(new LinearLayout.LayoutParams(host.dp(170), host.dp(170)));
-            box.addView(gv);
-        } else {
-            box.addView(host.mascotImageView(170));
-        }
-        TextView q = host.text(!profileMascot.isEmpty()
-                ? "Tem certeza que quer sair? O "
-                        + ProfileMascots.nameFor(profileMascot)
-                        + " já tá chorando... 🥺"
-                : host.isPatoncio()
-                ? "Tem certeza que quer sair? 🦆"
-                : "Tem certeza que quer sair, safado? 😏", 17.0f, Ui.TEXT, true);
+        // saída: confirmação comum, sem mascote de perfil nem
+        // de pausas (o de pausas continua só na Prancheta)
+        TextView q = host.text("Tem certeza que quer sair?",
+                17.0f, Ui.TEXT, true);
         q.setGravity(android.view.Gravity.CENTER);
         q.setPadding(0, host.dp(10), 0, 0);
         box.addView(q);

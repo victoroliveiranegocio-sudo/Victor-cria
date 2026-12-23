@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.29.0
+- Transicao escolhida em todas as abas, menus, submenus e midias;
+  mascotes de perfil removidos, foto comum parada.
+
 ## 3.28.1
 - Mascotes de perfil na estetica carneirinho de pelucia pastel.
 

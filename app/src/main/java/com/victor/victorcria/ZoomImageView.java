@@ -325,11 +325,34 @@ public class ZoomImageView extends ImageView {
     }
 
     private void clearSwipeStyle() {
-        setAlpha(1f); setScaleX(1f); setScaleY(1f); setTranslationY(0f);
+        setAlpha(1f); setScaleX(1f); setScaleY(1f);
+        setTranslationY(0f); setRotationY(0f);
+    }
+
+    /** Estilo da imagem que entra (sem prévia pronta), na mesma
+     *  transição escolhida: alpha/escala/ty/rotação pelo
+     *  progresso, assentando em identidade exata. */
+    private void applyIncomingStyle(float progress, int direction) {
+        float[] style = Motion.incomingSwipeStyle(
+                Appearance.transition, progress, direction);
+        setAlpha(style[0]);
+        setScaleX(style[1]); setScaleY(style[1]);
+        setTranslationY(style[2]
+                * getResources().getDisplayMetrics().density);
+        setCameraDistance(900f
+                * getResources().getDisplayMetrics().density);
+        setRotationY(style[4]);
     }
 
     /** Assenta o deslize: sai da tela (troca) ou volta ao lugar (curto). */
-    private void animateSwipeTo(float target, long duration, Runnable endAction) {
+    private void animateSwipeTo(float target, long duration,
+                                Runnable endAction) {
+        animateSwipeTo(target, duration, endAction, 0);
+    }
+
+    private void animateSwipeTo(float target, long duration,
+                                Runnable endAction,
+                                int enteringDirection) {
         if (Appearance.transition == Appearance.TRANS_NONE) {
             swipeShownX = target; swipeTargetX = target;
             setTranslationX(target);
@@ -350,8 +373,15 @@ public class ZoomImageView extends ImageView {
             swipeShownX = value;
             swipeTargetX = value;
             setTranslationX(value);
-            applySwipeStyle(value);
-            if (swipeListener != null) swipeListener.onSwipeProgress(value);
+            if (enteringDirection != 0) {
+                applyIncomingStyle(animation.getAnimatedFraction(),
+                        enteringDirection);
+            } else {
+                applySwipeStyle(value);
+                if (swipeListener != null) {
+                    swipeListener.onSwipeProgress(value);
+                }
+            }
         });
         animator.addListener(new AnimatorListenerAdapter() {
             private boolean cancelled = false;
@@ -368,7 +398,10 @@ public class ZoomImageView extends ImageView {
                 // curto que volta), a prévia ficava visível no
                 // último dx do quadro anterior, vazando atrás da
                 // imagem em repouso — e só sumia ao deslizar de novo
-                if (swipeListener != null) {
+                if (enteringDirection != 0) {
+                    clearSwipeStyle();
+                    hideSwipePreviews();
+                } else if (swipeListener != null) {
                     swipeListener.onSwipeProgress(target);
                 }
                 if (endAction != null) endAction.run();
@@ -395,7 +428,7 @@ public class ZoomImageView extends ImageView {
         swipeDx = 0f;
         swipeOriginDx = 0f;
         if (animateBack && getTranslationX() != 0f) {
-            animateSwipeTo(0f, 220L, null);
+            animateSwipeTo(0f, Motion.TAB_SOFT_BASE_MS, null);
         } else {
             swipeShownX = 0f;
             swipeTargetX = 0f;
@@ -404,12 +437,20 @@ public class ZoomImageView extends ImageView {
         }
     }
 
-    /** Entrada deslizando do lado (quando não há prévia já no lugar). */
+    /** Entrada na transição escolhida (sem prévia já no lugar):
+     *  nasce na pose de entrada dela — Fade esmaece no lugar,
+     *  Zoom/Íris expandem, Deslize vem do lado — e assenta no
+     *  mesmo relógio 0,80x do deslize. */
     public void animateEnterFrom(int direction) {
         if (direction == 0 || getWidth() == 0) return;
-        setTranslationX(direction * getWidth());
-        if (swipeListener != null) swipeListener.onSwipeProgress(getTranslationX());
-        animateSwipeTo(0f, 280L, null);
+        hideSwipePreviews();
+        float[] style = Motion.incomingSwipeStyle(
+                Appearance.transition, 0f, direction);
+        setTranslationX(direction * getWidth() * style[3]);
+        swipeShownX = getTranslationX();
+        swipeTargetX = getTranslationX();
+        applyIncomingStyle(0f, direction);
+        animateSwipeTo(0f, Motion.TAB_SOFT_BASE_MS, null, direction);
     }
 
     public void setContinuous(int mode, float fx, float fy) {
@@ -893,11 +934,11 @@ public class ZoomImageView extends ImageView {
                     if ((farEnough || flung) && swipeListener.canSwipe(direction)) {
                         // assenta saindo da tela e troca de imagem
                         final int dir = direction;
-                        animateSwipeTo(-dir * getWidth(), 240L,
+                        animateSwipeTo(-dir * getWidth(), Motion.TAB_SOFT_BASE_MS,
                                 () -> swipeListener.onSwipePage(dir));
                     } else {
                         // deslize curto: volta deslizando para o lugar
-                        animateSwipeTo(0f, 240L, null);
+                        animateSwipeTo(0f, Motion.TAB_SOFT_BASE_MS, null);
                     }
                     swipeDx = 0f;
                     swipeOriginDx = 0f;

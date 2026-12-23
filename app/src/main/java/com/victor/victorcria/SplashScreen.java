@@ -96,20 +96,9 @@ final class SplashScreen {
             ImageView photoImg = new ImageView(host);
             photoImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
             photo.addView(photoImg, new FrameLayout.LayoutParams(-1, -1));
-            // mascote de perfil em uso é o de entrada: na
-            // abertura ele dá um oi acenando, depois assenta no
-            // ciclo calmo enquanto espera o Iniciar
-            String profileMascot = ProfileMascots.normalize(
-                    store.profileMascotId);
-            if (!profileMascot.isEmpty()) {
-                ProfileMascotView mascotView =
-                        new ProfileMascotView(host, profileMascot);
-                mascotView.setInSplash(true);
-                mascotView.setMode(ProfileMascots.MODE_GREET);
-                photo.addView(mascotView,
-                        new FrameLayout.LayoutParams(-1, -1));
-                initial.setVisibility(8);
-            } else if (store.hasProfilePhoto()) {
+            // entrada: foto de perfil comum, parada, sem mascote
+            // nem animacao
+            if (store.hasProfilePhoto()) {
             // foto atual do perfil, lida na hora: trocou no perfil,
             // a tela de início acompanha na próxima abertura
                 android.graphics.Bitmap bmp = ImageUtil.decodeSampled(
@@ -123,11 +112,6 @@ final class SplashScreen {
                     new LinearLayout.LayoutParams(host.dp(168), host.dp(168));
             photoLp.gravity = 17;
             center.addView(photo, photoLp);
-            // detalhe vivo: a foto saúda de leve e, se ele
-            // demorar no Iniciar, respira raramente — tela de
-            // espera acolhedora, nunca estática nem distraindo
-            LivingDetailView.attach(host, photo,
-                    LivingDetail.CONTEXT_SPLASH);
     
             TextView appName = host.text("VICTOR CRIA", 15.0f, Ui.TEXT_DIM, true);
             appName.setGravity(17);
@@ -209,25 +193,21 @@ final class SplashScreen {
                     Runnable r = host.afterSplash; host.afterSplash = null;
                     host.mainHandler.postDelayed(r, Motion.delay(450L));
                 }
-                splash.animate().alpha(0f).setDuration(Motion.duration(400L))
-                        .setInterpolator(MotionCurves.STANDARD)
-                        .withEndAction(() -> {
-                            if (splash.getParent() instanceof ViewGroup) {
-                                ((ViewGroup) splash.getParent()).removeView(splash);
-                            }
-                            if (host.splashView == splash) {
-                                host.splashView = null;
-                                host.splashBackdropView = null;
-                                host.splashVeil = null;
-                            }
-                        }).start();
+                // saída da abertura na transição escolhida,
+                // revelando o menu já assentado atrás
+                TransitionAnim.applyExit(host, splash, -1, false, () -> {
+                    if (splash.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) splash.getParent()).removeView(splash);
+                    }
+                    if (host.splashView == splash) {
+                        host.splashView = null;
+                        host.splashBackdropView = null;
+                        host.splashVeil = null;
+                    }
+                });
             };
             // o app só inicia ao tocar em Iniciar
-            startBtn.setOnClickListener(v -> {
-                // reação ao iniciar a ação, sem atrasar a entrada
-                LivingDetailView.react(host, photo);
-                dismiss.run();
-            });
+            startBtn.setOnClickListener(v -> dismiss.run());
         } catch (Exception ignored) {
             host.splashShowing = false;
             host.splashView = null;
@@ -360,10 +340,10 @@ final class SplashScreen {
         if (animateIn) {
             backdropView.animate().cancel();
             backdropView.animate().alpha(1f)
-                    .setDuration(Motion.duration(350L))
+                    .setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
             veil.animate().cancel();
-            veil.animate().alpha(1f).setDuration(Motion.duration(350L))
+            veil.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
         } else {
             backdropView.setAlpha(1f);

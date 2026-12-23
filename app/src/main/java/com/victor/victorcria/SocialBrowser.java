@@ -337,11 +337,8 @@ final class SocialBrowser {
                     && !host.isFinishing()
                     && child.overlay.getParent() instanceof ViewGroup) {
                 host.socialPopupClosing = true;
-                child.overlay.animate().cancel();
-                child.overlay.animate().alpha(0.0f)
-                        .setDuration(Motion.duration(160L))
-                        .setInterpolator(host.motionAccelerate())
-                        .withEndAction(revealParent).start();
+                TransitionAnim.applyExit(host, child.overlay,
+                        -1, true, revealParent);
             } else {
                 revealParent.run();
             }
@@ -405,13 +402,10 @@ final class SocialBrowser {
             if (view != null && host.appForeground && !host.isFinishing()
                     && (view.getParent() instanceof ViewGroup)) {
                 host.socialPopupClosing = true;
-                view.animate().cancel();
-                // esmaece sobre a página JÁ na posição: sem translação
-                // revelando faixa da página fora do lugar
-                view.animate().alpha(0.0f)
-                        .setDuration(Motion.duration(160L))
-                        .setInterpolator(host.motionAccelerate())
-                        .withEndAction(finishClose).start();
+                // sai na transição escolhida sobre a página JÁ na
+                // posição, revelando-a assentada onde parou
+                TransitionAnim.applyExit(host, view, -1, true,
+                        finishClose);
             } else {
                 finishClose.run();
             }
@@ -676,14 +670,10 @@ final class SocialBrowser {
         POPUP_STACK.push(frame);
         syncHostToTop(host);
         linearLayout.setElevation(host.dp(13)); // acima de mascote(12)/mini player(10)
-        linearLayout.setAlpha(1.0f);
-        // translação curta: animar a camada inteira (WebView inclusa)
-        // com deslocamento grande redesenha a página a cada quadro
-        linearLayout.setTranslationY(host.dp(6));
         host.root.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         linearLayout.bringToFront();
-        linearLayout.animate().alpha(1.0f).translationY(0.0f)
-                .setDuration(Motion.duration(210L)).setInterpolator(MotionCurves.OUT).start();
+        // janela do site entra na transição escolhida, a 0,80x
+        TransitionAnim.applyEnter(host, linearLayout, 1, true);
         host.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -1842,7 +1832,7 @@ final class SocialBrowser {
     static void denseIndicatorFade(MainActivity host) {
         TextView textView = host.denseIndicator;
         if (textView != null) {
-            textView.animate().alpha(0.0f).setDuration(250L).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda174
+            textView.animate().alpha(0.0f).setDuration(Motion.duration(312L)).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda174
                 @Override // java.lang.Runnable
                 public final void run() {
                     denseIndicatorGone(host);

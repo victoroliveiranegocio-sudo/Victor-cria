@@ -61,6 +61,11 @@ final class ThemeStore {
 
     static boolean hasOpenSection() { return openSection != null; }
 
+    /** Seção aberta, p/ a chave de transição do render. */
+    static String sectionKey() {
+        return openSection == null ? "" : openSection;
+    }
+
     /** Tocar na aba pelo menu nasce na lista de funções. */
     static void resetSection() {
         openSection = null;
@@ -71,7 +76,9 @@ final class ThemeStore {
 
     /** Abre uma seção da loja (submenu ☰ da aba, Cores do app). */
     static void openSection(MainActivity host, String section) {
-        openSection = section;
+        // secao removida (mascotes de perfil) nao abre mais:
+        // cai na lista de funcoes, sem quebrar atalho antigo
+        openSection = "mascotes-perfil".equals(section) ? null : section;
         storeScrollToTop = true;
         show(host);
     }
@@ -103,6 +110,7 @@ final class ThemeStore {
                 new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.contentFrame.addView(screenLayout);
         Runnable[] refresh = new Runnable[1];
+        boolean[] firstRefresh = {true};
         refresh[0] = () -> {
             int y = storeScrollToTop ? 0
                     : Math.max(scroll.getScrollY(), savedStoreScrollY);
@@ -111,20 +119,18 @@ final class ThemeStore {
             // sem diálogo para fechar: seletor/download/share abrem
             // por cima da aba e cancelar retorna a ela, na seção
             build(host, box, refresh[0], () -> { });
-            // troca de seção desliza no sentido do caminho (ida
-            // entra da direita, volta da esquerda), a 0,80x e sem
-            // esconder a loja; aplicar dentro da seção não anima
-            if (!storeFirstBuild && !host.animationsReduced()
+            // troca de seção DENTRO da aba anima na transição
+            // escolhida, no sentido do caminho, a 0,80x; a
+            // primeira montagem quem anima é o render central
+            // (sem movimento duplo) e aplicar dentro da seção
+            // não anima
+            if (!firstRefresh[0] && !storeFirstBuild
                     && (openSection == null ? shownSection != null
                             : !openSection.equals(shownSection))) {
                 int dir = openSection == null ? -1 : 1;
-                box.animate().cancel();
-                box.setAlpha(0.35f);
-                box.setTranslationX(dir * host.dp(16));
-                box.animate().alpha(1.0f).translationX(0.0f)
-                        .setDuration(Motion.duration(240L))
-                        .setInterpolator(MotionCurves.OUT).start();
+                TransitionAnim.applyEnter(host, box, dir, true);
             }
+            firstRefresh[0] = false;
             storeFirstBuild = false;
             shownSection = openSection;
             // mesma ScrollView viva: só reposiciona visível e
@@ -174,9 +180,6 @@ final class ThemeStore {
                 break;
             case "cores":
                 ThemeDialogs.buildColorsSection(host, box, refresh);
-                break;
-            case "mascotes-perfil":
-                buildProfileMascotsSection(host, box, refresh);
                 break;
             default:
                 if (openSection.startsWith("dim-")) {
@@ -239,10 +242,6 @@ final class ThemeStore {
         }
         addSectionButton(host, box, refresh, "🎨 Cores do app",
                 host.themePhotoActive ? "tema por foto" : "", "cores");
-        addSectionButton(host, box, refresh, "🐾 Mascotes de perfil",
-                ProfileMascots.nameFor(ProfileMascots.normalize(
-                        host.store.profileMascotId)) + " em uso",
-                "mascotes-perfil");
     }
 
     private static void addSectionButton(MainActivity host, LinearLayout box,
@@ -1384,140 +1383,6 @@ final class ThemeStore {
      *  ou sem imagem de referência) e a imagem gerada volta como
      *  arquivo para a pasta GERAÇÃO POR IA, aplicável como fundo
      *  com a barra de desfoque logo abaixo, igual à galeria. */
-    /** Mascotes de perfil: personagens pré-instalados, fundo
-     *  branco, animados em ciclo acolhedor (olha pros lados,
-     *  sorri, dá tchau, pisca sacana). Escolhido vira o avatar
-     *  do Perfil; "Minha foto" volta ao que era. Diferente do
-     *  mascote de pausas, que continua na Prancheta. */
-    private static void buildProfileMascotsSection(MainActivity host,
-            LinearLayout box, Runnable refresh) {
-        box.addView(sectionTitle(host, "🐾 Mascotes de perfil"));
-        box.addView(host.text("Um toque aplica no Perfil. Fundo branco, "
-                + "animação acolhedora. O mascote de pausas é outro, "
-                + "na Prancheta.", 12.0f, Ui.TEXT_DIM, false));
-        String current = ProfileMascots.normalize(
-                host.store.profileMascotId);
-        // grade de 2 colunas: minha foto + personagens
-        int total = ProfileMascots.count() + 1;
-        for (int rowStart = 0; rowStart < total; rowStart += 2) {
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(0);
-            LinearLayout.LayoutParams rowLp =
-                    new LinearLayout.LayoutParams(-1, -2);
-            rowLp.topMargin = host.dp(10);
-            row.setLayoutParams(rowLp);
-            for (int col = 0; col < 2; col++) {
-                int idx = rowStart + col;
-                if (idx >= total) {
-                    row.addView(new android.view.View(host),
-                            new LinearLayout.LayoutParams(0, 1, 1.0f));
-                    continue;
-                }
-                final String id = idx == 0 ? ""
-                        : ProfileMascots.IDS[idx - 1];
-                final String name = idx == 0 ? "Minha foto"
-                        : ProfileMascots.NAMES[idx - 1];
-                String desc = idx == 0 ? "foto ou inicial do perfil"
-                        : ProfileMascots.DESCS[idx - 1];
-                boolean active = id.equals(current);
-                LinearLayout card = new LinearLayout(host);
-                card.setOrientation(1);
-                card.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-                card.setPadding(host.dp(10), host.dp(12),
-                        host.dp(10), host.dp(12));
-                card.setBackground(host.roundedBg(
-                        active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
-                android.view.View preview;
-                if (id.isEmpty()) {
-                    // prévia da foto sem o mascote: inicial/foto
-                    android.widget.FrameLayout frame =
-                            new android.widget.FrameLayout(host);
-                    frame.setBackground(host.roundedBg(Ui.SURFACE, 48));
-                    frame.setClipToOutline(true);
-                    frame.setOutlineProvider(
-                            new android.view.ViewOutlineProvider() {
-                        @Override public void getOutline(
-                                android.view.View v,
-                                android.graphics.Outline o) {
-                            o.setOval(0, 0, v.getWidth(), v.getHeight());
-                        }
-                    });
-                    String nome = host.store.profileName == null ? ""
-                            : host.store.profileName.trim();
-                    TextView initial = host.text(nome.isEmpty() ? "?"
-                            : nome.substring(0, 1).toUpperCase(
-                                    java.util.Locale.ROOT),
-                            34.0f, Ui.TEXT, true);
-                    initial.setGravity(17);
-                    frame.addView(initial,
-                            new android.widget.FrameLayout.LayoutParams(
-                                    -1, -1));
-                    android.widget.ImageView photo =
-                            new android.widget.ImageView(host);
-                    photo.setScaleType(
-                            android.widget.ImageView.ScaleType.CENTER_CROP);
-                    frame.addView(photo,
-                            new android.widget.FrameLayout.LayoutParams(
-                                    -1, -1));
-                    host.loadProfilePhotoInto(photo, initial);
-                    preview = frame;
-                } else {
-                    ProfileMascotView mascot =
-                            new ProfileMascotView(host, id);
-                    // fases deslocadas: a grade não acena em coro
-                    mascot.setPhaseOffsetMs((idx - 1) * 1400L);
-                    mascot.setBackground(host.roundedBg(
-                            android.graphics.Color.WHITE, 18));
-                    mascot.setClipToOutline(true);
-                    mascot.setOutlineProvider(
-                            new android.view.ViewOutlineProvider() {
-                        @Override public void getOutline(
-                                android.view.View v,
-                                android.graphics.Outline o) {
-                            float r = host.dp(18);
-                            o.setRoundRect(0, 0, v.getWidth(),
-                                    v.getHeight(), r);
-                        }
-                    });
-                    preview = mascot;
-                }
-                card.addView(preview, new LinearLayout.LayoutParams(
-                        host.dp(96), host.dp(96)));
-                TextView nameView = host.text(
-                        name + (active ? "  ✓" : ""), 15.0f,
-                        active ? Ui.ACCENT_TEXT : Ui.TEXT, true);
-                nameView.setGravity(17);
-                nameView.setPadding(0, host.dp(8), 0, 0);
-                card.addView(nameView);
-                TextView descView = host.text(desc, 11.5f,
-                        active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false);
-                descView.setGravity(17);
-                card.addView(descView);
-                LinearLayout.LayoutParams cardLp =
-                        new LinearLayout.LayoutParams(0, -2, 1.0f);
-                if (col == 0) cardLp.rightMargin = host.dp(5);
-                else cardLp.leftMargin = host.dp(5);
-                card.setLayoutParams(cardLp);
-                card.setContentDescription(host.accessibilityOn()
-                        ? (active ? name + ", em uso no perfil"
-                                : "Usar " + name + " no perfil")
-                        : null);
-                card.setOnClickListener(v -> {
-                    if (id.equals(ProfileMascots.normalize(
-                            host.store.profileMascotId))) return;
-                    host.store.profileMascotId = id;
-                    host.store.save();
-                    host.toast(id.isEmpty()
-                            ? "Perfil voltou para a sua foto."
-                            : "Mascote de perfil: " + name);
-                    refresh.run();
-                });
-                row.addView(card);
-            }
-            box.addView(row);
-        }
-    }
-
     private static void addAiBackgroundSection(MainActivity host, LinearLayout box,
                                                Runnable refresh, Runnable dismissDialog) {
         box.addView(host.text("Escreva ou envie referência. Instale aqui e aplique.",

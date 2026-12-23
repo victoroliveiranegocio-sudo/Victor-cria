@@ -27,15 +27,9 @@ import java.util.function.Consumer;
 final class UiChrome {
     private UiChrome() { }
 
+    /** Pop-up entra na transição escolhida na loja, a 0,80x. */
     static void animatePopupIn(MainActivity host, View view) {
-        if (view == null) return;
-        view.animate().cancel();
-        view.setAlpha(0.0f);
-        view.setTranslationY(host.dp(18));
-        view.setScaleX(0.985f);
-        view.setScaleY(0.985f);
-        view.animate().alpha(1.0f).translationY(0.0f).scaleX(1.0f).scaleY(1.0f)
-                .setDuration(Motion.duration(240L)).setInterpolator(host.motionDecelerate()).start();
+        TransitionAnim.applyEnter(host, view, 1, true);
     }
 
     static void dismissPopupAnimated(MainActivity host, android.widget.PopupWindow popup, View content, Runnable after) {
@@ -44,58 +38,43 @@ final class UiChrome {
             if (after != null) after.run();
             return;
         }
-        content.animate().cancel();
-        content.animate().alpha(0.0f).translationY(host.dp(12)).scaleX(0.985f).scaleY(0.985f)
-                .setDuration(Motion.duration(180L)).setInterpolator(host.motionAccelerate())
-                .withEndAction(() -> {
-                    popup.dismiss();
-                    content.setAlpha(1.0f);
-                    content.setTranslationY(0.0f);
-                    content.setScaleX(1.0f);
-                    content.setScaleY(1.0f);
-                    if (after != null) after.run();
-                }).start();
+        TransitionAnim.applyExit(host, content, -1, true, () -> {
+            popup.dismiss();
+            TransitionAnim.reset(content);
+            if (after != null) after.run();
+        });
     }
 
-    /** Seção recolhível (cores rápidas, abas nos diálogos): abre
-     *  subindo e esmaecendo no ritmo único; fechar é direto para a
-     *  janela não ficar com buraco animado. */
+    /** Seção recolhível: abre e fecha na transição escolhida,
+     *  a 0,80x (fechar antes era corte seco). */
     static void animateSectionToggle(MainActivity host, View view, boolean open) {
         if (view == null) return;
-        view.animate().cancel();
-        if (!open || host.animationsReduced()) {
-            view.setVisibility(open ? View.VISIBLE : View.GONE);
-            view.setAlpha(1.0f);
-            view.setTranslationY(0.0f);
-            return;
+        if (open) {
+            view.setVisibility(View.VISIBLE);
+            TransitionAnim.applyEnter(host, view, 1, true);
+        } else if (view.getVisibility() == View.VISIBLE) {
+            TransitionAnim.applyExit(host, view, -1, true, () -> {
+                view.setVisibility(View.GONE);
+                TransitionAnim.reset(view);
+            });
+        } else {
+            view.setVisibility(View.GONE);
+            TransitionAnim.reset(view);
         }
-        view.setVisibility(View.VISIBLE);
-        view.setAlpha(0.0f);
-        view.setTranslationY(-host.dp(10));
-        view.animate().alpha(1.0f).translationY(0.0f)
-                .setDuration(Motion.duration(240L))
-                .setInterpolator(MotionCurves.OUT).start();
     }
 
     static void animateBarVisibility(MainActivity host, View view, boolean show) {
         if (view == null) return;
-        view.animate().cancel();
         if (show) {
             if (view.getVisibility() == View.VISIBLE && view.getAlpha() >= 1.0f) return;
             view.setVisibility(View.VISIBLE);
-            view.setAlpha(0.0f);
-            view.setTranslationY(-host.dp(8));
-            view.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(Motion.duration(220L)).setInterpolator(host.motionDecelerate()).start();
+            TransitionAnim.applyEnter(host, view, -1, true);
         } else {
             if (view.getVisibility() != View.VISIBLE) return;
-            view.animate().alpha(0.0f).translationY(-host.dp(8))
-                    .setDuration(Motion.duration(180L)).setInterpolator(host.motionAccelerate())
-                    .withEndAction(() -> {
-                        view.setVisibility(View.GONE);
-                        view.setAlpha(1.0f);
-                        view.setTranslationY(0.0f);
-                    }).start();
+            TransitionAnim.applyExit(host, view, -1, true, () -> {
+                view.setVisibility(View.GONE);
+                TransitionAnim.reset(view);
+            });
         }
     }
 
@@ -889,7 +868,7 @@ final class UiChrome {
             overlay.setClickable(false);
             host.root.addView(overlay,
                     new android.widget.FrameLayout.LayoutParams(-1, -1));
-            overlay.animate().alpha(1.0f).setDuration(Motion.duration(220L))
+            overlay.animate().alpha(1.0f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
             dialog.getWindow().getDecorView()
                     .addOnAttachStateChangeListener(
@@ -897,7 +876,7 @@ final class UiChrome {
                 @Override public void onViewAttachedToWindow(View v) { }
                 @Override public void onViewDetachedFromWindow(View v) {
                     overlay.animate().cancel();
-                    overlay.animate().alpha(0.0f).setDuration(Motion.duration(180L))
+                    overlay.animate().alpha(0.0f).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS))
                             .setInterpolator(MotionCurves.IN)
                             .withEndAction(() -> {
                                 if (overlay.getParent()
@@ -980,9 +959,12 @@ final class UiChrome {
             if (dialog.getWindow() != null) {
                 // fundo vidro já antes do primeiro frame (sem flash)
                 dialog.getWindow().setBackgroundDrawable(popupBg(host));
-                // entrada e saída animadas pela janela: vale para botão,
-                // toque fora e voltar, sem cada tela precisar lembrar
-                dialog.getWindow().setWindowAnimations(R.style.VcDialogWindowAnimation);
+                // entrada e saída na transição escolhida na loja
+                // (animação de janela por transição, a 0,80x):
+                // vale para botão, toque fora e voltar, sem cada
+                // tela precisar lembrar. Sem animação = direto.
+                dialog.getWindow().setWindowAnimations(
+                        dialogAnimationStyle());
                 // sombra suave do cartao flutuante
                 dialog.getWindow().setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
                 // campo de texto em dialogo (prompt da lojinha IA,
@@ -1015,6 +997,25 @@ final class UiChrome {
                 }
             }
         } catch (Exception ignored) { }
+    }
+
+    /** Estilo de janela do diálogo p/ a transição escolhida. */
+    static int dialogAnimationStyle() {
+        switch (Appearance.transition) {
+            case 0: return R.style.VcDialogTrans0;
+            case 1: return R.style.VcDialogTrans1;
+            case 2: return R.style.VcDialogTrans2;
+            case 3: return R.style.VcDialogTrans3;
+            case 5: return R.style.VcDialogTrans5;
+            case 6: return R.style.VcDialogTrans6;
+            case 7: return R.style.VcDialogTrans7;
+            case 8: return R.style.VcDialogTrans8;
+            case 9: return R.style.VcDialogTrans9;
+            case 10: return R.style.VcDialogTrans10;
+            case 11: return R.style.VcDialogTrans11;
+            case 12: return R.style.VcDialogTrans12;
+            default: return 0; // sem animação
+        }
     }
 
     static void stylePopup(MainActivity host, AlertDialog dialog) {

@@ -5,7 +5,7 @@ package com.victor.victorcria;
  *  Velocidade 0,80x (meio-termo pedido pelo usuário; não 0,50 nem 0,75): toda duração-base
  *  de animação de interface passa por duration()/delay() aqui, então
  *  abertura, menu, troca de aba, diálogos, popups, visualizador,
- *  prancheta e mascote andam no mesmo ritmo e nenhum chamador
+ *  prancheta e mídia andam no mesmo ritmo e nenhum chamador
  *  inventa o seu. As curvas são as mesmas em todo caminho
  *  (MotionCurves espelha estes pontos de controle no Android) e a
  *  pose inicial de cada transição da loja é calculada aqui, num
@@ -125,7 +125,9 @@ final class Motion {
                 p[POSE_ALPHA] = soft ? 0.82f : 0.62f;
                 break;
             case 2: // deslize
-                p[POSE_TX_DP] = dir * 28f;
+                p[POSE_TX_DP] = (dir == 0 ? 1 : dir)
+                        * (soft ? 18f : 28f);
+                p[POSE_ALPHA] = soft ? 0.98f : 0.96f;
                 break;
             case 3: // zoom
                 p[POSE_ALPHA] = soft ? 0.9f : 0.8f;
@@ -136,7 +138,9 @@ final class Motion {
                 p[POSE_TY_DP] = soft ? 10f : 22f;
                 break;
             case 6: // deslize vertical
-                p[POSE_TY_DP] = dir == 0 ? 18f : dir * 30f;
+                p[POSE_TY_DP] = dir == 0 ? (soft ? 18f : 30f)
+                        : dir * (soft ? 18f : 30f);
+                p[POSE_ALPHA] = soft ? 0.9f : 0.82f;
                 break;
             case 7: // expandir do centro
                 p[POSE_ALPHA] = soft ? 0.88f : 0.75f;
@@ -149,7 +153,8 @@ final class Motion {
             case 9: // deslize diagonal
                 p[POSE_ALPHA] = soft ? 0.88f : 0.78f;
                 p[POSE_TX_DP] = (dir == 0 ? 1 : dir) * (soft ? 12f : 20f);
-                p[POSE_TY_DP] = soft ? 8f : 16f;
+                p[POSE_TY_DP] = (dir == 0 ? 1 : dir)
+                        * (soft ? 8f : 16f);
                 p[POSE_SCALE] = 0.995f;
                 break;
             case 10: // virar página (rotação Y curta, sem espelhar)
@@ -172,9 +177,12 @@ final class Motion {
                 p[POSE_SCALE] = soft ? 0.96f : 0.92f;
                 p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
                 break;
-            default: // 0 atual: deslize curto + fade leve
-                p[POSE_ALPHA] = soft ? 1f : 0.94f;
-                p[POSE_TX_DP] = soft ? 0f : dir * 12f;
+            default: // 0 atual: deslize curto + fade leve, tambem
+                // no retorno suave (antes nascia identidade e o
+                // caminho de volta nao animava nada)
+                p[POSE_ALPHA] = soft ? 0.96f : 0.94f;
+                p[POSE_TX_DP] = (dir == 0 ? 1 : dir)
+                        * (soft ? 8f : 12f);
                 break;
         }
         if (p[POSE_ALPHA] == 1f && p[POSE_TX_DP] == 0f
@@ -187,21 +195,66 @@ final class Motion {
 
     /** Estilo do deslize entre imagens no visualizador, na mesma
      *  transição escolhida na loja: devolve {alpha, escala, tyDp}
-     *  para o progresso p (0 repouso .. 1 fora). */
+     *  para o progresso p (0 repouso .. 1 fora) da imagem que SAI.
+     *  Toda transição (exceto Sem animação) muda alguma coisa:
+     *  antes Atual/Deslize saíam sem estilo nenhum. */
     static float[] swipeStyle(int transition, float p) {
         float q = Math.max(0f, Math.min(1f, p));
         switch (transition) {
             case 1: return new float[]{1f - 0.85f * q, 1f, 0f};
             case 3:
             case 7: return new float[]{1f - 0.45f * q, 1f - 0.10f * q, 0f};
-            case 5:
-            case 6: return new float[]{1f - 0.35f * q, 1f, 0f};
+            case 5: return new float[]{1f - 0.35f * q, 1f, -14f * q};
+            case 6: return new float[]{1f - 0.35f * q, 1f, -26f * q};
             case 8: return new float[]{1f - 0.9f * q, 1f, 0f};
             case 9: return new float[]{1f - 0.5f * q, 1f - 0.03f * q, 18f * q};
             case 10: return new float[]{1f - 0.45f * q, 1f - 0.06f * q, 0f};
             case 11: return new float[]{1f - 0.3f * q, 1f - 0.02f * q, -8f * q};
             case 12: return new float[]{1f - 0.9f * q, 1f - 0.16f * q, 0f};
-            default: return new float[]{1f, 1f, 0f};
+            case 4: return new float[]{1f, 1f, 0f}; // sem animação: direto
+            case 2: return new float[]{1f - 0.12f * q, 1f, 0f};
+            default: return new float[]{1f - 0.25f * q,
+                    1f - 0.01f * q, 0f};
+        }
+    }
+
+    /** Estilo da imagem que ENTRA no deslize, na mesma transição
+     *  escolhida: devolve {alpha, escala, tyDp, fração de largura
+     *  do deslocamento horizontal restante, rotação Y} para o
+     *  progresso p (0 fora .. 1 assentada). Antes a prévia sempre
+     *  deslizava a largura inteira, fosse qual fosse a transição
+     *  (Fade/Zoom/Íris não se aplicavam à passagem de imagem).
+     *  Em p=1 é identidade exata: a prévia vira a imagem sem
+     *  piscada nem salto. */
+    static float[] incomingSwipeStyle(int transition, float p,
+                                      int direction) {
+        float q = Math.max(0f, Math.min(1f, p));
+        float left = 1f - q;
+        int dir = direction < 0 ? -1 : 1;
+        switch (transition) {
+            case 1: return new float[]{q, 1f, 0f, 0.06f, 0f};
+            case 2: return new float[]{1f, 1f, 0f, 1f, 0f};
+            case 3: return new float[]{0.35f + 0.65f * q,
+                    0.94f + 0.06f * q, 0f, 0f, 0f};
+            case 5: return new float[]{0.4f + 0.6f * q, 1f,
+                    28f * left, 0f, 0f};
+            case 6: return new float[]{0.6f + 0.4f * q, 1f,
+                    dir * 60f * left, 0f, 0f};
+            case 7: return new float[]{0.35f + 0.65f * q,
+                    0.92f + 0.08f * q, 0f, 0f, 0f};
+            case 8: return new float[]{q, 0.99f + 0.01f * q,
+                    0f, 0.12f, 0f};
+            case 9: return new float[]{0.45f + 0.55f * q,
+                    0.985f + 0.015f * q, dir * 18f * left, 0.55f, 0f};
+            case 10: return new float[]{0.45f + 0.55f * q,
+                    0.96f + 0.04f * q, 0f, 0.35f, -dir * 7f * left};
+            case 11: return new float[]{0.5f + 0.5f * q,
+                    0.97f + 0.03f * q, 14f * left, 0.25f, 0f};
+            case 12: return new float[]{0.25f + 0.75f * q,
+                    0.88f + 0.12f * q, 0f, 0f, 0f};
+            case 4: return new float[]{1f, 1f, 0f, 1f, 0f};
+            default: return new float[]{0.75f + 0.25f * q,
+                    0.995f + 0.005f * q, 0f, 0.7f, 0f};
         }
     }
 }

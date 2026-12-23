@@ -17,15 +17,12 @@ final class ImportProgressViews {
         linearLayout.setOrientation(1);
         linearLayout.setPadding(host.dp(24), host.dp(20), host.dp(24), host.dp(8));
         linearLayout.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        // detalhe vivo na espera: a foto balança de leve e raro
-        // enquanto baixa/importa, sem competir com o progresso
+        // foto de perfil comum e parada na espera
         android.view.View waitingAvatar = host.avatarView(56, 24.0f);
         LinearLayout.LayoutParams avatarLp =
                 new LinearLayout.LayoutParams(host.dp(56), host.dp(56));
         avatarLp.bottomMargin = host.dp(10);
         linearLayout.addView(waitingAvatar, avatarLp);
-        LivingDetailView.attach(host, waitingAvatar,
-                LivingDetail.CONTEXT_WAITING);
         TextView text = host.text("Preparando…", 15.0f, Ui.TEXT, false);
         linearLayout.addView(text);
         ProgressBar progressBar = new ProgressBar(host, null, android.R.attr.progressBarStyleHorizontal);

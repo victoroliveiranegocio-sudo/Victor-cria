@@ -35,9 +35,9 @@ final class ViewerViews {
         if (fadeIn) {
             b.image.setAlpha(0f);
             b.veil.setAlpha(0f);
-            b.image.animate().alpha(1f).setDuration(Motion.duration(340L))
+            b.image.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
-            b.veil.animate().alpha(1f).setDuration(Motion.duration(340L))
+            b.veil.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
         }
         return b;
@@ -77,12 +77,32 @@ final class ViewerViews {
                 }
                 preview.setAlpha(0f);
                 preview.setTranslationX(100000f);
+                preview.setTranslationY(0f);
+                preview.setScaleX(1f);
+                preview.setScaleY(1f);
+                preview.setRotationY(0f);
                 preview.setLayerType(View.LAYER_TYPE_NONE, null);
             }
-            private void show(ImageView preview, float translationX) {
-                // posição fora da tela ANTES de mostrar
-                preview.setTranslationX(translationX);
-                preview.setAlpha(1f);
+            private void show(ImageView preview, float dx,
+                              int direction) {
+                // a imagem que entra segue a transição escolhida
+                // (antes sempre deslizava a largura inteira):
+                // posição/alpha/escala/rotação pelo progresso,
+                // assentando em identidade exata ao trocar
+                int width = Math.max(1, zoom.getWidth());
+                float progress = Math.min(1f, Math.abs(dx) / width);
+                float[] style = Motion.incomingSwipeStyle(
+                        Appearance.transition, progress, direction);
+                preview.setTranslationX(direction * width * style[3]
+                        * (1f - progress));
+                preview.setTranslationY(style[2]
+                        * zoom.getResources().getDisplayMetrics().density);
+                preview.setAlpha(style[0]);
+                preview.setScaleX(style[1]);
+                preview.setScaleY(style[1]);
+                preview.setCameraDistance(900f
+                        * zoom.getResources().getDisplayMetrics().density);
+                preview.setRotationY(style[4]);
                 preview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 if (preview.getVisibility() != 0) {
                     preview.setVisibility(0);
@@ -95,10 +115,10 @@ final class ViewerViews {
                     hide(nextPreview);
                 } else if (dx < 0) {
                     hide(prevPreview);
-                    show(nextPreview, width + dx);
+                    show(nextPreview, dx, 1);
                 } else {
                     hide(nextPreview);
-                    show(prevPreview, -width + dx);
+                    show(prevPreview, dx, -1);
                 }
             }
             @Override public void onSwipePage(int direction) {

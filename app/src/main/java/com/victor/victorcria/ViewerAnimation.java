@@ -66,7 +66,7 @@ final class ViewerAnimation {
         zoom.animate()
                 .scaleX(1f).scaleY(1f)
                 .translationX(0f).translationY(0f).alpha(1f)
-                .setDuration(Motion.duration(340L))
+                .setDuration(Motion.duration(Motion.TAB_BASE_MS))
                 .setInterpolator(MotionCurves.OUT)
                 .withEndAction(zoom::hideSwipePreviews)
                 .start();
@@ -99,7 +99,7 @@ final class ViewerAnimation {
                 .scaleY(sc[1])
                 .translationX(from.centerX() - w / 2f)
                 .translationY(from.centerY() - h / 2f)
-                .setDuration(Motion.duration(260L))
+                .setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS))
                 .setInterpolator(MotionCurves.STANDARD)
                 .withEndAction(onDone)
                 .start();

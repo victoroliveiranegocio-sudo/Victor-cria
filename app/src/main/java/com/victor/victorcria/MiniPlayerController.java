@@ -119,7 +119,7 @@ final class MiniPlayerController {
         }
         if (!store.miniPlayerEnabled) {
             host.miniPlayerPlaying = false;
-            host.miniPlayerView.setVisibility(8);
+            hide(host);
             attach(host, null);
             return;
         }
@@ -139,13 +139,13 @@ final class MiniPlayerController {
                 if ("fallback".equals(host.miniPlayerDismissedKey)) {
                     host.miniPlayerDismissedKey = "";
                 }
-                host.miniPlayerView.setVisibility(8);
+                hide(host);
                 return;
             }
             host.miniPlayerFallback = true;
             host.miniPlayerTrackKey = "fallback";
             if ("fallback".equals(host.miniPlayerDismissedKey)) {
-                host.miniPlayerView.setVisibility(8);
+                hide(host);
                 return;
             }
             host.miniPlayerCover.setImageBitmap(null);
@@ -191,7 +191,7 @@ final class MiniPlayerController {
             host.miniPlayerCover.setImageBitmap(bitmap);
         }
         if (sb2.equals(host.miniPlayerDismissedKey)) {
-            host.miniPlayerView.setVisibility(8);
+            hide(host);
             return;
         }
         host.miniPlayerTitle.setText((string == null || string.trim().isEmpty()) ? "Tocando agora" : string.trim());
@@ -235,11 +235,31 @@ final class MiniPlayerController {
 
     static void show(MainActivity host) {
         boolean z = host.miniPlayerView.getVisibility() != 0;
+        host.miniPlayerHiding = false;
         host.miniPlayerView.setVisibility(0);
         MiniPlayerViews.applyCollapsed(host);
         if (z) {
             position(host);
+            TransitionAnim.applyEnter(host, host.miniPlayerView,
+                    1, true);
         }
+    }
+
+    /** Some na transição escolhida, sem o refresh periódico
+     *  reiniciar a saída a cada chamada. */
+    static void hide(MainActivity host) {
+        if (host.miniPlayerView == null
+                || host.miniPlayerView.getVisibility() != 0
+                || host.miniPlayerHiding) {
+            return;
+        }
+        host.miniPlayerHiding = true;
+        TransitionAnim.applyExit(host, host.miniPlayerView,
+                -1, true, () -> {
+                    host.miniPlayerHiding = false;
+                    host.miniPlayerView.setVisibility(8);
+                    TransitionAnim.reset(host.miniPlayerView);
+                });
     }
 
     static void startMonitoring(MainActivity host) {
