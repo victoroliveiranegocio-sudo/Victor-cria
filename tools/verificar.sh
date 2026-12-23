@@ -644,7 +644,7 @@ must "centro guardado antes de girar" "prepareForOrientationChange" BoardView.ja
 must "centro reaplicado no novo tamanho" "translationForCenter" BoardView.java
 must "regra pura de orientacao" "modeFor" BoardOrientation.java
 must "funcao rodar catalogada" "rodar_paisagem" IconCatalog.java
-# abertura rastreavel ao menu atual, sem piscar antes do Iniciar
+# abertura rastreavel ao menu atual, sem piscar antes da escolha
 must "menu atual atras da splash" "prepareHomeMenuBehindSplash" MainActivity.java
 must "fundo abertura com menu vigente" "captureSplashBackdrop" MainActivity.java
 must "captura exclui so a splash" "captureBlurredExcluding" BlurUtil.java
@@ -875,7 +875,17 @@ must "tinta baseada na imagem de fundo" "backgroundTint" UiChrome.java
 must "menu inicial cartao translucido sobre desfoque" "MENU_CARD_ALPHA" UiChrome.java
 must "menu inicial fallback tingido pelo fundo" "UiChrome.backgroundTint(host)" MainMenuViews.java
 must "abertura veu tingido pelo fundo desfocado" "SPLASH_VEIL_ALPHA" SplashScreen.java
-must "iniciar sem moldura" "Iniciar sem moldura" SplashScreen.java
+check "abertura sem botao iniciar" "\"Iniciar\"" SplashScreen.java
+must "nova abertura capa gradiente transparente real" "PorterDuff.Mode.DST_IN" SplashScreen.java
+must "nova abertura forma dividida picos de luz" "picos de luz em blur" SplashScreen.java
+must "nova abertura rodape loja menu backup" "heroLabels" SplashScreen.java
+must "nova abertura painel desce de cima" "surge de cima para baixo" SplashScreen.java
+must "nova abertura rodape transformado" "Submenus" SplashScreen.java
+must "nova abertura voltar um nivel do painel" "startBackAction" MainActivity.java
+must "nova abertura entra na aba escolhida" "enterFromStartScreen" MainActivity.java
+must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
+must "nova abertura painel quase tela cheia" "PANEL_FRACTION = 0.93f" StartScreenPolicy.java
+if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
 must "foto abertura sem moldura" "foto sem moldura" SplashScreen.java
 check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java

@@ -1,6 +1,17 @@
 package com.victor.victorcria;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -8,203 +19,604 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Tela de início: foto de perfil, nome, versão, data/hora e botão
- *  Iniciar sobre o app atual desfocado — o menu em tela cheia
- *  vigente (tema, fundo, foto/capa e layout de agora), já montado
- *  atrás da splash opaca. O app só entra ao tocar em Iniciar, sem
- *  piscar antes. Extraída da MainActivity na refatoração. */
+/** Nova tela inicial (sem foto central + botao de entrada):
+ *  fundo escolhido desfocado atras, capa maior quadrada de
+ *  cantos arredondados esmaecendo da esquerda (solida) para a
+ *  direita (transparente real), foto de perfil quadrada de
+ *  cantos arredondados no canto sobre a capa, forma que divide
+ *  a tela em dois com a parte de baixo na cor do tema e picos
+ *  de luz em blur da imagem de fundo. No rodape: loja de temas
+ *  a esquerda, menu (3 tracinhos) no centro e backup a direita.
+ *  Ao tocar, o painel de abas surge de cima para baixo ocupando
+ *  quase toda a tela, com o fim em gradiente transparente real
+ *  deixando o rodape a mostra — e o rodape se transforma:
+ *  voltar a esquerda, menu no centro, expandir os submenus da
+ *  aba selecionada a direita. A home vigente nasce montada
+ *  atras, opaca, sem piscar o app antes da escolha. */
 final class SplashScreen {
     private SplashScreen() { }
 
+    private static final String[] TAB_NAMES = {
+            "🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta",
+            "📚  Livros", "🎓  Aulas", "🌈  Cores", "👤  Perfil",
+            "💡  Inspiração", "❓  Ajuda", "🔗  Histórico de links",
+            "💾  Backup", "🛍️  Loja de temas"};
+
+    /** Forma de baixo do hero: divide a tela em dois com picos
+     *  suaves, cor do tema e reflexos da imagem de fundo como
+     *  picos de luz desfocados mesclados nela. */
+    static final class HeroView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int tint = Ui.BG;
+
+        HeroView(MainActivity host) { super(host); }
+
+        void setTint(int tint) {
+            this.tint = tint;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            float split = StartScreenPolicy.splitYPx(h);
+            Path shape = new Path();
+            shape.moveTo(0, split + h * 0.035f);
+            shape.cubicTo(w * 0.22f, split - h * 0.055f,
+                    w * 0.38f, split + h * 0.045f,
+                    w * 0.58f, split - h * 0.010f);
+            shape.cubicTo(w * 0.76f, split - h * 0.065f,
+                    w * 0.88f, split + h * 0.020f,
+                    w, split - h * 0.030f);
+            shape.lineTo(w, h);
+            shape.lineTo(0, h);
+            shape.close();
+            paint.setShader(new LinearGradient(0, split, 0, h,
+                    FrostedGlass.withAlpha(
+                            FrostedGlass.blend(Ui.BG, tint, 0.35f), 242),
+                    Ui.BG, Shader.TileMode.CLAMP));
+            canvas.drawPath(shape, paint);
+            paint.setShader(null);
+            // picos de luz em blur: reflexos da imagem de fundo
+            // mesclados na cor do tema, recortados pela forma
+            canvas.save();
+            canvas.clipPath(shape);
+            float[][] peaks = {
+                    {0.16f, 0.66f, 0.42f}, {0.82f, 0.60f, 0.36f},
+                    {0.55f, 0.88f, 0.48f}};
+            int[] colors = {tint, Ui.ACCENT, tint};
+            for (int i = 0; i < peaks.length; i++) {
+                float cx = w * peaks[i][0];
+                float cy = h * peaks[i][1];
+                float r = Math.max(w, h) * peaks[i][2];
+                paint.setShader(new RadialGradient(cx, cy, r,
+                        FrostedGlass.withAlpha(colors[i], 72),
+                        FrostedGlass.withAlpha(colors[i], 0),
+                        Shader.TileMode.CLAMP));
+                canvas.drawCircle(cx, cy, r, paint);
+            }
+            paint.setShader(null);
+            canvas.restore();
+        }
+    }
+
+    /** Capa maior, mesmo formato quadrado de cantos arredondados
+     *  da foto: solida a esquerda e esmaecendo ate transparencia
+     *  real a direita (DST_IN), revelando o fundo desfocado. */
+    static final class CoverView extends View {
+        private final MainActivity host;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
+                | Paint.FILTER_BITMAP_FLAG);
+        private Bitmap bitmap;
+
+        CoverView(MainActivity host, Bitmap bitmap) {
+            super(host);
+            this.host = host;
+            this.bitmap = bitmap;
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            RectF rect = new RectF(0, 0, w, h);
+            float radius = host.dp(30);
+            int layer = canvas.saveLayer(rect, null);
+            Path clip = new Path();
+            clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            canvas.clipPath(clip);
+            if (bitmap != null && !bitmap.isRecycled()) {
+                float scale = Math.max((float) w / bitmap.getWidth(),
+                        (float) h / bitmap.getHeight());
+                float dw = bitmap.getWidth() * scale;
+                float dh = bitmap.getHeight() * scale;
+                RectF dst = new RectF((w - dw) / 2f, (h - dh) / 2f,
+                        (w + dw) / 2f, (h + dh) / 2f);
+                canvas.drawBitmap(bitmap, null, dst, paint);
+            } else {
+                paint.setShader(new LinearGradient(0, 0, w, h,
+                        Ui.SURFACE_ALT, Ui.ACCENT, Shader.TileMode.CLAMP));
+                canvas.drawRect(rect, paint);
+                paint.setShader(null);
+            }
+            // gradiente da imagem solida para o esmaecido
+            // transparente real, da esquerda para a direita
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            paint.setShader(new LinearGradient(0, 0, w, 0,
+                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x00000000},
+                    new float[]{0f, 0.30f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(rect, paint);
+            paint.setShader(null);
+            paint.setXfermode(null);
+            canvas.restoreToCount(layer);
+        }
+    }
+
+    /** Painel de abas: desce de cima ocupando quase toda a tela;
+     *  o fim some em gradiente transparente real (alfa da regra
+     *  pura), deixando o rodape transformado a mostra. */
+    static final class PanelView extends FrameLayout {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int tint = Ui.SURFACE;
+
+        PanelView(MainActivity host) { super(host); }
+
+        void setTint(int tint) {
+            this.tint = tint;
+            invalidate();
+        }
+
+        @Override protected void dispatchDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w > 0 && h > 0) {
+                Path shape = new Path();
+                shape.moveTo(0, 0);
+                shape.lineTo(w, 0);
+                shape.lineTo(w, h * 0.965f);
+                shape.cubicTo(w * 0.78f, h * 1.005f,
+                        w * 0.62f, h * 0.945f, w * 0.44f, h * 0.985f);
+                shape.cubicTo(w * 0.26f, h * 1.010f,
+                        w * 0.12f, h * 0.950f, 0, h * 0.980f);
+                shape.close();
+                int top = FrostedGlass.blend(Ui.SURFACE, tint, 0.30f);
+                paint.setShader(new LinearGradient(0, 0, 0, h,
+                        new int[]{
+                                FrostedGlass.withAlpha(top,
+                                        StartScreenPolicy.PANEL_TOP_ALPHA),
+                                FrostedGlass.withAlpha(top,
+                                        StartScreenPolicy.PANEL_TOP_ALPHA),
+                                FrostedGlass.withAlpha(top, 0)},
+                        new float[]{0f,
+                                StartScreenPolicy.PANEL_FADE_START, 1f},
+                        Shader.TileMode.CLAMP));
+                canvas.drawPath(shape, paint);
+                paint.setShader(null);
+            }
+            super.dispatchDraw(canvas);
+        }
+    }
+
+    private static Bitmap decodeCover(MainActivity host, Store store) {
+        try {
+            if (host.coverCache != null
+                    && !host.coverCache.isRecycled()) {
+                return host.coverCache;
+            }
+            if (store.hasProfileCover()) {
+                Bitmap bmp = ImageUtil.decodeSampled(
+                        store.profileCoverFile(), 900);
+                if (bmp != null) return bmp;
+            }
+            if (store.hasProfilePhoto()) {
+                Bitmap bmp = ImageUtil.decodeSampled(
+                        store.profilePhotoFile(), 720);
+                if (bmp != null) return bmp;
+            }
+            if (host.themePhotoDisplay != null
+                    && !host.themePhotoDisplay.isRecycled()) {
+                return host.themePhotoDisplay;
+            }
+            if (store.hasThemePhoto()) {
+                return ImageUtil.decodeSampled(store.themePhotoFile(), 720);
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     static void show(MainActivity host, FrameLayout root, Store store) {
         host.splashShowing = true;
+        host.startPanelOpen = false;
+        host.startBackAction = null;
         try {
             FrameLayout splash = new FrameLayout(host);
-            // já nasce pronta e opaca no primeiro quadro (sem a tela
-            // do app piscar antes); o fundo desfocado entra logo
-            // depois do layout, atrás do conteúdo já visível
+            // ja nasce pronta e opaca no primeiro quadro (sem a
+            // tela do app piscar antes da escolha)
             splash.setBackgroundColor(Ui.BG);
             splash.setClickable(true);
             splash.setFocusable(true);
-            // acima de menu/submenu/escolha (24dp) e das demais
-            // camadas da raiz: sem isto o menu da abertura, mesmo
-            // inserido abaixo, desenhava por cima da splash e ela
-            // só aparecia ao fechar o menu, nunca dispensada
             splash.setElevation(host.dp(
                     MenuNavigation.SPLASH_ELEVATION_DP));
             host.splashView = splash;
             host.splashBackdropView = null;
             host.splashVeil = null;
-    
+
+            Appearance.load(host);
+            String nome = store.profileName == null ? ""
+                    : store.profileName.trim();
+            String foco = store.profileFocus == null ? ""
+                    : store.profileFocus.trim();
+
+            // forma dividida + picos de luz (fundo desfocado entra
+            // atras dela quando a captura assenta)
+            HeroView hero = new HeroView(host);
+            hero.setTag("vc-start-hero");
+            splash.addView(hero, new FrameLayout.LayoutParams(-1, -1));
+
+            // capa maior no topo, gradiente solido -> transparente
+            CoverView cover = new CoverView(host, decodeCover(host, store));
+            cover.setTag("vc-start-cover");
+            FrameLayout.LayoutParams coverLp =
+                    new FrameLayout.LayoutParams(-1, host.dp(340));
+            coverLp.gravity = Gravity.TOP;
+            coverLp.setMargins(host.dp(18), host.dp(30),
+                    host.dp(18), 0);
+            splash.addView(cover, coverLp);
+
             String versao = "";
             try {
                 versao = "v" + host.getPackageManager()
                         .getPackageInfo(host.getPackageName(), 0).versionName;
             } catch (Exception ignored) { }
-            TextView versionText = host.text(versao, 12.0f, Ui.TEXT_DIM, false);
-            versionText.setGravity(17);
+            TextView appName = host.text("VICTOR CRIA", 13.0f,
+                    Ui.TEXT_DIM, true);
+            appName.setLetterSpacing(0.18f);
+            FrameLayout.LayoutParams appLp =
+                    new FrameLayout.LayoutParams(-2, -2);
+            appLp.gravity = Gravity.TOP | Gravity.START;
+            appLp.setMargins(host.dp(24), host.dp(14), 0, 0);
+            splash.addView(appName, appLp);
+            TextView versionText = host.text(versao, 12.0f,
+                    Ui.TEXT_DIM, false);
             FrameLayout.LayoutParams versionLp =
-                    new FrameLayout.LayoutParams(-1, -2);
-            versionLp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
-            versionLp.topMargin = host.dp(28);
+                    new FrameLayout.LayoutParams(-2, -2);
+            versionLp.gravity = Gravity.TOP | Gravity.END;
+            versionLp.setMargins(0, host.dp(14), host.dp(24), 0);
             splash.addView(versionText, versionLp);
 
-            // relógio grande translúcido opcional (loja de temas,
-            // inspirado nas referências): só estilo — foto, nome e
-            // botão Iniciar continuam nos mesmos lugares e fluxo
-            Appearance.load(host);
-            if (Appearance.splashClock == 1) {
-                java.text.SimpleDateFormat clockFmt = new java.text.SimpleDateFormat(
-                        "HH:mm", new Locale("pt", "BR"));
-                TextView clock = host.text(clockFmt.format(new java.util.Date()),
-                        76.0f, Ui.TEXT, false);
-                clock.setGravity(17);
-                clock.setAlpha(0.55f);
-                clock.setTypeface(android.graphics.Typeface.create(
-                        "sans-serif-condensed", android.graphics.Typeface.NORMAL));
-                FrameLayout.LayoutParams clockLp =
-                        new FrameLayout.LayoutParams(-1, -2);
-                clockLp.gravity = android.view.Gravity.TOP
-                        | android.view.Gravity.CENTER_HORIZONTAL;
-                clockLp.topMargin = host.dp(52);
-                splash.addView(clock, clockLp);
-            }
-    
-            LinearLayout center = new LinearLayout(host);
-            center.setOrientation(1);
-            center.setGravity(17);
+            // foto de perfil quadrada de cantos arredondados, no
+            // canto sobre a capa, sem moldura nenhuma
             FrameLayout photo = new FrameLayout(host);
             photo.setTag("vc-splash-photo");
-            // foto sem moldura: nenhum fundo/caixa atras dela; sem
-            // foto, so a inicial sobre o vidro fosco tingido
             photo.setBackground(null);
             photo.setClipToOutline(true);
             photo.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
+                @Override public void getOutline(View view,
+                        Outline outline) {
                     outline.setRoundRect(0, 0, view.getWidth(),
                             view.getHeight(), host.dp(28));
                 }
             });
-            String nome = store.profileName == null ? ""
-                    : store.profileName.trim();
             TextView initial = host.text(nome.isEmpty() ? "?"
                     : nome.substring(0, 1).toUpperCase(Locale.ROOT),
-                    64.0f, Ui.TEXT, true);
+                    48.0f, Ui.TEXT, true);
             initial.setGravity(17);
             photo.addView(initial, new FrameLayout.LayoutParams(-1, -1));
             ImageView photoImg = new ImageView(host);
             photoImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
             photo.addView(photoImg, new FrameLayout.LayoutParams(-1, -1));
-            // entrada: foto de perfil comum, parada, sem mascote
-            // nem animacao
             if (store.hasProfilePhoto()) {
-            // foto atual do perfil, lida na hora: trocou no perfil,
-            // a tela de início acompanha na próxima abertura
-                android.graphics.Bitmap bmp = ImageUtil.decodeSampled(
+                Bitmap bmp = ImageUtil.decodeSampled(
                         store.profilePhotoFile(), 384);
                 if (bmp != null) {
                     photoImg.setImageBitmap(bmp);
                     initial.setVisibility(8);
                 }
             }
-            LinearLayout.LayoutParams photoLp =
-                    new LinearLayout.LayoutParams(host.dp(168), host.dp(168));
-            photoLp.gravity = 17;
-            center.addView(photo, photoLp);
-    
-            TextView appName = host.text("VICTOR CRIA", 15.0f, Ui.TEXT_DIM, true);
-            appName.setGravity(17);
-            appName.setLetterSpacing(0.18f);
-            appName.setPadding(0, host.dp(20), 0, 0);
-            center.addView(appName);
-    
-            TextView userName = host.text(nome.isEmpty() ? "Seu nome" : nome,
-                    24.0f, Ui.TEXT, true);
-            userName.setGravity(17);
-            userName.setPadding(0, host.dp(6), 0, 0);
-            center.addView(userName);
-    
-            FrameLayout.LayoutParams centerLp =
+            FrameLayout.LayoutParams photoLp =
+                    new FrameLayout.LayoutParams(host.dp(112), host.dp(112));
+            photoLp.gravity = Gravity.TOP | Gravity.START;
+            photoLp.setMargins(host.dp(24), host.dp(300), 0, 0);
+            splash.addView(photo, photoLp);
+
+            // nome/foco na parte de baixo, na cor do tema
+            LinearLayout who = new LinearLayout(host);
+            who.setOrientation(1);
+            TextView userName = host.text(
+                    nome.isEmpty() ? "Seu nome" : nome, 26.0f,
+                    Ui.TEXT, true);
+            who.addView(userName);
+            if (!foco.isEmpty()) {
+                TextView focusText = host.text(foco, 14.0f,
+                        Ui.TEXT_DIM, false);
+                focusText.setPadding(0, host.dp(4), host.dp(24), 0);
+                who.addView(focusText);
+            }
+            java.text.SimpleDateFormat fmt =
+                    new java.text.SimpleDateFormat(
+                            "EEEE, d 'de' MMMM • HH:mm",
+                            new Locale("pt", "BR"));
+            TextView dateText = host.text(
+                    fmt.format(new java.util.Date()), 12.0f,
+                    Ui.TEXT_DIM, false);
+            dateText.setPadding(0, host.dp(10), 0, 0);
+            who.addView(dateText);
+            if (Appearance.splashClock == 1) {
+                java.text.SimpleDateFormat clockFmt =
+                        new java.text.SimpleDateFormat("HH:mm",
+                                new Locale("pt", "BR"));
+                TextView clock = host.text(
+                        clockFmt.format(new java.util.Date()), 44.0f,
+                        Ui.TEXT, false);
+                clock.setAlpha(0.55f);
+                clock.setPadding(0, host.dp(8), 0, 0);
+                who.addView(clock);
+            }
+            FrameLayout.LayoutParams whoLp =
                     new FrameLayout.LayoutParams(-1, -2);
-            centerLp.gravity = 17;
-            splash.addView(center, centerLp);
-    
-            LinearLayout bottom = new LinearLayout(host);
-            bottom.setOrientation(1);
-            bottom.setGravity(17);
-            Button startBtn = host.bigButton("Iniciar", true);
-            startBtn.setTag("vc-splash-start");
-            // Iniciar sem moldura: sem caixa/fundo de destaque, so
-            // o texto solto sobre o fundo desfocado (ripple ao tocar)
-            startBtn.setBackground(UiChrome.iconOnlyBg());
-            startBtn.setElevation(0f);
-            startBtn.setTextSize(20.0f);
-            startBtn.setTextColor(ColorUtil.contrastText(Ui.BG));
-            LinearLayout.LayoutParams btnLp =
-                    new LinearLayout.LayoutParams(host.dp(200), host.dp(56));
-            btnLp.gravity = 17;
-            bottom.addView(startBtn, btnLp);
-            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat(
-                    "EEEE, d 'de' MMMM \u2022 HH:mm", new Locale("pt", "BR"));
-            TextView dateText = host.text(fmt.format(new java.util.Date()),
+            whoLp.gravity = Gravity.TOP | Gravity.START;
+            whoLp.setMargins(host.dp(24), host.dp(428), host.dp(24), 0);
+            splash.addView(who, whoLp);
+
+            // ---- painel de abas (desce de cima) ----
+            PanelView panel = new PanelView(host);
+            panel.setTag("vc-start-panel");
+            panel.setVisibility(View.GONE);
+            panel.setClickable(true);
+            panel.setElevation(host.dp(6));
+            LinearLayout panelBox = new LinearLayout(host);
+            panelBox.setOrientation(1);
+            panelBox.setPadding(host.dp(20), host.dp(34),
+                    host.dp(20), host.dp(150));
+            TextView panelTitle = host.text("Abas do app", 22.0f,
+                    Ui.TEXT, true);
+            panelBox.addView(panelTitle);
+            TextView panelHint = host.text(
+                    "Toque para selecionar · ☰ abre · ⤢ mostra os submenus",
                     12.0f, Ui.TEXT_DIM, false);
-            dateText.setGravity(17);
-            dateText.setPadding(0, host.dp(14), 0, 0);
-            bottom.addView(dateText);
-            FrameLayout.LayoutParams bottomLp =
+            panelHint.setPadding(0, host.dp(4), 0, host.dp(12));
+            panelBox.addView(panelHint);
+            ScrollView panelScroll = new ElasticScrollView(host);
+            panelScroll.setVerticalScrollBarEnabled(false);
+            LinearLayout grid = new LinearLayout(host);
+            grid.setOrientation(1);
+            panelScroll.addView(grid);
+            panelBox.addView(panelScroll,
+                    new LinearLayout.LayoutParams(-1, 0, 1f));
+            panel.addView(panelBox, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams panelLp =
+                    new FrameLayout.LayoutParams(-1, host.dp(640));
+            panelLp.gravity = Gravity.TOP;
+            splash.addView(panel, panelLp);
+
+            // ---- rodape: loja | menu | backup ----
+            LinearLayout footer = new LinearLayout(host);
+            footer.setOrientation(0);
+            footer.setGravity(Gravity.CENTER_VERTICAL);
+            footer.setPadding(host.dp(18), 0, host.dp(18), host.dp(18));
+            footer.setElevation(host.dp(8));
+            Button[] footerBtn = new Button[3];
+            TextView[] footerLabel = new TextView[3];
+            String[] heroIcons = {"🛍️", "☰", "💾"};
+            String[] heroLabels = {"Loja de temas", "Menu", "Backup"};
+            for (int i = 0; i < 3; i++) {
+                LinearLayout cell = new LinearLayout(host);
+                cell.setOrientation(1);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                Button btn = host.bigButton(heroIcons[i], i == 1);
+                btn.setBackground(UiChrome.iconOnlyBg());
+                btn.setElevation(0f);
+                btn.setContentDescription(heroLabels[i]);
+                footerBtn[i] = btn;
+                cell.addView(btn, new LinearLayout.LayoutParams(
+                        host.dp(76), host.dp(64)));
+                TextView label = host.text(heroLabels[i], 11.0f,
+                        Ui.TEXT_DIM, false);
+                label.setGravity(17);
+                footerLabel[i] = label;
+                cell.addView(label);
+                footer.addView(cell,
+                        new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+            FrameLayout.LayoutParams footerLp =
                     new FrameLayout.LayoutParams(-1, -2);
-            bottomLp.gravity = android.view.Gravity.BOTTOM
-                    | android.view.Gravity.CENTER_HORIZONTAL;
-            bottomLp.bottomMargin = host.dp(36);
-            splash.addView(bottom, bottomLp);
-    
+            footerLp.gravity = Gravity.BOTTOM;
+            splash.addView(footer, footerLp);
+
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
             splash.bringToFront();
+
             final boolean[] dismissed = {false};
-            // fundo = menu atual já montado atrás da splash opaca;
-            // espera o render inicial e captura depois do layout
-            // dele, sem piscar o app antes do Iniciar
-            splash.post(() -> scheduleBackdrop(host, splash, dismissed,
-                    0, true));
-            // capa/foto do menu decodificam fora da UI: recaptura
-            // atrás da splash quando entrarem, fundo sempre atual
-            splash.postDelayed(() -> {
-                if (!dismissed[0]) {
-                    scheduleBackdrop(host, splash, dismissed, 0, false);
+            final boolean[] panelOpen = {false};
+            final int[] selected = {StartScreenPolicy.clampTab(
+                    host.tab, TAB_NAMES.length,
+                    MainActivity.TAB_PROFILE)};
+
+            // posicoes pelo tamanho real (retrato/paisagem): capa
+            // no topo, foto no canto sobre ela, nome na parte de
+            // baixo e painel quase em tela cheia
+            Runnable layoutStart = () -> {
+                int h = splash.getHeight();
+                if (h <= 0) return;
+                boolean landscape = splash.getWidth() > h;
+                int coverH = Math.round(h * (landscape ? 0.62f : 0.46f));
+                coverLp.height = coverH;
+                cover.setLayoutParams(coverLp);
+                int photoSize = host.dp(landscape ? 84 : 112);
+                photoLp.width = photoSize;
+                photoLp.height = photoSize;
+                photoLp.topMargin = Math.max(host.dp(70),
+                        coverH - photoSize / 2);
+                photo.setLayoutParams(photoLp);
+                whoLp.topMargin = landscape
+                        ? photoLp.topMargin
+                        : photoLp.topMargin + photoSize + host.dp(14);
+                whoLp.leftMargin = landscape
+                        ? host.dp(24) + photoSize + host.dp(18)
+                        : host.dp(24);
+                who.setLayoutParams(whoLp);
+                panelLp.height = StartScreenPolicy.panelHeightPx(h);
+                panel.setLayoutParams(panelLp);
+            };
+            splash.addOnLayoutChangeListener(
+                    (v, l, t, r, b, ol, ot, orr, ob) -> layoutStart.run());
+            splash.post(layoutStart);
+
+            Runnable refreshFooter = () -> {
+                boolean open = panelOpen[0];
+                String[] icons = open
+                        ? new String[]{"‹", "☰", "⤢"} : heroIcons;
+                String[] labels = open
+                        ? new String[]{"Voltar", "Menu", "Submenus"}
+                        : heroLabels;
+                for (int i = 0; i < 3; i++) {
+                    UiChrome.applyAppIcon(host, footerBtn[i], icons[i],
+                            Design.iconBaseDp(true, true, i == 1),
+                            Ui.BG);
+                    footerBtn[i].setBackground(UiChrome.iconOnlyBg());
+                    footerBtn[i].setContentDescription(labels[i]);
+                    footerLabel[i].setText(labels[i]);
                 }
-            }, Motion.delay(550L));
-            splash.postDelayed(() -> {
-                if (!dismissed[0]) {
-                    scheduleBackdrop(host, splash, dismissed, 0, false);
+            };
+
+            // grade de abas do painel, na ordem salva do menu
+            Runnable[] refreshGrid = new Runnable[1];
+            java.util.function.IntConsumer[] enterTab = {tab -> { }};
+            refreshGrid[0] = () -> {
+                grid.removeAllViews();
+                java.util.List<Integer> order =
+                        MainMenuViews.menuOrder(host);
+                for (int i = 0; i < order.size(); i += 2) {
+                    LinearLayout row = new LinearLayout(host);
+                    row.setOrientation(0);
+                    LinearLayout.LayoutParams rowLp =
+                            new LinearLayout.LayoutParams(-1, -2);
+                    rowLp.bottomMargin =
+                            host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+                    row.setLayoutParams(rowLp);
+                    for (int j = i; j < Math.min(i + 2, order.size()); j++) {
+                        final int tab = order.get(j);
+                        boolean sel = tab == selected[0];
+                        Button item = host.bigButton(
+                                (sel ? "✓ " : "") + TAB_NAMES[tab], sel);
+                        item.setGravity(Gravity.CENTER);
+                        item.setTextSize(14.0f);
+                        item.setMinHeight(host.dp(84));
+                        item.setContentDescription(
+                                AppIcons.clean(TAB_NAMES[tab])
+                                        + (sel ? ", selecionada" : ""));
+                        item.setOnClickListener(v -> {
+                            if (StartScreenPolicy.tapEntersTab(
+                                    selected[0], tab)) {
+                                enterTab[0].accept(tab);
+                            } else {
+                                selected[0] = tab;
+                                refreshGrid[0].run();
+                            }
+                        });
+                        LinearLayout.LayoutParams cell =
+                                new LinearLayout.LayoutParams(0, -2, 1f);
+                        if (j == i) {
+                            cell.rightMargin =
+                                    host.dp(ButtonLayoutStandard.ROW_GAP_DP);
+                        }
+                        item.setLayoutParams(cell);
+                        row.addView(item);
+                    }
+                    if (order.size() - i == 1) {
+                        View spacer = new View(host);
+                        LinearLayout.LayoutParams cell =
+                                new LinearLayout.LayoutParams(0, 1, 1f);
+                        cell.leftMargin =
+                                host.dp(ButtonLayoutStandard.ROW_GAP_DP);
+                        spacer.setLayoutParams(cell);
+                        row.addView(spacer);
+                    }
+                    grid.addView(row);
                 }
-            }, Motion.delay(1500L));
-            Runnable dismiss = () -> {
+            };
+
+            Runnable closePanel = () -> {
+                if (!panelOpen[0] || dismissed[0]) return;
+                panelOpen[0] = false;
+                host.startPanelOpen = false;
+                refreshFooter.run();
+                panel.animate().cancel();
+                if (!TransitionAnim.enabled(host)) {
+                    panel.setTranslationY(0f);
+                    panel.setVisibility(View.GONE);
+                    return;
+                }
+                float out = -Math.max(panel.getHeight(), host.dp(640));
+                panel.animate().translationY(out)
+                        .setDuration(Motion.duration(Motion.TAB_BASE_MS))
+                        .setInterpolator(MotionCurves.STANDARD)
+                        .withEndAction(() -> {
+                            if (!panelOpen[0]) {
+                                panel.setVisibility(View.GONE);
+                                panel.setTranslationY(0f);
+                            }
+                        }).start();
+            };
+            // voltar do celular com o painel aberto: desce um
+            // nivel e retorna ao hero, nunca age atras da abertura
+            host.startBackAction = closePanel;
+
+            java.util.function.IntConsumer openPanel = tab -> {
+                if (dismissed[0]) return;
+                selected[0] = StartScreenPolicy.clampTab(tab,
+                        TAB_NAMES.length, MainActivity.TAB_PROFILE);
+                refreshGrid[0].run();
+                if (panelOpen[0]) return;
+                panelOpen[0] = true;
+                host.startPanelOpen = true;
+                refreshFooter.run();
+                footer.bringToFront();
+                panel.animate().cancel();
+                panel.setVisibility(View.VISIBLE);
+                panel.post(() -> {
+                    if (!panelOpen[0] || dismissed[0]) return;
+                    if (!TransitionAnim.enabled(host)) {
+                        panel.setTranslationY(0f);
+                        return;
+                    }
+                    // surge de cima para baixo, no relogio 0,80x
+                    panel.setTranslationY(
+                            -Math.max(panel.getHeight(), host.dp(640)));
+                    panel.animate().translationY(0f)
+                            .setDuration(Motion.duration(
+                                    Motion.TAB_BASE_MS))
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                });
+            };
+
+            java.util.function.BiConsumer<Integer, Boolean> dismiss =
+                    (tab, expand) -> {
                 if (dismissed[0]) return;
                 dismissed[0] = true;
                 host.splashShowing = false;
-                // durante o fade de saída a tela de início não engole
-                // toques nem foco: o app atrás já recebe a interação
+                host.startPanelOpen = false;
+                host.startBackAction = null;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
-                startBtn.setClickable(false);
-                // depois do Iniciar, sempre a tela de navegação —
-                // a mesma já montada atrás, que o fundo desfocou
-                host.openHomeMenuOnce();
-                if (host.mainMenuOverlay != null) {
-                    host.mainMenuOverlay.setImportantForAccessibility(
-                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-                }
+                for (Button b : footerBtn) b.setClickable(false);
+                panel.setClickable(false);
+                // destino ja montado atras da abertura opaca; a
+                // saida revela ele na transicao escolhida, sem
+                // piscar e com a pilha tendo a home como raiz
+                host.enterFromStartScreen(tab, expand);
                 if (host.afterSplash != null) {
-                    Runnable r = host.afterSplash; host.afterSplash = null;
+                    Runnable r = host.afterSplash;
+                    host.afterSplash = null;
                     host.mainHandler.postDelayed(r, Motion.delay(450L));
                 }
-                // saída da abertura na transição escolhida,
-                // revelando o menu já assentado atrás
                 TransitionAnim.applyExit(host, splash, -1, false, () -> {
                     if (splash.getParent() instanceof ViewGroup) {
                         ((ViewGroup) splash.getParent()).removeView(splash);
@@ -216,10 +628,37 @@ final class SplashScreen {
                     }
                 });
             };
-            // o app só inicia ao tocar em Iniciar
-            startBtn.setOnClickListener(v -> dismiss.run());
+            enterTab[0] = tab -> dismiss.accept(tab, false);
+
+            footerBtn[0].setOnClickListener(v -> {
+                if (panelOpen[0]) closePanel.run();
+                else openPanel.accept(MainActivity.TAB_THEME_STORE);
+            });
+            footerBtn[1].setOnClickListener(v -> {
+                if (panelOpen[0]) dismiss.accept(selected[0], false);
+                else openPanel.accept(selected[0]);
+            });
+            footerBtn[2].setOnClickListener(v -> {
+                if (panelOpen[0]) dismiss.accept(selected[0], true);
+                else openPanel.accept(MainActivity.TAB_BACKUP);
+            });
+
+            // fundo = home vigente ja montada atras da abertura
+            // opaca; captura depois do layout, sem piscar antes
+            splash.post(() -> scheduleBackdrop(host, splash, dismissed,
+                    0, true));
+            splash.postDelayed(() -> {
+                if (!dismissed[0]) {
+                    scheduleBackdrop(host, splash, dismissed, 0, false);
+                }
+            }, Motion.delay(550L));
+            splash.postDelayed(() -> {
+                if (!dismissed[0]) {
+                    scheduleBackdrop(host, splash, dismissed, 0, false);
+                }
+            }, Motion.delay(1500L));
         } catch (Exception ignored) {
-            // excecao no meio da montagem nao deixa a splash
+            // excecao no meio da montagem nao deixa a abertura
             // clicavel presa na tela nem a flag assentada vazando
             host.menuSettledOnce = false;
             if (host.splashView != null
@@ -228,6 +667,8 @@ final class SplashScreen {
                         .removeView(host.splashView);
             }
             host.splashShowing = false;
+            host.startPanelOpen = false;
+            host.startBackAction = null;
             host.splashView = null;
             host.splashBackdropView = null;
             host.splashVeil = null;
@@ -236,13 +677,15 @@ final class SplashScreen {
                         View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             }
             if (host.afterSplash != null) {
-                Runnable r = host.afterSplash; host.afterSplash = null; r.run();
+                Runnable r = host.afterSplash;
+                host.afterSplash = null;
+                r.run();
             }
         }
     }
 
-    /** Recaptura o fundo após girar/redimensionar com a splash na
-     *  tela: menu atual remontado atrás dela, fundo novo no lugar. */
+    /** Recaptura o fundo apos girar/redimensionar com a abertura
+     *  na tela: home atual remontada atras dela, fundo novo. */
     static void refreshBackdrop(MainActivity host) {
         FrameLayout splash = host.splashView;
         if (!host.splashShowing || splash == null
@@ -261,8 +704,6 @@ final class SplashScreen {
                 || host.splashView != splash) {
             return;
         }
-        // menu vigente atrás da splash opaca, assentado: é ele que
-        // o fundo mostra desfocado e que o Iniciar revela
         host.prepareHomeMenuBehindSplash();
         android.view.ViewTreeObserver observer =
                 host.root == null ? null : host.root.getViewTreeObserver();
@@ -285,8 +726,6 @@ final class SplashScreen {
                         }
                     };
             observer.addOnGlobalLayoutListener(listener);
-            // recaptura sem mudança de layout (capa/foto entrou):
-            // prazo curto atrás da splash, sem ficar esperando
             splash.postDelayed(() -> {
                 if (captured[0]) return;
                 captured[0] = true;
@@ -314,10 +753,8 @@ final class SplashScreen {
                 || host.splashView != splash) {
             return;
         }
-        android.graphics.Bitmap backdrop = host.captureSplashBackdrop();
+        Bitmap backdrop = host.captureSplashBackdrop();
         if (backdrop == null) {
-            // layout ainda não assentou: tenta de novo atrás da
-            // splash opaca, sem mostrar o app antes do Iniciar
             if (attempt < 12) {
                 splash.postDelayed(() -> scheduleBackdrop(host, splash,
                         dismissed, attempt + 1, animateIn),
@@ -332,6 +769,9 @@ final class SplashScreen {
             backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
             backdropView.setAlpha(animateIn
                     && TransitionAnim.enabled(host) ? 0f : 1f);
+            // atras do hero/capa/foto: e a imagem escolhida como
+            // fundo do app, desfocada, que a capa revela ao
+            // esmaecer para a direita
             splash.addView(backdropView, 0,
                     new FrameLayout.LayoutParams(-1, -1));
             host.splashBackdropView = backdropView;
@@ -340,7 +780,7 @@ final class SplashScreen {
                 backdropView.getDrawable();
         backdropView.setImageBitmap(backdrop);
         if (old instanceof android.graphics.drawable.BitmapDrawable) {
-            android.graphics.Bitmap oldBmp =
+            Bitmap oldBmp =
                     ((android.graphics.drawable.BitmapDrawable) old)
                             .getBitmap();
             if (oldBmp != null && oldBmp != backdrop
@@ -348,25 +788,25 @@ final class SplashScreen {
                 oldBmp.recycle();
             }
         }
-        // mesma coisa do cabecalho/menu: veu na cor media da
-        // imagem de fundo desfocada atras, transparencia real
         int avg = BlurUtil.averageColor(backdrop, Ui.BG);
         int tint = FrostedGlass.tintFor(avg, Ui.BG);
         View veil = host.splashVeil;
         if (veil == null || veil.getParent() != splash) {
             veil = new View(host);
             veil.setAlpha(animateIn
-                && TransitionAnim.enabled(host) ? 0f : 1f);
+                    && TransitionAnim.enabled(host) ? 0f : 1f);
             splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
             host.splashVeil = veil;
         }
         veil.setBackgroundColor(FrostedGlass.withAlpha(tint,
                 FrostedGlass.SPLASH_VEIL_ALPHA));
-        // texto legivel sobre o vidro tingido, sem moldura
-        View start = splash.findViewWithTag("vc-splash-start");
-        if (start instanceof Button) {
-            ((Button) start).setTextColor(
-                    ColorUtil.contrastText(tint));
+        View hero = splash.findViewWithTag("vc-start-hero");
+        if (hero instanceof HeroView) {
+            ((HeroView) hero).setTint(tint);
+        }
+        View panel = splash.findViewWithTag("vc-start-panel");
+        if (panel instanceof PanelView) {
+            ((PanelView) panel).setTint(tint);
         }
         View photoBox = splash.findViewWithTag("vc-splash-photo");
         if (photoBox instanceof FrameLayout
@@ -383,7 +823,8 @@ final class SplashScreen {
                     .setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
             veil.animate().cancel();
-            veil.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
+            veil.animate().alpha(1f)
+                    .setDuration(Motion.duration(Motion.TAB_BASE_MS))
                     .setInterpolator(MotionCurves.OUT).start();
         } else {
             backdropView.setAlpha(1f);

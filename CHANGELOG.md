@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.35.0
+- Nova tela inicial: capa esmaecendo sobre o fundo desfocado,
+  forma dividindo a tela, painel de abas descendo de cima.
+
 ## 3.34.3
 - Icone da Loja de temas de volta; resgate de legibilidade
   preserva o desenho.

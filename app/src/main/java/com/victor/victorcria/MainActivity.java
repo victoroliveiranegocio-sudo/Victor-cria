@@ -219,6 +219,10 @@ public class MainActivity extends Activity {
     boolean focusSearchPending = false;
     boolean splashShowing = false;
     boolean splashShownOnce = false;
+    // nova tela inicial: painel de abas aberto sobre o hero e
+    // a acao de voltar um nivel dele (fecha o painel)
+    boolean startPanelOpen = false;
+    Runnable startBackAction = null;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
     // abertura rastreável ao app atual: menu em tela cheia já
@@ -2716,14 +2720,14 @@ public class MainActivity extends Activity {
                 this.splashView);
     }
 
-    /** Monta já, atrás da splash opaca, o menu atual que o Iniciar
+    /** Monta já, atrás da splash opaca, o menu atual que a escolha
      *  vai revelar — assentado, sem animação de entrada e fora da
      *  acessibilidade até a splash sair. */
     void prepareHomeMenuBehindSplash() {
         // a tela inicial atual (capa/perfil + últimos acessos +
         // ícones no rodapé) já nasce montada atrás da splash
         // opaca: o fundo desfocado captura ela de verdade, sem
-        // piscar a tela do app antes do Iniciar
+        // piscar a tela do app antes da escolha
         this.homeMenuShownOnOpen = false;
         openHomeMenuOnce();
         this.menuSettledOnce = false;
@@ -3485,7 +3489,14 @@ public class MainActivity extends Activity {
     }
 
     private boolean doHandleBack() {
-        if (this.splashShowing) return true; // voltar não age atrás da tela de início
+        if (this.splashShowing) {
+            // painel de abas aberto: voltar desce um nivel e
+            // retorna ao hero; no hero, nao age atras da abertura
+            if (this.startPanelOpen && this.startBackAction != null) {
+                this.startBackAction.run();
+            }
+            return true;
+        }
         // camada visual mais interna primeiro, um nível por aperto:
         // pop-up de notas/junção (acima do menu, inclusive quando
         // aberto pelo submenu STAY) -> menu -> site/leitor/
@@ -3655,7 +3666,7 @@ public class MainActivity extends Activity {
         MainMenuViews.showTabSubmenu(this);
     }
 
-    /** Ao abrir o app (depois do Iniciar), cai na tela inicial:
+    /** Ao abrir o app (depois da abertura), cai na tela inicial:
      *  capa e foto de perfil como no exemplo, últimos acessos
      *  (limite de 4) e o menu de ícones no rodapé. Uma vez só
      *  por abertura. */
@@ -3672,6 +3683,30 @@ public class MainActivity extends Activity {
         }
         this.homeMenuShownOnOpen = true;
         goHome();
+    }
+
+    /** Escolha na nova tela inicial: entra na aba atras da
+     *  abertura opaca (a saida dela revela a aba assentada, sem
+     *  piscar), com a home como raiz da pilha — voltar da aba
+     *  retorna a ela, um nivel. expandSubmenu abre o submenu da
+     *  aba selecionada logo depois da saida da abertura. */
+    void enterFromStartScreen(int tabIndex, boolean expandSubmenu) {
+        this.homeMenuShownOnOpen = true;
+        if (tabIndex == TAB_PROFILE) {
+            goHome();
+        } else {
+            MainMenuViews.goTabFromBar(this, tabIndex);
+        }
+        if (this.bottomNavView != null) {
+            this.bottomNavView.setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        }
+        BottomNav.sync(this);
+        if (expandSubmenu && this.root != null) {
+            this.root.postDelayed(() -> {
+                if (!this.splashShowing) showTabSubmenu();
+            }, Motion.delay(Motion.TAB_BASE_MS));
+        }
     }
 
     /** Tela inicial = aba Perfil redesenhada (capa + foto +
@@ -4967,7 +5002,7 @@ public class MainActivity extends Activity {
             toast(sb.toString());
         }
         publishSharingShortcut();
-        // diálogos só depois do Iniciar: nada abre por cima da splash
+        // diálogos só depois da abertura: nada abre por cima da splash
         this.afterSplash = () -> {
             openHomeMenuOnce();
             // dados corrompidos/recuperados nunca em silencio
@@ -4990,10 +5025,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Tela de início: surge esmaecida e uniforme por ~2 s (ou até
-     *  tocar em Iniciar), com foto de perfil quadrada arredondada,
-     *  VICTOR CRIA, nome do usuário, versão no topo e data/hora
-     *  discretas embaixo, estilo barra do sistema. */
+    /** Nova tela inicial: capa e foto quadradas de cantos
+     *  arredondados sobre o fundo desfocado, forma dividida na
+     *  cor do tema e rodape loja/menu/backup que abre o painel
+     *  de abas descendo de cima (ver SplashScreen). */
     private void showSplashScreen() {
         // só ao iniciar o app, uma vez por abertura: nenhuma
         // navegação (Perfil ou outra aba) reexibe a tela inicial
