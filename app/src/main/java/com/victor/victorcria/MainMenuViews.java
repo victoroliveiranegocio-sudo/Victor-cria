@@ -124,13 +124,19 @@ final class MainMenuViews {
             return;
         }
         long dur = Motion.duration(MenuNavigation.OPEN_BASE_MS);
+        // veu/desfoque na mesma curva da camada que entra:
+        // fundo e submenu encaixados, um relogio so a 0,80x
+        android.view.animation.Interpolator curve =
+                MotionCurves.forKind(Math.round(Motion.pose(
+                        Appearance.transition, 1, false, false)
+                        [Motion.POSE_CURVE]));
         for (int i = 0; i < frame.overlay.getChildCount(); i++) {
             View child = frame.overlay.getChildAt(i);
             if (child instanceof ImageView || child == frame.scrim) {
                 child.setAlpha(0.0f);
                 child.animate().cancel();
                 child.animate().alpha(1.0f).setDuration(dur)
-                        .setInterpolator(MotionCurves.OUT).start();
+                        .setInterpolator(curve).start();
             }
         }
         // camada entra na transição escolhida na loja, no mesmo
@@ -172,6 +178,10 @@ final class MainMenuViews {
         top.overlay.setClickable(true);
         top.overlay.setOnTouchListener((v, e) -> true);
         long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS);
+        android.view.animation.Interpolator curve =
+                MotionCurves.forKind(Math.round(Motion.pose(
+                        Appearance.transition, -1, false, false)
+                        [Motion.POSE_CURVE]));
         MenuFrame below = host.menuFrames.size() > 1
                 ? host.menuFrames.get(host.menuFrames.size() - 2) : null;
         if (!closeAll && below != null && below.drawer != null) {
@@ -185,14 +195,14 @@ final class MainMenuViews {
                 if (f.scrim != null) {
                     f.scrim.animate().cancel();
                     f.scrim.animate().alpha(0.0f).setDuration(dur)
-                            .setInterpolator(MotionCurves.STANDARD).start();
+                            .setInterpolator(curve).start();
                 }
                 for (int i = 0; i < f.overlay.getChildCount(); i++) {
                     View child = f.overlay.getChildAt(i);
                     if (child instanceof ImageView) {
                         child.animate().cancel();
                         child.animate().alpha(0.0f).setDuration(dur)
-                                .setInterpolator(MotionCurves.STANDARD)
+                                .setInterpolator(curve)
                                 .start();
                     }
                 }
@@ -201,7 +211,7 @@ final class MainMenuViews {
                 && TransitionAnim.enabled(host)) {
             top.scrim.animate().cancel();
             top.scrim.animate().alpha(0.0f).setDuration(dur)
-                    .setInterpolator(MotionCurves.STANDARD).start();
+                    .setInterpolator(curve).start();
         }
         Runnable finish = () -> {
             if (closeAll) {

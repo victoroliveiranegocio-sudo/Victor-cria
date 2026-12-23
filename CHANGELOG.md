@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.36.0
+- Ultimos acessos na tela inicial, textos adaptativos, animacoes
+  encaixadas, capa mesclada, ondas complementares e tetrade.
+
 ## 3.35.2
 - Botoes sem caixa nem borda: so icone e nome resumido.
 

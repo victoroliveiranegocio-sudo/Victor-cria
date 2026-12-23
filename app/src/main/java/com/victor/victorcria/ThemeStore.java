@@ -576,18 +576,18 @@ final class ThemeStore {
                 profileName, profileFocus, effectiveInstalledFontId);
         card.addView(preview, new LinearLayout.LayoutParams(-1, -2));
         TextView name = host.text(preset.name + (active ? "  ✓" : ""), 15.0f,
-                active ? UiChrome.looseInk(true) : Ui.TEXT, true);
+                active ? UiChrome.looseInk(host, true) : Ui.TEXT, true);
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setPadding(0, host.dp(8), 0, 0);
         card.addView(name);
         TextView desc = host.text(preset.desc, 11.5f,
-                active ? UiChrome.looseInk(true) : Ui.TEXT_DIM, false);
+                active ? UiChrome.looseInk(host, true) : Ui.TEXT_DIM, false);
         desc.setMaxLines(3);
         desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(desc);
         if (active) {
-            TextView badge = host.text("Em uso", 11.0f, UiChrome.looseInk(true), true);
+            TextView badge = host.text("Em uso", 11.0f, UiChrome.looseInk(host, true), true);
             badge.setPadding(0, host.dp(4), 0, 0);
             card.addView(badge);
         }
@@ -1107,7 +1107,7 @@ final class ThemeStore {
             card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
             card.setBackground(UiChrome.looseButtonBg(host.dp(18))); // sem caixa
             card.addView(host.text(pack.name + (selected ? "  ✓ em uso" : ""),
-                    15.0f, selected ? UiChrome.looseInk(true) : Ui.TEXT, true));
+                    15.0f, selected ? UiChrome.looseInk(host, true) : Ui.TEXT, true));
             // amostra: até 8 glifos de verdade do pacote, sem aplicar
             LinearLayout sample = new LinearLayout(host);
             sample.setOrientation(0);
@@ -1138,7 +1138,7 @@ final class ThemeStore {
                     + IconCatalog.ENTRIES.length + " funções do app"
                     + (pack.keys.size() < IconCatalog.ENTRIES.length
                             ? "; nas faltantes fica o desenho atual." : "."),
-                    12.0f, selected ? UiChrome.looseInk(true) : Ui.TEXT_DIM, false));
+                    12.0f, selected ? UiChrome.looseInk(host, true) : Ui.TEXT_DIM, false));
             LinearLayout actions = new LinearLayout(host);
             actions.setOrientation(0);
             actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -1859,11 +1859,11 @@ final class ThemeStore {
         LinearLayout texts = new LinearLayout(host);
         texts.setOrientation(1);
         texts.addView(host.text(item.name + (active ? "  ✓" : ""), 15.0f,
-                active ? UiChrome.looseInk(true) : Ui.TEXT, true));
+                active ? UiChrome.looseInk(host, true) : Ui.TEXT, true));
         texts.addView(host.text(item.builtin
                         ? "Pré-instalado · " + item.prompt
                         : (item.prompt.isEmpty() ? "Guardado por você" : item.prompt),
-                12.0f, active ? UiChrome.looseInk(true) : Ui.TEXT_DIM, false));
+                12.0f, active ? UiChrome.looseInk(host, true) : Ui.TEXT_DIM, false));
         card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
         if (!item.builtin) {
             Button remove = host.chip("Apagar", false);

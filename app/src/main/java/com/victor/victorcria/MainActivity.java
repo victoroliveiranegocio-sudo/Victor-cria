@@ -711,10 +711,11 @@ public class MainActivity extends Activity {
         this.contentFrame.setScaleY(pose[Motion.POSE_SCALE]);
         this.contentFrame.setCameraDistance(dp(900));
         this.contentFrame.setRotationY(pose[Motion.POSE_ROT_Y]);
-        // post: anima depois de a tela ser construída, sem comer o relógio
-        // da animação nem piscar. Sem bloqueador: o toque já funciona.
-        this.contentFrame.post(() -> {
-            if (seq != this.transitionSeq || this.contentFrame == null) return;
+        // mesmo quadro do retrato que sai: o post antigo fazia
+        // a tela nova comecar um quadro depois do retrato
+        // (desencontro/piscada no inicio e no fim). A tela ja
+        // esta construida aqui; sem bloqueador de toque.
+        if (seq == this.transitionSeq && this.contentFrame != null) {
             this.contentFrame.animate()
                     .alpha(1.0f)
                     .translationX(0.0f)
@@ -730,7 +731,7 @@ public class MainActivity extends Activity {
                         this.transitionAnimating = false;
                     })
                     .start();
-        });
+        }
     }
 
     void animatePopupIn(View view) { UiChrome.animatePopupIn(this, view); }

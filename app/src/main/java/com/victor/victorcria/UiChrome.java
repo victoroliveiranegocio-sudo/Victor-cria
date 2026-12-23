@@ -122,12 +122,38 @@ final class UiChrome {
                 : ColorUtil.contrastText(bg);
     }
 
+    /** Fundo real do ambiente onde o texto solto vive: com foto
+     *  de tema, a cor media dela sob o veu da tela (nao so o BG
+     *  do tema, que ignorava a imagem e deixava texto ilegivel
+     *  sobre trecho claro/escuro); sem foto, fundo/estampa. */
+    static int environmentBg(MainActivity host) {
+        if (host != null && themePhotoOn(host)) {
+            float veil = host.themePhotoBlur <= 0 ? 180f / 255f
+                    : 150f / 255f;
+            return ColorUtil.blend(backgroundTint(host), Ui.BG, veil);
+        }
+        return AppIcons.effectiveBg();
+    }
+
+    /** Texto adaptativo ao fundo/ambiente: principal e
+     *  secundario sempre com contraste legivel sobre o fundo
+     *  real (tema, estampa ou imagem escolhida). */
+    static int adaptiveInk(MainActivity host, boolean dim) {
+        int bg = environmentBg(host);
+        return dim ? ColorUtil.dimText(bg)
+                : ColorUtil.contrastText(bg);
+    }
+
     /** Tinta do botao solto: comum legivel sobre o fundo real;
      *  selecionado na cor de destaque legivel + negrito. */
-    static int looseInk(boolean selected) {
-        int bg = AppIcons.effectiveBg();
+    static int looseInk(MainActivity host, boolean selected) {
+        int bg = environmentBg(host);
         return selected ? readableOn(bg, Ui.ACCENT)
                 : ColorUtil.contrastText(bg);
+    }
+
+    static int looseInk(boolean selected) {
+        return looseInk(null, selected);
     }
 
     /** Botão da fábrica comum: ao entrar numa pilha/fileira ele
@@ -280,7 +306,7 @@ final class UiChrome {
         button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
-        button.setTextColor(looseInk(z));
+        button.setTextColor(looseInk(host, z));
         button.setBackground(actionButtonBg(host, 0, 18, z));
         button.setElevation(0); // vidro fosco, sem contorno nenhum
         button.setStateListAnimator(null);
@@ -426,7 +452,7 @@ final class UiChrome {
         button.setTextSize(Design.TYPE_SECONDARY * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
-        button.setTextColor(looseInk(z));
+        button.setTextColor(looseInk(host, z));
         button.setBackground(actionButtonBg(host, 0, 20, z));
         button.setElevation(0);
         button.setStateListAnimator(null);
@@ -604,9 +630,11 @@ final class UiChrome {
         textView.setLineSpacing(0f, Design.LINE_SPACING);
         // adaptatividade: texto principal/secundário contrasta com o
         // fundo efetivo (tema + estampa), não com um cinza fixo
-        int effectiveBg = themePhotoOn(host) ? Ui.BG : AppIcons.effectiveBg();
-        if (i == Ui.TEXT) textView.setTextColor(ColorUtil.contrastText(effectiveBg));
-        else if (i == Ui.TEXT_DIM) textView.setTextColor(ColorUtil.dimText(effectiveBg));
+        // texto adaptativo ao fundo/ambiente em todo o app:
+        // principal/secundario contrastam com o fundo real
+        // (imagem escolhida incluida), nunca cinza fixo
+        if (i == Ui.TEXT) textView.setTextColor(adaptiveInk(host, false));
+        else if (i == Ui.TEXT_DIM) textView.setTextColor(adaptiveInk(host, true));
         else textView.setTextColor(i);
         textView.setTypeface(Appearance.typeface(z));
         return textView;
@@ -1247,7 +1275,7 @@ final class UiChrome {
         button.iconBaseDp = 38;
         applyAppIcon(host, button, str, 38, 0);
         button.setTextSize(16.0f);
-        button.setTextColor(Ui.TEXT);
+        button.setTextColor(adaptiveInk(host, false));
         button.setBackground(iconOnlyBg());
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);

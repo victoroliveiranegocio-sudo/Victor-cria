@@ -876,7 +876,8 @@ must "menu rodape some no imersivo" "host.viewerController.open" BottomNav.java
 must "menu rodape sincroniza no render" "BottomNav.sync(this)" MainActivity.java
 must "abertura cai na tela inicial" "goHome();" MainActivity.java
 must "inicio capa foto nome foco" "whoRow" ProfileTab.java
-must "ultimos acessos na home" "HomeRecents.fillSection" ProfileTab.java
+must "ultimos acessos so no hero" "HomeRecents.fillHeroSection" SplashScreen.java
+check "ultimos acessos fora do Perfil" "HomeRecents" ProfileTab.java
 must "ultimos acessos limite 4" "MAX = 4" RecentAccess.java
 must "ultimos acessos registra no render" "HomeRecents.recordCurrent(this)" MainActivity.java
 must "ultimos acessos reabre caminho" "static void open(MainActivity host, RecentAccess.Entry e)" HomeRecents.java
@@ -903,7 +904,7 @@ must "nova abertura entra na aba escolhida" "enterFromStartScreen" MainActivity.
 must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
 must "nova abertura painel quase tela cheia" "PANEL_FRACTION = 0.93f" StartScreenPolicy.java
 must "capa mescla em todas as bordas" "coverAlphaY" StartScreenPolicy.java
-must "capa fade horizontal e vertical" "mescla em blur com o fundo desfocado em TODAS as" SplashScreen.java
+must "capa fade horizontal e vertical" "fadeY" SplashScreen.java
 must "painel celula cabe sem cortar" "panelCellHeightDp" SplashScreen.java
 check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScreen.java
 must "rodape inicial botoes grandes menu maior" "footerIconDp" SplashScreen.java
@@ -988,6 +989,26 @@ must "pacote icone mono usa matriz com detalhe" "IconPack.monoMatrix(tint)" Inst
 must "chave tema do glifo 75" '"anime", "anterior", "proximo", "chevron", "tema"' IconPack.java
 must "glifo tema pincel nos conjuntos" "case AppIcons.THEME:" ArtisticGlyphsC.java
 must "glifo tema pincel vibrante neon" "case AppIcons.THEME:" ArtisticGlyphsD.java
+# hero: recentes no espaco vazio, textos adaptativos,
+# animacoes encaixadas, capa mesclada, ondas e tetrade
+must "recentes hero so icone e nome" "fillHeroSection" HomeRecents.java
+must "recentes hero reabre caminho" "openRecent" SplashScreen.java
+must "texto adaptativo ambiente real" "environmentBg" UiChrome.java
+must "texto adaptativo tinta" "adaptiveInk" UiChrome.java
+must "nome app adaptativo abertura" "vc-start-appname" SplashScreen.java
+must "textos abertura recalculam fundo" "recolorStartTexts" SplashScreen.java
+must "saida mesma curva da entrada" "mesma curva da entrada" TransitionAnim.java
+must "conteudo mesmo quadro do retrato" "mesmo quadro do retrato" MainActivity.java
+must "painel pose antes de visivel" "pose ANTES de ficar visivel" SplashScreen.java
+must "capa copia desfocada mescla" "makeBlurred" SplashScreen.java
+must "capa fade multi-paradas" "fadeX" SplashScreen.java
+check "capa sem recorte arredondado" "addRoundRect" SplashScreen.java
+must "ondas paralelas divisao" "drawParallelWaves" SplashScreen.java
+must "ondas cor complementar" "Ui.ACCENT_COMP" SplashScreen.java
+must "tetrade offsets" "HUE_OFFSETS" TetradicColor.java
+must "paleta tetradica interface" "TetradicColor.tetrad" VisualTuning.java
+must "tetrade aplicada tema" "Ui.ACCENT_COMP = palette" ThemeApplier.java
+if grep -q "TetradicColorTest" tools/testar.sh; then echo "ok: teste tetrade ligado"; else echo "FALHOU: TetradicColorTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -780,7 +780,6 @@ final class ProfileTab {
         EditText focusInput;
         EditText pinterestInput;
         LinearLayout studyBox;
-        LinearLayout recentsBox;
         LinearLayout miniBox;
         LinearLayout socialBox;
         LinearLayout trashBox;
@@ -864,7 +863,6 @@ final class ProfileTab {
                 String.valueOf(host.store.studyTime.size()),
                 String.valueOf(studySeconds), studyBoards.toString(),
                 boards.toString(),
-                HomeRecents.stamp(host),
                 String.valueOf(now / 86400000L),
                 String.valueOf(host.store.trashEnabled),
                 String.valueOf(host.store.trashCount()));
@@ -1002,9 +1000,6 @@ final class ProfileTab {
         String sections = sectionsStamp(host);
         if (!sections.equals(pv.sectionsStamp)) {
             pv.sectionsStamp = sections;
-            if (pv.recentsBox != null) {
-                HomeRecents.fillSection(host, pv.recentsBox);
-            }
             fillStudyBox(host, pv.studyBox);
             pv.miniBox.removeAllViews();
             addMiniPlayerSection(host, pv.miniBox);
@@ -1164,12 +1159,8 @@ final class ProfileTab {
         whoRow.addView(whoText);
         coverFrame.addView(whoRow);
         linearLayout3.addView(coverFrame);
-        // últimos caminhos acessados (limite de 4), logo abaixo
-        // da capa/perfil, como no exemplo
-        pv.recentsBox = new LinearLayout(host);
-        pv.recentsBox.setOrientation(1);
-        linearLayout3.addView(pv.recentsBox);
-        HomeRecents.fillSection(host, pv.recentsBox);
+        // ultimos acessos sairam da aba Perfil: moram so na
+        // tela inicial/hero, no espaco vazio da parte de baixo
         LinearLayout linearLayout5 = new LinearLayout(host);
         pv.photoButtons = linearLayout5;
         linearLayout5.setOrientation(0);

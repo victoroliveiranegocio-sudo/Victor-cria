@@ -128,7 +128,11 @@ final class TransitionAnim {
                 .rotationY(pose[Motion.POSE_ROT_Y])
                 .setDuration(Motion.duration(
                         Math.round(pose[Motion.POSE_DURATION_BASE])))
-                .setInterpolator(MotionCurves.STANDARD)
+                // mesma curva da entrada: os dois lados da troca
+                // (quem sai e quem entra) andam encaixados no
+                // mesmo relogio 0,80x, sem um adiantar do outro
+                .setInterpolator(MotionCurves.forKind(
+                        Math.round(pose[Motion.POSE_CURVE])))
                 .withEndAction(() -> {
                     if (isCurrent(view, gen) && endAction != null) {
                         endAction.run();

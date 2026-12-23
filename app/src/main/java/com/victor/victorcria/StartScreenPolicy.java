@@ -56,8 +56,10 @@ final class StartScreenPolicy {
      *  fundo desfocado atras dela — sem borda a mostra. */
     static int coverAlphaX(float x) {
         float u = clamp01(x);
-        float in = smooth(u / 0.10f);
-        float out = 1f - smooth((u - 0.32f) / 0.68f);
+        // fades longos: fade curto + gradiente linear deixava
+        // a borda da capa a mostra contra o fundo desfocado
+        float in = smooth(u / 0.18f);
+        float out = 1f - smooth((u - 0.38f) / 0.62f);
         return Math.round(255f * Math.min(in, out));
     }
 
@@ -67,8 +69,8 @@ final class StartScreenPolicy {
      *  corte seco em nenhuma borda. */
     static int coverAlphaY(float y) {
         float u = clamp01(y);
-        float in = smooth(u / 0.10f);
-        float out = 1f - smooth((u - 0.70f) / 0.30f);
+        float in = smooth(u / 0.16f);
+        float out = 1f - smooth((u - 0.52f) / 0.48f);
         return Math.round(255f * Math.min(in, out));
     }
 

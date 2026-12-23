@@ -608,7 +608,7 @@ final class StudyController {
             buttonArr[i].setTextColor(z
                     ? UiChrome.readableOn(AppIcons.effectiveBg(),
                             host.PRIORITY_COLORS[i])
-                    : UiChrome.looseInk(false));
+                    : UiChrome.looseInk(host, false));
             buttonArr[i].setTypeface(Appearance.typeface(z));
             Button button = buttonArr[i];
             StringBuilder sb = new StringBuilder();

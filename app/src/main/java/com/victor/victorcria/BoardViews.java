@@ -124,7 +124,7 @@ final class BoardViews {
         boolean z2 = boardView.connectMode;
         host.applyAppIcon(boardConnectButton, z2 ? "🔗 Conectando…" : "🔗 Conectar", 20, 0);
         boardConnectButton.setBackground(host.actionButtonBg(0, 18, z2));
-        boardConnectButton.setTextColor(UiChrome.looseInk(z2));
+        boardConnectButton.setTextColor(UiChrome.looseInk(host, z2));
         boardConnectButton.setTypeface(Appearance.typeface(z2));
     }
 

@@ -80,6 +80,11 @@ final class ThemeApplier {
             Ui.SURFACE = palette[1];
             Ui.ACCENT = palette[2];
             Ui.SURFACE_ALT = palette[3];
+            if (palette.length > 6) {
+                Ui.ACCENT_COMP = palette[4];
+                Ui.ACCENT_PARTNER = palette[5];
+                Ui.ACCENT_PARTNER_COMP = palette[6];
+            }
         } catch (Exception e) {
             return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
         }

@@ -7,10 +7,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Últimos caminhos acessados na tela inicial, logo abaixo da
- *  capa/foto de perfil: outras abas, pasta, imagem, PDF,
- *  prancheta, cores e site — limite de 4, o mais recente
- *  primeiro. Tocar reabre exatamente aquele caminho, com o
+/** Últimos caminhos acessados SO na tela inicial/hero (nao na
+ *  aba Perfil), ocupando o espaco vazio da parte de baixo:
+ *  outras abas, pasta, imagem, PDF, prancheta, cores e site —
+ *  limite de 4, o mais recente primeiro, so icone e nome
+ *  resumido. Tocar reabre exatamente aquele caminho, com o
  *  voltar retornando um nível à tela inicial. */
 final class HomeRecents {
     private HomeRecents() { }
@@ -303,6 +304,122 @@ final class HomeRecents {
             if (id.equals(topic.id)) return topic;
         }
         return null;
+    }
+
+
+    /** Recentes do hero: fileira unica de ate 4, so icone (ou
+     *  miniatura) e nome resumido, sem caixa nem subtitulo,
+     *  ocupando o espaco vazio abaixo de nome/foco/data.
+     *  Vazio = secao escondida, sem mensagem ocupando a tela.
+     *  onOpen decide a saida da tela inicial antes de reabrir. */
+    static void fillHeroSection(MainActivity host, LinearLayout box,
+            java.util.function.Consumer<RecentAccess.Entry> onOpen) {
+        box.removeAllViews();
+        java.util.List<RecentAccess.Entry> list = load(host);
+        java.util.List<RecentAccess.Entry> valid =
+                new java.util.ArrayList<>();
+        for (RecentAccess.Entry e : list) {
+            if (resolve(host, e) != null) valid.add(e);
+        }
+        if (valid.size() != list.size()) save(host, valid);
+        if (valid.isEmpty()) {
+            box.setVisibility(View.GONE);
+            return;
+        }
+        box.setVisibility(View.VISIBLE);
+        TextView title = host.text("Últimos acessos", 13.0f,
+                Ui.TEXT_DIM, true);
+        title.setTag("vc-hero-recents-title");
+        title.setPadding(0, 0, 0, host.dp(10));
+        box.addView(title);
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        for (int i = 0; i < valid.size(); i++) {
+            View cell = heroCell(host, valid.get(i), onOpen);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(0, -2, 1.0f);
+            if (i > 0) lp.leftMargin = host.dp(8);
+            cell.setLayoutParams(lp);
+            row.addView(cell);
+        }
+        box.addView(row);
+    }
+
+    private static View heroCell(MainActivity host,
+            RecentAccess.Entry entry,
+            java.util.function.Consumer<RecentAccess.Entry> onOpen) {
+        Resolved r = resolve(host, entry);
+        LinearLayout cell = new LinearLayout(host);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        // so icone e nome resumido: sem caixa, sem moldura
+        cell.setBackground(UiChrome.looseButtonBg(host.dp(20)));
+        cell.setClickable(true);
+        cell.setFocusable(true);
+        if (r == null) return cell;
+        int iconDp = Math.min(68, Math.max(52,
+                Design.recentIconDp(Appearance.recentIconPercent)));
+        FrameLayout thumb = new FrameLayout(host);
+        boolean media = r.thumbImage != null || r.thumbBook != null;
+        if (media) {
+            thumb.setClipToOutline(true);
+            thumb.setOutlineProvider(
+                    new android.view.ViewOutlineProvider() {
+                        @Override public void getOutline(View view,
+                                android.graphics.Outline outline) {
+                            outline.setRoundRect(0, 0,
+                                    view.getWidth(), view.getHeight(),
+                                    host.dp(18));
+                        }
+                    });
+        }
+        LinearLayout.LayoutParams thumbLp =
+                new LinearLayout.LayoutParams(host.dp(iconDp),
+                        host.dp(iconDp));
+        thumbLp.gravity = Gravity.CENTER_HORIZONTAL;
+        thumb.setLayoutParams(thumbLp);
+        if (r.thumbImage != null) {
+            ImageView img = new ImageView(host);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.addView(img, new FrameLayout.LayoutParams(-1, -1));
+            host.loadThumbInto(img, r.thumbImage);
+        } else if (r.thumbBook != null) {
+            ImageView img = new ImageView(host);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            TextView fallback = host.text("📚", 28.0f,
+                    Ui.TEXT_DIM, false);
+            fallback.setGravity(Gravity.CENTER);
+            thumb.addView(fallback,
+                    new FrameLayout.LayoutParams(-1, -1));
+            thumb.addView(img, new FrameLayout.LayoutParams(-1, -1));
+            host.loadBookThumbInto(img, fallback, r.thumbBook);
+        } else {
+            ImageView icon = new ImageView(host);
+            icon.setBackground(null);
+            icon.setImageDrawable(AppIcons.forLabel(
+                    r.emojiLabel.substring(
+                            0, r.emojiLabel.indexOf(' ')),
+                    host.dp(iconDp), 0));
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setClickable(false);
+            icon.setFocusable(false);
+            thumb.addView(icon, new FrameLayout.LayoutParams(-1, -1));
+        }
+        cell.addView(thumb);
+        TextView name = host.text(r.title, 12.0f, Ui.TEXT, true);
+        name.setTag("vc-hero-recents-name");
+        name.setGravity(Gravity.CENTER);
+        name.setMaxLines(1);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(0, host.dp(7), 0, 0);
+        cell.addView(name);
+        cell.setContentDescription("Abrir " + r.title);
+        cell.setOnClickListener(v -> {
+            if (onOpen != null) onOpen.accept(entry);
+            else open(host, entry);
+        });
+        return cell;
     }
 
     private static View card(MainActivity host,

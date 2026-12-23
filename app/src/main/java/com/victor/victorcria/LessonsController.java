@@ -421,7 +421,7 @@ final class LessonsController {
     private void styleLessonChip(Button chip, String label, boolean selected) {
         if (chip == null) return; // chips recolhidos p/ submenu
         host.applyAppIcon(chip, label, 24, 0);
-        chip.setTextColor(UiChrome.looseInk(selected));
+        chip.setTextColor(UiChrome.looseInk(host, selected));
         chip.setTypeface(Appearance.typeface(selected));
         chip.setBackground(host.actionButtonBg(0, 20, selected));
     }

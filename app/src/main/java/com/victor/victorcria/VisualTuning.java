@@ -54,8 +54,14 @@ public final class VisualTuning {
 
     /** Paleta efetiva da interface a partir das cores salvas do
      *  tema, sem reescrever as cores originais: arrastar a barra
-     *  nao acumula efeito. Retorna {fundo, superficie, acento,
-     *  superficie alternativa}. */
+     *  nao acumula efeito. Complementacao quadrupla (tetradica
+     *  retangular) do acento: ele continua dominante, a
+     *  complementar (+180) tinge a superficie, a parceira (+60)
+     *  a superficie alternativa e a parceira da complementar
+     *  (+240) o fundo — doses pequenas, so na interface, para
+     *  a legibilidade e a identidade do tema nao cairem.
+     *  Retorna {fundo, superficie, acento, superficie
+     *  alternativa, complementar, parceira, parceiraComp}. */
     public static int[] palette(int rawBg, int rawSurface,
                                 int rawAccent, int percent) {
         int p = clampSaturationPercent(percent);
@@ -65,13 +71,25 @@ public final class VisualTuning {
                         - SATURATION_MIN_PERCENT);
         int accent = VividColor.vivid(rawAccent, factor,
                 0.05f + lift * 0.08f);
+        int[] tetrad = TetradicColor.tetrad(accent);
+        int partner = tetrad[1];
+        int complement = tetrad[2];
+        int partnerComp = tetrad[3];
+        // dose pequena da complementar: dose grande neutraliza
+        // a superficie (cor oposta mistura cinza) e apaga o tema
         int surface = VividColor.vivid(
-                blend(rawSurface, accent, 0.05f + lift * 0.10f),
-                factor + 0.10f, 0.05f + lift * 0.07f);
+                blend(blend(rawSurface, accent,
+                                0.03f + lift * 0.05f),
+                        complement, 0.015f + lift * 0.03f),
+                factor + 0.10f, 0.06f + lift * 0.08f);
         int bg = VividColor.vivid(
-                blend(rawBg, accent, 0.03f + lift * 0.07f),
+                blend(rawBg, partnerComp, 0.02f + lift * 0.05f),
                 factor, 0.04f + lift * 0.06f);
-        int surfaceAlt = blend(surface, bg, 0.38f);
-        return new int[]{bg, surface, accent, surfaceAlt};
+        int surfaceAlt = VividColor.vivid(
+                blend(blend(surface, bg, 0.38f), partner,
+                        0.03f + lift * 0.05f),
+                factor, 0.03f + lift * 0.04f);
+        return new int[]{bg, surface, accent, surfaceAlt,
+                complement, partner, partnerComp};
     }
 }

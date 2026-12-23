@@ -325,7 +325,7 @@ final class ColorsController {
             Button chip = cv.topicChips.get(i);
             boolean sel = topic == i;
             host.applyAppIcon(chip, topics[i], 24, 0);
-            chip.setTextColor(UiChrome.looseInk(sel));
+            chip.setTextColor(UiChrome.looseInk(host, sel));
             chip.setTypeface(Appearance.typeface(sel));
             chip.setBackground(host.actionButtonBg(0, 20, sel));
         }
@@ -1788,7 +1788,7 @@ final class ColorsController {
         for (int ci = 0; ci < this.harmonyChips.size(); ci++) {
             boolean sel = this.customColors == null && this.harmonyIndex == ci;
             this.harmonyChips.get(ci).setBackground(host.actionButtonBg(0, 20, sel));
-            this.harmonyChips.get(ci).setTextColor(UiChrome.looseInk(sel));
+            this.harmonyChips.get(ci).setTextColor(UiChrome.looseInk(host, sel));
             this.harmonyChips.get(ci).setTypeface(Appearance.typeface(sel));
         }
         // Mesclas da combinação acompanham roda, brilho e harmonia em tempo real:

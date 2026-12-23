@@ -962,7 +962,7 @@ final class SocialBrowser {
             str = "▦  Grade 6×6";
         }
         button.setText(str);
-        host.socialDenseButton.setTextColor(UiChrome.looseInk(denseColumnsFor > 2));
+        host.socialDenseButton.setTextColor(UiChrome.looseInk(host, denseColumnsFor > 2));
         host.socialDenseButton.setTypeface(Appearance.typeface(denseColumnsFor > 2));
         host.socialDenseButton.setBackground(host.actionButtonBg(0, 18, denseColumnsFor > 2));
     }

@@ -15,7 +15,7 @@ public final class StartScreenPolicyTest {
         // TODAS as bordas, solida so no miolo
         ok(StartScreenPolicy.coverAlphaX(0f) == 0,
                 "capa transparente na borda esquerda");
-        ok(StartScreenPolicy.coverAlphaX(0.20f) == 255,
+        ok(StartScreenPolicy.coverAlphaX(0.24f) == 255,
                 "capa solida no miolo horizontal");
         ok(StartScreenPolicy.coverAlphaX(1f) == 0,
                 "capa transparente real a direita");
@@ -25,7 +25,7 @@ public final class StartScreenPolicyTest {
                 "capa solida no miolo vertical");
         ok(StartScreenPolicy.coverAlphaY(1f) == 0,
                 "capa transparente no fim, mescla com a forma");
-        ok(StartScreenPolicy.coverAlpha(0.20f, 0.40f) == 255,
+        ok(StartScreenPolicy.coverAlpha(0.24f, 0.40f) == 255,
                 "capa cheia no miolo");
         ok(StartScreenPolicy.coverAlpha(0f, 0.40f) == 0
                 && StartScreenPolicy.coverAlpha(0.20f, 0f) == 0

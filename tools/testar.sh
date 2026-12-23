@@ -45,6 +45,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/MascotEmotionsTest.java \
   app/src/main/java/com/victor/victorcria/VividColor.java \
   app/src/test/java/com/victor/victorcria/VividColorTest.java \
+  app/src/main/java/com/victor/victorcria/TetradicColor.java \
+  app/src/test/java/com/victor/victorcria/TetradicColorTest.java \
   app/src/main/java/com/victor/victorcria/VisualTuning.java \
   app/src/test/java/com/victor/victorcria/VisualTuningTest.java \
   app/src/main/java/com/victor/victorcria/Design.java \
@@ -94,6 +96,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MascotEmotionsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.DesignTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.VisualTuningTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.TetradicColorTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.VividColorTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MixColorsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.PdfOpenPolicyTest

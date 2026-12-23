@@ -243,7 +243,7 @@ final class BottomNav {
                 item.setScaleX(0.90f);
                 item.setScaleY(0.90f);
                 item.animate().scaleX(1.0f).scaleY(1.0f)
-                        .setDuration(Motion.duration(280L))
+                        .setDuration(Motion.duration(Motion.TAB_BASE_MS))
                         .setInterpolator(MotionCurves.OUT)
                         .start();
             }

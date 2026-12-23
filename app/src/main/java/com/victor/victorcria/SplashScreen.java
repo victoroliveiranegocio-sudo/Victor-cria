@@ -50,10 +50,14 @@ final class SplashScreen {
      *  suaves, cor do tema e reflexos da imagem de fundo como
      *  picos de luz desfocados mesclados nela. */
     static final class HeroView extends View {
+        private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int tint = Ui.BG;
 
-        HeroView(MainActivity host) { super(host); }
+        HeroView(MainActivity host) {
+            super(host);
+            this.host = host;
+        }
 
         void setTint(int tint) {
             this.tint = tint;
@@ -89,7 +93,9 @@ final class SplashScreen {
             float[][] peaks = {
                     {0.16f, 0.66f, 0.42f}, {0.82f, 0.60f, 0.36f},
                     {0.55f, 0.88f, 0.48f}};
-            int[] colors = {tint, Ui.ACCENT, tint};
+            // picos nas cores da tetrade do acento
+            int[] colors = {Ui.ACCENT_COMP, Ui.ACCENT,
+                    Ui.ACCENT_PARTNER_COMP};
             for (int i = 0; i < peaks.length; i++) {
                 float cx = w * peaks[i][0];
                 float cy = h * peaks[i][1];
@@ -102,70 +108,198 @@ final class SplashScreen {
             }
             paint.setShader(null);
             canvas.restore();
+            drawParallelWaves(canvas, w, h, split);
+            // animacao calma das ondas so com a tela inicial na
+            // tela e sem animacoes reduzidas; fora dela, parada
+            if (isAttachedToWindow() && host.splashShowing
+                    && !host.animationsReduced()
+                    && getVisibility() == VISIBLE) {
+                postInvalidateOnAnimation();
+            }
+        }
+
+        /** Duas ondas paralelas a divisao da tela, animadas em
+         *  fase, nas variacoes complementares da tetrade do
+         *  acento (complementar e parceira da complementar),
+         *  esmaecendo nas pontas — sem linha dura nem borda. */
+        private void drawParallelWaves(Canvas canvas, int w,
+                                       int h, float split) {
+            float phase = host.animationsReduced() ? 0f
+                    : (android.os.SystemClock.uptimeMillis()
+                            % 7200L) / 7200f * 6.2831855f;
+            float[][] bands = {
+                    // {deslocamento dp, largura dp, alfa, fase}
+                    {14f, 13f, 96f, 0f},
+                    {32f, 19f, 64f, 1.7f}};
+            int[] colors = {Ui.ACCENT_COMP,
+                    Ui.ACCENT_PARTNER_COMP};
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = 0; i < bands.length; i++) {
+                float off = host.dp(Math.round(bands[i][0]))
+                        + (float) Math.sin(phase + bands[i][3])
+                                * host.dp(3);
+                float sway = (float) Math.sin(
+                        phase * 0.9f + bands[i][3]) * h * 0.012f;
+                Path wave = new Path();
+                wave.moveTo(-w * 0.04f,
+                        split + h * 0.035f + off + sway);
+                wave.cubicTo(w * 0.22f,
+                        split - h * 0.055f + off - sway,
+                        w * 0.38f, split + h * 0.045f + off + sway,
+                        w * 0.58f, split - h * 0.010f + off - sway);
+                wave.cubicTo(w * 0.76f,
+                        split - h * 0.065f + off + sway,
+                        w * 0.88f, split + h * 0.020f + off - sway,
+                        w * 1.04f, split - h * 0.030f + off + sway);
+                paint.setStrokeWidth(host.dp(Math.round(bands[i][1])));
+                // esmaece nas pontas: gradiente horizontal de alfa
+                paint.setShader(new LinearGradient(0, 0, w, 0,
+                        new int[]{
+                                FrostedGlass.withAlpha(colors[i], 0),
+                                FrostedGlass.withAlpha(colors[i],
+                                        Math.round(bands[i][2])),
+                                FrostedGlass.withAlpha(colors[i],
+                                        Math.round(bands[i][2])),
+                                FrostedGlass.withAlpha(colors[i], 0)},
+                        new float[]{0f, 0.18f, 0.82f, 1f},
+                        Shader.TileMode.CLAMP));
+                canvas.drawPath(wave, paint);
+            }
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
         }
     }
 
-    /** Capa maior de ponta a ponta: solida no miolo e
-     *  esmaecendo ate transparencia real em todas as bordas
-     *  (DST_IN horizontal + vertical), mesclando em blur com a
-     *  imagem de fundo desfocada atras dela. */
+    /** Capa maior de ponta a ponta, mescla melhorada: copia
+     *  desfocada da propria capa por baixo (expandida, alfa
+     *  menor) + capa nitida por cima, as duas com fades longos
+     *  em curva suave (multi-paradas da regra pura, sem o
+     *  gradiente linear de 4 paradas que marcava a borda) e
+     *  SEM recorte arredondado desenhando contorno. A vista e
+     *  mais alta que a imagem: o fim do fade desce sobre a
+     *  forma/ondas de baixo, mesclando com ela. */
     static final class CoverView extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
                 | Paint.FILTER_BITMAP_FLAG);
         private Bitmap bitmap;
+        private Bitmap blurred;
+        private float imageFraction = 0.78f;
 
         CoverView(MainActivity host, Bitmap bitmap) {
             super(host);
             this.host = host;
             this.bitmap = bitmap;
+            this.blurred = makeBlurred(bitmap);
+        }
+
+        void setImageFraction(float fraction) {
+            imageFraction = Math.max(0.4f, Math.min(1f, fraction));
+            invalidate();
+        }
+
+        private static Bitmap makeBlurred(Bitmap src) {
+            if (src == null || src.isRecycled()) return null;
+            try {
+                int maxDim = 72;
+                float scale = Math.min(1f, (float) maxDim
+                        / Math.max(src.getWidth(), src.getHeight()));
+                Bitmap small = Bitmap.createScaledBitmap(src,
+                        Math.max(1, Math.round(src.getWidth() * scale)),
+                        Math.max(1, Math.round(
+                                src.getHeight() * scale)), true);
+                if (small == src) {
+                    small = src.copy(Bitmap.Config.ARGB_8888, true);
+                }
+                if (small == null) return null;
+                BlurUtil.boxBlur(small, 4);
+                BlurUtil.boxBlur(small, 4);
+                return small;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        private LinearGradient fadeX(int w) {
+            int stops = 17;
+            int[] colors = new int[stops];
+            float[] pos = new float[stops];
+            for (int i = 0; i < stops; i++) {
+                pos[i] = i / (float) (stops - 1);
+                colors[i] = StartScreenPolicy.coverAlphaX(pos[i])
+                        << 24;
+            }
+            return new LinearGradient(0, 0, w, 0, colors, pos,
+                    Shader.TileMode.CLAMP);
+        }
+
+        private LinearGradient fadeY(int h) {
+            int stops = 17;
+            int[] colors = new int[stops];
+            float[] pos = new float[stops];
+            for (int i = 0; i < stops; i++) {
+                pos[i] = i / (float) (stops - 1);
+                colors[i] = StartScreenPolicy.coverAlphaY(pos[i])
+                        << 24;
+            }
+            return new LinearGradient(0, 0, 0, h, colors, pos,
+                    Shader.TileMode.CLAMP);
+        }
+
+        private void drawMasked(Canvas canvas, Bitmap bmp,
+                                RectF dst, int alpha, int w, int h) {
+            RectF rect = new RectF(0, 0, w, h);
+            int layer = canvas.saveLayer(rect, null);
+            paint.setAlpha(alpha);
+            if (bmp != null && !bmp.isRecycled()) {
+                canvas.drawBitmap(bmp, null, dst, paint);
+            } else {
+                paint.setShader(new LinearGradient(0, 0, w, h,
+                        Ui.SURFACE_ALT, Ui.ACCENT,
+                        Shader.TileMode.CLAMP));
+                canvas.drawRect(dst, paint);
+                paint.setShader(null);
+            }
+            paint.setAlpha(255);
+            paint.setXfermode(
+                    new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            paint.setShader(fadeX(w));
+            canvas.drawRect(rect, paint);
+            paint.setShader(fadeY(h));
+            canvas.drawRect(rect, paint);
+            paint.setShader(null);
+            paint.setXfermode(null);
+            canvas.restoreToCount(layer);
         }
 
         @Override protected void onDraw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
-            RectF rect = new RectF(0, 0, w, h);
-            float radius = host.dp(30);
-            int layer = canvas.saveLayer(rect, null);
-            Path clip = new Path();
-            clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
-            canvas.clipPath(clip);
+            float imgH = h * imageFraction;
+            // 1) copia desfocada expandida: preenche as bordas
+            //    com a cor da propria capa borrada, sem degrau
+            //    de cor/contraste contra o fundo
+            if (blurred != null) {
+                float grow = 1.10f;
+                RectF blurDst = new RectF(-w * 0.05f, -imgH * 0.04f,
+                        w * 1.05f, h * grow);
+                drawMasked(canvas, blurred, blurDst, 185, w, h);
+            }
+            // 2) capa nitida por cima, mesmo fade longo
+            RectF dst;
             if (bitmap != null && !bitmap.isRecycled()) {
                 float scale = Math.max((float) w / bitmap.getWidth(),
-                        (float) h / bitmap.getHeight());
+                        imgH / bitmap.getHeight());
                 float dw = bitmap.getWidth() * scale;
                 float dh = bitmap.getHeight() * scale;
-                RectF dst = new RectF((w - dw) / 2f, (h - dh) / 2f,
-                        (w + dw) / 2f, (h + dh) / 2f);
-                canvas.drawBitmap(bitmap, null, dst, paint);
+                dst = new RectF((w - dw) / 2f, (imgH - dh) / 2f,
+                        (w + dw) / 2f, (imgH + dh) / 2f);
             } else {
-                paint.setShader(new LinearGradient(0, 0, w, h,
-                        Ui.SURFACE_ALT, Ui.ACCENT, Shader.TileMode.CLAMP));
-                canvas.drawRect(rect, paint);
-                paint.setShader(null);
+                dst = new RectF(0, 0, w, imgH);
             }
-            // mescla em blur com o fundo desfocado em TODAS as
-            // bordas: dois fades DST_IN multiplicados (horizontal
-            // e vertical, regra pura StartScreenPolicy.coverAlpha)
-            // — nenhuma borda da capa fica a mostra, nem topo,
-            // nem fim, nem laterais
-            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-            paint.setShader(new LinearGradient(0, 0, w, 0,
-                    new int[]{0x00000000, 0xFFFFFFFF, 0xFFFFFFFF,
-                            0x00000000},
-                    new float[]{0f, 0.10f, 0.32f, 1f},
-                    Shader.TileMode.CLAMP));
-            canvas.drawRect(rect, paint);
-            paint.setShader(new LinearGradient(0, 0, 0, h,
-                    new int[]{0x00000000, 0xFFFFFFFF, 0xFFFFFFFF,
-                            0x00000000},
-                    new float[]{0f, 0.10f, 0.70f, 1f},
-                    Shader.TileMode.CLAMP));
-            canvas.drawRect(rect, paint);
-            paint.setShader(null);
-            paint.setXfermode(null);
-            canvas.restoreToCount(layer);
+            drawMasked(canvas, bitmap, dst, 255, w, h);
         }
     }
 
@@ -306,6 +440,12 @@ final class SplashScreen {
             } catch (Exception ignored) { }
             TextView appName = host.text("VICTOR CRIA", 13.0f,
                     Ui.TEXT_DIM, true);
+            // nome do app adaptativo ao fundo atras dele (capa/
+            // imagem desfocada), recalculado quando a captura
+            // do fundo assenta — nunca cinza fixo sumindo
+            appName.setTag("vc-start-appname");
+            appName.setTextColor(ColorUtil.dimText(
+                    UiChrome.backgroundTint(host)));
             appName.setLetterSpacing(0.18f);
             FrameLayout.LayoutParams appLp =
                     new FrameLayout.LayoutParams(-2, -2);
@@ -314,6 +454,9 @@ final class SplashScreen {
             splash.addView(appName, appLp);
             TextView versionText = host.text(versao, 12.0f,
                     Ui.TEXT_DIM, false);
+            versionText.setTag("vc-start-version");
+            versionText.setTextColor(ColorUtil.dimText(
+                    UiChrome.backgroundTint(host)));
             FrameLayout.LayoutParams versionLp =
                     new FrameLayout.LayoutParams(-2, -2);
             versionLp.gravity = Gravity.TOP | Gravity.END;
@@ -357,6 +500,7 @@ final class SplashScreen {
 
             // nome/foco na parte de baixo, na cor do tema
             LinearLayout who = new LinearLayout(host);
+            who.setTag("vc-start-who");
             who.setOrientation(1);
             TextView userName = host.text(
                     nome.isEmpty() ? "Seu nome" : nome, 26.0f,
@@ -394,6 +538,19 @@ final class SplashScreen {
             whoLp.setMargins(host.dp(24), host.dp(428), host.dp(24), 0);
             splash.addView(who, whoLp);
 
+            // ultimos acessos ocupando o espaco vazio da parte
+            // de baixo (so icone e nome resumido, limite 4);
+            // o painel, adicionado depois, cobre eles ao abrir
+            LinearLayout heroRecents = new LinearLayout(host);
+            heroRecents.setTag("vc-hero-recents");
+            heroRecents.setOrientation(1);
+            FrameLayout.LayoutParams recentsLp =
+                    new FrameLayout.LayoutParams(-1, -2);
+            recentsLp.gravity = Gravity.TOP | Gravity.START;
+            recentsLp.setMargins(host.dp(24), host.dp(560),
+                    host.dp(24), 0);
+            splash.addView(heroRecents, recentsLp);
+
             // ---- painel de abas (desce de cima) ----
             PanelView panel = new PanelView(host);
             panel.setTag("vc-start-panel");
@@ -406,10 +563,12 @@ final class SplashScreen {
                     host.dp(20), host.dp(76));
             TextView panelTitle = host.text("Abas do app", 22.0f,
                     Ui.TEXT, true);
+            panelTitle.setTag("vc-start-panel-title");
             panelBox.addView(panelTitle);
             TextView panelHint = host.text(
                     "Toque para selecionar · ☰ abre · ⤢ mostra os submenus",
                     12.0f, Ui.TEXT_DIM, false);
+            panelHint.setTag("vc-start-panel-hint");
             panelHint.setPadding(0, host.dp(4), 0, host.dp(8));
             panelBox.addView(panelHint);
             ScrollView panelScroll = new ElasticScrollView(host);
@@ -440,6 +599,7 @@ final class SplashScreen {
 
             // ---- rodape: loja | menu | backup ----
             LinearLayout footer = new LinearLayout(host);
+            footer.setTag("vc-start-footer");
             footer.setOrientation(0);
             footer.setGravity(Gravity.CENTER_VERTICAL);
             footer.setPadding(host.dp(18), host.dp(6),
@@ -469,6 +629,7 @@ final class SplashScreen {
                         i == 1 ? 13.0f : 12.0f,
                         Ui.TEXT_DIM, i == 1);
                 label.setGravity(17);
+                label.setTag("vc-start-footer-label");
                 footerLabel[i] = label;
                 cell.addView(label);
                 footer.addView(cell,
@@ -496,8 +657,14 @@ final class SplashScreen {
                 if (h <= 0) return;
                 boolean landscape = splash.getWidth() > h;
                 int coverH = Math.round(h * (landscape ? 0.62f : 0.46f));
-                coverLp.height = coverH;
+                // vista da capa mais alta que a imagem: o fade
+                // do fim desce sobre a forma/ondas e mescla
+                int coverViewH = Math.round(
+                        h * (landscape ? 0.80f : 0.60f));
+                coverLp.height = coverViewH;
                 cover.setLayoutParams(coverLp);
+                cover.setImageFraction(
+                        (float) coverH / coverViewH);
                 int photoSize = host.dp(landscape ? 84 : 112);
                 photoLp.width = photoSize;
                 photoLp.height = photoSize;
@@ -511,6 +678,19 @@ final class SplashScreen {
                         ? host.dp(24) + photoSize + host.dp(18)
                         : host.dp(24);
                 who.setLayoutParams(whoLp);
+                // recentes logo abaixo de nome/foco/data, no
+                // espaco vazio ate o rodape; sem espaco (paisagem
+                // baixa) somem em vez de sobrepor rodape/nome
+                int whoBottom = whoLp.topMargin
+                        + Math.max(who.getHeight(), host.dp(96));
+                int footerTop = h - host.dp(126);
+                recentsLp.topMargin = whoBottom + host.dp(22);
+                heroRecents.setVisibility(
+                        heroRecents.getChildCount() > 0
+                                && footerTop - recentsLp.topMargin
+                                        >= host.dp(106)
+                                ? View.VISIBLE : View.GONE);
+                heroRecents.setLayoutParams(recentsLp);
                 panelLp.height = StartScreenPolicy.panelHeightPx(h);
                 panel.setLayoutParams(panelLp);
             };
@@ -621,7 +801,7 @@ final class SplashScreen {
                 float out = -Math.max(panel.getHeight(), host.dp(640));
                 panel.animate().translationY(out)
                         .setDuration(Motion.duration(Motion.TAB_BASE_MS))
-                        .setInterpolator(MotionCurves.STANDARD)
+                        .setInterpolator(MotionCurves.IN)
                         .withEndAction(() -> {
                             if (!panelOpen[0]) {
                                 panel.setVisibility(View.GONE);
@@ -640,22 +820,25 @@ final class SplashScreen {
                 refreshFooter.run();
                 footer.bringToFront();
                 panel.animate().cancel();
+                // pose ANTES de ficar visivel: antes o post
+                // deixava o painel um quadro assentado na tela
+                // e so depois ele descia (piscada/fantasma)
+                if (TransitionAnim.enabled(host)) {
+                    panel.setTranslationY(-Math.max(
+                            panel.getHeight(), panelLp.height));
+                } else {
+                    panel.setTranslationY(0f);
+                }
                 panel.setVisibility(View.VISIBLE);
-                panel.post(() -> {
-                    if (!panelOpen[0] || dismissed[0]) return;
-                    if (!TransitionAnim.enabled(host)) {
-                        panel.setTranslationY(0f);
-                        return;
-                    }
-                    // surge de cima para baixo, no relogio 0,80x
-                    panel.setTranslationY(
-                            -Math.max(panel.getHeight(), host.dp(640)));
+                if (TransitionAnim.enabled(host)) {
+                    // surge de cima para baixo, no relogio 0,80x,
+                    // mesma curva de entrada das abas/submenus
                     panel.animate().translationY(0f)
                             .setDuration(Motion.duration(
                                     Motion.TAB_BASE_MS))
                             .setInterpolator(MotionCurves.OUT)
                             .start();
-                });
+                }
             };
 
             java.util.function.BiConsumer<Integer, Boolean> dismiss =
@@ -696,6 +879,52 @@ final class SplashScreen {
                 });
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
+
+            // tocar num ultimo acesso: sai da tela inicial na
+            // transicao escolhida e reabre o caminho, com a
+            // home como raiz (voltar retorna um nivel a ela)
+            java.util.function.Consumer<RecentAccess.Entry>
+                    openRecent = entry -> {
+                if (dismissed[0]) return;
+                dismissed[0] = true;
+                host.splashShowing = false;
+                host.startPanelOpen = false;
+                host.startBackAction = null;
+                splash.setClickable(false);
+                splash.setFocusable(false);
+                for (Button b : footerBtn) b.setClickable(false);
+                panel.setClickable(false);
+                if (hub) {
+                    MainMenuViews.closeMainMenuImmediately(host);
+                }
+                host.homeMenuShownOnOpen = true;
+                host.suppressNavPush = true;
+                host.navStack.resetToHome(MainActivity.TAB_PROFILE);
+                HomeRecents.open(host, entry);
+                if (host.bottomNavView != null) {
+                    host.bottomNavView.setImportantForAccessibility(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                }
+                BottomNav.sync(host);
+                if (!hub && host.afterSplash != null) {
+                    Runnable r = host.afterSplash;
+                    host.afterSplash = null;
+                    host.mainHandler.postDelayed(r,
+                            Motion.delay(450L));
+                }
+                TransitionAnim.applyExit(host, splash, 1, false, () -> {
+                    if (splash.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) splash.getParent())
+                                .removeView(splash);
+                    }
+                    if (host.splashView == splash) {
+                        host.splashView = null;
+                        host.splashBackdropView = null;
+                        host.splashVeil = null;
+                    }
+                });
+            };
+            HomeRecents.fillHeroSection(host, heroRecents, openRecent);
 
             // voltar do hero no hub-camada: retorna ao acesso
             // anterior (submenu/tela) sem navegar nem mexer na
@@ -824,6 +1053,86 @@ final class SplashScreen {
         }
     }
 
+
+    /** Textos da tela inicial adaptativos ao fundo/ambiente:
+     *  nome do app e versao sobre a capa/fundo desfocado,
+     *  nome/foco/data, recentes e rodape sobre a forma da
+     *  parte de baixo, titulo do painel sobre o painel —
+     *  todos recalculados da cor real atras deles. */
+    private static void recolorStartTexts(FrameLayout splash,
+                                          int tint) {
+        int topInk = ColorUtil.dimText(tint);
+        View appName = splash.findViewWithTag("vc-start-appname");
+        if (appName instanceof TextView) {
+            ((TextView) appName).setTextColor(topInk);
+        }
+        View version = splash.findViewWithTag("vc-start-version");
+        if (version instanceof TextView) {
+            ((TextView) version).setTextColor(topInk);
+        }
+        int heroBg = FrostedGlass.blend(Ui.BG, tint, 0.35f);
+        int ink = ColorUtil.contrastText(heroBg);
+        int dim = ColorUtil.dimText(heroBg);
+        View who = splash.findViewWithTag("vc-start-who");
+        if (who instanceof LinearLayout) {
+            LinearLayout box = (LinearLayout) who;
+            for (int i = 0; i < box.getChildCount(); i++) {
+                View child = box.getChildAt(i);
+                if (child instanceof TextView) {
+                    ((TextView) child).setTextColor(i == 0
+                            ? ink : dim);
+                }
+            }
+        }
+        View recents = splash.findViewWithTag("vc-hero-recents");
+        if (recents instanceof ViewGroup) {
+            recolorRecents((ViewGroup) recents, ink, dim);
+        }
+        View footer = splash.findViewWithTag("vc-start-footer");
+        if (footer instanceof ViewGroup) {
+            recolorFooterLabels((ViewGroup) footer, dim);
+        }
+        int panelBg = FrostedGlass.blend(Ui.SURFACE, tint, 0.30f);
+        View title = splash.findViewWithTag("vc-start-panel-title");
+        if (title instanceof TextView) {
+            ((TextView) title).setTextColor(
+                    ColorUtil.contrastText(panelBg));
+        }
+        View hint = splash.findViewWithTag("vc-start-panel-hint");
+        if (hint instanceof TextView) {
+            ((TextView) hint).setTextColor(
+                    ColorUtil.dimText(panelBg));
+        }
+    }
+
+    private static void recolorRecents(ViewGroup group,
+                                       int ink, int dim) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof TextView) {
+                ((TextView) child).setTextColor(
+                        "vc-hero-recents-title".equals(child.getTag())
+                                ? dim : ink);
+            } else if (child instanceof ViewGroup) {
+                recolorRecents((ViewGroup) child, ink, dim);
+            }
+        }
+    }
+
+    private static void recolorFooterLabels(ViewGroup group,
+                                            int dim) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof TextView
+                    && "vc-start-footer-label".equals(
+                            child.getTag())) {
+                ((TextView) child).setTextColor(dim);
+            } else if (child instanceof ViewGroup) {
+                recolorFooterLabels((ViewGroup) child, dim);
+            }
+        }
+    }
+
     /** Recaptura o fundo apos girar/redimensionar com a abertura
      *  na tela: home atual remontada atras dela, fundo novo. */
     static void refreshBackdrop(MainActivity host) {
@@ -925,6 +1234,7 @@ final class SplashScreen {
                 if (panel instanceof PanelView) {
                     ((PanelView) panel).setTint(tint);
                 }
+                recolorStartTexts(splash, tint);
                 return;
             }
             if (attempt < 12) {
@@ -980,6 +1290,7 @@ final class SplashScreen {
         if (panel instanceof PanelView) {
             ((PanelView) panel).setTint(tint);
         }
+        recolorStartTexts(splash, tint);
         View photoBox = splash.findViewWithTag("vc-splash-photo");
         if (photoBox instanceof FrameLayout
                 && ((FrameLayout) photoBox).getChildCount() > 0) {
