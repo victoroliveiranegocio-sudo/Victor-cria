@@ -64,6 +64,13 @@ must "estampa grade modular" "BACKDROP_GRID = 7" Appearance.java
 must "fundo desenha brilho quente" "BACKDROP_WARM_GLOW" ThemeBackdrop.java
 must "loja oferece brilho quente" "Brilho quente" ThemeStore.java
 must "tema instalavel aceita fundo 7" "!in(backdrop, 0, 7)" ThemePack.java
+must "previa tema mockup celular" "Mockup de celular do tema pronto" ThemeStore.java
+must "previa tema grade 2 colunas" "PRESET_GRID_COLUMNS = 2" ThemeStore.java
+must "previa tema mockup grande" "PRESET_PREVIEW_ASPECT = 1.52f" ThemeStore.java
+check "sem miniatura abstrata 86dp" "host.dp(86), host.dp(86)" ThemeStore.java
+must "previa tema capa olho" "drawEyeCover" ThemeStore.java
+must "previa tema capa foto reais" "profileCoverFile()" ThemeStore.java
+must "previa tema cartao estudo" "Estudando agora" ThemeStore.java
 must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
 must "um so estilo pre-instalado" "ICON_MAX = ICON_CURRENT" Appearance.java
 must "legado de icone migra p/ o unico" "iconStyle = ICON_CURRENT; // legado" Appearance.java

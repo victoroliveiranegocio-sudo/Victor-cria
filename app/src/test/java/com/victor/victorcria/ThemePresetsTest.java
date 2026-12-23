@@ -111,6 +111,35 @@ public final class ThemePresetsTest {
         check(installed.contains("p.backdrop > 7"),
                 "registro instalado aceita fundo até 7");
 
+        // prévias ricas estilo mockup de celular (2026-12-23):
+        // identificar o estilo só de olhar, antes de aplicar —
+        // nunca o quadradinho abstrato antigo de 86dp
+        check(store.contains("PRESET_GRID_COLUMNS = 2"),
+                "temas prontos em grade de 2 colunas");
+        check(store.contains("PRESET_PREVIEW_ASPECT = 1.52f"),
+                "mockup de celular grande na prévia do tema");
+        check(!store.contains("host.dp(86), host.dp(86)"),
+                "sem miniatura abstrata antiga de 86dp");
+        check(store.contains("Mockup de celular do tema pronto"),
+                "prévia é mockup de celular");
+        check(store.contains("drawEyeCover"),
+                "capa com olho/desenho na prévia");
+        check(store.contains("profileCoverFile()")
+                && store.contains("profilePhotoFile()"),
+                "capa e foto reais do perfil no mockup");
+        check(store.contains("profileName") && store.contains("profileFocus"),
+                "nome e foco no mockup");
+        check(store.contains("Estudando agora"),
+                "cartão de estudo no mockup");
+        check(store.contains("navegação inferior"),
+                "navegação inferior no mockup");
+        check(store.contains("drawFrostedCard"),
+                "cartões foscos do tema no mockup");
+        check(store.contains("addInstalledPresets(host, box, refresh, images)"),
+                "temas instalados com o mesmo mockup");
+        check(store.contains("for (int i = 0; i < Appearance.PRESETS.length; i += PRESET_GRID_COLUMNS)"),
+                "todos os temas prontos na grade com mockup");
+
         System.out.println("ThemePresetsTest: " + checks + " checagens ok");
     }
 }

@@ -2,6 +2,7 @@ package com.victor.victorcria;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -37,6 +38,14 @@ final class ThemeStore {
         {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas", "Brilho quente", "Editorial fosco", "Grade modular"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
+
+    // Prévia dos temas prontos: mockup de celular grande o
+    // bastante para identificar o estilo só de olhar (capa,
+    // foto, nome, cartões, botões e navegação naquele tema),
+    // em grade de 2 colunas legível — nunca o quadradinho
+    // abstrato antigo de 86dp.
+    static final int PRESET_GRID_COLUMNS = 2;
+    static final float PRESET_PREVIEW_ASPECT = 1.52f; // altura/largura do mockup
 
     // última posição da loja: voltar de janela de download ou
     // reabrir a loja retorna do ponto onde o usuário estava
@@ -270,45 +279,129 @@ final class ThemeStore {
     private static void buildPresets(MainActivity host, LinearLayout box,
                                      Runnable refresh, Runnable dismissDialog) {
         box.addView(host.text("Temas prontos", 17.0f, Ui.TEXT, true));
-        box.addView(host.text("Um toque aplica. Depois mescle do seu jeito.",
+        box.addView(host.text("Compare pelo mockup de celular: é assim que a tela fica. "
+                        + "Um toque aplica; depois mescle do seu jeito.",
                 12.5f, Ui.TEXT_DIM, false));
-        for (int i = 0; i < Appearance.PRESETS.length; i++) {
-            final int idx = i;
-            Appearance.Preset p = Appearance.PRESETS[i];
-            boolean active = Appearance.preset == i && Appearance.installedPresetId.isEmpty();
-            LinearLayout card = new LinearLayout(host);
-            card.setOrientation(0);
-            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
-            card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
-            PresetPreview preview = new PresetPreview(host, p);
-            LinearLayout.LayoutParams pvLp = new LinearLayout.LayoutParams(host.dp(86), host.dp(86));
-            pvLp.rightMargin = host.dp(12);
-            card.addView(preview, pvLp);
-            LinearLayout texts = new LinearLayout(host);
-            texts.setOrientation(1);
-            TextView name = host.text(p.name + (active ? "  ✓" : ""), 15.5f,
-                    active ? Ui.ACCENT_TEXT : Ui.TEXT, true);
-            texts.addView(name);
-            texts.addView(host.text(p.desc, 12.0f,
-                    active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
-            card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-            cardLp.topMargin = host.dp(8);
-            card.setLayoutParams(cardLp);
-            card.setOnClickListener(v -> {
-                if (Appearance.preset == idx) return; // já ativo: sem render à toa
-                Appearance.applyPreset(host, idx);
-                host.render();
-                host.toast("Tema aplicado: " + p.name);
-                refresh.run();
-            });
-            box.addView(card);
+        Bitmap[] images = previewImages(host);
+        // grade de 2 colunas: cada tema com mockup rico e
+        // identificável antes de aplicar, nome e descrição
+        // legíveis embaixo
+        for (int i = 0; i < Appearance.PRESETS.length; i += PRESET_GRID_COLUMNS) {
+            LinearLayout row = presetGridRow(host);
+            for (int c = 0; c < PRESET_GRID_COLUMNS; c++) {
+                int idx = i + c;
+                if (idx >= Appearance.PRESETS.length) {
+                    row.addView(new View(host),
+                            new LinearLayout.LayoutParams(0, 1, 1.0f));
+                    continue;
+                }
+                Appearance.Preset preset = Appearance.PRESETS[idx];
+                boolean active = Appearance.preset == idx
+                        && Appearance.installedPresetId.isEmpty();
+                LinearLayout card = presetCard(host, preset, active, images, null);
+                card.setOnClickListener(v -> {
+                    if (Appearance.preset == idx) return; // já ativo: sem render à toa
+                    Appearance.applyPreset(host, idx);
+                    host.render();
+                    host.toast("Tema aplicado: " + preset.name);
+                    refresh.run();
+                });
+                addPresetGridCell(host, row, card, c);
+            }
+            box.addView(row);
         }
 
-        addInstalledPresets(host, box, refresh);
+        addInstalledPresets(host, box, refresh, images);
         addMoreThemesButton(host, box, refresh, dismissDialog);
 
+    }
+
+    private static LinearLayout presetGridRow(MainActivity host) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = host.dp(10);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    private static void addPresetGridCell(MainActivity host, LinearLayout row,
+                                          View card, int column) {
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(0, -2, 1.0f);
+        if (column > 0) lp.leftMargin = host.dp(10);
+        card.setLayoutParams(lp);
+        row.addView(card);
+    }
+
+    /** Cartão de tema pronto/instalado: mockup de celular rico
+     *  em cima, nome e descrição legíveis embaixo. */
+    private static LinearLayout presetCard(MainActivity host,
+                                           Appearance.Preset preset,
+                                           boolean active,
+                                           Bitmap[] images,
+                                           Button remove) {
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(1);
+        card.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(10));
+        card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+        String profileName = host.store.profileName == null
+                || host.store.profileName.trim().isEmpty()
+                ? "Victor" : host.store.profileName.trim();
+        String profileFocus = host.store.profileFocus == null
+                ? "" : host.store.profileFocus.trim();
+        PresetPreview preview = new PresetPreview(host, preset,
+                images == null ? null : images[0],
+                images == null ? null : images[1],
+                profileName, profileFocus);
+        card.addView(preview, new LinearLayout.LayoutParams(-1, -2));
+        TextView name = host.text(preset.name + (active ? "  ✓" : ""), 15.0f,
+                active ? Ui.ACCENT_TEXT : Ui.TEXT, true);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(0, host.dp(8), 0, 0);
+        card.addView(name);
+        TextView desc = host.text(preset.desc, 11.5f,
+                active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false);
+        desc.setMaxLines(3);
+        desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(desc);
+        if (active) {
+            TextView badge = host.text("Em uso", 11.0f, Ui.ACCENT_TEXT, true);
+            badge.setPadding(0, host.dp(4), 0, 0);
+            card.addView(badge);
+        }
+        if (remove != null) {
+            LinearLayout.LayoutParams removeLp =
+                    new LinearLayout.LayoutParams(-1, host.touchDp(40));
+            removeLp.topMargin = host.dp(8);
+            remove.setLayoutParams(removeLp);
+            card.addView(remove);
+        }
+        card.setContentDescription(host.accessibilityOn()
+                ? "Aplicar tema " + preset.name + ". " + preset.desc
+                + (active ? ". Tema em uso." : "") : null);
+        return card;
+    }
+
+    /** Capa e foto reais do perfil para o mockup (decodificadas
+     *  uma vez e compartilhadas por todas as prévias); sem elas,
+     *  a prévia desenha o olho de capa e a inicial do avatar. */
+    private static Bitmap[] previewImages(MainActivity host) {
+        Bitmap cover = host.coverCache;
+        if (cover != null && cover.isRecycled()) cover = null;
+        if (cover == null) {
+            try {
+                cover = ImageUtil.decodeSampled(
+                        host.store.profileCoverFile(), 480);
+            } catch (Exception ignored) { cover = null; }
+        }
+        Bitmap photo = null;
+        try {
+            photo = ImageUtil.decodeSampled(
+                    host.store.profilePhotoFile(), 240);
+        } catch (Exception ignored) { photo = null; }
+        return new Bitmap[]{cover, photo};
     }
 
     private static void buildDimension(MainActivity host, LinearLayout box,
@@ -492,65 +585,58 @@ final class ThemeStore {
         }
     }
 
-    /** Temas instalados: mesmo cartão dos prontos, com remover. */
+    /** Temas instalados: mesmo mockup rico dos prontos, em
+     *  grade de 2 colunas, com remover. */
     private static void addInstalledPresets(MainActivity host, LinearLayout box,
-                                            Runnable refresh) {
+                                            Runnable refresh, Bitmap[] images) {
         java.util.List<InstalledThemes.InstalledPreset> installed =
                 InstalledThemes.presets(host);
         if (installed.isEmpty()) return;
         box.addView(sectionTitle(host, "Temas instalados"));
-        for (InstalledThemes.InstalledPreset p : installed) {
-            boolean active = p.id.equals(Appearance.installedPresetId);
-            LinearLayout card = new LinearLayout(host);
-            card.setOrientation(0);
-            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
-            card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
-            Appearance.Preset previewPreset = new Appearance.Preset(p.name, p.desc,
-                    p.shape, p.icon, p.font, p.folder, p.transition,
-                    p.backdrop, p.clock, p.bg, p.surface, p.accent);
-            PresetPreview preview = new PresetPreview(host, previewPreset);
-            LinearLayout.LayoutParams pvLp =
-                    new LinearLayout.LayoutParams(host.dp(86), host.dp(86));
-            pvLp.rightMargin = host.dp(12);
-            card.addView(preview, pvLp);
-            LinearLayout texts = new LinearLayout(host);
-            texts.setOrientation(1);
-            texts.addView(host.text(p.name + (active ? "  ✓" : ""), 15.5f,
-                    active ? Ui.ACCENT_TEXT : Ui.TEXT, true));
-            texts.addView(host.text(p.desc, 12.0f,
-                    active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
-            card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            Button remove = host.chip("Remover", false);
-            remove.setContentDescription(host.accessibilityOn()
-                    ? "Remover tema instalado " + p.name : null);
-            remove.setOnClickListener(v -> confirmRemove(host,
-                    "Remover tema " + p.name + "?",
-                    active ? "Ele está aplicado: o visual atual continua "
-                            + "como mescla sua, só o tema sai da loja."
-                            : "O tema sai da loja. Nada mais muda.",
-                    () -> {
-                        try {
-                            InstalledThemes.removePreset(host, p);
-                            host.toast("Tema removido: " + p.name);
-                        } catch (Exception e) {
-                            host.toast("Não consegui remover esse tema.");
-                        }
-                        host.render();
-                        refresh.run();
-                    }));
-            card.addView(remove);
-            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-            cardLp.topMargin = host.dp(8);
-            card.setLayoutParams(cardLp);
-            card.setOnClickListener(v -> {
-                if (active) return;
-                InstalledThemes.applyPreset(host, p);
-                host.render();
-                host.toast("Tema aplicado: " + p.name);
-                refresh.run();
-            });
-            box.addView(card);
+        for (int i = 0; i < installed.size(); i += PRESET_GRID_COLUMNS) {
+            LinearLayout row = presetGridRow(host);
+            for (int c = 0; c < PRESET_GRID_COLUMNS; c++) {
+                int idx = i + c;
+                if (idx >= installed.size()) {
+                    row.addView(new View(host),
+                            new LinearLayout.LayoutParams(0, 1, 1.0f));
+                    continue;
+                }
+                InstalledThemes.InstalledPreset p = installed.get(idx);
+                boolean active = p.id.equals(Appearance.installedPresetId);
+                Appearance.Preset previewPreset = new Appearance.Preset(p.name, p.desc,
+                        p.shape, p.icon, p.font, p.folder, p.transition,
+                        p.backdrop, p.clock, p.bg, p.surface, p.accent);
+                Button remove = host.chip("Remover", false);
+                remove.setContentDescription(host.accessibilityOn()
+                        ? "Remover tema instalado " + p.name : null);
+                remove.setOnClickListener(v -> confirmRemove(host,
+                        "Remover tema " + p.name + "?",
+                        active ? "Ele está aplicado: o visual atual continua "
+                                + "como mescla sua, só o tema sai da loja."
+                                : "O tema sai da loja. Nada mais muda.",
+                        () -> {
+                            try {
+                                InstalledThemes.removePreset(host, p);
+                                host.toast("Tema removido: " + p.name);
+                            } catch (Exception e) {
+                                host.toast("Não consegui remover esse tema.");
+                            }
+                            host.render();
+                            refresh.run();
+                        }));
+                LinearLayout card = presetCard(host, previewPreset, active,
+                        images, remove);
+                card.setOnClickListener(v -> {
+                    if (active) return;
+                    InstalledThemes.applyPreset(host, p);
+                    host.render();
+                    host.toast("Tema aplicado: " + p.name);
+                    refresh.run();
+                });
+                addPresetGridCell(host, row, card, c);
+            }
+            box.addView(row);
         }
     }
 
@@ -1815,23 +1901,64 @@ final class ThemeStore {
         return t;
     }
 
-    /** Miniatura desenhada do preset: fundo, barra, botão, pasta e
-     *  ícones nas formas/cores daquele tema. */
+    /** Mockup de celular do tema pronto, como nas referências
+     *  de layout: moldura de aparelho, capa com olho/desenho
+     *  (a capa real do perfil quando existe), foto de perfil,
+     *  nome e foco, botões das abas, cartão "Estudando agora",
+     *  faixa de pastas e navegação inferior — tudo nas cores,
+     *  forma, fonte, estampa e acento daquele tema, para
+     *  identificar o estilo só de olhar, antes de aplicar. */
     static final class PresetPreview extends View {
         private final Appearance.Preset preset;
+        private final Bitmap cover;
+        private final Bitmap photo;
+        private final String profileName;
+        private final String profileFocus;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        PresetPreview(Context ctx, Appearance.Preset preset) {
+        PresetPreview(Context ctx, Appearance.Preset preset,
+                      Bitmap cover, Bitmap photo,
+                      String profileName, String profileFocus) {
             super(ctx);
             this.preset = preset;
+            this.cover = cover;
+            this.photo = photo;
+            this.profileName = profileName == null || profileName.isEmpty()
+                    ? "Victor" : profileName;
+            this.profileFocus = profileFocus == null ? "" : profileFocus;
+            setContentDescription("Prévia do tema " + preset.name);
         }
 
-        private float radius(int base, float scale) {
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            if (width <= 0) {
+                width = Math.round(140 * getResources()
+                        .getDisplayMetrics().density);
+            }
+            // proporção fixa de celular em qualquer largura de
+            // tela: o conteúdo do mockup nunca se sobrepõe
+            setMeasuredDimension(width,
+                    Math.round(width * PRESET_PREVIEW_ASPECT));
+        }
+
+        private float radius(int base, float u) {
             int saved = Appearance.shape;
             Appearance.shape = preset.shape;
             int r = Appearance.radiusFor(base);
             Appearance.shape = saved;
-            return Math.min(r, 40) * scale;
+            return Math.min(r, 28) * u;
+        }
+
+        private Typeface presetTypeface(boolean bold) {
+            int savedFont = Appearance.font;
+            String savedInstalled = Appearance.installedFontId;
+            Appearance.font = preset.font;
+            Appearance.installedFontId = "";
+            Typeface face = Appearance.typeface(bold);
+            Appearance.font = savedFont;
+            Appearance.installedFontId = savedInstalled;
+            return face;
         }
 
         @Override
@@ -1840,120 +1967,439 @@ final class ThemeStore {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
             float u = w / 100f;
+            float H = h / u; // altura em unidades (largura = 100)
             int bg = Color.parseColor(preset.bg);
             int surface = Color.parseColor(preset.surface);
             int accent = Color.parseColor(preset.accent);
             boolean light = ColorUtil.luminance(bg) > 0.55f;
             int ink = light ? 0xFF1A1A1A : Color.WHITE;
-            // fundo + barra do topo
+            int dim = ColorUtil.withAlpha(ink, 165);
+            int cardInk = ColorUtil.luminance(surface) > 0.55f
+                    ? 0xFF1A1A1A : Color.WHITE;
+            int cardDim = ColorUtil.withAlpha(cardInk, 165);
+            float cardR = radius(18, u);
+
+            // moldura do celular
             paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFF0B0B0D);
+            canvas.drawRoundRect(new RectF(1 * u, 1 * u, 99 * u, h - 1 * u),
+                    14 * u, 14 * u, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.1f * u);
+            paint.setColor(ColorUtil.withAlpha(accent, 150));
+            canvas.drawRoundRect(new RectF(1.6f * u, 1.6f * u, 98.4f * u, h - 1.6f * u),
+                    13 * u, 13 * u, paint);
+            paint.setStyle(Paint.Style.FILL);
+
+            // tela recortada dentro da moldura
+            RectF screen = new RectF(4.5f * u, 4.5f * u, 95.5f * u, h - 4.5f * u);
+            canvas.save();
+            android.graphics.Path screenPath = new android.graphics.Path();
+            screenPath.addRoundRect(screen, 10 * u, 10 * u,
+                    android.graphics.Path.Direction.CW);
+            canvas.clipPath(screenPath);
             paint.setColor(bg);
-            canvas.drawRoundRect(new RectF(0, 0, w, h), 12 * u, 12 * u, paint);
-            // fundo procedural do preset na miniatura
-            if (preset.backdrop == Appearance.BACKDROP_SPHERES) {
-                paint.setColor(ColorUtil.withAlpha(accent, 90));
-                canvas.drawCircle(78 * u, 26 * u, 30 * u, paint);
-                paint.setColor(ColorUtil.withAlpha(accent, 60));
-                canvas.drawCircle(16 * u, 62 * u, 24 * u, paint);
-            } else if (preset.backdrop == Appearance.BACKDROP_GRADIENT
-                    || preset.backdrop == Appearance.BACKDROP_WAVES) {
-                paint.setColor(ColorUtil.withAlpha(accent, 70));
-                android.graphics.Path hill = new android.graphics.Path();
-                hill.moveTo(0, 72 * u);
-                hill.cubicTo(30 * u, 58 * u, 60 * u, 82 * u, 100 * u, 66 * u);
-                hill.lineTo(100 * u, 100 * u);
-                hill.lineTo(0, 100 * u);
-                hill.close();
-                canvas.drawPath(hill, paint);
-            } else if (preset.backdrop == Appearance.BACKDROP_WARM_GLOW) {
-                paint.setColor(ColorUtil.withAlpha(accent, 72));
-                canvas.drawCircle(84 * u, 14 * u, 42 * u, paint);
-                paint.setColor(ColorUtil.withAlpha(accent, 38));
-                canvas.drawCircle(8 * u, 92 * u, 34 * u, paint);
-            } else if (preset.backdrop == Appearance.BACKDROP_EDITORIAL) {
-                paint.setColor(ColorUtil.withAlpha(surface, 190));
-                canvas.drawRect(0, 0, w, 18 * u, paint);
-                paint.setColor(ColorUtil.withAlpha(accent, 150));
-                canvas.drawRect(0, 18 * u, w, 19.2f * u, paint);
-                canvas.drawRect(0, 82 * u, w, 83 * u, paint);
-            } else if (preset.backdrop == Appearance.BACKDROP_GRID) {
-                paint.setColor(ColorUtil.withAlpha(accent, 42));
-                for (int gx = 1; gx < 4; gx++)
-                    canvas.drawRect(gx * 25 * u, 0, gx * 25 * u + u, h, paint);
-                for (int gy = 1; gy < 4; gy++)
-                    canvas.drawRect(0, gy * 25 * u, w, gy * 25 * u + u, paint);
-            } else if (preset.backdrop == Appearance.BACKDROP_GEOMETRIC) {
-                paint.setColor(ColorUtil.withAlpha(accent, 80));
-                android.graphics.Path tri = new android.graphics.Path();
-                tri.moveTo(8 * u, 100 * u);
-                tri.lineTo(52 * u, 46 * u);
-                tri.lineTo(94 * u, 100 * u);
-                tri.close();
-                canvas.drawPath(tri, paint);
+            canvas.drawRect(screen, paint);
+            drawBackdrop(canvas, u, H, bg, surface, accent, ink);
+
+            // barra de status + câmera
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(4.6f * u);
+            paint.setColor(dim);
+            canvas.drawText("9:41", 9 * u, 10.5f * u, paint);
+            paint.setColor(ColorUtil.withAlpha(ink, 70));
+            canvas.drawRoundRect(new RectF(41 * u, 6.2f * u, 59 * u, 9.4f * u),
+                    2 * u, 2 * u, paint);
+            for (int i = 0; i < 3; i++) {
+                paint.setColor(ColorUtil.withAlpha(ink, 150));
+                canvas.drawCircle((82 + i * 4.5f) * u, 8.6f * u, 1.1f * u, paint);
             }
-            paint.setColor(surface);
-            canvas.drawRoundRect(new RectF(4 * u, 4 * u, 96 * u, 22 * u),
-                    radius(18, u), radius(18, u), paint);
+
+            // cabeçalho: marca + menu
+            paint.setTypeface(presetTypeface(true));
+            paint.setColor(ink);
+            drawFittedText(canvas, "VICTOR CRIA", 9 * u, 17 * u,
+                    58 * u, 5.6f * u, Paint.Align.LEFT);
+            paint.setColor(dim);
+            for (int i = 0; i < 3; i++) {
+                canvas.drawRoundRect(new RectF(84 * u, (12.6f + i * 2.6f) * u,
+                        91 * u, (13.7f + i * 2.6f) * u), u, u, paint);
+            }
+
+            // capa com olho/desenho (capa real quando existe)
+            RectF coverRect = new RectF(8 * u, 20 * u, 92 * u, 52 * u);
+            if (cover != null && !cover.isRecycled()) {
+                drawBitmapCrop(canvas, cover, coverRect, cardR);
+            } else {
+                drawEyeCover(canvas, u, coverRect, bg, surface, accent, ink);
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.0f * u);
+            paint.setColor(ColorUtil.withAlpha(accent, 170));
+            canvas.drawRoundRect(coverRect, cardR, cardR, paint);
+            paint.setStyle(Paint.Style.FILL);
             if (preset.clock) {
-                paint.setColor(ColorUtil.withAlpha(ink, 140));
-                paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL));
-                paint.setTextSize(17 * u);
-                paint.setTextAlign(Paint.Align.CENTER);
-                canvas.drawText("11:17", 50 * u, 20 * u, paint);
+                paint.setTypeface(Typeface.create(
+                        "sans-serif-condensed", Typeface.NORMAL));
+                paint.setTextAlign(Paint.Align.RIGHT);
+                paint.setTextSize(10 * u);
+                paint.setColor(ColorUtil.withAlpha(Color.WHITE, 205));
+                canvas.drawText("11:17", 88 * u, 31 * u, paint);
             }
-            // ícones da barra no único desenho próprio do app
-            drawIcon(canvas, 14 * u, 13 * u, 7.5f * u, AppIcons.PALETTE);
-            drawIcon(canvas, 86 * u, 13 * u, 7.5f * u, AppIcons.FOLDER);
-            // pasta conforme a forma
-            float folderR = preset.folder == Appearance.FOLDER_SQUARE ? 3 * u
-                    : preset.folder == Appearance.FOLDER_ROUND ? 18 * u : 10 * u;
-            paint.setColor(accent);
-            if (preset.folder == Appearance.FOLDER_PANORAMA) {
-                canvas.drawRoundRect(new RectF(8 * u, 30 * u, 92 * u, 58 * u),
-                        folderR, folderR, paint);
+
+            // foto de perfil sobre a capa + nome e foco
+            float avatarCx = 21 * u, avatarCy = 56 * u, avatarR = 10.5f * u;
+            paint.setColor(bg);
+            canvas.drawCircle(avatarCx, avatarCy, avatarR + 1.6f * u, paint);
+            if (photo != null && !photo.isRecycled()) {
+                canvas.save();
+                android.graphics.Path circle = new android.graphics.Path();
+                circle.addCircle(avatarCx, avatarCy, avatarR,
+                        android.graphics.Path.Direction.CW);
+                canvas.clipPath(circle);
+                drawBitmapCrop(canvas, photo, new RectF(
+                        avatarCx - avatarR, avatarCy - avatarR,
+                        avatarCx + avatarR, avatarCy + avatarR), 0);
+                canvas.restore();
+            } else {
                 paint.setColor(surface);
+                canvas.drawCircle(avatarCx, avatarCy, avatarR, paint);
+                paint.setTypeface(presetTypeface(true));
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(10 * u);
+                paint.setColor(accent);
+                canvas.drawText(profileName.substring(0, 1).toUpperCase(),
+                        avatarCx, avatarCy + 3.6f * u, paint);
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.2f * u);
+            paint.setColor(accent);
+            canvas.drawCircle(avatarCx, avatarCy, avatarR, paint);
+            paint.setStyle(Paint.Style.FILL);
+
+            paint.setTypeface(presetTypeface(true));
+            paint.setColor(ink);
+            drawFittedText(canvas, profileName, 35 * u, 55.5f * u,
+                    57 * u, 7.2f * u, Paint.Align.LEFT);
+            paint.setTypeface(presetTypeface(false));
+            paint.setColor(dim);
+            drawFittedText(canvas, profileFocus.isEmpty()
+                            ? "Dominar gestual e desenho" : profileFocus,
+                    35 * u, 61.5f * u, 57 * u, 4.3f * u, Paint.Align.LEFT);
+
+            // botões das abas (2 x 2) no cartão fosco do tema
+            String[] labels = {"Prancheta", "Pastas", "Livros", "Cores"};
+            int[] glyphs = {AppIcons.BOARD, AppIcons.FOLDER,
+                    AppIcons.BOOK, AppIcons.PALETTE};
+            float gridTop = 68 * u;
+            for (int i = 0; i < 4; i++) {
+                float x = (i % 2 == 0 ? 8 : 51.5f) * u;
+                float y = gridTop + (i / 2) * 13.5f * u;
+                RectF btn = new RectF(x, y, x + 40.5f * u, y + 11.5f * u);
+                drawFrostedCard(canvas, btn, cardR, surface, ink);
+                drawIcon(canvas, x + 7.5f * u, y + 5.75f * u, 4.2f * u,
+                        glyphs[i], surface);
+                paint.setTypeface(presetTypeface(true));
+                paint.setColor(cardInk);
+                drawFittedText(canvas, labels[i], x + 13.5f * u,
+                        y + 7.6f * u, 25 * u, 4.8f * u, Paint.Align.LEFT);
+            }
+
+            // cartão "Estudando agora" com prioridade e progresso
+            float studyTop = gridTop + 29 * u;
+            RectF study = new RectF(8 * u, studyTop, 92 * u, studyTop + 21 * u);
+            drawFrostedCard(canvas, study, cardR, surface, ink);
+            paint.setColor(accent);
+            canvas.drawRoundRect(new RectF(8 * u, studyTop + 3 * u,
+                    10.2f * u, studyTop + 18 * u), u, u, paint);
+            paint.setTypeface(presetTypeface(true));
+            paint.setColor(cardInk);
+            drawFittedText(canvas, "Estudando agora", 14 * u,
+                    studyTop + 7.5f * u, 48 * u, 5.2f * u, Paint.Align.LEFT);
+            // selo de prioridade no acento
+            RectF badge = new RectF(72 * u, studyTop + 3 * u,
+                    88 * u, studyTop + 9.5f * u);
+            paint.setColor(accent);
+            canvas.drawRoundRect(badge, 3.2f * u, 3.2f * u, paint);
+            paint.setColor(ColorUtil.luminance(accent) > 0.55f
+                    ? Color.BLACK : Color.WHITE);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(4.2f * u);
+            canvas.drawText("Alta", 80 * u, studyTop + 7.8f * u, paint);
+            paint.setTypeface(presetTypeface(false));
+            paint.setColor(cardDim);
+            drawFittedText(canvas, "Gestual · prioridade alta", 14 * u,
+                    studyTop + 13.5f * u, 62 * u, 4.3f * u, Paint.Align.LEFT);
+            // barra de progresso
+            paint.setColor(ColorUtil.withAlpha(cardInk, 45));
+            canvas.drawRoundRect(new RectF(14 * u, studyTop + 16.5f * u,
+                    88 * u, studyTop + 18.6f * u), u, u, paint);
+            paint.setColor(accent);
+            canvas.drawRoundRect(new RectF(14 * u, studyTop + 16.5f * u,
+                    58 * u, studyTop + 18.6f * u), u, u, paint);
+
+            // faixa de pastas conforme a forma do tema
+            float folderTop = studyTop + 24 * u;
+            float folderR = preset.folder == Appearance.FOLDER_SQUARE ? 2.5f * u
+                    : preset.folder == Appearance.FOLDER_ROUND ? 8 * u : cardR;
+            if (preset.folder == Appearance.FOLDER_PANORAMA) {
+                RectF strip = new RectF(8 * u, folderTop, 92 * u, folderTop + 15 * u);
+                drawFrostedCard(canvas, strip, folderR, surface, ink);
                 for (int k = 0; k < 3; k++) {
-                    float x = (12 + k * 27) * u;
-                    canvas.drawRoundRect(new RectF(x, 34 * u, x + 23 * u, 54 * u),
-                            4 * u, 4 * u, paint);
+                    float x = (11 + k * 27) * u;
+                    RectF tile = new RectF(x, folderTop + 2.5f * u,
+                            x + 24 * u, folderTop + 12.5f * u);
+                    if (cover != null && !cover.isRecycled()) {
+                        drawBitmapCrop(canvas, cover, tile, 3 * u);
+                    } else {
+                        paint.setColor(ColorUtil.withAlpha(accent, 90 + k * 45));
+                        canvas.drawRoundRect(tile, 3 * u, 3 * u, paint);
+                    }
                 }
             } else {
-                canvas.drawRoundRect(new RectF(8 * u, 30 * u, 52 * u, 66 * u),
-                        folderR, folderR, paint);
-                paint.setColor(surface);
-                canvas.drawRoundRect(new RectF(58 * u, 30 * u, 92 * u, 46 * u),
-                        folderR, folderR, paint);
-                canvas.drawRoundRect(new RectF(58 * u, 50 * u, 92 * u, 66 * u),
-                        folderR, folderR, paint);
+                for (int k = 0; k < 2; k++) {
+                    float x = (k == 0 ? 8 : 51.5f) * u;
+                    RectF tile = new RectF(x, folderTop,
+                            x + 40.5f * u, folderTop + 15 * u);
+                    drawFrostedCard(canvas, tile, folderR, surface, ink);
+                    drawIcon(canvas, x + 8 * u, folderTop + 7.5f * u,
+                            4.4f * u, AppIcons.FOLDER, surface);
+                    paint.setTypeface(presetTypeface(true));
+                    paint.setColor(cardInk);
+                    drawFittedText(canvas, k == 0 ? "VICTOR 001" : "Anatomia",
+                            x + 14.5f * u, folderTop + 9.3f * u,
+                            24 * u, 4.4f * u, Paint.Align.LEFT);
+                }
             }
-            // botão principal na forma do tema + texto na fonte do tema
-            paint.setColor(accent);
-            canvas.drawRoundRect(new RectF(8 * u, 74 * u, 92 * u, 92 * u),
-                    radius(18, u), radius(18, u), paint);
-            int savedFont = Appearance.font;
-            Appearance.font = preset.font;
-            paint.setTypeface(Appearance.typeface(true));
-            Appearance.font = savedFont;
-            paint.setColor(ColorUtil.luminance(accent) > 0.55f ? Color.BLACK : Color.WHITE);
-            paint.setTextSize(11 * u);
-            paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("Aa", 50 * u, 87 * u, paint);
+
+            // navegação inferior com a aba ativa no acento
+            float navTop = h - 15.5f * u;
+            RectF nav = new RectF(8 * u, navTop, 92 * u, h - 7 * u);
+            drawFrostedCard(canvas, nav, cardR, surface, ink);
+            int[] navGlyphs = {AppIcons.BOARD, AppIcons.FOLDER,
+                    AppIcons.BOOK, AppIcons.PALETTE, AppIcons.PROFILE};
+            for (int i = 0; i < navGlyphs.length; i++) {
+                float cx = (17.5f + i * 16.25f) * u;
+                drawIcon(canvas, cx, navTop + 4.2f * u, 3.6f * u,
+                        navGlyphs[i], surface);
+                if (i == 0) {
+                    paint.setColor(accent);
+                    canvas.drawRoundRect(new RectF(cx - 4 * u, h - 8.6f * u,
+                            cx + 4 * u, h - 7.7f * u), u, u, paint);
+                }
+            }
+            canvas.restore();
         }
 
-        private void drawIcon(Canvas canvas, float cx, float cy, float r, int glyph) {
-            // prévia com o glifo de verdade, sem moldura, no desenho
-            // próprio que o app inteiro usa
+        /** Cartão fosco/vidro do tema: superfície translúcida
+         *  com fio sutil separando do fundo. */
+        private void drawFrostedCard(Canvas canvas, RectF rect, float r,
+                                     int surface, int ink) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ColorUtil.withAlpha(surface, 232));
+            canvas.drawRoundRect(rect, r, r, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(0.7f * (getWidth() / 100f));
+            paint.setColor(ColorUtil.withAlpha(ink, 42));
+            canvas.drawRoundRect(rect, r, r, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        /** Estampa de fundo do preset dentro da tela do mockup. */
+        private void drawBackdrop(Canvas canvas, float u, float H,
+                                  int bg, int surface, int accent, int ink) {
+            if (preset.backdrop == Appearance.BACKDROP_SPHERES) {
+                paint.setColor(ColorUtil.withAlpha(accent, 80));
+                canvas.drawCircle(84 * u, 30 * u, 30 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 52));
+                canvas.drawCircle(10 * u, 92 * u, 26 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 36));
+                canvas.drawCircle(88 * u, (H - 24) * u, 22 * u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_GRADIENT
+                    || preset.backdrop == Appearance.BACKDROP_WAVES) {
+                paint.setColor(ColorUtil.withAlpha(accent, 62));
+                android.graphics.Path hill = new android.graphics.Path();
+                hill.moveTo(0, 104 * u);
+                hill.cubicTo(30 * u, 88 * u, 62 * u, 116 * u, 100 * u, 96 * u);
+                hill.lineTo(100 * u, H * u);
+                hill.lineTo(0, H * u);
+                hill.close();
+                canvas.drawPath(hill, paint);
+                if (preset.backdrop == Appearance.BACKDROP_WAVES) {
+                    paint.setColor(ColorUtil.withAlpha(accent, 40));
+                    android.graphics.Path wave = new android.graphics.Path();
+                    wave.moveTo(0, 122 * u);
+                    wave.cubicTo(32 * u, 108 * u, 64 * u, 132 * u, 100 * u, 116 * u);
+                    wave.lineTo(100 * u, H * u);
+                    wave.lineTo(0, H * u);
+                    wave.close();
+                    canvas.drawPath(wave, paint);
+                }
+            } else if (preset.backdrop == Appearance.BACKDROP_WARM_GLOW) {
+                paint.setColor(ColorUtil.withAlpha(accent, 74));
+                canvas.drawCircle(88 * u, 16 * u, 42 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 40));
+                canvas.drawCircle(6 * u, (H - 18) * u, 36 * u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_EDITORIAL) {
+                paint.setColor(ColorUtil.withAlpha(surface, 190));
+                canvas.drawRect(0, 0, 100 * u, 19 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 150));
+                canvas.drawRect(0, 19 * u, 100 * u, 20.1f * u, paint);
+                canvas.drawRect(0, (H - 18) * u, 100 * u, (H - 17.2f) * u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_GRID) {
+                paint.setColor(ColorUtil.withAlpha(accent, 40));
+                for (int gx = 1; gx < 4; gx++)
+                    canvas.drawRect(gx * 25 * u, 0, gx * 25 * u + u, H * u, paint);
+                for (int gy = 1; gy < 6; gy++)
+                    canvas.drawRect(0, gy * 25 * u, 100 * u, gy * 25 * u + u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_GEOMETRIC) {
+                paint.setColor(ColorUtil.withAlpha(accent, 72));
+                android.graphics.Path tri = new android.graphics.Path();
+                tri.moveTo(4 * u, H * u);
+                tri.lineTo(52 * u, 82 * u);
+                tri.lineTo(98 * u, H * u);
+                tri.close();
+                canvas.drawPath(tri, paint);
+            } else {
+                // do tema: véu suave do acento no topo, centro calmo
+                paint.setColor(ColorUtil.withAlpha(accent, 26));
+                canvas.drawCircle(50 * u, -18 * u, 62 * u, paint);
+            }
+        }
+
+        /** Capa desenhada de reserva: olho a lápis com hachuras,
+         *  como nas referências, nas cores do tema. */
+        private void drawEyeCover(Canvas canvas, float u, RectF rect,
+                                  int bg, int surface, int accent, int ink) {
+            canvas.save();
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addRoundRect(rect, radius(18, u), radius(18, u),
+                    android.graphics.Path.Direction.CW);
+            canvas.clipPath(clip);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ColorUtil.luminance(bg) > 0.55f
+                    ? 0xFFEDE6DA : ColorUtil.withAlpha(surface, 255));
+            canvas.drawRect(rect, paint);
+            paint.setColor(ColorUtil.withAlpha(accent, 46));
+            canvas.drawCircle(rect.right - 12 * u, rect.top + 6 * u, 30 * u, paint);
+            // hachuras de desenho
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(0.55f * u);
+            paint.setColor(ColorUtil.withAlpha(ink, 72));
+            for (int i = 0; i < 9; i++) {
+                float y = rect.top + (4 + i * 3.4f) * u;
+                canvas.drawLine(rect.left + 4 * u, y,
+                        rect.left + (34 + (i % 3) * 9) * u, y - 3 * u, paint);
+                canvas.drawLine(rect.right - (30 + (i % 4) * 7) * u, y,
+                        rect.right - 4 * u, y - 2.4f * u, paint);
+            }
+            // olho: amêndoa, íris no acento, pupila e brilho
+            float cx = rect.centerX(), cy = rect.centerY() + 1.5f * u;
+            android.graphics.Path eye = new android.graphics.Path();
+            eye.moveTo(cx - 27 * u, cy);
+            eye.quadTo(cx, cy - 17 * u, cx + 27 * u, cy);
+            eye.quadTo(cx, cy + 14 * u, cx - 27 * u, cy);
+            eye.close();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ColorUtil.luminance(bg) > 0.55f
+                    ? Color.WHITE : 0xFFE8E2D6);
+            canvas.drawPath(eye, paint);
+            canvas.save();
+            canvas.clipPath(eye);
+            paint.setColor(accent);
+            canvas.drawCircle(cx, cy - 1 * u, 10.5f * u, paint);
+            paint.setColor(0xFF14100C);
+            canvas.drawCircle(cx, cy - 1 * u, 5.2f * u, paint);
+            paint.setColor(Color.WHITE);
+            canvas.drawCircle(cx - 3.4f * u, cy - 4.6f * u, 1.9f * u, paint);
+            canvas.restore();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.5f * u);
+            paint.setColor(ColorUtil.withAlpha(ink, 215));
+            canvas.drawPath(eye, paint);
+            // sobrancelha e cílios
+            paint.setStrokeWidth(2.4f * u);
+            android.graphics.Path brow = new android.graphics.Path();
+            brow.moveTo(cx - 29 * u, cy - 13 * u);
+            brow.quadTo(cx, cy - 24 * u, cx + 29 * u, cy - 12 * u);
+            canvas.drawPath(brow, paint);
+            paint.setStrokeWidth(1.1f * u);
+            for (int i = -2; i <= 2; i++) {
+                float x = cx + i * 10 * u;
+                float y = cy - (13.5f - Math.abs(i) * 2.2f) * u;
+                canvas.drawLine(x, y, x + i * 1.6f * u, y - 4.4f * u, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            canvas.restore();
+        }
+
+        /** Bitmap recortado (center-crop) num retângulo arredondado. */
+        private void drawBitmapCrop(Canvas canvas, Bitmap bmp,
+                                    RectF dest, float r) {
+            if (bmp == null || bmp.isRecycled()
+                    || bmp.getWidth() <= 0 || bmp.getHeight() <= 0) return;
+            canvas.save();
+            if (r > 0) {
+                android.graphics.Path clip = new android.graphics.Path();
+                clip.addRoundRect(dest, r, r, android.graphics.Path.Direction.CW);
+                canvas.clipPath(clip);
+            }
+            float destAspect = dest.width() / Math.max(1f, dest.height());
+            float srcAspect = (float) bmp.getWidth() / bmp.getHeight();
+            android.graphics.Rect src;
+            if (srcAspect > destAspect) {
+                int sw = Math.round(bmp.getHeight() * destAspect);
+                int left = (bmp.getWidth() - sw) / 2;
+                src = new android.graphics.Rect(left, 0, left + sw, bmp.getHeight());
+            } else {
+                int sh = Math.round(bmp.getWidth() / destAspect);
+                int top = (bmp.getHeight() - sh) / 2;
+                src = new android.graphics.Rect(0, top, bmp.getWidth(), top + sh);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawBitmap(bmp, src, dest, paint);
+            canvas.restore();
+        }
+
+        /** Texto que encolhe até caber na largura do mockup. */
+        private void drawFittedText(Canvas canvas, String text,
+                                    float x, float y, float maxWidth,
+                                    float size, Paint.Align align) {
+            paint.setTextAlign(align);
+            float s = size;
+            paint.setTextSize(s);
+            while (s > size * 0.55f && paint.measureText(text) > maxWidth) {
+                s *= 0.92f;
+                paint.setTextSize(s);
+            }
+            String shown = text;
+            if (paint.measureText(shown) > maxWidth) {
+                shown = android.text.TextUtils.ellipsize(text,
+                        new android.text.TextPaint(paint), maxWidth,
+                        android.text.TextUtils.TruncateAt.END).toString();
+            }
+            canvas.drawText(shown, x, y, paint);
+        }
+
+        private void drawIcon(Canvas canvas, float cx, float cy, float r,
+                              int glyph, int behind) {
+            // glifo de verdade, sem moldura, legível sobre a
+            // superfície do tema (não sobre o tema aplicado)
             int savedStyle = Appearance.iconStyle;
+            String savedPack = Appearance.installedIconPackId;
             int savedBg = Ui.BG;
             Appearance.iconStyle = preset.icon;
-            Ui.BG = Color.parseColor(preset.bg);
+            Appearance.installedIconPackId = "";
+            Ui.BG = behind;
             android.graphics.drawable.Drawable d =
-                    AppIcons.forGlyph(glyph, Math.round(r * 2.6f), Ui.BG);
+                    AppIcons.forGlyph(glyph, Math.round(r * 2.6f), behind);
             int half = Math.round(r * 1.3f);
             d.setBounds(Math.round(cx) - half, Math.round(cy) - half,
                     Math.round(cx) + half, Math.round(cy) + half);
             d.draw(canvas);
             Appearance.iconStyle = savedStyle;
+            Appearance.installedIconPackId = savedPack;
             Ui.BG = savedBg;
         }
     }

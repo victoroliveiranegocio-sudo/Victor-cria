@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.30.1
+- Temas prontos com previa em mockup de celular.
+
 ## 3.30.0
 - Oito temas dark premium novos e tres estampas de fundo.
 
