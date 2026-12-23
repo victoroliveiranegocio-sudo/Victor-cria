@@ -453,12 +453,37 @@ final class MainMenuViews {
         listBox.setOrientation(1);
         drawerScroll.addView(listBox);
         drawer.addView(drawerScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        // ---- primeira parte: funções da tela atual ----
-        android.widget.TextView section1 = host.text("Nesta tela · " + currentScreenName(host),
-                12.0f, Ui.TEXT_DIM, true);
-        section1.setPadding(host.dp(4), host.dp(16), 0, host.dp(8));
+        // ---- secoes reduzidas por botao: menu nao rola inteiro;
+        // tocar abre so aquela parte, tocar de novo fecha ----
+        final LinearLayout actionsBox = new LinearLayout(host);
+        actionsBox.setOrientation(1);
+        actionsBox.setVisibility(View.GONE);
+        Button section1 = host.bigButton(
+                "Nesta tela · " + currentScreenName(host) + "  ›", false);
+        menuItemStyle(host, section1, false);
+        section1.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        section1.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams s1Lp = new LinearLayout.LayoutParams(
+                -1, LinearLayout.LayoutParams.WRAP_CONTENT);
+        s1Lp.topMargin = host.dp(12);
+        s1Lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+        section1.setLayoutParams(s1Lp);
+        section1.setOnClickListener(v -> {
+            boolean open = actionsBox.getVisibility() != View.VISIBLE;
+            actionsBox.setVisibility(open ? View.VISIBLE : View.GONE);
+            UiChrome.applyAppIcon(host, section1,
+                    "Nesta tela · " + currentScreenName(host)
+                            + (open ? "  ▾" : "  ›"), 32,
+                    UiChrome.popupCardColor());
+            menuItemStyle(host, section1, false);
+            section1.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            section1.setTextColor(UiChrome.popupInk());
+        });
         listBox.addView(section1);
-        menuRefs.add(new MenuRef(section1, false, true));
+        listBox.addView(actionsBox);
+        menuRefs.add(new MenuRef(section1, false, false));
         for (MenuAction action : contextualActions(host)) {
             Button item = host.bigButton((action.selected ? "✓ " : "") + action.label, action.selected);
             menuItemStyle(host, item, action.selected);
@@ -468,7 +493,7 @@ final class MainMenuViews {
             lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
             item.setLayoutParams(lp);
             item.setOnClickListener(v -> closeMainMenuAnimated(host, action.run));
-            listBox.addView(item);
+            actionsBox.addView(item);
             menuRefs.add(new MenuRef(item, action.selected, false));
         }
         // ---- linha separadora ----
@@ -477,16 +502,35 @@ final class MainMenuViews {
         divLp.setMargins(0, host.dp(12), 0, host.dp(4));
         listBox.addView(divider, divLp);
         menuRefs.add(new MenuRef(divider, false, true));
-        android.widget.TextView section2 = host.text("Abas do app · segure e arraste para reordenar",
-                12.0f, Ui.TEXT_DIM, true);
-        section2.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
-        listBox.addView(section2);
-        menuRefs.add(new MenuRef(section2, false, true));
-        // ---- segunda parte: abas do app (reordenável) ----
+        // ---- segunda parte: abas do app (reordenável), reduzida ----
         final java.util.List<Integer> order = menuOrder(host);
         final LinearLayout tabsBox = new LinearLayout(host);
         tabsBox.setOrientation(1);
+        tabsBox.setVisibility(View.GONE);
+        Button section2 = host.bigButton("Abas do app  ›", false);
+        menuItemStyle(host, section2, false);
+        section2.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        section2.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams s2Lp = new LinearLayout.LayoutParams(
+                -1, LinearLayout.LayoutParams.WRAP_CONTENT);
+        s2Lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+        section2.setLayoutParams(s2Lp);
+        section2.setOnClickListener(v -> {
+            boolean open = tabsBox.getVisibility() != View.VISIBLE;
+            tabsBox.setVisibility(open ? View.VISIBLE : View.GONE);
+            UiChrome.applyAppIcon(host, section2,
+                    open ? "Abas do app · segure e arraste para reordenar  ▾"
+                            : "Abas do app  ›", 32,
+                    UiChrome.popupCardColor());
+            menuItemStyle(host, section2, false);
+            section2.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            section2.setTextColor(UiChrome.popupInk());
+        });
+        listBox.addView(section2);
         listBox.addView(tabsBox);
+        menuRefs.add(new MenuRef(section2, false, false));
         final Runnable[] rebuild = new Runnable[1];
         final Runnable[] adaptRef = new Runnable[1];
         rebuild[0] = () -> {
@@ -638,10 +682,35 @@ final class MainMenuViews {
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
         divLp.setMargins(0, host.dp(16), 0, host.dp(4));
         box.addView(divider, divLp);
-        android.widget.TextView section = host.text("Abas do app", 12.0f,
-                UiChrome.popupInkDim(), true);
-        section.setPadding(host.dp(4), host.dp(8), 0, host.dp(8));
+        // secao reduzida por botao tambem nos dialogos: abas so
+        // aparecem ao tocar, sem alongar a janela
+        final LinearLayout tabsBox = new LinearLayout(host);
+        tabsBox.setOrientation(1);
+        tabsBox.setVisibility(View.GONE);
+        Button section = host.bigButton("🧭 Abas do app  ›", false);
+        menuItemStyle(host, section, false);
+        section.setTextColor(UiChrome.popupInk());
+        UiChrome.refreshIconBg(host, section, UiChrome.popupCardColor());
+        section.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        section.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(
+                -1, LinearLayout.LayoutParams.WRAP_CONTENT);
+        secLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+        section.setLayoutParams(secLp);
+        section.setOnClickListener(v -> {
+            boolean open = tabsBox.getVisibility() != View.VISIBLE;
+            tabsBox.setVisibility(open ? View.VISIBLE : View.GONE);
+            UiChrome.applyAppIcon(host, section,
+                    open ? "🧭 Abas do app  ▾" : "🧭 Abas do app  ›", 32,
+                    UiChrome.popupCardColor());
+            menuItemStyle(host, section, false);
+            section.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            section.setTextColor(UiChrome.popupInk());
+        });
         box.addView(section);
+        box.addView(tabsBox);
         for (int tabIndex : menuOrder(host)) {
             final int target = tabIndex;
             boolean current = host.tab == tabIndex && host.currentTopic == null
@@ -665,7 +734,7 @@ final class MainMenuViews {
                 // espera a saída suave do diálogo antes de trocar de tela
                 host.mainHandler.postDelayed(() -> goTab(host, target), 180L);
             });
-            box.addView(item);
+            tabsBox.addView(item);
         }
     }
 }

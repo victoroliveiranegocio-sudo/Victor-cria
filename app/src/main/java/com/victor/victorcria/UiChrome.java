@@ -916,6 +916,13 @@ final class UiChrome {
                 dialog.getWindow().setWindowAnimations(R.style.VcDialogWindowAnimation);
                 // sombra suave do cartao flutuante
                 dialog.getWindow().setElevation(host.dp(16));
+                // campo de texto em dialogo (prompt da lojinha IA,
+                // colar link, nome do mascote): a janela encolhe com
+                // o teclado em vez de o teclado nascer atras/nao
+                // nascer e o campo parecer morto ao toque
+                dialog.getWindow().setSoftInputMode(
+                        android.view.WindowManager.LayoutParams
+                                .SOFT_INPUT_ADJUST_RESIZE);
                 // fundo meio desfocado atras do popup (fosco de verdade):
                 // API 31+ usa o blur-behind da janela (RenderEffect do
                 // sistema, sem custo de cache do app); abaixo disso, ou

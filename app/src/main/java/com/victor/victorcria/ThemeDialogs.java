@@ -177,7 +177,31 @@ final class ThemeDialogs {
             ThemeStore.show(host);
         });
         box.addView(store);
-        box.addView(host.text("Cores rápidas", 14.0f, Ui.TEXT, true));
+        // secao reduzida por botao: 18 cores so ao tocar
+        final LinearLayout colorsBox = new LinearLayout(host);
+        colorsBox.setOrientation(1);
+        colorsBox.setVisibility(android.view.View.GONE);
+        Button colorsToggle = host.bigButton("🎨 Cores rápidas  ›", false);
+        colorsToggle.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        colorsToggle.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams colorsLp =
+                new LinearLayout.LayoutParams(-1, host.dp(52));
+        colorsLp.bottomMargin = host.dp(6);
+        colorsToggle.setLayoutParams(colorsLp);
+        colorsToggle.setOnClickListener(v -> {
+            boolean open = colorsBox.getVisibility()
+                    != android.view.View.VISIBLE;
+            colorsBox.setVisibility(open
+                    ? android.view.View.VISIBLE : android.view.View.GONE);
+            UiChrome.applyAppIcon(host, colorsToggle,
+                    open ? "🎨 Cores rápidas  ▾" : "🎨 Cores rápidas  ›",
+                    32, Ui.SURFACE_ALT);
+            colorsToggle.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+        });
+        box.addView(colorsToggle);
+        box.addView(colorsBox);
         for (String[] t : themes) {
             Button b = host.bigButton(t[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
@@ -191,7 +215,7 @@ final class ThemeDialogs {
                 host.toast("Tema aplicado: " + t[0]);
                 host.render();
             });
-            box.addView(b);
+            colorsBox.addView(b);
         }
         Button photoTheme = host.bigButton(host.themePhotoActive
                 ? "🖼️ Tema por foto (ativo)" : "🖼️ Tema por foto", true);

@@ -44,6 +44,10 @@ final class ThemeStore {
     private static int savedStoreScrollY = 0;
     private static int savedMoreIconsScrollY = 0;
     private static int savedFunctionScrollY = 0;
+    // loja por secoes reduzidas: null = lista de botoes de secao;
+    // tocar abre so aquela secao (loja nao rola mais inteira)
+    private static String openSection = null;
+    private static boolean storeScrollToTop = false;
 
     static void show(MainActivity host) {
         Appearance.load(host);
@@ -63,7 +67,10 @@ final class ThemeStore {
         dialogHolder[0] = dialog;
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
-            int y = Math.max(scroll.getScrollY(), savedStoreScrollY);
+            int y = storeScrollToTop ? 0
+                    : Math.max(scroll.getScrollY(), savedStoreScrollY);
+            storeScrollToTop = false;
+            if (y == 0) savedStoreScrollY = 0;
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
@@ -79,6 +86,127 @@ final class ThemeStore {
 
     private static void build(MainActivity host, LinearLayout box, Runnable refresh, Runnable dismissDialog) {
         box.removeAllViews();
+        if (openSection == null) {
+            buildSectionList(host, box, refresh, dismissDialog);
+            return;
+        }
+        // secao aberta: voltar + so as opcoes daquela funcao
+        Button back = host.chip("‹ Loja de temas", false);
+        back.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        back.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams backLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(44));
+        backLp.bottomMargin = host.dp(6);
+        back.setLayoutParams(backLp);
+        back.setOnClickListener(v -> {
+            openSection = null;
+            storeScrollToTop = true;
+            refresh.run();
+        });
+        box.addView(back);
+        switch (openSection) {
+            case "temas":
+                buildPresets(host, box, refresh, dismissDialog);
+                break;
+            case "geracao-ia":
+                box.addView(sectionTitle(host, "✨ Geração por IA"));
+                addAiBackgroundSection(host, box, refresh, dismissDialog);
+                addBlurBar(host, box);
+                break;
+            case "abas":
+                MainMenuViews.addTabsSection(host, box, dismissDialog);
+                break;
+            default:
+                if (openSection.startsWith("dim-")) {
+                    int d = Integer.parseInt(openSection.substring(4));
+                    buildDimension(host, box, refresh, dismissDialog, d);
+                    if (d == 2) {
+                        box.addView(host.text("Fontes embutidas (Manrope, Lora, JetBrains Mono e Caveat) "
+                                + "são livres, licença SIL Open Font License 1.1, e já vêm dentro do app "
+                                + "— sem baixar nada. As demais são as do sistema Android.",
+                                12.0f, Ui.TEXT_DIM, false));
+                    }
+                } else {
+                    openSection = null;
+                    buildSectionList(host, box, refresh, dismissDialog);
+                }
+                break;
+        }
+    }
+
+    /** Lista reduzida da loja: um botao por funcao, com o valor
+     *  atual; tocar abre so aquela secao. */
+    private static void buildSectionList(MainActivity host, LinearLayout box,
+                                         Runnable refresh, Runnable dismissDialog) {
+        box.addView(host.text("Loja de temas", 17.0f, Ui.TEXT, true));
+        box.addView(host.text("Toque numa função para abrir só as opções dela. "
+                + "Cada escolha vale na hora e combina com qualquer tema.",
+                12.5f, Ui.TEXT_DIM, false));
+        String presetName = !Appearance.installedPresetId.isEmpty()
+                ? "tema instalado"
+                : (Appearance.preset >= 0
+                        && Appearance.preset < Appearance.PRESETS.length
+                        ? Appearance.PRESETS[Appearance.preset].name : "");
+        addSectionButton(host, box, refresh, "🎨 Temas prontos", presetName, "temas");
+        for (int d = 0; d < DIMENSIONS.length; d++) {
+            if (d == 5) {
+                addSectionButton(host, box, refresh, "🖼️ Fundo da tela",
+                        host.themePhotoActive ? "imagem em uso"
+                                : DIMENSIONS[d][Appearance.dimensionValue(d) + 1],
+                        "dim-5");
+                String applied = InstalledAiBackgrounds.appliedId(host);
+                String aiSummary = InstalledAiBackgrounds.items(host).size()
+                        + " fundos";
+                for (InstalledAiBackgrounds.Item it
+                        : InstalledAiBackgrounds.items(host)) {
+                    if (it.id.equals(applied) && host.themePhotoActive) {
+                        aiSummary = it.name + " em uso";
+                        break;
+                    }
+                }
+                addSectionButton(host, box, refresh, "✨ Geração por IA",
+                        aiSummary, "geracao-ia");
+                continue;
+            }
+            String summary = DIMENSIONS[d][Appearance.dimensionValue(d) + 1];
+            if (d == 1 && !Appearance.installedIconPackId.isEmpty()) {
+                summary = "pacote de ícones em uso";
+            }
+            if (d == 2 && !Appearance.installedFontId.isEmpty()) {
+                summary = "fonte instalada em uso";
+            }
+            addSectionButton(host, box, refresh, DIMENSIONS[d][0], summary,
+                    "dim-" + d);
+        }
+        addSectionButton(host, box, refresh, "🧭 Abas do app", "", "abas");
+    }
+
+    private static void addSectionButton(MainActivity host, LinearLayout box,
+                                         Runnable refresh, String title,
+                                         String summary, String section) {
+        Button b = host.bigButton(title
+                + (summary == null || summary.isEmpty() ? "" : " · " + summary)
+                + "  ›", false);
+        b.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(52));
+        lp.topMargin = host.dp(8);
+        b.setLayoutParams(lp);
+        b.setContentDescription(host.accessibilityOn()
+                ? "Abrir seção " + title : null);
+        b.setOnClickListener(v -> {
+            openSection = section;
+            storeScrollToTop = true;
+            refresh.run();
+        });
+        box.addView(b);
+    }
+
+    private static void buildPresets(MainActivity host, LinearLayout box,
+                                     Runnable refresh, Runnable dismissDialog) {
         box.addView(host.text("Temas prontos", 17.0f, Ui.TEXT, true));
         box.addView(host.text("Um toque aplica o visual inteiro. Depois você pode mesclar "
                 + "ícones, fonte, forma e pastas do seu jeito, logo abaixo.",
@@ -120,82 +248,74 @@ final class ThemeStore {
         addInstalledPresets(host, box, refresh);
         addMoreThemesButton(host, box, refresh, dismissDialog);
 
-        box.addView(sectionTitle(host, "Mesclar do seu jeito"));
-        box.addView(host.text("Cada escolha vale na hora e combina com qualquer tema. "
-                + "Botões e cartões ficam nos mesmos lugares — só a forma muda.",
-                12.5f, Ui.TEXT_DIM, false));
-        for (int d = 0; d < DIMENSIONS.length; d++) {
-            final int dim = d;
-            box.addView(sectionTitle(host, DIMENSIONS[d][0]));
-            if (dim == 1) box.addView(host.text("Troque à vontade: o estilo de "
-                    + "ícones é independente do tema aplicado — mudar aqui não "
-                    + "mexe em cores, fonte, forma nem pastas, e trocar o tema "
-                    + "depois não prende você ao ícone dele.",
-                    12.0f, Ui.TEXT_DIM, false));
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(1);
-            for (int o = 1; o < DIMENSIONS[d].length; o++) {
-                final int value = o - 1;
-                boolean selected = Appearance.dimensionValue(dim) == value
-                        && !(dim == 5 && host.themePhotoActive)
-                        && !(dim == 2 && !Appearance.installedFontId.isEmpty());
-                Button chip = host.chip(DIMENSIONS[d][o], selected);
-                chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                chip.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-                if (dim == 1) { // ícone: o botão mostra o glifo de verdade no estilo
-                    int savedStyle = Appearance.iconStyle;
-                    String savedPack = Appearance.installedIconPackId;
-                    Appearance.iconStyle = value;
-                    // prévia do estilo desenhado, mesmo com pacote em uso
-                    Appearance.installedIconPackId = "";
-                    chip.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
-                            host.dp(30), selected ? Ui.ACCENT : Ui.SURFACE_ALT),
-                            null, null, null);
-                    chip.setCompoundDrawablePadding(host.dp(10));
-                    Appearance.iconStyle = savedStyle;
-                    Appearance.installedIconPackId = savedPack;
-                }
-                if (dim == 2) { // fonte: o próprio botão mostra a fonte
-                    int saved = Appearance.font;
-                    Appearance.font = value;
-                    chip.setTypeface(Appearance.typeface(false));
-                    Appearance.font = saved;
-                }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
-                lp.topMargin = host.dp(6);
-                chip.setLayoutParams(lp);
-                chip.setOnClickListener(v -> {
-                    if (dim == 5) {
-                        // fundo: estampa/"do tema" troca a imagem de
-                        // fundo (arquivo e desfoque ficam salvos)
-                        if (!host.themePhotoActive
-                                && Appearance.dimensionValue(dim) == value) return;
-                        ThemePhotoController.deactivateBackgroundImage(host);
-                        Appearance.setDimension(host, dim, value);
-                        host.render();
-                        refresh.run();
-                        return;
-                    }
-                    if (Appearance.dimensionValue(dim) == value) return;
+    }
+
+    private static void buildDimension(MainActivity host, LinearLayout box,
+                                       Runnable refresh, Runnable dismissDialog,
+                                       int d) {
+        final int dim = d;
+        box.addView(sectionTitle(host, DIMENSIONS[d][0]));
+        if (dim == 1) box.addView(host.text("Troque à vontade: o estilo de "
+                + "ícones é independente do tema aplicado — mudar aqui não "
+                + "mexe em cores, fonte, forma nem pastas, e trocar o tema "
+                + "depois não prende você ao ícone dele.",
+                12.0f, Ui.TEXT_DIM, false));
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(1);
+        for (int o = 1; o < DIMENSIONS[d].length; o++) {
+            final int value = o - 1;
+            boolean selected = Appearance.dimensionValue(dim) == value
+                    && !(dim == 5 && host.themePhotoActive)
+                    && !(dim == 2 && !Appearance.installedFontId.isEmpty());
+            Button chip = host.chip(DIMENSIONS[d][o], selected);
+            chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            if (dim == 1) { // ícone: o botão mostra o glifo de verdade no estilo
+                int savedStyle = Appearance.iconStyle;
+                String savedPack = Appearance.installedIconPackId;
+                Appearance.iconStyle = value;
+                // prévia do estilo desenhado, mesmo com pacote em uso
+                Appearance.installedIconPackId = "";
+                chip.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
+                        host.dp(30), selected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                        null, null, null);
+                chip.setCompoundDrawablePadding(host.dp(10));
+                Appearance.iconStyle = savedStyle;
+                Appearance.installedIconPackId = savedPack;
+            }
+            if (dim == 2) { // fonte: o próprio botão mostra a fonte
+                int saved = Appearance.font;
+                Appearance.font = value;
+                chip.setTypeface(Appearance.typeface(false));
+                Appearance.font = saved;
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
+            lp.topMargin = host.dp(6);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                if (dim == 5) {
+                    // fundo: estampa/"do tema" troca a imagem de
+                    // fundo (arquivo e desfoque ficam salvos)
+                    if (!host.themePhotoActive
+                            && Appearance.dimensionValue(dim) == value) return;
+                    ThemePhotoController.deactivateBackgroundImage(host);
                     Appearance.setDimension(host, dim, value);
                     host.render();
                     refresh.run();
-                });
-                row.addView(chip);
-            }
-            box.addView(row);
-            if (dim == 1) addInstalledIconPacks(host, box, refresh, dismissDialog);
-            if (dim == 2) addInstalledFonts(host, box, refresh);
-            if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
+                    return;
+                }
+                if (Appearance.dimensionValue(dim) == value) return;
+                Appearance.setDimension(host, dim, value);
+                host.render();
+                refresh.run();
+            });
+            row.addView(chip);
         }
-        box.addView(host.text("Fontes embutidas (Manrope, Lora, JetBrains Mono e Caveat) "
-                + "são livres, licença SIL Open Font License 1.1, e já vêm dentro do app "
-                + "— sem baixar nada. As demais são as do sistema Android.",
-                12.0f, Ui.TEXT_DIM, false));
-        // continuidade: depois da linha, as abas do app (como no menu ☰)
-        MainMenuViews.addTabsSection(host, box, dismissDialog);
+        box.addView(row);
+        if (dim == 1) addInstalledIconPacks(host, box, refresh, dismissDialog);
+        if (dim == 2) addInstalledFonts(host, box, refresh);
+        if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
     }
-
 
     /** Botão de ação "+ fontes": instalar do celular ou buscar online. */
     private static void addMoreThemesButton(MainActivity host, LinearLayout box,
@@ -1111,7 +1231,12 @@ final class ThemeStore {
                 ? "A imagem fica atrás de tudo, em qualquer tema. Trocar de tema não a perde; escolher uma estampa acima troca o fundo (a imagem continua salva)."
                 : "Ou escolha uma imagem da galeria: ela vira o fundo em qualquer tema, sem mudar as cores do tema.",
                 12.0f, Ui.TEXT_DIM, false));
-        addAiBackgroundSection(host, box, refresh, dismissDialog);
+        // Geração por IA virou seção própria da loja (botão na lista)
+        addBlurBar(host, box);
+    }
+
+    /** Barra de desfoque do fundo: mesma na galeria e na IA. */
+    private static void addBlurBar(MainActivity host, LinearLayout box) {
         // barra de nível de desfoque do fundo (imagem, estampa ou IA)
         final android.widget.TextView blurLabel = host.text(
                 blurLabelText(Appearance.backdropBlurLevel), 14.0f, Ui.TEXT, true);
@@ -1151,7 +1276,6 @@ final class ThemeStore {
      *  com a barra de desfoque logo abaixo, igual à galeria. */
     private static void addAiBackgroundSection(MainActivity host, LinearLayout box,
                                                Runnable refresh, Runnable dismissDialog) {
-        box.addView(sectionTitle(host, "✨ Geração por IA"));
         box.addView(host.text("Fundo sob medida gerado pelo Muse para você. "
                 + "Escreva o que quer, envie o pedido para a conversa com o Muse "
                 + "(com ou sem imagem de referência) e, quando a imagem ficar "
@@ -1164,6 +1288,26 @@ final class ThemeStore {
         prompt.setHint("Ex.: floresta petróleo à noite, névoa, ponto âmbar");
         prompt.setMinLines(2);
         prompt.setMaxLines(4);
+        // campo vivo dentro do dialogo rolavel da loja: foco de
+        // toque, tipo de texto e teclado pedidos na mao — sem isso
+        // o toque focava (cursor visivel) mas o teclado nao abria
+        // e parecia que nada acontecia ao tentar escrever
+        prompt.setFocusable(true);
+        prompt.setFocusableInTouchMode(true);
+        prompt.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        prompt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE);
+        prompt.setTextSize(15f);
+        prompt.setTextColor(UiChrome.popupInk());
+        prompt.setHintTextColor(UiChrome.popupInkDim());
+        prompt.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));
+        prompt.setMinHeight(host.dp(56));
+        prompt.setBackground(host.roundedBg(Ui.SURFACE_ALT, 16));
+        prompt.setOnClickListener(v -> showPromptKeyboard(host, prompt));
+        prompt.setOnFocusChangeListener((v, has) -> {
+            if (has) showPromptKeyboard(host, prompt);
+        });
         prompt.setText(host.getSharedPreferences("victorcria",
                 android.content.Context.MODE_PRIVATE)
                 .getString("ai_bg_prompt", ""));
@@ -1188,6 +1332,7 @@ final class ThemeStore {
             String p = currentPrompt.get();
             if (p.isEmpty()) {
                 host.toast("Escreva primeiro o fundo que você quer.");
+                showPromptKeyboard(host, prompt);
                 return;
             }
             String text = AiBackgrounds.requestText(p, false);
@@ -1207,21 +1352,18 @@ final class ThemeStore {
         Button sendRef = host.chip("🖼️ Pedir com imagem de referência + texto", false);
         sendRef.setGravity(android.view.Gravity.CENTER);
         sendRef.setOnClickListener(v -> {
-            String p = currentPrompt.get();
-            if (p.isEmpty()) {
-                host.toast("Escreva primeiro o fundo que você quer.");
-                return;
-            }
-            dismissDialog.run();
-            pickAiReferenceImage(host);
+            // referencia nao exige prompt antes: escolher a imagem
+            // primeiro e o fluxo natural; prompt vazio vira pedido
+            // com o espaco de descricao (nunca botao morto)
+            currentPrompt.get();
+            showAiImageSource(host, true, dismissDialog);
         });
         box.addView(sendRef);
         Button install = host.chip("📥 Instalar imagem gerada do celular", false);
         install.setGravity(android.view.Gravity.CENTER);
         install.setOnClickListener(v -> {
             currentPrompt.get();
-            dismissDialog.run();
-            pickAiBackgroundImage(host);
+            showAiImageSource(host, false, dismissDialog);
         });
         box.addView(install);
         box.addView(host.text("Pré-instalados e seus fundos guardados na pasta "
@@ -1305,6 +1447,221 @@ final class ThemeStore {
             ThemePhotoController.applyAiBackground(host, item);
         });
         return card;
+    }
+
+    /** Teclado do prompt na mao + campo visivel na rolagem. */
+    private static void showPromptKeyboard(MainActivity host,
+                                           android.widget.EditText prompt) {
+        prompt.requestFocus();
+        prompt.post(() -> {
+            prompt.requestRectangleOnScreen(
+                    new android.graphics.Rect(0, 0, prompt.getWidth(),
+                            prompt.getHeight()), false);
+            try {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager)
+                                host.getSystemService(
+                                        android.content.Context
+                                                .INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(prompt,
+                            android.view.inputmethod.InputMethodManager
+                                    .SHOW_IMPLICIT);
+                }
+            } catch (Exception ignored) { }
+        });
+    }
+
+    /** De onde vem a imagem: galeria padrao do celular, pastas do
+     *  app ou arquivos. Vale p/ referencia (pedido) e p/ instalar
+     *  fundo gerado — mesmo caminho, sem botao morto. */
+    private static void showAiImageSource(MainActivity host,
+                                          boolean reference,
+                                          Runnable dismissDialog) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        final AlertDialog[] holder = new AlertDialog[1];
+        String[][] opts = {
+            {"📱 Da galeria do celular", "phone"},
+            {"🗂️ Das pastas do app", "folders"},
+            {"📁 Dos arquivos do celular", "files"},
+        };
+        for (String[] o : opts) {
+            Button b = host.bigButton(o[0], false);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, host.dp(52));
+            lp.bottomMargin = host.dp(6);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+                dismissDialog.run();
+                if ("phone".equals(o[1])) {
+                    if (reference) pickAiReferenceImage(host);
+                    else pickAiGalleryImage(host);
+                } else if ("folders".equals(o[1])) {
+                    askAiFolder(host, reference);
+                } else {
+                    pickAiFileImage(host, reference);
+                }
+            });
+            box.addView(b);
+        }
+        holder[0] = host.themedDialog()
+                .setTitle(reference ? "🖼️ Imagem de referência"
+                        : "📥 Instalar imagem gerada")
+                .setView(box)
+                .setNegativeButton("✕ Fechar", null)
+                .show();
+    }
+
+    private static void pickAiGalleryImage(MainActivity host) {
+        android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_PICK);
+        intent.setDataAndType(
+                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                "image/*");
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            host.startActivityForResult(intent, MainActivity.REQ_INSTALL_AI_BG);
+        } catch (Exception e) {
+            pickAiFileImage(host, false);
+        }
+    }
+
+    private static void pickAiFileImage(MainActivity host, boolean reference) {
+        android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            host.startActivityForResult(intent, reference
+                    ? MainActivity.REQ_PICK_AI_REF
+                    : MainActivity.REQ_INSTALL_AI_BG);
+        } catch (Exception e) {
+            host.toast("Nenhum seletor de imagens encontrado no celular.");
+            show(host);
+        }
+    }
+
+    private static void askAiFolder(MainActivity host, boolean reference) {
+        if (host.store.topics.isEmpty()) {
+            host.toast("Nenhuma pasta ainda.");
+            show(host);
+            return;
+        }
+        String[] names = new String[host.store.topics.size()];
+        for (int i = 0; i < names.length; i++) {
+            Store.Topic tp = host.store.topics.get(i);
+            names[i] = tp.name + " (" + tp.images.size() + ")";
+        }
+        host.themedDialog().setTitle("🗂️ Qual pasta?")
+                .setItems(names, (d, which) ->
+                        askAiImageInFolder(host, host.store.topics.get(which),
+                                reference))
+                .setNegativeButton("✕ Fechar", (d, w) -> show(host))
+                .show();
+    }
+
+    private static void askAiImageInFolder(MainActivity host,
+                                           Store.Topic topic,
+                                           boolean reference) {
+        if (topic.images.isEmpty()) {
+            host.toast("Essa pasta está vazia.");
+            show(host);
+            return;
+        }
+        android.widget.GridView grid = new ElasticGridView(host);
+        grid.setNumColumns(3);
+        grid.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
+        grid.setHorizontalSpacing(host.dp(6));
+        grid.setVerticalSpacing(host.dp(6));
+        grid.setAdapter(new android.widget.BaseAdapter() {
+            @Override public int getCount() { return topic.images.size(); }
+            @Override public Object getItem(int i) {
+                return i >= 0 && i < topic.images.size()
+                        ? topic.images.get(i) : null;
+            }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View cv,
+                                          android.view.ViewGroup parent) {
+                android.widget.ImageView iv = cv instanceof android.widget.ImageView
+                        ? (android.widget.ImageView) cv
+                        : new android.widget.ImageView(host);
+                iv.setLayoutParams(new android.widget.GridView.LayoutParams(
+                        -1, host.dp(96)));
+                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                if (i >= 0 && i < topic.images.size()) {
+                    host.loadThumbInto(iv, topic.images.get(i));
+                }
+                return iv;
+            }
+        });
+        final AlertDialog[] holder = new AlertDialog[1];
+        grid.setOnItemClickListener((parent, view, pos, id) -> {
+            if (pos < 0 || pos >= topic.images.size()) return;
+            if (holder[0] != null) holder[0].dismiss();
+            java.io.File src = host.store.imageFile(topic.images.get(pos));
+            if (reference) shareAiReferenceFile(host, src);
+            else installAiFromAppFolder(host, src);
+        });
+        holder[0] = host.themedDialog()
+                .setTitle(reference ? "🖼️ Escolha a referência"
+                        : "📥 Escolha a imagem")
+                .setView(grid)
+                .setNegativeButton("✕ Fechar", (d, w) -> show(host))
+                .show();
+    }
+
+    /** Referencia das pastas do app vai p/ conversa pelo provedor
+     *  do app (content://.../img/), com o pedido copiado junto. */
+    private static void shareAiReferenceFile(MainActivity host,
+                                             java.io.File src) {
+        String prompt = host.getSharedPreferences("victorcria",
+                android.content.Context.MODE_PRIVATE)
+                .getString("ai_bg_prompt", "");
+        String text = AiBackgrounds.requestText(prompt, true);
+        host.copyToClipboard("Pedido de fundo por IA", text);
+        android.net.Uri uri = android.net.Uri.parse(
+                "content://com.victor.victorcria.novo.pdf/img/"
+                        + android.net.Uri.encode(src.getName()));
+        android.content.Intent send = new android.content.Intent(
+                android.content.Intent.ACTION_SEND);
+        send.setType("image/*");
+        send.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+        send.putExtra(android.content.Intent.EXTRA_TEXT, text);
+        send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            host.startActivity(android.content.Intent.createChooser(
+                    send, "Enviar referência ao Muse"));
+        } catch (Exception e) {
+            host.toast("Pedido copiado: cole na conversa com o Muse "
+                    + "junto da imagem de referência.");
+            show(host);
+        }
+    }
+
+    private static void installAiFromAppFolder(MainActivity host,
+                                               java.io.File src) {
+        String prompt = host.getSharedPreferences("victorcria",
+                android.content.Context.MODE_PRIVATE)
+                .getString("ai_bg_prompt", "");
+        host.ioPool.execute(() -> {
+            String message;
+            try {
+                message = InstalledAiBackgrounds
+                        .installFromFile(host, src, prompt);
+            } catch (Exception e) {
+                message = "Não instalei: " + (e.getMessage() == null
+                        ? "arquivo inválido" : e.getMessage());
+            }
+            final String done = message;
+            host.runOnUiThread(() -> {
+                host.toast(done);
+                show(host);
+            });
+        });
     }
 
     private static void pickAiBackgroundImage(MainActivity host) {

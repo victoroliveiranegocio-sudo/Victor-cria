@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.16.0
+- Loja de temas e menus em secoes reduzidas por botao; Geracao
+  por IA com campo digitavel, galeria do celular e pastas do app.
+
 ## 3.15.0
 - Lojinha Geração por IA na loja de temas: pedir fundo sob medida
   ao Muse por prompt ou imagem de referência, pasta GERAÇÃO POR IA

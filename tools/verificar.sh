@@ -421,6 +421,18 @@ must "whitelist geracao-ia" "ENTRY_AI_BG" FileUtil.java
 for f in petroleo-noturno pastel-azul-roxo mono-preto vidro-escuro; do
   if [ -f "app/src/main/assets/geracao-ia/$f.webp" ]; then echo "ok: fundo pré-instalado $f"; else echo "FALHOU: fundo pré-instalado $f ausente"; FAIL=1; fi
 done
+must "loja por secoes reduzidas" "buildSectionList" ThemeStore.java
+must "secao IA propria na loja" "geracao-ia" ThemeStore.java
+must "menu secoes reduzidas" "actionsBox" MainMenuViews.java
+must "abas recolhiveis dialogo" "tabsBox" MainMenuViews.java
+must "cores rapidas recolhiveis" "colorsBox" ThemeDialogs.java
+must "prompt IA focavel com teclado" "showPromptKeyboard" ThemeStore.java
+must "dialogo encolhe com teclado" "SOFT_INPUT_ADJUST_RESIZE" UiChrome.java
+must "referencia sem prompt nao trava" "showAiImageSource" ThemeStore.java
+must "referencia da galeria" "pickAiReferenceImage" ThemeStore.java
+must "referencia das pastas do app" "askAiFolder" ThemeStore.java
+must "instalar das pastas do app" "installFromFile" InstalledAiBackgrounds.java
+must "referencia pasta via provedor" "novo.pdf/img/" ThemeStore.java
 check "sem chave de API no app" "api_key" AiBackgrounds.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")

@@ -144,6 +144,28 @@ final class InstalledAiBackgrounds {
                 AiBackgrounds.normalizePrompt(prompt));
     }
 
+    /** Instala imagem ja guardada numa pasta do app (referencia
+     *  escolhida das pastas, sem sair do app). Mesma validacao. */
+    static String installFromFile(MainActivity host, File src, String prompt)
+            throws Exception {
+        String ext = AiBackgrounds.acceptedExtension(
+                src == null ? null : src.getName(), null);
+        if (ext == null || src == null || !src.isFile()) {
+            throw new java.io.IOException("Não é uma imagem de fundo "
+                    + "aceita (use JPG, PNG ou WEBP). Nada foi alterado.");
+        }
+        File tmp = stagingFile(host);
+        try (InputStream in = new FileInputStream(src)) {
+            copyLimited(in, tmp);
+        } catch (Exception e) {
+            tmp.delete();
+            throw e;
+        }
+        return installStaged(host, tmp, ext,
+                AiBackgrounds.displayName(prompt, src.getName()),
+                AiBackgrounds.normalizePrompt(prompt));
+    }
+
     /** Download validado (.vcfundo / geracao-ia): https, teto, imagem. */
     static String downloadAndInstall(MainActivity host, String url)
             throws Exception {
