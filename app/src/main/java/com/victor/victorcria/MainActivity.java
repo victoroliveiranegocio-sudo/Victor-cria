@@ -2323,6 +2323,9 @@ public class MainActivity extends Activity {
                 + Appearance.font + ":" + Appearance.installedFontId + ","
                 + Appearance.folder + ","
                 + Appearance.backdrop + "," + Appearance.backdropBlurLevel
+                + "," + Appearance.tabIconPercent
+                + "," + Appearance.recentIconPercent
+                + "," + Appearance.saturationPercent
                 + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.SURFACE_ALT
                 + "," + Ui.ACCENT + "," + Ui.TEXT + "," + Ui.TEXT_DIM
                 + "," + Ui.ACCENT_TEXT + "," + Ui.SELECT + "," + Ui.SEARCH_BG
@@ -2726,7 +2729,7 @@ public class MainActivity extends Activity {
         this.menuSettledOnce = false;
         if (this.contentFrame != null) {
             this.contentFrame.setPadding(0, 0, 0,
-                    dp(BottomNav.BAR_HEIGHT_DP));
+                    dp(BottomNav.barHeightDp()));
         }
         if (this.bottomNavView != null) {
             this.bottomNavView.setVisibility(View.VISIBLE);

@@ -2,4 +2,5 @@
 <resources>
     <item name="vc_icon_label" type="id" />
     <item name="vc_icon_dp" type="id" />
+    <item name="vc_icon_raw" type="id" />
 </resources>

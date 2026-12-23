@@ -261,6 +261,9 @@ final class ThemeStore {
                 addAiBackgroundSection(host, box, refresh, dismissDialog);
                 addBlurBar(host, box);
                 break;
+            case "tamanho-saturacao":
+                buildVisualTuning(host, box, refresh);
+                break;
             case "cores":
                 ThemeDialogs.buildColorsSection(host, box, refresh);
                 break;
@@ -323,6 +326,15 @@ final class ThemeStore {
             addSectionButton(host, box, refresh, DIMENSIONS[d][0], summary,
                     "dim-" + d);
         }
+        addSectionButton(host, box, refresh,
+                "🎚️ Tamanho e saturação",
+                "rodapé " + Appearance.navIconPercent
+                        + "% · abas " + Appearance.tabIconPercent
+                        + "% · últimos acessos "
+                        + Appearance.recentIconPercent
+                        + "% · saturação "
+                        + Appearance.saturationPercent + "%",
+                "tamanho-saturacao");
         addSectionButton(host, box, refresh, "🎨 Cores do app",
                 host.themePhotoActive ? "tema por foto" : "", "cores");
     }
@@ -337,7 +349,7 @@ final class ThemeStore {
                 | android.view.Gravity.CENTER_VERTICAL);
         b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(52));
+                new LinearLayout.LayoutParams(-1, host.touchDp(Math.max(64, Design.iconDp(true, false, false, Appearance.tabIconPercent) + 30)));
         lp.topMargin = host.dp(8);
         b.setLayoutParams(lp);
         b.setContentDescription(host.accessibilityOn()
@@ -348,6 +360,137 @@ final class ThemeStore {
             refresh.run();
         });
         box.addView(b);
+    }
+
+
+    /**
+     * Tamanho e saturação: quatro ajustes separados — ícones do
+     * rodapé, ícones das abas/menus, ícones dos últimos acessos
+     * e saturação da interface — com simulação da tela do app
+     * em tempo real. Mexer num não mistura nos outros; mídia
+     * continua fiel, sem filtro.
+     */
+    private static void buildVisualTuning(MainActivity host,
+            LinearLayout box, Runnable refresh) {
+        Appearance.load(host);
+        box.addView(host.text("Tamanho e saturação",
+                17.0f, Ui.TEXT, true));
+        box.addView(host.text(
+                "Arraste e veja na simulação. Cada ajuste é "
+                        + "separado; imagens e PDF ficam fiéis.",
+                12.5f, Ui.TEXT_DIM, false));
+        final int[] draft = {
+                Appearance.navIconPercent,
+                Appearance.tabIconPercent,
+                Appearance.recentIconPercent,
+                Appearance.saturationPercent};
+        final VisualTuningPreview preview =
+                new VisualTuningPreview(host);
+        preview.setValues(draft[0], draft[1], draft[2], draft[3]);
+        LinearLayout.LayoutParams previewLp =
+                new LinearLayout.LayoutParams(-1, host.dp(340));
+        previewLp.topMargin = host.dp(10);
+        previewLp.bottomMargin = host.dp(6);
+        box.addView(preview, previewLp);
+
+        final Runnable[] applyLive = new Runnable[1];
+        applyLive[0] = () -> {
+            Appearance.setNavIconPercent(host, draft[0]);
+            Appearance.setTabIconPercent(host, draft[1]);
+            Appearance.setRecentIconPercent(host, draft[2]);
+            Appearance.setSaturationPercent(host, draft[3]);
+            host.applySavedTheme();
+            host.refreshFloatingThemeSurfaces();
+            BottomNav.sync(host);
+        };
+        addTuningSlider(host, box, "Ícones do rodapé",
+                VisualTuning.ICON_MIN_PERCENT,
+                VisualTuning.ICON_MAX_PERCENT, 0, draft, preview,
+                applyLive[0], refresh);
+        addTuningSlider(host, box, "Ícones das abas e menus",
+                VisualTuning.ICON_MIN_PERCENT,
+                VisualTuning.ICON_MAX_PERCENT, 1, draft, preview,
+                applyLive[0], refresh);
+        addTuningSlider(host, box, "Ícones dos últimos acessos",
+                VisualTuning.ICON_MIN_PERCENT,
+                VisualTuning.ICON_MAX_PERCENT, 2, draft, preview,
+                applyLive[0], refresh);
+        addTuningSlider(host, box, "Saturação da interface",
+                VisualTuning.SATURATION_MIN_PERCENT,
+                VisualTuning.SATURATION_MAX_PERCENT, 3, draft,
+                preview, applyLive[0], refresh);
+
+        Button reset = host.bigButton(
+                "Voltar ao padrão", false);
+        LinearLayout.LayoutParams resetLp =
+                new LinearLayout.LayoutParams(-1, host.touchDp(52));
+        resetLp.topMargin = host.dp(14);
+        reset.setLayoutParams(resetLp);
+        reset.setOnClickListener(v -> {
+            draft[0] = VisualTuning.ICON_DEFAULT_PERCENT;
+            draft[1] = VisualTuning.ICON_DEFAULT_PERCENT;
+            draft[2] = VisualTuning.ICON_DEFAULT_PERCENT;
+            draft[3] = VisualTuning.SATURATION_DEFAULT_PERCENT;
+            applyLive[0].run();
+            host.render();
+        });
+        box.addView(reset);
+    }
+
+    private static void addTuningSlider(MainActivity host,
+            LinearLayout box, String title, int min, int max,
+            int index, int[] draft, VisualTuningPreview preview,
+            Runnable applyLive, Runnable refresh) {
+        final TextView label = host.text(
+                title + ": " + draft[index] + "%",
+                14.0f, Ui.TEXT, true);
+        label.setPadding(0, host.dp(12), 0, host.dp(2));
+        box.addView(label);
+        android.widget.SeekBar bar =
+                new android.widget.SeekBar(host);
+        bar.setMax(max - min);
+        bar.setProgress(draft[index] - min);
+        bar.setContentDescription(title);
+        final boolean[] tracking = {false};
+        bar.setOnSeekBarChangeListener(
+                new android.widget.SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(
+                            android.widget.SeekBar seekBar,
+                            int progress, boolean fromUser) {
+                        draft[index] = min + progress;
+                        label.setText(title + ": "
+                                + draft[index] + "%");
+                        // simulação em tempo real, sem
+                        // reconstruir a seção no meio do arrasto
+                        preview.setValues(draft[0], draft[1],
+                                draft[2], draft[3]);
+                        if (fromUser && !tracking[0]) {
+                            // ajuste por acessibilidade/teclado:
+                            // aplica e redesenha em seguida
+                            applyLive.run();
+                            bar.postDelayed(host::render, 350);
+                        }
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(
+                            android.widget.SeekBar seekBar) {
+                        tracking[0] = true;
+                    }
+
+                    @Override
+                    public void onStopTrackingTouch(
+                            android.widget.SeekBar seekBar) {
+                        tracking[0] = false;
+                        // soltou: vale no app inteiro, na
+                        // mesma seção e posição
+                        applyLive.run();
+                        host.render();
+                    }
+                });
+        box.addView(bar, new LinearLayout.LayoutParams(
+                -1, host.touchDp(44)));
     }
 
     private static void buildPresets(MainActivity host, LinearLayout box,
@@ -464,6 +607,14 @@ final class ThemeStore {
     /** Capa e foto reais do perfil para o mockup (decodificadas
      *  uma vez e compartilhadas por todas as prévias); sem elas,
      *  a prévia desenha o olho de capa e a inicial do avatar. */
+    static Bitmap previewCover(MainActivity host) {
+        return previewImages(host)[0];
+    }
+
+    static Bitmap previewPhoto(MainActivity host) {
+        return previewImages(host)[1];
+    }
+
     private static Bitmap[] previewImages(MainActivity host) {
         Bitmap cover = host.coverCache;
         if (cover != null && cover.isRecycled()) cover = null;

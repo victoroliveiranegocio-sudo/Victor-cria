@@ -68,7 +68,7 @@ public final class DesignTest {
                 && Design.ICON_OPTICAL_SCALE > 1.0f);
         // ícones grandes: mandam na célula, sem sobrar mais
         // borda que ícone; selecionado maior que o normal
-        ok("ícone grande de verdade", Design.ICON_BIG_DP >= 34);
+        ok("ícone grande de verdade", Design.ICON_BIG_DP >= 38);
         ok("selecionado maior no botão grande",
                 Design.ICON_BIG_SELECTED_DP > Design.ICON_BIG_DP);
         ok("selecionado maior no chip",
@@ -78,25 +78,25 @@ public final class DesignTest {
                 && Design.ICON_CHIP_ONLY_SELECTED_DP
                         > Design.ICON_CHIP_ONLY_DP);
         ok("rodapé: selecionada maior que as outras",
-                Design.navIconDp(true) > Design.navIconDp(false));
+                Design.navIconDp(true, 100) > Design.navIconDp(false, 100));
         ok("rodapé: ícone preenche a célula",
-                Design.ICON_NAV_DP >= 44
-                && Design.ICON_NAV_SELECTED_DP >= 56);
+                Design.ICON_NAV_DP >= 50
+                && Design.ICON_NAV_SELECTED_DP >= 66);
         ok("recentes: ícone preenche a miniatura",
-                Design.ICON_RECENT_DP >= 68);
+                Design.ICON_RECENT_DP >= 96);
         eq("fábrica grande selecionado",
                 Design.ICON_BIG_SELECTED_DP,
-                Design.iconDp(true, false, true));
+                Design.iconDp(true, false, true, 100));
         eq("fábrica grande normal", Design.ICON_BIG_DP,
-                Design.iconDp(true, false, false));
+                Design.iconDp(true, false, false, 100));
         eq("fábrica chip selecionado",
                 Design.ICON_CHIP_SELECTED_DP,
-                Design.iconDp(false, false, true));
+                Design.iconDp(false, false, true, 100));
         eq("fábrica só-ícone chip", Design.ICON_CHIP_ONLY_DP,
-                Design.iconDp(false, true, false));
+                Design.iconDp(false, true, false, 100));
         eq("fábrica só-ícone grande selecionado",
                 Design.ICON_ONLY_SELECTED_DP,
-                Design.iconDp(true, true, true));
+                Design.iconDp(true, true, true, 100));
         // altura mínima comporta ícone + respiro, sem cortar
         ok("botão grande comporta o ícone",
                 ButtonLayoutStandard.BIG_MIN_HEIGHT_DP

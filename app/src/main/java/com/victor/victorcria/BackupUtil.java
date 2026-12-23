@@ -788,7 +788,11 @@ public class BackupUtil {
                     || key.equals("folder") || key.equals("transition")
                     || key.equals("preset") || key.equals("backdrop")
                     || key.equals("splash_clock") || key.equals("backdrop_blur")
-                    || key.equals("backdrop_blur_level")) return "i";
+                    || key.equals("backdrop_blur_level")
+                    || key.equals("nav_icon_percent")
+                    || key.equals("tab_icon_percent")
+                    || key.equals("recent_icon_percent")
+                    || key.equals("interface_saturation_percent")) return "i";
             if (key.equals("font_installed_id")
                     || key.equals("preset_installed_id")
                     || key.equals("icon_pack_installed_id")) return "s";

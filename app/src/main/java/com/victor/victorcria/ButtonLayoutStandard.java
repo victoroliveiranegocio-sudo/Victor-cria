@@ -18,8 +18,8 @@ final class ButtonLayoutStandard {
 
     static final int STACK_GAP_DP = Design.ITEM_GAP_DP;
     static final int ROW_GAP_DP = Design.ROW_GAP_DP;
-    static final int BIG_MIN_HEIGHT_DP = 60;
-    static final int CHIP_MIN_HEIGHT_DP = 48;
+    static final int BIG_MIN_HEIGHT_DP = 68;
+    static final int CHIP_MIN_HEIGHT_DP = 56;
     static final int BIG_PAD_H_DP = Design.CARD_PAD_H_DP;
     static final int BIG_PAD_V_DP = Design.SPACE_M;
     static final int CHIP_PAD_H_DP = Design.SPACE_L;

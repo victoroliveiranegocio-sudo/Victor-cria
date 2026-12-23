@@ -451,7 +451,7 @@ final class MainMenuViews {
             item.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
             item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
-            item.setMinHeight(host.touchDp(52));
+            item.setMinHeight(host.touchDp(Math.max(64, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 28)));
             LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                     -1, LinearLayout.LayoutParams.WRAP_CONTENT);
             itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
@@ -465,7 +465,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int listH = Math.max(58, Math.min(action.options.length * 72,
+        int listH = Math.max(58, Math.min(action.options.length * Math.max(84, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 40),
                 MenuNavigation.submenuMaxHeightDp(screenHDp) - 170));
         LinearLayout.LayoutParams listLp =
                 new LinearLayout.LayoutParams(-1, host.dp(listH));
@@ -810,6 +810,9 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "geracao-ia")));
                 a.add(new MenuAction("Tela de início", false,
                         () -> ThemeStore.openSection(host, "dim-6")));
+                a.add(new MenuAction("🎚️  Tamanho e saturação", false,
+                        () -> ThemeStore.openSection(host,
+                                "tamanho-saturacao")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
@@ -939,7 +942,9 @@ final class MainMenuViews {
         item.setGravity(android.view.Gravity.CENTER);
         item.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
         item.setTextSize(14.0f * Appearance.fontScaleFactor(false));
-        item.setMinHeight(host.dp(minHeightDp));
+        item.setMinHeight(host.dp(Math.max(minHeightDp,
+                Design.iconDp(true, false, selected,
+                        Appearance.tabIconPercent) + 38)));
         return item;
     }
 
@@ -987,7 +992,7 @@ final class MainMenuViews {
             item.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
             item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
-            item.setMinHeight(host.touchDp(52));
+            item.setMinHeight(host.touchDp(Math.max(64, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 28)));
             LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                     -1, LinearLayout.LayoutParams.WRAP_CONTENT);
             itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
@@ -1000,7 +1005,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int listH = Math.max(58, Math.min(actions.size() * 72,
+        int listH = Math.max(58, Math.min(actions.size() * Math.max(84, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 40),
                 MenuNavigation.submenuMaxHeightDp(screenHDp) - 190));
         card.addView(listScroll, new LinearLayout.LayoutParams(-1, host.dp(listH)));
         View divider = new View(host);

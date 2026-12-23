@@ -140,23 +140,24 @@ final class Design {
      *  para mandar na célula (antes sobrava mais borda que
      *  ícone) e o selecionado sempre maior que o normal, no
      *  rodapé, nos menus e onde couber. */
-    static final int ICON_BIG_DP = 34;
-    static final int ICON_BIG_SELECTED_DP = 42;
-    static final int ICON_CHIP_DP = 26;
-    static final int ICON_CHIP_SELECTED_DP = 32;
-    static final int ICON_ONLY_DP = 40;
-    static final int ICON_ONLY_SELECTED_DP = 48;
-    static final int ICON_CHIP_ONLY_DP = 36;
-    static final int ICON_CHIP_ONLY_SELECTED_DP = 42;
+    static final int ICON_BIG_DP = 38;
+    static final int ICON_BIG_SELECTED_DP = 46;
+    static final int ICON_CHIP_DP = 30;
+    static final int ICON_CHIP_SELECTED_DP = 36;
+    static final int ICON_ONLY_DP = 46;
+    static final int ICON_ONLY_SELECTED_DP = 54;
+    static final int ICON_CHIP_ONLY_DP = 42;
+    static final int ICON_CHIP_ONLY_SELECTED_DP = 48;
     /** Rodapé só de ícones: normal e aba selecionada. */
-    static final int ICON_NAV_DP = 44;
-    static final int ICON_NAV_SELECTED_DP = 58;
-    /** Últimos acessos: ícone preenchendo a miniatura. */
-    static final int ICON_RECENT_DP = 72;
+    static final int ICON_NAV_DP = 50;
+    static final int ICON_NAV_SELECTED_DP = 66;
+    /** Últimos acessos: ícone grande preenchendo a área vazia
+     *  do cartão; nome/subtítulo continuam embaixo, no canto. */
+    static final int ICON_RECENT_DP = 96;
 
-    /** Tamanho do glifo do botão pela fábrica comum. */
-    static int iconDp(boolean big, boolean iconOnly,
-                      boolean selected) {
+    /** Tamanho base do glifo do botão pela fábrica comum. */
+    static int iconBaseDp(boolean big, boolean iconOnly,
+                          boolean selected) {
         if (iconOnly) {
             if (big) return selected ? ICON_ONLY_SELECTED_DP
                     : ICON_ONLY_DP;
@@ -168,8 +169,27 @@ final class Design {
         return selected ? ICON_CHIP_SELECTED_DP : ICON_CHIP_DP;
     }
 
-    /** Tamanho do glifo no rodapé: selecionada maior. */
-    static int navIconDp(boolean selected) {
-        return selected ? ICON_NAV_SELECTED_DP : ICON_NAV_DP;
+    /** Abas/menus/submenus: escala própria, separada do rodapé. */
+    static int iconDp(boolean big, boolean iconOnly,
+                      boolean selected, int tabPercent) {
+        return VisualTuning.scaleDp(
+                iconBaseDp(big, iconOnly, selected), tabPercent);
+    }
+
+    static int tabIconDp(int baseDp, int tabPercent) {
+        return VisualTuning.scaleDp(baseDp, tabPercent);
+    }
+
+    /** Rodapé: escala própria; selecionada maior que as outras. */
+    static int navIconDp(boolean selected, int navPercent) {
+        return VisualTuning.scaleDp(selected
+                        ? ICON_NAV_SELECTED_DP : ICON_NAV_DP,
+                navPercent);
+    }
+
+    /** Últimos acessos: ajuste próprio, sem misturar com
+     *  rodapé nem abas/menus. */
+    static int recentIconDp(int recentPercent) {
+        return VisualTuning.scaleDp(ICON_RECENT_DP, recentPercent);
     }
 }

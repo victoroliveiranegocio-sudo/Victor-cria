@@ -245,7 +245,11 @@ public final class AppIcons {
 
     /** Cor do quadrado de cada ícone (saturada, estilo ícone de app). */
     public static int colorFor(int glyph) {
-        return ColorUtil.vivid(baseColorFor(glyph), 1.25f, 0.06f);
+        return ColorUtil.vivid(baseColorFor(glyph),
+                VisualTuning.iconSaturationFactor(
+                        Appearance.saturationPercent),
+                VisualTuning.iconSaturationFloor(
+                        Appearance.saturationPercent));
     }
 
     private static int baseColorFor(int glyph) {

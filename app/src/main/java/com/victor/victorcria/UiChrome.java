@@ -106,6 +106,8 @@ final class UiChrome {
         final MainActivity host;
         boolean big;
         boolean iconOnlyBtn;
+        boolean selectedBtn;
+        int iconBaseDp;
         VcButton(MainActivity host) { super(host); this.host = host; }
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
@@ -172,10 +174,29 @@ final class UiChrome {
                 changed = true;
             }
         }
+        int iconDp = button.iconBaseDp > 0
+                ? Design.tabIconDp(button.iconBaseDp,
+                        Appearance.tabIconPercent) : 0;
         if (!button.iconOnlyBtn) {
+            int needed = Math.max(
+                    ButtonLayoutStandard.minHeightDp(button.big),
+                    iconDp + (button.big
+                            ? ButtonLayoutStandard.BIG_PAD_V_DP * 2
+                            : ButtonLayoutStandard.CHIP_PAD_V_DP * 2)
+                            + Design.SPACE_XS);
             int h = ButtonLayoutStandard.standardHeight(lp.height,
-                    button.host.dp(ButtonLayoutStandard.minHeightDp(button.big)));
+                    button.host.dp(needed));
             if (h != lp.height) { lp.height = h; changed = true; }
+        } else if (iconDp > 0) {
+            // só-ícone em pilha/fileira: célula acompanha o
+            // tamanho escolhido, sem cortar o glifo
+            int cell = button.host.dp(iconDp + Design.SPACE_S);
+            if (lp.height > 0 && lp.height < cell) {
+                lp.height = cell; changed = true;
+            }
+            if (lp.width > 0 && lp.width < cell) {
+                lp.width = cell; changed = true;
+            }
         }
         if (changed) button.setLayoutParams(lp);
     }
@@ -214,11 +235,13 @@ final class UiChrome {
         button.big = true;
         boolean iconOnly = iconOnly(str);
         button.iconOnlyBtn = iconOnly;
+        button.selectedBtn = z;
+        button.iconBaseDp = Design.iconBaseDp(true, iconOnly, z);
         // ícone adaptativo à superfície real do botão (selecionado =
         // destaque, que pode ser claro: glifo branco sumiria nele);
         // só ícone não tem superfície: adapta ao fundo da tela
         applyAppIcon(host, button, str,
-                Design.iconDp(true, iconOnly, z),
+                Design.iconBaseDp(true, iconOnly, z),
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
@@ -229,7 +252,12 @@ final class UiChrome {
                 : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z));
         button.setElevation(0); // vidro fosco, borda fina só no botão de ação
         button.setStateListAnimator(null);
-        button.setMinHeight(host.dp(ButtonLayoutStandard.BIG_MIN_HEIGHT_DP));
+        button.setMinHeight(host.dp(Math.max(
+                ButtonLayoutStandard.BIG_MIN_HEIGHT_DP,
+                Design.iconDp(true, iconOnly, z,
+                        Appearance.tabIconPercent)
+                        + ButtonLayoutStandard.BIG_PAD_V_DP * 2
+                        + Design.SPACE_XS)));
         standardButtonText(host, button, true, iconOnly);
         return button;
     }
@@ -239,6 +267,12 @@ final class UiChrome {
     }
 
     static CharSequence iconText(MainActivity host, String label, int iconDp, int bg) {
+        return iconTextRaw(host, label,
+                Design.tabIconDp(iconDp, Appearance.tabIconPercent), bg);
+    }
+
+    static CharSequence iconTextRaw(MainActivity host, String label,
+                                    int iconDp, int bg) {
         String clean = AppIcons.clean(label);
         android.graphics.drawable.Drawable icon =
                 AppIcons.forLabel(label, host.dp(iconDp), bg);
@@ -255,14 +289,37 @@ final class UiChrome {
     }
 
     /** bg = fundo real da superfície do botão (0 = fundo da tela):
-     *  a cor do glifo se adapta a ele para nunca sumir. */
+     *  a cor do glifo se adapta a ele para nunca sumir. O tamanho
+     *  recebido é a base das ABAS: a escala das abas/menus é
+     *  aplicada aqui, na fábrica comum. Rodapé usa a variante
+     *  crua com a escala própria dele, sem misturar os ajustes. */
     static void applyAppIcon(MainActivity host, Button button, String label,
                              int iconDp, int bg) {
+        applyAppIconRaw(host, button, label,
+                Design.tabIconDp(iconDp, Appearance.tabIconPercent), bg);
+        // tag guarda a BASE: refresh de fundo reaplica a escala
+        // uma vez só, sem crescer a cada troca de superfície
+        button.setTag(R.id.vc_icon_dp, iconDp);
+        button.setTag(R.id.vc_icon_raw, Boolean.FALSE);
+        if (button instanceof VcButton) {
+            ((VcButton) button).iconBaseDp = iconDp;
+        }
+    }
+
+    static void applyAppIconRaw(MainActivity host, Button button,
+                                String label, int iconDp, int bg) {
         button.setCompoundDrawables(null, null, null, null);
         button.setGravity(android.view.Gravity.CENTER);
         button.setTag(R.id.vc_icon_label, label);
         button.setTag(R.id.vc_icon_dp, iconDp);
-        button.setText(iconText(host, label, iconDp, bg));
+        button.setTag(R.id.vc_icon_raw, Boolean.TRUE);
+        // tamanho cru já vem na escala própria (rodapé,
+        // últimos acessos): o espaçamento não pode reaplicar
+        // a escala das abas e misturar os ajustes
+        if (button instanceof VcButton) {
+            ((VcButton) button).iconBaseDp = 0;
+        }
+        button.setText(iconTextRaw(host, label, iconDp, bg));
         // Acessibilidade: leitor de tela anuncia a ação, não o emoji.
         // Botão com texto usa o texto limpo; só ícone ganha o nome da ação.
         if (host.accessibilityOn()) {
@@ -279,8 +336,15 @@ final class UiChrome {
     static void refreshIconBg(MainActivity host, Button button, int bg) {
         Object label = button.getTag(R.id.vc_icon_label);
         Object dp = button.getTag(R.id.vc_icon_dp);
+        Object raw = button.getTag(R.id.vc_icon_raw);
         if (label instanceof String && dp instanceof Integer) {
-            applyAppIcon(host, button, (String) label, (Integer) dp, bg);
+            if (Boolean.TRUE.equals(raw)) {
+                applyAppIconRaw(host, button, (String) label,
+                        (Integer) dp, bg);
+            } else {
+                applyAppIcon(host, button, (String) label,
+                        (Integer) dp, bg);
+            }
         }
     }
 
@@ -323,8 +387,10 @@ final class UiChrome {
         button.big = false;
         boolean iconOnly = iconOnly(str);
         button.iconOnlyBtn = iconOnly;
+        button.selectedBtn = z;
+        button.iconBaseDp = Design.iconBaseDp(false, iconOnly, z);
         applyAppIcon(host, button, str,
-                Design.iconDp(false, iconOnly, z),
+                Design.iconBaseDp(false, iconOnly, z),
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(Design.TYPE_SECONDARY * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
@@ -335,7 +401,12 @@ final class UiChrome {
                 : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z));
         button.setElevation(0);
         button.setStateListAnimator(null);
-        button.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
+        button.setMinHeight(host.touchDp(Math.max(
+                ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP,
+                Design.iconDp(false, iconOnly, z,
+                        Appearance.tabIconPercent)
+                        + ButtonLayoutStandard.CHIP_PAD_V_DP * 2
+                        + Design.SPACE_XS)));
         standardButtonText(host, button, false, iconOnly);
         return button;
     }
@@ -461,7 +532,7 @@ final class UiChrome {
         EditText editText = new EditText(host);
         editText.setTag("vc-search");
         editText.setHint(str);
-        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26), Ui.SEARCH_BG), null, null, null);
+        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(Design.tabIconDp(30, Appearance.tabIconPercent)), Ui.SEARCH_BG), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(Design.ICON_TEXT_GAP_DP));
         editText.setHintTextColor(ColorUtil.dimText(Ui.SEARCH_BG));
         editText.setTextColor(ColorUtil.contrastText(Ui.SEARCH_BG));
@@ -581,17 +652,20 @@ final class UiChrome {
 
     static void addFloatingToggle(MainActivity host, FrameLayout parent, String key) {
         Button b = floatingMenuToggle(host, key);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(56), host.dp(56));
+        int cellDp = Design.iconDp(true, true, true,
+                Appearance.tabIconPercent) + Design.SPACE_S;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                host.dp(cellDp), host.dp(cellDp));
         android.content.SharedPreferences prefs = host.getSharedPreferences("victorcria_ui", android.content.Context.MODE_PRIVATE);
         if (prefs.contains("toggle_" + key + "_x")) {
             lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-            int maxX = Math.max(0, host.getResources().getDisplayMetrics().widthPixels - host.dp(56));
-            int maxY = Math.max(0, host.getResources().getDisplayMetrics().heightPixels - host.dp(56));
+            int maxX = Math.max(0, host.getResources().getDisplayMetrics().widthPixels - host.dp(cellDp));
+            int maxY = Math.max(0, host.getResources().getDisplayMetrics().heightPixels - host.dp(cellDp));
             lp.setMargins(Math.min(maxX, (int) prefs.getFloat("toggle_" + key + "_x", 0)),
                     Math.min(maxY, (int) prefs.getFloat("toggle_" + key + "_y", 0)), 0, 0);
         } else {
             lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-            lp.setMargins(0, 0, host.dp(14), host.dp(100));
+            lp.setMargins(0, 0, host.dp(14), host.dp(BottomNav.barHeightDp() + 24));
         }
         parent.addView(b, lp);
     }
@@ -714,8 +788,10 @@ final class UiChrome {
             Button compactMenu = chip(host, "☰", false);
             refreshIconBg(host, compactMenu, compactBg);
             compactMenu.setTextSize(20.0f);
-            compactMenu.setLayoutParams(
-                    new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
+            int compactCell = Design.iconDp(false, true, false,
+                    Appearance.tabIconPercent) + Design.SPACE_S;
+            compactMenu.setLayoutParams(new LinearLayout.LayoutParams(
+                    host.dp(compactCell), host.dp(compactCell)));
             compactMenu.setOnClickListener(v -> host.showTabSubmenu());
             compact.addView(compactMenu);
             return compact;
@@ -773,7 +849,10 @@ final class UiChrome {
         Button menu = chip(host, "☰", false);
         refreshIconBg(host, menu, headerBg);
         menu.setTextSize(20.0f);
-        LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
+        int menuCell = Design.iconDp(false, true, false,
+                Appearance.tabIconPercent) + Design.SPACE_S;
+        LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(
+                host.dp(menuCell), host.dp(menuCell));
         menuLp.leftMargin = host.dp(8);
         menu.setLayoutParams(menuLp);
         menu.setOnClickListener(v -> host.showTabSubmenu());
@@ -1137,13 +1216,18 @@ final class UiChrome {
     static Button smallIconButton(MainActivity host, String str, boolean z) {
         VcButton button = new VcButton(host);
         button.iconOnlyBtn = true;
-        applyAppIcon(host, button, str, 34, 0);
+        button.iconBaseDp = 38;
+        applyAppIcon(host, button, str, 38, 0);
         button.setTextSize(16.0f);
         button.setTextColor(Ui.TEXT);
         button.setBackground(iconOnlyBg());
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.touchDp(44), host.touchDp(48));
+        int smallCell = Design.tabIconDp(38,
+                Appearance.tabIconPercent) + Design.SPACE_S;
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
+                host.touchDp(Math.max(48, smallCell)),
+                host.touchDp(Math.max(52, smallCell)));
         layoutParams.leftMargin = host.dp(MainActivity.TAB_PROFILE);
         button.setLayoutParams(layoutParams);
         button.setEnabled(z);

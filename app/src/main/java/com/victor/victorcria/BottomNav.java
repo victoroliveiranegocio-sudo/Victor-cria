@@ -21,11 +21,19 @@ import android.widget.LinearLayout;
 final class BottomNav {
     private BottomNav() { }
 
-    static final int BAR_HEIGHT_DP = 88;
-    static final int CELL_WIDTH_DP = 76;
-    static final int CELL_HEIGHT_DP = 72;
-    static final int ICON_DP = Design.ICON_NAV_DP;
-    static final int ICON_ACTIVE_DP = Design.ICON_NAV_SELECTED_DP;
+    static int cellWidthDp() {
+        return Math.max(84, Design.navIconDp(true,
+                Appearance.navIconPercent) + 18);
+    }
+
+    static int cellHeightDp() {
+        return Math.max(80, Design.navIconDp(true,
+                Appearance.navIconPercent) + 14);
+    }
+
+    static int barHeightDp() {
+        return cellHeightDp() + 16;
+    }
 
     static final String[] TAB_LABELS = {
             "🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta",
@@ -74,7 +82,7 @@ final class BottomNav {
         if (host.bottomNavView == null) {
             host.bottomNavView = build(host);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    -1, host.dp(BAR_HEIGHT_DP),
+                    -1, host.dp(barHeightDp()),
                     Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
             host.root.addView(host.bottomNavView, lp);
             host.bottomNavStamp = null;
@@ -91,9 +99,16 @@ final class BottomNav {
                         () -> host.bottomNavScroll.scrollTo(keep, 0));
             }
         }
+        if (host.bottomNavView.getLayoutParams() != null
+                && host.bottomNavView.getLayoutParams().height
+                        != host.dp(barHeightDp())) {
+            host.bottomNavView.getLayoutParams().height =
+                    host.dp(barHeightDp());
+            host.bottomNavView.requestLayout();
+        }
         host.bottomNavView.setVisibility(
                 show ? View.VISIBLE : View.GONE);
-        int pad = show ? host.dp(BAR_HEIGHT_DP) : 0;
+        int pad = show ? host.dp(barHeightDp()) : 0;
         if (host.contentFrame.getPaddingBottom() != pad) {
             host.contentFrame.setPadding(0, 0, 0, pad);
         }
@@ -156,8 +171,9 @@ final class BottomNav {
             int bg = UiChrome.popupCardColor();
             // só o ícone, grande; a aba selecionada maior que
             // as outras; nome vai na descrição falada
-            UiChrome.applyAppIcon(host, item, emoji,
-                    Design.navIconDp(active), bg);
+            UiChrome.applyAppIconRaw(host, item, emoji,
+                    Design.navIconDp(active,
+                            Appearance.navIconPercent), bg);
             item.setContentDescription(tabName(tabIndex)
                     + (active ? " (aba atual)" : ""));
             // sem pílula/moldura atrás do ícone, ativa ou não:
@@ -165,7 +181,7 @@ final class BottomNav {
             item.setBackground(UiChrome.iconOnlyBg());
             item.setAlpha(active ? 1.0f : 0.88f);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    host.dp(CELL_WIDTH_DP), host.dp(CELL_HEIGHT_DP));
+                    host.dp(cellWidthDp()), host.dp(cellHeightDp()));
             lp.gravity = Gravity.CENTER_VERTICAL;
             item.setLayoutParams(lp);
             item.setOnTouchListener(new ReorderTouch(
@@ -188,7 +204,7 @@ final class BottomNav {
         int activePos = order.indexOf(host.tab);
         if (activePos >= 0 && host.bottomNavScroll != null) {
             host.bottomNavScroll.post(() -> {
-                int cell = host.dp(CELL_WIDTH_DP);
+                int cell = host.dp(cellWidthDp());
                 int target = activePos * cell
                         - (host.bottomNavScroll.getWidth() - cell) / 2;
                 int cur = host.bottomNavScroll.getScrollX();
@@ -257,7 +273,7 @@ final class BottomNav {
         }
 
         private void preview(int target) {
-            float cellW = host.dp(CELL_WIDTH_DP);
+            float cellW = host.dp(cellWidthDp());
             for (int p2 = 0; p2 < cells.size(); p2++) {
                 if (p2 == myPos) continue;
                 int previewPos = p2;
@@ -300,7 +316,7 @@ final class BottomNav {
                     }
                     cell.setTranslationX(dx);
                     int shift = Math.round(
-                            dx / host.dp(CELL_WIDTH_DP));
+                            dx / host.dp(cellWidthDp()));
                     int target = Math.max(0, Math.min(
                             order.size() - 1, myPos + shift));
                     if (target != liveTarget) {
@@ -320,7 +336,7 @@ final class BottomNav {
                         final int target = cancelled
                                 ? myPos : liveTarget;
                         float settle = (target - myPos)
-                                * host.dp(CELL_WIDTH_DP);
+                                * host.dp(cellWidthDp());
                         cell.animate().cancel();
                         cell.animate().translationX(settle)
                                 .alpha(1.0f).scaleX(1.0f).scaleY(1.0f)

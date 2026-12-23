@@ -68,20 +68,21 @@ final class ThemeApplier {
             int parsedBg = android.graphics.Color.parseColor(bg);
             int parsedSurface = android.graphics.Color.parseColor(surface);
             int parsedAccent = android.graphics.Color.parseColor(accent);
-            // interface mais viva (pedido dele): acento saturado e
-            // superficies tingidas pelo acento; midia nao e tocada
-            Ui.ACCENT = ColorUtil.vivid(parsedAccent, 1.30f, 0.10f);
-            Ui.SURFACE = ColorUtil.vivid(
-                    ColorUtil.blend(parsedSurface, Ui.ACCENT, 0.10f), 1.35f, 0.06f);
-            Ui.BG = ColorUtil.vivid(
-                    ColorUtil.blend(parsedBg, Ui.ACCENT, 0.06f), 1.30f, 0.04f);
+            // saturacao ajustavel da INTERFACE (padrao mais vivo
+            // que o fator fixo anterior), sempre a partir das
+            // cores salvas originais: arrastar nao acumula efeito
+            // e midia do usuario nao e tocada
+            Appearance.load(host);
+            int[] palette = VisualTuning.palette(parsedBg,
+                    parsedSurface, parsedAccent,
+                    Appearance.saturationPercent);
+            Ui.BG = palette[0];
+            Ui.SURFACE = palette[1];
+            Ui.ACCENT = palette[2];
+            Ui.SURFACE_ALT = palette[3];
         } catch (Exception e) {
             return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
         }
-        // degrau tonal entre fundo e superficie (clareza calma):
-        // sem linha de borda, a superficie alternativa fica mais
-        // perto da superficie para o limite se ler pelo tom
-        Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.38f);
         Ui.SEARCH_BG = Ui.SURFACE_ALT;
         Ui.SELECT = Ui.ACCENT;
         // texto adaptativo ao fundo real (inclui estampa procedural,

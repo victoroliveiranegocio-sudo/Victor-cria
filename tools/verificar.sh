@@ -434,8 +434,8 @@ must "lista de pacotes sem limite de mostragem" "sem limite de pacotes: lista mo
 # padrão único de espaçamento/alinhamento de botões (todas as abas/menus)
 must "padrão de botões definido" "STACK_GAP_DP = Design.ITEM_GAP_DP" ButtonLayoutStandard.java
 must "respiro de fileira definido" "ROW_GAP_DP = Design.ROW_GAP_DP" ButtonLayoutStandard.java
-must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 60" ButtonLayoutStandard.java
-must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 48" ButtonLayoutStandard.java
+must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 68" ButtonLayoutStandard.java
+must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 56" ButtonLayoutStandard.java
 must "botão da fábrica garante o padrão ao entrar" "applyStandardSpacing(this)" UiChrome.java
 must "respiro da pilha aplicado" "stackTopMargin" UiChrome.java
 must "respiro da fileira aplicado" "rowLeftMargin" UiChrome.java
@@ -850,7 +850,7 @@ must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" Reader
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
 must "menu rodape so icones rolavel" "HorizontalScrollView" BottomNav.java
-must "menu rodape icone maior" "ICON_DP = Design.ICON_NAV_DP" BottomNav.java
+must "menu rodape icone maior" "ICON_NAV_DP = 50" Design.java
 must "menu rodape sem texto nome falado" "setContentDescription(tabName(tabIndex)" BottomNav.java
 must "menu rodape ordem salva mesclavel" "MainMenuViews.menuOrder(host)" BottomNav.java
 must "menu rodape reordenar segurar 4s" "MenuNavigation.REORDER_HOLD_MS" BottomNav.java
@@ -881,28 +881,51 @@ check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
 if grep -q "FrostedGlassTest" tools/testar.sh; then echo "ok: teste vidro fosco ligado"; else echo "FALHOU: FrostedGlassTest fora do testar.sh"; FAIL=1; fi
 # icones maiores: selecionado maior que o normal, sem sobrar borda
-must "icone grande maior" "ICON_BIG_DP = 34" Design.java
-must "icone grande selecionado maior" "ICON_BIG_SELECTED_DP = 42" Design.java
-must "icone chip selecionado maior" "ICON_CHIP_SELECTED_DP = 32" Design.java
-must "icone so-icone maior" "ICON_ONLY_DP = 40" Design.java
-must "icone rodape grande" "ICON_NAV_DP = 44" Design.java
-must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 58" Design.java
-must "icone recentes preenche miniatura" "ICON_RECENT_DP = 72" Design.java
-must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z)" UiChrome.java
-must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z)" UiChrome.java
-must "rodape usa selecionada maior" "Design.navIconDp(active)" BottomNav.java
-must "rodape celula maior" "CELL_HEIGHT_DP = 72" BottomNav.java
-must "recentes icone grande" "Design.ICON_RECENT_DP" HomeRecents.java
+must "icone grande maior" "ICON_BIG_DP = 38" Design.java
+must "icone grande selecionado maior" "ICON_BIG_SELECTED_DP = 46" Design.java
+must "icone chip selecionado maior" "ICON_CHIP_SELECTED_DP = 36" Design.java
+must "icone so-icone maior" "ICON_ONLY_DP = 46" Design.java
+must "icone rodape grande" "ICON_NAV_DP = 50" Design.java
+must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 66" Design.java
+must "icone recentes preenche miniatura" "ICON_RECENT_DP = 96" Design.java
+must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
+must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
+must "rodape usa selecionada maior" "Design.navIconDp(active," BottomNav.java
+must "rodape celula maior" "cellHeightDp()" BottomNav.java
+must "recentes icone grande" "Design.recentIconDp(" HomeRecents.java
 check "icone rodape pequeno antigo fora" "ICON_DP = 36" BottomNav.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 # interface viva: saturacao sobe, midia fiel
 must "vivacidade pura existe" "class VividColor" VividColor.java
-must "acento saturado ao aplicar tema" "Ui.ACCENT = ColorUtil.vivid" ThemeApplier.java
-must "superficie tingida e saturada" "blend(parsedSurface, Ui.ACCENT" ThemeApplier.java
-must "fundo tingido e saturado" "blend(parsedBg, Ui.ACCENT" ThemeApplier.java
+must "acento saturado ao aplicar tema" "VisualTuning.palette" ThemeApplier.java
+must "superficie tingida e saturada" "Ui.SURFACE = palette" ThemeApplier.java
+must "fundo tingido e saturado" "Ui.BG = palette" ThemeApplier.java
 must "icone saturado na fabrica" "ColorUtil.vivid(baseColorFor(glyph)" AppIcons.java
 check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
 if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
+# tamanho/saturacao configuraveis: ajustes separados + simulacao
+must "ajuste puro existe" "class VisualTuning" VisualTuning.java
+must "simulacao tempo real existe" "class VisualTuningPreview" VisualTuningPreview.java
+must "secao tamanho saturacao" "tamanho-saturacao" ThemeStore.java
+must "slider rodape separado" "Ícones do rodapé" ThemeStore.java
+must "slider abas separado" "Ícones das abas e menus" ThemeStore.java
+must "slider recentes separado" "Ícones dos últimos acessos" ThemeStore.java
+must "slider saturacao" "Saturação da interface" ThemeStore.java
+must "simulacao atualiza no arrasto" "preview.setValues" ThemeStore.java
+must "persistir rodape" "nav_icon_percent" Appearance.java
+must "persistir abas" "tab_icon_percent" Appearance.java
+must "persistir recentes" "recent_icon_percent" Appearance.java
+must "persistir saturacao" "interface_saturation_percent" Appearance.java
+must "backup recentes" "recent_icon_percent" BackupUtil.java
+must "backup saturacao" "interface_saturation_percent" BackupUtil.java
+must "recentes ajuste proprio" "Appearance.recentIconPercent" HomeRecents.java
+must "rodape ajuste proprio" "Appearance.navIconPercent" BottomNav.java
+must "abas ajuste proprio" "Appearance.tabIconPercent" UiChrome.java
+must "saturacao padrao viva" "SATURATION_DEFAULT_PERCENT = 160" VisualTuning.java
+must "recentes nome embaixo" "title" HomeRecents.java
+check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
+check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
+if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

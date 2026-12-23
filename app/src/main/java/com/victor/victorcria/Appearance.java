@@ -118,6 +118,13 @@ final class Appearance {
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
     static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
+    // ajustes finos da loja: rodapé separado das abas/menus;
+    // saturação só da interface (mídia continua fiel)
+    static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
+    static int tabIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
+    static int recentIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
+    static int saturationPercent =
+            VisualTuning.SATURATION_DEFAULT_PERCENT;
     static int preset = 0; // índice do último preset aplicado (-1 = mescla manual)
     // fonte/tema instalados pelo usuário ("+ fontes"): ID no registro
     // de InstalledThemes; vazio = nenhum. installedFontId manda sobre
@@ -171,6 +178,18 @@ final class Appearance {
             backdropBlurLevel = clamp(p.getInt("backdrop_blur_level",
                     backdropBlur == 1 ? 60 : 0), 0, 100);
             backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
+            navIconPercent = VisualTuning.clampIconPercent(
+                    p.getInt("nav_icon_percent",
+                            VisualTuning.ICON_DEFAULT_PERCENT));
+            tabIconPercent = VisualTuning.clampIconPercent(
+                    p.getInt("tab_icon_percent",
+                            VisualTuning.ICON_DEFAULT_PERCENT));
+            recentIconPercent = VisualTuning.clampIconPercent(
+                    p.getInt("recent_icon_percent",
+                            VisualTuning.ICON_DEFAULT_PERCENT));
+            saturationPercent = VisualTuning.clampSaturationPercent(
+                    p.getInt("interface_saturation_percent",
+                            VisualTuning.SATURATION_DEFAULT_PERCENT));
             loaded = true;
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
@@ -193,6 +212,11 @@ final class Appearance {
                     .putInt("splash_clock", splashClock)
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
+                    .putInt("nav_icon_percent", navIconPercent)
+                    .putInt("tab_icon_percent", tabIconPercent)
+                    .putInt("recent_icon_percent", recentIconPercent)
+                    .putInt("interface_saturation_percent",
+                            saturationPercent)
                     .putString("font_installed_id", installedFontId)
                     .putString("preset_installed_id", installedPresetId)
                     .putString("icon_pack_installed_id", installedIconPackId)
@@ -558,6 +582,29 @@ final class Appearance {
     static void setBackdropBlurLevel(int level) {
         backdropBlurLevel = clamp(level, 0, 100);
         backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
+    }
+
+    /** Ajustes finos não desmontam o tema aplicado: são
+     *  dimensões próprias, mescláveis com qualquer tema. */
+    static void setNavIconPercent(Context ctx, int percent) {
+        navIconPercent = VisualTuning.clampIconPercent(percent);
+        save(ctx);
+    }
+
+    static void setTabIconPercent(Context ctx, int percent) {
+        tabIconPercent = VisualTuning.clampIconPercent(percent);
+        save(ctx);
+    }
+
+    static void setRecentIconPercent(Context ctx, int percent) {
+        recentIconPercent = VisualTuning.clampIconPercent(percent);
+        save(ctx);
+    }
+
+    static void setSaturationPercent(Context ctx, int percent) {
+        saturationPercent =
+                VisualTuning.clampSaturationPercent(percent);
+        save(ctx);
     }
 
     static int dimensionValue(int which) {

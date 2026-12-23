@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.34.0
+- Loja de temas: tamanho dos icones (rodape, abas, ultimos
+  acessos) e saturacao da interface, com simulacao em tempo real.
+
 ## 3.33.5
 - Icone sem borda; borda fina so no botao de acao, na forma da loja.
 

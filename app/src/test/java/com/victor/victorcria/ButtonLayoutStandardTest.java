@@ -49,8 +49,8 @@ public final class ButtonLayoutStandardTest {
                 "wrap preservado");
         eq(-1, ButtonLayoutStandard.standardHeight(-1, 44),
                 "match preservado");
-        eq(60, ButtonLayoutStandard.minHeightDp(true), "mínimo botão grande");
-        eq(48, ButtonLayoutStandard.minHeightDp(false), "mínimo chip");
+        eq(68, ButtonLayoutStandard.minHeightDp(true), "mínimo botão grande");
+        eq(56, ButtonLayoutStandard.minHeightDp(false), "mínimo chip");
         System.out.println("ButtonLayoutStandardTest ok (" + checks + " checagens)");
     }
 }

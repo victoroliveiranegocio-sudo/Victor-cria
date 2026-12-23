@@ -334,8 +334,22 @@ final class HomeRecents {
                                 view.getHeight(), host.dp(16));
                     }
                 });
+        int recentDp = Design.recentIconDp(
+                Appearance.recentIconPercent);
+        // teto pela largura real do cartão (metade da tela):
+        // em escala máxima o glifo preenche sem vazar/cortar
+        int screenDp = (int) (host.getResources()
+                .getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        int recentShownDp = Math.min(recentDp,
+                Math.max(72, screenDp / 2 - 56));
+        boolean mediaThumb = r.thumbImage != null
+                || r.thumbBook != null;
         LinearLayout.LayoutParams thumbLp =
-                new LinearLayout.LayoutParams(-1, host.dp(96));
+                new LinearLayout.LayoutParams(-1,
+                        host.dp(mediaThumb ? 112
+                                : Math.max(112,
+                                        recentShownDp + 16)));
         thumbLp.bottomMargin = host.dp(10);
         thumbFrame.setLayoutParams(thumbLp);
         if (r.thumbImage != null) {
@@ -360,16 +374,20 @@ final class HomeRecents {
             Button icon = host.chip(
                     r.emojiLabel.substring(
                             0, r.emojiLabel.indexOf(' ')), false);
-            UiChrome.applyAppIcon(host, icon,
+            // icone grande preenchendo a area vazia; titulo e
+            // subtitulo seguem embaixo, no mesmo canto
+            UiChrome.applyAppIconRaw(host, icon,
                     r.emojiLabel.substring(
                             0, r.emojiLabel.indexOf(' ')),
-                    Design.ICON_RECENT_DP, Ui.SURFACE);
+                    recentShownDp, Ui.SURFACE);
             icon.setBackground(UiChrome.iconOnlyBg());
             icon.setClickable(false);
             icon.setFocusable(false);
             FrameLayout.LayoutParams iconLp =
                     new FrameLayout.LayoutParams(
-                            host.dp(80), host.dp(80), Gravity.CENTER);
+                            host.dp(recentShownDp + 8),
+                            host.dp(recentShownDp + 8),
+                            Gravity.CENTER);
             thumbFrame.addView(icon, iconLp);
         }
         card.addView(thumbFrame);
