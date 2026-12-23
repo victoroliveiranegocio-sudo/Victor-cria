@@ -160,6 +160,8 @@ public class MainActivity extends Activity {
     static final int REQ_INSTALL_MASCOT = 1019;
     static final int REQ_PICK_MASCOT_GIF = 1020;
     static final int REQ_INSTALL_ICON_FOLDER = 1021;
+    static final int REQ_INSTALL_AI_BG = 1022;
+    static final int REQ_PICK_AI_REF = 1023;
     private static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
     private static final int TAB_COLORS = 5;
@@ -3833,6 +3835,10 @@ public class MainActivity extends Activity {
             ThemeStore.show(this); // cancelou: volta à loja, nada muda
             return;
         }
+        if ((i == REQ_INSTALL_AI_BG || i == REQ_PICK_AI_REF) && i2 != -1) {
+            ThemeStore.show(this); // cancelou: volta à loja, nada muda
+            return;
+        }
         if ((i == REQ_INSTALL_ICONS || i == REQ_INSTALL_ICON_FOLDER)
                 && i2 != -1) {
             ThemeStore.show(this); // cancelou: volta à loja, nada muda
@@ -3848,6 +3854,51 @@ public class MainActivity extends Activity {
             return;
         }
         if (i2 != -1 || intent == null) {
+            return;
+        }
+        if (i == REQ_INSTALL_AI_BG && intent.getData() != null) {
+            final Uri aiUri = intent.getData();
+            final String aiPrompt = getSharedPreferences("victorcria",
+                    android.content.Context.MODE_PRIVATE)
+                    .getString("ai_bg_prompt", "");
+            this.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledAiBackgrounds
+                            .installFromUri(this, aiUri, aiPrompt);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "arquivo inválido" : e.getMessage());
+                }
+                final String done = message;
+                runOnUiThread(() -> {
+                    toast(done);
+                    ThemeStore.show(this);
+                });
+            });
+            return;
+        }
+        if (i == REQ_PICK_AI_REF && intent.getData() != null) {
+            // imagem de referência + prompt vão para a conversa com
+            // o Muse; geração acontece lá, nunca dentro do app
+            String aiPrompt = getSharedPreferences("victorcria",
+                    android.content.Context.MODE_PRIVATE)
+                    .getString("ai_bg_prompt", "");
+            String text = AiBackgrounds.requestText(aiPrompt, true);
+            copyToClipboard("Pedido de fundo por IA", text);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("image/*");
+            send.putExtra(Intent.EXTRA_STREAM, intent.getData());
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivity(Intent.createChooser(
+                        send, "Enviar referência ao Muse"));
+            } catch (Exception e) {
+                toast("Pedido copiado: cole na conversa com o Muse "
+                        + "junto da imagem de referência.");
+                ThemeStore.show(this);
+            }
             return;
         }
         if (i == REQ_INSTALL_THEME && intent.getData() != null) {
@@ -3900,7 +3951,7 @@ public class MainActivity extends Activity {
                     String name = displayName(mascotUri);
                     String ext = FileUtil.extensionOf(
                             name == null ? "" : name);
-                    if ("gif".equals(ext) || "webp".equals(ext)) {
+                    if ("gif".equals(ext)) {
                         // GIF solto do celular: pergunta a emoção
                         byte[] data;
                         try (java.io.InputStream in =
@@ -3919,7 +3970,7 @@ public class MainActivity extends Activity {
                             }
                             data = out.toByteArray();
                         }
-                        if (!MascotPack.animationOk(data)) {
+                        if (!MascotPack.gifOk(data)) {
                             throw new java.io.IOException("GIF inválido "
                                     + "ou sem fundo transparente");
                         }

@@ -200,6 +200,7 @@ public final class FileUtil {
     public static final int ENTRY_ICON_PACK = 5;
     public static final int ENTRY_FAVICON = 6;
     public static final int ENTRY_MASCOT = 7;
+    public static final int ENTRY_AI_BG = 8;
 
     /**
      * Whitelist exata do que o exportBackup grava — nada além disso é
@@ -275,8 +276,24 @@ public final class FileUtil {
             String[] parts = rest.split("/", -1);
             if (parts.length == 2
                     && parts[0].matches("[a-z0-9][a-z0-9-]{0,48}")
-                    && parts[1].matches("[a-z-]+\\.(gif|webp)")) {
+                    && parts[1].matches("[a-z-]+\\.gif")) {
                 return ENTRY_MASCOT;
+            }
+            return ENTRY_INVALID;
+        }
+        if (name.startsWith("geracao-ia/")) {
+            // pasta GERAÇÃO POR IA: só o registro e
+            // geracao-ia/<id>.jpg|png|webp chapado, nada além
+            String flat = name.substring("geracao-ia/".length());
+            if (flat.equals("registry.json")) return ENTRY_AI_BG;
+            String ext = extensionOf(flat);
+            if (isSafeFlatFileName(flat)
+                    && flat.substring(0, Math.max(0, flat.length()
+                            - ext.length() - 1))
+                            .matches("[a-z0-9][a-z0-9-]{0,48}")
+                    && ("jpg".equals(ext) || "png".equals(ext)
+                            || "webp".equals(ext))) {
+                return ENTRY_AI_BG;
             }
             return ENTRY_INVALID;
         }
@@ -299,7 +316,8 @@ public final class FileUtil {
             case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
             case ENTRY_ICON_PACK: return 256L * 1024; // teto de ícone/registro
             case ENTRY_FAVICON: return 512L * 1024; // teto do favicon
-            case ENTRY_MASCOT: return MascotPack.MAX_GIF_BYTES; // teto do GIF de emoção
+            case ENTRY_MASCOT: return 3L * 1024 * 1024; // teto do GIF de emoção
+            case ENTRY_AI_BG: return 16L * 1024 * 1024; // teto do fundo gerado
             default: return 0;
         }
     }

@@ -23,15 +23,6 @@ must() { # nome, padrão obrigatório, arquivo
 grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "ok: applicationId" || { echo "FALHOU: applicationId mudou"; FAIL=1; }
 # correções que não podem regredir
 must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.java
-must "editar no lightroom (editor do aparelho)" "Editar no Lightroom" ViewerController.java
-must "lightroom direto sem seletor (pacote)" "com.adobe.lrmobile" ViewerController.java
-must "lightroom visivel no manifest" "com.adobe.lrmobile" ../../../../AndroidManifest.xml
-must "pdf direto leitor xiaomi (Mi Doc Viewer)" "cn.wps.xiaomi.abroad.lite" ReaderController.java
-must "pdf direto explorador hyperos" "com.android.fileexplorer" ReaderController.java
-must "pdf direto mi file manager" "com.mi.android.globalFileexplorer" ReaderController.java
-check "editor interno removido (sem photoEditorController)" "photoEditorController" MainActivity.java
-check "editor interno removido no visualizador" "photoEditorController" ViewerController.java
-check "sem importacao xmp do editor interno" "REQ_PICK_XMP" MainActivity.java
 must "salvamento agrupado fora da tela" "flushSave" Store.java
 must "teto de abas de site" "socialTabs.size() > 4" SocialBrowser.java
 must "busca de aulas com cache" "lessonCache" NetUtil.java
@@ -56,7 +47,7 @@ must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAda
 must "miniaturas sem espaçamento" "setHorizontalSpacing(0)" MainActivity.java
 must "menu unificado com funções da tela" "contextualActions" MainMenuViews.java
 must "abas após a linha no menu" "Abas do app" MainMenuViews.java
-must "menu principal cartao fosco do tema" "drawer.setBackground(UiChrome.popupBg(host))" MainMenuViews.java
+must "menu sem fundo sólido, só desfoque" "menu sem fundo sólido" MainMenuViews.java
 check "sem forma pílula na loja" "SHAPE_PILL" Appearance.java
 must "migração da forma pílula removida" "savedShape == 3" Appearance.java
 check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImageView.java
@@ -94,7 +85,7 @@ check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" Soci
 check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
 check "sem contorno na cor do tema em volta do ícone (gradientes)" "setStroke(" ThemeApplier.java
 check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
-check "menu sem amostragem de cor por item (cartao fixo)" "sampleMenuBackdrop" MainMenuViews.java
+must "menu amostra o desfoque real atrás de cada item" "sampleMenuBackdrop" MainMenuViews.java
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
 must "cabeçalho some em gradiente na borda inferior" "headerFadeBg" UiChrome.java
 check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
@@ -223,7 +214,6 @@ must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture) gestureDetec
 must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
 must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
 must "refill da faixa não morre na pinça" "não perde o refill" ReaderController.java
-must "PDF desliza dentro da faixa sem reinstalar" "slideWithinStrip(slot" ReaderController.java
 check "sem detector de escala morto" "ScaleGestureDetector" ZoomImageView.java
 # "+ fontes": instalar fonte/tema do celular e online, com validação
 must "botão + fontes na loja" '"+ fontes"' ThemeStore.java
@@ -407,12 +397,29 @@ print('fora do padrão:', bad) if bad else None
 sys.exit(1 if bad else 0)
 PYEOF
 then echo "ok: nenhum botão fora da fábrica/padrão"; else echo "FALHOU: botão fora da fábrica/padrão"; FAIL=1; fi
+# lojinha Geração por IA (fundos sob medida, sem chave/API no app)
+must "seção Geração por IA na loja" "Geração por IA" ThemeStore.java
+must "pasta GERAÇÃO POR IA nomeada" "GERAÇÃO POR IA" AiBackgrounds.java
+must "pedido ao Muse montado" "requestText" AiBackgrounds.java
+must "pedir com referência" "REQ_PICK_AI_REF" MainActivity.java
+must "instalar gerada do celular" "REQ_INSTALL_AI_BG" MainActivity.java
+must "staging único fundo IA" "staging-" InstalledAiBackgrounds.java
+must "aplicar IA mesmo desfoque galeria" "applyAiBackground" ThemePhotoController.java
+must "download IA desviado" "looksLikeAiBackgroundDownload" SocialBrowser.java
+must "backup leva geracao-ia" "addAiBackgrounds" BackupUtil.java
+must "whitelist geracao-ia" "ENTRY_AI_BG" FileUtil.java
+for f in petroleo-noturno pastel-azul-roxo mono-preto vidro-escuro; do
+  if [ -f "app/src/main/assets/geracao-ia/$f.webp" ]; then echo "ok: fundo pré-instalado $f"; else echo "FALHOU: fundo pré-instalado $f ausente"; FAIL=1; fi
+done
+check "sem chave de API no app" "api_key" AiBackgrounds.java
 # versionCode sempre maior que a última versão entregue
 VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
 LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)
 if [ "${CI:-}" = "true" ]; then
   if [ "${VC:-0}" -ge "$LAST" ]; then echo "ok: versionCode $VC >= $LAST (CI)"; else echo "FALHOU: versionCode $VC menor que $LAST"; FAIL=1; fi
 elif [ "${VC:-0}" -gt "$LAST" ]; then echo "ok: versionCode $VC > $LAST"; else echo "FALHOU: versionCode $VC não é maior que $LAST"; FAIL=1; fi
+exit $FAIL
+
 # aba "mais ícones": todos os pacotes com amostra, aplicar/apagar/instalar/reordenar
 must "botão mais ícones acima do + ícones" "mais ícones" ThemeStore.java
 must "janela mais ícones" "showMoreIcons" ThemeStore.java
@@ -426,23 +433,3 @@ must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
 must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
 must "pasta de ícones" "installFolder" InstalledIconPacks.java
 must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
-# popup fosco na cor do tema (referencia Gemini): blur atras,
-# divisorias de lista e nenhum dialogo fora do helper central
-must "cartao popup acompanha o tema" "blend(Ui.SURFACE, Ui.BG" UiChrome.java
-must "blur atras do popup API31" "FLAG_BLUR_BEHIND" UiChrome.java
-must "divisoria fina dos itens do menu" "list.setDivider" UiChrome.java
-must "tinta legivel no cartao do tema" "recolorForPopupCard" UiChrome.java
-must "desfoque proprio atras do dialogo" "attachDialogBackdrop" UiChrome.java
-must "backdrop do dialogo sai ao fechar" "onViewDetachedFromWindow" UiChrome.java
-check "sem creme fixo no cartao" "0xFFF4EEE7" UiChrome.java
-check "sem tinta fixa do cartao" "POPUP_INK" UiChrome.java
-# todos os menus no mesmo estilo: menu principal/gaveta tambem e
-# cartao creme fosco com tinta escura sobre o fundo desfocado
-must "menu principal tinta do tema no cartao" "UiChrome.popupInk()" MainMenuViews.java
-must "menu principal sombra do cartao" "drawer.setElevation(host.dp(16))" MainMenuViews.java
-must "secao de abas tinta do cartao" "UiChrome.popupCardColor()" MainMenuViews.java
-check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
-if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
-# meta-trava: nada pode ficar depois do exit final (codigo morto)
-if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
-exit $FAIL

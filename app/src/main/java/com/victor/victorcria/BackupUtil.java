@@ -132,6 +132,7 @@ public class BackupUtil {
             addInstalledThemes(zip, base);
             addInstalledIcons(zip, base);
             addInstalledMascots(zip, base);
+            addAiBackgrounds(zip, base);
             addSiteFavicons(zip, base);
             if (!leve) {
                 addDir(zip, new File(base, "images"), "images");
@@ -413,18 +414,37 @@ public class BackupUtil {
                     throw new java.io.IOException(
                             "Registro de mascotes com emoção inválida: " + key);
                 }
-                File anim = InstalledMascotPacks.emotionFileIn(
-                        new File(dir, id), key);
-                if (anim == null) {
-                    throw new java.io.IOException(
-                            "Mascote sem arquivo da emoção: "
-                                    + id + "/" + key);
-                }
-                addRequiredFile(zip, anim,
-                        "mascotes/" + id + "/" + anim.getName());
+                addRequiredFile(zip,
+                        new File(new File(dir, id), key + ".gif"),
+                        "mascotes/" + id + "/" + key + ".gif");
             }
         }
         addFile(zip, registry, "mascotes/registry.json");
+    }
+
+    /** Fundos da pasta GERAÇÃO POR IA: registry + imagem de cada
+     *  fundo instalado (pré-instalados são assets, não vão). Registro
+     *  apontando para arquivo ausente falha o backup em vez de sair
+     *  incompleto dizendo sucesso. */
+    private static void addAiBackgrounds(ZipOutputStream zip, File base)
+            throws Exception {
+        File dir = new File(base, InstalledAiBackgrounds.DIR);
+        File registry = new File(dir, "registry.json");
+        if (!registry.isFile()) return;
+        org.json.JSONArray items = readJson(registry).optJSONArray("items");
+        if (items != null) for (int i = 0; i < items.length(); i++) {
+            org.json.JSONObject o = items.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id", "");
+            String file = o == null ? "" : o.optString("file", "");
+            if (!AiBackgrounds.isSafeId(id)
+                    || FileUtil.classifyBackupEntry("geracao-ia/" + file)
+                            != FileUtil.ENTRY_AI_BG) {
+                throw new java.io.IOException(
+                        "Registro de fundos por IA inválido: " + id);
+            }
+            addRequiredFile(zip, new File(dir, file), "geracao-ia/" + file);
+        }
+        addFile(zip, registry, "geracao-ia/registry.json");
     }
 
     /** Favicons dos sites salvos: cache PNG por host. É cache
@@ -704,6 +724,7 @@ public class BackupUtil {
                             && !"icons/".equals(name)
                             && !"favicons/".equals(name)
                             && !"mascotes/".equals(name)
+                            && !"geracao-ia/".equals(name)
                             && !name.matches("icons/[a-z0-9][a-z0-9-]{0,48}/")
                             && !name.matches("mascotes/[a-z0-9][a-z0-9-]{0,48}/")) {
                         throw new java.io.IOException(
@@ -853,6 +874,7 @@ public class BackupUtil {
         if (scope == SCOPE_ALL) validateInstalledThemes(tmpDir);
         if (scope == SCOPE_ALL) validateInstalledIcons(tmpDir);
         if (scope == SCOPE_ALL) validateInstalledMascots(tmpDir);
+        if (scope == SCOPE_ALL) validateAiBackgrounds(tmpDir);
         int[] items = {0};
         validateTopics(root.optJSONArray("topics"), items);
         org.json.JSONArray trashTopics = root.optJSONArray("trashTopics");
@@ -1051,19 +1073,18 @@ public class BackupUtil {
                 java.util.Set<String> seenKeys = new java.util.HashSet<>();
                 for (int k = 0; k < emotions.length(); k++) {
                     String key = emotions.optString(k, "");
-                    File gif = InstalledMascotPacks.emotionFileIn(
-                            new File(dir, id), key);
+                    File gif = new File(new File(dir, id), key + ".gif");
                     if (!MascotEmotions.isEmotion(key) || !seenKeys.add(key)
-                            || gif == null || !gif.isFile()
+                            || !gif.isFile()
                             || gif.length() > MascotPack.MAX_GIF_BYTES
-                            || !MascotPack.animationOk(
+                            || !MascotPack.gifOk(
                                     java.nio.file.Files.readAllBytes(
                                             gif.toPath()))) {
                         throw new java.io.IOException(
                                 "Backup com GIF de mascote inválido: "
                                         + id + "/" + key);
                     }
-                    expected.add(id + "/" + gif.getName());
+                    expected.add(id + "/" + key + ".gif");
                 }
             }
         }
@@ -1072,6 +1093,52 @@ public class BackupUtil {
         if (!found.equals(expected)) {
             throw new java.io.IOException(
                     "Backup com arquivo de mascote fora do registro");
+        }
+    }
+
+    /** Pasta GERAÇÃO POR IA no backup: registro e arquivos batem
+     *  exatamente, id seguro e imagem dentro do teto. */
+    private static void validateAiBackgrounds(File tmpDir) throws Exception {
+        File dir = new File(tmpDir, "geracao-ia");
+        File registry = new File(dir, "registry.json");
+        java.util.Set<String> expected = new java.util.HashSet<>();
+        expected.add("registry.json");
+        if (!registry.isFile()) {
+            if (dir.isDirectory() && countFilesRecursively(dir) > 0) {
+                throw new java.io.IOException(
+                        "Backup com fundos por IA sem registry.json");
+            }
+            return;
+        }
+        if (registry.length() > 1024L * 1024) {
+            throw new java.io.IOException(
+                    "registry.json de fundos por IA grande demais");
+        }
+        org.json.JSONArray items = readJson(registry).optJSONArray("items");
+        if (items != null) {
+            java.util.Set<String> seenIds = new java.util.HashSet<>();
+            for (int i = 0; i < items.length(); i++) {
+                org.json.JSONObject o = items.optJSONObject(i);
+                String id = o == null ? "" : o.optString("id", "");
+                String file = o == null ? "" : o.optString("file", "");
+                File img = new File(dir, file);
+                if (!AiBackgrounds.isSafeId(id) || !seenIds.add(id)
+                        || AiBackgrounds.isBuiltinId(id)
+                        || FileUtil.classifyBackupEntry("geracao-ia/" + file)
+                                != FileUtil.ENTRY_AI_BG
+                        || !img.isFile() || img.length() == 0
+                        || img.length() > AiBackgrounds.MAX_IMAGE_BYTES) {
+                    throw new java.io.IOException(
+                            "Backup com fundo por IA inválido: " + id);
+                }
+                expected.add(file);
+            }
+        }
+        java.util.Set<String> found = new java.util.HashSet<>();
+        collectRelativeFiles(dir, dir, found);
+        if (!found.equals(expected)) {
+            throw new java.io.IOException(
+                    "Backup com arquivo de fundo por IA fora do registro");
         }
     }
 
@@ -1306,6 +1373,10 @@ public class BackupUtil {
             // pacotes de mascote idem (antigo sem mascotes/ limpa)
             moveMediaDir(new File(tmpDir, "mascotes"),
                     new File(base, InstalledMascotPacks.DIR), true, rollback);
+            // fundos da pasta GERAÇÃO POR IA idem (antigo sem
+            // geracao-ia/ limpa os instalados; pré-instalados ficam)
+            moveMediaDir(new File(tmpDir, "geracao-ia"),
+                    new File(base, InstalledAiBackgrounds.DIR), true, rollback);
             SiteFavicons.clearMemory();
             // foto/capa ausentes no backup nao herdam as atuais sobre dados novos
             restoreOptionalFile(tmpDir, base, "profile-photo.img", rollback);

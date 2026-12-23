@@ -39,17 +39,9 @@ final class ThemeStore {
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
-    // última posição da loja: voltar de janela de download ou
-    // reabrir a loja retorna do ponto onde o usuário estava
-    private static int savedStoreScrollY = 0;
-    private static int savedMoreIconsScrollY = 0;
-    private static int savedFunctionScrollY = 0;
-
     static void show(MainActivity host) {
         Appearance.load(host);
         ScrollView scroll = new ElasticScrollView(host);
-        scroll.setOnScrollChangeListener(
-                (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -63,7 +55,7 @@ final class ThemeStore {
         dialogHolder[0] = dialog;
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
-            int y = Math.max(scroll.getScrollY(), savedStoreScrollY);
+            int y = scroll.getScrollY();
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
@@ -74,7 +66,6 @@ final class ThemeStore {
             scroll.post(() -> scroll.scrollTo(0, y));
         };
         refresh[0].run();
-        scroll.post(() -> scroll.scrollTo(0, savedStoreScrollY));
     }
 
     private static void build(MainActivity host, LinearLayout box, Runnable refresh, Runnable dismissDialog) {
@@ -210,92 +201,25 @@ final class ThemeStore {
                 ? "Adicionar temas e fontes: instalar do celular ou buscar online" : null);
         more.setOnClickListener(v -> host.themedDialog()
                 .setTitle("+ fontes")
-                .setItems(new String[]{
-                        "Colar link de site de fontes 🔍",
-                        "Instalar do celular (.ttf/.otf/.zip)",
-                        "Abrir Google Fonts"},
-                        (d, w) -> {
-                            if (w == 0) {
-                                showFontLinkSearch(host, dismissDialog);
-                            } else if (w == 1) {
-                                dismissDialog.run();
-                                pickThemeFile(host);
-                            } else {
-                                dismissDialog.run();
-                                SocialBrowser.openSocialUrl(host,
-                                        "Google Fonts",
-                                        InstalledThemes.GOOGLE_FONTS_URL);
-                            }
-                        })
+                .setMessage("Instale uma fonte (.ttf/.otf) ou um tema "
+                        + "(.vctema/.json/.zip) baixado no celular, ou busque "
+                        + "fontes livres online. O que você baixar online "
+                        + "é instalado aqui dentro, com validação.")
+                .setPositiveButton("Instalar do celular", (d, w) -> {
+                    dismissDialog.run();
+                    pickThemeFile(host);
+                })
+                .setNeutralButton("Buscar online", (d, w) -> {
+                    dismissDialog.run();
+                    SocialBrowser.openSocialUrl(host, "Google Fonts",
+                            InstalledThemes.GOOGLE_FONTS_URL);
+                })
                 .setNegativeButton("Cancelar", null)
                 .show());
         box.addView(more);
         box.addView(host.text("Fontes e temas instalados entram no backup "
                 + "completo e voltam na restauração. Use só material de "
                 + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
-    }
-
-
-    /** Colar link de site de fontes + botão de pesquisa: baixa
-     *  e instala pelo próprio app, com validação. */
-    private static void showFontLinkSearch(MainActivity host,
-                                           Runnable dismissDialog) {
-        LinearLayout box = new LinearLayout(host);
-        box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        box.addView(host.text("Cole o link de um site de fontes, da "
-                + "página da fonte no Google Fonts ou direto do "
-                + "arquivo (.ttf/.otf/.zip). A busca baixa e instala "
-                + "aqui dentro, só fonte compatível e validada — e o "
-                + "tamanho dela é padronizado pelo da fonte original, "
-                + "para não mudar o layout.", 12.5f, Ui.TEXT_DIM, false));
-        android.widget.EditText input =
-                new android.widget.EditText(host);
-        input.setHint("https://…");
-        input.setSingleLine(true);
-        input.setTextSize(15f);
-        box.addView(input);
-        AlertDialog[] holder = new AlertDialog[1];
-        Button search = host.bigButton("🔍 Buscar fontes", true);
-        search.setOnClickListener(v -> {
-            String link = input.getText() == null ? ""
-                    : input.getText().toString().trim();
-            if (link.isEmpty()) {
-                host.toast("Cole um link primeiro.");
-                return;
-            }
-            if (holder[0] != null) holder[0].dismiss();
-            dismissDialog.run();
-            host.toast("Buscando fontes compatíveis…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledThemes
-                            .installFromLink(host, link);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "link inválido" : e.getMessage())
-                            + ". Nada foi alterado.";
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    ThemeStore.show(host);
-                    host.themedDialog()
-                            .setTitle(done.startsWith("Não instalei")
-                                    ? "Fontes não instaladas"
-                                    : "Fontes do link")
-                            .setMessage(done)
-                            .setPositiveButton("OK", null)
-                            .show();
-                });
-            });
-        });
-        box.addView(search);
-        holder[0] = host.themedDialog()
-                .setTitle("Colar link de fontes")
-                .setView(box)
-                .setNegativeButton("Cancelar", null)
-                .show();
     }
 
     private static void pickThemeFile(MainActivity host) {
@@ -517,7 +441,6 @@ final class ThemeStore {
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
                         "Buscar por função nos sites livres",
-                        "Colar link de site de ícones 🔍",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
                         "Instalar pasta de ícones",
                         "Abrir sites livres de ícones"},
@@ -527,11 +450,9 @@ final class ThemeStore {
                             } else if (w == 1) {
                                 showFunctionCatalog(host, dismissDialog);
                             } else if (w == 2) {
-                                showIconLinkSearch(host, dismissDialog);
-                            } else if (w == 3) {
                                 dismissDialog.run();
                                 pickIconPackFile(host);
-                            } else if (w == 4) {
+                            } else if (w == 3) {
                                 dismissDialog.run();
                                 pickIconFolder(host);
                             } else {
@@ -554,8 +475,6 @@ final class ThemeStore {
     private static void showMoreIcons(MainActivity host, Runnable storeRefresh,
                                       Runnable dismissStore) {
         ScrollView scroll = new ElasticScrollView(host);
-        scroll.setOnScrollChangeListener(
-                (v, x, y, oldX, oldY) -> savedMoreIconsScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -563,8 +482,7 @@ final class ThemeStore {
         final AlertDialog[] holder = new AlertDialog[1];
         Runnable[] self = new Runnable[1];
         self[0] = () -> {
-            int y = Math.max(scroll.getScrollY(),
-                    savedMoreIconsScrollY);
+            int y = scroll.getScrollY();
             buildMoreIcons(host, box, self[0], storeRefresh, dismissStore,
                     () -> { if (holder[0] != null) holder[0].dismiss(); });
             scroll.scrollTo(0, y);
@@ -577,7 +495,6 @@ final class ThemeStore {
                 .show();
         holder[0] = dialog;
         self[0].run();
-        scroll.post(() -> scroll.scrollTo(0, savedMoreIconsScrollY));
     }
 
     private static void buildMoreIcons(MainActivity host, LinearLayout box,
@@ -783,69 +700,6 @@ final class ThemeStore {
                 .show();
     }
 
-
-    /** Colar link de site de ícones + botão de pesquisa: o
-     *  resultado só traz ícones compatíveis com as funções do
-     *  app, já instalados como pacote. */
-    private static void showIconLinkSearch(MainActivity host,
-                                           Runnable dismissDialog) {
-        LinearLayout box = new LinearLayout(host);
-        box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        box.addView(host.text("Cole o link de um site ou coleção de "
-                + "ícones (ex.: icon-sets.iconify.design, lucide.dev, "
-                + "tabler.io). A busca só traz ícones compatíveis com "
-                + "as funções do app, validados e instalados como "
-                + "pacote.", 12.5f, Ui.TEXT_DIM, false));
-        android.widget.EditText input =
-                new android.widget.EditText(host);
-        input.setHint("https://…");
-        input.setSingleLine(true);
-        input.setTextSize(15f);
-        box.addView(input);
-        AlertDialog[] holder = new AlertDialog[1];
-        Button search = host.bigButton("🔍 Buscar ícones", true);
-        search.setOnClickListener(v -> {
-            String link = input.getText() == null ? ""
-                    : input.getText().toString().trim();
-            if (link.isEmpty()) {
-                host.toast("Cole um link primeiro.");
-                return;
-            }
-            if (holder[0] != null) holder[0].dismiss();
-            dismissDialog.run();
-            host.toast("Buscando ícones compatíveis…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledIconPacks
-                            .installFromLink(host, link);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "link inválido" : e.getMessage())
-                            + ". Nada foi alterado.";
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    ThemeStore.show(host);
-                    host.themedDialog()
-                            .setTitle(done.startsWith("Não instalei")
-                                    ? "Ícones não instalados"
-                                    : "Ícones do link")
-                            .setMessage(done)
-                            .setPositiveButton("OK", null)
-                            .show();
-                });
-            });
-        });
-        box.addView(search);
-        holder[0] = host.themedDialog()
-                .setTitle("Colar link de ícones")
-                .setView(box)
-                .setNegativeButton("Cancelar", null)
-                .show();
-    }
-
     /** Conjuntos livres pré-configurados: um toque baixa só os
      *  ícones relacionados às funções do app (catálogo), valida e
      *  instala como pacote — nada manual. */
@@ -901,8 +755,6 @@ final class ThemeStore {
     private static void showFunctionCatalog(MainActivity host,
                                             Runnable dismissDialog) {
         ScrollView scroll = new ElasticScrollView(host);
-        scroll.setOnScrollChangeListener(
-                (v, x, y, oldX, oldY) -> savedFunctionScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -972,7 +824,6 @@ final class ThemeStore {
                 .setView(scroll)
                 .setNegativeButton("✕ Fechar", null)
                 .show();
-        scroll.post(() -> scroll.scrollTo(0, savedFunctionScrollY));
     }
 
     private static void pickIconFolder(MainActivity host) {
@@ -1111,7 +962,8 @@ final class ThemeStore {
                 ? "A imagem fica atrás de tudo, em qualquer tema. Trocar de tema não a perde; escolher uma estampa acima troca o fundo (a imagem continua salva)."
                 : "Ou escolha uma imagem da galeria: ela vira o fundo em qualquer tema, sem mudar as cores do tema.",
                 12.0f, Ui.TEXT_DIM, false));
-        // barra de nível de desfoque do fundo (imagem ou estampa)
+        addAiBackgroundSection(host, box, refresh, dismissDialog);
+        // barra de nível de desfoque do fundo (imagem, estampa ou IA)
         final android.widget.TextView blurLabel = host.text(
                 blurLabelText(Appearance.backdropBlurLevel), 14.0f, Ui.TEXT, true);
         blurLabel.setPadding(0, host.dp(14), 0, host.dp(2));
@@ -1140,6 +992,207 @@ final class ThemeStore {
             }
         });
         box.addView(bar);
+    }
+
+    /** Lojinha "Geração por IA": fundos sob medida pedidos ao Muse.
+     *  Sem chave/API no app e sem promessa de geração instantânea:
+     *  o pedido sai daqui para a conversa com o Muse (prompt, com
+     *  ou sem imagem de referência) e a imagem gerada volta como
+     *  arquivo para a pasta GERAÇÃO POR IA, aplicável como fundo
+     *  com a barra de desfoque logo abaixo, igual à galeria. */
+    private static void addAiBackgroundSection(MainActivity host, LinearLayout box,
+                                               Runnable refresh, Runnable dismissDialog) {
+        box.addView(sectionTitle(host, "✨ Geração por IA"));
+        box.addView(host.text("Fundo sob medida gerado pelo Muse para você. "
+                + "Escreva o que quer, envie o pedido para a conversa com o Muse "
+                + "(com ou sem imagem de referência) e, quando a imagem ficar "
+                + "pronta, instale ela aqui: fica guardada na pasta "
+                + AiBackgrounds.FOLDER_NAME + " e aplica como fundo com o "
+                + "desfoque da barra abaixo, igual às da galeria. A galeria "
+                + "continua do mesmo jeito.",
+                12.0f, Ui.TEXT_DIM, false));
+        final android.widget.EditText prompt = new android.widget.EditText(host);
+        prompt.setHint("Ex.: floresta petróleo à noite, névoa, ponto âmbar");
+        prompt.setMinLines(2);
+        prompt.setMaxLines(4);
+        prompt.setText(host.getSharedPreferences("victorcria",
+                android.content.Context.MODE_PRIVATE)
+                .getString("ai_bg_prompt", ""));
+        prompt.setContentDescription(host.accessibilityOn()
+                ? "Descreva o fundo que você quer gerar" : null);
+        LinearLayout.LayoutParams promptLp =
+                new LinearLayout.LayoutParams(-1, -2);
+        promptLp.topMargin = host.dp(8);
+        prompt.setLayoutParams(promptLp);
+        box.addView(prompt);
+        java.util.function.Supplier<String> currentPrompt = () -> {
+            String p = AiBackgrounds.normalizePrompt(
+                    prompt.getText() == null ? "" : prompt.getText().toString());
+            host.getSharedPreferences("victorcria",
+                    android.content.Context.MODE_PRIVATE).edit()
+                    .putString("ai_bg_prompt", p).apply();
+            return p;
+        };
+        Button sendPrompt = host.chip("✨ Pedir ao Muse (só o texto)", false);
+        sendPrompt.setGravity(android.view.Gravity.CENTER);
+        sendPrompt.setOnClickListener(v -> {
+            String p = currentPrompt.get();
+            if (p.isEmpty()) {
+                host.toast("Escreva primeiro o fundo que você quer.");
+                return;
+            }
+            String text = AiBackgrounds.requestText(p, false);
+            host.copyToClipboard("Pedido de fundo por IA", text);
+            android.content.Intent send = new android.content.Intent(
+                    android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_TEXT, text);
+            try {
+                host.startActivity(android.content.Intent.createChooser(
+                        send, "Enviar pedido ao Muse"));
+            } catch (Exception e) {
+                host.toast("Pedido copiado: cole na conversa com o Muse.");
+            }
+        });
+        box.addView(sendPrompt);
+        Button sendRef = host.chip("🖼️ Pedir com imagem de referência + texto", false);
+        sendRef.setGravity(android.view.Gravity.CENTER);
+        sendRef.setOnClickListener(v -> {
+            String p = currentPrompt.get();
+            if (p.isEmpty()) {
+                host.toast("Escreva primeiro o fundo que você quer.");
+                return;
+            }
+            dismissDialog.run();
+            pickAiReferenceImage(host);
+        });
+        box.addView(sendRef);
+        Button install = host.chip("📥 Instalar imagem gerada do celular", false);
+        install.setGravity(android.view.Gravity.CENTER);
+        install.setOnClickListener(v -> {
+            currentPrompt.get();
+            dismissDialog.run();
+            pickAiBackgroundImage(host);
+        });
+        box.addView(install);
+        box.addView(host.text("Pré-instalados e seus fundos guardados na pasta "
+                + AiBackgrounds.FOLDER_NAME + " — toque para aplicar:",
+                12.0f, Ui.TEXT_DIM, false));
+        String applied = InstalledAiBackgrounds.appliedId(host);
+        for (InstalledAiBackgrounds.Item item : InstalledAiBackgrounds.items(host)) {
+            box.addView(aiBackgroundCard(host, item,
+                    host.themePhotoActive && item.id.equals(applied),
+                    refresh, dismissDialog));
+        }
+    }
+
+    private static LinearLayout aiBackgroundCard(MainActivity host,
+                                                 InstalledAiBackgrounds.Item item,
+                                                 boolean active, Runnable refresh,
+                                                 Runnable dismissDialog) {
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(0);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
+        card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+        android.widget.ImageView preview = new android.widget.ImageView(host);
+        preview.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        LinearLayout.LayoutParams pvLp =
+                new LinearLayout.LayoutParams(host.dp(54), host.dp(86));
+        pvLp.rightMargin = host.dp(12);
+        card.addView(preview, pvLp);
+        host.ioPool.execute(() -> {
+            android.graphics.Bitmap bmp = null;
+            try {
+                if (item.builtin) {
+                    try (java.io.InputStream in = host.getAssets().open(
+                            AiBackgrounds.builtinAsset(item.id))) {
+                        bmp = android.graphics.BitmapFactory.decodeStream(in);
+                    }
+                } else {
+                    bmp = ImageUtil.decodeSampled(
+                            new java.io.File(InstalledAiBackgrounds.dir(host),
+                                    item.file), 256);
+                }
+            } catch (Exception ignored) { }
+            final android.graphics.Bitmap done = bmp;
+            if (done != null) {
+                host.runOnUiThread(() -> preview.setImageBitmap(done));
+            }
+        });
+        LinearLayout texts = new LinearLayout(host);
+        texts.setOrientation(1);
+        texts.addView(host.text(item.name + (active ? "  ✓" : ""), 15.0f,
+                active ? Ui.ACCENT_TEXT : Ui.TEXT, true));
+        texts.addView(host.text(item.builtin
+                        ? "Pré-instalado · " + item.prompt
+                        : (item.prompt.isEmpty() ? "Guardado por você" : item.prompt),
+                12.0f, active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
+        card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        if (!item.builtin) {
+            Button remove = host.chip("Apagar", false);
+            remove.setContentDescription(host.accessibilityOn()
+                    ? "Apagar fundo " + item.name : null);
+            remove.setOnClickListener(v -> confirmRemove(host,
+                    "Apagar fundo " + item.name + "?",
+                    active ? "Ele está em uso: o fundo atual continua, "
+                            + "só o arquivo sai da pasta "
+                            + AiBackgrounds.FOLDER_NAME + "."
+                            : "O fundo sai da pasta "
+                            + AiBackgrounds.FOLDER_NAME + ". Nada mais muda.",
+                    () -> {
+                        boolean ok = InstalledAiBackgrounds.remove(host, item);
+                        host.toast(ok ? "Fundo apagado: " + item.name
+                                : "Não consegui apagar esse fundo.");
+                        refresh.run();
+                    }));
+            card.addView(remove);
+        }
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.topMargin = host.dp(8);
+        card.setLayoutParams(cardLp);
+        card.setOnClickListener(v -> {
+            dismissDialog.run();
+            ThemePhotoController.applyAiBackground(host, item);
+        });
+        return card;
+    }
+
+    private static void pickAiBackgroundImage(MainActivity host) {
+        android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        try {
+            host.startActivityForResult(intent, MainActivity.REQ_INSTALL_AI_BG);
+        } catch (Exception e) {
+            host.toast("Nenhum seletor de imagens encontrado no celular.");
+            show(host);
+        }
+    }
+
+    private static void pickAiReferenceImage(MainActivity host) {
+        android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_PICK);
+        intent.setDataAndType(
+                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                "image/*");
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            host.startActivityForResult(intent, MainActivity.REQ_PICK_AI_REF);
+        } catch (Exception e) {
+            android.content.Intent doc = new android.content.Intent(
+                    android.content.Intent.ACTION_OPEN_DOCUMENT);
+            doc.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+            doc.setType("image/*");
+            doc.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                host.startActivityForResult(doc, MainActivity.REQ_PICK_AI_REF);
+            } catch (Exception e2) {
+                host.toast("Nenhum seletor de imagens encontrado no celular.");
+                show(host);
+            }
+        }
     }
 
     private static String blurLabelText(int level) {

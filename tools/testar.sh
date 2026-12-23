@@ -42,6 +42,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/MascotCreator.java \
   app/src/test/java/com/victor/victorcria/MascotEmotionsTest.java \
   app/src/main/java/com/victor/victorcria/ButtonLayoutStandard.java \
+  app/src/main/java/com/victor/victorcria/AiBackgrounds.java \
+  app/src/test/java/com/victor/victorcria/AiBackgroundsTest.java \
   app/src/test/java/com/victor/victorcria/ButtonLayoutStandardTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
@@ -61,6 +63,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SiteFaviconTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MascotEmotionsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ButtonLayoutStandardTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AiBackgroundsTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""
@@ -71,9 +74,6 @@ for c in "${ANDROID_HOME:-}/platforms/android-34/android.jar" \
 done
 if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name android.jar 2>/dev/null | head -n1); fi
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/javac" -encoding UTF-8 -cp "$AJAR" -d "$OUT" \
-  app/src/main/java/com/victor/victorcria/MascotEmotions.java \
-  app/src/main/java/com/victor/victorcria/SiteFavicon.java \
-  app/src/main/java/com/victor/victorcria/MascotPack.java \
   app/src/main/java/com/victor/victorcria/FileUtil.java \
   app/src/test/java/com/victor/victorcria/FileUtilTest.java \
   app/src/main/java/com/victor/victorcria/RetainedScreen.java \

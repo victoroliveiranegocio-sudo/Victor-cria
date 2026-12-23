@@ -1204,6 +1204,26 @@ final class SocialBrowser {
             });
             return;
         }
+        // fundo gerado por IA (.vcfundo/geracao-ia) cai na pasta
+        // GERAÇÃO POR IA, validado; página/imagem/grade intocadas
+        if (AiBackgrounds.looksLikeAiBackgroundDownload(str, str4)) {
+            host.toast("Baixando e guardando…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledAiBackgrounds.downloadAndInstall(host, str);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "download inválido" : e.getMessage());
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    host.toast(done);
+                    if (done.startsWith("Fundo guardado")) ThemeStore.show(host);
+                });
+            });
+            return;
+        }
         // pacote de ícones baixado (.vcicones) cai no fluxo isolado
         // do "+ ícones", validado igual ao seletor do celular. Só o
         // download é desviado: a página fica congelada onde parou,

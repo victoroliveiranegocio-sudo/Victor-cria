@@ -146,6 +146,7 @@ final class ThemePhotoController {
 
     /** Foto recém-escolhida na galeria vira o fundo, mantendo o tema. */
     static void applyBackgroundImage(MainActivity host) {
+        InstalledAiBackgrounds.setAppliedId(host, "");
         if (!host.installPendingThemePhoto()) {
             host.toast("Não consegui usar essa imagem como fundo.");
             ThemeStore.show(host);
@@ -154,6 +155,32 @@ final class ThemePhotoController {
         activateBackgroundImage(host);
         host.toast("Imagem de fundo aplicada 🖼️");
         ThemeStore.show(host);
+    }
+
+    /** Fundo da pasta GERAÇÃO POR IA: mesmo arquivo e mesma barra
+     *  de desfoque do fundo da galeria (galeria continua igual). */
+    static void applyAiBackground(MainActivity host,
+                                  InstalledAiBackgrounds.Item item) {
+        host.ioPool.execute(() -> {
+            boolean ok = false;
+            try {
+                java.io.File src = InstalledAiBackgrounds.fileFor(host, item);
+                ok = host.copyThemePhotoFromFile(src)
+                        && host.installPendingThemePhoto();
+            } catch (Exception ignored) { }
+            final boolean done = ok;
+            host.runOnUiThread(() -> {
+                if (!done) {
+                    host.toast("Não consegui aplicar esse fundo.");
+                    ThemeStore.show(host);
+                    return;
+                }
+                InstalledAiBackgrounds.setAppliedId(host, item.id);
+                activateBackgroundImage(host);
+                host.toast("Fundo aplicado: " + item.name + " ✨");
+                ThemeStore.show(host);
+            });
+        });
     }
 
     /** Reusa a imagem já salva (arquivo preservado ao trocar p/ estampa). */
@@ -184,6 +211,7 @@ final class ThemePhotoController {
     /** Estampa ou "do tema" escolhido: imagem sai de cena, mas o
      *  arquivo e o nível de desfoque continuam salvos. */
     static void deactivateBackgroundImage(MainActivity host) {
+        InstalledAiBackgrounds.setAppliedId(host, "");
         if (!host.themePhotoActive) return;
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", false).apply();
