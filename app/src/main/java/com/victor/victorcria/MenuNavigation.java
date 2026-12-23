@@ -26,8 +26,16 @@ final class MenuNavigation {
     // abrir/fechar/trocar de camada no mesmo ritmo suave nos dois
     // sentidos, sem o corte rápido que parecia duro
     static final long OPEN_BASE_MS = 420L;
-    static final long CLOSE_BASE_MS = 380L;
+    // fechar o menu e a aba assentar são o MESMO relógio
+    // (Motion.TAB_BASE_MS): a troca acontece embaixo do menu
+    // ainda opaco e ele sai revelando a aba já assentada
+    static final long CLOSE_BASE_MS = Motion.TAB_BASE_MS;
     static final long PAGE_BASE_MS = 360L;
+    // atraso da ação que troca de tela ao fechar: zero. Antes
+    // eram 210ms-base no meio da saída (304ms efetivos) e a aba
+    // nova ainda animava a pose dela por cima — dois movimentos
+    // desencontrados, quadro fantasma e piscada
+    static final long REVEAL_AFTER_MS = 0L;
 
     // ordem Z das camadas da raiz: no Android a elevação vence a
     // ordem dos filhos — overlay do menu a 24dp desenhava (e

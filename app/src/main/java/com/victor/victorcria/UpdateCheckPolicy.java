@@ -77,6 +77,57 @@ final class UpdateCheckPolicy {
         }
     }
 
+    /** Compara versões "x.y.z": -1/0/1; inválida vale como 0,
+     *  nunca como novidade. */
+    static int compareVersions(String a, String b) {
+        int[] x = parseVersion(a);
+        int[] y = parseVersion(b);
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int xv = i < x.length ? x[i] : 0;
+            int yv = i < y.length ? y[i] : 0;
+            if (xv != yv) return xv > yv ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private static int[] parseVersion(String v) {
+        if (v == null || v.trim().isEmpty()) return new int[0];
+        String[] parts = v.trim().split("[-+]")[0].split("\\.");
+        int[] out = new int[parts.length];
+        try {
+            for (int i = 0; i < parts.length; i++) {
+                out[i] = Integer.parseInt(parts[i].trim());
+                if (out[i] < 0) return new int[0];
+            }
+        } catch (Exception e) {
+            return new int[0];
+        }
+        return out;
+    }
+
+    static boolean isNewerVersion(String latest, String current) {
+        return parseVersion(latest).length > 0
+                && compareVersions(latest, current) > 0;
+    }
+
+    /** Download pendente/em andamento só vale se for de versão
+     *  MAIOR que a instalada: igual, menor, vazia ou ilegível é
+     *  resíduo de tentativa antiga (ex.: 3.18.0 preso reaparecendo
+     *  já na 3.22.1) e deve ser cancelado/descartado em silêncio,
+     *  nunca baixado, exibido ou instalado. */
+    static boolean shouldDiscardDownload(String version, String current) {
+        return !isNewerVersion(version, current);
+    }
+
+    /** Tela de carregamento só para download atual válido:
+     *  versão maior que a instalada e ainda pendente/rodando/
+     *  pausado (STATUS_PENDING=1, RUNNING=2, PAUSED=4). */
+    static boolean shouldResumeDownload(String version, String current,
+                                        int status) {
+        return isNewerVersion(version, current)
+                && (status == 1 || status == 2 || status == 4);
+    }
+
     /** Mostra o pop-up de versão nova? */
     static boolean shouldShowPopup(boolean manual, String latestVersion,
                                    String shownThisSession,

@@ -159,6 +159,10 @@ final class MainMenuViews {
                     .setDuration(dur)
                     .setInterpolator(MotionCurves.STANDARD).start();
         }
+        // aba→menu: o conteúdo recua no mesmo relógio em que o
+        // menu entra (só na primeira camada; empilhar não recua
+        // de novo)
+        if (below == null) host.animateContentForMenu(true, dur);
     }
 
     /** Anima a saída da camada do topo (inversa da entrada, mesmo
@@ -186,11 +190,6 @@ final class MainMenuViews {
         top.overlay.setClickable(true);
         top.overlay.setOnTouchListener((v, e) -> true);
         long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS);
-        // a tela/ação nova assenta enquanto a camada sai por cima:
-        // movimento coordenado, sem esperar sumir para trocar
-        if (after != null) {
-            host.mainHandler.postDelayed(after, Motion.delay(210L));
-        }
         MenuFrame below = host.menuFrames.size() > 1
                 ? host.menuFrames.get(host.menuFrames.size() - 2) : null;
         if (!closeAll && below != null && below.drawer != null
@@ -254,21 +253,47 @@ final class MainMenuViews {
         };
         if (host.animationsReduced() || top.drawer == null) {
             finish.run();
+            if (after != null) after.run();
+            if (closeAll || below == null) {
+                host.animateContentForMenu(false, dur);
+            }
             return;
         }
-        LinearLayout drawer = top.drawer;
-        drawer.animate().cancel();
-        android.view.ViewPropertyAnimator anim = drawer.animate()
-                .alpha(0.0f).setDuration(dur)
-                .setInterpolator(MotionCurves.STANDARD)
-                .withEndAction(finish);
-        if (top.level == MenuNavigation.LEVEL_MAIN) {
-            anim.translationX(host.dp(64)).scaleX(0.99f).scaleY(0.99f);
-        } else {
-            anim.translationY(-host.dp(14))
-                    .scaleX(0.94f).scaleY(0.94f);
+        // TODAS as camadas saem juntas no fechamento inteiro:
+        // antes só a do topo animava e as de baixo (submenu a
+        // 0,55 de alpha) ficavam congeladas como fantasma até
+        // sumirem num corte no fim
+        java.util.List<MenuFrame> leaving = closeAll
+                ? new java.util.ArrayList<>(host.menuFrames)
+                : java.util.Collections.singletonList(top);
+        for (MenuFrame f : leaving) {
+            if (f.drawer == null) continue;
+            f.drawer.animate().cancel();
+            android.view.ViewPropertyAnimator anim = f.drawer.animate()
+                    .alpha(0.0f).setDuration(dur)
+                    .setInterpolator(MotionCurves.STANDARD);
+            if (f == top) anim.withEndAction(finish);
+            if (f.level == MenuNavigation.LEVEL_MAIN) {
+                anim.translationX(host.dp(64)).scaleX(0.99f).scaleY(0.99f);
+            } else {
+                anim.translationY(-host.dp(14))
+                        .scaleX(0.94f).scaleY(0.94f);
+            }
+            anim.start();
         }
-        anim.start();
+        // a troca de tela acontece AGORA, embaixo do menu ainda
+        // opaco: ele sai revelando a aba já assentada, num
+        // movimento só — nada troca no meio da saída
+        if (after != null) {
+            host.suppressNextTransition = true;
+            after.run();
+        }
+        // menu→aba: o conteúdo volta ao repouso no mesmo relógio
+        // em que o menu sai, revelando a aba já assentada (depois
+        // da troca, p/ site/PDF novo nunca receber transform)
+        if (closeAll || below == null) {
+            host.animateContentForMenu(false, dur);
+        }
     }
 
     /** Retrocesso de um nível no menu (botão/gesto do celular,

@@ -248,9 +248,47 @@ public class UpdateUtil {
         } catch (Exception e) { return false; }
     }
 
+    private static void clearPending(SharedPreferences p) {
+        p.edit().remove("pending_apk_url").remove("pending_version").apply();
+    }
+
+    private static void clearDownloadPrefs(SharedPreferences p) {
+        p.edit().remove("download_id").remove("download_version")
+                .remove("download_url").remove("download_file").apply();
+    }
+
+    /** Cancela no DownloadManager e apaga o registro: download
+     *  velho/preso nunca reaparece nem continua baixando. */
+    private static void discardDownload(Activity activity, long id) {
+        if (id >= 0L) {
+            try {
+                DownloadManager dm = (DownloadManager)
+                        activity.getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm != null) dm.remove(id);
+            } catch (Exception ignored) { }
+            if (watchingId == id) watchingId = -1L;
+        }
+        clearDownloadPrefs(prefs(activity));
+    }
+
+    /** Versão menor/igual à instalada (ou ilegível) não baixa,
+     *  não exibe tela e não instala: é resíduo antigo. */
+    private static boolean discardIfStale(Activity activity, String version) {
+        if (!UpdateCheckPolicy.shouldDiscardDownload(
+                version, currentVersion(activity))) return false;
+        clearPending(prefs(activity));
+        discardDownload(activity, prefs(activity).getLong("download_id", -1L));
+        return true;
+    }
+
     /** Baixa para Downloads com tela de carregamento visível e,
      *  ao terminar, dispara o instalador do Android. */
     static void downloadUpdate(Activity activity, String apkUrl, String version) {
+        if (discardIfStale(activity, version)) {
+            toast(activity, "Você já está na versão mais recente ("
+                    + currentVersion(activity) + ").");
+            return;
+        }
         if (!trustedApkUrl(apkUrl)) {
             showDownloadError(activity, apkUrl, version,
                     "Endereço de atualização não reconhecido; nada foi baixado.");
@@ -280,8 +318,8 @@ public class UpdateUtil {
                                     "Não consegui abrir a permissão do Android.");
                         }
                     })
-                    .setNegativeButton("Agora não", (d, w) -> prefs(activity).edit()
-                            .remove("pending_apk_url").remove("pending_version").apply())
+                    .setNegativeButton("Agora não", (d, w) ->
+                            clearPending(prefs(activity)))
                     .show();
             return;
         }
@@ -293,30 +331,62 @@ public class UpdateUtil {
      *  (fechar o aviso ou sair do app não perde o progresso). */
     public static void resumePendingDownload(Activity activity) {
         SharedPreferences p = prefs(activity);
+        String current = currentVersion(activity);
         String url = p.getString("pending_apk_url", "");
         String version = p.getString("pending_version", "");
         if (url != null && !url.isEmpty()) {
+            // pendente de versão velha: descarta, nunca baixa
+            if (UpdateCheckPolicy.shouldDiscardDownload(version, current)) {
+                clearPending(p);
+                discardDownload(activity, p.getLong("download_id", -1L));
+                return;
+            }
             if (Build.VERSION.SDK_INT >= 26
                     && !activity.getPackageManager().canRequestPackageInstalls()) return;
-            p.edit().remove("pending_apk_url").remove("pending_version").apply();
+            clearPending(p);
             startDownload(activity, url, version == null ? "" : version);
             return;
         }
         long id = p.getLong("download_id", -1L);
-        if (id < 0L || watchingId == id) return;
+        if (id < 0L) return;
+        String downloadVersion = p.getString("download_version", "");
+        // download preso de versão menor/igual: cancela e apaga o
+        // registro sem mostrar tela nenhuma (era o 3.18.0
+        // reaparecendo já na 3.22.1)
+        if (UpdateCheckPolicy.shouldDiscardDownload(downloadVersion, current)) {
+            discardDownload(activity, id);
+            return;
+        }
+        if (watchingId == id) return;
         try {
             DownloadManager dm = (DownloadManager)
                     activity.getSystemService(Context.DOWNLOAD_SERVICE);
             if (dm == null) return;
+            int status;
             try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
-                if (c == null || !c.moveToFirst()) return;
-                int status = c.getInt(c.getColumnIndexOrThrow(
+                if (c == null || !c.moveToFirst()) {
+                    // registro sem download no aparelho: limpa p/ não
+                    // tentar de novo a cada volta ao app
+                    clearDownloadPrefs(p);
+                    return;
+                }
+                status = c.getInt(c.getColumnIndexOrThrow(
                         DownloadManager.COLUMN_STATUS));
-                if (status == DownloadManager.STATUS_SUCCESSFUL
-                        || status == DownloadManager.STATUS_FAILED) return;
             }
-            watchDownload(activity, dm, id,
-                    p.getString("download_version", ""),
+            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                // baixou versão maior e não instalou: instala agora
+                Uri apkUri = null;
+                try { apkUri = dm.getUriForDownloadedFile(id); }
+                catch (Exception ignored) { }
+                installDownloaded(activity, apkUri, downloadVersion);
+                return;
+            }
+            if (!UpdateCheckPolicy.shouldResumeDownload(
+                    downloadVersion, current, status)) {
+                discardDownload(activity, id);
+                return;
+            }
+            watchDownload(activity, dm, id, downloadVersion,
                     p.getString("download_url", ""));
         } catch (Exception ignored) { }
     }
@@ -324,6 +394,7 @@ public class UpdateUtil {
     private static volatile long watchingId = -1L;
 
     private static void startDownload(Activity activity, String apkUrl, String version) {
+        if (discardIfStale(activity, version)) return;
         try {
             DownloadManager dm = (DownloadManager)
                     activity.getSystemService(Context.DOWNLOAD_SERVICE);
@@ -349,6 +420,12 @@ public class UpdateUtil {
                     Environment.DIRECTORY_DOWNLOADS, fileName);
             request.setAllowedOverMetered(true);
             request.setAllowedOverRoaming(true);
+            // um download por vez: o anterior (preso/velho) sai
+            long previousId = prefs(activity).getLong("download_id", -1L);
+            if (previousId >= 0L) {
+                try { dm.remove(previousId); } catch (Exception ignored) { }
+                if (watchingId == previousId) watchingId = -1L;
+            }
             final long downloadId = dm.enqueue(request);
             prefs(activity).edit()
                     .putLong("download_id", downloadId)
@@ -369,6 +446,12 @@ public class UpdateUtil {
      *  cancela; voltar ao app reabre a tela no mesmo download. */
     private static void watchDownload(Activity activity, DownloadManager dm,
                                       long downloadId, String version, String apkUrl) {
+        // tela de carregamento só p/ download atual válido
+        if (UpdateCheckPolicy.shouldDiscardDownload(
+                version, currentVersion(activity))) {
+            discardDownload(activity, downloadId);
+            return;
+        }
         watchingId = downloadId;
         final android.widget.ProgressBar bar = new android.widget.ProgressBar(
                 activity, null, android.R.attr.progressBarStyleHorizontal);
@@ -400,9 +483,7 @@ public class UpdateUtil {
                     .setView(box)
                     .setNegativeButton("Fechar (continua baixando)", null)
                     .setNeutralButton("Cancelar download", (d, w) -> {
-                        try { dm.remove(downloadId); } catch (Exception ignored) { }
-                        watchingId = -1L;
-                        prefs(activity).edit().remove("download_id").apply();
+                        discardDownload(activity, downloadId);
                     })
                     .show();
         });
@@ -449,6 +530,16 @@ public class UpdateUtil {
                 });
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     watchingId = -1L;
+                    if (UpdateCheckPolicy.shouldDiscardDownload(
+                            version, currentVersion(activity))) {
+                        discardDownload(activity, downloadId);
+                        activity.runOnUiThread(() -> {
+                            if (holder[0] != null && holder[0].isShowing()) {
+                                holder[0].dismiss();
+                            }
+                        });
+                        return;
+                    }
                     Uri apkUri = null;
                     try { apkUri = dm.getUriForDownloadedFile(downloadId); }
                     catch (Exception ignored) { }
@@ -465,6 +556,7 @@ public class UpdateUtil {
                 }
                 if (status == DownloadManager.STATUS_FAILED || status == -1) {
                     watchingId = -1L;
+                    clearDownloadPrefs(prefs(activity));
                     final String message = status == -1
                             ? "O download sumiu do aparelho. Tente de novo."
                             : UpdateCheckPolicy.downloadErrorMessage(reason);
@@ -481,6 +573,7 @@ public class UpdateUtil {
     /** Erro claro na tela, com tentar de novo (nunca só um toast). */
     private static void showDownloadError(Activity activity, String apkUrl,
                                           String version, String message) {
+        if (discardIfStale(activity, version)) return;
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 toast(activity, message);
@@ -499,6 +592,7 @@ public class UpdateUtil {
     /** Dispara o instalador do Android sobre o APK em Downloads.
      *  A confirmação final é sempre do usuário, na tela do sistema. */
     private static void installDownloaded(Activity activity, Uri apkUri, String version) {
+        if (discardIfStale(activity, version)) return;
         String file = prefs(activity).getString("download_file",
                 "VictorCria-" + version + ".apk");
         if (apkUri == null) {
@@ -535,18 +629,7 @@ public class UpdateUtil {
     }
 
     private static boolean isNewer(String latest, String current) {
-        try {
-            if (latest == null || latest.trim().isEmpty()) return false;
-            if (current == null || current.trim().isEmpty()) current = "0";
-            String[] a = latest.trim().split("[-+]")[0].split("\\.");
-            String[] b = current.trim().split("[-+]")[0].split("\\.");
-            for (int i = 0; i < Math.max(a.length, b.length); i++) {
-                int x = i < a.length ? Integer.parseInt(a[i].trim()) : 0;
-                int y = i < b.length ? Integer.parseInt(b[i].trim()) : 0;
-                if (x != y) return x > y;
-            }
-        } catch (Exception ignored) { }
-        return false;
+        return UpdateCheckPolicy.isNewerVersion(latest, current);
     }
 
     private static void toast(Activity a, String msg) {

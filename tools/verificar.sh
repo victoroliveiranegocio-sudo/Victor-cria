@@ -611,6 +611,20 @@ check "livros sem chips espalhados" "chipsRow" ReaderController.java
 check "cabecalho sem paleta duplicada" "Button palette" UiChrome.java
 must "busca pelo submenu pastas" "Buscar nas suas pastas" MainMenuViews.java
 must "ordenacao escolha com atual" "MenuAction.choice" MainMenuViews.java
+# transicao menu<->aba sincronizada, sem piscada/fantasma
+must "relogio unico troca de aba" "TAB_BASE_MS = 380L" Motion.java
+must "fechar menu no relogio da aba" "CLOSE_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
+must "troca embaixo do menu opaco" "REVEAL_AFTER_MS = 0L" MenuNavigation.java
+check "sem troca no meio da saida do menu" "postDelayed(after, Motion.delay(210L))" MainMenuViews.java
+must "todas camadas saem juntas" "List<MenuFrame> leaving" MainMenuViews.java
+must "conteudo recua e volta com menu" "animateContentForMenu" MainActivity.java
+must "retrato tela anterior crossfade" "captureTransitionSnapshot" MainActivity.java
+must "menu aberto suprime pose" "this.menuFrames.isEmpty()" MainActivity.java
+# download de atualizacao velho/preso nunca reaparece
+must "descarte download versao velha" "shouldDiscardDownload" UpdateCheckPolicy.java
+must "retomada so download valido" "shouldResumeDownload" UpdateUtil.java
+must "cancelar download apaga registro" "discardDownload" UpdateUtil.java
+must "instalar revalida versao" "discardIfStale(activity, version)" UpdateUtil.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

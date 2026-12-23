@@ -21,6 +21,12 @@ final class Motion {
 
     static final float SPEED = 0.80f;
 
+    /** Duração-base única da troca de tela (menu→aba, aba→menu e
+     *  aba→aba): o mesmo relógio nos dois lados da transição,
+     *  para nada trocar no meio do movimento nem piscar. */
+    static final long TAB_BASE_MS = 380L;
+    static final long TAB_SOFT_BASE_MS = 260L;
+
     /** Duração efetiva de uma animação cuja base é baseMs. */
     static long duration(long baseMs) {
         if (baseMs <= 0L) return 0L;
@@ -113,7 +119,7 @@ final class Motion {
         float[] p = {1f, 0f, 0f, 1f, 0f, 0f, CURVE_OUT};
         if (heavy || transition == 4) return p; // TRANS_NONE
         int dir = direction < 0 ? -1 : direction > 0 ? 1 : 0;
-        p[POSE_DURATION_BASE] = soft ? 190f : 260f;
+        p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
         switch (transition) {
             case 1: // fade
                 p[POSE_ALPHA] = soft ? 0.82f : 0.62f;
@@ -151,20 +157,20 @@ final class Motion {
                 p[POSE_TX_DP] = dir * 10f;
                 p[POSE_ROT_Y] = (dir == 0 ? -1 : -dir) * (soft ? 4f : 7f);
                 p[POSE_SCALE] = 0.99f;
-                p[POSE_DURATION_BASE] = soft ? 240f : 320f;
+                p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
                 p[POSE_CURVE] = CURVE_STANDARD;
                 break;
             case 11: // assentar suave (overshoot curto)
                 p[POSE_ALPHA] = soft ? 0.92f : 0.85f;
                 p[POSE_TY_DP] = soft ? 10f : 18f;
                 p[POSE_SCALE] = soft ? 0.992f : 0.985f;
-                p[POSE_DURATION_BASE] = soft ? 240f : 320f;
+                p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
                 p[POSE_CURVE] = CURVE_OVERSHOOT;
                 break;
             case 12: // íris (expande de um ponto calmo)
                 p[POSE_ALPHA] = soft ? 0.75f : 0.55f;
                 p[POSE_SCALE] = soft ? 0.96f : 0.92f;
-                p[POSE_DURATION_BASE] = soft ? 240f : 320f;
+                p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
                 break;
             default: // 0 atual: deslize curto + fade leve
                 p[POSE_ALPHA] = soft ? 1f : 0.94f;

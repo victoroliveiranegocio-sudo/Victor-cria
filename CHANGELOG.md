@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.22.2
+- Transicao menu-aba sincronizada e suave; download antigo de
+  atualizacao descartado.
+
 ## 3.22.1
 - Tela de inicio so ao abrir o app, acima do menu.
 

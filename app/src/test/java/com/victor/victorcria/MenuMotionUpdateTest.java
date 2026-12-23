@@ -201,6 +201,65 @@ public final class MenuMotionUpdateTest {
         }
         ok(stack.depth() == NavStack.MAX_DEPTH, "teto da pilha respeitado");
 
+        // abertura acima do menu: elevação vence a ordem dos
+        // filhos, senão o menu cobre a splash e ela reaparece
+        // ao fechar o menu (tocar em Perfil), nunca dispensada
+        ok(MenuNavigation.splashAboveMenu(), "splash acima do menu");
+        ok(MenuNavigation.SPLASH_ELEVATION_DP
+                > MenuNavigation.MENU_OVERLAY_ELEVATION_DP,
+                "elevacao da splash maior que a do menu");
+        ok(MenuNavigation.MENU_OVERLAY_ELEVATION_DP == 24,
+                "menu continua a 24dp sobre o conteudo");
+
+        // transicao menu<->aba num relogio so, sem piscada:
+        // fechar o menu e a aba assentar duram o mesmo; a troca
+        // acontece embaixo do menu opaco (atraso zero), nunca no
+        // meio da saida com pose por cima
+        ok(MenuNavigation.CLOSE_BASE_MS == Motion.TAB_BASE_MS,
+                "fechar menu e assentar aba no mesmo relogio");
+        ok(MenuNavigation.REVEAL_AFTER_MS == 0L,
+                "troca de tela embaixo do menu opaco, sem atraso");
+        for (int trans = 0; trans <= 12; trans++) {
+            if (trans == 4) continue;
+            ok(Motion.pose(trans, 1, false, false)[Motion.POSE_DURATION_BASE]
+                    == Motion.TAB_BASE_MS,
+                    "pose da aba na duracao unica da troca");
+            ok(Motion.pose(trans, -1, true, false)[Motion.POSE_DURATION_BASE]
+                    <= Motion.TAB_BASE_MS,
+                    "retorno suave nao passa do relogio unico");
+        }
+        ok(Motion.duration(Motion.TAB_BASE_MS) == 304L,
+                "troca de aba 380x0.80=304ms");
+
+        // download velho/preso: menor, igual, vazio ou ilegivel
+        // nunca baixa, exibe nem instala (3.18.0 na 3.22.1)
+        ok(UpdateCheckPolicy.shouldDiscardDownload("3.18.0", "3.22.1"),
+                "download antigo descartado");
+        ok(UpdateCheckPolicy.shouldDiscardDownload("3.22.1", "3.22.1"),
+                "download da versao instalada descartado");
+        ok(UpdateCheckPolicy.shouldDiscardDownload("", "3.22.1"),
+                "download sem versao descartado");
+        ok(UpdateCheckPolicy.shouldDiscardDownload("abc", "3.22.1"),
+                "download ilegivel descartado");
+        ok(!UpdateCheckPolicy.shouldDiscardDownload("3.23.0", "3.22.1"),
+                "download maior que a instalada vale");
+        ok(!UpdateCheckPolicy.shouldResumeDownload("3.18.0", "3.22.1", 1),
+                "tela de carregamento nao reabre p/ versao velha");
+        ok(UpdateCheckPolicy.shouldResumeDownload("3.23.0", "3.22.1", 1),
+                "pendente maior retoma");
+        ok(UpdateCheckPolicy.shouldResumeDownload("3.23.0", "3.22.1", 2),
+                "rodando maior retoma");
+        ok(UpdateCheckPolicy.shouldResumeDownload("3.23.0", "3.22.1", 4),
+                "pausado maior retoma");
+        ok(!UpdateCheckPolicy.shouldResumeDownload("3.23.0", "3.22.1", 8),
+                "concluido nao reabre tela de carregamento");
+        ok(!UpdateCheckPolicy.shouldResumeDownload("3.23.0", "3.22.1", 16),
+                "falho nao reabre tela de carregamento");
+        ok(UpdateCheckPolicy.compareVersions("3.22.1", "3.18.0") > 0,
+                "comparacao de versoes ordena");
+        ok(UpdateCheckPolicy.compareVersions("3.22", "3.22.0") == 0,
+                "versao curta igual a longa zerada");
+
         System.out.println("MenuMotionUpdateTest: " + checks + " checagens ok");
     }
 }
