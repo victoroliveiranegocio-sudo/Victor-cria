@@ -169,6 +169,8 @@ final class SplashScreen {
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
                 startBtn.setClickable(false);
+                // depois do Iniciar, sempre a tela de navegação
+                host.openHomeMenuOnce();
                 if (host.afterSplash != null) {
                     Runnable r = host.afterSplash; host.afterSplash = null;
                     host.mainHandler.postDelayed(r, 450L);

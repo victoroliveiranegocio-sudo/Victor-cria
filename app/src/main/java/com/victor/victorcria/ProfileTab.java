@@ -907,7 +907,7 @@ final class ProfileTab {
         }
     }
 
-    private static void loadCoverInto(MainActivity host, ImageView coverImg) {
+    static void loadCoverInto(MainActivity host, ImageView coverImg) {
         if (!host.store.hasProfileCover()) {
             host.coverCache = null;
             host.coverCacheStamp = -1L;

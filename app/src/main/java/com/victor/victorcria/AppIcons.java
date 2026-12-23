@@ -346,6 +346,17 @@ public final class AppIcons {
         return d;
     }
 
+    /** Glifo desenhado num estilo específico, sem pacote instalado
+     *  e sem mexer no estilo global: base dos conjuntos artísticos
+     *  predefinidos (PNG transparente no tamanho padrão). */
+    static Drawable forGlyphStyled(int glyph, int sizePx, int bg,
+                                   int style) {
+        IconDrawable d = new IconDrawable(glyph, colorFor(glyph), bg);
+        d.styleOverride = style;
+        d.setBounds(0, 0, sizePx, sizePx);
+        return d;
+    }
+
     /** Fundo efetivo da tela quando a superfície não é conhecida:
      *  tema + estampa procedural (mesma conta do texto adaptativo). */
     static int effectiveBg() {
@@ -398,6 +409,7 @@ public final class AppIcons {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int alpha = 255;
         private int style = Appearance.ICON_CURRENT;
+        private int styleOverride = -1;
         private int pass = 0; // contorno tingido: 0 = tinge, 1 = contorna
 
         IconDrawable(int glyph, int color, int bg) {
@@ -433,7 +445,8 @@ public final class AppIcons {
             if (s <= 0) return;
             float x = b.left + (b.width() - s) / 2f;
             float y = b.top + (b.height() - s) / 2f;
-            style = Appearance.iconStyle;
+            style = styleOverride >= 0 ? styleOverride
+                    : Appearance.iconStyle;
             if (glyph == COLOR_DOT) { drawDot(canvas, x, y, s); return; }
             // sem halo/círculo atrás do glifo em nenhum estilo: a
             // visibilidade vem da cor adaptativa, não de mancha atrás

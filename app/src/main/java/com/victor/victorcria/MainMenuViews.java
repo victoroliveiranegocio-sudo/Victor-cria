@@ -8,15 +8,13 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
-/** Menu unificado do ☰ (canto superior direito): gaveta vinda da
- *  direita com, na primeira parte, as funções da tela atual e, após
- *  uma linha separadora, as abas do app (ordem salva, reordenável
- *  segurando e arrastando).
- *
- *  Mesmo estilo de todos os menus do app (referência do usuário):
- *  cartão flutuante fosco translúcido na cor do tema, cantos arredondados e
- *  sombra, sobre o conteúdo da tela desfocado (capturado uma única
- *  vez ao abrir) com véu leve. Tinta escura nos textos e glifos. */
+/** Menu unificado do ☰ (canto superior direito), por padrão em
+ *  tela cheia com o mesmo desenho aprovado: cabeçalho com foto
+ *  circular sobre a capa e nome abaixo; voltar/avançar; funções e abas como
+ *  botões com ícones lado a lado (ordem salva, reordenável
+ *  segurando e arrastando); rodapé centralizado com data, nome do
+ *  app e versão. Fundo fosco translúcido na cor do tema sobre o
+ *  conteúdo da tela desfocado, sem moldura atrás dos glifos. */
 final class MainMenuViews {
     private MainMenuViews() { }
 
@@ -144,6 +142,14 @@ final class MainMenuViews {
     }
 
     private static void goTab(MainActivity host, int tabIndex) {
+        // trocar de aba pelo menu fecha visualizador/leitor com
+        // segurança (página do livro salva, grade viva intacta)
+        if (host.viewerController.open) {
+            host.viewerController.dismissOverlay();
+        }
+        if (host.readerController.readerOpen) {
+            host.readerController.closeReaderForNavigation();
+        }
         host.trashOpen = false;
         host.exitSelection();
         host.reorderImagesMode = false;
@@ -445,39 +451,53 @@ final class MainMenuViews {
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
-        drawer.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(16));
-        // cartão flutuante fosco do tema, igual aos diálogos popup:
-        // cantos arredondados, sombra e recorte do conteúdo rolável.
-        // A altura acompanha o conteúdo (sem aba gigante vazia):
-        // só rola por dentro quando a seção aberta é comprida.
+        drawer.setPadding(host.dp(20), host.dp(20), host.dp(20), host.dp(16));
+        // tela cheia por padrão, mesmo desenho fosco do tema:
+        // o conteúdo rola por dentro e o rodapé fica no fim da tela
         drawer.setBackground(UiChrome.popupBg(host));
-        drawer.setElevation(host.dp(16));
+        drawer.setElevation(0f);
         drawer.setClipToOutline(true);
-        // cabeçalho em todas as abas: foto de perfil circular à
-        // esquerda, nome do usuário e, abaixo dele, a versão do app
-        LinearLayout head = new LinearLayout(host);
-        head.setOrientation(0);
-        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        head.addView(host.avatarView(54, 22.0f));
+        // cabeçalho em todas as abas, igual ao Perfil: só a foto
+        // do usuário com a capa por trás e, abaixo, o nome dele
+        // (versão/data/nome do app ficam no rodapé centralizado)
+        String version = appVersion(host);
+        FrameLayout coverFrame = new FrameLayout(host);
+        coverFrame.setBackground(host.roundedBg(Ui.SURFACE, 18));
+        coverFrame.setClipToOutline(true);
+        coverFrame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view,
+                    android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(),
+                        view.getHeight(), host.dp(18));
+            }
+        });
+        LinearLayout.LayoutParams coverLp =
+                new LinearLayout.LayoutParams(-1, host.dp(150));
+        coverLp.bottomMargin = host.dp(-46);
+        coverFrame.setLayoutParams(coverLp);
+        ImageView coverImg = new ImageView(host);
+        coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ProfileTab.loadCoverInto(host, coverImg);
+        coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
+        drawer.addView(coverFrame);
         LinearLayout who = new LinearLayout(host);
         who.setOrientation(1);
-        who.setPadding(host.dp(12), 0, 0, 0);
+        who.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        who.addView(host.avatarView(128, 52.0f));
         android.widget.TextView whoName = host.text(
                 host.store.profileName == null || host.store.profileName.trim().isEmpty()
-                        ? "Victor" : host.store.profileName.trim(), 18.0f, Ui.TEXT, true);
-        String version = appVersion(host);
-        android.widget.TextView whoSub = host.text(
-                "VICTOR CRIA" + (version.isEmpty() ? "" : " · versão " + version)
-                        + " · " + currentScreenName(host), 11.0f, Ui.TEXT_DIM, false);
+                        ? "Victor" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
+        whoName.setGravity(android.view.Gravity.CENTER);
+        whoName.setPadding(0, host.dp(12), 0, 0);
         who.addView(whoName);
-        who.addView(whoSub);
         menuRefs.add(new MenuRef(whoName, false, false));
-        menuRefs.add(new MenuRef(whoSub, false, true));
-        head.addView(who, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        drawer.addView(head);
+        drawer.addView(who);
         // caminho do menu: voltar / título da seção / avançar, sem
         // perder o caminho anterior (MenuNavigation)
         final MenuNavigation nav = new MenuNavigation();
+        // tela inicial de navegação: abre direto na grade de abas
+        // (Voltar leva às funções da tela, sem perder o caminho)
+        nav.open(MenuNavigation.TABS);
         LinearLayout navRow = new LinearLayout(host);
         navRow.setOrientation(0);
         navRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -497,22 +517,15 @@ final class MainMenuViews {
         menuRefs.add(new MenuRef(backBtn, false, false));
         menuRefs.add(new MenuRef(navTitle, false, false));
         menuRefs.add(new MenuRef(fwdBtn, false, false));
-        final int maxScrollH = (int) (host.getResources()
-                .getDisplayMetrics().heightPixels * 0.72f);
-        ScrollView drawerScroll = new ElasticScrollView(host) {
-            @Override protected void onMeasure(int wSpec, int hSpec) {
-                // teto de altura: secao comprida rola por dentro,
-                // menu curto fica curto (sem vazio embaixo)
-                int capped = android.view.View.MeasureSpec.makeMeasureSpec(
-                        maxScrollH, android.view.View.MeasureSpec.AT_MOST);
-                super.onMeasure(wSpec, capped);
-            }
-        };
+        ScrollView drawerScroll = new ElasticScrollView(host);
         drawerScroll.setVerticalScrollBarEnabled(false);
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
         drawerScroll.addView(listBox);
-        drawer.addView(drawerScroll, new LinearLayout.LayoutParams(-1, -2));
+        // peso 1: a grade ocupa o meio da tela cheia e empurra
+        // fechar + rodapé para o fim, em qualquer seção
+        drawer.addView(drawerScroll,
+                new LinearLayout.LayoutParams(-1, 0, 1.0f));
         final java.util.List<Integer> order = menuOrder(host);
         final Runnable[] renderPage = new Runnable[1];
         final int[] pageDirection = {0};
@@ -558,7 +571,7 @@ final class MainMenuViews {
             fwdBtn.setAlpha(nav.canForward() ? 1.0f : 0.35f);
             if (MenuNavigation.HOME.equals(page)) {
                 // abas de funções como botões com ícone lado a lado;
-                // tocar troca o conteúdo pela seção, no mesmo cartão
+                // tocar troca o conteúdo pela seção, na mesma tela
                 java.util.List<Button> sections = new java.util.ArrayList<>();
                 Button toActions = menuGridButton(host,
                         "🎨  Nesta tela\n" + currentScreenName(host), false, 84);
@@ -714,7 +727,40 @@ final class MainMenuViews {
         close.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         drawer.addView(close);
         menuRefs.add(new MenuRef(close, false, false));
-        int width = Math.min(host.dp(380), (int) (host.getResources().getDisplayMetrics().widthPixels * 0.88f));
+        // rodapé centralizado: data por cima, nome do app no meio
+        // e versão no final
+        LinearLayout footer = new LinearLayout(host);
+        footer.setOrientation(1);
+        footer.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams footerLp =
+                new LinearLayout.LayoutParams(-1, -2);
+        footerLp.topMargin = host.dp(14);
+        footer.setLayoutParams(footerLp);
+        String today = new java.text.SimpleDateFormat(
+                "EEEE, d 'de' MMMM 'de' yyyy", new java.util.Locale("pt", "BR"))
+                .format(new java.util.Date());
+        if (!today.isEmpty()) {
+            today = Character.toUpperCase(today.charAt(0))
+                    + today.substring(1);
+        }
+        android.widget.TextView footerDate = host.text(
+                today, 11.0f, Ui.TEXT_DIM, false);
+        footerDate.setGravity(android.view.Gravity.CENTER);
+        android.widget.TextView footerName = host.text(
+                "VICTOR CRIA", 13.0f, Ui.TEXT, true);
+        footerName.setGravity(android.view.Gravity.CENTER);
+        android.widget.TextView footerVersion = host.text(
+                version.isEmpty() ? "" : "versão " + version,
+                11.0f, Ui.TEXT_DIM, false);
+        footerVersion.setGravity(android.view.Gravity.CENTER);
+        footer.addView(footerDate);
+        footer.addView(footerName);
+        footer.addView(footerVersion);
+        drawer.addView(footer);
+        menuRefs.add(new MenuRef(footerDate, false, true));
+        menuRefs.add(new MenuRef(footerName, false, false));
+        menuRefs.add(new MenuRef(footerVersion, false, true));
+        int width = host.getResources().getDisplayMetrics().widthPixels;
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(24));
         // fundo desfocado (vidro fosco) já capturado/amostrado acima
@@ -736,13 +782,11 @@ final class MainMenuViews {
         scrim.setAlpha(0.0f);
         scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        drawer.setTranslationX(width + host.dp(24));
-        // cartão só do tamanho do conteúdo, encostado no topo à
-        // direita (perto do ☰), sem ocupar a tela inteira vazia
+        drawer.setTranslationX(width);
+        // por padrão ocupa a tela toda, com o mesmo desenho
         FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
-                width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.END | android.view.Gravity.TOP);
-        drawerLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT);
         overlay.addView(drawer, drawerLp);
         host.mainMenuOverlay = overlay;
         host.mainMenuDrawer = drawer;

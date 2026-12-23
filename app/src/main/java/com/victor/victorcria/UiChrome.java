@@ -626,7 +626,10 @@ final class UiChrome {
                 if (!host.appFullscreen) return; // desligou antes do post rodar
                 // mesmo 👁️, na mesma posição, com 50% de opacidade no tela cheia
                 for (int i = host.root.getChildCount() - 1; i >= 0; i--) {
-                    if ("vc-eye".equals(host.root.getChildAt(i).getTag())) host.root.removeViewAt(i);
+                    Object tag = host.root.getChildAt(i).getTag();
+                    if ("vc-eye".equals(tag) || "vc-menu".equals(tag)) {
+                        host.root.removeViewAt(i);
+                    }
                 }
                 Button eyeOff = chip(host, "👁️", true);
                 eyeOff.setTag("vc-eye");
@@ -637,6 +640,20 @@ final class UiChrome {
                 eyeOff.setLayoutParams(lp);
                 eyeOff.setOnClickListener(v -> host.toggleAppFullscreen());
                 host.root.addView(eyeOff);
+                // ☰ sempre presente, mesmo em tela cheia: volta à
+                // tela de navegação para selecionar outra aba
+                Button menuOff = chip(host, "☰", false);
+                menuOff.setTag("vc-menu");
+                menuOff.setAlpha(0.85f);
+                menuOff.setTextSize(20.0f);
+                FrameLayout.LayoutParams menuLp =
+                        new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
+                                android.view.Gravity.TOP
+                                        | android.view.Gravity.END);
+                menuLp.setMargins(0, host.dp(10), host.dp(74), 0);
+                menuOff.setLayoutParams(menuLp);
+                menuOff.setOnClickListener(v -> host.showMainMenu());
+                host.root.addView(menuOff);
             });
             LinearLayout empty = new LinearLayout(host);
             empty.setTag(HeaderScreenLayout.HEADER_TAG);

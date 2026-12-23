@@ -44,6 +44,33 @@ final class IconPack {
     }
     static final int MIN_ICON_PX = 48;
     static final int MAX_ICON_PX = 512;
+    /** Tamanho padrão de todo ícone instalado (PNG transparente):
+     *  busca online, conjunto pronto e arquivo do celular são
+     *  normalizados para esta tela quadrada, sem esticar o desenho
+     *  e sem mudar o tamanho padrão exibido no app. */
+    static final int STANDARD_ICON_PX = 192;
+    /** Fonte raster (PNG/WebP/ICO) pode vir maior/menor e não
+     *  quadrada: entra se tiver resolução bastante e proporção de
+     *  ícone, e é encaixada no tamanho padrão com transparência. */
+    static final int MAX_SOURCE_ICON_PX = 2048;
+
+    static boolean sourceDimensionsOk(int w, int h) {
+        if (w < 24 || h < 24) return false;
+        if (w > MAX_SOURCE_ICON_PX || h > MAX_SOURCE_ICON_PX) return false;
+        if (Math.max(w, h) < MIN_ICON_PX) return false;
+        return Math.max(w, h) <= 4 * Math.min(w, h);
+    }
+
+    /** Encaixe no tamanho padrão preservando a proporção (nunca
+     *  estica): devolve {largura, altura} dentro da tela quadrada. */
+    static int[] fitStandardSize(int w, int h) {
+        if (w <= 0 || h <= 0) return new int[]{0, 0};
+        double scale = Math.min((double) STANDARD_ICON_PX / w,
+                (double) STANDARD_ICON_PX / h);
+        return new int[]{
+                Math.max(1, (int) Math.round(w * scale)),
+                Math.max(1, (int) Math.round(h * scale))};
+    }
 
     /** Chave do manifesto por glifo do AppIcons (índice = constante
      *  do glifo). COLOR_DOT (67) fica de fora: a bolinha carrega a

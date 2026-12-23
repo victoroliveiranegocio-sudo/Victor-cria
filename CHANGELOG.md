@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.18.0
+- Menu em tela cheia ao abrir o app, cabecalho com capa, foto e
+  nome, rodape com data, nome do app e versao; icones PNG
+  transparentes no tamanho padrao e conjuntos artisticos
+  predefinidos inspirados em Samsung, Xiaomi, Apple e RedMagic.
+
 ## 3.17.0
 - Menu compacto do tamanho do conteudo, funcoes lado a lado com
   avancar/voltar, cabecalho com foto circular, nome e versao;

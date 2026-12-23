@@ -247,6 +247,56 @@ final class IconCatalog {
                 || u.contains("://solar-icons.vercel.app");
     }
 
+    /** Candidatos a ícone numa página de site de ícones: href/src,
+     *  data-src e srcset (aspas simples ou duplas), só SVG/PNG/WebP/
+     *  ICO, sem duplicar e na ordem da página. PNG de fundo
+     *  transparente entra igual ao SVG — quem valida a
+     *  transparência e normaliza o tamanho é a instalação. */
+    static java.util.List<String> iconCandidatesFromHtml(String html) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (html == null) return out;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(?:href|src|data-src|data-lazy-src|data-original|content)"
+                        + "\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)')",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html);
+        while (m.find() && out.size() < 800) {
+            addCandidate(out, m.group(1) != null ? m.group(1) : m.group(2));
+        }
+        java.util.regex.Matcher ss = java.util.regex.Pattern.compile(
+                "(?:srcset|data-srcset)\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)')",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html);
+        while (ss.find() && out.size() < 800) {
+            String value = ss.group(1) != null ? ss.group(1) : ss.group(2);
+            if (value == null) continue;
+            for (String part : value.split(",")) {
+                String url = part.trim().split("\\s+")[0];
+                addCandidate(out, url);
+            }
+        }
+        return out;
+    }
+
+    private static void addCandidate(java.util.List<String> out, String raw) {
+        if (raw == null) return;
+        String url = raw.trim().replace("&amp;", "&");
+        String path = url.split("[?#]")[0].toLowerCase(java.util.Locale.ROOT);
+        if (!(path.endsWith(".png") || path.endsWith(".svg")
+                || path.endsWith(".webp") || path.endsWith(".ico"))) return;
+        if (!out.contains(url)) out.add(url);
+    }
+
+    /** Prioridade na busca online: PNG transparente primeiro (o
+     *  refinamento pedido), depois SVG/WebP/ICO da mesma função. */
+    static int candidatePriority(String url) {
+        String path = url == null ? ""
+                : url.split("[?#]")[0].toLowerCase(java.util.Locale.ROOT);
+        if (path.endsWith(".png")) return 0;
+        if (path.endsWith(".svg")) return 1;
+        if (path.endsWith(".webp")) return 2;
+        if (path.endsWith(".ico")) return 3;
+        return 4;
+    }
+
     /** Mapeia nome de arquivo baixado (ZIP comum, SVG/PNG solto ou
      *  pasta de ícones) para a função do app, pelo significado:
      *  chave da função, nome do ícone nos conjuntos livres ou termo
@@ -254,18 +304,29 @@ final class IconCatalog {
      *  entra desenho nada a ver (ex.: exclamação não vira fechar). */
     static String keyForFileName(String fileName) {
         if (fileName == null) return null;
-        String base = fileName.replace('\\', '/');
+        String base = fileName.split("[?#]")[0].replace('\\', '/');
+        try {
+            base = java.net.URLDecoder.decode(base, "UTF-8");
+        } catch (Exception ignored) { }
         int slash = base.lastIndexOf('/');
         if (slash >= 0) base = base.substring(slash + 1);
         int dot = base.lastIndexOf('.');
         if (dot > 0) base = base.substring(0, dot);
         String norm = normalizeName(base);
         if (norm.isEmpty()) return null;
-        // tamanhos/estilos comuns no fim: folder-24, ic-close-bold…
-        String stripped = norm.replaceAll(
-                "-(16|20|24|32|48|64|128|192|256|512|bold|fill|filled"
-                        + "|outline|regular|light|thin|duotone|icon|icons"
-                        + "|svg|png)$", "");
+        // tamanhos/estilos comuns no fim, repetidos: folder-24,
+        // ic-close-bold, folder-transparent-png, folder@2x…
+        String stripped = norm;
+        String previous;
+        do {
+            previous = stripped;
+            stripped = stripped.replaceAll(
+                    "-(16|20|24|32|48|64|96|128|192|256|512|1024|1x|2x|3x"
+                            + "|bold|fill|filled|outline|regular|light|thin"
+                            + "|duotone|icon|icons|svg|png|transparent"
+                            + "|transparente|fundo|background|free|download)$",
+                    "");
+        } while (!stripped.equals(previous) && !stripped.isEmpty());
         String found = null;
         for (Entry e : ENTRIES) {
             if (matchesName(e, norm) || matchesName(e, stripped)) {

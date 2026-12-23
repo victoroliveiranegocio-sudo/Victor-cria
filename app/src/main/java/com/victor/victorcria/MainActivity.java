@@ -187,6 +187,7 @@ public class MainActivity extends Activity {
     Bitmap mainMenuBlurBitmap;
     boolean mainMenuClosing = false;
     boolean splashShowing = false;
+    boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
     // aviso interno de atualizacao tambem com o app em uso:
     // checagem periodica em primeiro plano (pop-up sem navegador)
@@ -1773,7 +1774,10 @@ public class MainActivity extends Activity {
         this.viewerController.clearPreviewsIfClosed();
         if ((this.socialWebOpen || this.readerController.readerOpen || this.viewerController.open) && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
-                if ("vc-eye".equals(this.root.getChildAt(i).getTag())) this.root.removeViewAt(i);
+                Object tag = this.root.getChildAt(i).getTag();
+                if ("vc-eye".equals(tag) || "vc-menu".equals(tag)) {
+                    this.root.removeViewAt(i);
+                }
             }
         }
         // Transição só na troca de tela/contexto: atualizar a mesma tela
@@ -2947,7 +2951,10 @@ public class MainActivity extends Activity {
         this.appFullscreen = !this.appFullscreen;
         if (!this.appFullscreen && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
-                if ("vc-eye".equals(this.root.getChildAt(i).getTag())) this.root.removeViewAt(i);
+                Object tag = this.root.getChildAt(i).getTag();
+                if ("vc-eye".equals(tag) || "vc-menu".equals(tag)) {
+                    this.root.removeViewAt(i);
+                }
             }
         }
         if (this.root != null) this.root.setPadding(0, 0, 0, 0);
@@ -3098,6 +3105,15 @@ public class MainActivity extends Activity {
 
     void showMainMenu() {
         MainMenuViews.showMainMenu(this);
+    }
+
+    /** Ao abrir o app (depois do Iniciar), sempre aparece a tela
+     *  de navegação em tela cheia para selecionar a aba. Uma vez
+     *  só por abertura: fechar o menu não faz ele reabrir sozinho. */
+    void openHomeMenuOnce() {
+        if (this.homeMenuShownOnOpen) return;
+        this.homeMenuShownOnOpen = true;
+        showMainMenu();
     }
 
     /** 🎨 Paleta do app: cores de fundo, superfícies/abas e destaque. */
@@ -4305,6 +4321,7 @@ public class MainActivity extends Activity {
         publishSharingShortcut();
         // diálogos só depois do Iniciar: nada abre por cima da splash
         this.afterSplash = () -> {
+            openHomeMenuOnce();
             BackupRestore.checkAutoBackup(this);
             UpdateUtil.checkForUpdate(this, false);
             UpdateUtil.checkMuseUpdate(this, false);

@@ -637,22 +637,26 @@ final class ThemeStore {
                         "Baixar conjunto pronto (Lucide, Tabler, "
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
+                        "Conjuntos artísticos predefinidos (Samsung, "
+                                + "Xiaomi, Apple, RedMagic — inspiração)",
                         "Buscar por função nos sites livres",
                         "Colar link de site de ícones 🔍",
-                        "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
+                        "Instalar do celular (.vcicones, ZIP, SVG/PNG transparente)",
                         "Instalar pasta de ícones",
                         "Abrir sites livres de ícones"},
                         (d, w) -> {
                             if (w == 0) {
                                 showCatalogSets(host, dismissDialog);
                             } else if (w == 1) {
-                                showFunctionCatalog(host, dismissDialog);
+                                showArtisticSets(host, dismissDialog);
                             } else if (w == 2) {
-                                showIconLinkSearch(host, dismissDialog);
+                                showFunctionCatalog(host, dismissDialog);
                             } else if (w == 3) {
+                                showIconLinkSearch(host, dismissDialog);
+                            } else if (w == 4) {
                                 dismissDialog.run();
                                 pickIconPackFile(host);
-                            } else if (w == 4) {
+                            } else if (w == 5) {
                                 dismissDialog.run();
                                 pickIconFolder(host);
                             } else {
@@ -839,7 +843,9 @@ final class ThemeStore {
                         "Baixar conjunto pronto (Lucide, Tabler, "
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
-                        "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
+                        "Conjuntos artísticos predefinidos (Samsung, "
+                                + "Xiaomi, Apple, RedMagic — inspiração)",
+                        "Instalar do celular (.vcicones, ZIP, SVG/PNG transparente)",
                         "Instalar pasta de ícones",
                         "Buscar por função nos sites livres",
                         "Abrir sites livres de ícones"},
@@ -848,12 +854,14 @@ final class ThemeStore {
                             if (w == 0) {
                                 showCatalogSets(host, dismissStore);
                             } else if (w == 1) {
-                                dismissStore.run();
-                                pickIconPackFile(host);
+                                showArtisticSets(host, dismissStore);
                             } else if (w == 2) {
                                 dismissStore.run();
-                                pickIconFolder(host);
+                                pickIconPackFile(host);
                             } else if (w == 3) {
+                                dismissStore.run();
+                                pickIconFolder(host);
+                            } else if (w == 4) {
                                 showFunctionCatalog(host, dismissStore);
                             } else {
                                 showFreeIconSites(host, dismissStore);
@@ -916,8 +924,11 @@ final class ThemeStore {
         box.addView(host.text("Cole o link de um site ou coleção de "
                 + "ícones (ex.: icon-sets.iconify.design, lucide.dev, "
                 + "tabler.io). A busca só traz ícones compatíveis com "
-                + "as funções do app, validados e instalados como "
-                + "pacote.", 12.5f, Ui.TEXT_DIM, false));
+                + "as funções do app — PNG de fundo transparente tem "
+                + "prioridade, depois SVG/WebP/ICO — validados, "
+                + "normalizados para o tamanho padrão dos ícones (sem "
+                + "esticar) e instalados como pacote.",
+                12.5f, Ui.TEXT_DIM, false));
         android.widget.EditText input =
                 new android.widget.EditText(host);
         input.setHint("https://…");
@@ -963,6 +974,51 @@ final class ThemeStore {
         holder[0] = host.themedDialog()
                 .setTitle("Colar link de ícones")
                 .setView(box)
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /** Conjuntos artísticos predefinidos inspirados em Samsung,
+     *  Xiaomi, Apple e RedMagic (estilo, sem material proprietário):
+     *  um toque gera localmente o pacote PNG transparente no
+     *  tamanho padrão, casado com as funções do app. */
+    static void showArtisticSets(MainActivity host,
+                                 Runnable dismissDialog) {
+        String[] items = new String[ArtisticIconSets.COUNT];
+        for (int i = 0; i < ArtisticIconSets.COUNT; i++) {
+            ArtisticIconSets.Set set = ArtisticIconSets.SETS[i];
+            items[i] = set.label + " — " + set.description;
+        }
+        host.themedDialog()
+                .setTitle("Conjuntos artísticos predefinidos")
+                .setItems(items, (d, w) -> {
+                    dismissDialog.run();
+                    host.toast("Gerando conjunto artístico…");
+                    host.ioPool.execute(() -> {
+                        String message;
+                        try {
+                            message = InstalledIconPacks
+                                    .installArtisticSet(host, w);
+                        } catch (Exception e) {
+                            message = "Não instalei: "
+                                    + (e.getMessage() == null
+                                            ? "geração inválida"
+                                            : e.getMessage())
+                                    + ". Nada foi alterado.";
+                        }
+                        final String done = message;
+                        host.runOnUiThread(() -> {
+                            ThemeStore.show(host);
+                            host.themedDialog()
+                                    .setTitle(done.startsWith("Não instalei")
+                                            ? "Ícones não instalados"
+                                            : "Conjunto artístico")
+                                    .setMessage(done)
+                                    .setPositiveButton("OK", null)
+                                    .show();
+                        });
+                    });
+                })
                 .setNegativeButton("Cancelar", null)
                 .show();
     }

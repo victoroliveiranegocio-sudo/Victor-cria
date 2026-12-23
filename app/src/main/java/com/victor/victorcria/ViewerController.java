@@ -314,6 +314,15 @@ final class ViewerController {
         bigButton2.setOnClickListener(view -> host.openNotes(
                 image, () -> host.render()));
         linearLayout.addView(bigButton2);
+        // ☰ sempre presente: volta à tela de navegação p/ outra aba
+        Button menuButton = host.bigButton("☰", false);
+        menuButton.setTextSize(20.0f);
+        LinearLayout.LayoutParams menuLp =
+                new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
+        menuLp.rightMargin = host.dp(8);
+        menuButton.setLayoutParams(menuLp);
+        menuButton.setOnClickListener(view -> host.showMainMenu());
+        linearLayout.addView(menuButton);
         Button bigButton3 = host.bigButton("✕ Fechar", false);
         bigButton3.setLayoutParams(
                 new LinearLayout.LayoutParams(-2, host.dp(52)));

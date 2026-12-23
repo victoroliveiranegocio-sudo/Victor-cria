@@ -193,6 +193,39 @@ public final class IconCatalogTest {
                 "sem relação não mapeia");
         check("tema".equals(IconCatalog.keyForFileName("paintbrush.svg")),
                 "pincel vira loja de temas");
+        // busca online tambem PNG transparente: candidatos da pagina
+        // (href/src/data-src/srcset, aspas simples/duplas), prioridade
+        // PNG > SVG > WebP > ICO, nome mapeado p/ funcao
+        java.util.List<String> cand = IconCatalog.iconCandidatesFromHtml(
+                "<a href=\"/icons/folder.png\">x</a>"
+                + "<img src='/icons/close.svg'>"
+                + "<img data-src=\"/icons/folder-transparent.png?v=2\">"
+                + "<img srcset=\"/icons/search.png 1x, /icons/search@2x.png 2x\">"
+                + "<img src=\"/foto.jpg\"><a href=\"/icons/folder.png\">dup</a>");
+        check(cand.size() == 5, "candidatos sem duplicar/jpg: " + cand);
+        check(cand.contains("/icons/folder.png"), "PNG da pagina entra");
+        check(IconCatalog.candidatePriority("/i/folder.png")
+                < IconCatalog.candidatePriority("/i/folder.svg"),
+                "PNG transparente tem prioridade sobre SVG");
+        check(IconCatalog.candidatePriority("/i/folder.svg")
+                < IconCatalog.candidatePriority("/i/folder.webp"),
+                "SVG antes de WebP");
+        check("pasta".equals(IconCatalog.keyForFileName(
+                "/icons/folder-transparent.png?v=2")),
+                "folder-transparent.png vira pasta");
+        check("buscar".equals(IconCatalog.keyForFileName(
+                "/icons/search@2x.png")), "search@2x.png vira buscar");
+        check("fechar".equals(IconCatalog.keyForFileName(
+                "close-icon.png")), "close-icon.png vira fechar X");
+        // tamanho padrao: encaixe sem esticar, fonte raster aceita
+        check(IconPack.STANDARD_ICON_PX == 192, "tamanho padrao 192");
+        int[] fit = IconPack.fitStandardSize(512, 256);
+        check(fit[0] == 192 && fit[1] == 96, "512x256 encaixa 192x96");
+        fit = IconPack.fitStandardSize(100, 100);
+        check(fit[0] == 192 && fit[1] == 192, "quadrado vira padrao");
+        check(IconPack.sourceDimensionsOk(512, 256), "PNG nao quadrado entra");
+        check(!IconPack.sourceDimensionsOk(32, 32), "pequeno demais recusa");
+        check(!IconPack.sourceDimensionsOk(1024, 64), "proporcao nao-icone recusa");
         System.out.println("IconCatalogTest: " + checks + " verificações ok");
     }
 }

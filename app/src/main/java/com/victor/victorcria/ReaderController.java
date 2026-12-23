@@ -273,6 +273,21 @@ final class ReaderController {
 
     }
 
+    /** Fecha o leitor para trocar de aba pelo menu: salva a
+     *  página e limpa a sessão sem renderizar a biblioteca no meio
+     *  do caminho (quem renderiza é a aba escolhida). */
+    void closeReaderForNavigation() {
+        Store.Book book = this.readerBook;
+        if (book != null) {
+            book.lastPage = this.readerPage;
+            host.store.save();
+        }
+        closeReaderSession();
+        this.readerOpen = false;
+        this.readerBuilt = false;
+        this.readerBook = null;
+    }
+
     void closeReaderSession() {
 
         this.readerAdvanceFrom = -1;
@@ -1557,6 +1572,18 @@ final class ReaderController {
         readerOptions.setOnClickListener(v -> showReaderOptions());
 
         frameLayout.addView(readerOptions);
+
+        // ☰ sempre presente: volta à tela de navegação p/ outra aba
+        Button readerMenu = host.bigButton("☰", false);
+        readerMenu.setTextSize(20.0f);
+        FrameLayout.LayoutParams menuLp =
+                new FrameLayout.LayoutParams(host.dp(52), host.dp(52));
+        menuLp.gravity = android.view.Gravity.TOP
+                | android.view.Gravity.END;
+        menuLp.setMargins(0, host.dp(16), host.dp(16), 0);
+        readerMenu.setLayoutParams(menuLp);
+        readerMenu.setOnClickListener(v -> host.showMainMenu());
+        frameLayout.addView(readerMenu);
 
         host.contentFrame.addView(frameLayout);
 

@@ -424,11 +424,24 @@ done
 must "loja por secoes reduzidas" "buildSectionList" ThemeStore.java
 must "secao IA propria na loja" "geracao-ia" ThemeStore.java
 must "menu secoes reduzidas" "MenuNavigation" MainMenuViews.java
-must "menu altura do conteudo sem vazio" "WRAP_CONTENT" MainMenuViews.java
-check "menu sem aba gigante tela cheia" "MATCH_PARENT," MainMenuViews.java
+must "menu tela cheia por padrao" "MATCH_PARENT," MainMenuViews.java
+must "menu grade ocupa o meio" "new LinearLayout.LayoutParams(-1, 0, 1.0f)" MainMenuViews.java
+must "menu cabecalho capa do perfil" "ProfileTab.loadCoverInto" MainMenuViews.java
+must "menu cabecalho foto sobre a capa" "avatarView(128" MainMenuViews.java
+must "menu rodape data nome versao" "footerDate" MainMenuViews.java
+must "menu rodape nome do app" "footerName" MainMenuViews.java
+must "menu rodape versao" "footerVersion" MainMenuViews.java
 must "menu botoes lado a lado" "addGrid" MainMenuViews.java
+must "abertura cai na tela de navegacao" "openHomeMenuOnce" SplashScreen.java
+must "tela de navegacao uma vez por abertura" "homeMenuShownOnOpen" MainActivity.java
+must "menu abre direto na grade de abas" "nav.open(MenuNavigation.TABS)" MainMenuViews.java
+must "menu sempre presente tela cheia" "vc-menu" UiChrome.java
+must "menu sempre presente prancheta cheia" "boardMenu" BoardController.java
+must "menu sempre presente visualizador" "menuButton" ViewerController.java
+must "menu sempre presente leitor" "readerMenu" ReaderController.java
+must "trocar aba fecha leitor salvando pagina" "closeReaderForNavigation" ReaderController.java
 must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
-must "menu cabecalho foto nome versao" "versão " MainMenuViews.java
+must "menu rodape versao nomeada" "versão " MainMenuViews.java
 must "animacoes velocidade 0.75" "SPEED = 0.75f" Motion.java
 check "animacoes sem velocidade 0.50" "SPEED = 0.50" Motion.java
 must "transicoes novas na loja" "Subir suave" ThemeStore.java
@@ -472,6 +485,20 @@ must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
 must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
 must "pasta de ícones" "installFolder" InstalledIconPacks.java
 must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
+must "busca online candidatos PNG da pagina" "iconCandidatesFromHtml" IconCatalog.java
+must "PNG transparente prioridade na busca" "candidatePriority" IconCatalog.java
+must "icone normalizado tamanho padrao" "writeNormalizedRasterIcon" InstalledIconPacks.java
+must "tamanho padrao do icone" "STANDARD_ICON_PX = 192" IconPack.java
+must "encaixe sem esticar" "fitStandardSize" IconPack.java
+must "loja explica PNG transparente" "PNG de fundo transparente tem" ThemeStore.java
+must "conjuntos artisticos predefinidos" "ArtisticIconSets" ThemeStore.java
+must "artistico Samsung inspirado" "samsung-inspirado" ArtisticIconSets.java
+must "artistico Xiaomi inspirado" "xiaomi-inspirado" ArtisticIconSets.java
+must "artistico Apple inspirado" "apple-inspirado" ArtisticIconSets.java
+must "artistico RedMagic inspirado" "redmagic-inspirado" ArtisticIconSets.java
+must "artistico sem material proprietario" "desenho próprio" ArtisticIconSets.java
+must "artistico instala PNG padrao" "installArtisticSet" InstalledIconPacks.java
+must "glifo em estilo sem mexer global" "forGlyphStyled" AppIcons.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central
 must "cartao popup acompanha o tema" "blend(Ui.SURFACE, Ui.BG" UiChrome.java
@@ -485,7 +512,7 @@ check "sem tinta fixa do cartao" "POPUP_INK" UiChrome.java
 # todos os menus no mesmo estilo: menu principal/gaveta tambem e
 # cartao creme fosco com tinta escura sobre o fundo desfocado
 must "menu principal tinta do tema no cartao" "UiChrome.popupInk()" MainMenuViews.java
-must "menu principal sombra do cartao" "drawer.setElevation(host.dp(16))" MainMenuViews.java
+must "menu tela cheia sem sombra de cartao" "drawer.setElevation(0f)" MainMenuViews.java
 must "secao de abas tinta do cartao" "UiChrome.popupCardColor()" MainMenuViews.java
 check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
 if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi

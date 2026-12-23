@@ -120,3 +120,10 @@ tocar página nem posição.
 ## Outros formatos
 
 Além do `.vcicones`, a loja aceita ZIP comum de ícones, SVG/PNG soltos e pasta de ícones: o nome do arquivo é mapeado para a função do app (ex.: `pasta.png`, `folder.svg`, `close.svg` vira fechar). O que não casa com função nenhuma fica de fora ou é recusado com motivo.
+
+Na busca online (conjunto pronto, coleção ou link colado de site de ícones), PNG de fundo transparente tem prioridade na mesma função, depois SVG/WebP/ICO. Todo ícone instalado é guardado como PNG de fundo transparente no tamanho padrão de 192×192, desenho encaixado sem esticar e centrado — o tamanho padrão exibido no app não muda. PNG com fundo opaco ou moldura/caixinha atrás do glifo é recusado na validação.
+
+
+## Conjuntos artísticos predefinidos
+
+Em "+ ícones" há conjuntos artísticos predefinidos inspirados no estilo associado a Samsung (cores vivas e limpas), Xiaomi (vidro escuro com brilho interno), Apple (traço fino e neutro) e RedMagic (gamer vermelho neon). É só inspiração de linguagem visual: os desenhos são os glifos do próprio VICTOR CRIA, sem ícone, logo, marca ou material proprietário de nenhuma delas. Um toque gera localmente (sem download) o pacote casado com todas as funções do app, como PNG de fundo transparente no tamanho padrão de 192×192, sem moldura atrás do glifo; aplicar continua sendo o toque no pacote na loja, combinando com qualquer tema.

@@ -336,7 +336,7 @@ final class InstalledIconPacks {
                     String svg = new String(readLimited(
                             new FileInputStream(e.getValue()),
                             SvgIcon.MAX_SVG_BYTES), StandardCharsets.UTF_8);
-                    Bitmap bmp = SvgIcon.rasterize(svg, 192,
+                    Bitmap bmp = SvgIcon.rasterize(svg, IconPack.STANDARD_ICON_PX,
                             AppIcons.colorFor(
                                     IconPack.glyphForKey(e.getKey())));
                     if (bmp == null) throw new java.io.IOException(
@@ -352,26 +352,14 @@ final class InstalledIconPacks {
                     } finally {
                         bmp.recycle();
                     }
-                } else if ("webp".equals(ext) || "ico".equals(ext)) {
-                    Bitmap bmp = decodeRasterIcon(e.getValue(), ext);
-                    if (bmp == null) throw new java.io.IOException(
-                            "ícone " + e.getKey() + " ." + ext
-                                    + " não abriu no Android");
-                    try (FileOutputStream out = new FileOutputStream(dest)) {
-                        if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                            throw new java.io.IOException(
-                                    "não consegui converter o ícone");
-                        }
-                        out.flush();
-                        out.getFD().sync();
-                    } finally {
-                        bmp.recycle();
-                    }
                 } else {
-                    try (InputStream in = new FileInputStream(e.getValue())) {
-                        FileUtil.copyLimitedToFile(in, dest,
-                                IconPack.MAX_ICON_BYTES, null);
-                    }
+                    // PNG/WebP/ICO (inclusive PNG transparente da
+                    // busca online): valida o fundo transparente e
+                    // normaliza para o tamanho padrão, sem esticar
+                    String problem = writeNormalizedRasterIcon(
+                            e.getValue(), ext, dest);
+                    if (problem != null) throw new java.io.IOException(
+                            "ícone " + e.getKey() + " inválido: " + problem);
                 }
                 String problem = validateIconFile(dest);
                 if (problem != null) throw new java.io.IOException(
@@ -389,6 +377,75 @@ final class InstalledIconPacks {
         }
     }
 
+
+    /** PNG/WebP/ICO -> PNG transparente no tamanho padrão do app
+     *  (IconPack.STANDARD_ICON_PX), desenho encaixado sem esticar e
+     *  centrado na tela quadrada. Devolve o motivo da recusa ou
+     *  null. Fundo opaco/moldura continua recusado: só entra glifo
+     *  solto de fundo transparente, compatível com a função. */
+    static String writeNormalizedRasterIcon(File source, String ext,
+                                            File dest) throws Exception {
+        if ("png".equals(ext) && !IconPack.isPngMagic(readHead(source, 8))) {
+            return "não é um PNG de verdade";
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(source.getPath(), bounds);
+        int srcW = bounds.outWidth, srcH = bounds.outHeight;
+        Bitmap bmp = null;
+        Bitmap canvasBmp = null;
+        try {
+            if ("ico".equals(ext)) {
+                bmp = decodeRasterIcon(source, ext);
+                if (bmp != null) { srcW = bmp.getWidth(); srcH = bmp.getHeight(); }
+            }
+            if (!IconPack.sourceDimensionsOk(srcW, srcH)) {
+                return "precisa ser ícone de " + IconPack.MIN_ICON_PX
+                        + " px ou mais, proporção de ícone (veio "
+                        + srcW + "x" + srcH + ")";
+            }
+            if (bmp == null) {
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                int sample = 1;
+                while (Math.max(srcW, srcH) / (sample * 2)
+                        >= IconPack.STANDARD_ICON_PX * 2) sample *= 2;
+                opts.inSampleSize = sample;
+                bmp = BitmapFactory.decodeFile(source.getPath(), opts);
+            }
+            if (bmp == null) return "o Android não conseguiu abrir a imagem";
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            int[] pixels = new int[w * h];
+            bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+            if (!IconPack.glyphPixelsOk(pixels, w, h)) {
+                return "precisa de fundo transparente, glifo solto "
+                        + "sem moldura/caixinha atrás";
+            }
+            int size = IconPack.STANDARD_ICON_PX;
+            int[] fit = IconPack.fitStandardSize(w, h);
+            canvasBmp = Bitmap.createBitmap(size, size,
+                    Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(canvasBmp);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
+                    | Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(bmp, null,
+                    new Rect((size - fit[0]) / 2, (size - fit[1]) / 2,
+                            (size - fit[0]) / 2 + fit[0],
+                            (size - fit[1]) / 2 + fit[1]), paint);
+            try (FileOutputStream out = new FileOutputStream(dest)) {
+                if (!canvasBmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    return "não consegui guardar o PNG normalizado";
+                }
+                out.flush();
+                out.getFD().sync();
+            }
+            return validateIconFile(dest);
+        } catch (OutOfMemoryError e) {
+            return "imagem grande demais para abrir";
+        } finally {
+            if (bmp != null) bmp.recycle();
+            if (canvasBmp != null) canvasBmp.recycle();
+        }
+    }
 
     /** Formatos de ícone aceitos: SVG/PNG/WebP/ICO (todos com
      *  transparência). JPG/BMP não têm fundo transparente e
@@ -635,6 +692,98 @@ final class InstalledIconPacks {
     }
 
     /**
+     * Conjunto artístico predefinido (Samsung/Xiaomi/Apple/
+     * RedMagic como inspiração de estilo, sem material
+     * proprietário): renderiza os glifos do próprio app, casados
+     * com todas as funções do catálogo, e grava como pacote de
+     * PNGs de fundo transparente no tamanho padrão. Local, sem
+     * download; instalar não aplica — quem aplica é o toque.
+     */
+    static String installArtisticSet(MainActivity host, int index)
+            throws Exception {
+        rememberContext(host);
+        ArtisticIconSets.Set set = ArtisticIconSets.set(index);
+        if (set == null) {
+            throw new java.io.IOException("conjunto artístico desconhecido");
+        }
+        String name = set.label;
+        String desc = set.description
+                + " PNG de fundo transparente no tamanho padrão, "
+                + "casado com as funções do app.";
+        String id = ThemePack.makeId(name,
+                sha256Hex(set.id + "|v1|" + set.baseStyle));
+        synchronized (InstalledIconPacks.class) {
+            load(host);
+            for (InstalledPack existing : packs) {
+                if (id.equals(existing.id)) {
+                    return "Ícones já instalados: " + existing.name
+                            + " (" + existing.keys.size() + " de "
+                            + IconCatalog.ENTRIES.length + " funções). "
+                            + "Toque nele em Estilo de ícones da loja.";
+                }
+            }
+        }
+        File staging = new File(dir(host),
+                "artistic-" + uniqueSuffix() + ".tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        List<String> keys = new ArrayList<>();
+        try {
+            int size = IconPack.STANDARD_ICON_PX;
+            for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {
+                int glyph = IconPack.glyphForKey(entry.key);
+                Bitmap bmp = Bitmap.createBitmap(size, size,
+                        Bitmap.Config.ARGB_8888);
+                try {
+                    Canvas canvas = new Canvas(bmp);
+                    Drawable d = AppIcons.forGlyphStyled(glyph, size,
+                            set.referenceBg, set.baseStyle);
+                    d.draw(canvas);
+                    int[] pixels = new int[size * size];
+                    bmp.getPixels(pixels, 0, size, 0, 0, size, size);
+                    for (int i = 0; i < pixels.length; i++) {
+                        pixels[i] = ArtisticIconSets
+                                .transformColor(index, pixels[i]);
+                    }
+                    bmp.setPixels(pixels, 0, size, 0, 0, size, size);
+                    if (!IconPack.glyphPixelsOk(pixels, size, size)) {
+                        continue; // função cai p/ desenho atual
+                    }
+                    File dest = new File(staging, entry.key + ".png");
+                    try (FileOutputStream out =
+                                 new FileOutputStream(dest)) {
+                        if (!bmp.compress(Bitmap.CompressFormat.PNG,
+                                100, out)) continue;
+                        out.flush();
+                        out.getFD().sync();
+                    }
+                    if (validateIconFile(dest) != null) {
+                        dest.delete();
+                        continue;
+                    }
+                    keys.add(entry.key);
+                } finally {
+                    bmp.recycle();
+                }
+            }
+            if (keys.size() < IconCatalog.ENTRIES.length / 2) {
+                throw new java.io.IOException("não consegui gerar o "
+                        + "conjunto " + set.label + ". Nada foi alterado.");
+            }
+            InstalledPack pack = registerStagedPack(host, id, name,
+                    desc, keys, staging);
+            return "Ícones instalados: " + pack.name + " ("
+                    + pack.keys.size() + " de "
+                    + IconCatalog.ENTRIES.length + " funções, PNG "
+                    + "transparente no tamanho padrão). Toque nele em "
+                    + "Estilo de ícones da loja para usar com qualquer "
+                    + "tema.";
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /**
      * Baixa um conjunto pronto pré-configurado (Lucide, Tabler,
      * Phosphor, Iconify/Material ou Solar — licença livre): para cada
      * função do app, só o ícone relacionado do catálogo
@@ -654,7 +803,8 @@ final class InstalledIconPacks {
         String name = iconSet.label + " (catálogo)";
         String desc = "Ícones relacionados às funções do app, conjunto "
                 + "livre " + iconSet.label + " (licença "
-                + iconSet.license + ")."
+                + iconSet.license + "), guardados como PNG de fundo "
+                + "transparente no tamanho padrão."
                 + (iconSet.attribution.isEmpty() ? ""
                         : " Atribuição: " + iconSet.attribution + ".");
         StringBuilder seed = new StringBuilder(iconSet.prefix);
@@ -687,7 +837,7 @@ final class InstalledIconPacks {
                 try {
                     String svg = downloadSvg(url);
                     int glyph = IconPack.glyphForKey(entry.key);
-                    Bitmap bmp = SvgIcon.rasterize(svg, 192,
+                    Bitmap bmp = SvgIcon.rasterize(svg, IconPack.STANDARD_ICON_PX,
                             AppIcons.colorFor(glyph));
                     if (bmp == null) {
                         failed++;
@@ -696,9 +846,9 @@ final class InstalledIconPacks {
                         continue;
                     }
                     try {
-                        int[] pixels = new int[192 * 192];
-                        bmp.getPixels(pixels, 0, 192, 0, 0, 192, 192);
-                        if (!IconPack.glyphPixelsOk(pixels, 192, 192)) {
+                        int[] pixels = new int[IconPack.STANDARD_ICON_PX * IconPack.STANDARD_ICON_PX];
+                        bmp.getPixels(pixels, 0, IconPack.STANDARD_ICON_PX, 0, 0, IconPack.STANDARD_ICON_PX, IconPack.STANDARD_ICON_PX);
+                        if (!IconPack.glyphPixelsOk(pixels, IconPack.STANDARD_ICON_PX, IconPack.STANDARD_ICON_PX)) {
                             failed++;
                             if (firstFailure == null) firstFailure =
                                     "glifo sem fundo transparente ("
@@ -823,14 +973,14 @@ final class InstalledIconPacks {
                     String svg = downloadSvg(
                             "https://api.iconify.design/" + prefix
                                     + "/" + name + ".svg");
-                    Bitmap bmp = SvgIcon.rasterize(svg, 192,
+                    Bitmap bmp = SvgIcon.rasterize(svg, IconPack.STANDARD_ICON_PX,
                             AppIcons.colorFor(
                                     IconPack.glyphForKey(entry.key)));
                     if (bmp == null) { failed++; continue; }
                     try {
-                        int[] pixels = new int[192 * 192];
-                        bmp.getPixels(pixels, 0, 192, 0, 0, 192, 192);
-                        if (!IconPack.glyphPixelsOk(pixels, 192, 192)) {
+                        int[] pixels = new int[IconPack.STANDARD_ICON_PX * IconPack.STANDARD_ICON_PX];
+                        bmp.getPixels(pixels, 0, IconPack.STANDARD_ICON_PX, 0, 0, IconPack.STANDARD_ICON_PX, IconPack.STANDARD_ICON_PX);
+                        if (!IconPack.glyphPixelsOk(pixels, IconPack.STANDARD_ICON_PX, IconPack.STANDARD_ICON_PX)) {
                             failed++;
                             continue;
                         }
@@ -916,53 +1066,123 @@ final class InstalledIconPacks {
     private static String downloadFromPage(MainActivity host,
                                            String url) throws Exception {
         String html = downloadText(url, 2 * 1024 * 1024);
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-                "(?:href|src)\\s*=\\s*\"([^\"]+\\.(?:svg|png|webp|ico)"
-                        + "(?:\\?[^\\\"]*)?)\"",
-                java.util.regex.Pattern.CASE_INSENSITIVE)
-                .matcher(html);
-        Map<String, File> mapped = new HashMap<>();
+        // candidatos da página (href/src/data-src/srcset): PNG de
+        // fundo transparente tem prioridade na mesma função, depois
+        // SVG/WebP/ICO; nome precisa casar com função do app
+        Map<String, List<String>> byKey = new HashMap<>();
+        for (String candidate : IconCatalog.iconCandidatesFromHtml(html)) {
+            String key = IconCatalog.keyForFileName(candidate);
+            if (key == null) continue;
+            List<String> list = byKey.get(key);
+            if (list == null) {
+                list = new ArrayList<>();
+                byKey.put(key, list);
+            }
+            if (list.size() < 6) list.add(candidate);
+        }
+        for (List<String> list : byKey.values()) {
+            list.sort(java.util.Comparator.comparingInt(
+                    IconCatalog::candidatePriority));
+        }
         File staging = new File(dir(host),
                 "linkpage-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         staging.mkdirs();
-        int seen = 0;
+        List<String> keys = new ArrayList<>();
+        int failed = 0;
         try {
             java.net.URL base = new java.net.URL(url);
-            while (m.find() && seen < 400) {
-                seen++;
-                String href = m.group(1);
-                String key = IconCatalog.keyForFileName(
-                        href.split("[?#]")[0]);
-                if (key == null || mapped.containsKey(key)) continue;
-                java.net.URL abs = new java.net.URL(base, href);
-                if (!"https".equals(abs.getProtocol())) continue;
-                String ext = FileUtil.extensionOf(abs.getPath());
-                File dest = new File(staging, key + "." + ext);
-                byte[] data = downloadBytes(abs.toString(),
-                        IconPack.MAX_ICON_BYTES);
-                try (FileOutputStream out =
-                             new FileOutputStream(dest)) {
-                    out.write(data);
-                    out.flush();
-                    out.getFD().sync();
+            for (Map.Entry<String, List<String>> entry : byKey.entrySet()) {
+                String key = entry.getKey();
+                boolean installed = false;
+                for (String href : entry.getValue()) {
+                    try {
+                        java.net.URL abs = new java.net.URL(base, href);
+                        if (!"https".equals(abs.getProtocol())) continue;
+                        String ext = FileUtil.extensionOf(abs.getPath());
+                        if (!isIconExt(ext)) continue;
+                        byte[] data = downloadBytes(abs.toString(),
+                                IconPack.MAX_ICON_BYTES);
+                        File raw = new File(staging,
+                                key + ".raw." + ext);
+                        try (FileOutputStream out =
+                                     new FileOutputStream(raw)) {
+                            out.write(data);
+                            out.flush();
+                            out.getFD().sync();
+                        }
+                        File dest = new File(staging, key + ".png");
+                        String problem;
+                        if ("svg".equals(ext)) {
+                            String svg = new String(data,
+                                    StandardCharsets.UTF_8);
+                            Bitmap bmp = SvgIcon.rasterize(svg,
+                                    IconPack.STANDARD_ICON_PX,
+                                    AppIcons.colorFor(
+                                            IconPack.glyphForKey(key)));
+                            if (bmp == null) {
+                                problem = "SVG recusado na validação";
+                            } else {
+                                try (FileOutputStream out =
+                                             new FileOutputStream(dest)) {
+                                    bmp.compress(
+                                            Bitmap.CompressFormat.PNG,
+                                            100, out);
+                                    out.flush();
+                                    out.getFD().sync();
+                                } finally {
+                                    bmp.recycle();
+                                }
+                                problem = validateIconFile(dest);
+                            }
+                        } else {
+                            // PNG transparente (e WebP/ICO): valida o
+                            // fundo e normaliza p/ o tamanho padrão
+                            problem = writeNormalizedRasterIcon(
+                                    raw, ext, dest);
+                        }
+                        raw.delete();
+                        if (problem == null) {
+                            keys.add(key);
+                            installed = true;
+                            break;
+                        }
+                        dest.delete();
+                        failed++;
+                    } catch (Exception e) {
+                        failed++;
+                    }
                 }
-                mapped.put(key, dest);
+                if (!installed && !entry.getValue().isEmpty()) {
+                    // função sem candidato válido cai p/ desenho atual
+                }
             }
-            if (mapped.isEmpty()) {
+            if (keys.isEmpty()) {
                 throw new java.io.IOException("não achei ícone "
-                        + "compatível nessa página (só entram SVG/PNG "
-                        + "com nome de função do app, ex.: folder.svg, "
+                        + "compatível nessa página (só entram PNG de "
+                        + "fundo transparente, SVG, WebP ou ICO com nome "
+                        + "de função do app, ex.: folder.png, "
                         + "fechar.png). Cole o link da coleção no "
                         + "Iconify para buscar o conjunto inteiro.");
             }
-            InstalledPack p = registerLoose(host, mapped,
-                    packNameFrom(base.getHost(), "Ícones do link"));
-            return "Ícones instalados: " + p.name + " (" + p.keys.size()
-                    + " de " + IconCatalog.ENTRIES.length
-                    + " funções compatíveis achadas no link; nas "
-                    + "faltantes fica o desenho atual). Toque nele em "
-                    + "Estilo de ícones da loja.";
+            String name = packNameFrom(base.getHost(), "Ícones do link");
+            String id = ThemePack.makeId(name,
+                    sha256Hex(url + keys.toString()));
+            InstalledPack pack = registerStagedPack(host, id, name,
+                    "Ícones buscados pelo link colado, só os "
+                            + "relacionados às funções do app, guardados "
+                            + "como PNG de fundo transparente no tamanho "
+                            + "padrão.",
+                    keys, staging);
+            return "Ícones instalados: " + pack.name + " ("
+                    + pack.keys.size() + " de "
+                    + IconCatalog.ENTRIES.length
+                    + " funções compatíveis achadas no link"
+                    + (failed > 0 ? "; " + failed
+                            + " candidato(s) recusado(s) na validação"
+                            : "")
+                    + "; nas faltantes fica o desenho atual). Toque "
+                    + "nele em Estilo de ícones da loja.";
         } finally {
             deleteRecursively(staging);
         }
