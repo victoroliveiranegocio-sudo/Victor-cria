@@ -29,6 +29,12 @@ final class SplashScreen {
             splash.setBackgroundColor(Ui.BG);
             splash.setClickable(true);
             splash.setFocusable(true);
+            // acima de menu/submenu/escolha (24dp) e das demais
+            // camadas da raiz: sem isto o menu da abertura, mesmo
+            // inserido abaixo, desenhava por cima da splash e ela
+            // só aparecia ao fechar o menu, nunca dispensada
+            splash.setElevation(host.dp(
+                    MenuNavigation.SPLASH_ELEVATION_DP));
             host.splashView = splash;
             host.splashBackdropView = null;
             host.splashVeil = null;
@@ -145,6 +151,7 @@ final class SplashScreen {
             splash.addView(bottom, bottomLp);
     
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
+            splash.bringToFront();
             final boolean[] dismissed = {false};
             // fundo = menu atual já montado atrás da splash opaca;
             // espera o render inicial e captura depois do layout

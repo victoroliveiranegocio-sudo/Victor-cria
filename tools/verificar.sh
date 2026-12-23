@@ -584,6 +584,13 @@ must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
 must "splash recaptura capa foto" "Motion.delay(550L)" SplashScreen.java
 must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
 check "splash sem fundo da tela antiga" "host.captureBlurredBackdrop()" SplashScreen.java
+must "splash acima do menu na ordem Z" "SPLASH_ELEVATION_DP" SplashScreen.java
+must "splash na frente ao nascer" "splash.bringToFront()" SplashScreen.java
+must "menu reafirma splash na frente" "host.splashView.bringToFront()" MainMenuViews.java
+must "elevacao do menu numa constante so" "MENU_OVERLAY_ELEVATION_DP" MainMenuViews.java
+check "menu sem elevacao crua sobre a splash" "overlay.setElevation(host.dp(24))" MainMenuViews.java
+must "splash uma vez por abertura" "splashShownOnce" MainActivity.java
+must "regra pura splash acima do menu" "splashAboveMenu" MenuNavigation.java
 # pilha menu/submenu/escolha + telas: voltar um nivel, tela limpa
 must "camadas do menu empilhadas" "pushFrame" MainMenuViews.java
 must "voltar desce um nivel do menu" "backMenuLevel" MainMenuViews.java

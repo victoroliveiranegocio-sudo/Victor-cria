@@ -29,6 +29,18 @@ final class MenuNavigation {
     static final long CLOSE_BASE_MS = 380L;
     static final long PAGE_BASE_MS = 360L;
 
+    // ordem Z das camadas da raiz: no Android a elevação vence a
+    // ordem dos filhos — overlay do menu a 24dp desenhava (e
+    // recebia toque) POR CIMA da splash sem elevação, mesmo
+    // inserido abaixo dela; a abertura nunca era dispensada e
+    // reaparecia ao fechar o menu (ex.: tocar em Perfil)
+    static final int MENU_OVERLAY_ELEVATION_DP = 24;
+    static final int SPLASH_ELEVATION_DP = 32;
+
+    static boolean splashAboveMenu() {
+        return SPLASH_ELEVATION_DP > MENU_OVERLAY_ELEVATION_DP;
+    }
+
     private final List<Integer> levels = new ArrayList<>();
 
     int levelDepth() { return levels.size(); }

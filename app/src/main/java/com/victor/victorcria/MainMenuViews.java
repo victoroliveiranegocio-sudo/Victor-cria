@@ -51,6 +51,11 @@ final class MainMenuViews {
                 && host.splashView.getParent() == host.root) {
             host.root.addView(overlay,
                     host.root.indexOfChild(host.splashView), lp);
+            // elevação vence a ordem dos filhos: reafirma a
+            // splash na frente de qualquer camada do menu
+            host.splashView.setElevation(host.dp(
+                    MenuNavigation.SPLASH_ELEVATION_DP));
+            host.splashView.bringToFront();
         } else {
             host.root.addView(overlay, lp);
         }
@@ -443,7 +448,8 @@ final class MainMenuViews {
                 -1, host.touchDp(48)));
         refs.add(new MenuRef(back, false, false));
         FrameLayout overlay = new FrameLayout(host);
-        overlay.setElevation(host.dp(24));
+        overlay.setElevation(host.dp(
+                MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         View scrim = new View(host);
         scrim.setBackgroundColor(ColorUtil.withAlpha(0xFF000000, 72));
         scrim.setOnClickListener(v -> backMenuLevel(host));
@@ -945,7 +951,8 @@ final class MainMenuViews {
         refs.add(new MenuRef(close, false, false));
         card.addView(foot);
         FrameLayout overlay = new FrameLayout(host);
-        overlay.setElevation(host.dp(24));
+        overlay.setElevation(host.dp(
+                MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         if (host.mainMenuBlurBitmap != null) {
             ImageView blurBg = new ImageView(host);
             blurBg.setImageBitmap(host.mainMenuBlurBitmap);
@@ -1410,7 +1417,8 @@ final class MainMenuViews {
         menuRefs.add(new MenuRef(footerName, false, false));
         menuRefs.add(new MenuRef(footerVersion, false, true));
         FrameLayout overlay = new FrameLayout(host);
-        overlay.setElevation(host.dp(24));
+        overlay.setElevation(host.dp(
+                MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         // fundo desfocado (vidro fosco) já capturado/amostrado acima
         if (host.mainMenuBlurBitmap != null) {
             ImageView blurBg = new ImageView(host);

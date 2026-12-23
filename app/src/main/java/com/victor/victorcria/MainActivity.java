@@ -201,6 +201,7 @@ public class MainActivity extends Activity {
     String menuStayNavKey = null;
     int menuStayDialogs = 0;
     boolean splashShowing = false;
+    boolean splashShownOnce = false;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
     // abertura rastreável ao app atual: menu em tela cheia já
@@ -4566,6 +4567,10 @@ public class MainActivity extends Activity {
      *  VICTOR CRIA, nome do usuário, versão no topo e data/hora
      *  discretas embaixo, estilo barra do sistema. */
     private void showSplashScreen() {
+        // só ao iniciar o app, uma vez por abertura: nenhuma
+        // navegação (Perfil ou outra aba) reexibe a tela inicial
+        if (this.splashShownOnce) return;
+        this.splashShownOnce = true;
         SplashScreen.show(this, this.root, this.store);
     }
 

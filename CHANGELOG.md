@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.22.1
+- Tela de inicio so ao abrir o app, acima do menu.
+
 ## 3.22.0
 - Funcoes recolhidas no submenu, pilha de navegacao com voltar
   um nivel, animacoes a 0,80x, reordenar segurando a alca e
