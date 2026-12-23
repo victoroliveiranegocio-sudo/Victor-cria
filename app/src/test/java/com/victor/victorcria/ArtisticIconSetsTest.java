@@ -14,11 +14,11 @@ public final class ArtisticIconSetsTest {
     }
 
     public static void main(String[] args) {
-        check(ArtisticIconSets.COUNT == 6, "seis conjuntos");
+        check(ArtisticIconSets.COUNT == 7, "sete conjuntos");
         check(ArtisticIconSets.VERSION >= 3,
                 "desenho novo substitui o pacote antigo");
         String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
-                "cartões gradiente", "squircle neon"};
+                "cartões gradiente", "squircle neon", "vidro colorido análogo"};
         java.util.Set<String> ids = new java.util.HashSet<>();
         java.util.Set<Integer> forms = new java.util.HashSet<>();
         java.util.Set<Integer> fills = new java.util.HashSet<>();
@@ -45,7 +45,7 @@ public final class ArtisticIconSetsTest {
                     "canto distinto: " + set.label);
         }
         check(ArtisticIconSets.set(-1) == null
-                && ArtisticIconSets.set(6) == null,
+                && ArtisticIconSets.set(7) == null,
                 "índice fora recusa");
         int[] bases = {0xFF1E88E5, 0xFFE53935, 0xFFFFB300, 0xFF43A047};
         for (int base : bases) {
@@ -62,9 +62,9 @@ public final class ArtisticIconSetsTest {
                 check(ArtisticIconSets.paleColor(i, base) != primary,
                         "tom claro distinto do principal");
             }
-            check(primaries.size() == 6,
-                    "seis cores principais distintas");
-            check(accents.size() == 6, "seis acentos distintos");
+            check(primaries.size() == 7,
+                    "sete cores principais distintas");
+            check(accents.size() == 7, "sete acentos distintos");
         }
         int apple = ArtisticIconSets.primaryColor(
                 ArtisticIconSets.APPLE, 0xFF1E88E5);
@@ -100,6 +100,27 @@ public final class ArtisticIconSetsTest {
         check(ArtisticIconSets.SETS[ArtisticIconSets.NEON].description
                 .contains("sem squircle nem borda"),
                 "neon sem squircle/borda declarado");
+        check("vidro-colorido-inspirado".equals(
+                ArtisticIconSets.SETS[ArtisticIconSets.GLASS].id),
+                "id estável do vidro colorido");
+        check(ArtisticIconSets.SETS[ArtisticIconSets.GLASS].description
+                .contains("cores análogas")
+                && ArtisticIconSets.SETS[ArtisticIconSets.GLASS]
+                        .description.contains("sem caixa nem borda"),
+                "vidro análogo sem caixa/borda declarado");
+        int glassBase = 0xFF1E88E5;
+        int glassMain = ArtisticIconSets.primaryColor(
+                ArtisticIconSets.GLASS, glassBase);
+        int analogMinus = ArtisticIconSets.analogousColor(
+                ArtisticIconSets.GLASS, glassBase, -38f);
+        int analogPlus = ArtisticIconSets.analogousColor(
+                ArtisticIconSets.GLASS, glassBase, 38f);
+        check(analogMinus != glassMain && analogPlus != glassMain
+                && analogMinus != analogPlus,
+                "vizinhas análogas distintas da principal");
+        check(ArtisticIconSets.accentColor(
+                ArtisticIconSets.GLASS, glassBase) != glassMain,
+                "acento análogo distinto");
         for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
             check(IconPack.glyphForKey(e.key) > 0,
                     "função casada: " + e.key);

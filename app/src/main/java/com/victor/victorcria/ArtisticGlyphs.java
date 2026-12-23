@@ -29,6 +29,9 @@ import android.graphics.Typeface;
  *    vibrante com brilhos, sem cartão atrás (ArtisticGlyphsD).
  *  - Neon macinho inspirado: motivo solto na cor neon com
  *    sombra macia, sem squircle atrás (ArtisticGlyphsD).
+ *  - Vidro colorido inspirado: motivo em faixas translúcidas
+ *    de cores análogas mescladas, vazados e brilho suave, sem
+ *    caixa atrás (ArtisticGlyphsD).
  *
  * Só inspiração de linguagem, sem copiar material proprietário.
  * Sem moldura/tile atrás do glifo, fundo transparente e tamanho
@@ -84,6 +87,8 @@ final class ArtisticGlyphs {
         final int detail;
         final int ink;
         final int pale;
+        final int analogMinus;
+        final int analogPlus;
         final Canvas canvas;
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -99,16 +104,26 @@ final class ArtisticGlyphs {
             int accent = ArtisticIconSets.accentColor(set, base);
             int ink = ArtisticIconSets.inkColor(set, base);
             int pale = ArtisticIconSets.paleColor(set, base);
+            int analogMinus = ArtisticIconSets.analogousColor(
+                    set, base, -38f);
+            int analogPlus = ArtisticIconSets.analogousColor(
+                    set, base, 38f);
             if (surfaceBg != 0) {
                 main = ColorUtil.readableColor(main, surfaceBg, 3.2f);
                 accent = ColorUtil.readableColor(accent, surfaceBg, 3.0f);
                 ink = ColorUtil.readableColor(ink, surfaceBg, 2.8f);
                 pale = ColorUtil.readableColor(pale, surfaceBg, 2.6f);
+                analogMinus = ColorUtil.readableColor(
+                        analogMinus, surfaceBg, 3.0f);
+                analogPlus = ColorUtil.readableColor(
+                        analogPlus, surfaceBg, 3.0f);
             }
             this.main = main;
             this.accent = accent;
             this.ink = ink;
             this.pale = pale;
+            this.analogMinus = analogMinus;
+            this.analogPlus = analogPlus;
             // detalhe legível SOBRE a cor principal (adaptada)
             this.detail = surfaceBg != 0
                     ? ColorUtil.readableColor(
@@ -122,17 +137,18 @@ final class ArtisticGlyphs {
         boolean red() { return set == ArtisticIconSets.REDMAGIC; }
         boolean card() { return set == ArtisticIconSets.CARD; }
         boolean neon() { return set == ArtisticIconSets.NEON; }
+        boolean glass() { return set == ArtisticIconSets.GLASS; }
 
         /** Raio de canto da linguagem: redondo, vidro, calmo, cortado. */
         float corner() {
             return sam() ? 14f : xia() ? 11f : app() ? 7f
-                    : card() ? 13f : neon() ? 25f : 2f;
+                    : card() ? 13f : neon() ? 25f : glass() ? 18f : 2f;
         }
 
         /** Espessura de traço da linguagem. */
         float line() {
             return sam() ? 7f : xia() ? 6f : app() ? 4.2f
-                    : card() ? 6.6f : neon() ? 7.6f : 8.5f;
+                    : card() ? 6.6f : neon() ? 7.6f : glass() ? 5.8f : 8.5f;
         }
 
         private void prep(int color, Paint.Style style, float width) {
@@ -271,7 +287,8 @@ final class ArtisticGlyphs {
         /** Acento-assinatura da linguagem num ponto da composição:
          *  bolha (Samsung), faísca (Xiaomi), ponto calmo (Apple),
          *  cunha (RedMagic), brilho "+" (cartão), ponto de luz
-         *  macio (neon). Usar onde faz sentido na função. */
+         *  macio (neon), gota análoga (vidro). Usar onde faz
+         *  sentido na função. */
         void accentMark(float x, float y, float scale) {
             if (sam()) {
                 fillAccent();
@@ -290,6 +307,11 @@ final class ArtisticGlyphs {
             } else if (neon()) {
                 fillAlpha(0xFFFFFFFF, 210);
                 circle(x, y, 3.4f * scale);
+            } else if (glass()) {
+                fillAlpha(analogPlus, 200);
+                circle(x, y, 3.6f * scale);
+                fillAlpha(0xFFFFFFFF, 180);
+                circle(x - 1.2f * scale, y - 1.2f * scale, 1.5f * scale);
             } else {
                 fillAccent();
                 polyFill(x - 7f * scale, y + 5f * scale,

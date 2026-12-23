@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.37.1
+- Novo pacote Vidro colorido: cores analogas mesclando, vazados.
+
 ## 3.37.0
 - Tela total sem rodape: menu flutuante, cascata de abas,
   casinha no meio e seta de voltar.

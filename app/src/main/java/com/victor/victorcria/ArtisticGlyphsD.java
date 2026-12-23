@@ -4,7 +4,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 
 /**
- * Lote D: os dois conjuntos das referências que o usuário mandou
+ * Lote D: os conjuntos das referências que o usuário mandou
  * (2026-12-23), desenho próprio por função nos dois, SEM borda,
  * cartão ou squircle em volta do ícone (pedido dele: acabar com
  * as bordas nos ícones; sem contorno em nenhum botão):
@@ -15,6 +15,10 @@ import android.graphics.RectF;
  *  - Neon macinho inspirado: o motivo solto na cor neon com
  *    sombra macia deslocada e pontinho de luz — o clima do
  *    squircle, sem o squircle atrás.
+ *  - Vidro colorido inspirado: motivo rico, grande, preenchendo
+ *    a célula, em faixas translúcidas de cores análogas que se
+ *    mesclam onde se cruzam, com vazados de cor, brilho suave e
+ *    gotas análogas — sem caixa/moldura atrás.
  *
  * Fundo transparente de verdade, tamanho padrão e nenhum
  * contorno/moldura em volta do glifo em nenhum dos dois.
@@ -26,6 +30,7 @@ final class ArtisticGlyphsD {
     static boolean draw(ArtisticGlyphs.Pen p, int glyph) {
         if (p.card()) card(p, glyph);
         else if (p.neon()) neon(p, glyph);
+        else if (p.glass()) glass(p, glyph);
         else return false;
         return true;
     }
@@ -66,6 +71,60 @@ final class ArtisticGlyphsD {
         p.fillAlpha(p.accent, 210);
         p.circle(82, 20, 2.2f);
         sparkle(p, 16, 78, 3.4f, 190);
+    }
+
+    // ---- composição: vidro colorido análogo (sem caixa) ---------
+
+    private static void glass(ArtisticGlyphs.Pen p, int glyph) {
+        // brilho suave atrás: o motivo grande em halo análogo
+        // translúcido, deslocado para baixo — luz vazando do vidro
+        p.canvas.save();
+        p.canvas.translate(0, 3.6f);
+        p.canvas.scale(1.30f, 1.30f, 50, 50);
+        motif(p, glyph, p.analogPlus, 64);
+        p.canvas.restore();
+        p.canvas.save();
+        p.canvas.translate(-2.4f, -2.4f);
+        p.canvas.scale(1.24f, 1.24f, 50, 50);
+        motif(p, glyph, p.analogMinus, 52);
+        p.canvas.restore();
+        // motivo rico e grande, preenchendo a célula, em três
+        // faixas diagonais translúcidas de cores análogas
+        // (vizinha -38°, principal, vizinha +38°) que se
+        // sobrepõem: onde se cruzam, a cor mescla de verdade e
+        // os furos do motivo viram vazados transparentes
+        int[] bandColors = {p.analogMinus, p.main, p.analogPlus};
+        float[][] bands = {
+                {-6, -6, 50, -6, 36, 106, -6, 106},
+                {40, -6, 70, -6, 56, 106, 26, 106},
+                {60, -6, 106, -6, 106, 106, 46, 106}};
+        for (int i = 0; i < bands.length; i++) {
+            int save = p.canvas.save();
+            p.canvas.clipPath(p.poly(bands[i]));
+            p.canvas.scale(1.22f, 1.22f, 50, 50);
+            motif(p, glyph, bandColors[i], 218);
+            p.canvas.restoreToCount(save);
+        }
+        // fio de luz do vidro: o motivo em branco translúcido
+        // deslocado para o topo-esquerda, só na metade de cima
+        int save = p.canvas.save();
+        p.canvas.clipPath(p.poly(-6, -6, 106, -6, 106, 34, -6, 58));
+        p.canvas.translate(-1.6f, -2.2f);
+        p.canvas.scale(1.22f, 1.22f, 50, 50);
+        motif(p, glyph, 0xFFFFFFFF, 46);
+        p.canvas.restoreToCount(save);
+        // gotas e brilhos análogos ao redor, detalhe bem presente
+        p.fillAlpha(p.analogMinus, 225);
+        p.circle(15, 20, 3.4f);
+        p.fillAlpha(p.analogPlus, 225);
+        p.circle(86, 82, 3.8f);
+        p.fillAlpha(p.main, 210);
+        p.circle(88, 26, 2.4f);
+        p.circle(13, 80, 2.6f);
+        sparkle(p, 84, 62, 4.6f, 220);
+        sparkle(p, 17, 42, 3.6f, 200);
+        p.fillAlpha(0xFFFFFFFF, 190);
+        p.circle(80, 18, 1.6f);
     }
 
     private static void sparkle(ArtisticGlyphs.Pen p, float x, float y,
@@ -488,7 +547,7 @@ final class ArtisticGlyphsD {
                 break;
             case AppIcons.COLOR_DOT:
                 m.f(); m.circ(50, 50, 21);
-                p.fill(p.main); p.path(p.poly(50, 29, 71, 50, 50, 71));
+                m.f(); m.poly(50, 29, 71, 50, 50, 71);
                 m.f(); m.circ(50, 50, 6);
                 break;
             case AppIcons.OPEN:
@@ -534,6 +593,13 @@ final class ArtisticGlyphsD {
                 m.poly(64, 25, 75, 36, 52, 59, 43, 50);
                 m.poly(43, 50, 52, 59, 40, 72, 29, 74, 31, 62);
                 m.path(p.star(33, 33, 8, 2.8f, 4, -90));
+                break;
+            case AppIcons.HOME:
+                m.f();
+                m.poly(50, 25, 76, 48, 68, 48, 68, 74, 32, 74, 32, 48,
+                        24, 48);
+                m.holeRr(44, 57, 56, 74, 4);
+                m.hole(50, 45, 3.6f);
                 break;
             case AppIcons.ROTATE_PHONE:
                 m.s(5.5f); m.rr(40, 33, 60, 67, 7);
