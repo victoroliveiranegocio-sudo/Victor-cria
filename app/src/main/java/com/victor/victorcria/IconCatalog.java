@@ -211,7 +211,7 @@ final class IconCatalog {
                         : "https://tabler.io/icons?search=" + term;
             case SET_PHOSPHOR:
                 return "https://phosphoricons.com/?q="
-                        + encode(name != null ? name.replace('-', ' ') : term);
+                        + (name != null ? encode(name.replace('-', ' ')) : term);
             case SET_FLUENT_COLOR:
                 return name != null
                         ? "https://icon-sets.iconify.design/fluent-color/"

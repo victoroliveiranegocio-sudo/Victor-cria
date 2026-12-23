@@ -118,10 +118,11 @@ final class ThemePhotoController {
                     .apply();
                 host.themePhotoStamp = -1L;
                 host.themePhotoLoadFailed = false;
+                InstalledAiBackgrounds.setAppliedId(host, "");
                 // mesma barra de desfoque do Fundo da loja: um nível só
                 Appearance.setBackdropBlurLevel(blur);
                 Appearance.backdrop = Appearance.BACKDROP_CURRENT;
-                Appearance.save(host);
+                Appearance.detachPreset(host);
                 host.applySavedTheme();
                 applyThemePhotoBackground(host);
                 host.refreshFloatingThemeSurfaces();
@@ -146,13 +147,13 @@ final class ThemePhotoController {
 
     /** Foto recém-escolhida na galeria vira o fundo, mantendo o tema. */
     static void applyBackgroundImage(MainActivity host) {
-        InstalledAiBackgrounds.setAppliedId(host, "");
         if (!host.installPendingThemePhoto()) {
+            // appliedId só muda após sucesso: fundo antigo continua
             host.toast("Não consegui usar essa imagem como fundo.");
             ThemeStore.show(host);
             return;
         }
-        activateBackgroundImage(host);
+        activateBackgroundImage(host, "");
         host.toast("Imagem de fundo aplicada 🖼️");
         ThemeStore.show(host);
     }
@@ -175,8 +176,7 @@ final class ThemePhotoController {
                     ThemeStore.show(host);
                     return;
                 }
-                InstalledAiBackgrounds.setAppliedId(host, item.id);
-                activateBackgroundImage(host);
+                activateBackgroundImage(host, item.id);
                 host.toast("Fundo aplicado: " + item.name + " ✨");
                 ThemeStore.show(host);
             });
@@ -189,13 +189,18 @@ final class ThemePhotoController {
             pickBackgroundImage(host);
             return;
         }
-        activateBackgroundImage(host);
+        activateBackgroundImage(host, "");
         host.toast("Imagem de fundo aplicada 🖼️");
     }
 
-    private static void activateBackgroundImage(MainActivity host) {
+    /** Centraliza appliedId: só após sucesso, fundo IA guarda o id
+     *  dele; galeria/salvo/foto limpam. Trocar o fundo na mão
+     *  desmonta o preset ativo (mescla manual). */
+    private static void activateBackgroundImage(MainActivity host,
+                                                String appliedId) {
+        InstalledAiBackgrounds.setAppliedId(host, appliedId);
         Appearance.backdrop = Appearance.BACKDROP_CURRENT;
-        Appearance.save(host);
+        Appearance.detachPreset(host);
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", true)
             .putInt("theme_photo_blur", Appearance.backdropBlurLevel)
@@ -212,7 +217,6 @@ final class ThemePhotoController {
      *  arquivo e o nível de desfoque continuam salvos. */
     static void deactivateBackgroundImage(MainActivity host) {
         InstalledAiBackgrounds.setAppliedId(host, "");
-        if (!host.themePhotoActive) return;
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", false).apply();
         host.applySavedTheme();
@@ -234,6 +238,7 @@ final class ThemePhotoController {
     }
 
     static void removePhotoTheme(MainActivity host) {
+        InstalledAiBackgrounds.setAppliedId(host, "");
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", false).apply();
         try { host.store.themePhotoFile().delete(); } catch (Exception ignored) { }

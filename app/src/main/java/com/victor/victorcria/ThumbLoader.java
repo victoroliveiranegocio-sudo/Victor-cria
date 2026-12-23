@@ -130,6 +130,38 @@ final class ThumbLoader {
         });
     }
 
+    /** Invalidaçao unica pos-edicao externa (Lightroom): sai a
+     *  chave conhecida, todas as chaves id:* do cache e a thumb
+     *  em disco — a proxima carga regenera da fonte atual. */
+    void invalidateImage(Store.ImageItem imageItem) {
+        if (imageItem == null || imageItem.id == null) return;
+        knownKeys.remove(imageItem.id);
+        host.thumbCache.remove(imageItem.id);
+        for (String key : new java.util.ArrayList<>(
+                host.thumbCache.snapshot().keySet())) {
+            if (key.startsWith(imageItem.id + ":")) {
+                host.thumbCache.remove(key);
+            }
+        }
+        try {
+            if (host.store != null) {
+                host.store.thumbFile(imageItem).delete();
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Capas de livro: remove todas as versoes book:id*. */
+    void invalidateBook(String bookId) {
+        if (bookId == null) return;
+        host.thumbCache.remove("book:" + bookId);
+        for (String key : new java.util.ArrayList<>(
+                host.thumbCache.snapshot().keySet())) {
+            if (key.startsWith("book:" + bookId + ":")) {
+                host.thumbCache.remove(key);
+            }
+        }
+    }
+
     void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
         loadThumbInto(imageView, imageItem, true);
     }
@@ -149,8 +181,9 @@ final class ThumbLoader {
         if (bitmap != null) {
             key = known;
         } else {
-            key = imageItem.id + ":"
-                    + host.store.imageFile(imageItem).lastModified();
+            java.io.File source = host.store.imageFile(imageItem);
+            key = BoardView.thumbKey(imageItem.id,
+                    source.lastModified(), source.length());
             if (knownKeys.size() > 4000) knownKeys.clear();
             knownKeys.put(imageItem.id, key);
             bitmap = host.thumbCache.get(key);
@@ -204,6 +237,16 @@ final class ThumbLoader {
     void m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(final Store.ImageItem imageItem, final ImageView imageView, final String key) {
         final Bitmap loadOrCreateThumb = ImageUtil.loadOrCreateThumb(host.store.imageFile(imageItem), host.store.thumbFile(imageItem), MainActivity.THUMB_SIZE);
         if (loadOrCreateThumb == null) {
+            return;
+        }
+        java.io.File source = host.store.imageFile(imageItem);
+        if (!key.equals(BoardView.thumbKey(imageItem.id,
+                source.lastModified(), source.length()))) {
+            // fonte mudou durante a carga: nao cacheia o velho
+            if (host.thumbCache.get(key) != loadOrCreateThumb) {
+                loadOrCreateThumb.recycle();
+            }
+            knownKeys.remove(imageItem.id);
             return;
         }
         host.thumbCache.put(key, loadOrCreateThumb);

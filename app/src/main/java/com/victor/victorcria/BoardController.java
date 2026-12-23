@@ -88,7 +88,7 @@ final class BoardController {
         }
         host.store.save();
         host.exitSelection();
-        host.viewerController.open = false;
+        host.viewerController.dismissOverlay();
         host.currentTopic = null;
         host.openBoard(board);
         StringBuilder sb = new StringBuilder();
@@ -339,13 +339,13 @@ final class BoardController {
     }
 
     static void m11lambda$addImageToBoard$60$comvictorvictorcriaMainActivity(MainActivity host, Store.Board board, DialogInterface dialogInterface, int i) {
-        host.viewerController.open = false;
+        host.viewerController.dismissOverlay();
         host.currentTopic = null;
         host.openBoard(board);
     }
 
     static void m12lambda$addImageToBoard$61$comvictorvictorcriaMainActivity(MainActivity host, Store.Board board, DialogInterface dialogInterface, int i) {
-        host.viewerController.open = false;
+        host.viewerController.dismissOverlay();
         host.currentTopic = null;
         host.openBoard(board);
     }
@@ -470,6 +470,7 @@ final class BoardController {
         if (board == null) {
             return;
         }
+        host.clearSearchState();
         host.currentBoard = board;
         host.boardOpen = true;
         host.tab = 2;
@@ -545,19 +546,29 @@ final class BoardController {
         scroll.addView(box);
         AlertDialog dialog = NotesDialog.showSmooth(host.themedDialog().setView(scroll)
             .setPositiveButton("Importar selecionadas", (d, w) -> {
-                int added = 0;
+                java.util.List<Store.ImageItem> chosen =
+                        new java.util.ArrayList<>();
                 for (Store.ImageItem img : images) {
-                    if (!selected.contains(img.id)) continue;
-                    float[] pos = host.freeBoardPosition(board, 240.0f, 240.0f);
-                    board.items.add(new Store.BoardItem(java.util.UUID.randomUUID().toString(), img.id, pos[0], pos[1], 240.0f, 240.0f));
-                    added++;
+                    if (selected.contains(img.id)) chosen.add(img);
                 }
-                if (added > 0) {
-                    host.store.save();
-                    host.toast(added + " imagem(ns) importada(s) para a prancheta!");
-                } else {
+                if (chosen.isEmpty()) {
                     host.toast("Nenhuma imagem selecionada.");
+                    return;
                 }
+                // dedupe + proporcao real (antes duplicava e
+                // achatava tudo em 240x240)
+                BoardLayout.Placement placement =
+                        BoardLayout.placeImages(board, chosen,
+                                img -> host.aspectHeight(
+                                        host.store.imageFile(img),
+                                        240.0f));
+                host.store.save();
+                host.toast(placement.added
+                        + " imagem(ns) importada(s) para a prancheta!"
+                        + (placement.duplicates > 0
+                                ? " " + placement.duplicates
+                                        + " ja estava(m) la."
+                                : ""));
                 host.render();
             })
             .setNegativeButton("✕ Cancelar", null).create(), scroll);
@@ -695,13 +706,35 @@ final class BoardController {
             host.store.topics.add(topic);
         }
         final Store.Topic target = topic;
+        // dedupe por origem: mesma foto nao entra de novo na
+        // pasta nem na prancheta (nem dentro do mesmo lote)
+        java.util.Map<String, Store.ImageItem> byOrigin =
+                new java.util.HashMap<>();
+        for (Store.ImageItem existing : target.images) {
+            if (existing.sourceOrigin != null) {
+                byOrigin.put(existing.sourceOrigin, existing);
+            }
+        }
         host.ioPool.execute(() -> {
-            int added = 0;
+            // fora da UI: so copia arquivos. Mutar as listas aqui
+            // (mesmo sincronizado) disputava com a iteracao da UI
+            // e dava ConcurrentModificationException.
+            java.util.List<Store.ImageItem> ready =
+                    new java.util.ArrayList<>();
+            java.util.Set<String> seenInBatch =
+                    new java.util.HashSet<>();
             for (android.net.Uri uri : uris) {
+                String origin = "local:" + uri.toString();
+                if (!seenInBatch.add(origin)) continue;
+                Store.ImageItem existing = byOrigin.get(origin);
+                if (existing != null) {
+                    ready.add(existing);
+                    continue;
+                }
                 try {
                     String id = java.util.UUID.randomUUID().toString();
                     Store.ImageItem item = new Store.ImageItem(id, id + ".img", System.currentTimeMillis());
-                    item.sourceOrigin = "local:" + uri.toString();
+                    item.sourceOrigin = origin;
                     java.io.File dest = host.store.imageFile(item);
                     dest.getParentFile().mkdirs();
                     try (java.io.InputStream in = host.getContentResolver().openInputStream(uri);
@@ -710,18 +743,29 @@ final class BoardController {
                         int n;
                         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                     }
-                    synchronized (host.store) {
-                        target.images.add(item);
-                        float[] pos = host.freeBoardPosition(board, 240.0f, 240.0f);
-                        board.items.add(new Store.BoardItem(java.util.UUID.randomUUID().toString(), id, pos[0], pos[1], 240.0f, 240.0f));
-                    }
-                    added++;
+                    ready.add(item);
                 } catch (Exception ignored) { }
             }
-            synchronized (host.store) { host.store.save(); }
-            final int total = added;
             host.runOnUiThread(() -> {
-                host.toast(total + " imagem(ns) do celular adicionada(s) à prancheta!");
+                int addedToTopic = 0;
+                for (Store.ImageItem item : ready) {
+                    if (!target.images.contains(item)) {
+                        target.images.add(item);
+                        addedToTopic++;
+                    }
+                }
+                BoardLayout.Placement placement =
+                        BoardLayout.placeImages(board, ready,
+                                img -> host.aspectHeight(
+                                        host.store.imageFile(img),
+                                        240.0f));
+                host.store.save();
+                host.toast(placement.added
+                        + " imagem(ns) do celular adicionada(s) à prancheta!"
+                        + (placement.duplicates > 0
+                                ? " " + placement.duplicates
+                                        + " ja estava(m) la."
+                                : ""));
                 host.render();
             });
         });
@@ -1064,13 +1108,17 @@ final class BoardController {
     }
 
     static void m141lambda$showBoardTab$165$comvictorvictorcriaMainActivity(MainActivity host, View view) {
-        host.boardOpen = false;
-        host.render();
+        host.hierarchicalBack(() -> {
+            host.boardOpen = false;
+            host.render();
+        });
     }
 
     static void m142lambda$showBoardTab$166$comvictorvictorcriaMainActivity(MainActivity host, View view) {
-        host.boardOpen = false;
-        host.render();
+        host.hierarchicalBack(() -> {
+            host.boardOpen = false;
+            host.render();
+        });
     }
 
     static void m143lambda$showBoardTab$167$comvictorvictorcriaMainActivity(MainActivity host, String str) {

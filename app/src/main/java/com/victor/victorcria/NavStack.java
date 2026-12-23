@@ -89,4 +89,21 @@ final class NavStack {
     }
 
     void clear() { stack.clear(); }
+
+    /** Cair no menu-base (escolher aba nele): a pilha inteira é
+     *  reescrita para [menu] — nada inalcançável enterrado embaixo
+     *  (voltar da aba = menu-base, um nível, sempre). */
+    void resetToMenuBase() {
+        stack.clear();
+        stack.add(new Entry(-1, null, null, false, false, 0));
+    }
+
+    /** Retrocesso hierárquico (botão ‹ interno): a tela de origem
+     *  NÃO entra na pilha (era o ping-pong pasta↔lista); entradas
+     *  iguais ao pai são descartadas e o próximo voltar segue
+     *  para o acesso anterior ao pai. Devolve a profundidade. */
+    int hierarchicalBackTo(Entry parent) {
+        dropSameAs(parent);
+        return stack.size();
+    }
 }

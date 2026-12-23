@@ -69,6 +69,8 @@ public class BoardView extends View {
     private final Path tmpPath = new Path();
     private VelocityTracker velocityTracker;
     private ValueAnimator inertiaAnimator;
+    private Store.BoardItem inertiaItem;
+    private Runnable inertiaOnEnd;
     private float twoFingerStartScale = 1.0f;
     private float twoFingerPanDistance = 0.0f;
     // pinça manual 1:1: distância/meio anteriores dos dois dedos
@@ -126,8 +128,19 @@ public class BoardView extends View {
 
     private void cancelInertia() {
         if (this.inertiaAnimator != null) {
-            this.inertiaAnimator.cancel();
+            ValueAnimator animator = this.inertiaAnimator;
             this.inertiaAnimator = null;
+            animator.cancel();
+            // cancelar a inercia persiste onde parou (item/camera):
+            // render/toque no meio nao volta a posicao antiga
+            if (this.inertiaItem != null) {
+                this.inertiaItem = null;
+                if (this.listener != null) this.listener.onChanged();
+            } else if (this.inertiaOnEnd != null) {
+                Runnable onEnd = this.inertiaOnEnd;
+                this.inertiaOnEnd = null;
+                onEnd.run();
+            }
         }
     }
 
@@ -154,6 +167,8 @@ public class BoardView extends View {
     private void animateInertia(final Store.BoardItem item, float velocityX, float velocityY,
                                 float tauSeconds, long durationMs, final Runnable onEnd) {
         cancelInertia();
+        this.inertiaItem = item;
+        this.inertiaOnEnd = onEnd;
         final float startTx = this.tx;
         final float startTy = this.ty;
         final float startX = item == null ? 0.0f : item.x;
@@ -178,6 +193,8 @@ public class BoardView extends View {
             @Override public void onAnimationEnd(Animator animation) {
                 if (BoardView.this.inertiaAnimator == animator) {
                     BoardView.this.inertiaAnimator = null;
+                    BoardView.this.inertiaItem = null;
+                    BoardView.this.inertiaOnEnd = null;
                 }
                 if (onEnd != null) onEnd.run();
             }
@@ -185,6 +202,8 @@ public class BoardView extends View {
                 if (BoardView.this.inertiaAnimator == animator) {
                     BoardView.this.inertiaAnimator = null;
                 }
+                // persistencia do cancelamento fica no
+                // cancelInertia (quem cancelou decide a ordem)
             }
         });
         animator.start();
@@ -282,8 +301,51 @@ public class BoardView extends View {
         }
     }
 
+    /** Chave com mtime/tamanho: editar fora (Lightroom) troca a
+     *  chave e a capa velha nunca volta. */
+    static String thumbKey(String id, long mtime, long length) {
+        return MenuNavigation.thumbKey(id, mtime, length);
+    }
+
+    // id -> chave conhecida: onDraw nao faz stat por item/quadro;
+    // edicao externa invalida (invalidateImage) e a chave relê
+    private final Map<String, String> thumbKeys = new HashMap<>();
+
+    private String thumbKeyFor(Store.ImageItem imageItem) {
+        String known = this.thumbKeys.get(imageItem.id);
+        if (known != null && this.cache.get(known) != null) {
+            return known;
+        }
+        java.io.File file = this.store == null ? null
+                : this.store.imageFile(imageItem);
+        String key = thumbKey(imageItem.id,
+                file == null ? 0L : file.lastModified(),
+                file == null ? 0L : file.length());
+        if (this.thumbKeys.size() > 4000) this.thumbKeys.clear();
+        this.thumbKeys.put(imageItem.id, key);
+        return key;
+    }
+
+    /** Invalida todas as versoes em cache desta imagem. */
+    public void invalidateImage(String imageId) {
+        if (imageId == null) return;
+        this.thumbKeys.remove(imageId);
+        for (String key : new java.util.ArrayList<>(
+                this.cache.snapshot().keySet())) {
+            if (key.equals(imageId)
+                    || key.startsWith(imageId + ":")) {
+                this.cache.remove(key);
+            }
+        }
+        synchronized (this.loading) {
+            this.failedThumbs.remove(imageId);
+        }
+        postInvalidate();
+    }
+
     private Bitmap thumbFor(final Store.ImageItem imageItem) {
-        Bitmap bitmap = this.cache.get(imageItem.id);
+        final String key = thumbKeyFor(imageItem);
+        Bitmap bitmap = this.cache.get(key);
         if (bitmap != null) {
             return bitmap;
         }
@@ -296,20 +358,20 @@ public class BoardView extends View {
                 return null;
             }
             if (failedAt != null) this.failedThumbs.remove(imageItem.id);
-            if (this.loading.contains(imageItem.id)
+            if (this.loading.contains(key)
                     || this.thumbPool.isShutdown()) {
                 return null;
             }
-            this.loading.add(imageItem.id);
+            this.loading.add(key);
             try {
                 this.thumbPool.execute(new Runnable() {
                     @Override // java.lang.Runnable
                     public final void run() {
-                        BoardView.this.m0lambda$thumbFor$0$comvictorvictorcriaBoardView(imageItem);
+                        BoardView.this.m0lambda$thumbFor$0$comvictorvictorcriaBoardView(imageItem, key);
                     }
                 });
             } catch (Exception rejected) {
-                this.loading.remove(imageItem.id);
+                this.loading.remove(key);
             }
             return null;
         }
@@ -345,7 +407,14 @@ public class BoardView extends View {
         this.pinchId1 = -1;
         this.pinchLastSpan = 0.0f;
         persistView();
-        if (!captureCenter || this.pendingCenter
+        if (!captureCenter) {
+            // sem rotacao: centro velho nao espera um resize
+            // qualquer para teleportar a camera
+            this.pendingCenter = false;
+            this.pendingCenterBoardId = null;
+            return;
+        }
+        if (this.pendingCenter
                 || getWidth() <= 0 || getHeight() <= 0) {
             return;
         }
@@ -383,18 +452,26 @@ public class BoardView extends View {
     }
 
     /* renamed from: lambda$thumbFor$0$com-victor-victorcria-BoardView, reason: not valid java name */
-    /* synthetic */ void m0lambda$thumbFor$0$comvictorvictorcriaBoardView(Store.ImageItem imageItem) {
+    /* synthetic */ void m0lambda$thumbFor$0$comvictorvictorcriaBoardView(Store.ImageItem imageItem, String key) {
         Bitmap decodeSampled = null;
         try {
             decodeSampled = ImageUtil.decodeSampled(this.store.imageFile(imageItem), 1024);
         } catch (Throwable ignored) {
         } finally {
             synchronized (this.loading) {
-                this.loading.remove(imageItem.id);
+                this.loading.remove(key);
             }
         }
+        // arquivo mudou durante o decode: bitmap obsoleto nao
+        // entra no cache (e e reciclado, nao exibido)
+        if (decodeSampled != null && !key.equals(thumbKeyFor(imageItem))) {
+            decodeSampled.recycle();
+            decodeSampled = null;
+            postInvalidate();
+            return;
+        }
         if (decodeSampled != null) {
-            this.cache.put(imageItem.id, decodeSampled);
+            this.cache.put(key, decodeSampled);
             synchronized (this.loading) { this.failedThumbs.remove(imageItem.id); }
             requestThumbInvalidate();
         } else {
@@ -638,6 +715,14 @@ public class BoardView extends View {
                         motionEvent.getActionIndex());
                 boolean trackedUp = upId == this.pinchId0
                         || upId == this.pinchId1;
+                if (!trackedUp
+                        && !MenuNavigation.pinchShouldEnd(
+                                motionEvent.getPointerCount(),
+                                trackedUp)
+                        && action == MotionEvent.ACTION_POINTER_UP) {
+                    // 3o dedo (fora da pinca) saiu: pinca continua
+                    return true;
+                }
                 if (motionEvent.getPointerCount() > 2 && trackedUp
                         && action == MotionEvent.ACTION_POINTER_UP) {
                     // sobram 2+ dedos: re-ancora nos que ficam, sem
@@ -998,6 +1083,17 @@ public class BoardView extends View {
     }
 
     public void setBoard(Store store, Store.Board board, Listener listener) {
+        // render na MESMA prancheta: nao cancela inercia nem
+        // volta a camera/selecao — so atualiza indice/listener
+        if (board != null && this.board != null
+                && board.id != null && board.id.equals(this.board.id)
+                && store == this.store) {
+            this.board = board;
+            this.listener = listener;
+            this.imageIndex = store.imageIndex();
+            invalidate();
+            return;
+        }
         synchronized (this.loading) { this.failedThumbs.clear(); }
         cancelInertia();
         recycleVelocity();

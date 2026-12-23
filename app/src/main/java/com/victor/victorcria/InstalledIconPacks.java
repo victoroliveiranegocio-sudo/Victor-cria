@@ -58,9 +58,67 @@ final class InstalledIconPacks {
 
     private static List<InstalledPack> packs;
     private static Context appContext;
-    private static final Map<String, Bitmap> bitmapCache = new HashMap<>();
-    private static final Map<String, Integer> avgCache = new HashMap<>();
-    private static final Set<String> failedCache = new HashSet<>();
+    /** Cache de bitmaps com teto LRU em bytes: muitos pacotes não
+     *  retêm ícones para sempre. Evictar só solta a referência,
+     *  nunca recicla bitmap que um drawable ainda pode usar. */
+    static final long BITMAP_CACHE_MAX_BYTES = 24L * 1024 * 1024;
+    private static final int SMALL_CACHE_MAX = 512;
+    private static final Map<String, Bitmap> bitmapCache =
+            new java.util.LinkedHashMap<>(64, 0.75f, true);
+    private static long bitmapCacheBytes;
+    private static final Map<String, Integer> avgCache =
+            new java.util.LinkedHashMap<>(64, 0.75f, true);
+    private static final Set<String> failedCache =
+            new java.util.LinkedHashSet<>();
+
+    private static synchronized void putBitmap(String key, Bitmap bmp) {
+        Bitmap old = bitmapCache.put(key, bmp);
+        if (old != null && old != bmp) {
+            bitmapCacheBytes -= Math.max(0, old.getByteCount());
+        }
+        if (old != bmp) bitmapCacheBytes += Math.max(0, bmp.getByteCount());
+        java.util.Iterator<Map.Entry<String, Bitmap>> it =
+                bitmapCache.entrySet().iterator();
+        while (bitmapCacheBytes > BITMAP_CACHE_MAX_BYTES && it.hasNext()) {
+            Map.Entry<String, Bitmap> eldest = it.next();
+            if (eldest.getKey().equals(key)) continue;
+            bitmapCacheBytes -= Math.max(0, eldest.getValue().getByteCount());
+            it.remove();
+        }
+    }
+
+    private static synchronized void putAvg(String key, int avg) {
+        avgCache.put(key, avg);
+        while (avgCache.size() > SMALL_CACHE_MAX) {
+            java.util.Iterator<String> it = avgCache.keySet().iterator();
+            it.next();
+            it.remove();
+        }
+    }
+
+    private static synchronized void addFailed(String key) {
+        failedCache.add(key);
+        while (failedCache.size() > SMALL_CACHE_MAX) {
+            java.util.Iterator<String> it = failedCache.iterator();
+            it.next();
+            it.remove();
+        }
+    }
+
+    private static synchronized void clearPackCache(String packId) {
+        String prefix = packId + "/";
+        java.util.Iterator<Map.Entry<String, Bitmap>> it =
+                bitmapCache.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, Bitmap> e = it.next();
+            if (e.getKey().startsWith(prefix)) {
+                bitmapCacheBytes -= Math.max(0, e.getValue().getByteCount());
+                it.remove();
+            }
+        }
+        avgCache.keySet().removeIf(k -> k.startsWith(prefix));
+        failedCache.removeIf(k -> k.startsWith(prefix));
+    }
 
     static void rememberContext(Context ctx) {
         if (ctx == null) return;
@@ -99,11 +157,12 @@ final class InstalledIconPacks {
     static synchronized void invalidate() {
         packs = null;
         bitmapCache.clear();
+        bitmapCacheBytes = 0;
         avgCache.clear();
         failedCache.clear();
     }
 
-    private static void load(Context ctx) {
+    private static synchronized void load(Context ctx) {
         if (packs != null) return;
         packs = new ArrayList<>();
         File registry = new File(dir(ctx), "registry.json");
@@ -150,7 +209,7 @@ final class InstalledIconPacks {
         return new File(new File(dir(ctx), packId), key + ".png");
     }
 
-    private static void saveRegistry(Context ctx) throws Exception {
+    private static synchronized void saveRegistry(Context ctx) throws Exception {
         org.json.JSONArray pa = new org.json.JSONArray();
         for (InstalledPack p : packs) {
             org.json.JSONObject o = new org.json.JSONObject();
@@ -163,12 +222,16 @@ final class InstalledIconPacks {
         File d = dir(ctx);
         d.mkdirs();
         File tmp = new File(d, "registry-" + uniqueSuffix() + ".tmp-install");
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            out.getFD().sync();
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getFD().sync();
+            }
+            FileUtil.atomicReplace(tmp, new File(d, "registry.json"));
+        } finally {
+            tmp.delete();
         }
-        FileUtil.atomicReplace(tmp, new File(d, "registry.json"));
     }
 
     // ---- instalação --------------------------------------------------
@@ -243,11 +306,59 @@ final class InstalledIconPacks {
         try (ZipFile zip = new ZipFile(tmp)) {
             java.util.Enumeration<? extends ZipEntry> en = zip.entries();
             while (en.hasMoreElements()) {
-                if (en.nextElement().getName().toLowerCase(Locale.ROOT)
-                        .endsWith("icones.json")) return true;
+                String name = en.nextElement().getName()
+                        .replace('\\', '/').toLowerCase(Locale.ROOT);
+                if (name.equals("icones.json")
+                        || name.endsWith("/icones.json")) return true;
             }
         } catch (Exception ignored) { }
         return false;
+    }
+
+    /**
+     * Prefixo do pacote no ZIP: "" (raiz) ou "pasta/" quando o
+     * manifesto e os PNGs vivem numa subpasta única. Null se não
+     * há manifesto, há mais de um, ou algum arquivo foge do
+     * prefixo/critério. Mesmo critério p/ detectar e instalar.
+     * Puro/testável.
+     */
+    static String manifestPrefix(List<String> entryNames) {
+        String prefix = null;
+        Set<String> basenames = new HashSet<>();
+        List<String> files = new ArrayList<>();
+        for (String raw : entryNames) {
+            if (raw == null || raw.isEmpty()) return null;
+            String name = raw.replace('\\', '/');
+            if (name.startsWith("/") || name.contains("/../")
+                    || name.startsWith("../") || name.endsWith("/..")) {
+                return null;
+            }
+            if (name.endsWith("/")) continue; // pasta
+            files.add(name);
+            int slash = name.lastIndexOf('/');
+            String base = slash >= 0 ? name.substring(slash + 1) : name;
+            if (!basenames.add(base.toLowerCase(Locale.ROOT))) return null;
+            if (base.equalsIgnoreCase("icones.json")) {
+                if (prefix != null) return null;
+                prefix = slash >= 0 ? name.substring(0, slash + 1) : "";
+            }
+        }
+        if (prefix == null) return null;
+        for (String name : files) {
+            if (!name.startsWith(prefix)) return null;
+            String base = name.substring(prefix.length());
+            if (!IconPack.isIconPackEntry(base)) return null;
+        }
+        return prefix;
+    }
+
+    private static List<String> zipEntryNames(File tmp) {
+        List<String> names = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(tmp)) {
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) names.add(en.nextElement().getName());
+        } catch (Exception ignored) { }
+        return names;
     }
 
     /** ZIP comum de ícones (site específico, sem icones.json):
@@ -262,6 +373,7 @@ final class InstalledIconPacks {
         staging.mkdirs();
         try {
             Map<String, File> mapped = new HashMap<>();
+            Map<String, String> extByKey = new HashMap<>();
             int ignored = 0;
             try (ZipFile zip = new ZipFile(tmp)) {
                 java.util.Enumeration<? extends ZipEntry> en = zip.entries();
@@ -285,13 +397,14 @@ final class InstalledIconPacks {
                                 IconPack.MAX_ICON_BYTES, null);
                     }
                     mapped.put(key, dest);
+                    extByKey.put(key, ext);
                 }
             }
             if (mapped.isEmpty()) throw new java.io.IOException(
                     "nenhum ícone desse ZIP casou com uma função do app "
                             + "(nomes como pasta.png, fechar.svg, "
                             + "folder.svg ajudam o app a reconhecer)");
-            InstalledPack p = registerLoose(host, mapped,
+            InstalledPack p = registerLoose(host, mapped, extByKey,
                     packNameFrom(display, "Ícones do ZIP"));
             if (ignored > 0) p.desc += " " + ignored
                     + " arquivo(s) sem função relacionada ficaram de fora.";
@@ -306,23 +419,28 @@ final class InstalledIconPacks {
             MainActivity host, Map<String, File> byName, String display)
             throws Exception {
         Map<String, File> mapped = new HashMap<>();
+        Map<String, String> extByKey = new HashMap<>();
         for (Map.Entry<String, File> e : byName.entrySet()) {
             String key = IconCatalog.keyForFileName(e.getKey());
             if (key != null && !mapped.containsKey(key)) {
                 mapped.put(key, e.getValue());
+                // extensão ORIGINAL (display/pasta), nunca a do
+                // staging temporário (.tmp-install quebrava SVG/ICO)
+                extByKey.put(key, FileUtil.extensionOf(e.getKey()));
             }
         }
         if (mapped.isEmpty()) throw new java.io.IOException(
                 "esse ícone não casou com nenhuma função do app pelo "
                         + "nome — renomeie para a função (ex.: pasta.png, "
                         + "fechar.svg, folder.svg) e tente de novo");
-        return registerLoose(host, mapped,
+        return registerLoose(host, mapped, extByKey,
                 packNameFrom(display, "Meus ícones"));
     }
 
     /** Valida/rasteriza os ícones mapeados e registra como pacote. */
     private static InstalledPack registerLoose(MainActivity host,
                                                Map<String, File> mapped,
+                                               Map<String, String> extByKey,
                                                String name) throws Exception {
         File staging = new File(dir(host), "loose-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
@@ -331,7 +449,11 @@ final class InstalledIconPacks {
             List<String> keys = new ArrayList<>();
             for (Map.Entry<String, File> e : mapped.entrySet()) {
                 File dest = new File(staging, e.getKey() + ".png");
-                String ext = FileUtil.extensionOf(e.getValue().getName());
+                String ext = extByKey == null ? null : extByKey.get(e.getKey());
+                if (!isIconExt(ext)) {
+                    ext = FileUtil.extensionOf(e.getValue().getName());
+                }
+                if (!isIconExt(ext)) ext = sniffIconExt(e.getValue());
                 if ("svg".equals(ext)) {
                     String svg = new String(readLimited(
                             new FileInputStream(e.getValue()),
@@ -377,6 +499,24 @@ final class InstalledIconPacks {
         }
     }
 
+
+    /** Extensão pelo conteúdo, reserva p/ staging sem extensão. */
+    private static String sniffIconExt(File file) {
+        byte[] head = readHead(file, 512);
+        if (IconPack.isPngMagic(head)) return "png";
+        if (head.length >= 12 && head[0] == 'R' && head[1] == 'I'
+                && head[2] == 'F' && head[3] == 'F'
+                && head[8] == 'W' && head[9] == 'E'
+                && head[10] == 'B' && head[11] == 'P') return "webp";
+        if (head.length >= 4 && head[0] == 0 && head[1] == 0
+                && (head[2] == 1 || head[2] == 2) && head[3] == 0) {
+            return "ico";
+        }
+        String text = new String(head, StandardCharsets.UTF_8)
+                .trim().toLowerCase(Locale.ROOT);
+        if (text.startsWith("<") && text.contains("<svg")) return "svg";
+        return "";
+    }
 
     /** PNG/WebP/ICO -> PNG transparente no tamanho padrão do app
      *  (IconPack.STANDARD_ICON_PX), desenho encaixado sem esticar e
@@ -574,17 +714,24 @@ final class InstalledIconPacks {
         File staging = new File(dir(host), "staging-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         try (ZipFile zip = new ZipFile(tmp)) {
+            List<String> names = new ArrayList<>();
+            java.util.Enumeration<? extends ZipEntry> en0 = zip.entries();
+            while (en0.hasMoreElements()) names.add(en0.nextElement().getName());
+            String prefix = manifestPrefix(names);
+            if (prefix == null) {
+                throw new java.io.IOException(
+                        "pacote com arquivo não permitido ou manifesto "
+                                + "fora do lugar (icones.json e PNGs juntos, "
+                                + "na raiz ou numa subpasta única)");
+            }
             Map<String, ZipEntry> entries = new HashMap<>();
             java.util.Enumeration<? extends ZipEntry> en = zip.entries();
             while (en.hasMoreElements()) {
                 ZipEntry e = en.nextElement();
-                if (e.isDirectory()
-                        || !IconPack.isIconPackEntry(e.getName())) {
-                    throw new java.io.IOException(
-                            "pacote com arquivo não permitido: " + e.getName());
-                }
-                if (entries.put(e.getName().toLowerCase(Locale.ROOT), e)
-                        != null) {
+                if (e.isDirectory()) continue;
+                String name = e.getName().replace('\\', '/');
+                String base = name.substring(prefix.length());
+                if (entries.put(base.toLowerCase(Locale.ROOT), e) != null) {
                     throw new java.io.IOException(
                             "pacote com arquivo duplicado: " + e.getName());
                 }
@@ -620,10 +767,8 @@ final class InstalledIconPacks {
                 }
             }
             String id = ThemePack.makeId(parsed.name, FileUtil.sha256Hex(tmp));
-            for (InstalledPack existing : packs) {
-                if (id.equals(existing.id)) return existing; // já instalado
-            }
-            // extrai e valida cada ícone no staging, antes de registrar
+            // extrai e valida cada ícone no staging, antes de registrar;
+            // mesmo pacote reinstalado confere conteúdo no registro
             staging.mkdirs();
             long total = 0;
             List<String> keys = new ArrayList<>();
@@ -666,15 +811,53 @@ final class InstalledIconPacks {
             MainActivity host, String id, String name, String desc,
             List<String> keys, File staging) throws Exception {
         load(host);
-        for (InstalledPack existing : packs) {
-            if (id.equals(existing.id)) return existing; // já instalado
+        InstalledPack existing = null;
+        for (InstalledPack p0 : packs) {
+            if (id.equals(p0.id)) { existing = p0; break; }
+        }
+        File destDir = new File(dir(host), id);
+        if (existing != null) {
+            // reinstalar com arte nova substitui arquivos/registro;
+            // conteúdo idêntico devolve o existente sem tocar em nada
+            if (samePackContent(host, existing, keys, staging)) {
+                return existing;
+            }
+            File backupDir = new File(dir(host),
+                    id + ".old-" + uniqueSuffix());
+            boolean hadDest = destDir.exists();
+            if (hadDest && !destDir.renameTo(backupDir)) {
+                throw new java.io.IOException(
+                        "não consegui substituir o pacote de ícones");
+            }
+            if (!staging.renameTo(destDir)) {
+                if (hadDest) backupDir.renameTo(destDir);
+                throw new java.io.IOException(
+                        "não consegui guardar o pacote de ícones");
+            }
+            String oldDesc = existing.desc;
+            List<String> oldKeys = new ArrayList<>(existing.keys);
+            existing.desc = desc;
+            existing.keys.clear();
+            existing.keys.addAll(keys);
+            try {
+                saveRegistry(host);
+            } catch (Exception e) {
+                existing.desc = oldDesc;
+                existing.keys.clear();
+                existing.keys.addAll(oldKeys);
+                deleteRecursively(destDir);
+                if (hadDest) backupDir.renameTo(destDir);
+                throw e;
+            }
+            deleteRecursively(backupDir);
+            clearPackCache(id);
+            return existing;
         }
         InstalledPack p = new InstalledPack();
         p.id = id;
         p.name = uniqueName(name);
         p.desc = desc;
         p.keys.addAll(keys);
-        File destDir = new File(dir(host), id);
         deleteRecursively(destDir); // órfão de instalação interrompida
         if (!staging.renameTo(destDir)) {
             throw new java.io.IOException(
@@ -688,7 +871,29 @@ final class InstalledIconPacks {
             deleteRecursively(destDir);
             throw e;
         }
+        clearPackCache(id);
         return p;
+    }
+
+    private static boolean samePackContent(MainActivity host,
+                                           InstalledPack existing,
+                                           List<String> keys,
+                                           File staging) {
+        try {
+            if (!new HashSet<>(existing.keys).equals(new HashSet<>(keys))) {
+                return false;
+            }
+            for (String key : keys) {
+                File staged = new File(staging, key + ".png");
+                File current = iconFile(host, existing.id, key);
+                if (!staged.isFile() || !current.isFile()) return false;
+                if (!FileUtil.sha256Hex(staged)
+                        .equals(FileUtil.sha256Hex(current))) return false;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -714,17 +919,7 @@ final class InstalledIconPacks {
                 + "casado com as funções do app.";
         String id = ThemePack.makeId(name,
                 sha256Hex(set.id + "|v" + ArtisticIconSets.VERSION));
-        synchronized (InstalledIconPacks.class) {
-            load(host);
-            for (InstalledPack existing : packs) {
-                if (id.equals(existing.id)) {
-                    return "Ícones já instalados: " + existing.name
-                            + " (" + existing.keys.size() + " de "
-                            + IconCatalog.ENTRIES.length + " funções). "
-                            + "Toque nele em Ícones da loja.";
-                }
-            }
-        }
+        // reinstalar regenera e substitui se o desenho mudou
         File staging = new File(dir(host),
                 "artistic-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
@@ -767,7 +962,7 @@ final class InstalledIconPacks {
             }
             InstalledPack pack = registerStagedPack(host, id, name,
                     desc, keys, staging);
-            replaceOlderArtisticPack(host, pack);
+            replaceOlderArtisticPack(host, pack, set);
             return "Ícones instalados: " + pack.name + " ("
                     + pack.keys.size() + " de "
                     + IconCatalog.ENTRIES.length + " funções, PNG "
@@ -784,28 +979,38 @@ final class InstalledIconPacks {
      *  quem estava em uso passa para o novo e pacotes baixados de
      *  sites de ícones não são tocados. */
     private static synchronized void replaceOlderArtisticPack(
-            MainActivity host, InstalledPack fresh) {
+            MainActivity host, InstalledPack fresh,
+            ArtisticIconSets.Set set) {
+        // identidade estável é o set.id (slug no id do pacote),
+        // não o nome exibido (uniqueName pode ter virado "Nome 2")
+        String idPrefix = ThemePack.makeId(set.label, "00000000");
+        idPrefix = idPrefix.substring(0, idPrefix.length() - 8);
         boolean wasActive = false;
+        boolean changed = false;
         java.util.Iterator<InstalledPack> it = packs.iterator();
         while (it.hasNext()) {
             InstalledPack old = it.next();
-            if (old == fresh || !fresh.name.equals(old.name)) continue;
+            if (old == fresh || old.id.equals(fresh.id)) continue;
+            boolean sameSet = old.id.startsWith(idPrefix)
+                    || old.name.equals(set.label)
+                    || old.name.matches(java.util.regex.Pattern.quote(set.label)
+                            + " \\d+");
+            if (!sameSet) continue;
             if (old.id.equals(Appearance.installedIconPackId)) {
                 wasActive = true;
             }
             it.remove();
+            changed = true;
             deleteRecursively(new File(dir(host), old.id));
-            bitmapCache.keySet().removeIf(
-                    k -> k.startsWith(old.id + "/"));
-            avgCache.keySet().removeIf(
-                    k -> k.startsWith(old.id + "/"));
-            failedCache.removeIf(k -> k.startsWith(old.id + "/"));
+            clearPackCache(old.id);
         }
         if (wasActive) {
             Appearance.installedIconPackId = fresh.id;
             Appearance.save(host);
         }
-        try { saveRegistry(host); } catch (Exception ignored) { }
+        if (changed) {
+            try { saveRegistry(host); } catch (Exception ignored) { }
+        }
     }
 
     /**
@@ -838,17 +1043,7 @@ final class InstalledIconPacks {
                     .append(IconCatalog.iconName(set, e));
         }
         String id = ThemePack.makeId(name, sha256Hex(seed.toString()));
-        synchronized (InstalledIconPacks.class) {
-            load(host);
-            for (InstalledPack existing : packs) {
-                if (id.equals(existing.id)) {
-                    return "Ícones já instalados: " + existing.name
-                            + " (" + existing.keys.size() + " de "
-                            + IconCatalog.ENTRIES.length + " funções). "
-                            + "Toque nele em Ícones da loja.";
-                }
-            }
-        }
+        // reinstalar baixa de novo e substitui se a arte mudou
         File staging = new File(dir(host), "catalog-" + uniqueSuffix() + ".tmp-install");
         deleteRecursively(staging);
         staging.mkdirs();
@@ -1321,14 +1516,7 @@ final class InstalledIconPacks {
     private static String uniqueName(String name) {
         Set<String> used = new HashSet<>();
         for (InstalledPack p : packs) used.add(p.name.toLowerCase(Locale.ROOT));
-        if (!used.contains(name.toLowerCase(Locale.ROOT))) return name;
-        for (int i = 2; i < 100; i++) {
-            String candidate = name + " " + i;
-            if (!used.contains(candidate.toLowerCase(Locale.ROOT))) {
-                return candidate;
-            }
-        }
-        return name;
+        return InstalledThemes.uniqueCandidate(name, used, 40);
     }
 
     // ---- aplicar / remover -------------------------------------------
@@ -1352,16 +1540,24 @@ final class InstalledIconPacks {
                                          InstalledPack p, int delta)
             throws Exception {
         load(host);
-        int from = packs.indexOf(p);
+        int from = -1;
+        InstalledPack current = null;
+        for (int i = 0; i < packs.size(); i++) {
+            if (packs.get(i).id.equals(p.id)) {
+                from = i;
+                current = packs.get(i);
+                break;
+            }
+        }
         int to = IconPack.movedIndex(from, delta, packs.size());
-        if (from < 0 || to < 0 || to == from) return false;
+        if (current == null || from < 0 || to < 0 || to == from) return false;
         packs.remove(from);
-        packs.add(to, p);
+        packs.add(to, current);
         try {
             saveRegistry(host);
         } catch (Exception e) {
             packs.remove(to);
-            packs.add(from, p);
+            packs.add(from, current);
             throw e;
         }
         return true;
@@ -1372,18 +1568,26 @@ final class InstalledIconPacks {
     static synchronized void removePack(MainActivity host, InstalledPack p)
             throws Exception {
         load(host);
-        packs.remove(p);
+        int index = -1;
+        InstalledPack current = null;
+        for (int i = 0; i < packs.size(); i++) {
+            if (packs.get(i).id.equals(p.id)) {
+                index = i;
+                current = packs.get(i);
+                break;
+            }
+        }
+        if (current == null) return;
+        packs.remove(index);
         try {
             saveRegistry(host);
         } catch (Exception e) {
-            packs.add(p);
+            packs.add(index, current);
             throw e;
         }
-        deleteRecursively(new File(dir(host), p.id));
-        bitmapCache.keySet().removeIf(k -> k.startsWith(p.id + "/"));
-        avgCache.keySet().removeIf(k -> k.startsWith(p.id + "/"));
-        failedCache.removeIf(k -> k.startsWith(p.id + "/"));
-        if (p.id.equals(Appearance.installedIconPackId)) clearPack(host);
+        deleteRecursively(new File(dir(host), current.id));
+        clearPackCache(current.id);
+        if (current.id.equals(Appearance.installedIconPackId)) clearPack(host);
     }
 
     // ---- desenho -------------------------------------------------------
@@ -1417,14 +1621,14 @@ final class InstalledIconPacks {
             if (bmp == null || bmp.isRecycled()) {
                 bmp = decodeIcon(iconFile(appContext, packId, key));
                 if (bmp == null) {
-                    failedCache.add(cacheKey);
+                    addFailed(cacheKey);
                     return null;
                 }
-                bitmapCache.put(cacheKey, bmp);
+                putBitmap(cacheKey, bmp);
                 int w = bmp.getWidth(), h = bmp.getHeight();
                 int[] pixels = new int[w * h];
                 bmp.getPixels(pixels, 0, w, 0, 0, w, h);
-                avgCache.put(cacheKey, IconPack.averageColor(pixels));
+                putAvg(cacheKey, IconPack.averageColor(pixels));
             }
             Integer cachedAvg = avgCache.get(cacheKey);
             avg = cachedAvg == null ? 0 : cachedAvg;
@@ -1590,15 +1794,7 @@ final class InstalledIconPacks {
     /** ZIP baixado pelo caminho das fontes é pacote de ícones?
      *  (icones.json dentro — o conteúdo manda, não a extensão.) */
     static boolean isIconPackZip(File tmp) {
-        try (ZipFile zip = new ZipFile(tmp)) {
-            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
-            while (en.hasMoreElements()) {
-                if (en.nextElement().getName().equals("icones.json")) {
-                    return true;
-                }
-            }
-        } catch (Exception ignored) { }
-        return false;
+        return manifestPrefix(zipEntryNames(tmp)) != null;
     }
 
     private static String fileNameFromDisposition(String disposition) {

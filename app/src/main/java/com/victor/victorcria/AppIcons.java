@@ -360,8 +360,16 @@ public final class AppIcons {
 
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
                             int alpha) {
-        ArtisticGlyphs.draw(canvas, glyph,
-                ArtisticIconSets.SAMSUNG, sizePx, alpha);
+        drawBuiltIn(canvas, glyph, sizePx, alpha, effectiveBg());
+    }
+
+    /** Embutido adaptado ao fundo real da superfície (sem
+     *  moldura/halo): o glifo não some em superfície clara,
+     *  escura ou de acento. */
+    static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
+                            int alpha, int surfaceBg) {
+        ArtisticGlyphs.drawOnSurface(canvas, glyph,
+                ArtisticIconSets.SAMSUNG, sizePx, alpha, surfaceBg);
     }
 
     /** Fundo efetivo da tela quando a superfície não é conhecida:
@@ -456,7 +464,7 @@ public final class AppIcons {
             // um só estilo embutido bem desenhado por função
             int saveBuiltIn = canvas.save();
             canvas.translate(x, y);
-            drawBuiltIn(canvas, glyph, Math.round(s), alpha);
+            drawBuiltIn(canvas, glyph, Math.round(s), alpha, surface());
             canvas.restoreToCount(saveBuiltIn);
         }
 
@@ -472,8 +480,8 @@ public final class AppIcons {
             paint.setColor(ensureContrast(color, surface()));
             paint.setAlpha(alpha);
             canvas.drawCircle(cx, cy, s * 0.30f, paint);
-            paint.setColor(0x66FFFFFF);
-            paint.setAlpha(alpha);
+            paint.setColor(ColorUtil.withAlpha(0xFFFFFFFF,
+                    ThemeBackdrop.multiplyAlpha(0x66, alpha)));
             canvas.drawCircle(cx - s * 0.10f, cy - s * 0.10f,
                     s * 0.09f, paint);
         }

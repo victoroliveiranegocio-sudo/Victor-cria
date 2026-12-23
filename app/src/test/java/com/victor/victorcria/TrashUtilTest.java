@@ -12,7 +12,8 @@ public final class TrashUtilTest {
                 "não expira antes");
         check(TrashUtil.isExpired(deleted, deleted + TrashUtil.RETENTION_MS),
                 "expira em 30 dias");
-        check(!TrashUtil.isExpired(0, deleted), "sem data não expira");
+        check(TrashUtil.isExpired(0, deleted), "sem data expira (não fica para sempre)");
+        check(TrashUtil.isExpired(deleted + 1000, deleted), "data futura expira");
         System.out.println("TrashUtilTest: todos passaram");
     }
 

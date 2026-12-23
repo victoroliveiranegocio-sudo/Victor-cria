@@ -43,6 +43,24 @@ public final class FileUtil {
     public static final int MAX_IMPORT_DIRS = 10_000;
     /** URLs candidatas tentadas por imagem da web. */
     public static final int MAX_CANDIDATE_URLS = 8;
+    /** Tetos únicos por classe/registro do ZIP (extração e validação
+     *  do ZIP gerado usam exatamente os mesmos números). */
+    public static final long MAX_THEME_ENTRY_BYTES = 12L * 1024 * 1024;
+    public static final long MAX_THEME_REGISTRY_BYTES = 64L * 1024;
+    public static final long MAX_ICON_ENTRY_BYTES = 256L * 1024;
+    public static final long MAX_ICON_REGISTRY_BYTES = 8L * 1024 * 1024;
+    public static final long MAX_FAVICON_ENTRY_BYTES = 512L * 1024;
+    public static final long MAX_MASCOT_REGISTRY_BYTES = 256L * 1024;
+    public static final long MAX_AI_BG_ENTRY_BYTES = 16L * 1024 * 1024;
+    public static final long MAX_AI_BG_REGISTRY_BYTES = 1024L * 1024;
+    /** Varredura da pasta de livros: tetos que devolvem erro (nunca
+     *  biblioteca parcial tratada como completa). */
+    public static final int MAX_SCAN_DIRS = 10_000;
+    public static final int MAX_SCAN_ENTRIES = 100_000;
+    public static final int MAX_SCAN_BOOKS = 20_000;
+    public static final int MAX_SCAN_DEPTH = 32;
+    public static final int MAX_SCAN_PATH_CHARS = 1024;
+    public static final int MAX_SCAN_NAME_CHARS = 512;
 
     /** Cancelamento cooperativo de cópia/download (checado por bloco). */
     public interface CancelCheck {
@@ -126,6 +144,8 @@ public final class FileUtil {
             if (!tmp.renameTo(dest)) {
                 throw new IOException("não consegui instalar " + dest.getName());
             }
+            syncFile(dest);
+            syncDir(parent);
             return;
         }
         File old = unusedOldSibling(dest);
@@ -141,6 +161,18 @@ public final class FileUtil {
             throw new IOException("não consegui instalar " + dest.getName());
         }
         deleteQuietly(old);
+        syncFile(dest);
+        syncDir(parent);
+    }
+
+    /** fsync da pasta (best effort): o rename também precisa sobreviver
+     *  a queda de energia, não só o conteúdo do arquivo. */
+    public static void syncDir(File dir) {
+        if (dir == null || !dir.isDirectory()) return;
+        try (java.io.RandomAccessFile raf =
+                     new java.io.RandomAccessFile(dir, "r")) {
+            raf.getFD().sync();
+        } catch (Exception ignored) { }
     }
 
     /** Nome .old livre ao lado do destino. */
@@ -313,13 +345,209 @@ public final class FileUtil {
             case ENTRY_JSON: return MAX_JSON_BYTES;
             case ENTRY_IMAGE: case ENTRY_PROFILE: return MAX_IMAGE_BYTES;
             case ENTRY_BOOK: return MAX_BOOK_BYTES;
-            case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
-            case ENTRY_ICON_PACK: return 256L * 1024; // teto de ícone/registro
-            case ENTRY_FAVICON: return 512L * 1024; // teto do favicon
+            case ENTRY_THEME: return MAX_THEME_ENTRY_BYTES;
+            case ENTRY_ICON_PACK: return MAX_ICON_ENTRY_BYTES;
+            case ENTRY_FAVICON: return MAX_FAVICON_ENTRY_BYTES;
             case ENTRY_MASCOT: return MascotPack.MAX_GIF_BYTES; // teto do GIF de emoção
-            case ENTRY_AI_BG: return 16L * 1024 * 1024; // teto do fundo gerado
+            case ENTRY_AI_BG: return MAX_AI_BG_ENTRY_BYTES;
             default: return 0;
         }
+    }
+
+
+    /** Teto exato da entrada: registry.json tem teto próprio (o registro
+     *  de ícones pode passar do teto de um PNG; o de mascotes/fundos é
+     *  bem menor que o da mídia). Extração e validação compartilham. */
+    public static long maxBytesForEntry(String name, int entryClass) {
+        if (name != null) {
+            switch (name) {
+                case "themes/registry.json": return MAX_THEME_REGISTRY_BYTES;
+                case "icons/registry.json": return MAX_ICON_REGISTRY_BYTES;
+                case "mascotes/registry.json": return MAX_MASCOT_REGISTRY_BYTES;
+                case "geracao-ia/registry.json": return MAX_AI_BG_REGISTRY_BYTES;
+                default: break;
+            }
+        }
+        return maxBytesForEntryClass(entryClass);
+    }
+
+    /** Pastas que podem aparecer como entrada de diretório no ZIP. */
+    public static boolean isAllowedBackupDirectory(String name) {
+        if (name == null) return false;
+        switch (name) {
+            case "images/": case "books/": case "themes/":
+            case "icons/": case "favicons/": case "mascotes/":
+            case "geracao-ia/":
+                return true;
+            default:
+                return name.matches("icons/[a-z0-9][a-z0-9-]{0,48}/")
+                        || name.matches("mascotes/[a-z0-9][a-z0-9-]{0,48}/");
+        }
+    }
+
+    /**
+     * Problema de uma entrada do ZIP a partir dos metadados, ou null se
+     * ok. Tamanho -1 (não declarado) NÃO é recusado aqui: quem lê conta
+     * os bytes reais contra o teto da classe (copyLimited) e confere a
+     * razão com o tamanho real — aceitar contando, nunca confiando.
+     * Razão só com tamanho real/conhecido >10 MB e comprimido >0.
+     */
+    public static String zipEntryProblem(String name, long size,
+                                         long compressed) {
+        if (name != null && name.endsWith("/")) {
+            return isAllowedBackupDirectory(name)
+                    ? null : "pasta estranha: " + name;
+        }
+        int cls = classifyBackupEntry(name);
+        if (cls == ENTRY_INVALID) return "arquivo não permitido: " + name;
+        if (size < -1) return "tamanho inválido: " + name;
+        if (size > maxBytesForEntry(name, cls)) {
+            return "arquivo grande demais: " + name;
+        }
+        if (size > 10L * 1024 * 1024 && compressed == 0) {
+            return "compressão absurda: " + name;
+        }
+        if (size > 10L * 1024 * 1024 && compressed > 0
+                && size / compressed > MAX_ZIP_RATIO) {
+            return "compressão absurda: " + name;
+        }
+        return null;
+    }
+
+    /** ID chapado seguro p/ virar nome de arquivo (thumb): sem pasta,
+     *  sem .., sem controle, tamanho finito. UUID cabe; documentId de
+     *  livro externo (com / e :) não cabe — esse nunca vira caminho. */
+    public static boolean isSafeFlatId(String id) {
+        if (id == null || id.isEmpty() || id.length() > 128) return false;
+        if (id.contains("..") || id.endsWith(".")) return false;
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
+                    || c == '-' || c == '_' || c == '.';
+            if (!ok) return false;
+            if (i == 0 && !(Character.isLetterOrDigit(c))) return false;
+        }
+        return true;
+    }
+
+    /** Nome do thumb a partir do ID: ID seguro mantém o nome histórico;
+     *  ID externo/hostil vira hash determinístico — nunca subcaminho. */
+    public static String safeThumbFileName(String id) {
+        if (isSafeFlatId(id)) return id + ".jpg";
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(
+                    (id == null ? "" : id).getBytes(
+                            java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder("id-");
+            for (byte b : digest) {
+                sb.append(String.format(Locale.US, "%02x", b));
+            }
+            return sb.append(".jpg").toString();
+        } catch (Exception e) {
+            return "id-invalido.jpg";
+        }
+    }
+
+    /** Float finito dentro da faixa: NaN/Infinity (memória, backup
+     *  editado, pref corrompida) nunca trava serialização/save. */
+    public static float finiteFloat(float v, float fallback,
+                                    float min, float max) {
+        if (Float.isNaN(v) || Float.isInfinite(v)) return fallback;
+        return Math.max(min, Math.min(max, v));
+    }
+
+    public static float finiteFloat(double v, float fallback,
+                                    float min, float max) {
+        if (Double.isNaN(v) || Double.isInfinite(v)) return fallback;
+        return Math.max(min, Math.min(max, (float) v));
+    }
+
+    /** Mídia referenciada precisa estar no ZIP? Completo/mídias: sim,
+     *  sempre. Leve: só a sem origem p/ reimportar (a com origem volta
+     *  do caminho/URL e a falha dela é contada na restauração). */
+    public static boolean mediaFileRequired(boolean leve, boolean hasOrigin) {
+        return !leve || !hasOrigin;
+    }
+
+    /** Referenciados que não entraram no ZIP (export não diz sucesso). */
+    public static java.util.List<String> missingReferenced(
+            java.util.Set<String> required, java.util.Set<String> added) {
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (required != null) {
+            for (String r : required) {
+                if (added == null || !added.contains(r)) missing.add(r);
+            }
+        }
+        java.util.Collections.sort(missing);
+        return missing;
+    }
+
+    /** Confirmação do Drive: tamanho E md5 presentes e iguais. Ausente
+     *  não é "provavelmente ok" — é confirmação que não veio. */
+    public static boolean remoteBackupMatches(long remoteSize, long total,
+                                              String remoteMd5,
+                                              String localMd5) {
+        return total > 0 && remoteSize == total
+                && remoteMd5 != null && !remoteMd5.trim().isEmpty()
+                && checksumMatches(remoteMd5, localMd5);
+    }
+
+    /** Resposta 308 sem avançar (ou voltando) conta como falha: repetir
+     *  o mesmo PUT em laço nunca termina nem progride. */
+    public static boolean uploadMadeNoProgress(long sentBefore,
+                                               long nextOffset) {
+        return nextOffset <= sentBefore;
+    }
+
+    // recuperação de restauração interrompida (journal)
+    public static final int RECOVER_KEEP = 0;    // não mexer
+    public static final int RECOVER_UNDO = 1;    // apagar novo, voltar .old
+    public static final int RECOVER_DISCARD_OLD = 2; // concluir: apagar .old
+
+    /**
+     * Decisão por par (destino, .old planejado) do journal:
+     * - committed: o novo já é o oficial, só descartar o .old;
+     * - prepared com .old presente: a troca começou, desfazer;
+     * - prepared com .old planejado mas ausente e destino presente: a
+     *   troca nem começou (destino ainda é o original), não mexer;
+     * - prepared sem .old planejado (destino não existia) e destino
+     *   presente: o novo entrou, desfazer apagando.
+     */
+    public static int restoreRecoveryAction(boolean committed,
+                                            boolean plannedOld,
+                                            boolean oldExists,
+                                            boolean destExists) {
+        if (committed) return oldExists ? RECOVER_DISCARD_OLD : RECOVER_KEEP;
+        if (oldExists) return RECOVER_UNDO;
+        if (!plannedOld && destExists) return RECOVER_UNDO;
+        return RECOVER_KEEP;
+    }
+
+    /** Thumb em disco ainda vale? Além de existir e ser mais novo que a
+     *  fonte: tamanho plausível e dimensões de thumb (não o original
+     *  copiado, não 0x0, não maior que o alvo com folga). */
+    public static boolean thumbSizeLooksValid(long sourceBytes,
+                                              long thumbBytes,
+                                              int thumbWidth,
+                                              int thumbHeight,
+                                              int targetPx) {
+        if (sourceBytes <= 0 || thumbBytes <= 0) return false;
+        if (thumbWidth <= 0 || thumbHeight <= 0 || targetPx <= 0) return false;
+        int maxDim = Math.max(thumbWidth, thumbHeight);
+        // thumb gerado é amostrado p/ ~target; o dobro é folga p/ fonte
+        // pequena/EXIF. Acima disso é original disfarçado: regenera.
+        return maxDim <= Math.max(targetPx * 2, 512);
+    }
+
+    /** Chave de preferência restaurável: curta, sem controle/espaço. */
+    public static boolean isSafePrefKey(String key) {
+        if (key == null || key.isEmpty() || key.length() > 128) return false;
+        for (int i = 0; i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (c <= 0x20 || c == 0x7F) return false;
+        }
+        return true;
     }
 
     /** Extensão segura p/ arquivo novo a partir de mime/URL de fora:

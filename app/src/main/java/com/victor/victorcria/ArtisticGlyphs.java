@@ -39,6 +39,16 @@ final class ArtisticGlyphs {
 
     static void draw(Canvas canvas, int glyph, int set, int sizePx,
                      int alpha) {
+        drawOnSurface(canvas, glyph, set, sizePx, alpha, 0);
+    }
+
+    /** Como draw, mas adaptando a paleta ao fundo REAL da
+     *  superfície (ícone embutido na tela): cor principal/acento
+     *  ganham contraste contra esse fundo, detalhe contra a cor
+     *  principal adaptada. Sem moldura/halo. surfaceBg=0 mantém
+     *  a paleta original (geração de PNG do pacote). */
+    static void drawOnSurface(Canvas canvas, int glyph, int set,
+                              int sizePx, int alpha, int surfaceBg) {
         if (sizePx <= 0 || alpha <= 0) return;
         Paint layer = new Paint();
         layer.setAlpha(Math.max(0, Math.min(255, alpha)));
@@ -47,7 +57,7 @@ final class ArtisticGlyphs {
         canvas.scale(sizePx / 100f, sizePx / 100f);
         int base = AppIcons.colorFor(glyph);
         if (base == 0xFFFFFFFF) base = 0xFFE53935; // calendário/parar
-        Pen pen = new Pen(set, base, canvas);
+        Pen pen = new Pen(set, base, canvas, surfaceBg);
         boolean handled = ArtisticGlyphsA.draw(pen, glyph)
                 || ArtisticGlyphsB.draw(pen, glyph)
                 || ArtisticGlyphsC.draw(pen, glyph);
@@ -73,14 +83,32 @@ final class ArtisticGlyphs {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         Pen(int set, int base, Canvas c) {
+            this(set, base, c, 0);
+        }
+
+        Pen(int set, int base, Canvas c, int surfaceBg) {
             this.set = set;
             this.base = base;
             this.canvas = c;
-            this.main = ArtisticIconSets.primaryColor(set, base);
-            this.accent = ArtisticIconSets.accentColor(set, base);
-            this.detail = ArtisticIconSets.detailColor(set);
-            this.ink = ArtisticIconSets.inkColor(set, base);
-            this.pale = ArtisticIconSets.paleColor(set, base);
+            int main = ArtisticIconSets.primaryColor(set, base);
+            int accent = ArtisticIconSets.accentColor(set, base);
+            int ink = ArtisticIconSets.inkColor(set, base);
+            int pale = ArtisticIconSets.paleColor(set, base);
+            if (surfaceBg != 0) {
+                main = ColorUtil.readableColor(main, surfaceBg, 3.2f);
+                accent = ColorUtil.readableColor(accent, surfaceBg, 3.0f);
+                ink = ColorUtil.readableColor(ink, surfaceBg, 2.8f);
+                pale = ColorUtil.readableColor(pale, surfaceBg, 2.6f);
+            }
+            this.main = main;
+            this.accent = accent;
+            this.ink = ink;
+            this.pale = pale;
+            // detalhe legível SOBRE a cor principal (adaptada)
+            this.detail = surfaceBg != 0
+                    ? ColorUtil.readableColor(
+                            ArtisticIconSets.detailColor(set), main, 3.0f)
+                    : ArtisticIconSets.detailColor(set);
         }
 
         boolean sam() { return set == ArtisticIconSets.SAMSUNG; }

@@ -95,7 +95,9 @@ public class UpdateUtil {
                     }
                 }
                 String current = currentVersion(activity);
-                if (apkUrl != null && isNewer(tag, current)) {
+                if (manual && !isValidVersion(current)) {
+                    toast(activity, "Não consegui confirmar a versão instalada; nada foi baixado.");
+                } else if (apkUrl != null && isNewer(tag, current)) {
                     maybeShowUpdatePopup(activity, manual, tag, current, apkUrl, "",
                             rel.optString("body", ""));
                 } else if (manual && isNewer(tag, current)) {
@@ -138,7 +140,9 @@ public class UpdateUtil {
                 String version = info.optString("version", "");
                 String apk = info.optString("apk", "");
                 String current = currentVersion(activity);
-                if (!apk.isEmpty() && isNewer(version, current)) {
+                if (manual && !isValidVersion(current)) {
+                    toast(activity, "Não consegui confirmar a versão instalada; nada foi baixado.");
+                } else if (!apk.isEmpty() && isNewer(version, current)) {
                     maybeShowUpdatePopup(activity, manual, version, current, apk,
                             " pelo canal Muse", info.optString("notes", ""));
                 } else if (manual) {
@@ -156,8 +160,9 @@ public class UpdateUtil {
         try {
             String v = activity.getPackageManager()
                     .getPackageInfo(activity.getPackageName(), 0).versionName;
-            return v == null ? "0" : v;
-        } catch (Exception e) { return "0"; }
+            // falha fechado: "" nunca autoriza popup/download/instalação
+            return v == null ? "" : v;
+        } catch (Exception e) { return ""; }
     }
 
     /** Pop-up interno (ao abrir ou em uso), sem repetir na sessão
@@ -254,7 +259,16 @@ public class UpdateUtil {
 
     private static void clearDownloadPrefs(SharedPreferences p) {
         p.edit().remove("download_id").remove("download_version")
-                .remove("download_url").remove("download_file").apply();
+                .remove("download_url").remove("download_file")
+                .remove("install_launched")
+                .remove("install_launched_id").apply();
+    }
+
+    /** Instalador já lançado para ESTE download? Voltar ao app
+     *  depois de cancelar não relança em loop. */
+    private static boolean installAlreadyLaunched(SharedPreferences p, long id) {
+        return p.getBoolean("install_launched", false)
+                && p.getLong("install_launched_id", -1L) == id;
     }
 
     /** Cancela no DownloadManager e apaga o registro: download
@@ -274,8 +288,9 @@ public class UpdateUtil {
     /** Versão menor/igual à instalada (ou ilegível) não baixa,
      *  não exibe tela e não instala: é resíduo antigo. */
     private static boolean discardIfStale(Activity activity, String version) {
-        if (!UpdateCheckPolicy.shouldDiscardDownload(
-                version, currentVersion(activity))) return false;
+        String current = currentVersion(activity);
+        if (!isValidVersion(current)) return true; // bloqueia sem apagar nada
+        if (!UpdateCheckPolicy.shouldDiscardDownload(version, current)) return false;
         clearPending(prefs(activity));
         discardDownload(activity, prefs(activity).getLong("download_id", -1L));
         return true;
@@ -284,6 +299,10 @@ public class UpdateUtil {
     /** Baixa para Downloads com tela de carregamento visível e,
      *  ao terminar, dispara o instalador do Android. */
     static void downloadUpdate(Activity activity, String apkUrl, String version) {
+        if (!isValidVersion(currentVersion(activity))) {
+            toast(activity, "Não consegui confirmar a versão instalada; nada foi baixado.");
+            return;
+        }
         if (discardIfStale(activity, version)) {
             toast(activity, "Você já está na versão mais recente ("
                     + currentVersion(activity) + ").");
@@ -332,6 +351,7 @@ public class UpdateUtil {
     public static void resumePendingDownload(Activity activity) {
         SharedPreferences p = prefs(activity);
         String current = currentVersion(activity);
+        if (!isValidVersion(current)) return; // sem confirmar, não mexe em nada
         String url = p.getString("pending_apk_url", "");
         String version = p.getString("pending_version", "");
         if (url != null && !url.isEmpty()) {
@@ -374,6 +394,10 @@ public class UpdateUtil {
                         DownloadManager.COLUMN_STATUS));
             }
             if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                // já lançou o instalador uma vez: voltar ao app
+                // (cancelou/voltou) NÃO relança em loop
+                if (!UpdateCheckPolicy.shouldAutoLaunchInstaller(
+                        installAlreadyLaunched(p, id))) return;
                 // baixou versão maior e não instalou: instala agora
                 Uri apkUri = null;
                 try { apkUri = dm.getUriForDownloadedFile(id); }
@@ -428,6 +452,8 @@ public class UpdateUtil {
             }
             final long downloadId = dm.enqueue(request);
             prefs(activity).edit()
+                    .remove("install_launched")
+                    .remove("install_launched_id")
                     .putLong("download_id", downloadId)
                     .putString("download_version", version)
                     .putString("download_url", apkUrl)
@@ -447,6 +473,7 @@ public class UpdateUtil {
     private static void watchDownload(Activity activity, DownloadManager dm,
                                       long downloadId, String version, String apkUrl) {
         // tela de carregamento só p/ download atual válido
+        if (!isValidVersion(currentVersion(activity))) return;
         if (UpdateCheckPolicy.shouldDiscardDownload(
                 version, currentVersion(activity))) {
             discardDownload(activity, downloadId);
@@ -500,6 +527,7 @@ public class UpdateUtil {
                     .show();
         });
         new Thread(() -> {
+            int queryFailures = 0;
             while (watchingId == downloadId) {
                 try { Thread.sleep(500L); } catch (InterruptedException e) { return; }
                 int status = -1;
@@ -523,6 +551,8 @@ public class UpdateUtil {
                         if (local != null) localUri = Uri.parse(local);
                     }
                 } catch (Exception ignored) { }
+                // falha transitória de query não é "download sumiu"
+                if (status == -1) queryFailures++; else queryFailures = 0;
                 final int fStatus = status;
                 final int fReason = reason;
                 final long fDone = done;
@@ -566,7 +596,9 @@ public class UpdateUtil {
                     });
                     return;
                 }
-                if (status == DownloadManager.STATUS_FAILED || status == -1) {
+                if (status == DownloadManager.STATUS_FAILED
+                        || (status == -1 && UpdateCheckPolicy
+                                .queryFailureIsFatal(queryFailures))) {
                     watchingId = -1L;
                     clearDownloadPrefs(prefs(activity));
                     final String message = status == -1
@@ -585,6 +617,10 @@ public class UpdateUtil {
     /** Erro claro na tela, com tentar de novo (nunca só um toast). */
     private static void showDownloadError(Activity activity, String apkUrl,
                                           String version, String message) {
+        if (!isValidVersion(currentVersion(activity))) {
+            toast(activity, message);
+            return;
+        }
         if (discardIfStale(activity, version)) return;
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
@@ -601,17 +637,104 @@ public class UpdateUtil {
         });
     }
 
+    /** Confere o APK baixado ANTES do instalador: pacote igual ao
+     *  deste app e versionCode maior que o instalado, lidos do
+     *  próprio arquivo (getPackageArchiveInfo sobre cópia em
+     *  cache, pois Downloads público pode não ser legível por
+     *  caminho). Sem conferir, nada instala "no escuro". */
+    private static boolean verifyDownloadedApk(Activity activity, Uri apkUri) {
+        java.io.File copy = null;
+        try {
+            String path = null;
+            if (apkUri != null && "file".equals(apkUri.getScheme())) {
+                path = apkUri.getPath();
+            }
+            if (path == null || !new java.io.File(path).isFile()) {
+                if (apkUri == null) return false;
+                copy = new java.io.File(activity.getCacheDir(),
+                        "update-verify-" + System.nanoTime() + ".apk");
+                try (java.io.InputStream in = activity.getContentResolver()
+                        .openInputStream(apkUri);
+                     java.io.FileOutputStream out =
+                             new java.io.FileOutputStream(copy)) {
+                    if (in == null) return false;
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    out.getFD().sync();
+                }
+                path = copy.getAbsolutePath();
+            }
+            android.content.pm.PackageManager pm = activity.getPackageManager();
+            android.content.pm.PackageInfo archive =
+                    pm.getPackageArchiveInfo(path, 0);
+            if (archive == null) return false;
+            android.content.pm.PackageInfo installed =
+                    pm.getPackageInfo(activity.getPackageName(), 0);
+            long archiveCode = Build.VERSION.SDK_INT >= 28
+                    ? archive.getLongVersionCode() : archive.versionCode;
+            long installedCode = Build.VERSION.SDK_INT >= 28
+                    ? installed.getLongVersionCode() : installed.versionCode;
+            return UpdateCheckPolicy.apkAcceptable(archive.packageName,
+                    archiveCode, activity.getPackageName(), installedCode);
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (copy != null) {
+                try { copy.delete(); } catch (Exception ignored) { }
+            }
+        }
+    }
+
     /** Dispara o instalador do Android sobre o APK em Downloads.
-     *  A confirmação final é sempre do usuário, na tela do sistema. */
+     *  A confirmação final é sempre do usuário, na tela do sistema.
+     *  Lança uma vez por download: voltar ao app não relança. */
     private static void installDownloaded(Activity activity, Uri apkUri, String version) {
-        if (discardIfStale(activity, version)) return;
-        String file = prefs(activity).getString("download_file",
-                "VictorCria-" + version + ".apk");
-        if (apkUri == null) {
-            toast(activity, "Atualização baixada em Downloads (" + file
-                    + "). Toque no arquivo para instalar.");
+        if (!isValidVersion(currentVersion(activity))) {
+            toast(activity, "Não consegui confirmar a versão instalada; nada foi instalado.");
             return;
         }
+        if (discardIfStale(activity, version)) return;
+        SharedPreferences p = prefs(activity);
+        long downloadId = p.getLong("download_id", -1L);
+        String file = p.getString("download_file",
+                "VictorCria-" + version + ".apk");
+        if (apkUri == null) {
+            // sem URI não dá para conferir o arquivo: descarta o
+            // registro com erro claro, nunca instala no escuro
+            String apkUrl = p.getString("download_url", "");
+            discardDownload(activity, downloadId);
+            showDownloadError(activity, apkUrl, version,
+                    "Não consegui conferir o arquivo baixado em Downloads ("
+                            + file + "). Ele foi descartado; tente baixar de novo.");
+            return;
+        }
+        // conferir copia o APK: fora da UI; lançar volta para a UI
+        new Thread(() -> {
+            boolean ok = verifyDownloadedApk(activity, apkUri);
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (!ok) {
+                    String apkUrl = prefs(activity).getString("download_url", "");
+                    discardDownload(activity, downloadId);
+                    showDownloadError(activity, apkUrl, version,
+                            "O arquivo baixado não é uma atualização válida deste app "
+                                    + "(pacote ou versão não conferem) e foi descartado. "
+                                    + "Tente baixar de novo.");
+                    return;
+                }
+                launchInstaller(activity, apkUri, version, downloadId, file);
+            });
+        }).start();
+    }
+
+    private static void launchInstaller(Activity activity, Uri apkUri,
+            String version, long downloadId, String file) {
+        SharedPreferences p = prefs(activity);
+        // marca ANTES de lançar: se o usuário cancelar/voltar, o
+        // resume não relança o instalador em loop
+        p.edit().putBoolean("install_launched", true)
+                .putLong("install_launched_id", downloadId).apply();
         try {
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(apkUri, "application/vnd.android.package-archive");
@@ -619,21 +742,16 @@ public class UpdateUtil {
                     | Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(install);
         } catch (Exception e) {
+            // não lançou de verdade: desmarca para poder tentar de novo
+            p.edit().remove("install_launched")
+                    .remove("install_launched_id").apply();
             toast(activity, "Atualização baixada em Downloads (" + file
                     + "). Toque no arquivo para instalar.");
         }
     }
 
     private static boolean isValidVersion(String v) {
-        if (v == null || v.trim().isEmpty()) return false;
-        try {
-            for (String p : v.trim().split("[-+]")[0].split("\\.")) {
-                Integer.parseInt(p.trim());
-            }
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return UpdateCheckPolicy.isValidVersion(v);
     }
 
     static boolean isNewerVersion(String latest, String current) {

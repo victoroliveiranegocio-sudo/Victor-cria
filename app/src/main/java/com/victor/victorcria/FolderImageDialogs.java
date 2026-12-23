@@ -98,15 +98,15 @@ final class FolderImageDialogs {
 
     static void m56lambda$confirmDeleteImage$67$comvictorvictorcriaMainActivity(MainActivity host, Store.Topic topic, Store.ImageItem imageItem) {
         host.store.trashImage(topic, imageItem);
-        host.viewerController.open = false;
+        host.viewerController.dismissOverlay();
         host.render();
         host.toast("Imagem movida para a lixeira (30 dias).");
     }
 
     static void m57lambda$confirmDeleteImage$68$comvictorvictorcriaMainActivity(MainActivity host, Store.ImageItem imageItem, Store.Topic topic) {
-        host.thumbCache.remove(imageItem.id);
+        host.thumbLoader.invalidateImage(imageItem);
         host.store.deleteImage(topic, imageItem);
-        host.viewerController.open = false;
+        host.viewerController.dismissOverlay();
         host.render();
         host.toast("Imagem excluída.");
     }

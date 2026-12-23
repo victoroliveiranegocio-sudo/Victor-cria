@@ -81,9 +81,13 @@ final class AppFolder {
             if (uri == null) return;
             try (OutputStream out = host.getContentResolver()
                     .openOutputStream(uri)) {
-                if (out != null) {
-                    out.write(text.getBytes(StandardCharsets.UTF_8));
+                if (out == null) {
+                    // não deixa LEIA-ME vazio bloqueando a próxima tentativa
+                    host.getContentResolver().delete(uri, null, null);
+                    return;
                 }
+                out.write(text.getBytes(StandardCharsets.UTF_8));
+                out.flush();
             }
         } catch (Exception ignored) { }
     }
@@ -121,7 +125,9 @@ final class AppFolder {
                 MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?",
                 new String[]{ROOT + "/entrada/%"}, null)) {
             if (c == null) return out;
+            int rows = 0;
             while (c.moveToNext() && out.size() < 200) {
+                if (++rows > 10000) break; // teto de varredura da pasta
                 Entry e = new Entry();
                 e.uri = ContentUris.withAppendedId(
                         MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -130,7 +136,7 @@ final class AppFolder {
                 String path = c.getString(2);
                 e.sub = path == null ? "" : path.replace(ROOT + "/", "")
                         .replaceAll("/$", "");
-                if (e.name == null
+                if (e.name == null || e.name.length() > 512
                         || e.name.toLowerCase(Locale.ROOT)
                                 .startsWith("instalado-")
                         || e.name.equalsIgnoreCase("LEIA-ME.txt")) {
@@ -199,7 +205,11 @@ final class AppFolder {
                     details.append("\n• ").append(e.name).append(": ")
                             .append(message);
                 }
-                rename(host, e, "instalado-" + e.name);
+                if (!rename(host, e, "instalado-" + e.name)
+                        && details.length() < 400) {
+                    details.append(" (não consegui marcar como instalado; "
+                            + "ele pode ser lido de novo)");
+                }
             } catch (Exception ex) {
                 skipped++;
                 if (details.length() < 400) {
@@ -219,11 +229,13 @@ final class AppFolder {
                         : "") + "." + details;
     }
 
-    private static void rename(MainActivity host, Entry e, String name) {
+    private static boolean rename(MainActivity host, Entry e, String name) {
         try {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-            host.getContentResolver().update(e.uri, values, null, null);
-        } catch (Exception ignored) { }
+            return host.getContentResolver().update(e.uri, values, null, null) == 1;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 }

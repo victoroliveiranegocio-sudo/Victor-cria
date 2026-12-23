@@ -24,11 +24,15 @@ final class BackupRestore {
                 .setMessage("Restaurando seus dados e reimportando as mídias… não feche o app.")
                 .setCancelable(false).show();
         new Thread(() -> {
+            // true depois que importBackup trocou os dados: a partir daí
+            // a Store antiga NUNCA descongela (gravaria o estado velho
+            // por cima do restaurado), mesmo se o restart falhar
+            boolean[] dataReplaced = {false};
             try (java.io.InputStream in = host.getContentResolver().openInputStream(uri)) {
                 if (in == null) throw new java.io.IOException("sem acesso ao backup");
                 int n = BackupUtil.importBackup(host, in);
+                dataReplaced[0] = true;
                 int[] mediaFailed = {0};
-                int[] mediaTried = {0};
                 Store restored = new Store(host);
                 java.util.List<Store.ImageItem> allItems = new java.util.ArrayList<>();
                 for (Store.Topic topic : restored.topics) allItems.addAll(topic.images);
@@ -39,21 +43,19 @@ final class BackupRestore {
                     if (ti.item != null) allItems.add(ti.item);
                 }
                 for (Store.ImageItem item : allItems) {
-                    if (item.sourceOrigin == null || item.sourceOrigin.isEmpty()) continue;
-                    // nome do backup nunca escreve fora de images/
                     if (!FileUtil.isSafeFlatFileName(item.fileName)) {
                         mediaFailed[0]++;
                         continue;
                     }
                     java.io.File dest = restored.imageFile(item);
-                    // arquivo presente mas parcial (kill/rede cortada numa
-                    // restauração anterior) não é pulado cegamente: só
-                    // conta como pronto se decodifica E o fim do formato
-                    // está inteiro; senão reimporta para temporário e
-                    // renomeia por cima, sem apagar o que já havia se a
-                    // nova cópia falhar
                     if (looksComplete(dest)) continue;
-                    mediaTried[0]++;
+                    // mídia ausente/incompleta SEM origem p/ reimportar
+                    // conta falha: nunca "tudo restaurado" com buraco
+                    if (item.sourceOrigin == null
+                            || item.sourceOrigin.isEmpty()) {
+                        mediaFailed[0]++;
+                        continue;
+                    }
                     if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
                     java.io.File tmp = new java.io.File(dest.getParentFile(),
                             dest.getName() + ".tmp-restore");
@@ -83,10 +85,6 @@ final class BackupRestore {
                             mediaFailed[0]++;
                             continue;
                         }
-                        // cópia/download terminou sem erro: basta decodificar
-                        // (JPEG legítimo com bytes após o fim não é recusado);
-                        // se mesmo assim vier truncado, o looksComplete da
-                        // próxima restauração tenta reimportar de novo
                         if (FileUtil.isDecodableImage(tmp)) {
                             replaceFile(tmp, dest);
                         } else {
@@ -97,6 +95,28 @@ final class BackupRestore {
                         // parcial apagado; a falha é CONTADA e relatada
                         // no fim, nunca vira "tudo restaurado"
                         tmp.delete();
+                        mediaFailed[0]++;
+                    }
+                }
+                // livros referenciados ausentes também contam: arquivo
+                // local sem URI não tem de onde voltar
+                java.util.List<Store.Book> allBooks = new java.util.ArrayList<>(restored.books);
+                for (Store.TrashBook tb : restored.trashBooks) {
+                    if (tb.book != null) allBooks.add(tb.book);
+                }
+                for (Store.Book book : allBooks) {
+                    if (book.fileName == null || book.fileName.isEmpty()) {
+                        if (book.uri == null || book.uri.isEmpty()) {
+                            mediaFailed[0]++;
+                        }
+                        continue;
+                    }
+                    if (!FileUtil.isSafeFlatFileName(book.fileName)) {
+                        mediaFailed[0]++;
+                        continue;
+                    }
+                    java.io.File bookFile = restored.bookFile(book);
+                    if (!bookFile.isFile() || bookFile.length() == 0) {
                         mediaFailed[0]++;
                     }
                 }
@@ -111,27 +131,35 @@ final class BackupRestore {
                                         + mediaFailed[0] + " mídia(s) não voltaram "
                                         + "(origem indisponível). Reiniciando o app…"
                                 : "Backup restaurado: " + n + " arquivos. Reiniciando o app…");
+                        restoring.dismiss();
                         android.content.Intent restart = new android.content.Intent(host, MainActivity.class);
                         restart.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
                         host.startActivity(restart);
                         host.finish();
                     } catch (Throwable e) {
-                        RESTORING.set(false);
-                        host.restoringBackup = false;
-                        if (host.store != null) host.store.unfreezeAfterRestore();
+                        // sucesso sem restart: Store antiga continua
+                        // congelada e restoringBackup ligado (proteção),
+                        // mas o single-flight libera p/ próxima abertura
                         restoring.dismiss();
                         host.toast("Backup restaurado. Feche e abra o app para ver os dados.");
+                    } finally {
+                        RESTORING.set(false);
                     }
                 });
             } catch (Throwable e) {
                 // Throwable (não só Exception): OOM/erro fatal também
-                // destrava diálogo e Store em vez de congelar a tela
+                // destrava diálogo e Store em vez de congelar a tela.
+                // Descongela SÓ se os dados ainda não foram substituídos.
                 RESTORING.set(false);
-                host.restoringBackup = false;
-                if (host.store != null) host.store.unfreezeAfterRestore();
+                if (!dataReplaced[0]) {
+                    host.restoringBackup = false;
+                    if (host.store != null) host.store.unfreezeAfterRestore();
+                }
                 host.runOnUiThread(() -> {
                     restoring.dismiss();
-                    host.toast("Não consegui restaurar esse backup.");
+                    host.toast(dataReplaced[0]
+                            ? "Backup restaurado. Feche e abra o app para ver os dados."
+                            : "Não consegui restaurar esse backup.");
                 });
             }
         }).start();
@@ -201,13 +229,11 @@ final class BackupRestore {
         }
     }
 
-    static void checkAutoBackup(MainActivity host) {
-        // Checagem ao abrir: há backup salvo do usuário (pasta do celular
-        // ou pasta externa do app)? Se o app está vazio (reinstalação ou
-        // atualização), pergunta se quer reinstalar os dados do backup.
-        // "Vazio" inclui favoritos, estudo, lixeira de livros e perfil:
-        // quem só tem isso não é tratado como instalação nova.
-        if (host.store == null) return;
+    /** App realmente vazio? Inclui prefs com estado do usuário e
+     *  pacotes instalados: quem só tem tema/fonte/ícone/fundo de IA
+     *  instalado não é instalação nova p/ oferecer sobrescrever. */
+    private static boolean isEmptyApp(MainActivity host) {
+        if (host.store == null) return false;
         String name = host.store.profileName == null ? ""
                 : host.store.profileName.trim();
         boolean empty = host.store.topics.isEmpty() && host.store.boards.isEmpty()
@@ -217,25 +243,94 @@ final class BackupRestore {
                 && host.store.trashBooks.isEmpty()
                 && host.store.favoriteLessons.isEmpty()
                 && host.store.studyItems.isEmpty() && host.store.studyTime.isEmpty()
+                && host.store.excludedBookIds.isEmpty()
+                && host.store.socialDenseGrid.isEmpty()
+                && host.store.folderSortMode == 0
+                && (host.store.mascotPackId == null
+                        || host.store.mascotPackId.isEmpty())
                 && (name.isEmpty() || "Victor".equals(name))
                 && (host.store.profileFocus == null
                         || host.store.profileFocus.trim().isEmpty())
                 && !host.store.hasProfilePhoto() && !host.store.hasProfileCover()
+                && !host.store.hasThemePhoto()
                 && (host.store.pinterestUrl == null
                         || host.store.pinterestUrl.trim().isEmpty())
                 && (host.store.booksFolderUri == null
-                        || host.store.booksFolderUri.trim().isEmpty());
-        if (!empty) return;
-        android.net.Uri phone = BackupUtil.findPhoneBackup(host);
-        java.io.File auto = BackupUtil.findAutoBackup(host);
-        android.net.Uri found = phone != null ? phone
-                : (auto != null ? android.net.Uri.fromFile(auto) : null);
-        if (found == null) return;
-        host.themedDialog()
-            .setTitle("Backup encontrado 💾")
-            .setMessage("Fiz uma checagem e encontrei um backup salvo dos seus dados do VICTOR CRIA (perfil, configurações, pastas, pranchetas e mídias).\n\nQuer reinstalar esses dados agora? As mídias serão reimportadas dos caminhos salvos e baixadas de novo das URLs, automaticamente.")
-            .setPositiveButton("Reinstalar meus dados", (d, w) -> restoreFrom(host, found))
-            .setNegativeButton("Agora não", null)
-            .show();
+                        || host.store.booksFolderUri.trim().isEmpty())
+                && (host.store.booksFolderName == null
+                        || host.store.booksFolderName.trim().isEmpty());
+        if (!empty) return false;
+        // instalados: qualquer arquivo nos registros/pastas conta
+        java.io.File base = host.getFilesDir();
+        for (String dir : new String[]{InstalledThemes.DIR,
+                InstalledIconPacks.DIR, InstalledMascotPacks.DIR,
+                InstalledAiBackgrounds.DIR, SiteFavicons.DIR}) {
+            if (dirHasFiles(new java.io.File(base, dir))) return false;
+        }
+        // prefs com estado do usuário (default de tema/aparência que o
+        // próprio app grava ao abrir não conta sozinho)
+        try {
+            android.content.SharedPreferences vc = host.getSharedPreferences(
+                    "victorcria", android.content.Context.MODE_PRIVATE);
+            for (String key : new String[]{"ai_bg_id", "ai_bg_prompt",
+                    "pdf_externo", "menu_order", "theme_bg"}) {
+                String v = vc.getString(key, "");
+                if (v != null && !v.trim().isEmpty()) return false;
+            }
+            if (vc.getBoolean("theme_photo", false)) return false;
+            android.content.SharedPreferences ap = host.getSharedPreferences(
+                    "victorcria_aparencia", android.content.Context.MODE_PRIVATE);
+            for (String key : new String[]{"font_installed_id",
+                    "preset_installed_id", "icon_pack_installed_id"}) {
+                String v = ap.getString(key, "");
+                if (v != null && !v.trim().isEmpty()) return false;
+            }
+            android.content.SharedPreferences ui = host.getSharedPreferences(
+                    "victorcria_ui", android.content.Context.MODE_PRIVATE);
+            if (ui.getBoolean("accessibility", false)) return false;
+            for (String key : ui.getAll().keySet()) {
+                if (key.startsWith("lasturl_")) return false;
+            }
+        } catch (Exception ignored) {
+            return false; // na dúvida, não oferece sobrescrever
+        }
+        return true;
+    }
+
+    private static boolean dirHasFiles(java.io.File dir) {
+        java.io.File[] kids = dir == null ? null : dir.listFiles();
+        if (kids == null) return false;
+        for (java.io.File k : kids) {
+            if (k.isFile() && k.length() > 0) return true;
+            if (k.isDirectory() && dirHasFiles(k)) return true;
+        }
+        return false;
+    }
+
+    static void checkAutoBackup(MainActivity host) {
+        // Checagem ao abrir: há backup salvo do usuário (pasta do celular
+        // ou pasta externa do app)? Se o app está vazio (reinstalação ou
+        // atualização), pergunta se quer reinstalar os dados do backup.
+        // Busca+validação fora da UI (ZIP pode ser grande); reconfere o
+        // vazio na UI antes de mostrar, p/ não oferecer sobre uso novo.
+        if (!isEmptyApp(host)) return;
+        new Thread(() -> {
+            android.net.Uri phone = BackupUtil.findPhoneBackup(host);
+            java.io.File auto = phone == null
+                    ? BackupUtil.findAutoBackup(host) : null;
+            android.net.Uri found = phone != null ? phone
+                    : (auto != null ? android.net.Uri.fromFile(auto) : null);
+            if (found == null) return;
+            host.runOnUiThread(() -> {
+                if (host.isFinishing() || host.isDestroyed()) return;
+                if (!isEmptyApp(host)) return;
+                host.themedDialog()
+                    .setTitle("Backup encontrado 💾")
+                    .setMessage("Fiz uma checagem e encontrei um backup salvo dos seus dados do VICTOR CRIA (perfil, configurações, pastas, pranchetas e mídias).\n\nQuer reinstalar esses dados agora? As mídias serão reimportadas dos caminhos salvos e baixadas de novo das URLs, automaticamente.")
+                    .setPositiveButton("Reinstalar meus dados", (d, w) -> restoreFrom(host, found))
+                    .setNegativeButton("Agora não", null)
+                    .show();
+            });
+        }).start();
     }
 }

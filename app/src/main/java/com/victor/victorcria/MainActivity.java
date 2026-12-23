@@ -207,6 +207,11 @@ public class MainActivity extends Activity {
     // como acesso anterior; voltar do diálogo revela o menu
     String menuStayNavKey = null;
     int menuStayDialogs = 0;
+    // geração do fechamento STAY: postDelayed de 180ms de um
+    // diálogo não fecha o menu de outro aberto depois
+    int menuStayGeneration = 0;
+    // busca aberta por ação do submenu: focar + teclado ao montar
+    boolean focusSearchPending = false;
     boolean splashShowing = false;
     boolean splashShownOnce = false;
     boolean homeMenuShownOnOpen = false;
@@ -2707,6 +2712,10 @@ public class MainActivity extends Activity {
             this.menuSettledOnce = true;
             this.homeMenuShownOnOpen = false;
             openHomeMenuOnce();
+            // showMainMenu pode ter retornado cedo (fechando/root
+            // nulo) sem consumir a flag: ela vazava e o próximo
+            // menu abria assentado, sem animação. Consome aqui.
+            this.menuSettledOnce = false;
         }
         if (this.mainMenuOverlay != null) {
             this.mainMenuOverlay.setImportantForAccessibility(
@@ -2778,15 +2787,15 @@ public class MainActivity extends Activity {
      *  save agrupado — usado antes de exportar (local/Drive/pasta) e no
      *  fim do onPause, para nenhum backup sair atrasado nem perder o
      *  trecho final se o processo morrer em segundo plano. */
-    public void flushAllPendingSaves() {
-        if (this.store == null || this.restoringBackup) return;
+    public boolean flushAllPendingSaves() {
+        if (this.store == null || this.restoringBackup) return false;
         accumulateStudyTime();
         this.studyUnsaved = false;
         if (this.readerController != null && this.readerController.readerOpen
                 && this.readerController.readerBook != null) {
             this.readerController.readerBook.lastPage = this.readerController.readerPage;
         }
-        this.store.saveNow();
+        return this.store.saveNow();
     }
 
     public void saveStoreAsyncCoalesced() {
@@ -3333,6 +3342,84 @@ public class MainActivity extends Activity {
         this.navStack.dropSameAs(now);
     }
 
+    /** Retrocesso hierárquico único dos botões ‹ internos e das
+     *  ações "Voltar…" do submenu: vai ao pai SEM empilhar a tela
+     *  de origem (empilhar era o ping-pong: voltar retornava à
+     *  pasta/prancheta/lixeira que o ‹ tinha fechado). A pilha
+     *  continua valendo para o acesso anterior ao pai. */
+    void hierarchicalBack(Runnable toParent) {
+        this.suppressNavPush = true;
+        if (toParent != null) toParent.run();
+        this.navStack.hierarchicalBackTo(navEntryNow());
+        this.lastNavEntry = navEntryNow();
+    }
+
+    /** Troca de aba não carrega busca: query/openMenus de uma aba
+     *  vazavam para as outras (filtro fantasma + voltar comendo
+     *  aperto) e o teclado ficava sobre a aba nova. */
+    void clearSearchState() {
+        this.query = "";
+        this.openMenus.clear();
+        this.focusSearchPending = false;
+        hideKeyboard();
+    }
+
+    void hideKeyboard() {
+        try {
+            android.view.View focused = getCurrentFocus();
+            if (focused != null) focused.clearFocus();
+            InputMethodManager imm = (InputMethodManager)
+                    getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null && this.root != null) {
+                imm.hideSoftInputFromWindow(
+                        this.root.getWindowToken(), 0);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Abrir busca pela ação do submenu: monta a linha já com
+     *  foco e teclado (antes abria sem foco e o usuário tinha
+     *  que tocar no campo). Tela retida revelada: acha o campo
+     *  já montado pela tag. */
+    void openSearch(String key) {
+        this.openMenus.add(key);
+        this.focusSearchPending = true;
+        render();
+        if (this.contentFrame != null) {
+            this.contentFrame.post(this::focusPendingSearchField);
+        }
+    }
+
+    void focusPendingSearchField() {
+        if (!this.focusSearchPending || this.contentFrame == null) return;
+        android.view.View field = findViewWithTag(
+                this.contentFrame, "vc-search");
+        if (field == null) return;
+        this.focusSearchPending = false;
+        field.requestFocus();
+        try {
+            InputMethodManager imm = (InputMethodManager)
+                    getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(field,
+                        InputMethodManager.SHOW_IMPLICIT);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Girar/fechar menu de imediato: cancela o animador do
+     *  conteúdo e desfaz o recuo — sem isso o conteúdo ficava
+     *  recuado/esmaecido atrás de menu nenhum. */
+    void resetContentAfterMenuClose() {
+        this.transitionSeq++;
+        if (this.contentFrame != null) {
+            TransitionAnim.cancelPending(this.contentFrame);
+            resetContentTransform();
+        }
+        clearTransitionSnapshot();
+        this.transitionAnimating = false;
+    }
+
     /** Um nível de retrocesso entre telas: restaura o acesso
      *  anterior da pilha (aba/pasta/prancheta/lixeira/cores),
      *  com a tela viva retida e a rolagem onde parou. */
@@ -3381,26 +3468,13 @@ public class MainActivity extends Activity {
 
     private boolean doHandleBack() {
         if (this.splashShowing) return true; // voltar não age atrás da tela de início
-        // camada mais interna primeiro: escolha -> menu -> submenu,
-        // um nível por aperto, revelando o acesso anterior montado
-        if (this.mainMenuOverlay != null) {
-            MainMenuViews.backMenuLevel(this);
-            return true;
-        }
-        // busca aberta pelo submenu: voltar recolhe a busca e
-        // retorna ao submenu (acesso anterior), não ao conteúdo
-        if (!this.openMenus.isEmpty() && this.currentTopic == null
-                && !this.socialWebOpen
-                && !this.readerController.readerOpen) {
-            this.openMenus.clear();
-            this.query = "";
-            this.refreshFilteredTopics();
-            this.refreshFilteredImages();
-            this.readerController.refreshFilteredBooks();
-            render();
-            showTabSubmenu();
-            return true;
-        }
+        // camada visual mais interna primeiro, um nível por aperto:
+        // pop-up de notas/junção (acima do menu, inclusive quando
+        // aberto pelo submenu STAY) -> menu -> site/leitor/
+        // visualizador -> modos da tela (reorganizar/seleção/tela
+        // cheia) -> busca -> seção da loja -> pilha de telas.
+        // Antes a busca vinha antes do visualizador/reorganizar/
+        // tela cheia e comia o aperto de quem estava por cima.
         if (this.notesPopup != null && this.notesPopup.isShowing()) {
             this.notesPopup.dismiss();
             return true;
@@ -3408,6 +3482,10 @@ public class MainActivity extends Activity {
         if (this.tabsController.jointPopup != null
                 && this.tabsController.jointPopup.isShowing()) {
             this.tabsController.jointPopup.dismiss();
+            return true;
+        }
+        if (this.mainMenuOverlay != null) {
+            MainMenuViews.backMenuLevel(this);
             return true;
         }
         if (this.socialPopupClosing) {
@@ -3439,14 +3517,6 @@ public class MainActivity extends Activity {
             closeViewerAnimated();
             return true;
         }
-        if (this.trashOpen) {
-            if (popNavStack()) return true;
-            this.suppressNavPush = true;
-            this.trashOpen = false;
-            this.tab = TAB_PROFILE;
-            render();
-            return true;
-        }
         if (this.reorderImagesMode || this.reorderFoldersMode) {
             finishReorder();
             return true;
@@ -3456,10 +3526,31 @@ public class MainActivity extends Activity {
             render();
             return true;
         }
-        if (this.appFullscreen || this.boardFullscreen) {
-            this.appFullscreen = false;
-            this.boardFullscreen = false;
+        // tela cheia: um modo por voltar, e só o que está valendo
+        // nesta tela (pasta/lixeira têm cabeçalho próprio: flag
+        // velha ali é limpa sem consumir o aperto)
+        int fsTarget = MenuNavigation.fullscreenBackTarget(
+                this.appFullscreen, this.boardFullscreen,
+                this.tab == TAB_BOARD && this.boardOpen,
+                this.currentTopic == null && !this.trashOpen);
+        if (fsTarget != 0) {
+            if (fsTarget == 2) this.boardFullscreen = false;
+            else this.appFullscreen = false;
             render();
+            return true;
+        }
+        this.boardFullscreen = false;
+        this.appFullscreen = false;
+        // busca aberta pelo submenu: voltar recolhe a busca e
+        // retorna ao submenu (acesso anterior), não ao conteúdo
+        if (!this.openMenus.isEmpty() && this.currentTopic == null
+                && !this.trashOpen) {
+            clearSearchState();
+            this.refreshFilteredTopics();
+            this.refreshFilteredImages();
+            this.readerController.refreshFilteredBooks();
+            render();
+            showTabSubmenu();
             return true;
         }
         // seção aberta da Loja de temas: voltar retorna à lista
@@ -3468,27 +3559,39 @@ public class MainActivity extends Activity {
             ThemeStore.backToSectionList(this);
             return true;
         }
+        if (this.trashOpen) {
+            if (popNavStack()) return true;
+            hierarchicalBack(() -> {
+                this.trashOpen = false;
+                this.tab = TAB_PROFILE;
+                render();
+            });
+            return true;
+        }
         // entre telas: voltar sempre ao acesso anterior da pilha
         // (aba anterior, pasta, prancheta, lixeira, tópico), um
         // nível por aperto — nunca pula direto nem fecha
         if (popNavStack()) return true;
         if (this.currentTopic != null) {
-            this.suppressNavPush = true;
-            this.currentTopic = null;
-            this.tab = TAB_FOLDERS;
-            render();
+            hierarchicalBack(() -> {
+                this.currentTopic = null;
+                this.tab = TAB_FOLDERS;
+                render();
+            });
             return true;
         }
         if (this.tab == TAB_BOARD && this.boardOpen) {
-            this.suppressNavPush = true;
-            this.boardOpen = false;
-            render();
+            hierarchicalBack(() -> {
+                this.boardOpen = false;
+                render();
+            });
             return true;
         }
         if (this.tab == TAB_COLORS && this.colorsController.colorsTopic > 0) {
-            this.suppressNavPush = true;
-            this.colorsController.colorsTopic = 0;
-            render();
+            hierarchicalBack(() -> {
+                this.colorsController.colorsTopic = 0;
+                render();
+            });
             return true;
         }
         // raiz das telas: voltar de uma aba redireciona ao menu
@@ -3553,7 +3656,9 @@ public class MainActivity extends Activity {
         this.exitSelection();
         this.reorderImagesMode = false;
         this.reorderFoldersMode = false;
-        this.openMenus.clear();
+        clearSearchState();
+        this.appFullscreen = false;
+        this.boardFullscreen = false;
         this.tab = TAB_THEME_STORE;
         this.currentTopic = null;
         render();
@@ -3663,7 +3768,9 @@ public class MainActivity extends Activity {
             // E um aperto só trata uma vez: se o callback preditivo
             // já tratou no DOWN, o UP não trata de novo (BackGuard).
             if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
-                this.backGuard.onKeyDown();
+                // segurar: repetições do mesmo aperto não descem
+                // nível nenhum (repeatCount > 0 é o mesmo aperto)
+                this.backGuard.onKeyDown(keyEvent.getRepeatCount());
             } else if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
                 if (this.backGuard.onKeyUp(android.os.SystemClock.uptimeMillis())) {
                     doHandleBack();
@@ -4195,7 +4302,7 @@ public class MainActivity extends Activity {
         exitSelection();
         this.reorderFoldersMode = false;
         this.reorderImagesMode = false;
-        this.query = "";
+        clearSearchState();
         render();
     }
 
@@ -4207,7 +4314,7 @@ public class MainActivity extends Activity {
         exitSelection();
         this.reorderFoldersMode = false;
         this.reorderImagesMode = false;
-        this.query = "";
+        clearSearchState();
         if (i == 2) {
             this.boardOpen = false;
         }
@@ -4255,7 +4362,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$trashRows$138$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m269lambda$trashRows$138$comvictorvictorcriaMainActivity(Store.TrashImage trashImage) {
-        this.thumbCache.remove(trashImage.item.id);
+        this.thumbLoader.invalidateImage(trashImage.item);
         this.store.deleteTrashImagePermanently(trashImage);
     }
 
@@ -4286,7 +4393,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$trashRows$144$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m275lambda$trashRows$144$comvictorvictorcriaMainActivity(Store.TrashBook trashBook) {
-        this.thumbCache.remove("book:" + trashBook.book.id);
+        this.thumbLoader.invalidateBook(trashBook.book.id);
         this.store.deleteTrashBookPermanently(trashBook);
     }
 
@@ -4548,8 +4655,14 @@ public class MainActivity extends Activity {
             final int scope = this.pendingExportScope;
             final boolean leve = this.pendingExportLeve;
             new Thread(() -> {
+                // flush ANTES de abrir/truncar o destino: se salvar
+                // falhar, o backup anterior naquele arquivo fica intacto
+                if (!this.flushAllPendingSaves()) {
+                    runOnUiThread(() -> toast("Não consegui salvar os dados atuais; exportação cancelada para não gerar backup atrasado."));
+                    return;
+                }
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    this.flushAllPendingSaves(); BackupUtil.exportBackup(this, out, scope, leve);
+                    BackupUtil.exportBackup(this, out, scope, leve);
                     runOnUiThread(() -> toast("Backup exportado (" + BackupUtil.scopeLabel(scope)
                             + (leve ? ", leve" : "") + ")! Guarde esse arquivo."));
                 } catch (Exception e) {
@@ -4560,8 +4673,12 @@ public class MainActivity extends Activity {
         }
         if (i == REQ_EXPORT_BACKUP_LEVE && intent.getData() != null) {
             new Thread(() -> {
+                if (!this.flushAllPendingSaves()) {
+                    runOnUiThread(() -> toast("Não consegui salvar os dados atuais; exportação cancelada para não gerar backup atrasado."));
+                    return;
+                }
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    this.flushAllPendingSaves(); BackupUtil.exportBackup(this, out, true);
+                    BackupUtil.exportBackup(this, out, true);
                     runOnUiThread(() -> toast("Backup leve exportado! Só caminhos e URLs: na restauração o app reimporta e baixa as mídias de novo."));
                 } catch (Exception e) {
                     runOnUiThread(() -> toast("Não consegui exportar o backup leve."));
@@ -4788,6 +4905,14 @@ public class MainActivity extends Activity {
         // diálogos só depois do Iniciar: nada abre por cima da splash
         this.afterSplash = () -> {
             openHomeMenuOnce();
+            // dados corrompidos/recuperados nunca em silencio
+            if (this.store.dataCorruptedOnLoad) {
+                toast("Os dados salvos estavam corrompidos e foram preservados num arquivo de recuperação. Restaure um backup em Backup para recuperar tudo.");
+            } else if (this.store.restoreRecoveryFailed) {
+                toast("Uma restauração interrompida não pôde ser desfeita por completo. Confira seus dados e restaure um backup se algo faltar.");
+            } else if (this.store.dataRecoveredFromTmp) {
+                toast("Dados recuperados do salvamento interrompido.");
+            }
             BackupRestore.checkAutoBackup(this);
             UpdateUtil.checkForUpdate(this, false);
             UpdateUtil.checkMuseUpdate(this, false);
@@ -4833,9 +4958,8 @@ public class MainActivity extends Activity {
             CookieManager.getInstance().flush();
         } catch (Exception unused) {
         }
-        if (this.socialPopupOverlay != null) {
-            closeSocialPopup(false);
-        }
+        // pilha de popups nunca sobrevive a esta Activity
+        SocialBrowser.forceCloseAllPopups(this);
         for (SocialTab tab : new java.util.ArrayList<>(this.socialTabs.values())) {
             rememberSocialTab(tab);
             if (tab.webView != null) {
@@ -4882,9 +5006,8 @@ public class MainActivity extends Activity {
         if (this.socialWebView != null) {
             try { this.socialWebView.onPause(); } catch (Exception ignored) { }
         }
-        if (this.socialPopupWebView != null) {
-            try { this.socialPopupWebView.onPause(); } catch (Exception ignored) { }
-        }
+        // todos os popups pausam, nao so o do topo
+        SocialBrowser.pauseAllPopups(this);
         flushAllPendingSaves(); // acumula estudo ainda em primeiro plano
         this.appForeground = false;
         this.mainHandler.removeCallbacks(this.studyTicker);
@@ -4921,6 +5044,7 @@ public class MainActivity extends Activity {
                 SocialTab t = this.socialTabs.remove(k);
                 if (t != null && t.webView != null) {
                     rememberSocialTab(t);
+                    SocialBrowser.removeTabFrame(this, t.webView);
                     try {
                         if (t.webView.getParent() instanceof ViewGroup) {
                             ((ViewGroup) t.webView.getParent()).removeView(t.webView);
@@ -4946,9 +5070,7 @@ public class MainActivity extends Activity {
         if (this.socialWebOpen && this.socialWebView != null) {
             try { this.socialWebView.onResume(); } catch (Exception ignored) { }
         }
-        if (this.socialPopupWebView != null) {
-            try { this.socialPopupWebView.onResume(); } catch (Exception ignored) { }
-        }
+        SocialBrowser.resumeTopPopup(this);
         this.appForeground = true;
         BreakReminderReceiver.cancel(this);
         this.lastStudyTickElapsed = SystemClock.elapsedRealtime();
@@ -4966,6 +5088,18 @@ public class MainActivity extends Activity {
         this.miniPlayerHasAccess = hasNotificationListenerAccess;
         this.miniPlayerAccessKnown = true;
         refreshMiniPlayer();
+        // voltou de editor externo (Lightroom): arquivo pode ter
+        // mudado por fora — invalida thumb/capa/prévia da imagem
+        // do visualizador para não mostrar a versão velha
+        if (this.viewerController.open
+                && this.viewerController.image != null) {
+            this.thumbLoader.invalidateImage(
+                    this.viewerController.image);
+            if (this.boardView != null) {
+                this.boardView.invalidateImage(
+                        this.viewerController.image.id);
+            }
+        }
         // voltou ao app: retoma a checagem periodica e confere ja
         // (com respiro interno, sem repetir pop-up da mesma versao)
         if (!this.splashShowing) {

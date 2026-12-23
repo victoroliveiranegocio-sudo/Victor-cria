@@ -60,8 +60,9 @@ public final class DesignTest {
         // superfícies e ícones calmos
         ok("gradiente suave", Design.surfaceDepth(false) < 0.04f
                 && Design.surfaceDepth(true) < 0.04f);
-        ok("fio discreto", Design.hairlineAlpha(false) < 96
-                && Design.hairlineAlpha(true) < 96);
+        ok("separacao por tom sem borda",
+                Design.surfaceDepth(false) > 0.03f
+                && Design.surfaceDepth(true) > 0.025f);
         ok("sombra curta", Design.FLOAT_ELEVATION_DP <= 8);
         ok("ícone com respiro óptico", Design.ICON_OPTICAL_SCALE < 1.30f
                 && Design.ICON_OPTICAL_SCALE > 1.0f);

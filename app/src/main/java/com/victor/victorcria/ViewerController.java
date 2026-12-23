@@ -61,6 +61,14 @@ final class ViewerController {
     private View hint = null;
     private float pendingZoom = 1.0f;
     private float currentZoom = 1.0f;
+    // geracao da sessao do visualizador: deslize/decode de uma
+    // sessao fechada nao age na proxima
+    private int generation = 0;
+    private String shownImageId = null;
+    private int shownIndex = -1;
+    private int shownWidth = -1;
+    private int shownHeight = -1;
+    private int shownChrome = 0;
 
     ViewerController(MainActivity host) {
         this.host = host;
@@ -133,6 +141,9 @@ final class ViewerController {
         }
         enterDirection = 0;
         enterBitmapId = null;
+        generation++;
+        shownImageId = null;
+        shownIndex = -1;
         open = true;
         // abertura é o zoom a partir da miniatura, não a pose
         // de troca de tela por cima dele
@@ -144,6 +155,9 @@ final class ViewerController {
      *  a prévia já está no lugar e vira a imagem enquanto a versão
      *  em alta resolução carrega por cima. */
     private void swipeTo(int direction) {
+        // fechar durante o assentamento do deslize: a troca
+        // agendada nao reabre nem troca imagem atras do fechar
+        if (!open) return;
         int target = index + direction;
         if (target < 0 || target >= list.size()) return;
         ImageRef ref = list.get(target);
@@ -190,16 +204,58 @@ final class ViewerController {
                 if (bitmap == null) return;
                 host.runOnUiThread(() -> {
                     if (!open || image == null
-                            || !currentId.equals(image.id)) return;
+                            || !currentId.equals(image.id)) {
+                        if (!previewCache.containsValue(bitmap)) {
+                            bitmap.recycle();
+                        }
+                        return;
+                    }
                     previewCache.put(key, bitmap);
                     preview.setImageBitmap(bitmap);
                 });
             });
         }
-        previewCache.keySet().retainAll(keep);
+        java.util.Iterator<java.util.Map.Entry<String, Bitmap>> it =
+                previewCache.entrySet().iterator();
+        while (it.hasNext()) {
+            java.util.Map.Entry<String, Bitmap> e = it.next();
+            if (!keep.contains(e.getKey())) {
+                it.remove();
+                Bitmap bmp = e.getValue();
+                if (bmp != null && !previewCache.containsValue(bmp)
+                        && (zoom == null
+                                || !(zoom.getDrawable()
+                                        instanceof android.graphics
+                                                .drawable.BitmapDrawable)
+                                || ((android.graphics.drawable
+                                        .BitmapDrawable) zoom
+                                        .getDrawable()).getBitmap()
+                                        != bmp)) {
+                    bmp.recycle();
+                }
+            }
+        }
     }
 
     void show() {
+        // render com o visualizador aberto na MESMA imagem nao
+        // reconstrói a camada (perdia zoom/posicao): so atualiza
+        // titulo/botao de notas no lugar
+        if (open && overlay != null && overlay.getParent() != null
+                && image != null && image.id != null
+                && image.id.equals(shownImageId)
+                && index == shownIndex
+                && host.contentFrame != null
+                && host.contentFrame.getWidth() == shownWidth
+                && host.contentFrame.getHeight() == shownHeight
+                && shownChrome == (Ui.BG * 31 + Ui.ACCENT)
+                && !openAnimPending && enterDirection == 0) {
+            if (notesButton != null) {
+                notesButton.setText(
+                        image.hasNote() ? "✎ Notas" : "+ Notas");
+            }
+            return;
+        }
         // camada sobre a grade VIVA: fechar só remove a camada e a
         // grade já está lá, sem reconstruir/recarregar tudo (era a
         // pausa/travada ao fechar a imagem)
@@ -357,6 +413,11 @@ final class ViewerController {
         hint = text2;
         host.contentFrame.addView(frameLayout,
                 new FrameLayout.LayoutParams(-1, -1));
+        shownImageId = image == null ? null : image.id;
+        shownIndex = index;
+        shownWidth = host.contentFrame.getWidth();
+        shownHeight = host.contentFrame.getHeight();
+        shownChrome = Ui.BG * 31 + Ui.ACCENT;
         // Prévia já no lugar (veio do deslize): mostra na hora, sem
         // piscada, enquanto a alta resolução carrega por cima.
         Bitmap enterBitmap = enterBitmapId != null
@@ -394,11 +455,22 @@ final class ViewerController {
         // das vizinhas entravam antes e atrasavam justamente a
         // imagem que o usuário está esperando ver
         final Store.ImageItem decodeItem = image;
+        final int decodeGeneration = generation;
         host.thumbPool.execute(() -> {
             Bitmap decodeSampled = ImageUtil.decodeSampled(
                     host.store.imageFile(decodeItem), VIEWER_MAX_SIZE);
-            host.runOnUiThread(() -> onDecoded(
-                    progressBar, decodeSampled, zoomImageView, decodeItem));
+            host.runOnUiThread(() -> {
+                if (decodeGeneration != generation) {
+                    if (decodeSampled != null
+                            && !previewCache.containsValue(
+                                    decodeSampled)) {
+                        decodeSampled.recycle();
+                    }
+                    return;
+                }
+                onDecoded(progressBar, decodeSampled,
+                        zoomImageView, decodeItem);
+            });
         });
         loadPreviews(prevPreview, nextPreview);
     }
@@ -408,11 +480,17 @@ final class ViewerController {
                            Store.ImageItem decodeItem) {
         // deslize rápido troca a imagem: decode atrasado não
         // sobrescreve a atual
-        if (!open || decodeItem != image || zoomImageView != zoom) return;
+        if (!open || decodeItem != image || zoomImageView != zoom) {
+            if (bitmap != null
+                    && !previewCache.containsValue(bitmap)) {
+                bitmap.recycle();
+            }
+            return;
+        }
         progressBar.setVisibility(8);
         if (bitmap == null) {
             host.toast("Não consegui abrir esta imagem.");
-            open = false;
+            dismissOverlay();
             host.render();
             return;
         }
@@ -433,7 +511,11 @@ final class ViewerController {
     /** Remove só a camada do visualizador; a grade embaixo continua
      *  viva e intacta, sem recarregar (sem render()). */
     void dismissOverlay() {
+        generation++;
         open = false;
+        shownImageId = null;
+        shownIndex = -1;
+        if (zoom != null) zoom.cancelAllAnimations();
         // sem suprimir a próxima transição: fechar sem render
         // vazava a supressão e comia a animação da troca seguinte
         if (overlay != null && overlay.getParent() instanceof ViewGroup) {

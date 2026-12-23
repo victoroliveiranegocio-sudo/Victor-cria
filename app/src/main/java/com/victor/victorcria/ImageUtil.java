@@ -73,9 +73,11 @@ public final class ImageUtil {
 
     public static Bitmap loadOrCreateThumb(File file, File file2, int i) {
         Bitmap decodeFile;
-        // thumb só vale se for mais novo que a imagem-fonte
-        if (file2.exists() && file2.length() > 0 && file != null
+        // thumb só vale se for mais novo que a fonte E tamanho/dimensões
+        // forem de thumb (arquivo truncado/original copiado regenera)
+        if (file != null && file.exists() && file2.exists()
                 && file2.lastModified() >= file.lastModified()
+                && thumbDimensionsOk(file, file2, i)
                 && (decodeFile = decodeSampled(file2, i)) != null) {
             return decodeFile;
         }
@@ -97,13 +99,26 @@ public final class ImageUtil {
             boolean written;
             try (FileOutputStream fileOutputStream = new FileOutputStream(tmp)) {
                 written = decodeSampled.compress(Bitmap.CompressFormat.JPEG, 82, fileOutputStream);
+                fileOutputStream.flush();
+                fileOutputStream.getFD().sync();
             }
-            if (!written || tmp.length() == 0 || !tmp.renameTo(file2)) {
+            if (!written || tmp.length() == 0) {
                 tmp.delete();
+            } else {
+                // .old+rollback: thumb atual só sai depois do novo entrar
+                FileUtil.atomicReplace(tmp, file2);
             }
         } catch (Exception unused) {
             if (tmp != null) tmp.delete();
         }
         return decodeSampled;
+    }
+
+    private static boolean thumbDimensionsOk(File source, File thumb, int i) {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(thumb.getAbsolutePath(), options);
+        return FileUtil.thumbSizeLooksValid(source.length(), thumb.length(),
+                options.outWidth, options.outHeight, i);
     }
 }

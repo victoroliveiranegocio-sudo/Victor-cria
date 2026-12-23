@@ -25,6 +25,14 @@ public final class Store {
     private final File dataFile;
     private final File imagesDir;
     public int lastPurgedTrashCount;
+    /** data.json ilegível na abertura (cópia guardada como
+     *  data.json.corrompido-*): a UI deve avisar, nunca abrir vazio
+     *  em silêncio como se fosse instalação nova. */
+    public volatile boolean dataCorruptedOnLoad = false;
+    /** data.json principal ilegível, mas o .tmp íntegro assumiu. */
+    public volatile boolean dataRecoveredFromTmp = false;
+    /** Journal de restauração não pôde ser desfeito/concluído na abertura. */
+    public volatile boolean restoreRecoveryFailed = false;
     private final File thumbsDir;
     public final List<Topic> topics = new ArrayList();
     public final List<Board> boards = new ArrayList();
@@ -326,6 +334,14 @@ public final class Store {
         this.booksDir = file3;
         File file4 = new File(context.getCacheDir(), "book-thumbs");
         this.bookThumbsDir = file4;
+        // crash no meio de uma restauração: journal decide desfazer ou
+        // concluir ANTES de ler data.json/mídias (nunca estado misturado)
+        try {
+            this.restoreRecoveryFailed =
+                    !BackupUtil.recoverInterruptedRestore(context, filesDir);
+        } catch (Exception ignored) {
+            this.restoreRecoveryFailed = true;
+        }
         file.mkdirs();
         file2.mkdirs();
         file3.mkdirs();
@@ -344,8 +360,11 @@ public final class Store {
     /** Float finito e dentro de faixa: NaN/Infinity de backup editado
      *  não pode travar a prancheta nem todos os saves futuros. */
     private static float finiteFloat(double v, float fallback, float min, float max) {
-        if (Double.isNaN(v) || Double.isInfinite(v)) return fallback;
-        return Math.max(min, Math.min(max, (float) v));
+        return FileUtil.finiteFloat(v, fallback, min, max);
+    }
+
+    private static float finiteFloat(float v, float fallback, float min, float max) {
+        return FileUtil.finiteFloat(v, fallback, min, max);
     }
 
     private static Board boardFromJson(JSONObject jSONObject) {
@@ -407,18 +426,18 @@ public final class Store {
         jSONObject.put("id", board.id);
         jSONObject.put("name", board.name);
         jSONObject.put("createdAt", board.createdAt);
-        jSONObject.put("scale", board.scale);
-        jSONObject.put("tx", board.tx);
-        jSONObject.put("ty", board.ty);
+        jSONObject.put("scale", finiteFloat(board.scale, 1.0f, 0.15f, 5.0f));
+        jSONObject.put("tx", finiteFloat(board.tx, 0.0f, -100000f, 100000f));
+        jSONObject.put("ty", finiteFloat(board.ty, 0.0f, -100000f, 100000f));
         JSONArray jSONArray = new JSONArray();
         for (BoardItem boardItem : board.items) {
             JSONObject jSONObject2 = new JSONObject();
             jSONObject2.put("id", boardItem.id);
             jSONObject2.put("imageId", boardItem.imageId);
-            jSONObject2.put("x", boardItem.x);
-            jSONObject2.put("y", boardItem.y);
-            jSONObject2.put("w", boardItem.w);
-            jSONObject2.put("h", boardItem.h);
+            jSONObject2.put("x", finiteFloat(boardItem.x, 0.0f, -100000f, 100000f));
+            jSONObject2.put("y", finiteFloat(boardItem.y, 0.0f, -100000f, 100000f));
+            jSONObject2.put("w", finiteFloat(boardItem.w, 220.0f, 1.0f, 10000f));
+            jSONObject2.put("h", finiteFloat(boardItem.h, 220.0f, 1.0f, 10000f));
             jSONArray.put(jSONObject2);
         }
         jSONObject.put("items", jSONArray);
@@ -438,11 +457,20 @@ public final class Store {
             return null;
         }
         String optString = jSONObject.optString("file", "");
-        if (optString.contains("/") || optString.contains("\\") || optString.contains("..")) optString = "";
+        if (!optString.isEmpty() && !FileUtil.isSafeFlatFileName(optString)) {
+            return null; // file com travessia não vira caminho
+        }
         if (optString.isEmpty() && jSONObject.optString("uri", "").isEmpty()) {
             return null;
         }
-        Book book = new Book(jSONObject.optString("id", idOf(new File(optString))), jSONObject.optString("title", "Sem título"), optString, jSONObject.optLong("addedAt", 0L));
+        String bookId = jSONObject.optString("id", "");
+        if (bookId.isEmpty() || bookId.length() > 4096) {
+            bookId = optString.isEmpty() ? UUID.randomUUID().toString()
+                    : idOf(new File(optString));
+        }
+        // id de livro externo é documentId (pode ter / e :): ele nunca
+        // vira caminho — bookThumbFile usa hash p/ id não chapado
+        Book book = new Book(bookId, jSONObject.optString("title", "Sem título"), optString, jSONObject.optLong("addedAt", 0L));
         book.pageCount = jSONObject.optInt("pageCount", 0);
         book.fileSize = jSONObject.optLong("fileSize", 0L);
         book.lastPage = Math.max(0, jSONObject.optInt("lastPage", 0));
@@ -487,10 +515,15 @@ public final class Store {
             return null;
         }
         String optString = jSONObject.optString("file", "");
-        if (optString.isEmpty() || optString.contains("/") || optString.contains("\\") || optString.contains("..")) {
+        if (!FileUtil.isSafeFlatFileName(optString)) {
             return null;
         }
-        ImageItem imageItem = new ImageItem(jSONObject.optString("id", idOf(new File(optString))), optString, jSONObject.optLong("addedAt", 0L));
+        String imageId = jSONObject.optString("id", idOf(new File(optString)));
+        if (!FileUtil.isSafeFlatId(imageId)) {
+            // id vira nome do thumb: id hostil não entra (nem como caminho)
+            return null;
+        }
+        ImageItem imageItem = new ImageItem(imageId, optString, jSONObject.optLong("addedAt", 0L));
         imageItem.note = jSONObject.optString("note", "");
         imageItem.title = jSONObject.optString("title", "");
         imageItem.sourceKey = jSONObject.optString("sourceKey", "");
@@ -510,14 +543,11 @@ public final class Store {
         return jSONObject;
     }
 
-    private void load() {
-        JSONObject optJSONObject;
-        Book bookFromJson;
-        JSONObject optJSONObject2;
-        JSONObject optJSONObject3;
-        JSONObject optJSONObject4;
-        ImageItem imageFromJson;
-        Book bookFromJson2;
+    /** Reset COMPLETO e consistente de todo o estado em memória:
+     *  abertura, recuperação pelo .tmp e corrupção usam o mesmo —
+     *  nenhum campo (mascote, miniplayer, grade, ordenação...) herda
+     *  valor de uma leitura parcial que falhou no meio. */
+    private void resetStateToDefaults() {
         this.topics.clear();
         this.boards.clear();
         this.palettes.clear();
@@ -533,7 +563,6 @@ public final class Store {
         this.trashBoards.clear();
         this.trashBooks.clear();
         this.studyTime.clear();
-        int i = 1;
         this.breakRemindersEnabled = true;
         this.breakIntervalMinutes = 25;
         this.nextBreakReminderAt = 0L;
@@ -544,6 +573,9 @@ public final class Store {
         this.breakSuggestionIndex = 0;
         this.breakSnoozeCount = 0;
         this.breakLastEntrySide = -1;
+        this.mascotId = "xereka";
+        this.mascotPackId = "";
+        this.profileMascotId = "";
         this.trashEnabled = true;
         this.miniPlayerEnabled = true;
         this.miniPlayerPosX = -1.0f;
@@ -554,6 +586,59 @@ public final class Store {
         this.profileFocus = "";
         this.booksFolderUri = "";
         this.booksFolderName = "";
+    }
+
+    /** Duplicados id/file vindos de backup editado: a primeira
+     *  ocorrência fica, as seguintes saem — dois itens com o mesmo
+     *  arquivo fariam apagar um apagar a mídia do outro. */
+    private void dedupeLoaded() {
+        java.util.Set<String> topicIds = new HashSet<>();
+        this.topics.removeIf(t -> t.id == null || !topicIds.add(t.id));
+        java.util.Set<String> boardIds = new HashSet<>();
+        this.boards.removeIf(b -> b.id == null || !boardIds.add(b.id));
+        java.util.Set<String> paletteIds = new HashSet<>();
+        this.palettes.removeIf(pl -> pl.id == null || !paletteIds.add(pl.id));
+        java.util.Set<String> socialIds = new HashSet<>();
+        this.socialLinks.removeIf(sl -> sl.id == null || !socialIds.add(sl.id));
+        java.util.Set<String> imageIds = new HashSet<>();
+        java.util.Set<String> imageFiles = new HashSet<>();
+        for (Topic t : this.topics) {
+            t.images.removeIf(im -> !imageIds.add(im.id)
+                    || !imageFiles.add(im.fileName));
+        }
+        this.trashImages.removeIf(ti -> ti.item == null
+                || !imageIds.add(ti.item.id)
+                || !imageFiles.add(ti.item.fileName));
+        for (TrashTopic tt : this.trashTopics) {
+            if (tt.topic != null) {
+                tt.topic.images.removeIf(im -> !imageIds.add(im.id)
+                        || !imageFiles.add(im.fileName));
+            }
+        }
+        java.util.Set<String> bookIds = new HashSet<>();
+        java.util.Set<String> bookFiles = new HashSet<>();
+        this.books.removeIf(b -> !bookIds.add(b.id)
+                || (b.fileName != null && !b.fileName.isEmpty()
+                        && !bookFiles.add(b.fileName)));
+        this.trashBooks.removeIf(tb -> tb.book == null
+                || !bookIds.add(tb.book.id)
+                || (tb.book.fileName != null && !tb.book.fileName.isEmpty()
+                        && !bookFiles.add(tb.book.fileName)));
+        java.util.Set<String> excluded = new HashSet<>();
+        this.excludedBookIds.removeIf(id -> id == null || id.isEmpty()
+                || !excluded.add(id));
+    }
+
+    private void load() {
+        JSONObject optJSONObject;
+        Book bookFromJson;
+        JSONObject optJSONObject2;
+        JSONObject optJSONObject3;
+        JSONObject optJSONObject4;
+        ImageItem imageFromJson;
+        Book bookFromJson2;
+        resetStateToDefaults();
+        int i = 1;
         File tmpFile = new File(this.dataFile.getParentFile(), "data.json.tmp");
         if (!this.dataFile.exists()) {
             // crash no meio da troca: o .tmp completo (com fsync) é a cópia boa
@@ -726,8 +811,8 @@ public final class Store {
                     }
                 }
                 this.miniPlayerEnabled = jSONObject.optBoolean("miniPlayerEnabled", true);
-                this.miniPlayerPosX = (float) jSONObject.optDouble("miniPlayerPosX", -1.0d);
-                this.miniPlayerPosY = (float) jSONObject.optDouble("miniPlayerPosY", -1.0d);
+                this.miniPlayerPosX = finiteFloat(jSONObject.optDouble("miniPlayerPosX", -1.0d), -1.0f, -1.0f, 1.0f);
+                this.miniPlayerPosY = finiteFloat(jSONObject.optDouble("miniPlayerPosY", -1.0d), -1.0f, -1.0f, 1.0f);
                 this.miniPlayerCollapsed = jSONObject.optBoolean("miniPlayerCollapsed", false);
                 long currentTimeMillis = System.currentTimeMillis();
                 JSONArray optJSONArray10 = jSONObject.optJSONArray("trashImages");
@@ -781,26 +866,25 @@ public final class Store {
                         }
                     }
                 }
+                dedupeLoaded();
                 pruneBoards();
             } finally {
             }
         } catch (Exception unused) {
             // antes de declarar corrupção: o .tmp pode ser a cópia boa
             File tmp2 = new File(this.dataFile.getParentFile(), "data.json.tmp");
-            if (tmp2.exists() && tmp2.length() > 2) {
+            if (tmp2.exists() && tmp2.length() > 2
+                    && tmp2.length() <= 64L * 1024 * 1024) {
                 try {
                     String txt = new String(java.nio.file.Files.readAllBytes(
                             tmp2.toPath()), StandardCharsets.UTF_8);
                     new JSONObject(txt); // valida
                     this.dataFile.renameTo(new File(this.dataFile.getParentFile(),
                             "data.json.corrompido-" + System.currentTimeMillis()));
-                    tmp2.renameTo(this.dataFile);
-                    this.topics.clear(); this.boards.clear(); this.palettes.clear();
-                    this.books.clear(); this.excludedBookIds.clear();
-                    this.studyItems.clear(); this.favoriteLessons.clear();
-                    this.socialLinks.clear(); this.trashImages.clear();
-                    this.trashTopics.clear(); this.trashBoards.clear();
-                    this.trashBooks.clear(); this.studyTime.clear();
+                    if (!tmp2.renameTo(this.dataFile)) {
+                        throw new java.io.IOException("tmp não assumiu");
+                    }
+                    this.dataRecoveredFromTmp = true;
                     load();
                     return;
                 } catch (Exception ignoredTmp) { }
@@ -811,43 +895,34 @@ public final class Store {
                             "data.json.corrompido-" + System.currentTimeMillis()));
                 }
             } catch (Exception ignored) { }
-            this.topics.clear();
-            this.boards.clear();
-            this.palettes.clear();
-            this.books.clear();
-            this.excludedBookIds.clear();
-            this.studyItems.clear();
-            this.favoriteLessons.clear();
-            this.socialLinks.clear();
-            this.trashImages.clear();
-            this.trashTopics.clear();
-            this.trashBoards.clear();
-            this.trashBooks.clear();
-            this.studyTime.clear();
-            this.breakRemindersEnabled = true;
-            this.breakIntervalMinutes = 25;
-            this.nextBreakReminderAt = 0L;
-            this.breakBoardId = "";
-            this.breakBoardName = "";
-            this.breakSessionStartedAt = 0L;
-            this.breakPauseEndsAt = 0L;
-            this.breakSuggestionIndex = 0;
-            this.breakSnoozeCount = 0;
-            this.breakLastEntrySide = -1;
-            this.trashEnabled = true;
-            this.pinterestUrl = "";
-            this.booksFolderUri = "";
-            this.booksFolderName = "";
+            // sinaliza p/ UI avisar e reseta TUDO do mesmo jeito:
+            // abrir vazio em silêncio fingiria instalação nova
+            this.dataCorruptedOnLoad = true;
+            resetStateToDefaults();
         }
     }
 
-    private void permanentDeleteBook(Book book) {
-        if (book.fileName != null && !book.fileName.isEmpty()) {
-            bookFile(book).delete();
-        } else if (!this.excludedBookIds.contains(book.id)) {
+    /** Estado final ANTES do save: livro externo excluído entra em
+     *  excludedBookIds junto com a remoção, no mesmo saveNow — nunca
+     *  gravado depois (crash entre os dois ressuscitaria o livro). */
+    private void preparePermanentDeleteBook(Book book) {
+        if ((book.fileName == null || book.fileName.isEmpty())
+                && !this.excludedBookIds.contains(book.id)) {
             this.excludedBookIds.add(book.id);
         }
+    }
+
+    /** Só arquivos, e só depois do save confirmado. */
+    private void deleteBookFiles(Book book) {
+        if (book.fileName != null && !book.fileName.isEmpty()) {
+            bookFile(book).delete();
+        }
         bookThumbFile(book).delete();
+    }
+
+    private void permanentDeleteBook(Book book) {
+        preparePermanentDeleteBook(book);
+        deleteBookFiles(book);
     }
 
     private static Topic topicFromJson(JSONObject jSONObject) {
@@ -915,7 +990,7 @@ public final class Store {
     }
 
     public File bookThumbFile(Book book) {
-        return new File(this.bookThumbsDir, book.id + ".jpg");
+        return new File(this.bookThumbsDir, FileUtil.safeThumbFileName(book.id));
     }
 
     public void clearStudyTime() {
@@ -925,8 +1000,10 @@ public final class Store {
 
     public void deleteBook(Book book) {
         this.books.remove(book);
-        saveNow(); // remoção persistida ANTES de apagar o arquivo
-        permanentDeleteBook(book);
+        preparePermanentDeleteBook(book); // excluded no mesmo save
+        // remoção persistida ANTES de apagar o arquivo; save falhou = fica
+        // (retry grava a remoção; crash antes disso devolve o livro)
+        if (saveNow()) deleteBookFiles(book);
     }
 
     public void deleteImage(Topic topic, ImageItem imageItem) {
@@ -935,14 +1012,13 @@ public final class Store {
             topic.touch();
         }
         pruneBoards();
-        saveNow();
-        deleteImageFiles(imageItem);
+        if (saveNow()) deleteImageFiles(imageItem);
     }
 
     public void deleteTopic(Topic topic) {
         this.topics.remove(topic);
         pruneBoards();
-        saveNow();
+        if (!saveNow()) return; // arquivos ficam até persistir
         Iterator<ImageItem> it = topic.images.iterator();
         while (it.hasNext()) {
             deleteImageFiles(it.next());
@@ -956,21 +1032,20 @@ public final class Store {
 
     public void deleteTrashBookPermanently(TrashBook trashBook) {
         this.trashBooks.remove(trashBook);
-        saveNow();
-        permanentDeleteBook(trashBook.book);
+        preparePermanentDeleteBook(trashBook.book);
+        if (saveNow()) deleteBookFiles(trashBook.book);
     }
 
     public void deleteTrashImagePermanently(TrashImage trashImage) {
         this.trashImages.remove(trashImage);
         pruneBoards();
-        saveNow();
-        deleteImageFiles(trashImage.item);
+        if (saveNow()) deleteImageFiles(trashImage.item);
     }
 
     public void deleteTrashTopicPermanently(TrashTopic trashTopic) {
         this.trashTopics.remove(trashTopic);
         pruneBoards();
-        saveNow();
+        if (!saveNow()) return;
         Iterator<ImageItem> it = trashTopic.topic.images.iterator();
         while (it.hasNext()) {
             deleteImageFiles(it.next());
@@ -989,13 +1064,16 @@ public final class Store {
         this.trashTopics.clear();
         this.trashBoards.clear();
         this.trashBooks.clear();
+        for (TrashBook t : deadBooks) preparePermanentDeleteBook(t.book);
         pruneBoards();
-        if (trashCount > 0) saveNow();
+        // só apaga arquivo com a remoção persistida; falhou, tudo fica
+        // em disco e o retry do save conclui a parte dos dados
+        if (trashCount > 0 && !saveNow()) return trashCount;
         for (TrashImage t : deadImages) deleteImageFiles(t.item);
         for (TrashTopic t : deadTopics) {
             for (ImageItem im : t.topic.images) deleteImageFiles(im);
         }
-        for (TrashBook t : deadBooks) permanentDeleteBook(t.book);
+        for (TrashBook t : deadBooks) deleteBookFiles(t.book);
         return trashCount;
     }
 
@@ -1055,7 +1133,7 @@ public final class Store {
     }
 
     public File newImageFile(String str) {
-        return new File(this.imagesDir, UUID.randomUUID().toString() + "." + str);
+        return new File(this.imagesDir, UUID.randomUUID().toString() + "." + FileUtil.safeExtension(str));
     }
 
     public File profilePhotoFile() {
@@ -1088,8 +1166,10 @@ public final class Store {
                 if (imageIds.contains(item.imageId)) {
                     if (sb.length() > 0) sb.append('\n');
                     sb.append(board.id).append('|').append(item.id).append('|').append(item.imageId)
-                      .append('|').append(item.x).append('|').append(item.y)
-                      .append('|').append(item.w).append('|').append(item.h);
+                      .append('|').append(finiteFloat(item.x, 0f, -100000f, 100000f))
+                      .append('|').append(finiteFloat(item.y, 0f, -100000f, 100000f))
+                      .append('|').append(finiteFloat(item.w, 220f, 1f, 10000f))
+                      .append('|').append(finiteFloat(item.h, 220f, 1f, 10000f));
                 }
             }
         }
@@ -1106,8 +1186,10 @@ public final class Store {
                 if (!board.id.equals(f[0]) || board.findItem(f[1]) != null) continue;
                 try {
                     board.items.add(new BoardItem(f[1], f[2],
-                            Float.parseFloat(f[3]), Float.parseFloat(f[4]),
-                            Float.parseFloat(f[5]), Float.parseFloat(f[6])));
+                            finiteFloat(Float.parseFloat(f[3]), 0f, -100000f, 100000f),
+                            finiteFloat(Float.parseFloat(f[4]), 0f, -100000f, 100000f),
+                            finiteFloat(Float.parseFloat(f[5]), 220f, 1f, 10000f),
+                            finiteFloat(Float.parseFloat(f[6]), 220f, 1f, 10000f)));
                 } catch (Exception ignored) { }
             }
         }
@@ -1139,44 +1221,47 @@ public final class Store {
     }
 
     public int purgeExpiredTrash(long j) {
-        int i = 0;
-        for (int size = this.trashImages.size() - 1; size >= 0; size--) {
-            TrashImage trashImage = this.trashImages.get(size);
-            if (TrashUtil.isExpired(trashImage.deletedAt, j)) {
-                deleteImageFiles(trashImage.item);
-                this.trashImages.remove(size);
-                i++;
-            }
+        // coleta e remove em memória, persiste, e SÓ ENTÃO apaga os
+        // arquivos: purge que apagava antes do save deixava referência
+        // viva apontando p/ arquivo morto se o processo caísse no meio
+        java.util.List<TrashImage> deadImages = new ArrayList<>();
+        java.util.List<TrashTopic> deadTopics = new ArrayList<>();
+        java.util.List<TrashBoard> deadBoards = new ArrayList<>();
+        java.util.List<TrashBook> deadBooks = new ArrayList<>();
+        for (TrashImage t : this.trashImages) {
+            if (TrashUtil.isExpired(t.deletedAt, j)) deadImages.add(t);
         }
-        for (int size2 = this.trashTopics.size() - 1; size2 >= 0; size2--) {
-            TrashTopic trashTopic = this.trashTopics.get(size2);
-            if (TrashUtil.isExpired(trashTopic.deletedAt, j)) {
-                Iterator<ImageItem> it = trashTopic.topic.images.iterator();
-                while (it.hasNext()) {
-                    deleteImageFiles(it.next());
-                }
-                this.trashTopics.remove(size2);
-                i++;
-            }
+        for (TrashTopic t : this.trashTopics) {
+            if (TrashUtil.isExpired(t.deletedAt, j)) deadTopics.add(t);
         }
-        for (int size3 = this.trashBoards.size() - 1; size3 >= 0; size3--) {
-            if (TrashUtil.isExpired(this.trashBoards.get(size3).deletedAt, j)) {
-                this.trashBoards.remove(size3);
-                i++;
-            }
+        for (TrashBoard t : this.trashBoards) {
+            if (TrashUtil.isExpired(t.deletedAt, j)) deadBoards.add(t);
         }
-        for (int size4 = this.trashBooks.size() - 1; size4 >= 0; size4--) {
-            TrashBook trashBook = this.trashBooks.get(size4);
-            if (TrashUtil.isExpired(trashBook.deletedAt, j)) {
-                permanentDeleteBook(trashBook.book);
-                this.trashBooks.remove(size4);
-                i++;
-            }
+        for (TrashBook t : this.trashBooks) {
+            if (TrashUtil.isExpired(t.deletedAt, j)) deadBooks.add(t);
         }
-        if (i > 0) {
-            pruneBoards();
-            save();
+        int i = deadImages.size() + deadTopics.size()
+                + deadBoards.size() + deadBooks.size();
+        if (i == 0) return 0;
+        this.trashImages.removeAll(deadImages);
+        this.trashTopics.removeAll(deadTopics);
+        this.trashBoards.removeAll(deadBoards);
+        this.trashBooks.removeAll(deadBooks);
+        for (TrashBook t : deadBooks) preparePermanentDeleteBook(t.book);
+        pruneBoards();
+        if (!saveNow()) {
+            // não persistiu: desfaz em memória também, nada foi apagado
+            this.trashImages.addAll(deadImages);
+            this.trashTopics.addAll(deadTopics);
+            this.trashBoards.addAll(deadBoards);
+            this.trashBooks.addAll(deadBooks);
+            return 0;
         }
+        for (TrashImage t : deadImages) deleteImageFiles(t.item);
+        for (TrashTopic t : deadTopics) {
+            for (ImageItem im : t.topic.images) deleteImageFiles(im);
+        }
+        for (TrashBook t : deadBooks) deleteBookFiles(t.book);
         return i;
     }
 
@@ -1279,19 +1364,28 @@ public final class Store {
                 return t;
             });
     private java.util.concurrent.ScheduledFuture<?> pendingSave;
+    private java.util.concurrent.ScheduledFuture<?> pendingRetry;
     private volatile boolean frozenForRestore = false;
 
+    public boolean isFrozenForRestore() {
+        return frozenForRestore;
+    }
+
     /** Congela gravações da Store antiga durante a restauração de backup:
-     *  cancela o save pendente e bloqueia save/flush até descongelar, para
-     *  nunca gravar por cima dos dados recém-restaurados. */
+     *  cancela save pendente E retry de save que falhou, e bloqueia
+     *  save/flush/saveNowLocked até descongelar — nenhum caminho grava
+     *  por cima dos dados recém-restaurados. Só descongela em falha da
+     *  restauração; sucesso sem restart permanece congelada. */
     public synchronized void freezeForRestore() {
         frozenForRestore = true;
         if (this.pendingSave != null) { this.pendingSave.cancel(false); this.pendingSave = null; }
+        if (this.pendingRetry != null) { this.pendingRetry.cancel(false); this.pendingRetry = null; }
     }
 
+    /** Só p/ restauração que FALHOU antes de substituir os dados. */
     public synchronized void unfreezeAfterRestore() {
         frozenForRestore = false;
-        save(); // restauração falhou: volta a persistir o estado atual
+        save(); // volta a persistir o estado atual
     }
 
     /** Agenda a gravação agrupando chamadas seguidas (350 ms): salvar
@@ -1304,50 +1398,57 @@ public final class Store {
                 350, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
-    /** Grava já, se houver gravação pendente (pausa/exportar backup). */
-    public synchronized void flushSave() {
-        if (frozenForRestore) return;
+    /** Grava já, se houver pendência. True = nada pendente ou gravou;
+     *  false = congelada ou gravação falhou (export deve abortar). */
+    public synchronized boolean flushSave() {
+        if (frozenForRestore) return false;
         if (this.pendingSave != null) {
             this.pendingSave.cancel(false);
             this.pendingSave = null;
-            saveNowLocked();
+            return saveNowLocked();
         }
+        return true;
     }
 
-    /** Grava agora, mesmo sem pendência (flush completo antes de exportar). */
-    public synchronized void saveNow() {
-        if (frozenForRestore) return;
+    /** Grava agora, mesmo sem pendência. Retorna sucesso/erro —
+     *  chamadores antigos que ignoram o retorno continuam compilando;
+     *  export/backup devem abortar com false em vez de sair atrasado. */
+    public synchronized boolean saveNow() {
+        if (frozenForRestore) return false;
         if (this.pendingSave != null) { this.pendingSave.cancel(false); this.pendingSave = null; }
-        saveNowLocked();
+        return saveNowLocked();
     }
 
-    private boolean saveRetryScheduled = false;
-
-    private synchronized void saveNowLocked() {
+    private synchronized boolean saveNowLocked() {
+        // trava dentro do caminho de gravação, não só nos chamadores:
+        // tarefa já enfileirada esperando o lock quando o freeze chegou
+        // (cancel(false) não a alcança) para aqui, sem gravar
+        if (frozenForRestore) return false;
         for (int attempt = 0; attempt < 4; attempt++) {
+            if (frozenForRestore) return false;
             try {
                 saveNowLockedOnce();
-                return;
+                return true;
             } catch (java.util.ConcurrentModificationException cme) {
                 // mutação concorrente durante a serialização: tenta de novo
                 try { Thread.sleep(40L); } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt(); return;
+                    Thread.currentThread().interrupt(); return false;
                 }
             } catch (Exception e) {
                 android.util.Log.e("VictorCria", "save falhou", e);
-                if (!saveRetryScheduled && !frozenForRestore) {
-                    saveRetryScheduled = true;
-                    this.saveExecutor.schedule(() -> {
+                if (this.pendingRetry == null && !frozenForRestore) {
+                    this.pendingRetry = this.saveExecutor.schedule(() -> {
                         synchronized (Store.this) {
-                            saveRetryScheduled = false;
-                            saveNowLocked();
+                            Store.this.pendingRetry = null;
+                            if (!Store.this.frozenForRestore) saveNowLocked();
                         }
                     }, 2000, java.util.concurrent.TimeUnit.MILLISECONDS);
                 }
-                return;
+                return false;
             }
         }
         save(); // reagenda agrupado; nunca perde em silêncio
+        return false;
     }
 
     private synchronized void saveNowLockedOnce() {
@@ -1554,6 +1655,7 @@ public final class Store {
                         throw new java.io.IOException("rename data.json falhou");
                     }
                 }
+                FileUtil.syncDir(this.dataFile.getParentFile());
             } finally {
             }
         } catch (java.util.ConcurrentModificationException cme) {
@@ -1586,7 +1688,7 @@ public final class Store {
     }
 
     public File thumbFile(ImageItem imageItem) {
-        return new File(this.thumbsDir, imageItem.id + ".jpg");
+        return new File(this.thumbsDir, FileUtil.safeThumbFileName(imageItem.id));
     }
 
     public boolean toggleFavoriteLesson(FavoriteLesson favoriteLesson) {

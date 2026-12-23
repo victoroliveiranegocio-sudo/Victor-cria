@@ -18,6 +18,8 @@ import android.widget.ScrollView;
 final class MainMenuViews {
     private MainMenuViews() { }
 
+    private static int tabsSectionGeneration = 0;
+
     static java.util.List<Integer> menuOrder(MainActivity host) {
         java.util.List<Integer> order = new java.util.ArrayList<>();
         String saved;
@@ -108,7 +110,7 @@ final class MainMenuViews {
         syncMenuTop(host);
         host.mainMenuClosing = false;
         addMenuOverlay(host, frame.overlay);
-        if (settled || host.animationsReduced()) {
+        if (settled || !TransitionAnim.enabled(host)) {
             frame.overlay.setAlpha(1.0f);
             if (frame.scrim != null) frame.scrim.setAlpha(1.0f);
             for (int i = 0; i < frame.overlay.getChildCount(); i++) {
@@ -177,7 +179,8 @@ final class MainMenuViews {
         }
         // desfoque/véu só esmaecem quando a pilha inteira fecha;
         // descer um nível mantém o fundo da camada anterior
-        if (closeAll || below == null) {
+        if ((closeAll || below == null)
+                && TransitionAnim.enabled(host)) {
             for (MenuFrame f : host.menuFrames) {
                 if (f.scrim != null) {
                     f.scrim.animate().cancel();
@@ -194,7 +197,8 @@ final class MainMenuViews {
                     }
                 }
             }
-        } else if (top.scrim != null) {
+        } else if (top.scrim != null
+                && TransitionAnim.enabled(host)) {
             top.scrim.animate().cancel();
             top.scrim.animate().alpha(0.0f).setDuration(dur)
                     .setInterpolator(MotionCurves.STANDARD).start();
@@ -226,7 +230,7 @@ final class MainMenuViews {
             syncMenuTop(host);
             host.mainMenuClosing = false;
         };
-        if (host.animationsReduced() || top.drawer == null) {
+        if (!TransitionAnim.enabled(host) || top.drawer == null) {
             finish.run();
             if (after != null) after.run();
             if (closeAll || below == null) {
@@ -286,12 +290,25 @@ final class MainMenuViews {
     }
 
     static void closeMainMenuImmediately(MainActivity host) {
+        host.menuStayGeneration++;
         for (MenuFrame f : host.menuFrames) {
-            if (f.overlay != null
-                    && f.overlay.getParent() instanceof ViewGroup) {
-                ((ViewGroup) f.overlay.getParent()).removeView(f.overlay);
+            if (f.drawer != null) {
+                TransitionAnim.cancelPending(f.drawer);
+            }
+            if (f.scrim != null) f.scrim.animate().cancel();
+            if (f.overlay != null) {
+                f.overlay.animate().cancel();
+                for (int i = 0; i < f.overlay.getChildCount(); i++) {
+                    f.overlay.getChildAt(i).animate().cancel();
+                }
+                if (f.overlay.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) f.overlay.getParent())
+                            .removeView(f.overlay);
+                }
             }
         }
+        // girar com menu aberto: conteudo nao fica recuado
+        host.resetContentAfterMenuClose();
         host.menuFrames.clear();
         host.menuLevels.clearLevels();
         host.menuStayNavKey = null;
@@ -314,8 +331,12 @@ final class MainMenuViews {
      *  como acesso anterior, exatamente onde estava. */
     static void onMenuStayDialogClosed(MainActivity host) {
         if (host.menuFrames.isEmpty()) return;
+        final int generation = host.menuStayGeneration;
         host.mainHandler.postDelayed(() -> {
-            if (host.menuFrames.isEmpty()
+            // outro dialogo/acao STAY abriu no meio dos 180ms:
+            // este fechamento velho nao fecha o menu novo
+            if (generation != host.menuStayGeneration
+                    || host.menuFrames.isEmpty()
                     || host.menuStayDialogs > 0) return;
             String key = host.menuStayNavKey;
             host.menuStayNavKey = null;
@@ -373,8 +394,25 @@ final class MainMenuViews {
         if (action.kind == MenuAction.CHOICE) {
             showChoice(host, action);
         } else if (action.kind == MenuAction.STAY) {
+            final int generation = ++host.menuStayGeneration;
             host.menuStayNavKey = host.navKeyNow();
             action.run.run();
+            // nada rastreado abriu (sem dialogo/notas/pop-up):
+            // a chave nao fica orfa para fechar o menu depois
+            if (host.root != null) {
+                host.root.post(() -> {
+                    boolean tracked = host.menuStayDialogs > 0
+                            || (host.notesPopup != null
+                                    && host.notesPopup.isShowing())
+                            || (host.tabsController.jointPopup != null
+                                    && host.tabsController.jointPopup
+                                            .isShowing());
+                    if (!tracked
+                            && generation == host.menuStayGeneration) {
+                        host.menuStayNavKey = null;
+                    }
+                });
+            }
         } else {
             closeMainMenuAnimated(host, action.run);
         }
@@ -393,6 +431,8 @@ final class MainMenuViews {
         card.setBackground(UiChrome.popupBg(host));
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(true);
+        // area vazia do cartao consome o toque (nao cai no scrim)
+        card.setClickable(true);
         android.widget.TextView title = host.text(
                 AppIcons.clean(action.label), 17.0f, Ui.TEXT, true);
         card.addView(title);
@@ -478,10 +518,14 @@ final class MainMenuViews {
 
     private static void goTab(MainActivity host, int tabIndex) {
         // acesso anterior era o menu: voltar da aba escolhida
-        // retorna a ele (um nível), não fecha nem pula ao conteúdo
+        // retorna a ele (um nível), não fecha nem pula ao conteúdo.
+        // Pilha reescrita para [menu]: empilhar menu sobre a pilha
+        // velha enterrava telas inalcancaveis embaixo.
         host.suppressNavPush = true;
-        host.navStack.push(new NavStack.Entry(-1, null, null,
-                false, false, 0), host.navEntryNow());
+        host.navStack.resetToMenuBase();
+        host.clearSearchState();
+        host.appFullscreen = false;
+        host.boardFullscreen = false;
         // trocar de aba pelo menu fecha visualizador/leitor com
         // segurança (página do livro salva, grade viva intacta)
         if (host.viewerController.open) {
@@ -497,7 +541,6 @@ final class MainMenuViews {
         host.exitSelection();
         host.reorderImagesMode = false;
         host.reorderFoldersMode = false;
-        host.openMenus.clear();
         if (host.socialWebOpen) {
             // fecha o site já mirando a aba escolhida (página/rolagem salvas)
             host.socialReturnTab = tabIndex;
@@ -561,9 +604,12 @@ final class MainMenuViews {
             int count = host.store.trashCount();
             if (count > 0) a.add(MenuAction.stay("🗑️  Esvaziar a lixeira", false,
                     () -> host.tabsController.m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(count, null)));
-            a.add(new MenuAction("‹  Voltar ao Perfil", false, () -> {
-                host.trashOpen = false; host.tab = MainActivity.TAB_PROFILE; host.render();
-            }));
+            a.add(new MenuAction("‹  Voltar ao Perfil", false, () ->
+                    host.hierarchicalBack(() -> {
+                        host.trashOpen = false;
+                        host.tab = MainActivity.TAB_PROFILE;
+                        host.render();
+                    })));
             return a;
         }
         if (host.currentTopic != null) {
@@ -580,16 +626,19 @@ final class MainMenuViews {
                 if (host.reorderImagesMode) host.finishReorder(); else host.enterImageReorder(topic);
             }));
             a.add(MenuAction.stay("⋮  Opções da pasta", false, () -> host.folderOptions(topic)));
-            a.add(new MenuAction("‹  Voltar às Pastas", false, () -> {
-                host.currentTopic = null; host.tab = 1; host.render();
-            }));
+            a.add(new MenuAction("‹  Voltar às Pastas", false, () ->
+                    host.hierarchicalBack(() -> {
+                        host.exitSelection();
+                        host.currentTopic = null; host.tab = 1;
+                        host.render();
+                    })));
             return a;
         }
         switch (host.tab) {
             case 0: // Imagens
                 a.add(new MenuAction("🔎  Buscar imagens ou notas",
                         host.openMenus.contains("imagens"), () -> {
-                    host.openMenus.add("imagens"); host.render();
+                    host.openSearch("imagens");
                 }));
                 a.add(MenuAction.stay("＋  Adicionar imagens", false, host::pickFolderThenImages));
                 a.add(new MenuAction("Todas as imagens", !host.onlyWithNotes,
@@ -603,7 +652,7 @@ final class MainMenuViews {
             case 1: // Pastas
                 a.add(new MenuAction("🔎  Buscar nas suas pastas",
                         host.openMenus.contains("pastas"), () -> {
-                    host.openMenus.add("pastas"); host.render();
+                    host.openSearch("pastas");
                 }));
                 a.add(MenuAction.stay("＋  Nova pasta", false, () -> host.promptName("Nova pasta", "",
                         name -> { host.currentTopic = host.store.addTopic(name); host.render(); })));
@@ -646,14 +695,18 @@ final class MainMenuViews {
                         name -> host.openBoard(host.store.addBoard(name)))));
                 a.add(MenuAction.stay("❓  Ajuda da prancheta", false, host::showBoardHelp));
                 if (host.boardOpen) a.add(new MenuAction("⇄  Trocar de prancheta", false,
-                        () -> { host.boardOpen = false; host.render(); }));
+                        () -> host.hierarchicalBack(() -> {
+                            host.boardOpen = false; host.render();
+                        })));
                 if (host.boardOpen) a.add(new MenuAction("‹  Voltar às pranchetas", false,
-                        () -> { host.boardOpen = false; host.render(); }));
+                        () -> host.hierarchicalBack(() -> {
+                            host.boardOpen = false; host.render();
+                        })));
                 break;
             case 3: // Livros
                 a.add(new MenuAction("🔎  Buscar nos seus livros",
                         host.openMenus.contains("livros"), () -> {
-                    host.openMenus.add("livros"); host.render();
+                    host.openSearch("livros");
                 }));
                 a.add(MenuAction.stay("＋  Adicionar livros", false, () -> host.readerController.bookAddOptions()));
                 a.add(MenuAction.stay("📁  Escolher/trocar pasta de PDFs", false,
@@ -897,6 +950,7 @@ final class MainMenuViews {
         card.setBackground(UiChrome.popupBg(host));
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(true);
+        card.setClickable(true);
         android.widget.TextView title = host.text(
                 currentScreenName(host), 17.0f, Ui.TEXT, true);
         card.addView(title);
@@ -1004,9 +1058,15 @@ final class MainMenuViews {
      *  retorna a ele) ou como base (abertura/retorno da aba; só
      *  dele o voltar pede confirmação de saída). */
     static void showMainMenu(MainActivity host, boolean base) {
-        if (host.root == null || host.mainMenuClosing) return;
+        if (host.root == null || host.mainMenuClosing) {
+            host.menuSettledOnce = false; // nao vaza p/ proximo menu
+            return;
+        }
         MenuFrame top = topFrame(host);
-        if (top != null && top.level == MenuNavigation.LEVEL_MAIN) return;
+        if (top != null && top.level == MenuNavigation.LEVEL_MAIN) {
+            host.menuSettledOnce = false;
+            return;
+        }
         final boolean stacked = top != null;
         // menu da abertura: já nasce assentado atrás da splash
         // opaca, para o fundo desfocado ser ele de verdade
@@ -1028,6 +1088,9 @@ final class MainMenuViews {
         drawer.setBackground(UiChrome.popupBg(host));
         drawer.setElevation(0f);
         drawer.setClipToOutline(true);
+        // area vazia da gaveta consome o toque: nao cai no scrim
+        // (no menu-base isso abria a confirmacao de saida)
+        drawer.setClickable(true);
         // cabeçalho em todas as abas, igual ao Perfil: só a foto
         // do usuário com a capa por trás e, abaixo, o nome dele
         // (versão/data/nome do app ficam no rodapé centralizado)
@@ -1103,7 +1166,14 @@ final class MainMenuViews {
         final java.util.List<Integer> order = menuOrder(host);
         final Runnable[] renderPage = new Runnable[1];
         final int[] pageDirection = {0};
-        final Runnable adapt = () -> adaptMenuItems(host, menuRefs);
+        final java.util.List<MenuRef> pageRefs =
+                new java.util.ArrayList<>();
+        final Runnable adapt = () -> {
+            java.util.List<MenuRef> all =
+                    new java.util.ArrayList<>(menuRefs);
+            all.addAll(pageRefs);
+            adaptMenuItems(host, all);
+        };
         // grade 2 colunas de botões com ícone lado a lado
         java.util.function.BiConsumer<java.util.List<? extends View>, Integer> addGrid =
                 (buttons, minHeightDp) -> {
@@ -1133,6 +1203,9 @@ final class MainMenuViews {
             }
         };
         renderPage[0] = () -> {
+            // refs da pagina anterior saem junto com as vistas:
+            // menuRefs nao cresce a cada troca de pagina
+            pageRefs.clear();
             listBox.removeAllViews();
             drawerScroll.scrollTo(0, 0);
             String page = nav.current();
@@ -1155,7 +1228,7 @@ final class MainMenuViews {
                     renderPage[0].run();
                 });
                 sections.add(toActions);
-                menuRefs.add(new MenuRef(toActions, false, false));
+                pageRefs.add(new MenuRef(toActions, false, false));
                 Button toTabs = menuGridButton(host,
                         "🧭  Abas do app\n" + names.length + " abas", false, 84);
                 toTabs.setOnClickListener(v -> {
@@ -1163,7 +1236,7 @@ final class MainMenuViews {
                     renderPage[0].run();
                 });
                 sections.add(toTabs);
-                menuRefs.add(new MenuRef(toTabs, false, false));
+                pageRefs.add(new MenuRef(toTabs, false, false));
                 addGrid.accept(sections, 84);
             } else if (MenuNavigation.ACTIONS.equals(page)) {
                 java.util.List<Button> buttons = new java.util.ArrayList<>();
@@ -1173,7 +1246,7 @@ final class MainMenuViews {
                             action.selected, 76);
                     item.setOnClickListener(v -> runMenuAction(host, action));
                     buttons.add(item);
-                    menuRefs.add(new MenuRef(item, action.selected, false));
+                    pageRefs.add(new MenuRef(item, action.selected, false));
                 }
                 addGrid.accept(buttons, 76);
             } else {
@@ -1184,7 +1257,7 @@ final class MainMenuViews {
                 hintLp.bottomMargin = host.dp(6);
                 hint.setLayoutParams(hintLp);
                 listBox.addView(hint);
-                menuRefs.add(new MenuRef(hint, false, true));
+                pageRefs.add(new MenuRef(hint, false, true));
                 Button toActions = menuGridButton(host,
                         "🎨  Nesta tela · " + currentScreenName(host)
                                 + "  ›", false, 64);
@@ -1199,7 +1272,7 @@ final class MainMenuViews {
                         host.dp(ButtonLayoutStandard.STACK_GAP_DP);
                 toActions.setLayoutParams(toActionsLp);
                 listBox.addView(toActions);
-                menuRefs.add(new MenuRef(toActions, false, false));
+                pageRefs.add(new MenuRef(toActions, false, false));
                 final java.util.List<View> buttons = new java.util.ArrayList<>();
                 for (int pos = 0; pos < order.size(); pos++) {
                     final int tabIndex = order.get(pos);
@@ -1247,6 +1320,19 @@ final class MainMenuViews {
                             cell.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
                             cell.bringToFront();
                             handle.setAlpha(1.0f);
+                            // so depois de levantar a rolagem e
+                            // bloqueada; antes, arrastar a alca
+                            // rola a lista normalmente
+                            if (handle.getParent() != null
+                                    && handle.getParent().getParent()
+                                            != null
+                                    && handle.getParent().getParent()
+                                            .getParent() != null) {
+                                handle.getParent().getParent()
+                                        .getParent()
+                                        .requestDisallowInterceptTouchEvent(
+                                                true);
+                            }
                         };
                         private void preview(int target) {
                             float cellW = cell.getWidth()
@@ -1284,13 +1370,6 @@ final class MainMenuViews {
                                 // segurando a alça antes de reordenar
                                 v.postDelayed(lift,
                                         MenuNavigation.REORDER_HOLD_MS);
-                                if (v.getParent() != null
-                                        && v.getParent().getParent() != null
-                                        && v.getParent().getParent()
-                                                .getParent() != null) {
-                                    v.getParent().getParent().getParent()
-                                            .requestDisallowInterceptTouchEvent(true);
-                                }
                                 return true;
                             } else if (e.getActionMasked()
                                     == android.view.MotionEvent.ACTION_MOVE) {
@@ -1366,7 +1445,7 @@ final class MainMenuViews {
                         }
                     });
                     buttons.add(cell);
-                    menuRefs.add(new MenuRef(item, current, false));
+                    pageRefs.add(new MenuRef(item, current, false));
                 }
                 addGrid.accept(buttons, 72);
             }
@@ -1479,7 +1558,7 @@ final class MainMenuViews {
         overlay.post(adapt);
     }
 
-    /** Seção "Abas do app" reutilizável (linha separadora + abas na
+    /** Seção "Abas do app" reutilizável (respiro + abas na
      *  ordem salva), para diálogos como Cores/Loja também terem a
      *  continuidade de navegação do menu unificado. */
     static void addTabsSection(MainActivity host, LinearLayout box, Runnable beforeNavigate) {
@@ -1487,9 +1566,8 @@ final class MainMenuViews {
                           "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda",
                           "🔗  Histórico de links", "💾  Backup",
                           "🛍️  Loja de temas"};
+        // sem linha separadora: só o respiro marca a seção
         View divider = new View(host);
-        divider.setBackgroundColor(
-                ColorUtil.withAlpha(UiChrome.popupInk(), 34));
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
         divLp.setMargins(0, host.dp(16), 0, host.dp(4));
         box.addView(divider, divLp);
@@ -1542,8 +1620,17 @@ final class MainMenuViews {
             item.setLayoutParams(lp);
             item.setOnClickListener(v -> {
                 if (beforeNavigate != null) beforeNavigate.run();
-                // espera a saída suave do diálogo antes de trocar de tela
-                host.mainHandler.postDelayed(() -> goTab(host, target), Motion.delay(200L));
+                // espera a saida do dialogo, mas com token: outro
+                // toque/navegacao no meio cancela este destino
+                // (postDelayed cego trocava de aba por cima)
+                final int generation = ++tabsSectionGeneration;
+                final String navKey = host.navKeyNow();
+                host.mainHandler.postDelayed(() -> {
+                    if (generation == tabsSectionGeneration
+                            && navKey.equals(host.navKeyNow())) {
+                        goTab(host, target);
+                    }
+                }, Motion.delay(200L));
             });
             tabsBox.addView(item);
         }

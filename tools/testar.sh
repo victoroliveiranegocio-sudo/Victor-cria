@@ -57,7 +57,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/MenuNavigation.java \
   app/src/main/java/com/victor/victorcria/NavStack.java \
   app/src/main/java/com/victor/victorcria/UpdateCheckPolicy.java \
-  app/src/test/java/com/victor/victorcria/MenuMotionUpdateTest.java
+  app/src/test/java/com/victor/victorcria/MenuMotionUpdateTest.java \
+  app/src/test/java/com/victor/victorcria/AuditNavMediaTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
@@ -82,6 +83,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuMotionUpdateTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardOrientationTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardLayersTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AuditNavMediaTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""
@@ -107,3 +109,30 @@ if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name androi
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.EmbeddedFontsTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconStylesTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ThemePresetsTest .
+
+# auditoria de ponta a ponta (dados/sites/temas): compila o app
+# inteiro contra android.jar com R gerado dos usos, sem APK
+python3 - "$OUT" <<'PYEOF'
+import pathlib, re, sys
+out = pathlib.Path(sys.argv[1])
+src = pathlib.Path("app/src/main/java")
+refs = {}
+for f in src.rglob("*.java"):
+    for kind, name in re.findall(r"\bR\.(\w+)\.(\w+)", f.read_text(encoding="utf-8", errors="ignore")):
+        refs.setdefault(kind, set()).add(name)
+lines = ["package com.victor.victorcria;", "public final class R {"]
+for kind in sorted(refs):
+    lines.append("  public static final class %s {" % kind)
+    for i, name in enumerate(sorted(refs[kind]), 1):
+        lines.append("    public static final int %s = %d;" % (name, i))
+    lines.append("  }")
+lines.append("}")
+(out / "R.java").write_text("\n".join(lines), encoding="utf-8")
+PYEOF
+find app/src/main/java -name '*.java' > "$OUT/audit-sources.txt"
+echo "$OUT/R.java" >> "$OUT/audit-sources.txt"
+echo "app/src/test/java/com/victor/victorcria/AuditDataTest.java" >> "$OUT/audit-sources.txt"
+echo "app/src/test/java/com/victor/victorcria/AuditSitesThemesTest.java" >> "$OUT/audit-sources.txt"
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/javac" -encoding UTF-8 -cp "$AJAR" -d "$OUT" @"$OUT/audit-sources.txt"
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.AuditDataTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.AuditSitesThemesTest

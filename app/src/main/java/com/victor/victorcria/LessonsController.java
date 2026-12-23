@@ -307,10 +307,17 @@ final class LessonsController {
 
         if (trim.isEmpty()) {
 
+            // busca vazia cancela a em andamento E destrava o botão
             this.lessonSearchGeneration++;
-
+            this.lessonSearching = false;
+            this.lessonStatus = this.lessonResults.isEmpty() ? ""
+                    : this.lessonResults.size()
+                            + " aulas recomendadas para \""
+                            + this.lessonQuery
+                            + "\" — toque numa para assistir.";
             host.toast("Digite o assunto da aula. Ex.: fundamentos do desenho");
-
+            if (host.tab == MainActivity.TAB_LESSONS
+                    && !host.socialWebOpen) host.render();
             return;
 
         }
@@ -357,17 +364,23 @@ final class LessonsController {
 
         boolean z = this.prioritizePt;
 
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda246
+        try {
+            host.ioPool.execute(new Runnable() {
 
-            @Override // java.lang.Runnable
+                @Override // java.lang.Runnable
 
-            public final void run() {
+                public final void run() {
 
-                m138lambda$searchLessons$206$comvictorvictorcriaMainActivity(trim, z, i);
+                    m138lambda$searchLessons$206$comvictorvictorcriaMainActivity(trim, z, i);
 
-            }
+                }
 
-        });
+            });
+        } catch (RuntimeException e) {
+            this.lessonSearching = false;
+            this.lessonStatus = "⚠ Não consegui iniciar a busca agora. Tente de novo.";
+            host.render();
+        }
 
     }
 

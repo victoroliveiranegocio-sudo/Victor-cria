@@ -68,6 +68,80 @@ final class ThemeStore {
         host.openThemeStoreTab();
     }
 
+    // downloads em andamento por conjunto/link: segundo toque
+    // no mesmo não duplica rede nem instalação
+    private static final java.util.Set<String> DOWNLOADS_IN_FLIGHT =
+            java.util.Collections.synchronizedSet(
+                    new java.util.HashSet<>());
+
+    static boolean beginDownload(MainActivity host, String key) {
+        if (DOWNLOADS_IN_FLIGHT.add(key)) return true;
+        host.toast("Esse download já está em andamento.");
+        return false;
+    }
+
+    static void endDownload(String key) {
+        DOWNLOADS_IN_FLIGHT.remove(key);
+    }
+
+    private static boolean activityAlive(MainActivity host) {
+        return host != null && !host.isFinishing()
+                && !host.isDestroyed();
+    }
+
+    /** Conclusão de download: diálogo/loja só com Activity viva
+     *  e usuário ainda no contexto da loja; fora disso (outra
+     *  aba, site aberto) só toast, sem arrancar do lugar. */
+    static void finishDownload(MainActivity host, String title,
+                               String message) {
+        if (!activityAlive(host)) return;
+        if (host.socialWebOpen
+                || host.tab != MainActivity.TAB_THEME_STORE) {
+            host.toast(message);
+            return;
+        }
+        show(host);
+        if (!activityAlive(host)) return;
+        host.themedDialog()
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    private interface DownloadWork {
+        String run() throws Exception;
+    }
+
+    private static void runDownload(MainActivity host, String key,
+                                    String startToast,
+                                    DownloadWork work,
+                                    String failTitle, String okTitle) {
+        if (!beginDownload(host, key)) return;
+        host.toast(startToast);
+        try {
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = work.run();
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "download inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                } finally {
+                    endDownload(key);
+                }
+                final String done = message;
+                host.runOnUiThread(() -> finishDownload(host,
+                        done.startsWith("Não instalei")
+                                ? failTitle : okTitle, done));
+            });
+        } catch (RuntimeException e) {
+            endDownload(key);
+            host.toast("Não consegui iniciar o download agora.");
+        }
+    }
+
     static boolean hasOpenSection() { return openSection != null; }
 
     /** Seção aberta, p/ a chave de transição do render. */
@@ -298,9 +372,11 @@ final class ThemeStore {
                 Appearance.Preset preset = Appearance.PRESETS[idx];
                 boolean active = Appearance.preset == idx
                         && Appearance.installedPresetId.isEmpty();
-                LinearLayout card = presetCard(host, preset, active, images, null);
+                LinearLayout card = presetCard(host, preset, active, images, null, "");
                 card.setOnClickListener(v -> {
-                    if (Appearance.preset == idx) return; // já ativo: sem render à toa
+                    if (Appearance.preset == idx
+                            && Appearance.installedPresetId.isEmpty())
+                        return; // já ativo: sem render à toa
                     Appearance.applyPreset(host, idx);
                     host.render();
                     host.toast("Tema aplicado: " + preset.name);
@@ -340,7 +416,8 @@ final class ThemeStore {
                                            Appearance.Preset preset,
                                            boolean active,
                                            Bitmap[] images,
-                                           Button remove) {
+                                           Button remove,
+                                           String effectiveInstalledFontId) {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(10));
@@ -353,7 +430,7 @@ final class ThemeStore {
         PresetPreview preview = new PresetPreview(host, preset,
                 images == null ? null : images[0],
                 images == null ? null : images[1],
-                profileName, profileFocus);
+                profileName, profileFocus, effectiveInstalledFontId);
         card.addView(preview, new LinearLayout.LayoutParams(-1, -2));
         TextView name = host.text(preset.name + (active ? "  ✓" : ""), 15.0f,
                 active ? Ui.ACCENT_TEXT : Ui.TEXT, true);
@@ -430,21 +507,33 @@ final class ThemeStore {
             if (dim == 1) { // ícone: o botão mostra o glifo de verdade no estilo
                 int savedStyle = Appearance.iconStyle;
                 String savedPack = Appearance.installedIconPackId;
-                Appearance.iconStyle = value;
-                // prévia do estilo desenhado, mesmo com pacote em uso
-                Appearance.installedIconPackId = "";
-                chip.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
-                        host.dp(30), selected ? Ui.ACCENT : Ui.SURFACE_ALT),
-                        null, null, null);
-                chip.setCompoundDrawablePadding(host.dp(10));
-                Appearance.iconStyle = savedStyle;
-                Appearance.installedIconPackId = savedPack;
+                try {
+                    Appearance.iconStyle = value;
+                    // prévia do estilo desenhado, mesmo com pacote em uso
+                    Appearance.installedIconPackId = "";
+                    chip.setCompoundDrawables(AppIcons.forGlyph(
+                            AppIcons.PALETTE, host.dp(30),
+                            selected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                            null, null, null);
+                    chip.setCompoundDrawablePadding(host.dp(10));
+                } finally {
+                    Appearance.iconStyle = savedStyle;
+                    Appearance.installedIconPackId = savedPack;
+                }
             }
             if (dim == 2) { // fonte: o próprio botão mostra a fonte
                 int saved = Appearance.font;
-                Appearance.font = value;
-                chip.setTypeface(Appearance.typeface(false));
-                Appearance.font = saved;
+                String savedInstalled = Appearance.installedFontId;
+                try {
+                    Appearance.font = value;
+                    // sem limpar a instalada, todos os botões
+                    // mostravam a fonte instalada
+                    Appearance.installedFontId = "";
+                    chip.setTypeface(Appearance.typeface(false));
+                } finally {
+                    Appearance.font = saved;
+                    Appearance.installedFontId = savedInstalled;
+                }
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
             lp.topMargin = host.dp(6);
@@ -461,7 +550,12 @@ final class ThemeStore {
                     refresh.run();
                     return;
                 }
-                if (Appearance.dimensionValue(dim) == value) return;
+                // fonte embutida já salva mas com instalada ativa:
+                // tocar nela volta para a embutida (não é no-op)
+                if (Appearance.dimensionValue(dim) == value
+                        && !(dim == 2
+                                && !Appearance.installedFontId.isEmpty()))
+                    return;
                 Appearance.setDimension(host, dim, value);
                 host.render();
                 refresh.run();
@@ -536,29 +630,11 @@ final class ThemeStore {
             }
             if (holder[0] != null) holder[0].dismiss();
             dismissDialog.run();
-            host.toast("Buscando fontes compatíveis…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledThemes
-                            .installFromLink(host, link);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "link inválido" : e.getMessage())
-                            + ". Nada foi alterado.";
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    ThemeStore.show(host);
-                    host.themedDialog()
-                            .setTitle(done.startsWith("Não instalei")
-                                    ? "Fontes não instaladas"
-                                    : "Fontes do link")
-                            .setMessage(done)
-                            .setPositiveButton("OK", null)
-                            .show();
-                });
-            });
+            runDownload(host, "fonte-link:" + link.toLowerCase(
+                            java.util.Locale.ROOT),
+                    "Buscando fontes compatíveis…",
+                    () -> InstalledThemes.installFromLink(host, link),
+                    "Fontes não instaladas", "Fontes do link");
         });
         box.addView(search);
         holder[0] = host.themedDialog()
@@ -626,7 +702,7 @@ final class ThemeStore {
                             refresh.run();
                         }));
                 LinearLayout card = presetCard(host, previewPreset, active,
-                        images, remove);
+                        images, remove, p.fontId == null ? "" : p.fontId);
                 card.setOnClickListener(v -> {
                     if (active) return;
                     InstalledThemes.applyPreset(host, p);
@@ -657,12 +733,15 @@ final class ThemeStore {
         drawnLp.topMargin = host.dp(6);
         drawn.setLayoutParams(drawnLp);
         String savedPackForDrawn = Appearance.installedIconPackId;
-        Appearance.installedIconPackId = "";
-        drawn.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
-                host.dp(30), drawnSelected ? Ui.ACCENT : Ui.SURFACE_ALT),
-                null, null, null);
-        drawn.setCompoundDrawablePadding(host.dp(10));
-        Appearance.installedIconPackId = savedPackForDrawn;
+        try {
+            Appearance.installedIconPackId = "";
+            drawn.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
+                    host.dp(30), drawnSelected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                    null, null, null);
+            drawn.setCompoundDrawablePadding(host.dp(10));
+        } finally {
+            Appearance.installedIconPackId = savedPackForDrawn;
+        }
         drawn.setContentDescription(host.accessibilityOn()
                 ? "Usar o desenho próprio do app" : null);
         drawn.setOnClickListener(v -> {
@@ -1087,29 +1166,11 @@ final class ThemeStore {
             }
             if (holder[0] != null) holder[0].dismiss();
             dismissDialog.run();
-            host.toast("Buscando ícones compatíveis…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledIconPacks
-                            .installFromLink(host, link);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "link inválido" : e.getMessage())
-                            + ". Nada foi alterado.";
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    ThemeStore.show(host);
-                    host.themedDialog()
-                            .setTitle(done.startsWith("Não instalei")
-                                    ? "Ícones não instalados"
-                                    : "Ícones do link")
-                            .setMessage(done)
-                            .setPositiveButton("OK", null)
-                            .show();
-                });
-            });
+            runDownload(host, "icone-link:" + link.toLowerCase(
+                            java.util.Locale.ROOT),
+                    "Buscando ícones compatíveis…",
+                    () -> InstalledIconPacks.installFromLink(host, link),
+                    "Ícones não instalados", "Ícones do link");
         });
         box.addView(search);
         holder[0] = host.themedDialog()
@@ -1134,31 +1195,12 @@ final class ThemeStore {
                 .setTitle("Conjuntos artísticos predefinidos")
                 .setItems(items, (d, w) -> {
                     dismissDialog.run();
-                    host.toast("Gerando conjunto artístico…");
-                    host.ioPool.execute(() -> {
-                        String message;
-                        try {
-                            message = InstalledIconPacks
-                                    .installArtisticSet(host, w);
-                        } catch (Exception e) {
-                            message = "Não instalei: "
-                                    + (e.getMessage() == null
-                                            ? "geração inválida"
-                                            : e.getMessage())
-                                    + ". Nada foi alterado.";
-                        }
-                        final String done = message;
-                        host.runOnUiThread(() -> {
-                            ThemeStore.show(host);
-                            host.themedDialog()
-                                    .setTitle(done.startsWith("Não instalei")
-                                            ? "Ícones não instalados"
-                                            : "Conjunto artístico")
-                                    .setMessage(done)
-                                    .setPositiveButton("OK", null)
-                                    .show();
-                        });
-                    });
+                    runDownload(host, "artistico:" + w,
+                            "Gerando conjunto artístico…",
+                            () -> InstalledIconPacks
+                                    .installArtisticSet(host, w),
+                            "Ícones não instalados",
+                            "Conjunto artístico");
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
@@ -1180,33 +1222,12 @@ final class ThemeStore {
                 .setTitle("Baixar conjunto pronto")
                 .setItems(items, (d, w) -> {
                     dismissDialog.run();
-                    host.toast("Baixando ícones relacionados às funções…");
-                    host.ioPool.execute(() -> {
-                        String message;
-                        try {
-                            message = InstalledIconPacks
-                                    .downloadCatalogSet(host, w);
-                        } catch (Exception e) {
-                            message = "Não instalei: " + (e.getMessage() == null
-                                    ? "download inválido" : e.getMessage())
-                                    + ". Nada foi alterado.";
-                        }
-                        final String done = message;
-                        host.runOnUiThread(() -> {
-                            // resultado em diálogo, nunca só toast
-                            // curto atrás da loja reaberta: sucesso e
-                            // falha (com motivo) ficam visíveis até
-                            // o usuário fechar
-                            ThemeStore.show(host);
-                            host.themedDialog()
-                                    .setTitle(done.startsWith("Não instalei")
-                                            ? "Ícones não instalados"
-                                            : "Conjunto de ícones")
-                                    .setMessage(done)
-                                    .setPositiveButton("OK", null)
-                                    .show();
-                        });
-                    });
+                    runDownload(host, "catalogo:" + w,
+                            "Baixando ícones relacionados às funções…",
+                            () -> InstalledIconPacks
+                                    .downloadCatalogSet(host, w),
+                            "Ícones não instalados",
+                            "Conjunto de ícones");
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
@@ -1235,12 +1256,15 @@ final class ThemeStore {
             row.setBackground(host.roundedBg(Ui.SURFACE_ALT, 14));
             // glifo desenhado atual da função (identificação visual)
             String savedPack = Appearance.installedIconPackId;
-            Appearance.installedIconPackId = "";
             android.widget.ImageView preview = new android.widget.ImageView(host);
-            preview.setImageDrawable(AppIcons.forGlyph(
-                    IconPack.glyphForKey(entry.key), host.dp(32),
-                    Ui.SURFACE_ALT));
-            Appearance.installedIconPackId = savedPack;
+            try {
+                Appearance.installedIconPackId = "";
+                preview.setImageDrawable(AppIcons.forGlyph(
+                        IconPack.glyphForKey(entry.key), host.dp(32),
+                        Ui.SURFACE_ALT));
+            } finally {
+                Appearance.installedIconPackId = savedPack;
+            }
             LinearLayout.LayoutParams pvLp = new LinearLayout.LayoutParams(
                     host.dp(32), host.dp(32));
             pvLp.rightMargin = host.dp(10);
@@ -1500,6 +1524,19 @@ final class ThemeStore {
         prompt.setText(host.getSharedPreferences("victorcria",
                 android.content.Context.MODE_PRIVATE)
                 .getString("ai_bg_prompt", ""));
+        // rascunho salvo ao digitar: sair da loja não perde o texto
+        prompt.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a,
+                                          int b, int c) { }
+            public void onTextChanged(CharSequence s, int a,
+                                      int b, int c) {
+                host.getSharedPreferences("victorcria",
+                        android.content.Context.MODE_PRIVATE).edit()
+                        .putString("ai_bg_prompt",
+                                s == null ? "" : s.toString()).apply();
+            }
+            public void afterTextChanged(android.text.Editable s) { }
+        });
         prompt.setContentDescription(host.accessibilityOn()
                 ? "Descreva o fundo que você quer gerar" : null);
         LinearLayout.LayoutParams promptLp =
@@ -1566,6 +1603,57 @@ final class ThemeStore {
         }
     }
 
+    // prévias de fundo IA: cache LRU em bytes, amostragem sempre
+    private static final java.util.LinkedHashMap<String, Bitmap>
+            AI_PREVIEW_CACHE = new java.util.LinkedHashMap<>(
+                    16, 0.75f, true);
+    private static long aiPreviewCacheBytes = 0;
+    private static final long AI_PREVIEW_CACHE_MAX = 8L * 1024 * 1024;
+
+    private static synchronized Bitmap aiPreviewCached(String key) {
+        Bitmap b = AI_PREVIEW_CACHE.get(key);
+        return b != null && !b.isRecycled() ? b : null;
+    }
+
+    private static synchronized void aiPreviewPut(String key, Bitmap b) {
+        if (b == null || b.isRecycled()) return;
+        Bitmap old = AI_PREVIEW_CACHE.put(key, b);
+        aiPreviewCacheBytes += b.getByteCount()
+                - (old == null ? 0 : old.getByteCount());
+        java.util.Iterator<java.util.Map.Entry<String, Bitmap>> it =
+                AI_PREVIEW_CACHE.entrySet().iterator();
+        while (aiPreviewCacheBytes > AI_PREVIEW_CACHE_MAX
+                && AI_PREVIEW_CACHE.size() > 1 && it.hasNext()) {
+            java.util.Map.Entry<String, Bitmap> e = it.next();
+            if (e.getKey().equals(key)) continue;
+            aiPreviewCacheBytes -= e.getValue().getByteCount();
+            it.remove(); // só solta a referência, nunca recicla
+        }
+    }
+
+    private static Bitmap decodeAssetSampled(MainActivity host,
+                                             String asset, int maxSide)
+            throws Exception {
+        android.graphics.BitmapFactory.Options bounds =
+                new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (java.io.InputStream in = host.getAssets().open(asset)) {
+            android.graphics.BitmapFactory.decodeStream(in, null, bounds);
+        }
+        int sample = 1;
+        while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2)
+                >= maxSide) {
+            sample *= 2;
+        }
+        android.graphics.BitmapFactory.Options opts =
+                new android.graphics.BitmapFactory.Options();
+        opts.inSampleSize = sample;
+        try (java.io.InputStream in = host.getAssets().open(asset)) {
+            return android.graphics.BitmapFactory.decodeStream(
+                    in, null, opts);
+        }
+    }
+
     private static LinearLayout aiBackgroundCard(MainActivity host,
                                                  InstalledAiBackgrounds.Item item,
                                                  boolean active, Runnable refresh,
@@ -1581,25 +1669,40 @@ final class ThemeStore {
                 new LinearLayout.LayoutParams(host.dp(54), host.dp(86));
         pvLp.rightMargin = host.dp(12);
         card.addView(preview, pvLp);
-        host.ioPool.execute(() -> {
-            android.graphics.Bitmap bmp = null;
+        java.io.File previewFile = item.builtin ? null
+                : new java.io.File(InstalledAiBackgrounds.dir(host),
+                        item.file);
+        String previewKey = item.id + "|" + item.file + "|"
+                + (previewFile == null ? "builtin"
+                        : previewFile.lastModified() + ":"
+                                + previewFile.length());
+        Bitmap cached = aiPreviewCached(previewKey);
+        if (cached != null) {
+            preview.setImageBitmap(cached);
+        } else {
             try {
-                if (item.builtin) {
-                    try (java.io.InputStream in = host.getAssets().open(
-                            AiBackgrounds.builtinAsset(item.id))) {
-                        bmp = android.graphics.BitmapFactory.decodeStream(in);
+                host.ioPool.execute(() -> {
+                    android.graphics.Bitmap bmp = null;
+                    try {
+                        bmp = item.builtin
+                                ? decodeAssetSampled(host,
+                                        AiBackgrounds.builtinAsset(item.id),
+                                        256)
+                                : ImageUtil.decodeSampled(previewFile, 256);
+                    } catch (Exception ignored) { }
+                    if (bmp != null) {
+                        aiPreviewPut(previewKey, bmp);
+                        final android.graphics.Bitmap done = bmp;
+                        host.runOnUiThread(() -> {
+                            if (activityAlive(host)
+                                    && !done.isRecycled()) {
+                                preview.setImageBitmap(done);
+                            }
+                        });
                     }
-                } else {
-                    bmp = ImageUtil.decodeSampled(
-                            new java.io.File(InstalledAiBackgrounds.dir(host),
-                                    item.file), 256);
-                }
-            } catch (Exception ignored) { }
-            final android.graphics.Bitmap done = bmp;
-            if (done != null) {
-                host.runOnUiThread(() -> preview.setImageBitmap(done));
-            }
-        });
+                });
+            } catch (RuntimeException ignored) { }
+        }
         LinearLayout texts = new LinearLayout(host);
         texts.setOrientation(1);
         texts.addView(host.text(item.name + (active ? "  ✓" : ""), 15.0f,
@@ -1836,21 +1939,33 @@ final class ThemeStore {
         String prompt = host.getSharedPreferences("victorcria",
                 android.content.Context.MODE_PRIVATE)
                 .getString("ai_bg_prompt", "");
-        host.ioPool.execute(() -> {
-            String message;
-            try {
-                message = InstalledAiBackgrounds
-                        .installFromFile(host, src, prompt);
-            } catch (Exception e) {
-                message = "Não instalei: " + (e.getMessage() == null
-                        ? "arquivo inválido" : e.getMessage());
-            }
-            final String done = message;
-            host.runOnUiThread(() -> {
-                host.toast(done);
-                show(host);
+        if (!beginDownload(host, "fundo-ia:" + src.getAbsolutePath()))
+            return;
+        try {
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledAiBackgrounds
+                            .installFromFile(host, src, prompt);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "arquivo inválido" : e.getMessage());
+                } finally {
+                    endDownload("fundo-ia:" + src.getAbsolutePath());
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    if (!activityAlive(host)) return;
+                    host.toast(done);
+                    if (!host.socialWebOpen
+                            && host.tab == MainActivity.TAB_THEME_STORE) {
+                        show(host);
+                    }
+                });
             });
-        });
+        } catch (RuntimeException e) {
+            endDownload("fundo-ia:" + src.getAbsolutePath());
+        }
     }
 
     private static void pickAiBackgroundImage(MainActivity host) {
@@ -1914,11 +2029,13 @@ final class ThemeStore {
         private final Bitmap photo;
         private final String profileName;
         private final String profileFocus;
+        private final String effectiveInstalledFontId;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         PresetPreview(Context ctx, Appearance.Preset preset,
                       Bitmap cover, Bitmap photo,
-                      String profileName, String profileFocus) {
+                      String profileName, String profileFocus,
+                      String effectiveInstalledFontId) {
             super(ctx);
             this.preset = preset;
             this.cover = cover;
@@ -1926,6 +2043,9 @@ final class ThemeStore {
             this.profileName = profileName == null || profileName.isEmpty()
                     ? "Victor" : profileName;
             this.profileFocus = profileFocus == null ? "" : profileFocus;
+            this.effectiveInstalledFontId =
+                    effectiveInstalledFontId == null
+                            ? "" : effectiveInstalledFontId;
             setContentDescription("Prévia do tema " + preset.name);
         }
 
@@ -1944,21 +2064,27 @@ final class ThemeStore {
 
         private float radius(int base, float u) {
             int saved = Appearance.shape;
-            Appearance.shape = preset.shape;
-            int r = Appearance.radiusFor(base);
-            Appearance.shape = saved;
-            return Math.min(r, 28) * u;
+            try {
+                Appearance.shape = preset.shape;
+                return Math.min(Appearance.radiusFor(base), 28) * u;
+            } finally {
+                Appearance.shape = saved;
+            }
         }
 
         private Typeface presetTypeface(boolean bold) {
             int savedFont = Appearance.font;
             String savedInstalled = Appearance.installedFontId;
-            Appearance.font = preset.font;
-            Appearance.installedFontId = "";
-            Typeface face = Appearance.typeface(bold);
-            Appearance.font = savedFont;
-            Appearance.installedFontId = savedInstalled;
-            return face;
+            try {
+                Appearance.font = preset.font;
+                // estado efetivo pós-aplicação: preset instalado
+                // usa a fonte dele; embutido, nenhuma instalada
+                Appearance.installedFontId = effectiveInstalledFontId;
+                return Appearance.typeface(bold);
+            } finally {
+                Appearance.font = savedFont;
+                Appearance.installedFontId = savedInstalled;
+            }
         }
 
         @Override
@@ -1984,12 +2110,6 @@ final class ThemeStore {
             paint.setColor(0xFF0B0B0D);
             canvas.drawRoundRect(new RectF(1 * u, 1 * u, 99 * u, h - 1 * u),
                     14 * u, 14 * u, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.1f * u);
-            paint.setColor(ColorUtil.withAlpha(accent, 150));
-            canvas.drawRoundRect(new RectF(1.6f * u, 1.6f * u, 98.4f * u, h - 1.6f * u),
-                    13 * u, 13 * u, paint);
-            paint.setStyle(Paint.Style.FILL);
 
             // tela recortada dentro da moldura
             RectF screen = new RectF(4.5f * u, 4.5f * u, 95.5f * u, h - 4.5f * u);
@@ -2034,11 +2154,6 @@ final class ThemeStore {
             } else {
                 drawEyeCover(canvas, u, coverRect, bg, surface, accent, ink);
             }
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.0f * u);
-            paint.setColor(ColorUtil.withAlpha(accent, 170));
-            canvas.drawRoundRect(coverRect, cardR, cardR, paint);
-            paint.setStyle(Paint.Style.FILL);
             if (preset.clock) {
                 paint.setTypeface(Typeface.create(
                         "sans-serif-condensed", Typeface.NORMAL));
@@ -2072,11 +2187,6 @@ final class ThemeStore {
                 canvas.drawText(profileName.substring(0, 1).toUpperCase(),
                         avatarCx, avatarCy + 3.6f * u, paint);
             }
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.2f * u);
-            paint.setColor(accent);
-            canvas.drawCircle(avatarCx, avatarCy, avatarR, paint);
-            paint.setStyle(Paint.Style.FILL);
 
             paint.setTypeface(presetTypeface(true));
             paint.setColor(ink);
@@ -2192,18 +2302,13 @@ final class ThemeStore {
             canvas.restore();
         }
 
-        /** Cartão fosco/vidro do tema: superfície translúcida
-         *  com fio sutil separando do fundo. */
+        /** Cartão fosco/vidro do tema: superfície translúcida sem
+         *  linha de borda, separada do fundo só pelo tom. */
         private void drawFrostedCard(Canvas canvas, RectF rect, float r,
                                      int surface, int ink) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(ColorUtil.withAlpha(surface, 232));
             canvas.drawRoundRect(rect, r, r, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(0.7f * (getWidth() / 100f));
-            paint.setColor(ColorUtil.withAlpha(ink, 42));
-            canvas.drawRoundRect(rect, r, r, paint);
-            paint.setStyle(Paint.Style.FILL);
         }
 
         /** Estampa de fundo do preset dentro da tela do mockup. */
@@ -2357,6 +2462,11 @@ final class ThemeStore {
                 int top = (bmp.getHeight() - sh) / 2;
                 src = new android.graphics.Rect(0, top, bmp.getWidth(), top + sh);
             }
+            // sem alfa/filtro residual de desenho anterior
+            paint.reset();
+            paint.setAntiAlias(true);
+            paint.setFilterBitmap(true);
+            paint.setAlpha(255);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawBitmap(bmp, src, dest, paint);
             canvas.restore();
@@ -2387,20 +2497,24 @@ final class ThemeStore {
             // glifo de verdade, sem moldura, legível sobre a
             // superfície do tema (não sobre o tema aplicado)
             int savedStyle = Appearance.iconStyle;
-            String savedPack = Appearance.installedIconPackId;
             int savedBg = Ui.BG;
-            Appearance.iconStyle = preset.icon;
-            Appearance.installedIconPackId = "";
-            Ui.BG = behind;
-            android.graphics.drawable.Drawable d =
-                    AppIcons.forGlyph(glyph, Math.round(r * 2.6f), behind);
-            int half = Math.round(r * 1.3f);
-            d.setBounds(Math.round(cx) - half, Math.round(cy) - half,
-                    Math.round(cx) + half, Math.round(cy) + half);
-            d.draw(canvas);
-            Appearance.iconStyle = savedStyle;
-            Appearance.installedIconPackId = savedPack;
-            Ui.BG = savedBg;
+            try {
+                // estado efetivo: aplicar preset mantém o pacote
+                // de ícones atual e força o estilo embutido atual
+                Appearance.iconStyle = Appearance.ICON_CURRENT;
+                Ui.BG = behind;
+                android.graphics.drawable.Drawable d =
+                        AppIcons.forGlyph(glyph, Math.round(r * 2.6f),
+                                behind);
+                int half = Math.round(r * 1.3f);
+                d.setBounds(Math.round(cx) - half,
+                        Math.round(cy) - half,
+                        Math.round(cx) + half, Math.round(cy) + half);
+                d.draw(canvas);
+            } finally {
+                Appearance.iconStyle = savedStyle;
+                Ui.BG = savedBg;
+            }
         }
     }
 }

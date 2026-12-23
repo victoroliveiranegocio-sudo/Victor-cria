@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.31.0
+- Sem linhas de borda em botoes, menus, abas e submenus;
+  varredura completa de erros, crashes e comunicacao entre funcoes.
+
 ## 3.30.1
 - Temas prontos com previa em mockup de celular.
 

@@ -704,9 +704,11 @@ final class TabsController {
     }
 
     void m238lambda$showTrashScreen$146$comvictorvictorcriaMainActivity(View view) {
-        host.trashOpen = false;
-        host.tab = MainActivity.TAB_PROFILE;
-        host.render();
+        host.hierarchicalBack(() -> {
+            host.trashOpen = false;
+            host.tab = MainActivity.TAB_PROFILE;
+            host.render();
+        });
     }
 
     void m239lambda$showTrashScreen$147$comvictorvictorcriaMainActivity(DialogInterface dialogInterface, int i) {

@@ -124,9 +124,14 @@ check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" M
 check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
 check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
-# fio de vidro e da SUPERFICIE (cartao/botao), nunca moldura em volta do icone:
-must "fio so na superficie" "static void hairline" ThemeApplier.java
-check "sem contorno grosso de superficie" "setStroke(host.dp(2)" ThemeApplier.java
+# sem linha de borda em botao/menu/aba/submenu: separacao por tom,
+# sombra macia e desfoque; nunca moldura em volta do icone:
+check "sem fio de contorno na superficie" "hairline" ThemeApplier.java
+check "sem stroke de borda na superficie" "setStroke(" ThemeApplier.java
+check "sem alfa de fio no sistema visual" "hairlineAlpha" Design.java
+check "popup sem linha de borda" "ThemeApplier.hairline" UiChrome.java
+check "dialogo sem divisoria entre itens" "setDividerHeight(Math.max" UiChrome.java
+must "separacao por tom sem borda" "sem linha de borda" ThemeApplier.java
 check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
 check "menu sem amostragem de cor por item (cartao fixo)" "sampleMenuBackdrop" MainMenuViews.java
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
@@ -157,7 +162,7 @@ check "adblock sem facebook.net (login)" "connect.facebook.net" AdBlock.java
 must "importar livro falho não trava diálogo" "conta falha e segue o lote" ReaderController.java
 must "varredura de livros erro não apaga biblioteca" "erro de leitura não é pasta vazia" BookScanner.java
 must "aulas parcial fora do cache" "resultado parcial (um lado falhou) não entra no cache" NetUtil.java
-must "menu arrasto desarma rolagem" "requestDisallowInterceptTouchEvent(true)" MainMenuViews.java
+must "menu alca so desarma rolagem apos lift" "requestDisallowInterceptTouchEvent(" MainMenuViews.java
 must "voltar não age atrás da splash" "voltar não age atrás da tela de início" MainActivity.java
 must "texto sobre destaque por contraste" "ACCENT_TEXT = ColorUtil.contrastText" ThemeApplier.java
 # voltar nunca fecha o app de tela interna (gesto/predictive back)
@@ -685,10 +690,11 @@ check "tocar nao traz p/ frente sozinho" "this.board.items.remove(hitItem)" Boar
 must "sistema visual unico" "ICON_OPTICAL_SCALE" Design.java
 must "raio em degraus do sistema" "Design.radiusTier(baseDp)" Appearance.java
 check "raio-bolha antigo" "baseDp + (baseDp >= 14 ? 6 : 3)" Appearance.java
-must "superficie com fio de vidro" "hairline(host, gd, base, light)" ThemeApplier.java
+check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
+must "previa do tema sem borda no cartao" "linha de borda, separada do fundo" ThemeStore.java
 must "gradiente suave do sistema" "Design.surfaceDepth(light)" ThemeApplier.java
 check "gradiente pesado antigo" "0.045f" ThemeApplier.java
-must "botao sem sombra dura" "button.setElevation(0); // vidro fosco" UiChrome.java
+must "botao sem sombra dura nem borda" "button.setElevation(0); // vidro fosco sem borda" UiChrome.java
 must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
 must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
 must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java
@@ -732,6 +738,62 @@ must "janela do site na transicao escolhida" "TransitionAnim.applyEnter(host, li
 must "mini player na transicao escolhida" "TransitionAnim.applyEnter(host, host.miniPlayerView" MiniPlayerController.java
 must "splash sai na transicao escolhida" "TransitionAnim.applyExit(host, splash" SplashScreen.java
 must "abrir fechar menu um relogio so" "OPEN_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
+
+# auditoria de ponta a ponta 2026-12-23: achados nao podem voltar
+# navegacao
+must "retrocesso hierarquico unico" "hierarchicalBack" FolderDetailViews.java
+must "busca limpa ao trocar de aba" "clearSearchState" MainMenuViews.java
+must "cartao do menu consome toque" "card.setClickable(true)" MainMenuViews.java
+must "drawer do menu consome toque" "drawer.setClickable(true)" MainMenuViews.java
+must "girar com menu reseta conteudo" "resetContentAfterMenuClose" MainMenuViews.java
+must "corrida STAY com geracao" "menuStayGeneration" MainMenuViews.java
+must "goTab reescreve pilha" "resetToMenuBase" MainMenuViews.java
+must "voltar segurado ignorado" "getRepeatCount()" MainActivity.java
+must "secao abas dialogo com token" "tabsSectionGeneration" MainMenuViews.java
+must "refs de pagina do menu limpas" "pageRefs" MainMenuViews.java
+must "popup notas preso na tela" "clampPopup" NotesDialog.java
+# midia
+must "swipeTo guarda fechado" "if (!open) return" ViewerController.java
+check "sem open=false direto fora do viewer" "viewerController.open = false" BoardController.java
+check "sem open=false direto nas pastas" "viewerController.open = false" FolderImageDialogs.java
+must "importar prancheta via placeImages" "placeImages" BoardController.java
+must "invalidacao unica de thumb" "invalidateImage" ThumbLoader.java
+must "viewer idempotente mesma imagem" "shownImageId" ViewerController.java
+must "pinca antes do hi-res preservada" "keepZoom" ZoomImageView.java
+must "pinca terceiro dedo nao encerra" "pinchShouldEnd" BoardView.java
+must "pdf fecha fora da UI" "requestCloseAsync" ReaderController.java
+# dados/backup/drive
+must "backup exige midia referenciada" "collectReferencedMedia" BackupUtil.java
+must "freeze dentro do save" "frozenForRestore" Store.java
+must "restoring resetado" "RESTORING.set(false)" BackupRestore.java
+must "saveNow retorna sucesso" "boolean saveNow" Store.java
+must "export confere referenciados" "TrackingZip" BackupUtil.java
+must "zip validado regra unica" "validatedEntries" BackupUtil.java
+must "journal de restauracao" "restore-journal.json" BackupUtil.java
+must "recuperacao na abertura" "recoverInterruptedRestore" Store.java
+must "exclusao livro no mesmo save" "preparePermanentDeleteBook" Store.java
+must "id seguro nome chapado" "isSafeFlatId" FileUtil.java
+must "thumb nunca vira caminho" "safeThumbFileName" Store.java
+must "float finito na serializacao" "finiteFloat" Store.java
+must "corrupcao sinalizada" "dataCorruptedOnLoad" Store.java
+must "reset completo de estado" "resetStateToDefaults" Store.java
+must "pref fundo IA conhecida" "ai_bg_id" BackupUtil.java
+must "pref pdf externo conhecida" "pdf_externo" BackupUtil.java
+must "drive confere size e md5" "remoteBackupMatches" DriveBackup.java
+must "drive 308 sem progresso falha" "uploadMadeNoProgress" DriveBackup.java
+must "scanner de livros com teto" "MAX_SCAN_BOOKS" BookScanner.java
+must "criterio vazio inclui instalados" "isEmptyApp" BackupRestore.java
+must "flush retorna sucesso" "boolean flushAllPendingSaves" MainActivity.java
+# sites/update/temas
+must "instalador nao reabre em loop" "install_launched" UpdateUtil.java
+must "apk conferido antes de instalar" "getPackageArchiveInfo" UpdateUtil.java
+must "popup fecha forcado no destroy" "forceCloseAllPopups" MainActivity.java
+must "todos popups pausam" "pauseAllPopups" MainActivity.java
+must "so popup topo retoma" "resumeTopPopup" MainActivity.java
+must "frame de aba removido no trim" "removeTabFrame" MainActivity.java
+check "sem staging fixo de fonte" "font.tmp-install" InstalledThemes.java
+check "sem staging fixo de download tema" "download.tmp-install" InstalledThemes.java
+if grep -q "AuditDataTest" tools/testar.sh && grep -q "AuditSitesThemesTest" tools/testar.sh && grep -q "AuditNavMediaTest" tools/testar.sh; then echo "ok: testes de auditoria ligados"; else echo "FALHOU: testes de auditoria fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

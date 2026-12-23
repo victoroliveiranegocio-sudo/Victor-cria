@@ -158,7 +158,10 @@ public class DriveBackup {
 
     private static final Object ACCOUNTS_LOCK = new Object();
 
-    private static void saveAccounts(Context ctx, List<Account> list) {
+    /** Grava contas/tokens com commit conferido: falha propaga, nunca
+     *  "conta salva" que some ao fechar o app. */
+    private static void saveAccounts(Context ctx, List<Account> list)
+            throws IOException {
         try {
             JSONArray arr = new JSONArray();
             for (Account a : list) {
@@ -169,18 +172,25 @@ public class DriveBackup {
                 o.put("expires", a.expiresAt);
                 arr.put(o);
             }
-            // commit (não apply): se o Android matar o app logo depois do
-            // login no navegador, as contas/tokens não podem se perder
-            prefs(ctx).edit().putString("accounts", arr.toString()).commit();
-        } catch (Exception ignored) { }
+            if (!prefs(ctx).edit().putString("accounts", arr.toString())
+                    .commit()) {
+                throw new IOException("Não consegui gravar a conta do Drive.");
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Não consegui gravar a conta do Drive.", e);
+        }
     }
 
     public static String selectedEmail(Context ctx) {
         return prefs(ctx).getString("selected", "");
     }
 
-    public static void selectAccount(Context ctx, String email) {
-        prefs(ctx).edit().putString("selected", email == null ? "" : email).apply();
+    /** True se gravou (commit conferido); chamador antigo pode ignorar. */
+    public static boolean selectAccount(Context ctx, String email) {
+        return prefs(ctx).edit()
+                .putString("selected", email == null ? "" : email).commit();
     }
 
     public static Account selectedAccount(Context ctx) {
@@ -193,7 +203,20 @@ public class DriveBackup {
     /** Remove a conta deste aparelho e tenta revogar o acesso no Google.
      *  A revogação (rede) roda FORA do lock das contas para não travar
      *  renovação de token de outra conta esperando timeout. */
-    public static void removeAccount(Context ctx, String email) {
+    /** False se há operação em curso (remover a conta no meio de
+     *  upload/download revogaria o token em uso) ou se gravar falhou.
+     *  Segura a trava de operação durante a remoção p/ nenhuma começar
+     *  no meio. */
+    public static boolean removeAccount(Context ctx, String email) {
+        if (!OPERATION_LOCK.tryLock()) return false;
+        try {
+            return removeAccountLocked(ctx, email);
+        } finally {
+            OPERATION_LOCK.unlock();
+        }
+    }
+
+    private static boolean removeAccountLocked(Context ctx, String email) {
         Account gone;
         synchronized (ACCOUNTS_LOCK) {
             List<Account> list = accounts(ctx);
@@ -201,9 +224,15 @@ public class DriveBackup {
             for (int i = list.size() - 1; i >= 0; i--) {
                 if (list.get(i).email.equals(email)) gone = list.remove(i);
             }
-            saveAccounts(ctx, list);
+            try {
+                saveAccounts(ctx, list);
+            } catch (IOException e) {
+                return false;
+            }
             if (email != null && email.equals(selectedEmail(ctx))) {
-                selectAccount(ctx, list.isEmpty() ? "" : list.get(0).email);
+                if (!selectAccount(ctx, list.isEmpty() ? "" : list.get(0).email)) {
+                    return false;
+                }
             }
         }
         if (gone != null) {
@@ -217,6 +246,7 @@ public class DriveBackup {
                 } catch (Exception ignored) { }
             }
         }
+        return true;
     }
 
     // ---------- OAuth (navegador + PKCE) ----------
@@ -234,8 +264,11 @@ public class DriveBackup {
         new SecureRandom().nextBytes(stateRaw);
         String state = Base64.encodeToString(stateRaw,
                 Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-        prefs(ctx).edit().putString("pending_verifier", verifier)
-                .putString("pending_state", state).commit();
+        if (!prefs(ctx).edit().putString("pending_verifier", verifier)
+                .putString("pending_state", state).commit()) {
+            throw new IOException(
+                    "Não consegui preparar o login do Google. Tente de novo.");
+        }
         byte[] digest = MessageDigest.getInstance("SHA-256")
                 .digest(verifier.getBytes(StandardCharsets.US_ASCII));
         String challenge = Base64.encodeToString(digest,
@@ -301,10 +334,16 @@ public class DriveBackup {
             }
             list.add(a);
             saveAccounts(ctx, list);
-            selectAccount(ctx, a.email);
+            if (!selectAccount(ctx, a.email)) {
+                throw new IOException(
+                        "Conta ligada, mas não consegui marcá-la como escolhida.");
+            }
         }
-        prefs(ctx).edit().remove("pending_verifier")
-                .remove("pending_state").apply();
+        if (!prefs(ctx).edit().remove("pending_verifier")
+                .remove("pending_state").commit()) {
+            throw new IOException(
+                    "Conta ligada, mas não consegui limpar o login pendente.");
+        }
         return a.email;
     }
 
@@ -449,7 +488,9 @@ public class DriveBackup {
             }
             if (session == null) {
                 session = openUploadSession(ctx, a, name, total);
-                saveSession(ctx, a, scope, leve, total, localMd5, session, name);
+                if (!saveSession(ctx, a, scope, leve, total, localMd5, session, name)) {
+                    throw new IOException("Não consegui guardar a sessão de envio do Drive.");
+                }
                 sent = 0;
             }
 
@@ -487,7 +528,32 @@ public class DriveBackup {
                         long next = FileUtil.nextOffsetFromRangeHeader(
                                 c.getHeaderField("Range"), total);
                         drainQuietly(c);
-                        sent = next >= 0 ? next : sent + chunk;
+                        if (next < 0 || FileUtil.uploadMadeNoProgress(sent, next)) {
+                            // 308 sem progresso (ou Range inválido) conta
+                            // falha: repetir o mesmo PUT em laço nunca
+                            // termina. Consulta o offset real e desiste
+                            // depois do teto, guardando a sessão p/ retomar.
+                            if (++failures > 5) {
+                                throw new IOException("Drive parou de "
+                                        + "confirmar o envio. Toque em Salvar "
+                                        + "de novo para continuar de onde parou.");
+                            }
+                            sleepCancellable(Math.min(16_000, 1000L << failures));
+                            SessionStatus st = querySession(session, total);
+                            if (st.complete) {
+                                verifyRemote(ctx, a, st.result, total, localMd5);
+                                clearSession(ctx);
+                                return name;
+                            }
+                            if (st.offset > sent) {
+                                sent = st.offset;
+                                failures = 0;
+                            } else if (next > 0 && next < sent) {
+                                sent = next; // Drive tem menos: volta, mas contou falha
+                            }
+                            continue;
+                        }
+                        sent = next;
                         failures = 0;
                         continue;
                     }
@@ -497,7 +563,9 @@ public class DriveBackup {
                         // (o conteúdo é o mesmo; nada foi confirmado)
                         clearSession(ctx);
                         session = openUploadSession(ctx, a, name, total);
-                        saveSession(ctx, a, scope, leve, total, localMd5, session, name);
+                        if (!saveSession(ctx, a, scope, leve, total, localMd5, session, name)) {
+                            throw new IOException("Não consegui guardar a sessão de envio do Drive.");
+                        }
                         sent = 0;
                         if (++failures > 5) {
                             throw new IOException(
@@ -650,12 +718,11 @@ public class DriveBackup {
                                      long total, String localMd5) throws Exception {
         String id = res == null ? "" : res.optString("id", "");
         if (id.isEmpty()) throw new IOException("Drive não confirmou o envio.");
-        long remoteSize = res.optLong("size", -1);
+        long remoteSize = res.has("size") ? res.optLong("size", -1) : -1;
         String remoteMd5 = res.optString("md5Checksum", "");
-        boolean sizeOk = remoteSize < 0 || remoteSize == total;
-        boolean md5Ok = remoteMd5.isEmpty()
-                || FileUtil.checksumMatches(remoteMd5, localMd5);
-        if (!sizeOk || !md5Ok) {
+        // tamanho E md5 presentes e iguais: confirmação sem eles não
+        // prova que o arquivo no Drive é o backup local
+        if (!FileUtil.remoteBackupMatches(remoteSize, total, remoteMd5, localMd5)) {
             try {
                 HttpURLConnection del = open(
                         "https://www.googleapis.com/drive/v3/files/" + enc(id),
@@ -673,10 +740,10 @@ public class DriveBackup {
 
     // sessão guardada p/ retomar após queda/fechamento (URL da sessão é
     // credencial de envio: fica só nas prefs privadas, nunca em log)
-    private static void saveSession(Context ctx, Account a, int scope,
+    private static boolean saveSession(Context ctx, Account a, int scope,
                                     boolean leve, long total, String md5,
                                     String session, String name) {
-        prefs(ctx).edit()
+        return prefs(ctx).edit()
                 .putString("upload_session", session)
                 .putString("upload_name", name)
                 .putString("upload_account", a.email)
@@ -707,14 +774,14 @@ public class DriveBackup {
         return session;
     }
 
-    private static void clearSession(Context ctx) {
-        prefs(ctx).edit()
+    private static boolean clearSession(Context ctx) {
+        return prefs(ctx).edit()
                 .remove("upload_session").remove("upload_name")
                 .remove("upload_account")
                 .remove("upload_scope").remove("upload_leve")
                 .remove("upload_total").remove("upload_md5")
                 .remove("upload_at")
-                .apply();
+                .commit();
     }
 
     public static List<DriveFile> listBackups(Context ctx, Account a) throws Exception {
@@ -798,6 +865,10 @@ public class DriveBackup {
         checkCancelled();
         if (f == null || f.id == null || f.id.isEmpty()) {
             throw new IOException("Backup do Drive sem identificação.");
+        }
+        if (f.size <= 0 || f.md5Checksum == null || f.md5Checksum.isEmpty()) {
+            throw new IOException("Drive não informou tamanho/checksum "
+                    + "desse backup; não vou baixar sem conferir.");
         }
         File cache = ctx.getCacheDir();
         long usable = cache.getUsableSpace();

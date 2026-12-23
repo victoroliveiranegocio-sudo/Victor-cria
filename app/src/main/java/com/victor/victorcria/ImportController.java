@@ -35,6 +35,74 @@ import java.util.function.Consumer;
 final class ImportController {
     private ImportController() { }
 
+    /** Teto de dimensão/pixels da imagem importada: bounds gigante
+     *  (bomba de descompressão) não entra, mesmo decodificável. */
+    static final int MAX_IMAGE_SIDE = 16384;
+    static final long MAX_IMAGE_PIXELS = 160_000_000L;
+
+    static boolean imageDimensionsOk(int width, int height) {
+        return width > 0 && height > 0
+                && width <= MAX_IMAGE_SIDE && height <= MAX_IMAGE_SIDE
+                && (long) width * (long) height <= MAX_IMAGE_PIXELS;
+    }
+
+    /** Bounds + teto (e piso opcional da maior dimensão) numa
+     *  leitura só. minMaxDimension=0 aceita pequena (última
+     *  candidata), mas nunca gigante. */
+    private static boolean acceptableImageFile(File file, int minMaxDimension) {
+        if (file == null || !file.isFile() || file.length() == 0) return false;
+        android.graphics.BitmapFactory.Options options =
+                new android.graphics.BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+        return imageDimensionsOk(options.outWidth, options.outHeight)
+                && Math.max(options.outWidth, options.outHeight)
+                        >= minMaxDimension;
+    }
+
+    // Claims de dedupe compartilhados por pasta: lotes sobrepostos
+    // (web/Pinterest/pasta/galeria) usam o MESMO conjunto, então a
+    // mesma imagem não entra duas vezes por snapshot separado.
+    private static final class ClaimSet {
+        final Set<String> keys = Collections.synchronizedSet(new HashSet<>());
+        int refs;
+    }
+
+    private static final java.util.Map<String, ClaimSet> CLAIMS =
+            new java.util.HashMap<>();
+
+    private static String claimKey(Store.Topic topic) {
+        return topic != null && topic.id != null && !topic.id.isEmpty()
+                ? "topic:" + topic.id
+                : "topic@" + System.identityHashCode(topic);
+    }
+
+    private static Set<String> acquireClaims(MainActivity host, Store.Topic topic) {
+        Set<String> fresh;
+        synchronized (host.store) {
+            fresh = host.store.sourceKeysFor(topic);
+        }
+        synchronized (CLAIMS) {
+            ClaimSet claim = CLAIMS.get(claimKey(topic));
+            if (claim == null) {
+                claim = new ClaimSet();
+                CLAIMS.put(claimKey(topic), claim);
+            }
+            claim.refs++;
+            claim.keys.addAll(fresh);
+            return claim.keys;
+        }
+    }
+
+    private static void releaseClaims(Store.Topic topic, Set<String> keys) {
+        synchronized (CLAIMS) {
+            ClaimSet claim = CLAIMS.get(claimKey(topic));
+            if (claim != null && claim.keys == keys && --claim.refs <= 0) {
+                CLAIMS.remove(claimKey(topic));
+            }
+        }
+    }
+
     static void askFolderAndDownload(MainActivity host, final List<NetUtil.WebImage> list, final String str) {
         if (list == null || list.isEmpty()) {
             return;
@@ -336,7 +404,8 @@ final class ImportController {
                         } catch (Exception unused) {
                             newImageFile.delete();
                         }
-                        if (FileUtil.isDecodableImage(newImageFile)) {
+                        // gigante em pixels: tenta a próxima candidata menor
+                        if (acceptableImageFile(newImageFile, 0)) {
                             Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
                             imageItem.sourceKey = str;
                             imageItem.sourceOrigin = "web:" + str2;
@@ -379,11 +448,8 @@ final class ImportController {
 
     /* renamed from: lambda$downloadPinterestImages$309$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m66xa062fcac(MainActivity host, final Store.Topic topic, NetUtil.PinterestPage pinterestPage, final ViewHolders.ImportProgress importProgress) {
-        Set<String> sourceKeysFor;
-        synchronized (host.store) {
-            sourceKeysFor = host.store.sourceKeysFor(topic);
-        }
-        Set synchronizedSet = Collections.synchronizedSet(sourceKeysFor);
+        Set synchronizedSet = acquireClaims(host, topic);
+        try {
         final AtomicInteger atomicInteger = new AtomicInteger();
         final AtomicInteger atomicInteger2 = new AtomicInteger();
         final AtomicInteger atomicInteger3 = new AtomicInteger();
@@ -423,6 +489,9 @@ final class ImportController {
             host.store.save();
         }
         finishImport(host, importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, "Pinterest");
+        } finally {
+            releaseClaims(topic, synchronizedSet);
+        }
     }
 
     /* renamed from: lambda$downloadWebImages$257$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -440,7 +509,15 @@ final class ImportController {
                 incrementAndGet = atomicInteger4.get();
                 sb = new StringBuilder("Baixando ");
             } else {
-                if (set.add(webImage.sourceKey)) {
+                // dedupe também pela chave legada (hashCode) já salva
+                boolean legacyDup = webImage.legacySourceKey != null
+                        && !webImage.legacySourceKey.isEmpty()
+                        && set.contains(webImage.legacySourceKey);
+                if (!legacyDup && set.add(webImage.sourceKey)) {
+                    if (webImage.legacySourceKey != null
+                            && !webImage.legacySourceKey.isEmpty()) {
+                        set.add(webImage.legacySourceKey);
+                    }
                     boolean z = false;
                     int i2 = 0;
                     while (i2 < webImage.candidateUrls.size()
@@ -464,7 +541,8 @@ final class ImportController {
                                         return host.m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(importProgress);
                                     }
                                 }, str2, str);
-                                if (FileUtil.isDecodableImage(newImageFile) && (z2 || FileUtil.imageMaxDimension(newImageFile) >= 180)) {
+                                // última candidata pequena entra; gigante nunca
+                                if (acceptableImageFile(newImageFile, z2 ? 0 : 180)) {
                                     Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
                                     imageItem.sourceKey = webImage.sourceKey;
                                     imageItem.sourceOrigin = "web:" + str3;
@@ -512,11 +590,8 @@ final class ImportController {
 
     /* renamed from: lambda$downloadWebImages$259$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(MainActivity host, final Store.Topic topic, List list, final ViewHolders.ImportProgress importProgress, final String str, String str2) {
-        Set<String> sourceKeysFor;
-        synchronized (host.store) {
-            sourceKeysFor = host.store.sourceKeysFor(topic);
-        }
-        Set synchronizedSet = Collections.synchronizedSet(sourceKeysFor);
+        Set synchronizedSet = acquireClaims(host, topic);
+        try {
         final AtomicInteger atomicInteger = new AtomicInteger();
         final AtomicInteger atomicInteger2 = new AtomicInteger();
         final AtomicInteger atomicInteger3 = new AtomicInteger();
@@ -558,6 +633,9 @@ final class ImportController {
             host.store.save();
         }
         finishImport(host, importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, (str2 == null || str2.isEmpty()) ? "Redes sociais" : str2);
+        } finally {
+            releaseClaims(topic, synchronizedSet);
+        }
     }
 
     /* renamed from: lambda$finishImport$299$com-victor-victorcria-MainActivity, reason: not valid java name */
@@ -650,7 +728,10 @@ final class ImportController {
         // vez aqui (o chamador só conta se algo escapar daqui, o que não
         // acontece para erro de item) e progresso avançado uma vez só
         File newImageFile = null;
+        Set<String> claims = acquireClaims(host, topic);
         try {
+            String key = "local:" + uri.toString();
+            if (!claims.add(key)) return; // já importada/duplicada no lote
             String type = host.getContentResolver().getType(uri);
             String extensionFromMimeType = type != null ? MimeTypeMap.getSingleton().getExtensionFromMimeType(type) : null;
             // extensão de fora nunca vira subcaminho no nome do arquivo
@@ -662,11 +743,12 @@ final class ImportController {
                 FileUtil.copyLimitedToFile(openInputStream, newImageFile,
                         FileUtil.MAX_IMAGE_BYTES, null);
             }
-            if (!FileUtil.isDecodableImage(newImageFile)) {
+            if (!acceptableImageFile(newImageFile, 0)) {
                 throw new IllegalStateException("não é imagem legível");
             }
             Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
-            imageItem.sourceOrigin = "local:" + uri.toString();
+            imageItem.sourceKey = key;
+            imageItem.sourceOrigin = key;
             synchronized (host.store) {
                 topic.images.add(imageItem);
             }
@@ -676,6 +758,7 @@ final class ImportController {
             if (newImageFile != null) newImageFile.delete();
             atomicInteger2.incrementAndGet();
         } finally {
+            releaseClaims(topic, claims);
             final int done = atomicInteger3.incrementAndGet();
             host.runOnUiThread(() -> textView.setText("  Importando " + done + " de " + i + "…"));
         }
@@ -771,7 +854,7 @@ final class ImportController {
                         FileUtil.MAX_IMAGE_BYTES,
                         () -> importProgress.cancelled);
             }
-            if (!FileUtil.isDecodableImage(newImageFile)) throw new IllegalStateException("não é imagem legível");
+            if (!acceptableImageFile(newImageFile, 0)) throw new IllegalStateException("não é imagem legível");
             Store.ImageItem imageItem = new Store.ImageItem(Store.idOf(newImageFile), newImageFile.getName(), System.currentTimeMillis());
             imageItem.sourceKey = key;
             imageItem.sourceOrigin = key;
@@ -792,7 +875,6 @@ final class ImportController {
 
     /* renamed from: lambda$importImagesFromFolder$313$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m96x24a9ecee(MainActivity host, Uri uri, final ViewHolders.ImportProgress importProgress, final Store.Topic topic) {
-        Set<String> sourceKeysFor;
         List<String[]> scanImageTree = scanImageTree(host, uri);
         if (scanImageTree == null) {
             host.releaseTreePermission(uri);
@@ -804,10 +886,8 @@ final class ImportController {
             });
             return;
         }
-        synchronized (host.store) {
-            sourceKeysFor = host.store.sourceKeysFor(topic);
-        }
-        final Set synchronizedSet = Collections.synchronizedSet(sourceKeysFor);
+        final Set synchronizedSet = acquireClaims(host, topic);
+        try {
         final AtomicInteger atomicInteger = new AtomicInteger();
         final AtomicInteger atomicInteger2 = new AtomicInteger();
         final AtomicInteger atomicInteger3 = new AtomicInteger();
@@ -843,6 +923,9 @@ final class ImportController {
         }
         host.releaseTreePermission(uri);
         finishImport(host, importProgress, topic, atomicInteger.get(), atomicInteger2.get(), atomicInteger3.get(), importProgress.cancelled, "Pasta do celular");
+        } finally {
+            releaseClaims(topic, synchronizedSet);
+        }
     }
 
     /* renamed from: lambda$showImportProgress$297$com-victor-victorcria-MainActivity, reason: not valid java name */

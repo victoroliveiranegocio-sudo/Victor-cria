@@ -159,6 +159,110 @@ final class SocialBrowser {
     private static final java.util.ArrayDeque<PopupFrame> POPUP_STACK =
             new java.util.ArrayDeque<>();
 
+    // estado por WebView (fraco: some junto com a aba/janela)
+    private static final java.util.WeakHashMap<WebView, String>
+            LOADING_URL = new java.util.WeakHashMap<>();
+    private static final java.util.WeakHashMap<WebView, String>
+            PASSWORD_PAGE_URL = new java.util.WeakHashMap<>();
+    private static final java.util.WeakHashMap<WebView, int[]>
+            SCROLL_COLLECT_START = new java.util.WeakHashMap<>();
+
+    // tokens da ponte JS: só a coleta que o app iniciou responde;
+    // página não forja coleta nem encerra a leitura rolante
+    private static final java.security.SecureRandom TOKEN_RANDOM =
+            new java.security.SecureRandom();
+    private static String collectToken = null;
+    private static String scrollCollectToken = null;
+
+    private static String newToken() {
+        byte[] bytes = new byte[18];
+        TOKEN_RANDOM.nextBytes(bytes);
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) out.append(String.format("%02x", b));
+        return out.toString();
+    }
+
+    static synchronized boolean consumeCollectToken(String token) {
+        if (token == null || collectToken == null
+                || !collectToken.equals(token)) return false;
+        collectToken = null;
+        return true;
+    }
+
+    static synchronized boolean consumeScrollCollectToken(String token) {
+        if (token == null || scrollCollectToken == null
+                || !scrollCollectToken.equals(token)) return false;
+        scrollCollectToken = null;
+        return true;
+    }
+
+    private static synchronized void invalidateCollectTokens() {
+        collectToken = null;
+        scrollCollectToken = null;
+    }
+
+    /** Restaura a posição exata de antes da leitura rolante, de
+     *  forma síncrona em Java, antes de remember/captura/fechar. */
+    static void restoreScrollCollectStart(MainActivity host) {
+        java.util.List<java.util.Map.Entry<WebView, int[]>> entries =
+                new java.util.ArrayList<>(SCROLL_COLLECT_START.entrySet());
+        SCROLL_COLLECT_START.clear();
+        for (java.util.Map.Entry<WebView, int[]> e : entries) {
+            try {
+                e.getKey().scrollTo(e.getValue()[0], e.getValue()[1]);
+            } catch (Exception ignored) { }
+        }
+    }
+
+    private static boolean isAuthOrPasswordPage(WebView webView,
+                                                String url) {
+        if (isAuthUrl(url)) return true;
+        return webView != null && url != null
+                && url.equals(PASSWORD_PAGE_URL.get(webView));
+    }
+
+    /** Página com campo de senha (login em URL comum): isenta de
+     *  cosmético/grade, sem bloquear navegação nem conteúdo. */
+    private static void checkPasswordField(final WebView webView,
+                                           final String url) {
+        if (webView == null || url == null || isAuthUrl(url)
+                || url.equals(PASSWORD_PAGE_URL.get(webView))) return;
+        try {
+            webView.evaluateJavascript(
+                    "(function(){try{return document.querySelector("
+                            + "'input[type=\"password\"],"
+                            + "input[autocomplete=\"current-password\"],"
+                            + "input[autocomplete=\"new-password\"]')"
+                            + "?'1':'0';}catch(e){return '0';}})();",
+                    value -> {
+                        if (value == null || !value.contains("1")) return;
+                        if (!url.equals(webView.getUrl())) return;
+                        PASSWORD_PAGE_URL.put(webView, url);
+                        try {
+                            webView.evaluateJavascript(
+                                    "(function(){try{var s=document"
+                                            + ".getElementById('vc-adblock');"
+                                            + "if(s)s.remove();}catch(e){}})();",
+                                    null);
+                        } catch (Exception ignored) { }
+                        DenseGridCss.remove(webView);
+                    });
+        } catch (Exception ignored) { }
+    }
+
+    private static void clearTabLoading(MainActivity host, SocialTab tab,
+                                        WebView webView) {
+        if (webView != null) LOADING_URL.remove(webView);
+        if (tab != null) tab.loading = false;
+        if (tab == null || tab == host.activeSocialTab) {
+            host.socialMainLoading = false;
+            if (host.socialWebProgress != null
+                    && webView == host.socialWebView) {
+                host.socialWebProgress.setVisibility(8);
+            }
+        }
+    }
+
     private static PopupFrame topFrame() {
         return POPUP_STACK.peek();
     }
@@ -193,6 +297,8 @@ final class SocialBrowser {
                 "two-factor", "two_factor", "/2fa", "appleid",
                 "connect.facebook.", "challenge", "verify",
                 "verification", "password", "session/new",
+                "/entrar", "entrar.", "/acesso", "acesso.",
+                "minha-conta", "minha_conta", "/conta/", "senha",
                 "sessions/new", "idmsa", "securetoken"};
         for (String token : tokens) {
             if (u.contains(token)) return true;
@@ -218,6 +324,9 @@ final class SocialBrowser {
                     .removeView(frame.overlay);
         }
         if (frame.webView != null) {
+            LOADING_URL.remove(frame.webView);
+            PASSWORD_PAGE_URL.remove(frame.webView);
+            SCROLL_COLLECT_START.remove(frame.webView);
             try {
                 frame.webView.stopLoading();
                 frame.webView.destroy();
@@ -226,10 +335,81 @@ final class SocialBrowser {
         }
     }
 
+    /** Quadros de outra Activity (recriação): destrói e tira da
+     *  pilha static, nunca revela WebView de contexto morto. */
+    private static void cleanForeignPopups(MainActivity host) {
+        for (PopupFrame frame : new java.util.ArrayList<>(POPUP_STACK)) {
+            android.content.Context ctx = frame.webView != null
+                    ? frame.webView.getContext()
+                    : frame.overlay == null ? null
+                            : frame.overlay.getContext();
+            if (ctx != null && ctx != host) destroyFrame(frame);
+        }
+        syncHostToTop(host);
+    }
+
+    /** Fecha TODAS as janelas de forma síncrona e forçada.
+     *  Chamável de MainActivity.onDestroy() (reportado à área
+     *  dona): pilha static não sobrevive à Activity morta. */
+    static void forceCloseAllPopups(MainActivity host) {
+        cancelScrollCollect(host, false);
+        while (!POPUP_STACK.isEmpty()) {
+            destroyFrame(topFrame());
+        }
+        syncHostToTop(host);
+        host.socialPopupClosing = false;
+        stopScrollGuard(host, host.popupScrollGuardGen);
+        hideScrollStopButton(host);
+    }
+
+    /** Pausa TODAS as janelas (inclusive as de baixo da pilha).
+     *  Chamável de MainActivity.onPause() (reportado). */
+    static void pauseAllPopups(MainActivity host) {
+        cleanForeignPopups(host);
+        for (PopupFrame frame : POPUP_STACK) {
+            if (frame.webView != null) {
+                try { frame.webView.onPause(); }
+                catch (Exception ignored) { }
+            }
+        }
+    }
+
+    /** Retoma só a janela do topo. Chamável de
+     *  MainActivity.onResume() (reportado), no lugar de retomar
+     *  só o campo espelho socialPopupWebView. */
+    static void resumeTopPopup(MainActivity host) {
+        cleanForeignPopups(host);
+        PopupFrame top = topFrame();
+        if (top != null && top.webView != null) {
+            try { top.webView.onResume(); }
+            catch (Exception ignored) { }
+        }
+        syncHostToTop(host);
+    }
+
+    /** Se a animação de saída não voltar, força o fechamento:
+     *  socialPopupClosing nunca fica preso. */
+    private static void schedulePopupClosingWatchdog(
+            MainActivity host, View overlay, Runnable finish) {
+        host.mainHandler.postDelayed(() -> {
+            if (host.socialPopupClosing && overlay != null
+                    && overlay.getParent() instanceof ViewGroup) {
+                finish.run();
+            }
+        }, 1500L);
+    }
+
     /** Fecha todas as janelas (sair do navegador/importar/destruir):
      *  as de cima somem na hora e a de baixo fecha pelo caminho
      *  normal, que restaura a página principal e a rolagem. */
     static void closeAllPopups(MainActivity host, boolean reload) {
+        cleanForeignPopups(host);
+        if (host.isFinishing() || host.isDestroyed()
+                || host.isChangingConfigurations()
+                || host.socialPopupClosing) {
+            forceCloseAllPopups(host);
+            return;
+        }
         while (POPUP_STACK.size() > 1) {
             destroyFrame(topFrame());
         }
@@ -302,6 +482,7 @@ final class SocialBrowser {
 
     /* JADX INFO: Access modifiers changed from: private */
     static void closeSocialPopup(MainActivity host, boolean z) {
+        cleanForeignPopups(host);
         if (host.socialPopupClosing) return;
         // sair do navegador (importação terminou), fechar o app ou
         // recriar a Activity: fecha a pilha inteira, não só o topo
@@ -330,6 +511,8 @@ final class SocialBrowser {
                 syncHostToTop(host);
                 refreshDenseButton(host);
                 if (parent != null && parent.webView != null) {
+                    try { parent.webView.onResume(); }
+                    catch (Exception ignored) { }
                     parent.webView.requestFocus();
                 }
             };
@@ -337,6 +520,8 @@ final class SocialBrowser {
                     && !host.isFinishing()
                     && child.overlay.getParent() instanceof ViewGroup) {
                 host.socialPopupClosing = true;
+                schedulePopupClosingWatchdog(host, child.overlay,
+                        revealParent);
                 TransitionAnim.applyExit(host, child.overlay,
                         -1, true, revealParent);
             } else {
@@ -366,6 +551,7 @@ final class SocialBrowser {
             CookieManager.getInstance().flush();
         } catch (Exception unused2) {
         }
+        host.socialPopupClosing = true;
         Runnable finishClose = () -> {
             host.socialPopupClosing = false;
             if (view != null && (view.getParent() instanceof ViewGroup)) {
@@ -379,6 +565,7 @@ final class SocialBrowser {
                 }
             }
         };
+        schedulePopupClosingWatchdog(host, view, finishClose);
         // A página principal ficou congelada na posição atrás da
         // janela (startScrollGuard). Ao fechar, corrige atrás da
         // janela ainda opaca e só revela já assentada: sem a antiga
@@ -472,6 +659,20 @@ final class SocialBrowser {
                             host.socialWebView.getScrollX(), savedY);
                 }
                 child.setVisibility(android.view.View.VISIBLE);
+                // barra de progresso DESTE frame, conforme a aba ativa
+                if (child instanceof ViewGroup) {
+                    ViewGroup frameGroup = (ViewGroup) child;
+                    for (int j = 0; j < frameGroup.getChildCount(); j++) {
+                        View v = frameGroup.getChildAt(j);
+                        if (v instanceof ProgressBar) {
+                            host.socialWebProgress = (ProgressBar) v;
+                            boolean loading = host.activeSocialTab != null
+                                    ? host.activeSocialTab.loading
+                                    : host.socialMainLoading;
+                            v.setVisibility(loading ? 0 : 8);
+                        }
+                    }
+                }
                 try { host.socialWebView.onResume(); } catch (Exception ignored) { }
                 updateSocialChrome(host, host.socialWebView.getUrl(),
                         host.socialWebView.getTitle());
@@ -494,7 +695,9 @@ final class SocialBrowser {
         ProgressBar progressBar = new ProgressBar(host, null, android.R.attr.progressBarStyleHorizontal);
         host.socialWebProgress = progressBar;
         progressBar.setMax(100);
-        host.socialWebProgress.setVisibility(8);
+        boolean tabLoading = host.activeSocialTab != null
+                ? host.activeSocialTab.loading : host.socialMainLoading;
+        host.socialWebProgress.setVisibility(tabLoading ? 0 : 8);
         frame.addView(progressBar, new FrameLayout.LayoutParams(-1, host.dp(3), android.view.Gravity.TOP));
         // ☰ menu unificado (funções do site + abas do app)
         Button menu = host.chip("☰", true);
@@ -616,6 +819,13 @@ final class SocialBrowser {
 
     static void showSocialPopup(MainActivity host, final WebView webView,
             boolean fromGesture) {
+        cleanForeignPopups(host);
+        // janela de baixo pausa enquanto a de cima está aberta
+        PopupFrame previousTop = topFrame();
+        if (previousTop != null && previousTop.webView != null) {
+            try { previousTop.webView.onPause(); }
+            catch (Exception ignored) { }
+        }
         // só a primeira janela captura/congela a rolagem da página
         // principal; aninhada não sobrescreve a posição guardada
         if (POPUP_STACK.isEmpty() && host.socialWebView != null) {
@@ -728,7 +938,10 @@ final class SocialBrowser {
     /* JADX INFO: Access modifiers changed from: private */
 
     static void applyDenseGridCss(MainActivity host, int i) {
-        DenseGridCss.apply(activeSocialWebView(host), i);
+        WebView webView = activeSocialWebView(host);
+        if (webView == null
+                || isAuthOrPasswordPage(webView, webView.getUrl())) return;
+        DenseGridCss.apply(webView, i);
     }
 
     static void removeDenseGridCss(MainActivity host) {
@@ -769,10 +982,12 @@ final class SocialBrowser {
         if (activeSocialWebView == null) {
             return;
         }
-        activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda245
+        final String expectedUrl = activeSocialWebView.getUrl();
+        activeSocialWebView.postDelayed(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
-                denseVerify(host, i2, i, activeSocialWebView, str);
+                denseVerify(host, i2, i, activeSocialWebView, str,
+                        expectedUrl);
             }
         }, 1100L);
     }
@@ -780,6 +995,11 @@ final class SocialBrowser {
     static void setDenseColumns(MainActivity host, int i, boolean z) {
         if (i > 2 && host.scrollCollectActive) {
             host.toast("Espere a leitura terminar (ou toque no 🚫) para mudar a grade.");
+            return;
+        }
+        if (i > 2 && isAuthOrPasswordPage(activeSocialWebView(host),
+                currentSocialUrl(host))) {
+            host.toast("Grade desligada em página de login.");
             return;
         }
         String denseDomainKey = UrlUtil.denseDomainKey(currentSocialUrl(host));
@@ -947,7 +1167,8 @@ final class SocialBrowser {
             public void onPageFinished(WebView webView, String str) {
                 // login: nada de CSS cosmético escondendo campo nem
                 // grade densa rearranjando o formulário
-                if (!isAuthUrl(str)) {
+                checkPasswordField(webView, str);
+                if (!isAuthOrPasswordPage(webView, str)) {
                     try {
                         webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
                     } catch (Exception ignored) { }
@@ -959,7 +1180,7 @@ final class SocialBrowser {
                         host.socialPopupUrl = str == null ? "" : str;
                         updateSocialPopupTitle(host, str, webView.getTitle());
                         int denseColumnsFor = denseColumnsFor(host, str);
-                        if (!isAuthUrl(str) && denseColumnsFor > 2 && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
+                        if (!isAuthOrPasswordPage(webView, str) && denseColumnsFor > 2 && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
                             applyDenseGridCss(host, denseColumnsFor);
                         }
                     }
@@ -971,7 +1192,7 @@ final class SocialBrowser {
                     // sem gravar rolagem: ela ainda vai ser restaurada
                     if (tab != null) host.rememberSocialTab(tab, false);
                     if (!isActiveTab) {
-                        if (tab != null) tab.loading = false;
+                        clearTabLoading(host, tab, webView);
                         try { CookieManager.getInstance().flush(); } catch (Exception ignored) { }
                         return;
                     }
@@ -981,7 +1202,7 @@ final class SocialBrowser {
                     updateSocialChrome(host, str, webView.getTitle());
                     refreshDenseButton(host);
                     int denseColumnsFor2 = denseColumnsFor(host, str);
-                    if (!isAuthUrl(str) && denseColumnsFor2 > 2 && host.socialPopupWebView == null && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
+                    if (!isAuthOrPasswordPage(webView, str) && denseColumnsFor2 > 2 && host.socialPopupWebView == null && !host.denseCssFailedDomains.contains(UrlUtil.denseDomainKey(str))) {
                         // grade ANTES de restaurar: o CSS muda a altura e o
                         // mesmo y passaria a ser outro conteúdo (salto)
                         applyDenseGridCss(host, denseColumnsFor2);
@@ -1009,14 +1230,12 @@ final class SocialBrowser {
                         // senão scrollTo clampado sobrescreve a posição salva
                         webView.postDelayed(() -> {
                             if (forUrl.equals(webView.getUrl())) {
-                                if (tab != null) tab.loading = false;
-                                host.socialMainLoading = false;
+                                clearTabLoading(host, tab, webView);
                                 host.rememberSocialTab(tab);
                             }
                         }, 1900L);
                     } else {
-                        if (tab != null) tab.loading = false;
-                        host.socialMainLoading = false;
+                        clearTabLoading(host, tab, webView);
                     }
                 }
                 try {
@@ -1027,6 +1246,8 @@ final class SocialBrowser {
 
             @Override // android.webkit.WebViewClient
             public void onPageStarted(WebView webView, String str, Bitmap bitmap) {
+                if (!z) LOADING_URL.put(webView, str == null ? "" : str);
+                checkPasswordField(webView, str);
                 if (!z && tab != null && tab != host.activeSocialTab) {
                     tab.loading = true;
                     return;
@@ -1045,7 +1266,7 @@ final class SocialBrowser {
                 // CSS cosmético + grade densa já no início (ambos
                 // idempotentes; onPageFinished reforça): sem isto a
                 // página nascia bagunçada e se rearranjava no fim
-                if (!isAuthUrl(str)) {
+                if (!isAuthOrPasswordPage(webView, str)) {
                     try {
                         webView.evaluateJavascript(AdBlock.COSMETIC_JS, null);
                         int denseCols = denseColumnsFor(host, str);
@@ -1085,6 +1306,15 @@ final class SocialBrowser {
 
             @Override // android.webkit.WebViewClient
             public void doUpdateVisitedHistory(WebView webView, String str, boolean z2) {
+                checkPasswordField(webView, str);
+                // URL trocou (SPA) durante o carregamento: loading
+                // da página antiga não fica preso na nova
+                if (!z && tab != null && tab.loading && str != null) {
+                    String loadingUrl = LOADING_URL.get(webView);
+                    if (loadingUrl != null && !loadingUrl.equals(str)) {
+                        clearTabLoading(host, tab, webView);
+                    }
+                }
                 // troca de tela SPA (pushState, ex.: Pinterest) nao dispara
                 // host.onPageStarted: sem isto a leitura misturava duas pastas
                 if (!z && tab == host.activeSocialTab && host.scrollCollectActive && str != null
@@ -1105,8 +1335,12 @@ final class SocialBrowser {
 
             @Override // android.webkit.WebViewClient
             public void onReceivedError(WebView webView, WebResourceRequest webResourceRequest, WebResourceError webResourceError) {
-                if (!z && tab != null && tab != host.activeSocialTab) return;
                 if (webResourceRequest.isForMainFrame()) {
+                    // erro do quadro principal destrava o loading,
+                    // inclusive de aba inativa
+                    if (!z) clearTabLoading(host, tab, webView);
+                    if (!z && tab != null && tab != host.activeSocialTab)
+                        return;
                     host.toast("Não consegui carregar a página. Confira a internet e toque em ⟳ para tentar de novo.");
                 }
             }
@@ -1114,7 +1348,10 @@ final class SocialBrowser {
             @Override // android.webkit.WebViewClient
             public void onReceivedSslError(WebView webView, SslErrorHandler sslErrorHandler, SslError sslError) {
                 sslErrorHandler.cancel();
-                host.toast("A página apresentou um erro de segurança (SSL) e foi bloqueada.");
+                if (!z) clearTabLoading(host, tab, webView);
+                if (z || tab == null || tab == host.activeSocialTab) {
+                    host.toast("A página apresentou um erro de segurança (SSL) e foi bloqueada.");
+                }
             }
 
             @Override // android.webkit.WebViewClient
@@ -1126,7 +1363,8 @@ final class SocialBrowser {
                     // adblock: janela de auth (ou pedido de auth)
                     // passa inteiro
                     boolean authFlow = isAuthUrl(requestUrl)
-                            || (z && isAuthUrl(webView.getUrl()));
+                            || isAuthOrPasswordPage(webView,
+                                    webView.getUrl());
                     if (!authFlow && AdBlock.shouldBlock(requestUrl,
                             request.isForMainFrame())) {
                         return new android.webkit.WebResourceResponse(
@@ -1181,37 +1419,58 @@ final class SocialBrowser {
     }
 
     /* renamed from: lambda$createSocialWebView$218$com-victor-victorcria-MainActivity, reason: not valid java name */
+    private interface SocialDownloadWork {
+        String run() throws Exception;
+    }
+
+    /** Download vindo do site: trava por link e conclusão sem
+     *  arrancar o usuário da página/aba (ThemeStore.finishDownload
+     *  só abre loja/diálogo no contexto da loja). */
+    private static void runSocialDownload(MainActivity host, String url,
+                                          String title,
+                                          SocialDownloadWork work) {
+        String key = "site:" + (url == null ? ""
+                : url.toLowerCase(Locale.ROOT));
+        if (!ThemeStore.beginDownload(host, key)) return;
+        host.toast("Baixando e instalando…");
+        try {
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = work.run();
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "download inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                } finally {
+                    ThemeStore.endDownload(key);
+                }
+                final String done = message;
+                host.runOnUiThread(() ->
+                        ThemeStore.finishDownload(host, title, done));
+            });
+        } catch (RuntimeException e) {
+            ThemeStore.endDownload(key);
+            host.toast("Não consegui iniciar o download agora.");
+        }
+    }
+
     static /* synthetic */ void onSocialDownload(MainActivity host, String str, String str2, String str3, String str4, long j) {
         // mascote baixado (.vcmascote ou GIF transparente de site de
         // stickers) cai no fluxo isolado do "+ mascotes", validado
         // igual; página congelada e imagem/grade intocadas abaixo
         if (MascotPack.looksLikeMascotDownload(str, str4)) {
-            host.toast("Baixando e instalando…");
-            host.ioPool.execute(() -> {
-                String message = InstalledMascotPacks
-                        .downloadAndInstall(host, str, str4);
-                host.runOnUiThread(() -> host.toast(message));
-            });
+            runSocialDownload(host, str, "Mascote",
+                    () -> InstalledMascotPacks
+                            .downloadAndInstall(host, str, str4));
             return;
         }
         // fundo gerado por IA (.vcfundo/geracao-ia) cai na pasta
         // GERAÇÃO POR IA, validado; página/imagem/grade intocadas
         if (AiBackgrounds.looksLikeAiBackgroundDownload(str, str4)) {
-            host.toast("Baixando e guardando…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledAiBackgrounds.downloadAndInstall(host, str);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "download inválido" : e.getMessage());
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    host.toast(done);
-                    if (done.startsWith("Fundo guardado")) ThemeStore.show(host);
-                });
-            });
+            runSocialDownload(host, str, "Fundo por IA",
+                    () -> InstalledAiBackgrounds
+                            .downloadAndInstall(host, str));
             return;
         }
         // pacote de ícones baixado (.vcicones) cai no fluxo isolado
@@ -1219,47 +1478,18 @@ final class SocialBrowser {
         // download é desviado: a página fica congelada onde parou,
         // sem recarregar, e imagem/grade seguem intocadas abaixo
         if (InstalledIconPacks.looksLikeIconDownload(str, str3, str4)) {
-            host.toast("Baixando e instalando…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledIconPacks.downloadAndInstall(host, str, str3);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "download inválido" : e.getMessage())
-                            + ". Nada foi alterado.";
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    host.toast(done);
-                    if (done.startsWith("Ícones")) ThemeStore.show(host);
-                });
-            });
+            runSocialDownload(host, str, "Ícones do link",
+                    () -> InstalledIconPacks
+                            .downloadAndInstall(host, str, str3));
             return;
         }
         // fonte/tema baixado (ex.: Google Fonts) cai no fluxo de
         // instalar do "+ fontes", validado igual ao seletor do celular
         // (ZIP com icones.json dentro delega aos ícones lá dentro)
         if (InstalledThemes.looksLikeThemeDownload(str, str3, str4)) {
-            host.toast("Baixando e instalando…");
-            host.ioPool.execute(() -> {
-                String message;
-                try {
-                    message = InstalledThemes.downloadAndInstall(host, str, str3);
-                } catch (Exception e) {
-                    message = "Não instalei: " + (e.getMessage() == null
-                            ? "download inválido" : e.getMessage())
-                            + ". Nada foi alterado.";
-                }
-                final String done = message;
-                host.runOnUiThread(() -> {
-                    host.toast(done);
-                    if (done.startsWith("Fonte") || done.contains("fontes instaladas")
-                            || done.startsWith("Tema") || done.startsWith("Ícones")) {
-                        ThemeStore.show(host);
-                    }
-                });
-            });
+            runSocialDownload(host, str, "Fontes e temas do link",
+                    () -> InstalledThemes
+                            .downloadAndInstall(host, str, str3));
             return;
         }
         NetUtil.WebImage webImageFromUrl;
@@ -1298,19 +1528,36 @@ final class SocialBrowser {
     }
 
     /* renamed from: lambda$scheduleDenseVerify$234$com-victor-victorcria-MainActivity, reason: not valid java name */
-    static /* synthetic */ void denseVerify(MainActivity host, final int i, final int i2, WebView webView, final String str) {
-        if (i == host.denseVerifyGeneration && host.socialWebOpen && activeSocialWebView(host) != null && denseColumnsFor(host, currentSocialUrl(host)) == i2) {
+    static /* synthetic */ void denseVerify(MainActivity host, final int i, final int i2, final WebView webView, final String str, final String expectedUrl) {
+        // geração + mesma WebView + mesma URL + mesmo domínio:
+        // verify de página antiga não age na página atual
+        if (i == host.denseVerifyGeneration && host.socialWebOpen
+                && activeSocialWebView(host) == webView
+                && expectedUrl != null
+                && expectedUrl.equals(webView.getUrl())
+                && str != null
+                && str.equals(UrlUtil.denseDomainKey(webView.getUrl()))
+                && denseColumnsFor(host, currentSocialUrl(host)) == i2) {
             webView.evaluateJavascript("(function(){try{var cards=document.querySelectorAll('.vc-pin');var lefts={};var total=0;for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();if(r.width<10)continue;total++;if(r.top<window.innerHeight*2&&r.bottom>0)lefts[Math.round(r.left/12)]=1;}var large=0;var imgs=document.images;for(var j=0;j<imgs.length;j++){if(imgs[j].naturalWidth>=200&&imgs[j].clientWidth>=40)large++;}return Object.keys(lefts).length+','+total+','+large;}catch(e){return '0,0,0';}})();", new ValueCallback() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda0
                 @Override // android.webkit.ValueCallback
                 public final void onReceiveValue(Object obj) {
-                    denseVerifyResult(host, i2, i, str, (String) obj);
+                    denseVerifyResult(host, i2, i, str, (String) obj,
+                            webView, expectedUrl);
                 }
             });
         }
     }
 
     /* renamed from: lambda$scheduleDenseVerify$233$com-victor-victorcria-MainActivity, reason: not valid java name */
-    static /* synthetic */ void denseVerifyResult(MainActivity host, int i, int i2, String str, String str2) {
+    static /* synthetic */ void denseVerifyResult(MainActivity host, int i, int i2, String str, String str2, WebView webView, String expectedUrl) {
+        if (i2 != host.denseVerifyGeneration || !host.socialWebOpen
+                || activeSocialWebView(host) != webView
+                || expectedUrl == null
+                || !expectedUrl.equals(webView.getUrl())
+                || str == null
+                || !str.equals(UrlUtil.denseDomainKey(webView.getUrl()))) {
+            return;
+        }
         String str3 = "";
         if (str2 != null) {
             try {
@@ -1391,13 +1638,12 @@ final class SocialBrowser {
             // depois de fetch/timer (sem gesto) e antes era recusado
             // (login travado). Popunder de anúncio sem gesto fecha
             // sozinho ao navegar (shouldAutoClosePopup).
-            if (POPUP_STACK.size() >= 4 && topFrame() != null) {
-                // teto da pilha: reusa a janela do topo em vez de
-                // empilhar WebView sem fim (loop de window.open)
-                ((WebView.WebViewTransport) message.obj)
-                        .setWebView(topFrame().webView);
-                message.sendToTarget();
-                return true;
+            cleanForeignPopups(host);
+            if (POPUP_STACK.size() >= 4) {
+                // teto da pilha: recusa a nova janela, nunca
+                // sequestra/reusa a janela do topo
+                host.toast("Muitas janelas abertas. Feche uma para continuar.");
+                return false;
             }
             cancelScrollCollect(host, true);
             WebView createSocialWebView = createSocialWebView(host, true);
@@ -1572,17 +1818,35 @@ final class SocialBrowser {
             final int scrollGen = ++host.scrollCollectGeneration;
             host.scrollCollectActive = true;
             host.scrollCollectUrl = activeSocialWebView.getUrl() == null ? "" : activeSocialWebView.getUrl();
+            // posição exata em Java, antes de a leitura rolar
+            SCROLL_COLLECT_START.put(activeSocialWebView, new int[]{
+                    activeSocialWebView.getScrollX(),
+                    activeSocialWebView.getScrollY()});
+            String token;
+            synchronized (SocialBrowser.class) {
+                scrollCollectToken = newToken();
+                token = scrollCollectToken;
+            }
             showScrollStopButton(host);
             activeSocialWebView.evaluateJavascript(
-                SocialCollectScripts.SCROLL_COLLECT_JS, null);
+                SocialCollectScripts.SCROLL_COLLECT_JS.replace(
+                        "VictorCriaImages.onScrollDone()",
+                        "VictorCriaImages.onScrollDone('" + token + "')"),
+                null);
             // Rede de seguranca so se a pagina nunca avisar que terminou; com a
             // trava de geracao ela nao reabre a janela depois da leitura normal.
             activeSocialWebView.postDelayed(() -> {
                 if (host.scrollCollectActive && host.scrollCollectGeneration == scrollGen) {
                     host.scrollCollectActive = false;
+                    synchronized (SocialBrowser.class) {
+                        scrollCollectToken = null;
+                    }
                     activeSocialWebView.evaluateJavascript(
                         SocialCollectScripts.STOP_AND_GRAB_JS,
-                        value -> collectImagesFromPageNow(host, i));
+                        value -> {
+                            restoreScrollCollectStart(host);
+                            collectImagesFromPageNow(host, i);
+                        });
                 }
             }, 300000L);
             return;
@@ -1606,6 +1870,9 @@ final class SocialBrowser {
         stop.setOnClickListener(v -> {
             host.scrollCollectActive = false;
             host.scrollCollectGeneration++;
+            synchronized (SocialBrowser.class) {
+                scrollCollectToken = null;
+            }
             hideScrollStopButton(host);
             host.toast("Leitura interrompida. Abrindo o que já foi lido…");
             WebView wv = activeSocialWebView(host);
@@ -1614,8 +1881,12 @@ final class SocialBrowser {
                 // usuário estava antes da leitura (antes a página ficava
                 // parada lá embaixo, onde a leitura foi interrompida).
                 wv.evaluateJavascript(SocialCollectScripts.STOP_AND_GRAB_JS,
-                        value -> collectImagesFromPageNow(host, 0));
+                        value -> {
+                            restoreScrollCollectStart(host);
+                            collectImagesFromPageNow(host, 0);
+                        });
             } else {
+                restoreScrollCollectStart(host);
                 collectImagesFromPageNow(host, 0);
             }
         });
@@ -1627,6 +1898,11 @@ final class SocialBrowser {
         host.collectPending = false;
         host.collectMode = 0;
         host.denseGridLoading = false;
+        invalidateCollectTokens();
+        // restauração síncrona em Java ANTES de qualquer remember/
+        // captura/fechamento de quem chamou
+        if (restoreScroll) restoreScrollCollectStart(host);
+        else SCROLL_COLLECT_START.clear();
         if (!host.scrollCollectActive && host.scrollStopButton == null) return;
         host.scrollCollectActive = false;
         host.scrollCollectGeneration++;
@@ -1656,7 +1932,12 @@ final class SocialBrowser {
         int i2 = host.collectGeneration + 1;
         host.collectGeneration = i2;
         host.collectPending = true;
-        activeSocialWebView.evaluateJavascript("(function(){try{var out=[];var cutY=1e9;var heads=document.querySelectorAll('h1,h2,h3,h4');for(var h=0;h<heads.length;h++){var t=(heads[h].textContent||'').trim().toLowerCase();if(t.length<60&&(/related|relacionad|you may also|more like|recomendad|suggested|sugerid/.test(t))){var r=heads[h].getBoundingClientRect();var yy=r.top+window.scrollY;if(yy>200&&yy<cutY)cutY=yy;}}function badEl(el,url){var rect=el.getBoundingClientRect();if(rect.top+window.scrollY>=cutY)return true;var blob=(url+' '+(el.alt||'')+' '+(el.className||'')).toLowerCase();if(/\\blive\\b|\\bads?\\b|advert|banner|promo|sponsored|patrocinad/.test(blob))return true;var a=el.closest?el.closest('a'):null;if(a&&a.href){try{var base=function(x){var q=x.split('.');return q.slice(-2).join('.');};if(base(new URL(a.href).hostname)!==base(location.hostname))return true;}catch(e){}}return false;}function abs(u){try{return new URL(u,document.baseURI).href}catch(e){return u||''}}function srcset(s){var r=[];if(!s)return r;var parts=s.split(',');for(var i=0;i<parts.length;i++){var bits=parts[i].trim().split(/\\s+/);if(bits[0]){var w=0;if(bits[1]&&bits[1].slice(-1)=='w')w=parseInt(bits[1])||0;else if(bits[1]&&bits[1].slice(-1)=='x')w=Math.round((parseFloat(bits[1])||0)*1000);r.push({u:abs(bits[0]),w:w});}}return r;}var imgs=document.images;for(var i=0;i<imgs.length;i++){var im=imgs[i];if(badEl(im,im.currentSrc||im.src||''))continue;var urls=[];if(im.currentSrc)urls.push({u:abs(im.currentSrc),w:im.naturalWidth||0});if(im.src)urls.push({u:abs(im.src),w:0});urls=urls.concat(srcset(im.getAttribute('srcset')));urls=urls.concat(srcset(im.getAttribute('data-srcset')));var full=['data-full','data-full-src','data-large','data-hires','data-zoom','data-zoom-src','data-original','data-image','data-big'];for(var j=0;j<full.length;j++){var fv=im.getAttribute(full[j]);if(fv)urls.push({u:abs(fv),w:90000});}var lazy=['data-src','data-lazy-src','data-thumb-src'];for(var j=0;j<lazy.length;j++){var v=im.getAttribute(lazy[j]);if(v)urls.push({u:abs(v),w:0});}var pic=im.closest?im.closest('picture'):null;if(pic){var sources=pic.querySelectorAll('source');for(var k=0;k<sources.length;k++)urls=urls.concat(srcset(sources[k].getAttribute('srcset')));}var anchor=im.closest?im.closest('a'):null;if(anchor&&/\\.(jpe?g|png|webp|gif|avif)(\\?|#|$)/i.test(anchor.href))urls.push({u:anchor.href,w:100000});out.push({urls:urls,w:im.naturalWidth||0,h:im.naturalHeight||0,dw:im.clientWidth||0,dh:im.clientHeight||0,alt:im.alt||'',href:anchor?anchor.href:''});}var videos=document.querySelectorAll('video[poster]');for(var i=0;i<videos.length;i++){var vd=videos[i];if(badEl(vd,vd.poster||''))continue;out.push({urls:[{u:abs(vd.poster),w:vd.videoWidth||0}],w:vd.videoWidth||0,h:vd.videoHeight||0,dw:vd.clientWidth||0,dh:vd.clientHeight||0,alt:''});}var els=document.querySelectorAll('div,a,span,section,article,li');var scanned=0;for(var i=0;i<els.length&&scanned<4000;i++){scanned++;var el=els[i];var rect=el.getBoundingClientRect();if(rect.width<80||rect.height<80)continue;var bg=getComputedStyle(el).backgroundImage;if(!bg||bg.indexOf('url(')<0)continue;if(badEl(el,bg))continue;var m=bg.match(/url\\([\"']?([^\"')]+)[\"']?\\)/);if(m)out.push({urls:[{u:abs(m[1]),w:0}],w:0,h:0,dw:Math.round(rect.width),dh:Math.round(rect.height),alt:'',href:el.tagName=='A'?el.href:''});}if(window.__vcSeen){for(var su in window.__vcSeen){out.push({urls:[{u:su,w:0}],w:0,h:0,dw:200,dh:200,alt:'',href:''});}}window.__vcSeen={};VictorCriaImages.onImages(JSON.stringify(out));}catch(e){window.__vcSeen={};VictorCriaImages.onImages('[]');}})();", null);
+        String token;
+        synchronized (SocialBrowser.class) {
+            collectToken = newToken();
+            token = collectToken;
+        }
+        activeSocialWebView.evaluateJavascript(("(function(){try{var out=[];var cutY=1e9;var heads=document.querySelectorAll('h1,h2,h3,h4');for(var h=0;h<heads.length;h++){var t=(heads[h].textContent||'').trim().toLowerCase();if(t.length<60&&(/related|relacionad|you may also|more like|recomendad|suggested|sugerid/.test(t))){var r=heads[h].getBoundingClientRect();var yy=r.top+window.scrollY;if(yy>200&&yy<cutY)cutY=yy;}}function badEl(el,url){var rect=el.getBoundingClientRect();if(rect.top+window.scrollY>=cutY)return true;var blob=(url+' '+(el.alt||'')+' '+(el.className||'')).toLowerCase();if(/\\blive\\b|\\bads?\\b|advert|banner|promo|sponsored|patrocinad/.test(blob))return true;var a=el.closest?el.closest('a'):null;if(a&&a.href){try{var base=function(x){var q=x.split('.');return q.slice(-2).join('.');};if(base(new URL(a.href).hostname)!==base(location.hostname))return true;}catch(e){}}return false;}function abs(u){try{return new URL(u,document.baseURI).href}catch(e){return u||''}}function srcset(s){var r=[];if(!s)return r;var parts=s.split(',');for(var i=0;i<parts.length;i++){var bits=parts[i].trim().split(/\\s+/);if(bits[0]){var w=0;if(bits[1]&&bits[1].slice(-1)=='w')w=parseInt(bits[1])||0;else if(bits[1]&&bits[1].slice(-1)=='x')w=Math.round((parseFloat(bits[1])||0)*1000);r.push({u:abs(bits[0]),w:w});}}return r;}var imgs=document.images;for(var i=0;i<imgs.length;i++){var im=imgs[i];if(badEl(im,im.currentSrc||im.src||''))continue;var urls=[];if(im.currentSrc)urls.push({u:abs(im.currentSrc),w:im.naturalWidth||0});if(im.src)urls.push({u:abs(im.src),w:0});urls=urls.concat(srcset(im.getAttribute('srcset')));urls=urls.concat(srcset(im.getAttribute('data-srcset')));var full=['data-full','data-full-src','data-large','data-hires','data-zoom','data-zoom-src','data-original','data-image','data-big'];for(var j=0;j<full.length;j++){var fv=im.getAttribute(full[j]);if(fv)urls.push({u:abs(fv),w:90000});}var lazy=['data-src','data-lazy-src','data-thumb-src'];for(var j=0;j<lazy.length;j++){var v=im.getAttribute(lazy[j]);if(v)urls.push({u:abs(v),w:0});}var pic=im.closest?im.closest('picture'):null;if(pic){var sources=pic.querySelectorAll('source');for(var k=0;k<sources.length;k++)urls=urls.concat(srcset(sources[k].getAttribute('srcset')));}var anchor=im.closest?im.closest('a'):null;if(anchor&&/\\.(jpe?g|png|webp|gif|avif)(\\?|#|$)/i.test(anchor.href))urls.push({u:anchor.href,w:100000});out.push({urls:urls,w:im.naturalWidth||0,h:im.naturalHeight||0,dw:im.clientWidth||0,dh:im.clientHeight||0,alt:im.alt||'',href:anchor?anchor.href:''});}var videos=document.querySelectorAll('video[poster]');for(var i=0;i<videos.length;i++){var vd=videos[i];if(badEl(vd,vd.poster||''))continue;out.push({urls:[{u:abs(vd.poster),w:vd.videoWidth||0}],w:vd.videoWidth||0,h:vd.videoHeight||0,dw:vd.clientWidth||0,dh:vd.clientHeight||0,alt:''});}var els=document.querySelectorAll('div,a,span,section,article,li');var scanned=0;for(var i=0;i<els.length&&scanned<4000;i++){scanned++;var el=els[i];var rect=el.getBoundingClientRect();if(rect.width<80||rect.height<80)continue;var bg=getComputedStyle(el).backgroundImage;if(!bg||bg.indexOf('url(')<0)continue;if(badEl(el,bg))continue;var m=bg.match(/url\\([\"']?([^\"')]+)[\"']?\\)/);if(m)out.push({urls:[{u:abs(m[1]),w:0}],w:0,h:0,dw:Math.round(rect.width),dh:Math.round(rect.height),alt:'',href:el.tagName=='A'?el.href:''});}if(window.__vcSeen){for(var su in window.__vcSeen){out.push({urls:[{u:su,w:0}],w:0,h:0,dw:200,dh:200,alt:'',href:''});}}window.__vcSeen={};VictorCriaImages.onImages(JSON.stringify(out),'__VC_TOKEN__');}catch(e){window.__vcSeen={};VictorCriaImages.onImages('[]','__VC_TOKEN__');}})();").replace("__VC_TOKEN__", token), null);
         activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda157
             @Override // java.lang.Runnable
             public final void run() {
@@ -1669,6 +1950,9 @@ final class SocialBrowser {
     static /* synthetic */ void collectTimeout(MainActivity host, int i) {
         if (i == host.collectGeneration && host.collectPending) {
             host.collectPending = false;
+            synchronized (SocialBrowser.class) {
+                collectToken = null;
+            }
             if (host.collectMode != 0) {
                 host.collectMode = 0;
                 host.denseGridLoading = false;
@@ -2096,27 +2380,11 @@ final class SocialBrowser {
     }
 
     static void openSocialUrl(MainActivity host, String str, String str2, Store.SocialLink socialLink) {
-        if (!host.isOnline()) {
-            host.themedDialog().setTitle("Sem internet").setMessage("Abrir as redes sociais precisa de internet. As imagens que você já baixou e o resto do app continuam funcionando offline.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-            return;
-        }
-        // trocar de site cancela coleta em andamento: a resposta da aba
-        // antiga não pode abrir a grade na aba nova
-        cancelScrollCollect(host, false);
-        rememberSocialPage(host);
-        if (!host.socialWebOpen) {
-            host.socialReturnTab = host.tab;
-            host.socialReturnTopic = host.currentTopic;
-            host.socialReturnBoardOpen = host.boardOpen;
-        }
+        // link salvo antigo em http é promovido (misto bloqueava)
+        str2 = NetUtil.promoteHttps(str2);
         if (str == null || str.isEmpty()) {
             str = "Rede social";
         }
-        host.socialWebName = str;
-        host.socialWebOpen = true;
-        host.tab = MainActivity.TAB_PROFILE;
-        host.currentTopic = null;
-        host.exitSelection();
         // Aba própria por site/banco: só link SALVO usa o id como
         // identidade; banco de referência (link efêmero, id novo a cada
         // toque) usa a URL inicial, então reabre a mesma aba/caminho.
@@ -2124,7 +2392,28 @@ final class SocialBrowser {
                 && host.store.socialLinks.contains(socialLink);
         String key = savedLink ? SocialUrlUtil.socialTabKey(str2, socialLink)
                 : "url:" + (str2 == null ? "" : str2);
-        SocialTab tab = host.socialTabs.remove(key); // host.remove+put = mais recente
+        SocialTab existing = host.socialTabs.get(key);
+        boolean liveTab = existing != null && existing.webView != null;
+        if (!host.isOnline() && !liveTab) {
+            host.themedDialog().setTitle("Sem internet").setMessage("Abrir as redes sociais precisa de internet. As imagens que você já baixou e o resto do app continuam funcionando offline.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
+            return;
+        }
+        // aba viva reabre offline, exatamente onde parou, sem
+        // recarregar; trocar de site cancela coleta em andamento:
+        // a resposta da aba antiga não pode abrir a grade na nova
+        cancelScrollCollect(host, false);
+        rememberSocialPage(host);
+        if (!host.socialWebOpen) {
+            host.socialReturnTab = host.tab;
+            host.socialReturnTopic = host.currentTopic;
+            host.socialReturnBoardOpen = host.boardOpen;
+        }
+        host.socialWebName = str;
+        host.socialWebOpen = true;
+        host.tab = MainActivity.TAB_PROFILE;
+        host.currentTopic = null;
+        host.exitSelection();
+        SocialTab tab = host.socialTabs.remove(key); // remove+put = mais recente
         if (tab == null) {
             tab = new SocialTab(key, str2, socialLink);
         } else {
@@ -2167,6 +2456,23 @@ final class SocialBrowser {
 
     /** Link editado (URL nova) ou removido: a aba antiga não pode
      *  reabrir o caminho do endereço anterior. */
+    /** Remove o frame retido/oculto da aba (tag vc-social:),
+     *  para não vazar vista de WebView destruída. */
+    static void removeTabFrame(MainActivity host, WebView webView) {
+        if (webView == null) return;
+        LOADING_URL.remove(webView);
+        PASSWORD_PAGE_URL.remove(webView);
+        SCROLL_COLLECT_START.remove(webView);
+        String frameTag = "vc-social:"
+                + System.identityHashCode(webView);
+        for (int i = host.contentFrame.getChildCount() - 1; i >= 0; i--) {
+            View child = host.contentFrame.getChildAt(i);
+            if (frameTag.equals(child.getTag())) {
+                host.contentFrame.removeView(child);
+            }
+        }
+    }
+
     static void dropSocialTabForLink(MainActivity host, Store.SocialLink link) {
         if (link == null || link.id == null) return;
         SocialTab tab = host.socialTabs.remove("link:" + link.id);
@@ -2174,6 +2480,7 @@ final class SocialBrowser {
         host.getSharedPreferences("victorcria_ui", android.content.Context.MODE_PRIVATE).edit()
                 .remove("lasturl_v2_" + tab.key).apply();
         if (tab.webView != null) {
+            removeTabFrame(host, tab.webView);
             try {
                 if (tab.webView.getParent() instanceof ViewGroup) {
                     ((ViewGroup) tab.webView.getParent()).removeView(tab.webView);
@@ -2203,6 +2510,7 @@ final class SocialBrowser {
             SocialTab evicted = host.socialTabs.remove(evictKey);
             if (evicted != null && evicted.webView != null) {
                 host.rememberSocialTab(evicted);
+                removeTabFrame(host, evicted.webView);
                 try {
                     if (evicted.webView.getParent() instanceof ViewGroup) {
                         ((ViewGroup) evicted.webView.getParent()).removeView(evicted.webView);

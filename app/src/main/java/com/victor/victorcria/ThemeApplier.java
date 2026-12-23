@@ -16,14 +16,14 @@ final class ThemeApplier {
     static GradientDrawable monoGradient(MainActivity host, int base, int cornerDp) {
         boolean light = ColorUtil.luminance(base) > 0.55f;
         // descida curta e suave (Design): a superfície respira sem
-        // virar bloco pesado; o acabamento vem do fio de contorno
+        // virar bloco pesado; sem linha de borda, o limite se lê
+        // pelo degrau de tom contra o fundo
         float down = Design.surfaceDepth(light);
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
                         ColorUtil.toneOf(base, -down), ColorUtil.toneOf(base, -down * 0.66f),
                         ColorUtil.toneOf(base, -down * 0.33f), base});
         gd.setCornerRadius(host.dp(Appearance.radiusFor(cornerDp)));
-        hairline(host, gd, base, light);
         return gd;
     }
 
@@ -46,18 +46,7 @@ final class ThemeApplier {
                         ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.5f), alpha),
                         ColorUtil.withAlpha(base, alpha)});
         gd.setCornerRadius(host.dp(Appearance.radiusFor(cornerDp)));
-        hairline(host, gd, base, light);
         return gd;
-    }
-
-    /** Fio de contorno de 1px na cor de contraste da superfície,
-     *  bem translúcido: separa o cartão do fundo com acabamento de
-     *  vidro, dispensando sombra dura/elevacao alta. */
-    static void hairline(MainActivity host, GradientDrawable gd,
-                         int base, boolean light) {
-        int ink = ColorUtil.contrastText(base);
-        gd.setStroke(Math.max(1, host.dp(1) / 2),
-                ColorUtil.withAlpha(ink, Design.hairlineAlpha(light)));
     }
 
     static int[] applySaved(MainActivity host) {
@@ -85,9 +74,10 @@ final class ThemeApplier {
         } catch (Exception e) {
             return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
         }
-        // degrau tonal curto entre fundo e superficie (clareza calma,
-        // o fio de contorno define o limite, nao um bloco contrastante)
-        Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.52f);
+        // degrau tonal entre fundo e superficie (clareza calma):
+        // sem linha de borda, a superficie alternativa fica mais
+        // perto da superficie para o limite se ler pelo tom
+        Ui.SURFACE_ALT = ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.38f);
         Ui.SEARCH_BG = Ui.SURFACE_ALT;
         Ui.SELECT = Ui.ACCENT;
         // texto adaptativo ao fundo real (inclui estampa procedural,

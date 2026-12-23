@@ -103,16 +103,12 @@ final class Design {
 
     // ---- superfícies fosca/vidro ------------------------------------
     /** Profundidade do gradiente monocromático: descida curta e
-     *  suave (antes 0,045 deixava o bloco pesado/agressivo). */
+     *  suave (antes 0,045 deixava o bloco pesado/agressivo). Sem
+     *  linha de borda nas superfícies: quem separa botão/cartão/
+     *  menu do fundo é o degrau de tom do gradiente, a sombra
+     *  macia dos flutuantes e o desfoque atrás dos vidros. */
     static float surfaceDepth(boolean light) {
-        return light ? 0.024f : 0.028f;
-    }
-
-    /** Alfa do fio de contorno (hairline) que separa a superfície
-     *  do fundo sem sombra dura: é ele que dá o acabamento de
-     *  vidro moderno em vez de bloco chapado elevado. */
-    static int hairlineAlpha(boolean light) {
-        return light ? 46 : 64;
+        return light ? 0.030f : 0.036f;
     }
 
     /** Elevação máxima de cartão flutuante: sombra curta e macia,

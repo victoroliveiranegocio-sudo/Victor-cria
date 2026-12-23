@@ -18,7 +18,7 @@ public final class PdfUtil {
     }
 
     public static final class Session implements Closeable {
-        private boolean closed;
+        private volatile boolean closed;
         private final ParcelFileDescriptor fd;
         private final PdfRenderer renderer;
 
@@ -37,14 +37,37 @@ public final class PdfUtil {
             this(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY));
         }
 
-        @Override
-        public void close() {
+        public boolean isClosed() { return this.closed; }
+
+        /** Marca fechada JA (render novo nem comeca, cache nao
+         *  repovoa) e fecha de verdade fora da thread chamadora:
+         *  fechar na UI esperava o render em curso na trava da
+         *  sessao e travava o voltar. */
+        public void requestCloseAsync(
+                java.util.concurrent.Executor executor) {
+            if (this.closed) return;
+            this.closed = true;
+            if (executor != null) {
+                try {
+                    executor.execute(this::closeNow);
+                    return;
+                } catch (RuntimeException ignored) { }
+            }
+            closeNow();
+        }
+
+        private void closeNow() {
             synchronized (this) {
-                if (this.closed) return;
-                this.closed = true;
                 try { this.renderer.close(); } catch (Exception unused) { }
                 try { this.fd.close(); } catch (Exception unused) { }
             }
+        }
+
+        @Override
+        public void close() {
+            if (this.closed) return;
+            this.closed = true;
+            closeNow();
         }
 
         public int pageCount() {

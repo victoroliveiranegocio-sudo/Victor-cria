@@ -30,10 +30,12 @@ final class DenseGridCss {
             + ".vc-pin [data-test-id=\"pinrep-title\"],.vc-pin [data-test-id=\"pin-title\"],.vc-pin [data-test-id=\"description\"],.vc-pin [data-test-id=\"pinrep-footer\"],.vc-pin [data-test-id=\"pin-footer\"]{display:none!important}";
         String js = "(function(){try{"
             + "var style=document.getElementById('vc-dense-style');"
-            + "if(!style){style=document.createElement('style');style.id='vc-dense-style';(document.head||document.documentElement).appendChild(style);}"
-                        + "if(window.__vcDense&&window.__vcDense.on&&window.__vcDense.cols===" + cols + "){return 'on';}"
+            + "if(!style){style=document.createElement('style');style.id='vc-dense-style';}"
+            + "if(!style.isConnected){(document.head||document.documentElement).appendChild(style);}"
+            // apply sempre garante o CSS: se o site removeu o style ou
+            // mexeu no texto, reaplicar com as mesmas colunas restaura.
             + "style.textContent='" + css + "';"
-            + "if(window.__vcDense&&window.__vcDense.on){window.__vcDense.cols=" + cols + ";window.__vcDense.classify();return 'on';}"
+            + "if(window.__vcDense&&window.__vcDense.on&&typeof window.__vcDense.classify==='function'){window.__vcDense.cols=" + cols + ";window.__vcDense.classify();return 'on';}"
             + "function cardOf(im){var c=im.closest?im.closest('[data-test-id=\"pin\"],[data-test-id=\"pinWrapper\"],[data-test-id=\"pinrep-image\"]'):null;"
             + "if(c){var p=c.parentElement;while(p&&p.children.length<6&&c.parentElement&&c.parentElement.parentElement&&c.parentElement.tagName!=='BODY'){c=c.parentElement;p=c.parentElement;}return c.parentElement?c:null;}"
             + "var el=im;for(var i=0;i<9&&el.parentElement;i++){el=el.parentElement;var par=el.parentElement;if(!par)break;"
@@ -44,12 +46,13 @@ final class DenseGridCss {
             // como vista: ganha 1 retry + espera o load, senão o pin
             // ficava fora da grade para sempre
             + "function classifyList(imgs,retry){var again=[];for(var i=0;i<imgs.length;i++){var im=imgs[i];"
-            + "if(!im||(im.dataset&&im.dataset.vcChecked))continue;"
-            + "if(im.clientWidth<60||im.clientHeight<40){again.push(im);"
+            + "if(!im)continue;"
+            + "if(im.clientWidth<60||im.clientHeight<40){if(!(im.dataset&&im.dataset.vcChecked))again.push(im);"
             + "if(im.dataset&&!im.dataset.vcWait){im.dataset.vcWait='1';im.addEventListener('load',function(){classifyList([im],false);},{once:true});}continue;}"
-            + "var card=cardOf(im);if(!card||!card.parentElement){again.push(im);continue;}"
+            + "var card=cardOf(im);if(!card||!card.parentElement){if(!(im.dataset&&im.dataset.vcChecked))again.push(im);continue;}"
             + "if(im.dataset)im.dataset.vcChecked='1';"
-            + "if(card.classList.contains('vc-pin'))continue;card.classList.add('vc-pin');card.parentElement.classList.add('vc-grid');}"
+            // mesmo já vista: se o site tirou vc-pin/vc-grid, recoloca
+            + "card.classList.add('vc-pin');card.parentElement.classList.add('vc-grid');}"
             + "if(retry&&again.length)setTimeout(function(){classifyList(again,false);},700);}"
             + "function classify(){classifyList(document.images,true);}"
             + "var timer=null;var pending=[];var seen=(typeof Set!=='undefined')?new Set():null;"

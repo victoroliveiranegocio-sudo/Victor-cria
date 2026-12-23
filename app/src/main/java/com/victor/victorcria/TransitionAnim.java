@@ -17,6 +17,36 @@ import android.view.View;
 final class TransitionAnim {
     private TransitionAnim() { }
 
+    // geração por vista: cancelar uma saída e começar outra
+    // animação na mesma vista não pode disparar o endAction
+    // antigo (ViewPropertyAnimator chama o endAction ao
+    // cancelar) — só a geração vigente conclui.
+    private static final java.util.Map<View, Integer> generations =
+            new java.util.WeakHashMap<>();
+
+    static int nextGeneration(View view) {
+        synchronized (generations) {
+            int gen = generations.containsKey(view)
+                    ? generations.get(view) + 1 : 1;
+            generations.put(view, gen);
+            return gen;
+        }
+    }
+
+    static boolean isCurrent(View view, int generation) {
+        synchronized (generations) {
+            Integer gen = generations.get(view);
+            return gen != null && gen == generation;
+        }
+    }
+
+    /** Invalida qualquer endAction pendente da vista. */
+    static void cancelPending(View view) {
+        if (view == null) return;
+        nextGeneration(view);
+        view.animate().cancel();
+    }
+
     static boolean enabled(MainActivity host) {
         return Appearance.transition != Appearance.TRANS_NONE
                 && !host.animationsReduced();
@@ -24,6 +54,7 @@ final class TransitionAnim {
 
     static void reset(View view) {
         if (view == null) return;
+        nextGeneration(view);
         view.setAlpha(1f);
         view.setTranslationX(0f);
         view.setTranslationY(0f);
@@ -42,6 +73,7 @@ final class TransitionAnim {
     static void applyEnter(MainActivity host, View view,
                            int direction, boolean soft) {
         if (view == null) return;
+        final int gen = nextGeneration(view);
         view.animate().cancel();
         if (!enabled(host)) {
             reset(view);
@@ -62,7 +94,9 @@ final class TransitionAnim {
                         Math.round(pose[Motion.POSE_DURATION_BASE])))
                 .setInterpolator(MotionCurves.forKind(
                         Math.round(pose[Motion.POSE_CURVE])))
-                .withEndAction(() -> reset(view))
+                .withEndAction(() -> {
+                    if (isCurrent(view, gen)) reset(view);
+                })
                 .start();
     }
 
@@ -76,6 +110,7 @@ final class TransitionAnim {
             if (endAction != null) endAction.run();
             return;
         }
+        final int gen = nextGeneration(view);
         view.animate().cancel();
         if (!enabled(host)) {
             reset(view);
@@ -95,7 +130,9 @@ final class TransitionAnim {
                         Math.round(pose[Motion.POSE_DURATION_BASE])))
                 .setInterpolator(MotionCurves.STANDARD)
                 .withEndAction(() -> {
-                    if (endAction != null) endAction.run();
+                    if (isCurrent(view, gen) && endAction != null) {
+                        endAction.run();
+                    }
                 })
                 .start();
     }

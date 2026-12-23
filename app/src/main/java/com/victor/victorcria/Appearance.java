@@ -457,7 +457,7 @@ final class Appearance {
                 BACKDROP_CURRENT, false, "#101014", "#1E1E26", "#FFD54F"),
         // Dark premium das referências de layout de 2026-12-23:
         // só a estética entra (fundo escuro quente, cartão fosco
-        // com fio sutil, coral/âmbar, hierarquia editorial,
+        // sem linha de borda, coral/âmbar, hierarquia editorial,
         // respiro e curvas suaves); a separação/organização do
         // app continua a atual, sem misturar funções como nas
         // imagens. Mescláveis por peça como os demais.
@@ -479,7 +479,7 @@ final class Appearance {
         new Preset("Grade visual criativa", "Grade visual escura com violeta profundo e coral luminoso.",
                 SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_PANORAMA, TRANS_DIAGONAL,
                 BACKDROP_WARM_GLOW, true, "#100E14", "#201B2A", "#FF8A5B"),
-        new Preset("Tinta e coral", "Preto de tinta, fio editorial fino e coral de destaque.",
+        new Preset("Tinta e coral", "Preto de tinta, faixa editorial fosca e coral de destaque.",
                 SHAPE_SOFT, ICON_CURRENT, FONT_LORA, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_EDITORIAL, false, "#0E0F11", "#1B1D20", "#FF7557"),
         new Preset("Noite âmbar", "Escuro quente de fim de tarde: âmbar, vidro fosco e relógio grande.",
@@ -487,10 +487,19 @@ final class Appearance {
                 BACKDROP_WARM_GLOW, true, "#120D08", "#241910", "#FFB03A"),
     };
 
+    /** Mudança manual de cor/foto/fundo: preset deixa de ser "o
+     *  tema" e vira mescla do usuário (loja não marca ativo). */
+    static void detachPreset(Context ctx) {
+        preset = -1;
+        installedPresetId = "";
+        save(ctx);
+    }
+
     /** Aplica um preset inteiro (dimensões + paleta). A paleta passa
-     *  pelo saveTheme normal do app. A imagem de fundo escolhida
-     *  pelo usuário fica: trocar de tema não a perde (só escolher
-     *  uma estampa/do tema no Fundo troca o fundo). */
+     *  pelo saveTheme normal do app. Preset com estampa desativa a
+     *  imagem de fundo (arquivo/desfoque preservados), senão a foto
+     *  esconde a estampa que a prévia mostrou; preset sem estampa
+     *  mantém a imagem escolhida. */
     static void applyPreset(MainActivity host, int index) {
         if (index < 0 || index >= PRESETS.length) return;
         Preset p = PRESETS[index];
@@ -506,6 +515,9 @@ final class Appearance {
         installedPresetId = "";
         // installedIconPackId fica: ícones são dimensão independente,
         // o pacote em uso combina com o tema que acabou de aplicar
+        if (backdrop != BACKDROP_CURRENT) {
+            ThemePhotoController.deactivateBackgroundImage(host);
+        }
         save(host);
         host.saveTheme(p.bg, p.surface, p.accent);
     }

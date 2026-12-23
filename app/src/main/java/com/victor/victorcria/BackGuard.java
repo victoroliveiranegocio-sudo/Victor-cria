@@ -25,9 +25,21 @@ final class BackGuard {
     private long lastHandledAt = Long.MIN_VALUE / 2;
 
     /** Tecla voltar apertada (ACTION_DOWN). */
-    void onKeyDown() {
+    void onKeyDown() { onKeyDown(0); }
+
+    /** Segurar o voltar gera ACTION_DOWN repetidos
+     *  (repeatCount > 0): são o MESMO aperto — ignorar, senão
+     *  cada repetição descia um nível a mais. Devolve false se
+     *  é repetição (não reinicia o estado do aperto). */
+    boolean onKeyDown(int repeatCount) {
+        if (repeatCount > 0) return false;
         keyDown = true;
         keyHandled = false;
+        return true;
+    }
+
+    static boolean isRepeat(int repeatCount) {
+        return repeatCount > 0;
     }
 
     /** Tecla voltar solta (ACTION_UP): true se deve tratar agora. */

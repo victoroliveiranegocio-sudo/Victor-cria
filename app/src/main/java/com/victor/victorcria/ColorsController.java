@@ -915,6 +915,10 @@ final class ColorsController {
                     Store.Palette saved;
                     synchronized (host.store) { saved = host.store.addPalette("👤 Tabela 800 cores", hex); }
                     this.chartPaletteId = saved.id;
+                    // fonte trocou (paleta salva é ordenada por
+                    // família): índices antigos apontariam errado
+                    this.chartLayers.clear();
+                    this.chartWeights.clear();
                     host.toast("Tabela 800 salva em Paletas do usuário! Offline e no backup.");
                     host.renderPreservingScroll();
                 });

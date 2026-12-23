@@ -74,13 +74,23 @@ public final class AdBlock {
         String u = url.toLowerCase(Locale.ROOT);
         if (!u.startsWith("http://") && !u.startsWith("https://")) return false;
         int hostStart = u.indexOf("://") + 3;
-        int hostEnd = u.indexOf('/', hostStart);
-        String host = hostEnd < 0 ? u.substring(hostStart)
-                : u.substring(hostStart, hostEnd);
+        int hostEnd = u.length();
+        for (char sep : new char[]{'/', '?', '#'}) {
+            int atSep = u.indexOf(sep, hostStart);
+            if (atSep >= 0 && atSep < hostEnd) hostEnd = atSep;
+        }
+        String host = u.substring(hostStart, hostEnd);
         int at = host.lastIndexOf('@'); // userinfo não é o host de verdade
         if (at >= 0) host = host.substring(at + 1);
-        int port = host.indexOf(':');
-        if (port >= 0) host = host.substring(0, port);
+        if (host.startsWith("[")) {
+            int close = host.indexOf(']');
+            if (close >= 0) host = host.substring(0, close + 1);
+        } else {
+            int port = host.indexOf(':');
+            if (port >= 0) host = host.substring(0, port);
+        }
+        // FQDN com ponto final é o mesmo host: doubleclick.net. casa.
+        while (host.endsWith(".")) host = host.substring(0, host.length() - 1);
         for (String blocked : BLOCKED_HOSTS) {
             // entrada terminada em "." é prefixo de subdomínio (ads., trk.);
             // domínio completo só casa exato ou como sufixo de subdomínio,

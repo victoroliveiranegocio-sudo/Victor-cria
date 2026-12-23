@@ -105,9 +105,47 @@ final class UpdateCheckPolicy {
         return out;
     }
 
+    static boolean isValidVersion(String v) {
+        int[] parsed = parseVersion(v);
+        if (parsed.length == 0) return false;
+        for (int part : parsed) if (part > 0) return true;
+        return false; // "0"/"0.0.0" é falha de leitura, não versão
+    }
+
     static boolean isNewerVersion(String latest, String current) {
-        return parseVersion(latest).length > 0
+        // falha fechado: sem saber a versão instalada de verdade,
+        // nada é "mais novo" (currentVersion falhando valia "0" e
+        // qualquer release virava atualização)
+        return isValidVersion(latest) && isValidVersion(current)
                 && compareVersions(latest, current) > 0;
+    }
+
+    /** APK baixado só vai ao instalador se for DESTE app e de
+     *  versionCode estritamente maior que o instalado. Pacote
+     *  ilegível/diferente ou código menor/igual = descartar. */
+    static boolean apkAcceptable(String archivePackage,
+                                 long archiveVersionCode,
+                                 String ownPackage,
+                                 long installedVersionCode) {
+        return archivePackage != null && ownPackage != null
+                && archivePackage.equals(ownPackage)
+                && installedVersionCode > 0L
+                && archiveVersionCode > installedVersionCode;
+    }
+
+    /** Download concluído reabre o instalador sozinho só na
+     *  primeira vez: depois de lançado (usuário cancelou/voltou),
+     *  voltar ao app não relança em loop. */
+    static boolean shouldAutoLaunchInstaller(boolean installLaunched) {
+        return !installLaunched;
+    }
+
+    /** Falha transitória de query do DownloadManager não é
+     *  "download sumiu": só desiste após falhas seguidas. */
+    static final int MAX_QUERY_FAILURES = 5;
+
+    static boolean queryFailureIsFatal(int consecutiveFailures) {
+        return consecutiveFailures >= MAX_QUERY_FAILURES;
     }
 
     /** Download pendente/em andamento só vale se for de versão

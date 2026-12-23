@@ -226,7 +226,7 @@ final class UiChrome {
                 : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
-        button.setElevation(0); // vidro fosco + fio, sem sombra dura
+        button.setElevation(0); // vidro fosco sem borda nem sombra dura
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(ButtonLayoutStandard.BIG_MIN_HEIGHT_DP));
         standardButtonText(host, button, true, iconOnly);
@@ -438,6 +438,7 @@ final class UiChrome {
         linearLayout.setGravity(16);
         linearLayout.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_M), host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S));
         EditText editText = new EditText(host);
+        editText.setTag("vc-search");
         editText.setHint(str);
         editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26), Ui.SEARCH_BG), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(Design.ICON_TEXT_GAP_DP));
@@ -466,6 +467,10 @@ final class UiChrome {
             }
         });
         linearLayout.addView(editText, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
+        if (host.focusSearchPending) {
+            // aberta pela acao do submenu: foco + teclado ja
+            editText.post(host::focusPendingSearchField);
+        }
         // sem botão + ao lado: adicionar/nova mora no submenu ☰,
         // a busca aberta é só o campo (modo ativo)
         return linearLayout;
@@ -692,7 +697,13 @@ final class UiChrome {
         FrameLayout avatar = host.avatarView(42, 18.0f);
         avatar.setContentDescription(host.accessibilityOn() ? "Abrir perfil" : null);
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        avatar.setOnClickListener(v -> { host.tab = MainActivity.TAB_PROFILE; host.currentTopic = null; host.render(); });
+        avatar.setOnClickListener(v -> {
+            host.clearSearchState();
+            host.trashOpen = false;
+            host.tab = MainActivity.TAB_PROFILE;
+            host.currentTopic = null;
+            host.render();
+        });
         bar.addView(avatar);
         String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores", "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup", "Loja de temas"};
         String title = (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
@@ -828,6 +839,9 @@ final class UiChrome {
      *  MainMenuViews.onMenuStayDialogClosed). */
     static void trackMenuDialog(MainActivity host, AlertDialog dialog) {
         if (host.menuFrames.isEmpty()) return;
+        // dialogo novo cancela o fechamento STAY agendado do
+        // anterior (corrida dos 180ms)
+        host.menuStayGeneration++;
         host.menuStayDialogs++;
         dialog.getWindow().getDecorView()
                 .addOnAttachStateChangeListener(
@@ -865,18 +879,32 @@ final class UiChrome {
                     ColorUtil.luminance(Ui.BG) > 0.5f
                             ? 0xFFFFFFFF : 0xFF000000, 64));
             overlay.addView(veil, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            overlay.setAlpha(0.0f);
             overlay.setClickable(false);
             host.root.addView(overlay,
                     new android.widget.FrameLayout.LayoutParams(-1, -1));
-            overlay.animate().alpha(1.0f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
-                    .setInterpolator(MotionCurves.OUT).start();
+            if (TransitionAnim.enabled(host)) {
+                overlay.setAlpha(0.0f);
+                overlay.animate().alpha(1.0f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
+                        .setInterpolator(MotionCurves.OUT).start();
+            } else {
+                overlay.setAlpha(1.0f);
+            }
             dialog.getWindow().getDecorView()
                     .addOnAttachStateChangeListener(
                             new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View v) { }
                 @Override public void onViewDetachedFromWindow(View v) {
                     overlay.animate().cancel();
+                    if (!TransitionAnim.enabled(host)) {
+                        if (overlay.getParent()
+                                instanceof android.view.ViewGroup) {
+                            ((android.view.ViewGroup) overlay
+                                    .getParent()).removeView(overlay);
+                        }
+                        try { bmp.recycle(); }
+                        catch (Exception ignored) { }
+                        return;
+                    }
                     overlay.animate().alpha(0.0f).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS))
                             .setInterpolator(MotionCurves.IN)
                             .withEndAction(() -> {
@@ -903,8 +931,7 @@ final class UiChrome {
                         ColorUtil.withAlpha(base, 232),
                         ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.018f), 228)});
         gd.setCornerRadius(host.dp(Design.RADIUS_XL));
-        ThemeApplier.hairline(host, gd, base,
-                ColorUtil.luminance(base) > 0.55f);
+        // sem linha de borda: separa pelo tom fosco e pelo desfoque
         return gd;
     }
 
@@ -1027,12 +1054,11 @@ final class UiChrome {
                 // tinta legivel sobre o cartao do tema
                 recolorForPopupCard(dialog.getWindow().getDecorView());
             }
-            // itens de menu espacados com divisoria fina (referencia)
+            // itens de menu espacados, sem linha divisoria entre eles
             android.widget.ListView list = dialog.getListView();
             if (list != null) {
-                list.setDivider(new ColorDrawable(
-                        ColorUtil.withAlpha(popupInk(), 34)));
-                list.setDividerHeight(Math.max(1, host.dp(1) / 2));
+                list.setDivider(new ColorDrawable(0x00000000));
+                list.setDividerHeight(0);
                 list.setPadding(0, host.dp(6), 0, host.dp(6));
             }
             // botões do diálogo no mesmo padrão: altura mínima,

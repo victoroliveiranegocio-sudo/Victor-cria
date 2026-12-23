@@ -50,6 +50,26 @@ final class SiteFavicons {
 
     private static final Map<String, Bitmap> MEMORY = new HashMap<>();
     private static final Set<String> IN_FLIGHT = new HashSet<>();
+    /** Callbacks esperando o mesmo host: dedupe de download não
+     *  pode perder quem pediu depois (selo ficava na letra). */
+    private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
+
+    private static void putMemory(String hostKey, Bitmap bmp) {
+        synchronized (SiteFavicons.class) {
+            if (!MEMORY.containsKey(hostKey) && MEMORY.size() >= 192) {
+                java.util.Iterator<String> it = MEMORY.keySet().iterator();
+                if (it.hasNext()) { it.next(); it.remove(); }
+            }
+            MEMORY.put(hostKey, bmp);
+        }
+    }
+
+    private static List<Runnable> drainWaiting(String hostKey) {
+        synchronized (SiteFavicons.class) {
+            List<Runnable> waiting = WAITING.remove(hostKey);
+            return waiting == null ? new ArrayList<>() : waiting;
+        }
+    }
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     static File dir(Context ctx) {
@@ -73,7 +93,7 @@ final class SiteFavicons {
             Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
             if (bmp != null
                     && SiteFavicon.dimensionOk(bmp.getWidth(), bmp.getHeight())) {
-                MEMORY.put(host, bmp);
+                putMemory(host, bmp);
                 return bmp;
             }
         } catch (Exception ignored) { }
@@ -93,9 +113,7 @@ final class SiteFavicons {
             Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
             if (bmp != null && SiteFavicon.dimensionOk(
                     bmp.getWidth(), bmp.getHeight())) {
-                synchronized (SiteFavicons.class) {
-                    MEMORY.put(hostKey, bmp);
-                }
+                putMemory(hostKey, bmp);
                 return bmp;
             }
         } catch (Exception ignored) { }
@@ -121,7 +139,13 @@ final class SiteFavicons {
         if (hostKey.isEmpty()) return;
         if (cached(host, url) != null) return;
         synchronized (SiteFavicons.class) {
-            if (IN_FLIGHT.contains(hostKey)) return;
+            if (IN_FLIGHT.contains(hostKey)) {
+                if (onReady != null) {
+                    WAITING.computeIfAbsent(hostKey,
+                            k -> new ArrayList<>()).add(onReady);
+                }
+                return;
+            }
             // falha recente não vira martelada a cada render
             File fail = new File(dir(host), hostKey + ".fail-v2");
             if (fail.isFile()
@@ -130,26 +154,40 @@ final class SiteFavicons {
                 return;
             }
             IN_FLIGHT.add(hostKey);
+            if (onReady != null) {
+                WAITING.computeIfAbsent(hostKey,
+                        k -> new ArrayList<>()).add(onReady);
+            }
         }
-        host.ioPool.execute(() -> {
-            Bitmap bmp = null;
-            try {
-                bmp = fetchIcon(host, url);
-            } catch (Exception ignored) { }
+        try {
+            host.ioPool.execute(() -> {
+                Bitmap bmp = null;
+                try {
+                    bmp = fetchIcon(host, url);
+                } catch (Exception ignored) { }
+                synchronized (SiteFavicons.class) {
+                    IN_FLIGHT.remove(hostKey);
+                }
+                if (bmp == null) {
+                    markFailed(host, hostKey);
+                    drainWaiting(hostKey);
+                    return;
+                }
+                if (save(host, hostKey, bmp)) {
+                    putMemory(hostKey, bmp);
+                    for (Runnable waiting : drainWaiting(hostKey)) {
+                        MAIN.post(waiting);
+                    }
+                } else {
+                    drainWaiting(hostKey);
+                }
+            });
+        } catch (Exception e) {
             synchronized (SiteFavicons.class) {
                 IN_FLIGHT.remove(hostKey);
             }
-            if (bmp == null) {
-                markFailed(host, hostKey);
-                return;
-            }
-            if (save(host, hostKey, bmp)) {
-                synchronized (SiteFavicons.class) {
-                    MEMORY.put(hostKey, bmp);
-                }
-                if (onReady != null) MAIN.post(onReady);
-            }
-        });
+            drainWaiting(hostKey);
+        }
     }
 
     private static void markFailed(Context ctx, String hostKey) {
@@ -168,7 +206,8 @@ final class SiteFavicons {
         try {
             File d = dir(ctx);
             d.mkdirs();
-            File tmp = new File(d, hostKey + ".png.tmp");
+            File tmp = new File(d, hostKey + ".png.tmp-"
+                    + java.util.UUID.randomUUID());
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
                     tmp.delete();
@@ -177,14 +216,10 @@ final class SiteFavicons {
                 out.flush();
                 out.getFD().sync();
             }
-            File dest = cacheFile(ctx, hostKey);
-            if (dest.exists() && !dest.delete()) {
+            try {
+                FileUtil.atomicReplace(tmp, cacheFile(ctx, hostKey));
+            } finally {
                 tmp.delete();
-                return false;
-            }
-            if (!tmp.renameTo(dest)) {
-                tmp.delete();
-                return false;
             }
             new File(d, hostKey + ".fail-v2").delete();
             new File(d, hostKey + ".fail").delete();
@@ -543,15 +578,39 @@ final class SiteFavicons {
     }
 
     /** Favicon entregue pela própria WebView (onReceivedIcon):
-     *  mesmo cache/validação do download ativo. */
+     *  mesmo cache/validação do download ativo. Copia o bitmap na
+     *  hora (a WebView pode reciclar o dela) e normaliza/grava
+     *  fora da UI — onReceivedIcon roda na thread principal. */
     static boolean saveReceived(Context ctx, String url, Bitmap bmp) {
         String hostKey = SiteFavicon.hostKey(url);
-        if (hostKey.isEmpty() || bmp == null) return false;
-        Bitmap norm = normalize(bmp);
-        if (norm == null) return false;
-        if (!save(ctx, hostKey, norm)) return false;
-        synchronized (SiteFavicons.class) {
-            MEMORY.put(hostKey, norm);
+        if (hostKey.isEmpty() || bmp == null || bmp.isRecycled()
+                || !SiteFavicon.dimensionOk(bmp.getWidth(), bmp.getHeight())) {
+            return false;
+        }
+        Bitmap copy;
+        try {
+            copy = bmp.copy(Bitmap.Config.ARGB_8888, false);
+        } catch (Exception e) {
+            return false;
+        }
+        if (copy == null) return false;
+        Runnable work = () -> {
+            Bitmap norm = normalize(copy);
+            if (norm == null) return;
+            if (!save(ctx, hostKey, norm)) return;
+            putMemory(hostKey, norm);
+            for (Runnable waiting : drainWaiting(hostKey)) {
+                MAIN.post(waiting);
+            }
+        };
+        try {
+            if (ctx instanceof MainActivity) {
+                ((MainActivity) ctx).ioPool.execute(work);
+            } else {
+                new Thread(work).start();
+            }
+        } catch (Exception e) {
+            return false;
         }
         return true;
     }

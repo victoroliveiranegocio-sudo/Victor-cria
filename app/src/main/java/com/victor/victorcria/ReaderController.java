@@ -324,9 +324,10 @@ final class ReaderController {
 
         if (session != null) {
 
-            session.close();
-
             this.readerSession = null;
+
+            // fora da UI: nao espera render em curso na trava
+            session.requestCloseAsync(readerPool);
 
         }
 
@@ -566,6 +567,54 @@ final class ReaderController {
 
     }
 
+    /** Chave da capa com tamanho/paginas/mtime: PDF trocado por
+     *  fora nao mostra capa velha. */
+    static String bookThumbKey(String id, long fileSize,
+            int pageCount, long mtime, long length) {
+        return MenuNavigation.bookThumbKey(id, fileSize,
+                pageCount, mtime, length);
+    }
+
+    private String bookThumbKey(Store.Book book) {
+        long mtime = 0L;
+        long length = 0L;
+        try {
+            if (book.fileName != null && !book.fileName.isEmpty()) {
+                java.io.File file = host.store.bookFile(book);
+                if (file.isFile()) {
+                    mtime = file.lastModified();
+                    length = file.length();
+                }
+            }
+        } catch (Exception ignored) { }
+        if (length == 0L && book.uri != null) {
+            length = book.uri.hashCode();
+        }
+        return bookThumbKey(book.id, book.fileSize,
+                book.pageCount, mtime, length);
+    }
+
+    /** Assinatura com titulo/capa/progresso: mudar qualquer um
+     *  notifica/reconstrói a grade de livros. */
+    static String bookListSignature(
+            java.util.List<Store.Book> books) {
+        StringBuilder sb = new StringBuilder();
+        if (books != null) {
+            for (Store.Book b : books) {
+                sb.append(b.id).append(':')
+                        .append(b.title == null ? "" : b.title)
+                        .append(':').append(b.lastPage)
+                        .append(':').append(b.pageCount)
+                        .append(':').append(b.fileSize)
+                        .append(':')
+                        .append(b.folderPath == null
+                                ? "" : b.folderPath)
+                        .append(';');
+            }
+        }
+        return sb.toString();
+    }
+
     public void loadBookThumbInto(final ImageView imageView, final TextView textView, final Store.Book book) {
         loadBookThumbInto(imageView, textView, book, true);
     }
@@ -573,7 +622,7 @@ final class ReaderController {
     private void loadBookThumbInto(final ImageView imageView,
             final TextView textView, final Store.Book book, boolean mayRetry) {
 
-        String str = "book:" + book.id;
+        String str = bookThumbKey(book);
 
         imageView.setTag(str);
 
@@ -885,6 +934,8 @@ final class ReaderController {
 
     void refreshFilteredBooks() {
 
+        String beforeBooks = bookListSignature(this.filteredBooks);
+
         if (host.currentGridView != null && host.currentTopic == null
 
                 && host.tab == host.TAB_BOOKS && !this.readerOpen) {
@@ -973,7 +1024,8 @@ final class ReaderController {
 
         // sem notify antes do primeiro layout: apagaria a posição
         // de restauração agendada e a grade voltaria ao início
-        if (baseAdapter != null && host.currentGridView != null
+        if (!beforeBooks.equals(bookListSignature(this.filteredBooks))
+                && baseAdapter != null && host.currentGridView != null
                 && host.currentGridView.getAdapter() == baseAdapter
                 && GridScrollRestore.shouldNotifyAdapter(
                         host.currentGridView.getHeight())) {
@@ -1732,7 +1784,8 @@ final class ReaderController {
         String sig = host.retainedSignatureCore("livros|" + host.query + "|"
                 + this.bookSortMode + "|" + host.store.booksFolderUri
                 + "|" + host.store.booksFolderName
-                + "|" + this.bookFolderWarning + "|" + host.openMenus.contains("livros"));
+                + "|" + this.bookFolderWarning + "|" + host.openMenus.contains("livros")
+                + "|" + bookListSignature(host.store.books));
         if (host.revealRetained("livros", sig)) return;
 
         host.clearContentFrame();
@@ -2150,7 +2203,7 @@ final class ReaderController {
 
     /* synthetic */ void m53lambda$confirmDeleteBook$98$comvictorvictorcriaMainActivity(Store.Book book, boolean z) {
 
-        host.thumbCache.remove("book:" + book.id);
+        host.thumbLoader.invalidateBook(book.id);
 
         synchronized (host.store) {
 

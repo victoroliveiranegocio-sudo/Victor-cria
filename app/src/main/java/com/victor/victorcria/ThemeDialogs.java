@@ -199,6 +199,7 @@ final class ThemeDialogs {
             lp.bottomMargin = host.dp(6);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> {
+                Appearance.detachPreset(host);
                 host.saveTheme(t[1], t[2], t[3]);
                 host.toast("Tema aplicado: " + t[0]);
                 host.render();
@@ -268,6 +269,7 @@ final class ThemeDialogs {
                 int accent = android.graphics.Color.HSVToColor(new float[]{hsv[0], hsv[1], hsv[2]});
                 int bg = android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.min(1f, hsv[1] * 0.85f), hsv[2] * 0.14f});
                 int surface = android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.min(1f, hsv[1] * 0.8f), hsv[2] * 0.26f});
+                Appearance.detachPreset(host);
                 host.saveTheme(String.format("#%06X", bg & 0xFFFFFF),
                           String.format("#%06X", surface & 0xFFFFFF),
                           String.format("#%06X", accent & 0xFFFFFF));

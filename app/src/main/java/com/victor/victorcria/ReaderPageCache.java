@@ -39,6 +39,12 @@ public final class ReaderPageCache {
                         2048, 1200000L);
             }
             Bitmap bmp = to565(rendered);
+            if (session.isClosed()) {
+                // fechou durante o render: nao repovoa o cache
+                // limpo nem entrega pagina de sessao morta
+                if (bmp != null) bmp.recycle();
+                return null;
+            }
             if (bmp != null) put(cache, key, bmp);
             return bmp;
         }
@@ -69,6 +75,10 @@ public final class ReaderPageCache {
                     regionX, regionY, regionW, regionH,
                     bitmapPerBasePx, DETAIL_MAX_PIXELS);
             Bitmap bmp = to565(rendered);
+            if (session.isClosed()) {
+                if (bmp != null) bmp.recycle();
+                return null;
+            }
             if (bmp != null) put(cache, key, bmp);
             return bmp;
         }

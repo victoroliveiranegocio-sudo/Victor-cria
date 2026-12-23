@@ -285,11 +285,37 @@ public class ZoomImageView extends ImageView {
     public void replaceBitmapPreservingFit(android.graphics.Bitmap bitmap) {
         if (bitmap == null) return;
         float keepTranslationX = getTranslationX();
+        // pinca feita antes do hi-res chegar nao e desfeita:
+        // guarda zoom e o ponto da imagem no centro da tela
+        float keepZoom = zoomFactor();
+        float[] before = new float[9];
+        matrix.getValues(before);
+        float centerFx = 0.5f, centerFy = 0.5f;
+        if (hasContent() && before[Matrix.MSCALE_X] > 0f) {
+            centerFx = (getWidth() / 2f - before[Matrix.MTRANS_X])
+                    / (contentWidth() * before[Matrix.MSCALE_X]);
+            centerFy = (getHeight() / 2f - before[Matrix.MTRANS_Y])
+                    / (contentHeight() * before[Matrix.MSCALE_X]);
+        }
         setImageBitmap(bitmap);
         fitted = false;
         if (getWidth() > 0 && getHeight() > 0) {
             fitToScreen();
             fitted = true;
+            if (keepZoom > 1.01f && hasContent()) {
+                matrix.postScale(keepZoom, keepZoom,
+                        getWidth() / 2f, getHeight() / 2f);
+                float[] after = new float[9];
+                matrix.getValues(after);
+                float wantTx = getWidth() / 2f - centerFx
+                        * contentWidth() * after[Matrix.MSCALE_X];
+                float wantTy = getHeight() / 2f - centerFy
+                        * contentHeight() * after[Matrix.MSCALE_X];
+                matrix.postTranslate(wantTx - after[Matrix.MTRANS_X],
+                        wantTy - after[Matrix.MTRANS_Y]);
+                clampTranslation();
+                setImageMatrix(matrix);
+            }
         }
         swipeShownX = keepTranslationX;
         setTranslationX(keepTranslationX);
@@ -713,9 +739,13 @@ public class ZoomImageView extends ImageView {
                 && e.getActionMasked() != MotionEvent.ACTION_CANCEL) {
             cancelSwipeTracking(true); // pinça cancela o deslize de página
             int action = e.getActionMasked();
-            if (action == MotionEvent.ACTION_POINTER_DOWN || !pinching) {
+            boolean trackedPresent = pinching
+                    && e.findPointerIndex(pinchId0) >= 0
+                    && e.findPointerIndex(pinchId1) >= 0;
+            if (!pinching || !trackedPresent) {
                 // (re)começo: os dois primeiros dedos mandam; o resto
-                // é ignorado até um deles sair
+                // é ignorado até um deles sair. 3o dedo descendo NAO
+                // re-baselineia nem encerra a pinca em curso.
                 pinchId0 = e.getPointerId(0);
                 pinchId1 = e.getPointerId(1);
                 int i0 = e.findPointerIndex(pinchId0);
@@ -1005,9 +1035,29 @@ public class ZoomImageView extends ImageView {
         }
     }
 
+    /** Fecha/desanexa: nenhum animador/velocity sobrevive para
+     *  disparar troca de pagina depois do fechamento. */
+    public void cancelAllAnimations() {
+        cancelInertia();
+        cancelZoomAnimation();
+        if (swipeAnimator != null) {
+            swipeAnimator.cancel();
+            swipeAnimator = null;
+        }
+        swipeTracking = false;
+        swipeSettling = false;
+        stopSwipeFrameLoop();
+        scroller.forceFinished(true);
+        if (velocity != null) {
+            velocity.recycle();
+            velocity = null;
+        }
+        animate().cancel();
+    }
+
     @Override
     protected void onDetachedFromWindow() {
-        cancelInertia();
+        cancelAllAnimations();
         super.onDetachedFromWindow();
     }
 

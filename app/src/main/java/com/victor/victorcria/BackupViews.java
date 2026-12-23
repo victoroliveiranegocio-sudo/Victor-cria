@@ -51,7 +51,9 @@ final class BackupViews {
             new Thread(() -> {
                 try {
                     host.flushAllPendingSaves();
-                    String path = BackupUtil.autoBackupToPhone(host);
+                    // flush falhou = aborta: backup atrasado não substitui o bom
+                    String path = host.store != null && !host.store.saveNow()
+                            ? null : BackupUtil.autoBackupToPhone(host);
                     host.runOnUiThread(() -> host.toast(path != null
                             ? "Backup salvo em " + path + " — essa pasta fica mesmo se desinstalar o app."
                             : "Não consegui salvar o backup na pasta do celular. O anterior continua lá."));

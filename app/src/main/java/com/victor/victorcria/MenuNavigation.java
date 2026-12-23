@@ -89,6 +89,42 @@ final class MenuNavigation {
         return order;
     }
 
+    /** Prende posicao de pop-up dentro da tela. */
+    static int clampPopup(int value, int max) {
+        if (max < 0) return 0;
+        return Math.max(0, Math.min(max, value));
+    }
+
+    /** Chave de thumb/capa com mtime/tamanho da fonte. */
+    static String thumbKey(String id, long mtime, long length) {
+        return id + ":" + mtime + ":" + length;
+    }
+
+    static String bookThumbKey(String id, long fileSize,
+            int pageCount, long mtime, long length) {
+        return "book:" + id + ":" + fileSize + ":" + pageCount
+                + ":" + mtime + ":" + length;
+    }
+
+    /** Voltar em tela cheia desliga UM modo: 2=prancheta,
+     *  1=app, 0=nenhum valendo nesta tela (flag velha limpa
+     *  sem consumir o aperto). */
+    static int fullscreenBackTarget(boolean appFullscreen,
+            boolean boardFullscreen, boolean boardVisible,
+            boolean appVisible) {
+        if (boardFullscreen && boardVisible) return 2;
+        if (appFullscreen && appVisible) return 1;
+        return 0;
+    }
+
+    /** Pinca so encerra se dedo rastreado sair e restarem
+     *  menos de 2 (pointerCount inclui o dedo que sai no
+     *  ACTION_POINTER_UP). 3o dedo fora da pinca nao encerra. */
+    static boolean pinchShouldEnd(int pointerCount,
+            boolean trackedUp) {
+        return trackedUp && pointerCount <= 2;
+    }
+
     private final List<Integer> levels = new ArrayList<>();
 
     int levelDepth() { return levels.size(); }

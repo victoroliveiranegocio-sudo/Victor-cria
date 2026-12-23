@@ -72,17 +72,41 @@ final class FolderImageSelection {
         }
     }
 
-    private static String imageListSignature(java.util.List<ImageRef> list) {
+    /** Assinatura com metadados: nota/titulo/pasta mudando tem
+     *  que notificar a grade (selo de nota e titulo velhos). */
+    static String imageListSignature(java.util.List<ImageRef> list) {
         StringBuilder sb = new StringBuilder();
-        for (ImageRef r : list) sb.append(r.item.id).append(';');
+        for (ImageRef r : list) {
+            sb.append(r.item.id).append(':')
+                    .append(r.topic == null ? "" : r.topic.name)
+                    .append(':')
+                    .append(r.item.title == null ? "" : r.item.title)
+                    .append(':')
+                    .append(r.item.note == null ? 0
+                            : r.item.note.hashCode())
+                    .append(';');
+        }
         return sb.toString();
     }
 
-    private static String topicListSignature(java.util.List<Store.Topic> list) {
+    /** Capa = primeiras imagens + notas: trocar a capa ou
+     *  anotar tem que redesenhar o cartao da pasta. */
+    static String topicListSignature(java.util.List<Store.Topic> list) {
         StringBuilder sb = new StringBuilder();
         for (Store.Topic t : list) {
             sb.append(t.id).append(':').append(t.name).append(':')
-                    .append(t.images == null ? 0 : t.images.size()).append(';');
+                    .append(t.images == null ? 0 : t.images.size())
+                    .append(':').append(t.updatedAt).append(':');
+            if (t.images != null) {
+                int notes = 0;
+                for (int i = 0; i < t.images.size(); i++) {
+                    Store.ImageItem img = t.images.get(i);
+                    if (i < 4) sb.append(img.id).append(',');
+                    if (img.hasNote()) notes++;
+                }
+                sb.append(':').append(notes);
+            }
+            sb.append(';');
         }
         return sb.toString();
     }

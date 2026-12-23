@@ -1138,7 +1138,7 @@ final class ProfileTab {
         coverFrame.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), host.dp(18));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), host.dp(Appearance.radiusFor(18)));
             }
         });
         LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(-1, host.dp(150));
@@ -1189,6 +1189,18 @@ final class ProfileTab {
             public void afterTextChanged(Editable editable) {
                 host.store.profileName = editable.toString();
                 pv.seenName = host.store.profileName;
+                // cabeçalho acompanha a digitação na hora
+                String name = host.store.profileName.trim();
+                pv.headerName.setText(name.isEmpty() ? "Seu nome" : name);
+                for (int i = 0; i < pv.avatar.getChildCount(); i++) {
+                    View v = pv.avatar.getChildAt(i);
+                    if (v instanceof TextView) {
+                        ((TextView) v).setText(name.isEmpty() ? "?"
+                                : name.substring(0, 1)
+                                        .toUpperCase(Locale.ROOT));
+                    }
+                }
+                host.refreshRetainedHeaderAvatar(pv.root);
                 host.saveStoreAsyncCoalesced();
             }
 
@@ -1212,6 +1224,10 @@ final class ProfileTab {
             public void afterTextChanged(Editable editable) {
                 host.store.profileFocus = editable.toString();
                 pv.seenFocus = host.store.profileFocus;
+                String focus = host.store.profileFocus.trim();
+                pv.headerFocus.setText(focus);
+                pv.headerFocus.setVisibility(focus.isEmpty()
+                        ? View.GONE : View.VISIBLE);
                 host.saveStoreAsyncCoalesced();
             }
 
@@ -1278,6 +1294,7 @@ final class ProfileTab {
             public void onTextChanged(CharSequence s, int a, int b, int c) {
                 host.store.pinterestUrl = s.toString().trim();
                 pv.seenPinterest = host.store.pinterestUrl;
+                host.saveStoreAsyncCoalesced();
             }
             public void afterTextChanged(android.text.Editable s) { }
         });

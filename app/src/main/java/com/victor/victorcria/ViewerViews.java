@@ -32,7 +32,9 @@ final class ViewerViews {
         b.veil = new View(ctx);
         b.veil.setBackgroundColor(0x66000000);
         parent.addView(b.veil, new FrameLayout.LayoutParams(-1, -1));
-        if (fadeIn) {
+        // sem animacao: veu/backdrop tambem diretos
+        if (fadeIn && ctx instanceof MainActivity
+                && TransitionAnim.enabled((MainActivity) ctx)) {
             b.image.setAlpha(0f);
             b.veil.setAlpha(0f);
             b.image.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))

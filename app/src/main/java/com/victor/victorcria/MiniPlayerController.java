@@ -235,6 +235,13 @@ final class MiniPlayerController {
 
     static void show(MainActivity host) {
         boolean z = host.miniPlayerView.getVisibility() != 0;
+        if (host.miniPlayerHiding) {
+            // show durante a saida: cancela a saida e assenta,
+            // senao o endAction escondia o player recem-mostrado
+            TransitionAnim.cancelPending(host.miniPlayerView);
+            TransitionAnim.reset(host.miniPlayerView);
+            z = false;
+        }
         host.miniPlayerHiding = false;
         host.miniPlayerView.setVisibility(0);
         MiniPlayerViews.applyCollapsed(host);

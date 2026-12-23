@@ -112,7 +112,7 @@ final class InstalledMascotPacks {
         return null;
     }
 
-    private static void load(Context ctx) {
+    private static synchronized void load(Context ctx) {
         if (packs != null) return;
         packs = new ArrayList<>();
         File registry = new File(dir(ctx), "registry.json");
@@ -122,6 +122,7 @@ final class InstalledMascotPacks {
                     new String(readAll(registry), StandardCharsets.UTF_8));
             org.json.JSONArray arr = root.optJSONArray("packs");
             if (arr == null) return;
+            java.util.Set<String> seenIds = new java.util.HashSet<>();
             for (int i = 0; i < arr.length() && packs.size() < MAX_PACKS_RESTORE; i++) {
                 org.json.JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
@@ -130,11 +131,15 @@ final class InstalledMascotPacks {
                 p.name = clean(o.optString("name", ""), 40);
                 p.desc = clean(o.optString("desc", ""), 120);
                 p.created = o.optBoolean("created", false);
-                if (!MascotPack.isSafeId(p.id) || p.name == null) continue;
+                // instalado nunca sombreia embutido nem duplica id
+                if (!MascotPack.isSafeId(p.id) || p.name == null
+                        || MascotCreator.isBuiltinId(p.id)
+                        || !seenIds.add(p.id)) continue;
                 org.json.JSONArray em = o.optJSONArray("emotions");
                 if (em != null) for (int k = 0; k < em.length(); k++) {
                     String key = em.optString(k, "");
                     if (MascotEmotions.isEmotion(key)
+                            && !p.emotions.contains(key)
                             && emotionFileIn(
                                     new File(dir(ctx), p.id),
                                     key) != null) {
@@ -155,7 +160,7 @@ final class InstalledMascotPacks {
         return t.length() > max ? t.substring(0, max) : t;
     }
 
-    private static void saveRegistry(Context ctx) throws Exception {
+    private static synchronized void saveRegistry(Context ctx) throws Exception {
         org.json.JSONArray arr = new org.json.JSONArray();
         for (Pack p : packs) {
             org.json.JSONObject o = new org.json.JSONObject();
@@ -170,13 +175,18 @@ final class InstalledMascotPacks {
         root.put("packs", arr);
         File d = dir(ctx);
         d.mkdirs();
-        File tmp = new File(d, "registry.json.tmp-install");
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            out.getFD().sync();
+        File tmp = new File(d, "registry.json.tmp-"
+                + java.util.UUID.randomUUID());
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getFD().sync();
+            }
+            FileUtil.atomicReplace(tmp, new File(d, "registry.json"));
+        } finally {
+            tmp.delete();
         }
-        FileUtil.atomicReplace(tmp, new File(d, "registry.json"));
     }
 
     // ---- instalação --------------------------------------------------
@@ -253,7 +263,7 @@ final class InstalledMascotPacks {
                     "pacote sem nenhum GIF de emoção válido");
         }
         if (name == null) name = "Mascote instalado";
-        return register(host, slug(name), name,
+        return register(host, installId(host, name), name,
                 desc == null ? "Pacote de mascote instalado." : desc,
                 gifs, false);
     }
@@ -284,6 +294,17 @@ final class InstalledMascotPacks {
                 "GIFs transparentes baixados por você.", gifs, true);
     }
 
+    /** Id de instalação: slug do nome, mas nunca o de um embutido
+     *  ("Xereka"/"Patôncio" viram xereka-2/patoncio-2, apagáveis). */
+    private static synchronized String installId(MainActivity host, String name) {
+        load(host);
+        String id = slug(name);
+        if (!MascotCreator.isBuiltinId(id)) return id;
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Pack p : packs) ids.add(p.id);
+        return MascotCreator.uniqueId(name, ids);
+    }
+
     private static String register(MainActivity host, String id, String name,
                                    String desc,
                                    java.util.Map<String, byte[]> gifs,
@@ -294,21 +315,31 @@ final class InstalledMascotPacks {
                 + p.emotions.size() + " emoções. Toque nele para usar.";
     }
 
-    private static Pack registerPack(MainActivity host, String id,
+    private static synchronized Pack registerPack(MainActivity host, String id,
                                      String name, String desc,
                                      java.util.Map<String, byte[]> gifs,
                                      boolean created)
             throws Exception {
         load(host);
+        // defesa central: nenhum caminho grava id de embutido
+        if (MascotCreator.isBuiltinId(id) || !MascotPack.isSafeId(id)) {
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (Pack p0 : packs) ids.add(p0.id);
+            id = MascotCreator.uniqueId(name, ids);
+        }
         Pack existing = packById(host, id);
         if (!MascotCreator.canAddUserMascot(packs.size(),
                 existing != null)) {
             throw new java.io.IOException(MascotCreator.limitMessage());
         }
         File packDir = new File(dir(host), id);
-        File staging = new File(dir(host), id + ".tmp-install");
+        File staging = new File(dir(host),
+                id + ".tmp-install-" + java.util.UUID.randomUUID());
         deleteRecursively(staging);
         staging.mkdirs();
+        File backupDir = new File(dir(host),
+                id + ".old-" + java.util.UUID.randomUUID());
+        boolean hadDest = false;
         try {
             for (java.util.Map.Entry<String, byte[]> e : gifs.entrySet()) {
                 String ext = MascotPack.extensionOf(e.getValue());
@@ -320,8 +351,13 @@ final class InstalledMascotPacks {
                     fos.getFD().sync();
                 }
             }
-            deleteRecursively(packDir);
+            hadDest = packDir.exists();
+            if (hadDest && !packDir.renameTo(backupDir)) {
+                throw new java.io.IOException(
+                        "não consegui substituir o pacote");
+            }
             if (!staging.renameTo(packDir)) {
+                if (hadDest) backupDir.renameTo(packDir);
                 throw new java.io.IOException(
                         "não consegui gravar o pacote");
             }
@@ -329,6 +365,9 @@ final class InstalledMascotPacks {
             deleteRecursively(staging);
         }
         Pack p = existing == null ? new Pack() : existing;
+        String oldName = p.name, oldDesc = p.desc;
+        boolean oldCreated = p.created;
+        List<String> oldEmotions = new ArrayList<>(p.emotions);
         p.id = id;
         p.name = name;
         p.desc = desc;
@@ -338,7 +377,23 @@ final class InstalledMascotPacks {
             if (gifs.containsKey(key)) p.emotions.add(key);
         }
         if (existing == null) packs.add(p);
-        saveRegistry(host);
+        try {
+            saveRegistry(host);
+        } catch (Exception e) {
+            if (existing == null) {
+                packs.remove(p);
+            } else {
+                p.name = oldName;
+                p.desc = oldDesc;
+                p.created = oldCreated;
+                p.emotions.clear();
+                p.emotions.addAll(oldEmotions);
+            }
+            deleteRecursively(packDir);
+            if (hadDest) backupDir.renameTo(packDir);
+            throw e;
+        }
+        deleteRecursively(backupDir);
         return p;
     }
 
@@ -402,11 +457,12 @@ final class InstalledMascotPacks {
             host.store.mascotPackId = "";
             host.store.save();
         }
-        packs.remove(p);
+        int index = packs.indexOf(p);
+        packs.remove(index);
         try {
             saveRegistry(host);
         } catch (Exception e) {
-            packs.add(p); // registro intacto: pacote continua existindo
+            packs.add(index, p); // registro intacto: pacote continua
             throw e;
         }
         deleteRecursively(new File(dir(host), id));
@@ -454,13 +510,18 @@ final class InstalledMascotPacks {
         d.mkdirs();
         String ext = MascotPack.extensionOf(data);
         if (ext == null) ext = ".gif";
-        File tmp = new File(d, emotion + ext + ".tmp-draft");
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(data);
-            out.flush();
-            out.getFD().sync();
+        File tmp = new File(d, emotion + ext + ".tmp-draft-"
+                + java.util.UUID.randomUUID());
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(data);
+                out.flush();
+                out.getFD().sync();
+            }
+            FileUtil.atomicReplace(tmp, new File(d, emotion + ext));
+        } finally {
+            tmp.delete();
         }
-        FileUtil.atomicReplace(tmp, new File(d, emotion + ext));
         // troca de formato não deixa o outro arquivo para trás
         new File(d, emotion
                 + (ext.equals(".gif") ? ".webp" : ".gif")).delete();
@@ -543,7 +604,8 @@ final class InstalledMascotPacks {
             String path = url.toLowerCase(Locale.ROOT).split("[?#]")[0];
             if (path.endsWith(".vcmascote")) {
                 File tmp = new File(host.getCacheDir(),
-                        "mascote-download.vcmascote");
+                        "mascote-download-" + java.util.UUID.randomUUID()
+                                + ".vcmascote");
                 try (FileOutputStream out = new FileOutputStream(tmp)) {
                     out.write(data);
                 }
@@ -629,7 +691,8 @@ final class InstalledMascotPacks {
 
     private static File copyToTemp(MainActivity host, Uri uri, long max)
             throws Exception {
-        File tmp = new File(host.getCacheDir(), "mascote-install.tmp");
+        File tmp = new File(host.getCacheDir(),
+                "mascote-install-" + java.util.UUID.randomUUID() + ".tmp");
         try (InputStream in = host.getContentResolver().openInputStream(uri);
              FileOutputStream out = new FileOutputStream(tmp)) {
             if (in == null) throw new java.io.IOException("arquivo vazio");

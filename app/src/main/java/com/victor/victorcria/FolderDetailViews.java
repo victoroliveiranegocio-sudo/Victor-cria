@@ -210,10 +210,12 @@ final class FolderDetailViews {
             host.finishReorder();
             return;
         }
-        host.currentTopic = null;
-        host.exitSelection();
-        host.tab = 1;
-        host.render();
+        host.hierarchicalBack(() -> {
+            host.currentTopic = null;
+            host.exitSelection();
+            host.tab = 1;
+            host.render();
+        });
     }
 
     static void m190lambda$showFolderDetail$36$comvictorvictorcriaMainActivity(MainActivity host, Store.Topic topic, View view) {

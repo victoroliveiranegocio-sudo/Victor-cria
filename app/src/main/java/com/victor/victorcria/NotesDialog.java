@@ -10,6 +10,11 @@ import android.widget.LinearLayout;
 final class NotesDialog {
     private NotesDialog() { }
 
+    /** Prende a posicao do pop-up de notas dentro da tela. */
+    static int clampPopup(int value, int max) {
+        return MenuNavigation.clampPopup(value, max);
+    }
+
     /** Mostra diálogo sem tremular: tamanho da janela definido
      *  ANTES de mostrar (setLayout depois do show fazia a janela
      *  pular de largura no meio da animação de entrada) e conteúdo
@@ -127,6 +132,16 @@ final class NotesDialog {
                     drag[2] += e.getRawX() - drag[0];
                     drag[3] += e.getRawY() - drag[1];
                     drag[0] = e.getRawX(); drag[1] = e.getRawY();
+                    int screenW = host.getResources()
+                            .getDisplayMetrics().widthPixels;
+                    int screenH = host.getResources()
+                            .getDisplayMetrics().heightPixels;
+                    int boxH = box.getHeight() > 0
+                            ? box.getHeight() : host.dp(320);
+                    drag[2] = clampPopup(Math.round(drag[2]),
+                            screenW - width);
+                    drag[3] = clampPopup(Math.round(drag[3]),
+                            screenH - boxH);
                     popup.update(Math.round(drag[2]),
                             Math.round(drag[3]), -1, -1);
                     break;

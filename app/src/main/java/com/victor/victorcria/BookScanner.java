@@ -14,10 +14,20 @@ public final class BookScanner {
         }
         java.util.Set<String> visited = new java.util.HashSet<>();
         String[] cols = {"document_id", "_display_name", "mime_type", "_size", "last_modified"};
+        int dirs = 0;
+        int entries = 0;
         while (!stack.isEmpty()) {
             if (generation.getAsInt() != expectedGeneration) return null;
+            // tetos: estourar devolve null (erro), nunca biblioteca
+            // parcial que o chamador trataria como completa e apagaria
+            // os livros que ficaram fora da varredura
+            if (++dirs > FileUtil.MAX_SCAN_DIRS) return null;
             String[] cur = stack.pop();
             String docId = cur[0], path = cur[1];
+            if (docId == null || docId.length() > 4096
+                    || path.length() > FileUtil.MAX_SCAN_PATH_CHARS) {
+                return null;
+            }
             if (!visited.add(docId)) continue;
             android.database.Cursor cursor = null;
             try {
@@ -26,13 +36,32 @@ public final class BookScanner {
                     cols, null, null, null);
                 if (cursor == null) return null;
                 while (cursor.moveToNext()) {
+                    if (++entries > FileUtil.MAX_SCAN_ENTRIES) return null;
+                    if ((entries & 0x3FF) == 0
+                            && generation.getAsInt() != expectedGeneration) {
+                        return null;
+                    }
                     String childId = cursor.getString(0);
                     String name = cursor.getString(1);
                     String mime = cursor.getString(2);
                     if (childId == null || name == null) continue;
+                    if (childId.length() > 4096
+                            || name.length() > FileUtil.MAX_SCAN_NAME_CHARS) {
+                        continue;
+                    }
                     if ("vnd.android.document/directory".equals(mime)) {
-                        stack.push(new String[]{childId, path.isEmpty() ? name : path + "/" + name});
+                        String childPath = path.isEmpty() ? name : path + "/" + name;
+                        int depth = childPath.isEmpty() ? 0
+                                : childPath.split("/").length;
+                        if (depth > FileUtil.MAX_SCAN_DEPTH
+                                || childPath.length()
+                                        > FileUtil.MAX_SCAN_PATH_CHARS
+                                || stack.size() > FileUtil.MAX_SCAN_DIRS) {
+                            return null;
+                        }
+                        stack.push(new String[]{childId, childPath});
                     } else if ("application/pdf".equals(mime) || name.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
+                        if (result.size() >= FileUtil.MAX_SCAN_BOOKS) return null;
                         ViewHolders.ScannedBook b = new ViewHolders.ScannedBook();
                         b.documentId = childId;
                         b.id = childId;

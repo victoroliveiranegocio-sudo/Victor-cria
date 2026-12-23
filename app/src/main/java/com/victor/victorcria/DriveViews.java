@@ -49,9 +49,18 @@ final class DriveViews {
                         .setTitle("Remover conta?")
                         .setMessage("Remover " + a.email + " deste aparelho? Os backups já salvos no Drive dela continuam lá; só o acesso deste app é revogado.")
                         .setPositiveButton("Remover", (d, w) -> {
+                            if (host.driveBusy || DriveBackup.isOperationRunning()) {
+                                host.toast("Espere a operação do Drive terminar para remover a conta.");
+                                return;
+                            }
                             host.ioPool.execute(() -> {
-                                DriveBackup.removeAccount(host, a.email);
-                                host.runOnUiThread(() -> { host.toast("Conta removida: " + a.email); host.renderPreservingScroll(); });
+                                boolean removed = DriveBackup.removeAccount(host, a.email);
+                                host.runOnUiThread(() -> {
+                                    host.toast(removed
+                                            ? "Conta removida: " + a.email
+                                            : "Não removi: operação do Drive em andamento ou falha ao gravar.");
+                                    host.renderPreservingScroll();
+                                });
                             });
                         })
                         .setNegativeButton("Cancelar", null)
@@ -117,6 +126,10 @@ final class DriveViews {
         host.ioPool.execute(() -> {
             try {
                 host.flushAllPendingSaves();
+                if (host.store != null && !host.store.saveNow()) {
+                    throw new java.io.IOException(
+                            "Não consegui gravar os dados antes do backup; envio abortado.");
+                }
                 String name = DriveBackup.uploadBackup(host, account, scope, leve);
                 host.runOnUiThread(() -> host.toast("Backup salvo no Drive ☁️ " + name));
             } catch (Exception e) {
@@ -181,13 +194,21 @@ final class DriveViews {
         host.ioPool.execute(() -> {
             try {
                 java.io.File tmp = DriveBackup.downloadBackup(host, account, file);
-                host.runOnUiThread(() ->
-                        BackupRestore.restoreFrom(host, Uri.fromFile(tmp)));
+                // driveBusy só libera depois que a restauração assume
+                // (restoreFrom marca o single-flight dela); liberar no
+                // finally da thread abria janela p/ outra operação
+                host.runOnUiThread(() -> {
+                    try {
+                        BackupRestore.restoreFrom(host, Uri.fromFile(tmp));
+                    } finally {
+                        host.driveBusy = false;
+                    }
+                });
             } catch (Exception e) {
-                host.runOnUiThread(() ->
-                        host.toast("Não consegui baixar do Drive: " + e.getMessage()));
-            } finally {
-                host.driveBusy = false;
+                host.runOnUiThread(() -> {
+                    host.driveBusy = false;
+                    host.toast("Não consegui baixar do Drive: " + e.getMessage());
+                });
             }
         });
     }

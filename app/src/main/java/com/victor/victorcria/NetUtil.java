@@ -265,6 +265,9 @@ public final class NetUtil {
 
     public static final class WebImage {
         public String sourceKey = "";
+        /** Chave antiga (hashCode 32 bits), só p/ dedupe não
+         *  duplicar o que já foi importado antes da troca p/ SHA. */
+        public String legacySourceKey = "";
         public String thumbUrl = "";
         public final List<String> candidateUrls = new ArrayList();
         public int width = 0;
@@ -450,7 +453,8 @@ public final class NetUtil {
             while (webImage.candidateUrls.size() > 10) {
                 webImage.candidateUrls.remove(webImage.candidateUrls.size() - 1);
             }
-            webImage.sourceKey = "web:" + Integer.toHexString(dedupBaseOf(str4).hashCode());
+            webImage.sourceKey = webSourceKey(str4);
+            webImage.legacySourceKey = legacyWebSourceKey(str4);
             return webImage;
         }
         String lowerCase2 = matcher.group(5).toLowerCase(Locale.ROOT);
@@ -567,6 +571,40 @@ public final class NetUtil {
         } catch (Exception unused) {
             return str;
         }
+    }
+
+    /** sourceKey web: SHA-256 truncado da base de dedupe
+     *  (hashCode de 32 bits colidia entre imagens diferentes). */
+    static String webSourceKey(String url) {
+        String base = dedupBaseOf(url == null ? "" : url);
+        try {
+            byte[] digest = java.security.MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(base.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder("web:");
+            for (int i = 0; i < 12 && i < digest.length; i++) {
+                sb.append(String.format(Locale.ROOT, "%02x", digest[i]));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "web:" + Integer.toHexString(base.hashCode());
+        }
+    }
+
+    static String legacyWebSourceKey(String url) {
+        return "web:" + Integer.toHexString(
+                dedupBaseOf(url == null ? "" : url).hashCode());
+    }
+
+    /** http salvo vira https: http puro fica bloqueado/misto no
+     *  WebView e a página salva não abre direito depois. */
+    static String promoteHttps(String url) {
+        if (url == null) return "";
+        String u = url.trim();
+        if (u.toLowerCase(Locale.ROOT).startsWith("http://")) {
+            return "https://" + u.substring(7);
+        }
+        return u;
     }
 
     public static long downloadToFile(String str, File file, CancelFlag cancelFlag) throws IOException {
@@ -907,7 +945,7 @@ public final class NetUtil {
             trim = matcher.group(1);
         }
         if (trim.toLowerCase(Locale.ROOT).startsWith("http")) {
-            return trim;
+            return promoteHttps(trim);
         }
         return "https://" + trim;
     }
@@ -927,6 +965,7 @@ public final class NetUtil {
         if (!isHttpUrl(group)) {
             group = "https://" + group;
         }
+        group = promoteHttps(group);
         try {
             String host = new URL(group).getHost();
             if (host != null) {

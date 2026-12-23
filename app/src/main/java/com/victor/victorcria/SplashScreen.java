@@ -209,6 +209,14 @@ final class SplashScreen {
             // o app só inicia ao tocar em Iniciar
             startBtn.setOnClickListener(v -> dismiss.run());
         } catch (Exception ignored) {
+            // excecao no meio da montagem nao deixa a splash
+            // clicavel presa na tela nem a flag assentada vazando
+            host.menuSettledOnce = false;
+            if (host.splashView != null
+                    && host.splashView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) host.splashView.getParent())
+                        .removeView(host.splashView);
+            }
             host.splashShowing = false;
             host.splashView = null;
             host.splashBackdropView = null;
@@ -312,7 +320,8 @@ final class SplashScreen {
         if (backdropView == null || backdropView.getParent() != splash) {
             backdropView = new ImageView(host);
             backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            backdropView.setAlpha(animateIn ? 0f : 1f);
+            backdropView.setAlpha(animateIn
+                    && TransitionAnim.enabled(host) ? 0f : 1f);
             splash.addView(backdropView, 0,
                     new FrameLayout.LayoutParams(-1, -1));
             host.splashBackdropView = backdropView;
@@ -333,11 +342,12 @@ final class SplashScreen {
         if (veil == null || veil.getParent() != splash) {
             veil = new View(host);
             veil.setBackgroundColor(0x59000000);
-            veil.setAlpha(animateIn ? 0f : 1f);
+            veil.setAlpha(animateIn
+                && TransitionAnim.enabled(host) ? 0f : 1f);
             splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
             host.splashVeil = veil;
         }
-        if (animateIn) {
+        if (animateIn && TransitionAnim.enabled(host)) {
             backdropView.animate().cancel();
             backdropView.animate().alpha(1f)
                     .setDuration(Motion.duration(Motion.TAB_BASE_MS))

@@ -50,7 +50,53 @@ public final class SocialUrlUtil {
         return "url:" + (homeUrl == null ? "" : homeUrl);
     }
     public static String socialScrollKey(SocialTab tab, String url) {
+        return (tab == null ? "" : tab.key) + "\n" + normalizeScrollUrl(url);
+    }
+
+    /** Chave antiga (URL crua), só para migrar rolagem já salva. */
+    static String legacySocialScrollKey(SocialTab tab, String url) {
         return (tab == null ? "" : tab.key) + "\n" + (url == null ? "" : url);
+    }
+
+    /**
+     * URL estável para a chave de rolagem: sem fragmento e sem
+     * parâmetros voláteis de campanha/clique/sessão, com a query
+     * ordenada. Parâmetros significativos (página, busca, id) ficam:
+     * são páginas diferentes e merecem rolagem própria. Sem isso,
+     * cada link com utm/fbclid novo criava uma entrada eterna.
+     */
+    static String normalizeScrollUrl(String url) {
+        if (url == null) return "";
+        String u = url.trim();
+        int hash = u.indexOf('#');
+        if (hash >= 0) u = u.substring(0, hash);
+        int q = u.indexOf('?');
+        if (q < 0) return u;
+        String base = u.substring(0, q);
+        String query = u.substring(q + 1);
+        if (query.isEmpty()) return base;
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        for (String pair : query.split("&")) {
+            if (pair.isEmpty()) continue;
+            String name = pair;
+            int eq = pair.indexOf('=');
+            if (eq >= 0) name = pair.substring(0, eq);
+            String n = name.toLowerCase(Locale.ROOT);
+            if (n.startsWith("utm_") || n.equals("fbclid")
+                    || n.equals("gclid") || n.equals("dclid")
+                    || n.equals("msclkid") || n.equals("mc_cid")
+                    || n.equals("mc_eid") || n.equals("igshid")
+                    || n.equals("yclid") || n.equals("twclid")
+                    || n.equals("_ga") || n.equals("_gl")
+                    || n.equals("ref_src") || n.equals("ref_url")
+                    || n.equals("spm") || n.equals("srsltid")) {
+                continue;
+            }
+            kept.add(pair);
+        }
+        if (kept.isEmpty()) return base;
+        java.util.Collections.sort(kept);
+        return base + "?" + String.join("&", kept);
     }
     public static String intentFallbackUrl(String str) {
         try {
