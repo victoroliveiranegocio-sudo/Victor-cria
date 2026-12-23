@@ -482,14 +482,14 @@ final class BoardController {
         if (host.store.topics.isEmpty()) { host.toast("Você ainda não tem pastas de imagens."); return; }
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         box.setBackground(host.popupBg());
         final AlertDialog[] holder = new AlertDialog[1];
         box.addView(host.text("De qual pasta você quer importar?", 15.0f, Ui.TEXT, true));
         for (Store.Topic topic : host.store.topics) {
             Button b = host.bigButton("🗂️ " + topic.name + " (" + topic.images.size() + " imagens)", false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
             lp.topMargin = host.dp(6);
             b.setLayoutParams(lp);
@@ -515,7 +515,7 @@ final class BoardController {
         ScrollView scroll = new ElasticScrollView(host);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         box.setBackground(host.popupBg());
         box.addView(host.text(title, 15.0f, Ui.TEXT, true));
         LinearLayout row = null;
@@ -566,7 +566,7 @@ final class BoardController {
     static void askAddImageSource(MainActivity host, Store.Board board) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         box.setBackground(host.popupBg());
         final AlertDialog[] holder = new AlertDialog[1];
         box.addView(host.text("Adicionar imagens de onde?", 16.0f, Ui.TEXT, true));
@@ -580,7 +580,7 @@ final class BoardController {
         for (String[] opt : options) {
             Button b = host.bigButton(opt[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(54));
             lp.topMargin = host.dp(6);
             b.setLayoutParams(lp);
@@ -660,7 +660,7 @@ final class BoardController {
         }
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         box.setBackground(host.popupBg());
         final AlertDialog[] holder = new AlertDialog[1];
         box.addView(host.text("Qual site salvo você quer abrir?", 15.0f, Ui.TEXT, true));
@@ -669,7 +669,7 @@ final class BoardController {
             Button b = host.bigButton(link.name, false);
             SiteFavicons.applyToButton(host, b, link.url, true);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
             lp.topMargin = host.dp(6);
             b.setLayoutParams(lp);

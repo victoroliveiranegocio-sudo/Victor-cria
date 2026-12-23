@@ -426,9 +426,9 @@ final class MainMenuViews {
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
-        card.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(12));
+        card.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.CARD_PAD_V_DP), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
         card.setBackground(UiChrome.popupBg(host));
-        card.setElevation(host.dp(10));
+        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(true);
         android.widget.TextView title = host.text(
                 AppIcons.clean(action.label), 17.0f, Ui.TEXT, true);
@@ -447,7 +447,7 @@ final class MainMenuViews {
             menuItemStyle(host, item, selected);
             item.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8));
+            item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
             item.setMinHeight(host.touchDp(52));
             LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                     -1, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -930,9 +930,9 @@ final class MainMenuViews {
         java.util.List<MenuAction> actions = contextualActions(host);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
-        card.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(12));
+        card.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.CARD_PAD_V_DP), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
         card.setBackground(UiChrome.popupBg(host));
-        card.setElevation(host.dp(10));
+        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(true);
         android.widget.TextView title = host.text(
                 currentScreenName(host), 17.0f, Ui.TEXT, true);
@@ -957,7 +957,7 @@ final class MainMenuViews {
             menuItemStyle(host, item, action.selected);
             item.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8));
+            item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
             item.setMinHeight(host.touchDp(52));
             LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                     -1, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1059,7 +1059,7 @@ final class MainMenuViews {
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
-        drawer.setPadding(host.dp(20), host.dp(20), host.dp(20), host.dp(16));
+        drawer.setPadding(host.dp(Design.SPACE_XXL), host.dp(Design.SPACE_XXL), host.dp(Design.SPACE_XXL), host.dp(Design.SPACE_L));
         // tela cheia por padrão, mesmo desenho fosco do tema:
         // o conteúdo rola por dentro e o rodapé fica no fim da tela
         drawer.setBackground(UiChrome.popupBg(host));
@@ -1278,7 +1278,7 @@ final class MainMenuViews {
                             cell.setAlpha(0.92f);
                             cell.setScaleX(1.03f);
                             cell.setScaleY(1.03f);
-                            cell.setElevation(host.dp(8));
+                            cell.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
                             cell.bringToFront();
                             handle.setAlpha(1.0f);
                         };
@@ -1542,7 +1542,7 @@ final class MainMenuViews {
         UiChrome.refreshIconBg(host, section, UiChrome.popupCardColor());
         section.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
-        section.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        section.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(
                 -1, LinearLayout.LayoutParams.WRAP_CONTENT);
         secLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
@@ -1574,7 +1574,7 @@ final class MainMenuViews {
                     : UiChrome.popupInk());
             UiChrome.refreshIconBg(host, item, UiChrome.popupCardColor());
             item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            item.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
             item.setLayoutParams(lp);

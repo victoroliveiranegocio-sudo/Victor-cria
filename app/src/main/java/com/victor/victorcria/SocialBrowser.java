@@ -1854,7 +1854,7 @@ final class SocialBrowser {
     static void showDenseNativeGrid(MainActivity host) {
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(1);
-        linearLayout.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        linearLayout.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         TextView text = host.text("", 17.0f, Ui.TEXT, true);
         host.denseGridHeader = text;
         linearLayout.addView(text);
@@ -2360,7 +2360,7 @@ final class SocialBrowser {
         final int[] iArr = {i};
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(1);
-        linearLayout.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        linearLayout.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         StringBuilder sb = new StringBuilder();
         sb.append(list.size());
         sb.append(list.size() == 1 ? " imagem nesta tela" : " imagens nesta tela");

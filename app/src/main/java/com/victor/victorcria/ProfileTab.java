@@ -1505,7 +1505,7 @@ final class ProfileTab {
                 new android.widget.ScrollView(host);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         int userMascots = InstalledMascotPacks.packs(host).size();
         box.addView(host.text("Toque numa emoção para escolher na "
                 + "galeria um GIF transparente dela. Monte quantas "

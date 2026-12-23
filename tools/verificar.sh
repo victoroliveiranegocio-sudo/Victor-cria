@@ -101,7 +101,9 @@ check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" M
 check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
 check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
-check "sem contorno na cor do tema em volta do ícone (gradientes)" "setStroke(" ThemeApplier.java
+# fio de vidro e da SUPERFICIE (cartao/botao), nunca moldura em volta do icone:
+must "fio so na superficie" "static void hairline" ThemeApplier.java
+check "sem contorno grosso de superficie" "setStroke(host.dp(2)" ThemeApplier.java
 check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
 check "menu sem amostragem de cor por item (cartao fixo)" "sampleMenuBackdrop" MainMenuViews.java
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
@@ -386,9 +388,9 @@ must "falha de ícone contada e mostrada" "falharam ao baixar/validar" Installed
 must "resultado do conjunto em diálogo visível" "Ícones não instalados" ThemeStore.java
 must "lista de pacotes sem limite de mostragem" "sem limite de pacotes: lista mostra todos" InstalledIconPacks.java
 # padrão único de espaçamento/alinhamento de botões (todas as abas/menus)
-must "padrão de botões definido" "STACK_GAP_DP = 10" ButtonLayoutStandard.java
-must "respiro de fileira definido" "ROW_GAP_DP = 8" ButtonLayoutStandard.java
-must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 56" ButtonLayoutStandard.java
+must "padrão de botões definido" "STACK_GAP_DP = Design.ITEM_GAP_DP" ButtonLayoutStandard.java
+must "respiro de fileira definido" "ROW_GAP_DP = Design.ROW_GAP_DP" ButtonLayoutStandard.java
+must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 54" ButtonLayoutStandard.java
 must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 44" ButtonLayoutStandard.java
 must "botão da fábrica garante o padrão ao entrar" "applyStandardSpacing(this)" UiChrome.java
 must "respiro da pilha aplicado" "stackTopMargin" UiChrome.java
@@ -645,6 +647,19 @@ must "opcoes notas e camadas" "showItemOptions" BoardController.java
 must "trazer para frente" "bringToFront" BoardLayers.java
 must "jogar para tras" "sendToBack" BoardLayers.java
 check "tocar nao traz p/ frente sozinho" "this.board.items.remove(hitItem)" BoardView.java
+# sistema visual moderno/minimalista: degraus, respiro e vidro
+must "sistema visual unico" "ICON_OPTICAL_SCALE" Design.java
+must "raio em degraus do sistema" "Design.radiusTier(baseDp)" Appearance.java
+check "raio-bolha antigo" "baseDp + (baseDp >= 14 ? 6 : 3)" Appearance.java
+must "superficie com fio de vidro" "hairline(host, gd, base, light)" ThemeApplier.java
+must "gradiente suave do sistema" "Design.surfaceDepth(light)" ThemeApplier.java
+check "gradiente pesado antigo" "0.045f" ThemeApplier.java
+must "botao sem sombra dura" "button.setElevation(0); // vidro fosco" UiChrome.java
+must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
+must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
+must "icone com respiro optico" "Design.ICON_OPTICAL_SCALE" AppIcons.java
+check "icone enchendo a caixa" "s / 100f * 1.30f" AppIcons.java
+must "menu respiro de cartao" "Design.CARD_PAD_H_DP" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

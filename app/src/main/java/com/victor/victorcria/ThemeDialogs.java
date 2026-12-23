@@ -174,7 +174,7 @@ final class ThemeDialogs {
         Button colorsToggle = host.bigButton("🎨 Cores rápidas  ›", false);
         colorsToggle.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
-        colorsToggle.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        colorsToggle.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams colorsLp =
                 new LinearLayout.LayoutParams(-1, host.dp(52));
         colorsLp.bottomMargin = host.dp(6);
@@ -194,7 +194,7 @@ final class ThemeDialogs {
         for (String[] t : themes) {
             Button b = host.bigButton(t[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            b.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+            b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
             lp.bottomMargin = host.dp(6);
             b.setLayoutParams(lp);

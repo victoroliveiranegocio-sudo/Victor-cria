@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.25.0
+- Sistema visual moderno e minimalista: curvas harmonicas,
+  espacamento com respiro, superficies fosca e icones refinados.
+
 ## 3.24.0
 - Loja de temas como aba do menu, funcoes em submenus.
 

@@ -308,7 +308,7 @@ final class TabsController {
             box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
         popup.setOutsideTouchable(false);
         popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-        popup.setElevation(host.dp(12));
+        popup.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         close.setOnClickListener(v -> popup.dismiss());
         // arrastar a janela pelo cabeçalho
         final float[] drag = new float[4];

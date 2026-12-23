@@ -164,7 +164,7 @@ final class BoardViews {
         Button toggle = host.bigButton(title + "  ›", false);
         toggle.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
-        toggle.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        toggle.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams lp =
                 new LinearLayout.LayoutParams(-1, host.dp(54));
         lp.topMargin = host.dp(10);

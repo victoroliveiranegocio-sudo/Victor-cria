@@ -238,7 +238,7 @@ final class UiChrome {
         // ícone adaptativo à superfície real do botão (selecionado =
         // destaque, que pode ser claro: glifo branco sumiria nele);
         // só ícone não tem superfície: adapta ao fundo da tela
-        applyAppIcon(host, button, str, iconOnly ? 36 : 32,
+        applyAppIcon(host, button, str, iconOnly ? Design.ICON_ONLY_DP : Design.ICON_BIG_DP,
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
@@ -247,7 +247,7 @@ final class UiChrome {
                 : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
-        button.setElevation(iconOnly ? 0 : host.dp(2));
+        button.setElevation(0); // vidro fosco + fio, sem sombra dura
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(ButtonLayoutStandard.BIG_MIN_HEIGHT_DP));
         standardButtonText(host, button, true, iconOnly);
@@ -265,7 +265,7 @@ final class UiChrome {
         if (icon == null) return clean;
         android.text.SpannableString ss =
                 new android.text.SpannableString("\uFFFC" + clean);
-        ss.setSpan(new IconSpan(icon, clean.isEmpty() ? 0 : host.dp(10)),
+        ss.setSpan(new IconSpan(icon, clean.isEmpty() ? 0 : host.dp(Design.ICON_TEXT_GAP_DP)),
                 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return ss;
     }
@@ -343,16 +343,16 @@ final class UiChrome {
         button.big = false;
         boolean iconOnly = iconOnly(str);
         button.iconOnlyBtn = iconOnly;
-        applyAppIcon(host, button, str, iconOnly ? 30 : 24,
+        applyAppIcon(host, button, str, iconOnly ? 28 : Design.ICON_CHIP_DP,
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
-        button.setTextSize(13.0f * Appearance.fontScaleFactor(false));
+        button.setTextSize(Design.TYPE_SECONDARY * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
         button.setAllCaps(false);
         button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
                 : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
                 : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
-        button.setElevation(iconOnly ? 0 : host.dp(1));
+        button.setElevation(0);
         button.setStateListAnimator(null);
         button.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
         standardButtonText(host, button, false, iconOnly);
@@ -362,12 +362,12 @@ final class UiChrome {
     static View chipsRow(MainActivity host, String[] strArr, int i, final Consumer<Integer> consumer) {
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);
-        linearLayout.setPadding(host.dp(16), host.dp(MainActivity.TAB_LESSONS), host.dp(16), host.dp(8));
+        linearLayout.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S), host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S));
         int i2 = 0;
         while (i2 < strArr.length) {
             Button chip = chip(host, strArr[i2], i2 == i);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
-            layoutParams.rightMargin = host.dp(8);
+            layoutParams.rightMargin = host.dp(Design.ROW_GAP_DP);
             chip.setLayoutParams(layoutParams);
             final int fi2 = i2;
             chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda151
@@ -388,7 +388,7 @@ final class UiChrome {
     static TextView emptyMessage(MainActivity host, String str) {
         TextView text = text(host, str, 15.0f, Ui.TEXT_DIM, false);
         text.setGravity(17);
-        text.setPadding(host.dp(28), host.dp(28), host.dp(28), host.dp(28));
+        text.setPadding(host.dp(Design.SPACE_XXXL), host.dp(Design.SPACE_XXXL), host.dp(Design.SPACE_XXXL), host.dp(Design.SPACE_XXXL));
         return text;
     }
 
@@ -456,17 +456,17 @@ final class UiChrome {
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
-        linearLayout.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(8));
+        linearLayout.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_M), host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S));
         EditText editText = new EditText(host);
         editText.setHint(str);
         editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(26), Ui.SEARCH_BG), null, null, null);
-        editText.setCompoundDrawablePadding(host.dp(10));
+        editText.setCompoundDrawablePadding(host.dp(Design.ICON_TEXT_GAP_DP));
         editText.setHintTextColor(ColorUtil.dimText(Ui.SEARCH_BG));
         editText.setTextColor(ColorUtil.contrastText(Ui.SEARCH_BG));
         editText.setTextSize(16.0f);
         editText.setSingleLine(true);
-        editText.setBackground(roundedBg(host, Ui.SEARCH_BG, 26));
-        editText.setPadding(host.dp(18), host.dp(12), host.dp(18), host.dp(12));
+        editText.setBackground(roundedBg(host, Ui.SEARCH_BG, Design.RADIUS_OVAL));
+        editText.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
         if (!host.query.isEmpty()) {
             editText.setText(host.query);
         }
@@ -499,9 +499,11 @@ final class UiChrome {
         } else {
             textView.setText(str);
         }
-        textView.setTextSize(f * host.uiScale()
+        float size = Design.typeSize(f);
+        textView.setTextSize(size * host.uiScale()
                 * Appearance.fontScaleFactor(z));
-        if (f >= 17.0f) textView.setLetterSpacing(-0.015f);
+        textView.setLetterSpacing(Design.letterSpacing(size));
+        textView.setLineSpacing(0f, Design.LINE_SPACING);
         // adaptatividade: texto principal/secundário contrasta com o
         // fundo efetivo (tema + estampa), não com um cinza fixo
         int effectiveBg = themePhotoOn(host) ? Ui.BG : AppIcons.effectiveBg();
@@ -675,7 +677,7 @@ final class UiChrome {
             compact.setTag(HeaderScreenLayout.HEADER_COMPACT_TAG);
             compact.setOrientation(0);
             compact.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            compact.setPadding(host.dp(12), host.dp(8), host.dp(12), 0);
+            compact.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S), host.dp(Design.PAGE_PAD_DP), 0);
             compact.setOnTouchListener((v, e) -> false);
             View spacer = new View(host);
             compact.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
@@ -699,8 +701,8 @@ final class UiChrome {
         // o cabeçalho é camada sobre o conteúdo (HeaderScreenLayout)
         // e o gradiente de alpha real faz o conteúdo sumir ao
         // passar sob a borda, sem corte seco nem sombra
-        bar.setPadding(host.dp(12), host.dp(8), host.dp(12),
-                host.dp(HEADER_FADE_DP));
+        bar.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S),
+                host.dp(Design.PAGE_PAD_DP), host.dp(HEADER_FADE_DP));
         bar.setBackground(headerFadeBg(host));
         bar.setElevation(0f);
         // toque na zona do título não vaza para o conteúdo de baixo;
@@ -716,8 +718,8 @@ final class UiChrome {
         String title = (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
         LinearLayout titleBox = new LinearLayout(host);
         titleBox.setOrientation(1);
-        titleBox.setPadding(host.dp(12), 0, 0, 0);
-        TextView titleView = text(host, title, 19.0f, Ui.TEXT, true);
+        titleBox.setPadding(host.dp(Design.SPACE_M), 0, 0, 0);
+        TextView titleView = text(host, title, Design.TYPE_HEADLINE, Ui.TEXT, true);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(titleView);
@@ -917,10 +919,12 @@ final class UiChrome {
         int base = popupCardColor();
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.03f), 234),
-                        ColorUtil.withAlpha(base, 228),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.03f), 222)});
-        gd.setCornerRadius(host.dp(24));
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.018f), 238),
+                        ColorUtil.withAlpha(base, 232),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.018f), 228)});
+        gd.setCornerRadius(host.dp(Design.RADIUS_XL));
+        ThemeApplier.hairline(host, gd, base,
+                ColorUtil.luminance(base) > 0.55f);
         return gd;
     }
 
@@ -967,7 +971,7 @@ final class UiChrome {
     static void applyPopupCard(MainActivity host, View content) {
         if (content == null) return;
         content.setBackground(popupBg(host));
-        content.setElevation(host.dp(12));
+        content.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         recolorForPopupCard(content);
     }
 
@@ -980,7 +984,7 @@ final class UiChrome {
                 // toque fora e voltar, sem cada tela precisar lembrar
                 dialog.getWindow().setWindowAnimations(R.style.VcDialogWindowAnimation);
                 // sombra suave do cartao flutuante
-                dialog.getWindow().setElevation(host.dp(16));
+                dialog.getWindow().setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
                 // campo de texto em dialogo (prompt da lojinha IA,
                 // colar link, nome do mascote): a janela encolhe com
                 // o teclado em vez de o teclado nascer atras/nao

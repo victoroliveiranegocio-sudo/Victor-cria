@@ -203,26 +203,29 @@ final class Appearance {
         return Math.max(min, Math.min(max, v));
     }
 
-    /** Raio de canto (dp) para uma superfície que hoje usa baseDp. */
+    /** Raio de canto (dp) para uma superfície que hoje usa baseDp:
+     *  o pedido cai num degrau do sistema visual (Design), então
+     *  superfícies de telas diferentes têm a mesma curva — nada de
+     *  cada tela com um raio próprio nem canto-bolha agressivo. */
     static int radiusFor(int baseDp) {
         if (baseDp <= 0) return 0;
         switch (shape) {
             case SHAPE_SQUARE:
-                return Math.min(4, baseDp);
+                return Math.min(6, baseDp);
             case SHAPE_SOFT:
-                return Math.max(4, Math.min(14, baseDp * 2 / 3));
-            default: // atual: cantos contínuos generosos
-                return Math.min(30, baseDp + (baseDp >= 14 ? 6 : 3));
+                return Design.radiusTierDown(baseDp);
+            default: // atual: curvas/ovais suaves em degraus
+                return Design.radiusTier(baseDp);
         }
     }
 
-    /** Raio de canto das capas de pasta. */
+    /** Raio de canto das capas de pasta, nos mesmos degraus. */
     static int folderRadiusDp() {
         switch (folder) {
-            case FOLDER_SQUARE: return 4;
-            case FOLDER_ROUND: return 36;
-            case FOLDER_PANORAMA: return 20;
-            default: return 18;
+            case FOLDER_SQUARE: return 6;
+            case FOLDER_ROUND: return Design.RADIUS_XL;
+            case FOLDER_PANORAMA: return Design.RADIUS_L;
+            default: return Design.RADIUS_L;
         }
     }
 
@@ -391,13 +394,13 @@ final class Appearance {
 
     static final Preset[] PRESETS = {
         new Preset("Vidro atual", "O visual de hoje: cantos generosos, vidro fosco e ícones coloridos.",
-                SHAPE_CURRENT, ICON_CURRENT, FONT_SYSTEM, FOLDER_CURRENT, TRANS_CURRENT,
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_CURRENT, TRANS_CURRENT,
                 "#000000", "#161616", "#FFFFFF"),
         new Preset("Clássico brilhante", "Inspirado nos sistemas móveis antigos: ícones de traço grosso bem marcados, pastas quadradas e fonte serifada nos títulos.",
                 SHAPE_SOFT, ICON_SQUARE, FONT_SERIF, FOLDER_SQUARE, TRANS_SLIDE,
                 "#101820", "#1E2A36", "#4FC3F7"),
         new Preset("Redondo suave", "Inspirado em interfaces topo de linha asiáticas: tudo redondo, ícones em duplo tom e pastas panorâmicas.",
-                SHAPE_CURRENT, ICON_CIRCLE, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_ZOOM,
+                SHAPE_CURRENT, ICON_CIRCLE, FONT_MANROPE, FOLDER_PANORAMA, TRANS_ZOOM,
                 "#0B0F14", "#18222E", "#FF7A1A"),
         new Preset("Cartões grandes", "Inspirado em interfaces de cartões amplos: cantos bem redondos, ícones de linha e pastas redondas.",
                 SHAPE_CURRENT, ICON_LINE, FONT_CONDENSED, FOLDER_ROUND, TRANS_FADE,
@@ -418,13 +421,13 @@ final class Appearance {
                 SHAPE_CURRENT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_SPHERES, true, "#000000", "#101418", "#7FD4E6"),
         new Preset("Natureza fosca", "Verde de mata sob neblina: ícones em tons de natureza fosca, pastas panorâmicas e relógio translúcido.",
-                SHAPE_CURRENT, ICON_FROSTED, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
+                SHAPE_CURRENT, ICON_FROSTED, FONT_MANROPE, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_GRADIENT, true, "#101812", "#1C2A20", "#A8C3A0"),
         new Preset("Mono preto", "Glifos vazados pretos/brancos soltos sobre fundo grafite, direto e elegante.",
-                SHAPE_SOFT, ICON_MONO_BLACK, FONT_SYSTEM, FOLDER_CURRENT, TRANS_FADE,
+                SHAPE_SOFT, ICON_MONO_BLACK, FONT_MANROPE, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0B0B0C", "#1A1A1C", "#FFFFFF"),
         new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e ícones clarinhos.",
-                SHAPE_CURRENT, ICON_PASTEL, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
+                SHAPE_CURRENT, ICON_PASTEL, FONT_MANROPE, FOLDER_ROUND, TRANS_ZOOM,
                 BACKDROP_SPHERES, true, "#8FA3E8", "#C3CFF5", "#4A5FC1"),
         new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, ícones petróleo com brilho interno e ondas no fundo.",
                 SHAPE_CURRENT, ICON_PETROLEO, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
@@ -442,7 +445,7 @@ final class Appearance {
                 SHAPE_CURRENT, ICON_OUTLINE, FONT_SYSTEM, FOLDER_ROUND, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0D1117", "#1A2230", "#4FC3F7"),
         new Preset("Contorno tingido", "Contorno marcado com preenchimento suave tingido, clima pastel azul/roxo.",
-                SHAPE_CURRENT, ICON_TINTED, FONT_SYSTEM, FOLDER_ROUND, TRANS_ZOOM,
+                SHAPE_CURRENT, ICON_TINTED, FONT_MANROPE, FOLDER_ROUND, TRANS_ZOOM,
                 BACKDROP_SPHERES, true, "#2A2A4A", "#3D3D66", "#B39DDB"),
         new Preset("Pontilhado", "Ícones desenhados em pontos redondos sobre grafite, direto e diferente.",
                 SHAPE_SOFT, ICON_DOTS, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,

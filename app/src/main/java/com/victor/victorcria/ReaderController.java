@@ -1600,7 +1600,7 @@ final class ReaderController {
 
         box.setOrientation(1);
 
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
 
         final AlertDialog[] holder = new AlertDialog[1];
 

@@ -1,0 +1,72 @@
+package com.victor.victorcria;
+
+/** Sistema visual: degraus de raio harmônicos, espaçamento em
+ *  grade, tipografia calma e ícones com respiro óptico. */
+public final class DesignTest {
+    private static int checks = 0;
+
+    private static void eq(String name, Object expected, Object actual) {
+        checks++;
+        if (!expected.equals(actual)) {
+            throw new AssertionError(name + ": esperado " + expected
+                    + ", veio " + actual);
+        }
+    }
+
+    private static void ok(String name, boolean cond) {
+        checks++;
+        if (!cond) throw new AssertionError(name);
+    }
+
+    public static void main(String[] args) {
+        // raios: pedidos vizinhos caem no mesmo degrau (mesma curva)
+        eq("raio 16 e 17 iguais", Design.radiusTier(16), Design.radiusTier(17));
+        eq("raio 18 e 20 iguais", Design.radiusTier(18), Design.radiusTier(20));
+        eq("raio zero", 0, Design.radiusTier(0));
+        ok("raios crescem com o pedido",
+                Design.radiusTier(6) < Design.radiusTier(10)
+                        && Design.radiusTier(10) < Design.radiusTier(14)
+                        && Design.radiusTier(14) < Design.radiusTier(18)
+                        && Design.radiusTier(18) < Design.radiusTier(24));
+        ok("sem canto-bolha", Design.radiusTier(26) <= 28);
+        ok("suave um degrau abaixo",
+                Design.radiusTierDown(18) < Design.radiusTier(18)
+                        && Design.radiusTierDown(18) >= Design.RADIUS_S);
+
+        // espaçamento em grade de 4, hierarquia pelo respiro
+        int[] spaces = {Design.SPACE_XS, Design.SPACE_S, Design.SPACE_M,
+                Design.SPACE_L, Design.SPACE_XL, Design.SPACE_XXL,
+                Design.SPACE_XXXL};
+        for (int sp : spaces) ok("grade de 4: " + sp, sp % 4 == 0);
+        ok("seção respira mais que vizinho",
+                Design.SECTION_GAP_DP > Design.ITEM_GAP_DP);
+        ok("vizinho nem colado nem espalhado",
+                Design.ITEM_GAP_DP >= 8 && Design.ITEM_GAP_DP <= 16);
+        eq("pilha de botões no respiro de item",
+                Design.ITEM_GAP_DP, ButtonLayoutStandard.STACK_GAP_DP);
+        eq("fileira no respiro de linha",
+                Design.ROW_GAP_DP, ButtonLayoutStandard.ROW_GAP_DP);
+
+        // tipografia: poucos degraus, intermediários encaixam
+        eq("12,5 vira degrau", 12f, Design.typeSize(12.5f));
+        eq("18 vira título/destaque", 17f, Design.typeSize(18f));
+        eq("22 vira destaque", 20f, Design.typeSize(22f));
+        eq("corpo fica", Design.TYPE_BODY, Design.typeSize(15f));
+        ok("título aperta de leve", Design.letterSpacing(20f) < 0f);
+        ok("legenda abre de leve", Design.letterSpacing(12f) > 0f);
+        ok("linha respirável", Design.LINE_SPACING >= 1.12f
+                && Design.LINE_SPACING <= 1.25f);
+
+        // superfícies e ícones calmos
+        ok("gradiente suave", Design.surfaceDepth(false) < 0.04f
+                && Design.surfaceDepth(true) < 0.04f);
+        ok("fio discreto", Design.hairlineAlpha(false) < 96
+                && Design.hairlineAlpha(true) < 96);
+        ok("sombra curta", Design.FLOAT_ELEVATION_DP <= 8);
+        ok("ícone com respiro óptico", Design.ICON_OPTICAL_SCALE < 1.30f
+                && Design.ICON_OPTICAL_SCALE > 1.0f);
+        ok("ícone menor que o botão", Design.ICON_BIG_DP < 32);
+
+        System.out.println("DesignTest: " + checks + " checagens ok");
+    }
+}

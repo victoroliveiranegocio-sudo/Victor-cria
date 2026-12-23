@@ -6,23 +6,23 @@ package com.victor.victorcria;
  *  em qualquer aba, menu, diálogo ou lista.
  *
  *  Padrão:
- *  - pilha vertical: respiro de 10dp entre um botão e o anterior;
+ *  - pilha vertical: respiro de 12dp entre um botão e o anterior;
  *  - fileira horizontal: respiro de 8dp entre vizinhos, todos na
  *    mesma linha (sem margem de topo/fundo deslocando um deles);
- *  - altura mínima: 56dp (botão grande) / 44dp (chip);
+ *  - altura mínima: 54dp (botão grande) / 44dp (chip);
  *  - texto nunca cortado: quebra em até 3 linhas com padding
  *    vertical, sem reticências nem linha única forçada. */
 final class ButtonLayoutStandard {
     private ButtonLayoutStandard() { }
 
-    static final int STACK_GAP_DP = 10;
-    static final int ROW_GAP_DP = 8;
-    static final int BIG_MIN_HEIGHT_DP = 56;
+    static final int STACK_GAP_DP = Design.ITEM_GAP_DP;
+    static final int ROW_GAP_DP = Design.ROW_GAP_DP;
+    static final int BIG_MIN_HEIGHT_DP = 54;
     static final int CHIP_MIN_HEIGHT_DP = 44;
-    static final int BIG_PAD_H_DP = 16;
-    static final int BIG_PAD_V_DP = 10;
-    static final int CHIP_PAD_H_DP = 14;
-    static final int CHIP_PAD_V_DP = 8;
+    static final int BIG_PAD_H_DP = Design.CARD_PAD_H_DP;
+    static final int BIG_PAD_V_DP = Design.SPACE_M;
+    static final int CHIP_PAD_H_DP = Design.SPACE_L;
+    static final int CHIP_PAD_V_DP = Design.SPACE_S;
     static final int MAX_LINES = 3;
 
     /** Margem de topo necessária para o respiro da pilha, já

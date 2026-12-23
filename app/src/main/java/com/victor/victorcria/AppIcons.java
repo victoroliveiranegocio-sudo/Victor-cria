@@ -461,10 +461,12 @@ public final class AppIcons {
             // e o brilho interno (SRC_IN) só pinta dentro do glifo
             int save = canvas.saveLayer(new RectF(x, y, x + s, y + s), null);
             canvas.translate(x, y);
-            // glifo maior que na época do tile: coordenadas 20..80 de
-            // 100 viram ~11..89, ocupando o espaço que era da moldura
-            canvas.scale(s / 100f * 1.30f, s / 100f * 1.30f);
-            canvas.translate(-50f + 50f / 1.30f, -50f + 50f / 1.30f);
+            // respiro óptico em volta do glifo (Design): o desenho
+            // não enche a caixa — ícone calmo, que ajuda em vez de
+            // gritar, na mesma escala em menu/abas/diálogos
+            float optical = Design.ICON_OPTICAL_SCALE;
+            canvas.scale(s / 100f * optical, s / 100f * optical);
+            canvas.translate(-50f + 50f / optical, -50f + 50f / optical);
             if (style == Appearance.ICON_TINTED) {
                 pass = 0; drawGlyph(canvas); // preenchimento tingido
                 pass = 1; drawGlyph(canvas); // contorno por cima
@@ -671,10 +673,10 @@ public final class AppIcons {
         private float outlineWidth() {
             switch (style) {
                 case Appearance.ICON_LINE: return 3.4f;       // traço fino
-                case Appearance.ICON_MONO_BLACK: return 6.8f; // mono vazado
-                case Appearance.ICON_DOTS: return 6.2f;       // pontilhado
-                case Appearance.ICON_TINTED: return 4.8f;     // contorno
-                default: return 5.4f;                         // vazado
+                case Appearance.ICON_MONO_BLACK: return 6.0f; // mono vazado
+                case Appearance.ICON_DOTS: return 5.6f;       // pontilhado
+                case Appearance.ICON_TINTED: return 4.4f;     // contorno
+                default: return 5.0f;                         // vazado
             }
         }
 
@@ -702,7 +704,7 @@ public final class AppIcons {
                 paint.setAlpha(alpha);
             } else if (style == Appearance.ICON_SQUARE) { // traço grosso
                 paint.setStyle(Paint.Style.FILL_AND_STROKE);
-                paint.setStrokeWidth(textGlyph() ? 2.4f : 4.6f);
+                paint.setStrokeWidth(textGlyph() ? 2.2f : 4.0f);
                 paint.setAlpha(alpha);
             } else {
                 paint.setStyle(Paint.Style.FILL);
