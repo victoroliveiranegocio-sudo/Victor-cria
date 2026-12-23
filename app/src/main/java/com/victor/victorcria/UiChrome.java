@@ -1104,22 +1104,15 @@ final class UiChrome {
     }
 
     static void attachDialogBackdrop(MainActivity host, AlertDialog dialog) {
-        // captura adiada: nao trava a abertura do dialogo;
-        // o veu da janela cobre ate o desfoque entrar
-        if (host.root != null) {
-            host.root.postDelayed(
-                    () -> attachDialogBackdropNow(host, dialog), 140L);
-            return;
-        }
+        // desfoque ja no primeiro quadro: captura barata
+        // sincrona antes de mostrar, sem adiamento
         attachDialogBackdropNow(host, dialog);
     }
 
     private static void attachDialogBackdropNow(
             MainActivity host, AlertDialog dialog) {
         try {
-            if (dialog.getWindow() == null
-                    || dialog.getWindow().getDecorView()
-                            .getParent() == null) return;
+            if (dialog.getWindow() == null) return;
             if (host.root == null || host.socialWebOpen) return;
             // fundo é o conteúdo, sem as camadas do menu por cima
             java.util.List<View> excluded = new java.util.ArrayList<>();
@@ -1130,7 +1123,7 @@ final class UiChrome {
                     BlurUtil.captureBlurredExcluding(host.root, Ui.BG,
                             excluded.toArray(new View[0]));
             if (bmp == null) return;
-            BlurUtil.boxBlur(bmp, 2);
+            // sem segundo blur: a captura ja desfoca
             android.widget.FrameLayout overlay =
                     new android.widget.FrameLayout(host);
             android.widget.ImageView blurBg = new android.widget.ImageView(host);
@@ -1144,13 +1137,9 @@ final class UiChrome {
             overlay.setClickable(false);
             host.root.addView(overlay,
                     new android.widget.FrameLayout.LayoutParams(-1, -1));
-            if (TransitionAnim.enabled(host)) {
-                overlay.setAlpha(0.0f);
-                overlay.animate().alpha(1.0f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
-                        .setInterpolator(MotionCurves.OUT).start();
-            } else {
-                overlay.setAlpha(1.0f);
-            }
+            // alpha cheio ja no primeiro quadro: esmaecer o
+            // desfoque deixava o fundo nitido atras do dialogo
+            overlay.setAlpha(1.0f);
             dialog.getWindow().getDecorView()
                     .addOnAttachStateChangeListener(
                             new View.OnAttachStateChangeListener() {

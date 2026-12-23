@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.39.3
+- Desfoque de fundo ja no primeiro quadro dos submenus
+  e dialogos, sem atraso nem gargalo.
+
 ## 3.39.2
 - Icones contidos no layout: celula cresce ou icone limita,
   sem sobreposicao em cascata, menus, recentes e simulacao.

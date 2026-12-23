@@ -124,19 +124,15 @@ final class MainMenuViews {
             return;
         }
         long dur = Motion.duration(MenuNavigation.OPEN_BASE_MS);
-        // veu/desfoque na mesma curva da camada que entra:
-        // fundo e submenu encaixados, um relogio so a 1x
-        android.view.animation.Interpolator curve =
-                MotionCurves.forKind(Math.round(Motion.pose(
-                        Appearance.transition, 1, false, false)
-                        [Motion.POSE_CURVE]));
+        // desfoque/veu JA no primeiro quadro (alpha cheio):
+        // esmaecer o fundo de 0 a 1 deixava o conteudo nitido
+        // atras do submenu e o blur parecia chegar atrasado.
+        // So o cartao anima na transicao escolhida.
         for (int i = 0; i < frame.overlay.getChildCount(); i++) {
             View child = frame.overlay.getChildAt(i);
             if (child instanceof ImageView || child == frame.scrim) {
-                child.setAlpha(0.0f);
                 child.animate().cancel();
-                child.animate().alpha(1.0f).setDuration(dur)
-                        .setInterpolator(curve).start();
+                child.setAlpha(1.0f);
             }
         }
         // camada entra na transição escolhida na loja, no mesmo
@@ -871,11 +867,11 @@ final class MainMenuViews {
         return bd;
     }
 
-    /** Captura do fundo ADIADA para depois da transicao:
-     *  capturar+desfocar a tela inteira no clique travava a
-     *  abertura. O menu nasce com veu tingido e o desfoque
-     *  entra quando assenta; toques seguidos coalescem pelo
-     *  token (so a ultima captura vale). */
+    /** Recaptura do fundo ao trocar de aba na cascata: o
+     *  desfoque anterior ja cobre a tela (nada nitido), entao
+     *  a troca do bitmap pode esperar a aba nova assentar;
+     *  toques seguidos coalescem pelo token. A ABERTURA nao
+     *  usa isto: captura barata sincrona no primeiro quadro. */
     private static void scheduleMenuBackdrop(MainActivity host,
             MenuFrame frame, ImageView blurBg, View scrim,
             int[] token, long delayMs) {
@@ -891,15 +887,6 @@ final class MainMenuViews {
                         UiChrome.backgroundTint(host), 64));
             }
         }, delayMs);
-    }
-
-    /** Backdrop inicial sem captura: so o veu tingido. */
-    private static MenuBackdrop deferredBackdrop(MainActivity host) {
-        MenuBackdrop bd = new MenuBackdrop();
-        host.recycleMenuBlur();
-        bd.bmp = null;
-        bd.fallback = UiChrome.backgroundTint(host);
-        return bd;
     }
 
     /** Fundo da camada empilhada: o mesmo desfoque da camada de
@@ -989,7 +976,9 @@ final class MainMenuViews {
      *  nem bordas: só ícone e nome resumido. */
     static void showTabSubmenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
-        final MenuBackdrop backdrop = deferredBackdrop(host);
+        // desfoque ja no primeiro quadro: captura barata
+        // sincrona (1/24, sem segundo blur), nada de adiamento
+        final MenuBackdrop backdrop = captureMenuBackdrop(host);
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
         int screenWDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
                 / host.getResources().getDisplayMetrics().density);
@@ -1086,7 +1075,10 @@ final class MainMenuViews {
         {
             ImageView blurBg = new ImageView(host);
             blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-            blurBg.setAlpha(0.0f);
+            if (backdrop.bmp != null) {
+                blurBg.setImageBitmap(backdrop.bmp);
+            }
+            blurBg.setAlpha(1.0f);
             overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
             blurBgRef[0] = blurBg;
         }
@@ -1095,7 +1087,7 @@ final class MainMenuViews {
                 ? ColorUtil.withAlpha(
                         UiChrome.backgroundTint(host), 64)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
-        scrim.setAlpha(0.0f);
+        scrim.setAlpha(1.0f);
         // tocar fora NÃO fecha: só o Voltar do fim do popup ou
         // o gesto/botão nativo de retorno fecham
         scrim.setClickable(true);
@@ -1177,8 +1169,7 @@ final class MainMenuViews {
                     // recaptura so, depois da transicao assentar;
                     // toques seguidos na cascata coalescem nela.
                     scheduleMenuBackdrop(host, frame, blurBgRef[0],
-                            scrim, backdropToken,
-                            Motion.duration(Motion.TAB_BASE_MS) + 90L);
+                            scrim, backdropToken, 90L);
                 });
                 cascade.addView(item);
                 refs.add(new MenuRef(item, active, false));
@@ -1214,9 +1205,6 @@ final class MainMenuViews {
         };
         refresh[0].run();
         pushFrame(host, frame, false);
-        scheduleMenuBackdrop(host, frame, blurBgRef[0], scrim,
-                backdropToken,
-                Motion.duration(Motion.TAB_BASE_MS) + 90L);
         overlay.post(() -> adaptMenuItems(host, refs));
     }
 
@@ -1249,7 +1237,7 @@ final class MainMenuViews {
         // empilhado sobre o submenu, reaproveita o desfoque dele:
         // recapturar pegaria o submenu e reciclava o bitmap em uso
         final MenuBackdrop backdrop = stacked
-                ? reuseBackdrop(host) : deferredBackdrop(host);
+                ? reuseBackdrop(host) : captureMenuBackdrop(host);
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
@@ -1673,7 +1661,7 @@ final class MainMenuViews {
             blurBg.setImageBitmap(host.mainMenuBlurBitmap);
         }
         blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-        blurBg.setAlpha(settled ? 1.0f : 0.0f);
+        blurBg.setAlpha(1.0f); // desfoque no primeiro quadro
         overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(host);
         // véu leve sobre o desfoque (o cartão já garante a leitura);
@@ -1682,7 +1670,7 @@ final class MainMenuViews {
                 ? ColorUtil.withAlpha(
                         UiChrome.backgroundTint(host), 64)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
-        scrim.setAlpha(settled ? 1.0f : 0.0f);
+        scrim.setAlpha(1.0f);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
@@ -1712,12 +1700,6 @@ final class MainMenuViews {
             frame.pageDirection[0] = pageDirection[0];
         };
         pushFrame(host, frame, settled);
-        if (!stacked) {
-            scheduleMenuBackdrop(host, frame, blurBg, scrim,
-                    new int[]{0}, settled ? 120L
-                            : Motion.duration(Motion.TAB_BASE_MS)
-                                    + 90L);
-        }
         // tinta do cartão em todos os itens ao abrir; assentado
         // atrás da splash, já vale para a captura do fundo
         adapt.run();

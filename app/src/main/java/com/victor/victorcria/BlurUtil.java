@@ -36,17 +36,18 @@ public final class BlurUtil {
                     excluded[i].setVisibility(View.INVISIBLE);
                 }
             }
-            // 1/16: captura+blur bem mais baratos na UI; ao
-            // ampliar, o desfoque continua macio igual
-            int w = Math.max(24, src.getWidth() / 16);
-            int h = Math.max(24, src.getHeight() / 16);
+            // 1/24: captura barata o bastante para ser sincrona
+            // na abertura do submenu (desfoque no 1o quadro, sem
+            // gargalo); ao ampliar, o desfoque continua macio
+            int w = Math.max(20, src.getWidth() / 24);
+            int h = Math.max(20, src.getHeight() / 24);
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bmp);
             canvas.drawColor(bgColor);
             canvas.scale((float) w / src.getWidth(),
                     (float) h / src.getHeight());
             src.draw(canvas);
-            boxBlur(bmp, 2);
+            boxBlur(bmp, 1);
             return bmp;
         } catch (Throwable t) {
             return null;

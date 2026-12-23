@@ -1081,14 +1081,16 @@ must "menu fecha painel no 2o toque" "closePanel.run()" SplashScreen.java
 check "menu nao entra aba selecionada" "dismiss.accept(selected[0], false)" SplashScreen.java
 must "superficie assa limitada" "bakeDim" UiChrome.java
 must "superficie teto assar" "Math.min(dim, 384)" UiChrome.java
-must "captura fundo barata" "src.getWidth() / 16" BlurUtil.java
+must "captura fundo barata" "src.getWidth() / 24" BlurUtil.java
 must "cabecalho captura coalescida" "frostRefreshScheduled" HeaderScreenLayout.java
 must "cabecalho alfa assado" "bakeFrostAlpha" HeaderScreenLayout.java
 check "cabecalho sem saveLayer por quadro" "canvas.saveLayer" HeaderScreenLayout.java
 must "transicao camada hardware" "LAYER_TYPE_HARDWARE" TransitionAnim.java
-must "menu fundo captura adiada" "scheduleMenuBackdrop" MainMenuViews.java
-must "menu nasce sem captura" "deferredBackdrop" MainMenuViews.java
-must "dialogo fundo captura adiada" "attachDialogBackdropNow" UiChrome.java
+must "menu desfoque primeiro quadro" "captureMenuBackdrop(host)" MainMenuViews.java
+check "menu sem backdrop adiado" "deferredBackdrop" MainMenuViews.java
+check "menu sem blur atrasado" "TAB_BASE_MS) + 90L" MainMenuViews.java
+must "dialogo desfoque primeiro quadro" "attachDialogBackdropNow(host, dialog);" UiChrome.java
+check "dialogo sem blur adiado" "attachDialogBackdropNow(host, dialog), 140L" UiChrome.java
 must "capa pre-renderizada" "renderedKey" SplashScreen.java
 must "ondas faixa limitada" "postInvalidateDelayed(33L" SplashScreen.java
 # icones contidos na celula/layout em qualquer escala
