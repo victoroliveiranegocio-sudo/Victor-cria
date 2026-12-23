@@ -27,7 +27,7 @@ final class ArtisticIconSets {
     static final int COUNT = 6;
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     static final class Set {
         final String id, label, inspiration, description;
@@ -66,18 +66,19 @@ final class ArtisticIconSets {
         new Set("cartao-vibrante-inspirado",
                 "Cartão vibrante inspirado (artístico)",
                 "cartões gradiente",
-                "Cartão paisagem em gradiente vibrante com ondas "
-                        + "translúcidas, brilhos e ilustração branca "
-                        + "sangrando na borda, no clima das "
-                        + "referências de cartões coloridos — desenho "
+                "Motivo solto e grande na cor vibrante, com "
+                        + "brilhos e pontinhos de acento, no clima das "
+                        + "referências de cartões coloridos — sem "
+                        + "cartão nem borda em volta do ícone, desenho "
                         + "próprio do app, distinto por função."),
         new Set("neon-macinho-inspirado",
                 "Neon macinho inspirado (artístico)",
                 "squircle neon",
-                "Squircle em gradiente neon com brilho interno, "
-                        + "sombra macia e glifo branco 3D macio, no "
-                        + "clima das referências de ícones neon — "
-                        + "desenho próprio do app, distinto por função."),
+                "Motivo solto na cor neon com sombra macia e "
+                        + "pontinho de luz, no clima das referências "
+                        + "de ícones neon — sem squircle nem borda em "
+                        + "volta do ícone, desenho próprio do app, "
+                        + "distinto por função."),
     };
 
     static Set set(int index) {
@@ -88,7 +89,7 @@ final class ArtisticIconSets {
     // ---- linguagem de cada conjunto (pura/testável) -------------
 
     /** Família de forma: 0 bolha redonda, 1 vidro, 2 traço calmo,
-     *  3 angular cortada, 4 cartão paisagem, 5 squircle neon —
+     *  3 angular cortada, 4 vibrante solto, 5 neon solto —
      *  nenhuma igual à outra. */
     static int formFamily(int set) { return set; }
     /** Modo de preenchimento: 0 cheio, 1 gradiente, 2 contorno,

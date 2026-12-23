@@ -15,8 +15,9 @@ import android.widget.LinearLayout;
  *  arrastar reordena com animação em tempo real, igual à alça
  *  do menu em tela cheia). A logística continua a mesma: tocar
  *  troca de aba, o ☰ de cada aba abre o submenu dela e o voltar
- *  desce um nível até a tela inicial. Sem linhas de borda: a
- *  aba ativa se destaca por tom de acento atrás do glifo. */
+ *  desce um nível até a tela inicial. Sem borda nem pílula
+ *  atrás do ícone: a aba ativa se destaca só pelo tamanho
+ *  maior do glifo, sem moldura em volta dele. */
 final class BottomNav {
     private BottomNav() { }
 
@@ -152,18 +153,16 @@ final class BottomNav {
             String label = TAB_LABELS[tabIndex];
             String emoji = label.substring(0, label.indexOf(' '));
             Button item = host.chip(emoji, false);
-            int bg = active
-                    ? ColorUtil.blend(Ui.ACCENT, Ui.SURFACE, 0.24f)
-                    : UiChrome.popupCardColor();
+            int bg = UiChrome.popupCardColor();
             // só o ícone, grande; a aba selecionada maior que
             // as outras; nome vai na descrição falada
             UiChrome.applyAppIcon(host, item, emoji,
                     Design.navIconDp(active), bg);
             item.setContentDescription(tabName(tabIndex)
                     + (active ? " (aba atual)" : ""));
-            item.setBackground(active
-                    ? host.roundedBg(bg, 22)
-                    : UiChrome.iconOnlyBg());
+            // sem pílula/moldura atrás do ícone, ativa ou não:
+            // seleção se lê pelo glifo maior
+            item.setBackground(UiChrome.iconOnlyBg());
             item.setAlpha(active ? 1.0f : 0.88f);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     host.dp(CELL_WIDTH_DP), host.dp(CELL_HEIGHT_DP));

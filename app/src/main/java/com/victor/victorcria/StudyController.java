@@ -604,7 +604,7 @@ final class StudyController {
         int i = 0;
         while (i < 3) {
             boolean z = iArr[0] == i;
-            buttonArr[i].setBackground(host.roundedBg(z ? host.PRIORITY_COLORS[i] : Ui.SURFACE_ALT, 18));
+            buttonArr[i].setBackground(host.actionButtonBg(z ? host.PRIORITY_COLORS[i] : Ui.SURFACE_ALT, 18, z));
             buttonArr[i].setTextColor(z ? host.PRIORITY_TEXT_COLORS[i] : Ui.TEXT_DIM);
             Button button = buttonArr[i];
             StringBuilder sb = new StringBuilder();

@@ -424,8 +424,8 @@ final class LessonsController {
                 selected ? Ui.ACCENT : Ui.SURFACE_ALT);
         chip.setTextColor(ColorUtil.contrastText(
                 selected ? Ui.ACCENT : Ui.SURFACE_ALT));
-        chip.setBackground(host.roundedBg(
-                selected ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+        chip.setBackground(host.actionButtonBg(
+                selected ? Ui.ACCENT : Ui.SURFACE_ALT, 20, selected));
     }
 
     private void fillLessonCards(LinearLayout box) {

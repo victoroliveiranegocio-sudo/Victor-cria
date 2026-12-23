@@ -15,7 +15,7 @@ public final class ArtisticIconSetsTest {
 
     public static void main(String[] args) {
         check(ArtisticIconSets.COUNT == 6, "seis conjuntos");
-        check(ArtisticIconSets.VERSION >= 2,
+        check(ArtisticIconSets.VERSION >= 3,
                 "desenho novo substitui o pacote antigo");
         String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
                 "cartões gradiente", "squircle neon"};
@@ -88,18 +88,18 @@ public final class ArtisticIconSetsTest {
                 "Samsung redondo, RedMagic cortado");
         check(ArtisticIconSets.cornerRadius(ArtisticIconSets.NEON)
                 > ArtisticIconSets.cornerRadius(ArtisticIconSets.CARD),
-                "neon squircle bem redondo, cartão menos");
+                "neon mais redondo que vibrante");
         check("cartao-vibrante-inspirado".equals(
                 ArtisticIconSets.SETS[ArtisticIconSets.CARD].id)
                 && "neon-macinho-inspirado".equals(
                 ArtisticIconSets.SETS[ArtisticIconSets.NEON].id),
                 "ids estáveis dos conjuntos novos");
         check(ArtisticIconSets.SETS[ArtisticIconSets.CARD].description
-                .contains("sangrando na borda"),
-                "cartão com ilustração sangrando declarada");
+                .contains("sem cartão nem borda"),
+                "vibrante sem cartão/borda declarado");
         check(ArtisticIconSets.SETS[ArtisticIconSets.NEON].description
-                .contains("glifo branco 3D macio"),
-                "neon com glifo branco macio declarado");
+                .contains("sem squircle nem borda"),
+                "neon sem squircle/borda declarado");
         for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
             check(IconPack.glyphForKey(e.key) > 0,
                     "função casada: " + e.key);

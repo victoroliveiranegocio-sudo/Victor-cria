@@ -319,7 +319,11 @@ final class HomeRecents {
         card.setFocusable(true);
         if (r == null) return card;
         FrameLayout thumbFrame = new FrameLayout(host);
-        thumbFrame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 16));
+        // miniatura de mídia tem superfície; ícone de aba/caminho
+        // fica solto no cartão, sem caixinha/moldura atrás dele
+        if (r.thumbImage != null || r.thumbBook != null) {
+            thumbFrame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 16));
+        }
         thumbFrame.setClipToOutline(true);
         thumbFrame.setOutlineProvider(
                 new android.view.ViewOutlineProvider() {
@@ -359,7 +363,7 @@ final class HomeRecents {
             UiChrome.applyAppIcon(host, icon,
                     r.emojiLabel.substring(
                             0, r.emojiLabel.indexOf(' ')),
-                    Design.ICON_RECENT_DP, Ui.SURFACE_ALT);
+                    Design.ICON_RECENT_DP, Ui.SURFACE);
             icon.setBackground(UiChrome.iconOnlyBg());
             icon.setClickable(false);
             icon.setFocusable(false);

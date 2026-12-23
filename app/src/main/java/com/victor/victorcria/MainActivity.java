@@ -2789,6 +2789,9 @@ public class MainActivity extends Activity {
     }
 
     public GradientDrawable roundedBg(int i, int i2) { return UiChrome.roundedBg(this, i, i2); }
+    GradientDrawable actionButtonBg(int fill, int baseRadiusDp, boolean selected) {
+        return UiChrome.actionButtonBg(this, fill, baseRadiusDp, selected);
+    }
 
     private void saveDenseColumns(String str, int i) {
         SocialBrowser.saveDenseColumns(this, str, i);

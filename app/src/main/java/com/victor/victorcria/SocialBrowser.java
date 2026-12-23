@@ -963,7 +963,7 @@ final class SocialBrowser {
         }
         button.setText(str);
         host.socialDenseButton.setTextColor(denseColumnsFor > 2 ? Ui.ACCENT_TEXT : Ui.TEXT);
-        host.socialDenseButton.setBackground(host.roundedBg(denseColumnsFor > 2 ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
+        host.socialDenseButton.setBackground(host.actionButtonBg(denseColumnsFor > 2 ? Ui.ACCENT : Ui.SURFACE_ALT, 18, denseColumnsFor > 2));
     }
 
     static void saveDenseColumns(MainActivity host, String str, int i) {

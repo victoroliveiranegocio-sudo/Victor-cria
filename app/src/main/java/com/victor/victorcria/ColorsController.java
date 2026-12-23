@@ -328,8 +328,8 @@ final class ColorsController {
                     sel ? Ui.ACCENT : Ui.SURFACE_ALT);
             chip.setTextColor(ColorUtil.contrastText(
                     sel ? Ui.ACCENT : Ui.SURFACE_ALT));
-            chip.setBackground(host.roundedBg(
-                    sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+            chip.setBackground(host.actionButtonBg(
+                    sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20, sel));
         }
         boolean wheel = topic == -1 || topic == 0;
         cv.wheelSection.setVisibility(wheel ? View.VISIBLE : View.GONE);
@@ -1789,7 +1789,7 @@ final class ColorsController {
         }
         for (int ci = 0; ci < this.harmonyChips.size(); ci++) {
             boolean sel = this.customColors == null && this.harmonyIndex == ci;
-            this.harmonyChips.get(ci).setBackground(host.roundedBg(sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+            this.harmonyChips.get(ci).setBackground(host.actionButtonBg(sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20, sel));
             this.harmonyChips.get(ci).setTextColor(sel ? Ui.ACCENT_TEXT : Ui.TEXT);
         }
         // Mesclas da combinação acompanham roda, brilho e harmonia em tempo real:

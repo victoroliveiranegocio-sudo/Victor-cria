@@ -5,21 +5,19 @@ import android.graphics.RectF;
 
 /**
  * Lote D: os dois conjuntos das referências que o usuário mandou
- * (2026-12-23), desenho próprio por função nos dois:
+ * (2026-12-23), desenho próprio por função nos dois, SEM borda,
+ * cartão ou squircle em volta do ícone (pedido dele: acabar com
+ * as bordas nos ícones; borda fina só no botão de ação):
  *
- *  - Cartão vibrante inspirado: cartão paisagem de cantos
- *    arredondados em gradiente diagonal vibrante (matiz da
- *    função), faixas onduladas translúcidas, brilhos "+" e a
- *    ilustração da função em branco translúcido, grande e
- *    sangrando cortada na borda direita do cartão.
- *  - Neon macinho inspirado: squircle em gradiente neon com
- *    brilho interno no topo e sombra macia embaixo, glifo da
- *    função em branco 3D macio (sombra própria deslocada).
+ *  - Cartão vibrante inspirado: o motivo da função solto e
+ *    grande na cor vibrante, com brilhos "+" e pontinhos de
+ *    acento — o clima dos cartões, sem o cartão atrás.
+ *  - Neon macinho inspirado: o motivo solto na cor neon com
+ *    sombra macia deslocada e pontinho de luz — o clima do
+ *    squircle, sem o squircle atrás.
  *
- * O cartão/squircle É o desenho do próprio ícone (como nas
- * referências), não moldura/tile atrás de glifo: fora dele o
- * fundo continua transparente, no tamanho padrão, e os cantos
- * da tela ficam livres (passa na validação de glifo solto).
+ * Fundo transparente de verdade, tamanho padrão e nenhum
+ * contorno/moldura em volta do glifo em nenhum dos dois.
  * Só inspiração de linguagem, sem copiar as imagens.
  */
 final class ArtisticGlyphsD {
@@ -32,100 +30,51 @@ final class ArtisticGlyphsD {
         return true;
     }
 
-    // ---- composição: cartão vibrante ------------------------------
+    // ---- composição: vibrante solto (sem cartão) ------------------
 
     private static void card(ArtisticGlyphs.Pen p, int glyph) {
-        Path shape = rr(8, 21, 92, 79, 13);
-        // sombra macia do cartão sobre o fundo transparente
-        p.fillAlpha(0xFF000000, 46);
-        p.path(rr(8, 24, 92, 82, 13));
-        // gradiente diagonal vibrante: claro no topo-esquerda,
-        // fundo saturado embaixo-direita
-        p.gradientDiag(shape, p.pale, p.main, p.ink);
-        int save = p.canvas.save();
-        p.canvas.clipPath(shape);
-        // faixas onduladas translúcidas atravessando o cartão
-        p.fillAlpha(0xFFFFFFFF, 42);
-        p.path(wave(46, 10));
-        p.fillAlpha(0xFFFFFFFF, 26);
-        p.path(wave(58, 12));
-        p.fillAlpha(0xFF000000, 30);
-        p.path(wave(70, 12));
-        // ilustração branca translúcida grande, sangrando na
-        // borda direita (cortada pelo cartão, como na referência)
+        // motivo grande e solto na cor vibrante da função,
+        // sem cartão/moldura atrás dele
         p.canvas.save();
-        p.canvas.translate(17, 0);
-        p.canvas.scale(1.22f, 1.22f, 50, 50);
-        motif(p, glyph, 0xFFFFFFFF, 216);
+        p.canvas.scale(1.18f, 1.18f, 50, 50);
+        motif(p, glyph, p.main, 255);
         p.canvas.restore();
-        // brilhos "+" e pontinhos no lado esquerdo livre
-        sparkle(p, 24, 36, 4.6f, 235);
-        sparkle(p, 35, 62, 3.4f, 200);
-        sparkle(p, 17, 54, 2.8f, 180);
-        p.fillAlpha(0xFFFFFFFF, 220);
-        p.circle(31, 47, 1.7f);
-        p.circle(21, 69, 1.4f);
-        p.canvas.restoreToCount(save);
+        // brilhos "+" e pontinhos de acento no clima da referência
+        sparkle(p, 18, 24, 5.0f, 235);
+        sparkle(p, 84, 70, 3.8f, 205);
+        sparkle(p, 14, 66, 3.0f, 180);
+        p.fillAlpha(p.accent, 220);
+        p.circle(80, 22, 2.0f);
+        p.circle(24, 84, 1.7f);
     }
 
-    /** Faixa ondulada horizontal que fecha embaixo do cartão. */
-    private static Path wave(float baseY, float amp) {
-        Path path = new Path();
-        path.moveTo(0, baseY);
-        path.cubicTo(26, baseY - amp, 44, baseY + amp, 68, baseY);
-        path.cubicTo(82, baseY - amp * 0.7f, 94, baseY + amp * 0.4f,
-                104, baseY - amp * 0.3f);
-        path.lineTo(104, 92);
-        path.lineTo(0, 92);
-        path.close();
-        return path;
-    }
-
-    // ---- composição: neon macinho ---------------------------------
+    // ---- composição: neon solto (sem squircle) --------------------
 
     private static void neon(ArtisticGlyphs.Pen p, int glyph) {
-        // sombra macia embaixo do squircle
-        p.fillAlpha(0xFF000000, 64);
-        p.path(rr(17, 20, 85, 88, 25));
-        Path shape = rr(15, 13, 85, 83, 25);
-        p.gradientDiag(shape, p.pale, p.main, p.ink);
-        int save = p.canvas.save();
-        p.canvas.clipPath(shape);
-        // brilho interno no topo (vidro macio da referência)
-        p.fillAlpha(0xFFFFFFFF, 74);
-        p.oval(22, 8, 78, 42);
-        p.fillAlpha(0xFFFFFFFF, 34);
-        p.oval(58, 52, 96, 92);
-        // glifo branco 3D macio: sombra própria + branco por cima
+        // sombra macia deslocada atrás do motivo solto
         p.canvas.save();
-        p.canvas.translate(0, 2.6f);
-        p.canvas.scale(0.96f, 0.96f, 50, 50);
-        motif(p, glyph, p.ink, 120);
+        p.canvas.translate(0, 3.2f);
+        p.canvas.scale(1.08f, 1.08f, 50, 50);
+        motif(p, glyph, p.ink, 110);
         p.canvas.restore();
+        // motivo neon solto, sem squircle/moldura em volta
         p.canvas.save();
-        p.canvas.scale(0.96f, 0.96f, 50, 50);
-        motif(p, glyph, 0xFFFFFFFF, 255);
+        p.canvas.scale(1.08f, 1.08f, 50, 50);
+        motif(p, glyph, p.main, 255);
         p.canvas.restore();
         // pontinho de luz no canto, como os brilhos da referência
-        p.fillAlpha(0xFFFFFFFF, 200);
-        p.circle(72, 26, 2.0f);
-        p.canvas.restoreToCount(save);
+        p.fillAlpha(p.accent, 210);
+        p.circle(82, 20, 2.2f);
+        sparkle(p, 16, 78, 3.4f, 190);
     }
 
     private static void sparkle(ArtisticGlyphs.Pen p, float x, float y,
                                 float r, int alpha) {
-        p.fillAlpha(0xFFFFFFFF, alpha);
+        p.fillAlpha(p.accent, alpha);
         p.path(p.star(x, y, r, r * 0.30f, 4, -90));
     }
 
-    private static Path rr(float l, float t, float r, float b, float rad) {
-        Path path = new Path();
-        path.addRoundRect(new RectF(l, t, r, b), rad, rad,
-                Path.Direction.CW);
-        return path;
-    }
-
-    // ---- motivos próprios por função (branco sobre o gradiente) ---
+    // ---- motivos próprios por função (solto, sem moldura) ---
 
     /** Canetinha do motivo: uma cor só, com alfa da composição. */
     private static final class M {
@@ -155,20 +104,20 @@ final class ArtisticGlyphsD {
             p.arc(l, t, r, b, start, sweep);
         }
         void path(Path path) { p.path(path); }
-        /** Furo no motivo: cor do gradiente por dentro (não é
-         *  recorte transparente — o cartão/squircle continua). */
+        /** Furo no motivo: recorte transparente de verdade —
+         *  sem cartão/squircle atrás, o fundo aparece no furo. */
         void hole(float x, float y, float r) {
-            p.fill(p.main); p.circle(x, y, r);
+            p.cut(); p.circle(x, y, r);
         }
         void holeLine(float x1, float y1, float x2, float y2, float w) {
-            p.stroke(p.main, w); p.line(x1, y1, x2, y2);
+            p.cutStroke(w); p.line(x1, y1, x2, y2);
         }
         void holeRr(float l, float t, float r, float b, float rad) {
-            p.fill(p.main); p.rrect(l, t, r, b, rad);
+            p.cut(); p.rrect(l, t, r, b, rad);
         }
         void holeArc(float l, float t, float r, float b,
                      float start, float sweep, float w) {
-            p.stroke(p.main, w); p.arc(l, t, r, b, start, sweep);
+            p.cutStroke(w); p.arc(l, t, r, b, start, sweep);
         }
     }
 

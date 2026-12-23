@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.33.5
+- Icone sem borda; borda fina so no botao de acao, na forma da loja.
+
 ## 3.33.4
 - Interface mais saturada e viva; midia fiel, sem filtro.
 

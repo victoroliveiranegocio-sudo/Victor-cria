@@ -25,12 +25,10 @@ import android.graphics.Typeface;
  *    geometria calma e muito ar (sem preenchimento pesado).
  *  - RedMagic inspirado: formas angulares cortadas, traço
  *    grosso neon vermelho/laranja e acento em cunha.
- *  - Cartão vibrante inspirado: cartão paisagem em gradiente
- *    vibrante, ondas translúcidas, brilhos e ilustração branca
- *    translúcida sangrando na borda (ArtisticGlyphsD).
- *  - Neon macinho inspirado: squircle em gradiente neon com
- *    brilho interno, sombra macia e glifo branco 3D macio
- *    (ArtisticGlyphsD).
+ *  - Cartão vibrante inspirado: motivo solto e grande na cor
+ *    vibrante com brilhos, sem cartão atrás (ArtisticGlyphsD).
+ *  - Neon macinho inspirado: motivo solto na cor neon com
+ *    sombra macia, sem squircle atrás (ArtisticGlyphsD).
  *
  * Só inspiração de linguagem, sem copiar material proprietário.
  * Sem moldura/tile atrás do glifo, fundo transparente e tamanho

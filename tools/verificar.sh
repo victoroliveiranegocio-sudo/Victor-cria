@@ -123,9 +123,25 @@ must "botão só de ícone sem borda/caixa em volta do glifo" "iconOnlyBg" UiChr
 check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" MiniPlayerViews.java
 check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
-check "sem contorno na cor do tema em volta do ícone (UiChrome)" "setStroke(" UiChrome.java
-# sem linha de borda em botao/menu/aba/submenu: separacao por tom,
-# sombra macia e desfoque; nunca moldura em volta do icone:
+# borda fina SO no botao de acao (actionButtonBg); icone nunca
+# ganha contorno/moldura em nenhum tema/aba/menu/submenu:
+must "borda fina so no botao de acao" "actionButtonBg" UiChrome.java
+must "stroke unico da borda fina" "gd.setStroke(host.dp(Design.actionBorderDp(false))" UiChrome.java
+must "politica borda icone zero" "ICON_BORDER_DP = 0" Design.java
+must "politica borda acao fina" "ACTION_BORDER_DP = 1" Design.java
+must "fabrica botao grande com borda fina" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z)" UiChrome.java
+must "fabrica chip com borda fina" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z)" UiChrome.java
+must "dialogo botao de acao com borda fina" "b.setBackground(actionButtonBg(host," UiChrome.java
+check "rodape sem pilula atras do icone ativo" "host.roundedBg(bg, 22)" BottomNav.java
+must "rodape icone solto sem moldura" "sem pílula/moldura atrás do ícone" BottomNav.java
+check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
+must "recentes icone solto no cartao" "sem caixinha/moldura atrás dele" HomeRecents.java
+check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
+check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
+must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
+must "versao desenho icones subiu" "VERSION = 3" ArtisticIconSets.java
+# superficies/cartao/menu continuam sem linha de borda: separacao
+# por tom, sombra macia e desfoque:
 check "sem fio de contorno na superficie" "hairline" ThemeApplier.java
 check "sem stroke de borda na superficie" "setStroke(" ThemeApplier.java
 check "sem alfa de fio no sistema visual" "hairlineAlpha" Design.java
@@ -545,12 +561,12 @@ must "artistico parte C" "ArtisticGlyphsC" ArtisticGlyphs.java
 must "artistico cartao vibrante" "cartao-vibrante-inspirado" ArtisticIconSets.java
 must "artistico neon macinho" "neon-macinho-inspirado" ArtisticIconSets.java
 must "artistico parte D" "ArtisticGlyphsD" ArtisticGlyphs.java
-must "cartao gradiente diagonal" "gradientDiag" ArtisticGlyphsD.java
-must "cartao ilustracao sangrando" "sangrando na" ArtisticGlyphsD.java
-must "neon squircle sombra macia" "sombra macia embaixo do squircle" ArtisticGlyphsD.java
-must "neon glifo branco macio" "glifo branco 3D macio" ArtisticGlyphsD.java
+must "vibrante motivo solto sem cartao" "sem cartão/moldura atrás dele" ArtisticGlyphsD.java
+must "vibrante brilhos de acento" "brilhos \"+\" e pontinhos de acento" ArtisticGlyphsD.java
+must "neon sombra macia sem squircle" "sombra macia deslocada atrás do motivo solto" ArtisticGlyphsD.java
+must "neon motivo solto sem moldura" "sem squircle/moldura em volta" ArtisticGlyphsD.java
 must "conjuntos novos na loja" "neon macinho — inspiração" ThemeStore.java
-must "artistico versao do desenho" "VERSION = 2" ArtisticIconSets.java
+must "artistico versao do desenho" "VERSION = 3" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
@@ -702,7 +718,7 @@ check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
 must "previa do tema sem borda no cartao" "linha de borda, separada do fundo" ThemeStore.java
 must "gradiente suave do sistema" "Design.surfaceDepth(light)" ThemeApplier.java
 check "gradiente pesado antigo" "0.045f" ThemeApplier.java
-must "botao sem sombra dura nem borda" "button.setElevation(0); // vidro fosco sem borda" UiChrome.java
+must "botao sem sombra dura" "button.setElevation(0); // vidro fosco, borda fina só no botão de ação" UiChrome.java
 must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
 must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
 must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java

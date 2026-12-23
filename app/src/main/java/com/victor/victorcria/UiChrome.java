@@ -226,8 +226,8 @@ final class UiChrome {
         button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
                 : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
-                : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18));
-        button.setElevation(0); // vidro fosco sem borda nem sombra dura
+                : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z));
+        button.setElevation(0); // vidro fosco, borda fina só no botão de ação
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(ButtonLayoutStandard.BIG_MIN_HEIGHT_DP));
         standardButtonText(host, button, true, iconOnly);
@@ -332,7 +332,7 @@ final class UiChrome {
         button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
                 : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
-                : roundedBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20));
+                : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z));
         button.setElevation(0);
         button.setStateListAnimator(null);
         button.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
@@ -394,6 +394,25 @@ final class UiChrome {
             return new ThemeBackdrop();
         }
         return host.monoGradient(Ui.BG, 0);
+    }
+
+    /** Fundo do botão de ação (com texto): superfície do tema na
+     *  forma escolhida na loja (quadrada/arredondada/suave, via
+     *  Appearance.radiusFor dentro de roundedBg) com borda fina
+     *  de 1dp no contorno do botão inteiro. É o ÚNICO lugar com
+     *  stroke de borda: ícone (só-ícone, rodapé, menu, recentes)
+     *  nunca ganha contorno/moldura em volta do glifo. */
+    static GradientDrawable actionButtonBg(MainActivity host, int fill,
+                                           int baseRadiusDp,
+                                           boolean selected) {
+        GradientDrawable gd = roundedBg(host, fill, baseRadiusDp);
+        int border = selected
+                ? ColorUtil.contrastText(fill)
+                : ColorUtil.blend(Ui.ACCENT, Ui.TEXT, 0.35f);
+        gd.setStroke(host.dp(Design.actionBorderDp(false)),
+                ColorUtil.withAlpha(border,
+                        Design.actionBorderAlpha(selected)));
+        return gd;
     }
 
     static GradientDrawable roundedBg(MainActivity host, int i, int i2) {
@@ -1106,6 +1125,9 @@ final class UiChrome {
                 if (b != null) {
                     b.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
                     b.setTextColor(popupInk());
+                    b.setBackground(actionButtonBg(host,
+                            popupCardColor(host), 20,
+                            which == DialogInterface.BUTTON_POSITIVE));
                     standardButtonText(host, b, false, false);
                 }
             }

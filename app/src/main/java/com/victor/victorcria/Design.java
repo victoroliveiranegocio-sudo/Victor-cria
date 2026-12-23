@@ -115,6 +115,21 @@ final class Design {
      *  nunca o bloco flutuando alto sobre a tela. */
     static final int FLOAT_ELEVATION_DP = 8;
 
+    // ---- bordas: só botão de ação, nunca ícone --------------------
+    /** Borda fina do botão de ação (com texto): a forma da loja
+     *  (quadrada/arredondada/suave) aparece aqui, no contorno do
+     *  botão inteiro — nunca como moldura em volta do ícone. */
+    static final int ACTION_BORDER_DP = 1;
+    /** Ícone não tem borda em nenhum tema/aba/menu/submenu. */
+    static final int ICON_BORDER_DP = 0;
+    static int actionBorderDp(boolean iconOnly) {
+        return iconOnly ? ICON_BORDER_DP : ACTION_BORDER_DP;
+    }
+    /** Alfa da borda fina: selecionado um pouco mais presente. */
+    static int actionBorderAlpha(boolean selected) {
+        return selected ? 150 : 110;
+    }
+
     // ---- ícones ------------------------------------------------------
     /** Escala óptica do glifo dentro da caixa: respiro em volta do
      *  desenho (antes 1,30 enchia a caixa e o ícone gritava). */
