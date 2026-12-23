@@ -68,9 +68,13 @@ final class ThemeApplier {
             int parsedBg = android.graphics.Color.parseColor(bg);
             int parsedSurface = android.graphics.Color.parseColor(surface);
             int parsedAccent = android.graphics.Color.parseColor(accent);
-            Ui.BG = parsedBg;
-            Ui.SURFACE = parsedSurface;
-            Ui.ACCENT = parsedAccent;
+            // interface mais viva (pedido dele): acento saturado e
+            // superficies tingidas pelo acento; midia nao e tocada
+            Ui.ACCENT = ColorUtil.vivid(parsedAccent, 1.30f, 0.10f);
+            Ui.SURFACE = ColorUtil.vivid(
+                    ColorUtil.blend(parsedSurface, Ui.ACCENT, 0.10f), 1.35f, 0.06f);
+            Ui.BG = ColorUtil.vivid(
+                    ColorUtil.blend(parsedBg, Ui.ACCENT, 0.06f), 1.30f, 0.04f);
         } catch (Exception e) {
             return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
         }

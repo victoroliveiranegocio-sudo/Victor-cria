@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.33.4
+- Interface mais saturada e viva; midia fiel, sem filtro.
+
 ## 3.33.3
 - Icones maiores em todo o app; selecionado maior que os outros.
 

@@ -386,6 +386,12 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
                 Math.round((b + m) * 255.0f));
     }
 
+    /** Vivacidade da INTERFACE: delega ao VividColor puro.
+     *  NUNCA aplicar em conteudo de midia (imagem/PDF). */
+    public static int vivid(int color, float factor, float floor) {
+        return VividColor.vivid(color, factor, floor);
+    }
+
     public static int withAlpha(int color, int alpha) {
         return (alpha << 24) | (color & 0x00FFFFFF);
     }

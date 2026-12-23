@@ -879,6 +879,14 @@ must "rodape celula maior" "CELL_HEIGHT_DP = 72" BottomNav.java
 must "recentes icone grande" "Design.ICON_RECENT_DP" HomeRecents.java
 check "icone rodape pequeno antigo fora" "ICON_DP = 36" BottomNav.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
+# interface viva: saturacao sobe, midia fiel
+must "vivacidade pura existe" "class VividColor" VividColor.java
+must "acento saturado ao aplicar tema" "Ui.ACCENT = ColorUtil.vivid" ThemeApplier.java
+must "superficie tingida e saturada" "blend(parsedSurface, Ui.ACCENT" ThemeApplier.java
+must "fundo tingido e saturado" "blend(parsedBg, Ui.ACCENT" ThemeApplier.java
+must "icone saturado na fabrica" "ColorUtil.vivid(baseColorFor(glyph)" AppIcons.java
+check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
+if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

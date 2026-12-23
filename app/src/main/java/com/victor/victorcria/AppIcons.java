@@ -245,6 +245,10 @@ public final class AppIcons {
 
     /** Cor do quadrado de cada ícone (saturada, estilo ícone de app). */
     public static int colorFor(int glyph) {
+        return ColorUtil.vivid(baseColorFor(glyph), 1.25f, 0.06f);
+    }
+
+    private static int baseColorFor(int glyph) {
         switch (glyph) {
             case IMAGE: return 0xFF00A8A8;
             case FOLDER: return 0xFFFFB300;
