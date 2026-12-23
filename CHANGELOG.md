@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.29.1
+- Transicoes mais suaves e um pouco mais lentas, troca de
+  imagens mais calma.
+
 ## 3.29.0
 - Transicao escolhida em todas as abas, menus, submenus e midias;
   mascotes de perfil removidos, foto comum parada.

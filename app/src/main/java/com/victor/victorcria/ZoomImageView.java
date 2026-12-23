@@ -428,7 +428,7 @@ public class ZoomImageView extends ImageView {
         swipeDx = 0f;
         swipeOriginDx = 0f;
         if (animateBack && getTranslationX() != 0f) {
-            animateSwipeTo(0f, Motion.TAB_SOFT_BASE_MS, null);
+            animateSwipeTo(0f, Motion.IMAGE_SOFT_BASE_MS, null);
         } else {
             swipeShownX = 0f;
             swipeTargetX = 0f;
@@ -450,7 +450,7 @@ public class ZoomImageView extends ImageView {
         swipeShownX = getTranslationX();
         swipeTargetX = getTranslationX();
         applyIncomingStyle(0f, direction);
-        animateSwipeTo(0f, Motion.TAB_SOFT_BASE_MS, null, direction);
+        animateSwipeTo(0f, Motion.IMAGE_BASE_MS, null, direction);
     }
 
     public void setContinuous(int mode, float fx, float fy) {
@@ -934,11 +934,11 @@ public class ZoomImageView extends ImageView {
                     if ((farEnough || flung) && swipeListener.canSwipe(direction)) {
                         // assenta saindo da tela e troca de imagem
                         final int dir = direction;
-                        animateSwipeTo(-dir * getWidth(), Motion.TAB_SOFT_BASE_MS,
+                        animateSwipeTo(-dir * getWidth(), Motion.IMAGE_BASE_MS,
                                 () -> swipeListener.onSwipePage(dir));
                     } else {
                         // deslize curto: volta deslizando para o lugar
-                        animateSwipeTo(0f, Motion.TAB_SOFT_BASE_MS, null);
+                        animateSwipeTo(0f, Motion.IMAGE_SOFT_BASE_MS, null);
                     }
                     swipeDx = 0f;
                     swipeOriginDx = 0f;

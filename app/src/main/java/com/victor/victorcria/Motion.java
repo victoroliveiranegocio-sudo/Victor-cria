@@ -24,8 +24,15 @@ final class Motion {
     /** Duração-base única da troca de tela (menu→aba, aba→menu e
      *  aba→aba): o mesmo relógio nos dois lados da transição,
      *  para nada trocar no meio do movimento nem piscar. */
-    static final long TAB_BASE_MS = 380L;
-    static final long TAB_SOFT_BASE_MS = 260L;
+    static final long TAB_BASE_MS = 430L;
+    static final long TAB_SOFT_BASE_MS = 310L;
+    /** Troca de imagem um pouco mais lenta que a de tela
+     *  (pedido dele: mais suave e um pouco mais lenta, sem
+     *  arrastar): 500ms-base = 400ms efetivos a 0,80x, contra
+     *  344ms da troca de aba. Deslize curto que volta usa a
+     *  base macia de imagem, ainda acima do retorno comum. */
+    static final long IMAGE_BASE_MS = 500L;
+    static final long IMAGE_SOFT_BASE_MS = 380L;
 
     /** Duração efetiva de uma animação cuja base é baseMs. */
     static long duration(long baseMs) {
@@ -38,7 +45,8 @@ final class Motion {
         return duration(baseMs);
     }
 
-    // curvas: entrada desacelera, saída acelera, troca é padrão
+    // curvas: entrada desacelera macio (sem arrancada), saída
+    // acelera, troca é padrão
     // suave, assentamento passa um pouquinho e volta
     static final int CURVE_OUT = 0;
     static final int CURVE_IN = 1;
@@ -55,7 +63,7 @@ final class Motion {
             case CURVE_LINEAR: return new float[]{0.0f, 0.0f, 1.0f, 1.0f};
             case CURVE_OVERSHOOT:
             case CURVE_OUT:
-            default: return new float[]{0.2f, 0.0f, 0.0f, 1.0f};
+            default: return new float[]{0.25f, 0.46f, 0.45f, 0.94f};
         }
     }
 
@@ -162,20 +170,20 @@ final class Motion {
                 p[POSE_TX_DP] = dir * 10f;
                 p[POSE_ROT_Y] = (dir == 0 ? -1 : -dir) * (soft ? 4f : 7f);
                 p[POSE_SCALE] = 0.99f;
-                p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
+                p[POSE_DURATION_BASE] = soft ? 350f : TAB_BASE_MS;
                 p[POSE_CURVE] = CURVE_STANDARD;
                 break;
             case 11: // assentar suave (overshoot curto)
                 p[POSE_ALPHA] = soft ? 0.92f : 0.85f;
                 p[POSE_TY_DP] = soft ? 10f : 18f;
                 p[POSE_SCALE] = soft ? 0.992f : 0.985f;
-                p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
+                p[POSE_DURATION_BASE] = soft ? 350f : TAB_BASE_MS;
                 p[POSE_CURVE] = CURVE_OVERSHOOT;
                 break;
             case 12: // íris (expande de um ponto calmo)
                 p[POSE_ALPHA] = soft ? 0.75f : 0.55f;
                 p[POSE_SCALE] = soft ? 0.96f : 0.92f;
-                p[POSE_DURATION_BASE] = soft ? 300f : TAB_BASE_MS;
+                p[POSE_DURATION_BASE] = soft ? 350f : TAB_BASE_MS;
                 break;
             default: // 0 atual: deslize curto + fade leve, tambem
                 // no retorno suave (antes nascia identidade e o

@@ -632,7 +632,11 @@ check "cabecalho sem paleta duplicada" "Button palette" UiChrome.java
 must "busca pelo submenu pastas" "Buscar nas suas pastas" MainMenuViews.java
 must "ordenacao escolha com atual" "MenuAction.choice" MainMenuViews.java
 # transicao menu<->aba sincronizada, sem piscada/fantasma
-must "relogio unico troca de aba" "TAB_BASE_MS = 380L" Motion.java
+must "relogio unico troca de aba" "TAB_BASE_MS = 430L" Motion.java
+must "troca de imagem mais lenta" "IMAGE_BASE_MS = 500L" Motion.java
+must "deslize de imagem na base de imagem" "Motion.IMAGE_BASE_MS" ZoomImageView.java
+must "curva de entrada macia" "0.25f, 0.46f, 0.45f, 0.94f" Motion.java
+check "deslize de imagem fora do retorno curto" "animateSwipeTo(-dir * getWidth(), Motion.TAB_SOFT_BASE_MS" ZoomImageView.java
 must "fechar menu no relogio da aba" "CLOSE_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
 must "troca embaixo do menu opaco" "REVEAL_AFTER_MS = 0L" MenuNavigation.java
 check "sem troca no meio da saida do menu" "postDelayed(after, Motion.delay(210L))" MainMenuViews.java

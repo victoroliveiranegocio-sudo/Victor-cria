@@ -86,6 +86,19 @@ public final class MenuMotionUpdateTest {
                 "overshoot passa um pouquinho e volta");
         ok(Motion.ease(Motion.CURVE_OUT, 0.5f) > 0.5f,
                 "entrada desacelera (adianta no comeco)");
+        // curva macia: sem arrancada (antes ~0,62 em t=0,25)
+        ok(Motion.ease(Motion.CURVE_OUT, 0.25f) < 0.55f,
+                "entrada sem arrancada dura");
+        ok(Motion.ease(Motion.CURVE_OUT, 0.25f) > 0.3f,
+                "entrada nao fica arrastada no comeco");
+        // imagem um pouco mais lenta que a tela, sem arrastar
+        ok(Motion.duration(Motion.IMAGE_BASE_MS) == 400L,
+                "troca de imagem 500x0.80=400ms");
+        ok(Motion.IMAGE_BASE_MS > Motion.TAB_BASE_MS
+                && Motion.IMAGE_BASE_MS <= Motion.TAB_BASE_MS + 100L,
+                "imagem um pouco mais lenta que a aba");
+        ok(Motion.duration(Motion.IMAGE_SOFT_BASE_MS) == 304L,
+                "deslize curto volta macio 380x0.80=304ms");
         ok(Motion.ease(Motion.CURVE_IN, 0.5f) < 0.5f,
                 "saida acelera (atrasa no comeco)");
         ok(Motion.delay(200L) == 160L, "atraso tambem a 0.80");
@@ -169,9 +182,9 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.TABS.equals(root.current()) && !root.canBack(),
                 "grade de abas e a raiz, sem pagina invisivel");
         // duracoes-base do menu no ritmo unico 0,80x
-        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 304L, "abrir camada no relogio da aba");
-        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 304L, "fechar camada 380x0.80");
-        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 208L, "trocar pagina no retorno suave");
+        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 344L, "abrir camada no relogio da aba");
+        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 344L, "fechar camada 430x0.80");
+        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 248L, "trocar pagina no retorno suave");
         // reordenar: segurar a alca por 4 segundos
         ok(MenuNavigation.REORDER_HOLD_MS == 4000L, "segurar 4s p/ reordenar");
         ok(!MenuNavigation.reorderReady(0L, 3999L, 40f), "antes dos 4s nao reordena");
@@ -255,8 +268,8 @@ public final class MenuMotionUpdateTest {
                     <= Motion.TAB_BASE_MS,
                     "retorno suave nao passa do relogio unico");
         }
-        ok(Motion.duration(Motion.TAB_BASE_MS) == 304L,
-                "troca de aba 380x0.80=304ms");
+        ok(Motion.duration(Motion.TAB_BASE_MS) == 344L,
+                "troca de aba 430x0.80=344ms");
 
         // download velho/preso: menor, igual, vazio ou ilegivel
         // nunca baixa, exibe nem instala (3.18.0 na 3.22.1)
