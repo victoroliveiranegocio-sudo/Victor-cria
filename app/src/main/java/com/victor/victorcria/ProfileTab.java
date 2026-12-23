@@ -1106,6 +1106,9 @@ final class ProfileTab {
         linearLayout4.setGravity(1);
         FrameLayout avatarView = avatarView(host, 128, 52.0f);
         pv.avatar = avatarView;
+        // detalhe vivo no cabeçalho do Perfil (raro e discreto)
+        LivingDetailView.attach(host, avatarView,
+                LivingDetail.CONTEXT_PROFILE);
         avatarView.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda276
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -1318,6 +1321,7 @@ final class ProfileTab {
     }
 
     static void m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(MainActivity host, View view) {
+        LivingDetailView.react(host, view);
         host.pickProfilePhoto();
     }
 

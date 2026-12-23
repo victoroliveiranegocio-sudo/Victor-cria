@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.26.0
+- Detalhe vivo acolhedor: foto com microanimacoes raras e
+  reacao ao iniciar acoes.
+
 ## 3.25.0
 - Sistema visual moderno e minimalista: curvas harmonicas,
   espacamento com respiro, superficies fosca e icones refinados.

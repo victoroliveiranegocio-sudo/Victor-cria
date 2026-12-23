@@ -258,6 +258,10 @@ public class MainActivity extends Activity {
     ImageView mascotCardImage;
     LinearLayout mascotContent;
     AnimatorSet mascotIdleAnimator;
+    // detalhe vivo acolhedor (foto/avatar): controladores das
+    // vistas na tela; onPause para todos, sem consumo atrás
+    final java.util.List<LivingDetailView> livingDetails =
+            new java.util.ArrayList<>();
     FrameLayout mascotView;
     MediaController mediaController;
     MediaSessionManager mediaSessionManager;
@@ -4802,6 +4806,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         Store.Book book;
         stopMascotIdleAnimation();
+        LivingDetailView.stopAll(this);
         this.lastStudySaveElapsed = 0;
         // app em segundo plano: nenhuma aba roda JS/mídia/timers
         for (SocialTab t : this.socialTabs.values()) {
@@ -4881,6 +4886,7 @@ public class MainActivity extends Activity {
         }
         this.appForeground = true;
         BreakReminderReceiver.cancel(this);
+        LivingDetailView.resumeAll(this);
         this.lastStudyTickElapsed = SystemClock.elapsedRealtime();
         this.mainHandler.removeCallbacks(this.studyTicker);
         this.mainHandler.postDelayed(this.studyTicker, 15000L);

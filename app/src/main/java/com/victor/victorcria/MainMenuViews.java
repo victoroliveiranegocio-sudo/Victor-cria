@@ -1091,7 +1091,12 @@ final class MainMenuViews {
         LinearLayout who = new LinearLayout(host);
         who.setOrientation(1);
         who.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        who.addView(host.avatarView(128, 52.0f));
+        android.view.View menuAvatar = host.avatarView(128, 52.0f);
+        who.addView(menuAvatar);
+        // detalhe vivo no menu: saudação curta e gesto raro
+        // enquanto ele escolhe a aba, sem competir com a grade
+        LivingDetailView.attach(host, menuAvatar,
+                LivingDetail.CONTEXT_MENU);
         android.widget.TextView whoName = host.text(
                 host.store.profileName == null || host.store.profileName.trim().isEmpty()
                         ? "Victor" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
@@ -1242,7 +1247,10 @@ final class MainMenuViews {
                     boolean current = host.tab == tabIndex && host.currentTopic == null
                             && !host.trashOpen && !host.socialWebOpen;
                     Button item = menuGridButton(host, names[tabIndex], current, 72);
-                    item.setOnClickListener(v -> closeMainMenuAnimated(host, () -> goTab(host, tabIndex)));
+                    item.setOnClickListener(v -> {
+                        LivingDetailView.react(host, menuAvatar);
+                        closeMainMenuAnimated(host, () -> goTab(host, tabIndex));
+                    });
                     // alça de 3 tracinhos no canto: segurar por
                     // 4 segundos levanta a aba; arrastar pela alça
                     // reordena com animação em tempo real (as outras

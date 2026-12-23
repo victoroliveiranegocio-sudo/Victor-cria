@@ -660,6 +660,21 @@ must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
 must "icone com respiro optico" "Design.ICON_OPTICAL_SCALE" AppIcons.java
 check "icone enchendo a caixa" "s / 100f * 1.30f" AppIcons.java
 must "menu respiro de cartao" "Design.CARD_PAD_H_DP" MainMenuViews.java
+# detalhe vivo acolhedor: raro, discreto, so em primeiro plano
+must "politica detalhe vivo" "shouldAnimate" LivingDetail.java
+must "ocioso raro dezenas de segundos" "24000L, 36000L" LivingDetail.java
+must "pose discreta com teto" "poseIsDiscreet" LivingDetail.java
+must "detalhe para em segundo plano" "LivingDetailView.stopAll(this)" MainActivity.java
+must "detalhe retoma em primeiro plano" "LivingDetailView.resumeAll(this)" MainActivity.java
+must "detalhe na abertura" "CONTEXT_SPLASH" SplashScreen.java
+must "reacao ao iniciar" "LivingDetailView.react(host, photo)" SplashScreen.java
+must "detalhe no menu" "CONTEXT_MENU" MainMenuViews.java
+must "reacao ao trocar de aba" "LivingDetailView.react(host, menuAvatar)" MainMenuViews.java
+must "detalhe no Perfil" "CONTEXT_PROFILE" ProfileTab.java
+must "detalhe na espera importacao" "CONTEXT_WAITING" ImportProgressViews.java
+must "detalhe na espera download" "CONTEXT_WAITING" UpdateUtil.java
+must "acessibilidade desliga detalhe" "host.accessibilityOn(), host.animationsReduced()" LivingDetailView.java
+check "detalhe sem repeticao infinita" "setRepeatCount" LivingDetailView.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

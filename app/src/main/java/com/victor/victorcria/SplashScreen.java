@@ -110,6 +110,11 @@ final class SplashScreen {
                     new LinearLayout.LayoutParams(host.dp(168), host.dp(168));
             photoLp.gravity = 17;
             center.addView(photo, photoLp);
+            // detalhe vivo: a foto saúda de leve e, se ele
+            // demorar no Iniciar, respira raramente — tela de
+            // espera acolhedora, nunca estática nem distraindo
+            LivingDetailView.attach(host, photo,
+                    LivingDetail.CONTEXT_SPLASH);
     
             TextView appName = host.text("VICTOR CRIA", 15.0f, Ui.TEXT_DIM, true);
             appName.setGravity(17);
@@ -205,7 +210,11 @@ final class SplashScreen {
                         }).start();
             };
             // o app só inicia ao tocar em Iniciar
-            startBtn.setOnClickListener(v -> dismiss.run());
+            startBtn.setOnClickListener(v -> {
+                // reação ao iniciar a ação, sem atrasar a entrada
+                LivingDetailView.react(host, photo);
+                dismiss.run();
+            });
         } catch (Exception ignored) {
             host.splashShowing = false;
             host.splashView = null;
