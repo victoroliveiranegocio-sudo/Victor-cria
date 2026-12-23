@@ -127,6 +127,14 @@ final class InstalledIconPacks {
         detailCache.removeIf(k -> k.startsWith(prefix));
     }
 
+    /** Pressao de memoria: solta bitmaps de icones (recria ao usar). */
+    static synchronized void trimCache() {
+        bitmapCache.clear();
+        bitmapCacheBytes = 0;
+        avgCache.clear();
+        detailCache.clear();
+    }
+
     static void rememberContext(Context ctx) {
         if (ctx == null) return;
         try { appContext = ctx.getApplicationContext(); }
@@ -1676,7 +1684,16 @@ final class InstalledIconPacks {
             if (!IconPack.dimensionsOk(bounds.outWidth, bounds.outHeight)) {
                 return null;
             }
-            return BitmapFactory.decodeFile(file.getPath());
+            // decode ja no tamanho de uso (<=320px): 512x512 +
+            // getPixels integral na UI a cada glyph novo travava
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            int sample = 1;
+            while (Math.max(bounds.outWidth, bounds.outHeight)
+                    / (sample * 2) >= 160) {
+                sample *= 2;
+            }
+            opts.inSampleSize = sample;
+            return BitmapFactory.decodeFile(file.getPath(), opts);
         } catch (Exception | OutOfMemoryError e) {
             return null;
         }

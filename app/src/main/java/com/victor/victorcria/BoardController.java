@@ -471,6 +471,8 @@ final class BoardController {
             return;
         }
         host.clearSearchState();
+        host.trashOpen = false;
+        host.currentTopic = null;
         host.currentBoard = board;
         host.boardOpen = true;
         host.tab = 2;
@@ -731,20 +733,25 @@ final class BoardController {
                     ready.add(existing);
                     continue;
                 }
+                java.io.File dest = null;
                 try {
                     String id = java.util.UUID.randomUUID().toString();
                     Store.ImageItem item = new Store.ImageItem(id, id + ".img", System.currentTimeMillis());
                     item.sourceOrigin = origin;
-                    java.io.File dest = host.store.imageFile(item);
-                    dest.getParentFile().mkdirs();
-                    try (java.io.InputStream in = host.getContentResolver().openInputStream(uri);
-                         java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    dest = host.store.imageFile(item);
+                    try (java.io.InputStream in = host.getContentResolver().openInputStream(uri)) {
+                        if (in == null) throw new java.io.IOException("sem acesso");
+                        FileUtil.copyLimitedToFile(in, dest,
+                                FileUtil.MAX_IMAGE_BYTES, null);
+                    }
+                    if (ImageUtil.decodeSampled(dest, 64) == null) {
+                        throw new java.io.IOException("nao e imagem");
                     }
                     ready.add(item);
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) {
+                    // sem orfao parcial/gigante em images/
+                    if (dest != null) dest.delete();
+                }
             }
             host.runOnUiThread(() -> {
                 int addedToTopic = 0;

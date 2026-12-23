@@ -46,6 +46,26 @@ public class UpdateUtil {
         return ctx.getSharedPreferences("victorcria_update", Context.MODE_PRIVATE);
     }
 
+    /** Le a resposta com teto: release/info gigante ou lenta
+     *  nao vira memoria no aparelho. */
+    private static String readLimited(HttpURLConnection conn)
+            throws Exception {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(
+                new InputStreamReader(conn.getInputStream()))) {
+            char[] buf = new char[8192];
+            int n;
+            while (sb.length() < 1024 * 1024
+                    && (n = r.read(buf)) > 0) {
+                sb.append(buf, 0, Math.min(n,
+                        1024 * 1024 - sb.length()));
+            }
+        } finally {
+            conn.disconnect();
+        }
+        return sb.toString();
+    }
+
     public static void checkForUpdate(Activity activity, boolean manual) {
         if (checking) {
             if (manual) toast(activity, "Já estou verificando atualizações…");
@@ -68,14 +88,11 @@ public class UpdateUtil {
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(10000);
                 if (conn.getResponseCode() != 200) {
+                    conn.disconnect();
                     if (manual) toast(activity, "Não consegui verificar atualizações agora.");
                     return;
                 }
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
-                    String line; while ((line = r.readLine()) != null) sb.append(line);
-                }
-                JSONObject rel = new JSONObject(sb.toString());
+                JSONObject rel = new JSONObject(readLimited(conn));
                 String tagRaw = rel.optString("tag_name", "").trim();
                 final String tag = tagRaw.toLowerCase(java.util.Locale.ROOT).startsWith("v")
                         ? tagRaw.substring(1) : tagRaw;
@@ -132,11 +149,7 @@ public class UpdateUtil {
                 conn.setRequestProperty("User-Agent", "VICTOR-CRIA-Android");
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(10000);
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
-                    String line; while ((line = r.readLine()) != null) sb.append(line);
-                }
-                JSONObject info = new JSONObject(sb.toString());
+                JSONObject info = new JSONObject(readLimited(conn));
                 String version = info.optString("version", "");
                 String apk = info.optString("apk", "");
                 String current = currentVersion(activity);
@@ -528,8 +541,17 @@ public class UpdateUtil {
         });
         new Thread(() -> {
             int queryFailures = 0;
+            long watchStarted = System.currentTimeMillis();
             while (watchingId == downloadId) {
-                try { Thread.sleep(500L); } catch (InterruptedException e) { return; }
+                // sem polling eterno: Activity destruida ou 30min
+                // de download pausado encerram; resume reassume
+                if (activity.isDestroyed()
+                        || System.currentTimeMillis() - watchStarted
+                                > 30L * 60 * 1000) {
+                    if (watchingId == downloadId) watchingId = -1L;
+                    return;
+                }
+                try { Thread.sleep(1200L); } catch (InterruptedException e) { return; }
                 int status = -1;
                 int reason = 0;
                 long done = -1L;
@@ -642,6 +664,39 @@ public class UpdateUtil {
      *  próprio arquivo (getPackageArchiveInfo sobre cópia em
      *  cache, pois Downloads público pode não ser legível por
      *  caminho). Sem conferir, nada instala "no escuro". */
+    private static java.util.Set<String> certDigests(
+            android.content.pm.PackageInfo info) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        try {
+            android.content.pm.Signature[] sigs;
+            if (Build.VERSION.SDK_INT >= 28
+                    && info.signingInfo != null) {
+                sigs = info.signingInfo.getApkContentsSigners();
+            } else {
+                sigs = info.signatures;
+            }
+            if (sigs == null) return out;
+            java.security.MessageDigest md =
+                    java.security.MessageDigest.getInstance("SHA-256");
+            for (android.content.pm.Signature sig : sigs) {
+                byte[] digest = md.digest(sig.toByteArray());
+                StringBuilder hex = new StringBuilder();
+                for (byte b : digest) hex.append(String.format(
+                        java.util.Locale.ROOT, "%02x", b));
+                out.add(hex.toString());
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private static boolean sameSigningCert(
+            android.content.pm.PackageInfo archive,
+            android.content.pm.PackageInfo installed) {
+        java.util.Set<String> a = certDigests(archive);
+        java.util.Set<String> b = certDigests(installed);
+        return !a.isEmpty() && a.equals(b);
+    }
+
     private static boolean verifyDownloadedApk(Activity activity, Uri apkUri) {
         java.io.File copy = null;
         try {
@@ -666,11 +721,20 @@ public class UpdateUtil {
                 path = copy.getAbsolutePath();
             }
             android.content.pm.PackageManager pm = activity.getPackageManager();
+            int certFlags = Build.VERSION.SDK_INT >= 28
+                    ? android.content.pm.PackageManager
+                            .GET_SIGNING_CERTIFICATES
+                    : android.content.pm.PackageManager.GET_SIGNATURES;
             android.content.pm.PackageInfo archive =
-                    pm.getPackageArchiveInfo(path, 0);
+                    pm.getPackageArchiveInfo(path, certFlags);
             if (archive == null) return false;
             android.content.pm.PackageInfo installed =
-                    pm.getPackageInfo(activity.getPackageName(), 0);
+                    pm.getPackageInfo(activity.getPackageName(),
+                            certFlags);
+            // mesma assinatura do app instalado, conferida aqui
+            // (nao so no instalador): arquivo trocado em
+            // Downloads nao passa nem para o prompt
+            if (!sameSigningCert(archive, installed)) return false;
             long archiveCode = Build.VERSION.SDK_INT >= 28
                     ? archive.getLongVersionCode() : archive.versionCode;
             long installedCode = Build.VERSION.SDK_INT >= 28

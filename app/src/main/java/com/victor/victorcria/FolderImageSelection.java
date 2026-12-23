@@ -72,43 +72,56 @@ final class FolderImageSelection {
         }
     }
 
+    /** Hash incremental (FNV) dos mesmos campos: string gigante
+     *  com todas as imagens a cada refresh era alocacao/GC na UI. */
+    private static long fnv(long h, String v) {
+        if (v == null) v = "";
+        for (int i = 0; i < v.length(); i++) {
+            h ^= v.charAt(i);
+            h *= 0x100000001b3L;
+        }
+        h ^= 0xff;
+        return h * 0x100000001b3L;
+    }
+
+    private static long fnv(long h, long v) {
+        h ^= v;
+        return h * 0x100000001b3L;
+    }
+
     /** Assinatura com metadados: nota/titulo/pasta mudando tem
      *  que notificar a grade (selo de nota e titulo velhos). */
     static String imageListSignature(java.util.List<ImageRef> list) {
-        StringBuilder sb = new StringBuilder();
+        long h = 0xcbf29ce484222325L;
         for (ImageRef r : list) {
-            sb.append(r.item.id).append(':')
-                    .append(r.topic == null ? "" : r.topic.name)
-                    .append(':')
-                    .append(r.item.title == null ? "" : r.item.title)
-                    .append(':')
-                    .append(r.item.note == null ? 0
-                            : r.item.note.hashCode())
-                    .append(';');
+            h = fnv(h, r.item.id);
+            h = fnv(h, r.topic == null ? "" : r.topic.name);
+            h = fnv(h, r.item.title);
+            h = fnv(h, r.item.note == null ? 0 : r.item.note.hashCode());
         }
-        return sb.toString();
+        return list.size() + ":" + h;
     }
 
     /** Capa = primeiras imagens + notas: trocar a capa ou
      *  anotar tem que redesenhar o cartao da pasta. */
     static String topicListSignature(java.util.List<Store.Topic> list) {
-        StringBuilder sb = new StringBuilder();
+        long h = 0xcbf29ce484222325L;
         for (Store.Topic t : list) {
-            sb.append(t.id).append(':').append(t.name).append(':')
-                    .append(t.images == null ? 0 : t.images.size())
-                    .append(':').append(t.updatedAt).append(':');
+            h = fnv(h, t.id);
+            h = fnv(h, t.name);
+            h = fnv(h, t.images == null ? 0 : t.images.size());
+            h = fnv(h, t.updatedAt);
             if (t.images != null) {
                 int notes = 0;
                 for (int i = 0; i < t.images.size(); i++) {
                     Store.ImageItem img = t.images.get(i);
-                    if (i < 4) sb.append(img.id).append(',');
+                    if (i < 4) h = fnv(h, img.id);
                     if (img.hasNote()) notes++;
                 }
-                sb.append(':').append(notes);
+                h = fnv(h, notes);
             }
-            sb.append(';');
         }
-        return sb.toString();
+        return list.size() + ":" + h;
     }
 
     static void refreshFilteredImages(MainActivity host) {

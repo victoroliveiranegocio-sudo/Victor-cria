@@ -1131,6 +1131,77 @@ must "dialogo desfoque na criacao" "desfoque ja na criacao" UiChrome.java
 must "dialogo desfoque idempotente" "DIALOG_BACKDROP_ATTACHED" UiChrome.java
 must "foto tema previa sem espera" "coalesce so dentro do" ThemeDialogs.java
 check "foto tema previa sem 90ms" "postDelayed(pendingRefresh[0], 90L)" ThemeDialogs.java
+# deslize de imagens responsivo e sincronizado (2026-12-23)
+must "deslize politica pura" "shouldCommit" ViewerSwipePolicy.java
+must "deslize reconhecimento cedo" "recognitionPx" ViewerSwipePolicy.java
+must "deslize dedo 1:1 no evento" "applySwipeOffset(offset)" ZoomImageView.java
+check "deslize sem suavizacao atrasando dedo" "exp(-dt / 45f)" ZoomImageView.java
+check "deslize sem esperar quadro" "postOnAnimation(swipeFrame)" ZoomImageView.java
+must "deslize pegar assentando" "interruptSwipeSettling()" ZoomImageView.java
+must "deslize assentamento proporcional" "exitDurationMs(" ZoomImageView.java
+must "deslize volta proporcional" "returnDurationMs(" ZoomImageView.java
+check "deslize sem 660ms sempre" "animateSwipeTo(-dir * getWidth(), Motion.IMAGE_BASE_MS" ZoomImageView.java
+must "troca imagem no lugar camada viva" "swapInPlace(direction)" ViewerController.java
+must "previas duas vizinhas cada lado" "preloadOffsets(" ViewerController.java
+must "previas dedupe decode" "previewLoading.add(key)" ViewerController.java
+must "viewer fila propria decode" "viewerPool().execute" ViewerController.java
+check "viewer decode fora thumbPool" "host.thumbPool.execute" ViewerController.java
+must "previa miniatura segura lugar" "cachedThumb(ref.item)" ViewerController.java
+must "estilo deslize sem alocar quadro" "swipeStyleInto(" ZoomImageView.java
+must "previa estilo sem alocar quadro" "incomingSwipeStyleInto(" ViewerViews.java
+must "previa escondida nao invalida gesto" "shownPreview != preview" ViewerViews.java
+if grep -q "ViewerSwipePolicyTest" tools/testar.sh; then echo "ok: teste deslize ligado"; else echo "FALHOU: ViewerSwipePolicyTest fora do testar.sh"; FAIL=1; fi
+# varredura total 2026-12-23: seguranca/dados
+must "link compartilhado confirma dominio" "Link compartilhado" MainActivity.java
+must "pacote do site confirma instalar" "confirmSocialDownload" SocialBrowser.java
+must "restaurar local confirma" "Restaurar este backup?" MainActivity.java
+must "update confere assinatura" "sameSigningCert(archive, installed)" UpdateUtil.java
+must "backup sem token na query" "stripSensitiveParams" BackupUtil.java
+must "tokens drive cifrados keystore" "SecretBox.seal" DriveBackup.java
+must "cofre aes gcm keystore" "AndroidKeyStore" SecretBox.java
+must "livro provider somente leitura" "somente leitura sempre" PdfFileProvider.java
+must "provider contencao canonica" "getCanonicalPath" PdfFileProvider.java
+must "rede paleta teto leitura" "512" ColorsController.java
+must "rede update teto leitura" "readLimited" UpdateUtil.java
+must "gif webp callback" "setCallback(this)" GifView.java
+# varredura: navegacao/comandos
+must "voltar raiz limpa detalhe" "ficava aberto atras do hero" MainActivity.java
+must "menu voltar pendente fechamento" "pendingMenuBack = true" MainMenuViews.java
+must "menu fechar tudo promovido" "promoteCloseAll = true" MainMenuViews.java
+must "menu watchdog fechamento" "watchdog: se o fim da animacao" MainMenuViews.java
+must "reveal mantem frame site" "vc-social:" MainActivity.java
+must "entrada pilha normalizada" "normalizada: prancheta so conta" MainActivity.java
+must "suppress consome sem render" "consome a supressao" MainMenuViews.java
+must "openBoard limpa lixeira pasta" "host.trashOpen = false;" BoardController.java
+check "sig pastas sem query" "pastas|\" + host.query" FolderImageTabs.java
+check "sig livros sem lista" "bookListSignature(host.store.books)" ReaderController.java
+must "notas popup unico dismiss" "setOnDismissListener" NotesDialog.java
+must "dialogo menu listener unico" "MENU_DIALOG_TRACKED" UiChrome.java
+must "grade retida esconde teclado" "host::hideKeyboard" FolderImageTabs.java
+# varredura: bateria/memoria/desempenho
+must "reader pool desliga" "readerController.shutdownPool()" MainActivity.java
+must "store executor desliga" "store.shutdown()" MainActivity.java
+must "onpause flush so se mudou" "flushAllPendingSaves(false)" MainActivity.java
+must "gradiente capas 5 passos" "STEPS = 5" GradientImageView.java
+must "onda tela inicial assenta" "45000L" SplashScreen.java
+must "cabecalho oculto sem captura" "tela retida oculta nao captura" HeaderScreenLayout.java
+must "polling download teto" "sem polling eterno" UpdateUtil.java
+must "trim caches estaticos" "InstalledIconPacks.trimCache()" MainActivity.java
+must "viewer trim previas pressao" "trimPreviews" ViewerController.java
+must "thumb obsoleta nao decodifica" "stillWanted(key, imageView" ThumbLoader.java
+must "hires obsoleto nao decodifica" "hi-res de imagem ja passada" ViewerController.java
+must "icone pacote decode tamanho uso" "decode ja no tamanho de uso" InstalledIconPacks.java
+must "prancheta chave sem stat quadro" "chave conhecida vale mesmo sem bitmap" BoardView.java
+must "assinatura lista hash fnv" "Hash incremental (FNV)" FolderImageSelection.java
+# varredura: erros/crashes
+must "listas modelo copy on write" "CopyOnWriteArrayList" Store.java
+must "dialogo guarda destruida backup" "isDestroyed()) return" BackupViews.java
+must "foto perfil copia teto atomica" "profile-photo.tmp" MainActivity.java
+check "foto perfil sem apagar antes" "profilePhotoFile.delete()" MainActivity.java
+must "prancheta import teto valida" "sem orfao parcial" BoardController.java
+must "favicon dimensao antes decode" "decodeCacheFile" SiteFavicons.java
+check "cores sem startActivity cru" "host.startActivity(new android.content.Intent" ColorsController.java
+check "sem permanentDeleteBook morto" "permanentDeleteBook" Store.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

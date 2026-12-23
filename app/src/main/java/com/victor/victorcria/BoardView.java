@@ -313,7 +313,10 @@ public class BoardView extends View {
 
     private String thumbKeyFor(Store.ImageItem imageItem) {
         String known = this.thumbKeys.get(imageItem.id);
-        if (known != null && this.cache.get(known) != null) {
+        // chave conhecida vale mesmo sem bitmap em cache: stat
+        // a cada onDraw de item despejado era ciclo decode/stat;
+        // edicao externa passa por invalidateImage
+        if (known != null) {
             return known;
         }
         java.io.File file = this.store == null ? null

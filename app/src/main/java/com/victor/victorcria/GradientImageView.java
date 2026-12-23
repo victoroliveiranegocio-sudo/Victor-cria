@@ -39,7 +39,7 @@ final class GradientImageView extends ImageView {
             invalidate();
         }
     }
-    private static final int STEPS = 10;
+    private static final int STEPS = 5; // 36 desenhos recortados, nao 121
 
     GradientImageView(Context context) {
         super(context);

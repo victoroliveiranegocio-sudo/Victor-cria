@@ -46,6 +46,39 @@ public final class UrlUtil {
 
 
 
+    /** Remove parametros sensiveis (token/code/auth/senha...)
+     *  da URL que vai para o backup: a pagina onde parou volta,
+     *  a credencial embutida na query nao. */
+    public static String stripSensitiveParams(String url) {
+        if (url == null) return null;
+        int q = url.indexOf('?');
+        if (q < 0) return url;
+        int hash = url.indexOf('#', q);
+        String base = url.substring(0, q);
+        String query = hash >= 0 ? url.substring(q + 1, hash)
+                : url.substring(q + 1);
+        String frag = hash >= 0 ? url.substring(hash) : "";
+        StringBuilder kept = new StringBuilder();
+        for (String pair : query.split("&")) {
+            if (pair.isEmpty()) continue;
+            String name = pair;
+            int eq = pair.indexOf('=');
+            if (eq >= 0) name = pair.substring(0, eq);
+            String n = name.toLowerCase(Locale.ROOT);
+            if (n.contains("token") || n.contains("auth")
+                    || n.contains("password") || n.contains("passwd")
+                    || n.contains("secret") || n.contains("session")
+                    || n.equals("code") || n.equals("key")
+                    || n.equals("sig") || n.equals("signature")) {
+                continue;
+            }
+            if (kept.length() > 0) kept.append('&');
+            kept.append(pair);
+        }
+        return kept.length() == 0 ? base + frag
+                : base + "?" + kept + frag;
+    }
+
     public static String extensionOfUrl(String str) {
         int lastIndexOf = str.lastIndexOf(46);
         if (lastIndexOf < 0) {

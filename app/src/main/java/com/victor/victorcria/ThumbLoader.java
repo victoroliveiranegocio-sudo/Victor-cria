@@ -162,6 +162,24 @@ final class ThumbLoader {
         }
     }
 
+    /** Alguem ainda quer esta miniatura? Celula reciclada na
+     *  rolagem rapida nao paga decode/download obsoleto. */
+    private boolean stillWanted(String key, ImageView owner,
+                                Object tag) {
+        if (owner != null && (tag == null ? owner.getTag() == null
+                : tag.equals(owner.getTag()))) return true;
+        synchronized (waiters) {
+            java.util.List<Waiter> list = waiters.get(key);
+            if (list == null) return false;
+            for (Waiter w : list) {
+                ImageView v = w.view.get();
+                if (v != null && (w.tag == null ? v.getTag() == null
+                        : w.tag.equals(v.getTag()))) return true;
+            }
+        }
+        return false;
+    }
+
     void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
         loadThumbInto(imageView, imageItem, true);
     }
@@ -196,7 +214,11 @@ final class ThumbLoader {
                     ? () -> loadThumbInto(imageView, imageItem, false) : null;
             if (!beginThumbLoad(key, imageView, imageItem.id, retry, null)) return;
             try { host.thumbPool.execute(() -> {
-                try { m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView, key); }
+                try {
+                    if (stillWanted(key, imageView, imageItem.id)) {
+                        m107lambda$loadThumbInto$34$comvictorvictorcriaMainActivity(imageItem, imageView, key);
+                    }
+                }
                 finally { finishThumbLoad(key); }
             }); } catch (RuntimeException e) { finishThumbLoad(key); }
         }
@@ -229,7 +251,11 @@ final class ThumbLoader {
                 ? () -> loadWebThumbIntoTarget(imageView, webImage, i, false) : null;
         if (!beginThumbLoad(str, imageView, str, retry, null)) return;
         try { host.thumbPool.execute(() -> {
-            try { m108xd4e4fd8d(str, i, bestUrl, currentSocialUrl, imageView); }
+            try {
+                if (stillWanted(str, imageView, str)) {
+                    m108xd4e4fd8d(str, i, bestUrl, currentSocialUrl, imageView);
+                }
+            }
             finally { finishThumbLoad(str); }
         }); } catch (RuntimeException e) { finishThumbLoad(str); }
     }

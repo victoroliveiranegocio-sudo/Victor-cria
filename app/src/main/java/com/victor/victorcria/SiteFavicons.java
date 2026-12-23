@@ -54,6 +54,34 @@ final class SiteFavicons {
      *  pode perder quem pediu depois (selo ficava na letra). */
     private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
 
+    static void trimCache() {
+        synchronized (SiteFavicons.class) { MEMORY.clear(); }
+    }
+
+    /** Decode do cache com dimensao conferida ANTES de alocar:
+     *  PNG pequeno em bytes e gigante em dimensao (backup
+     *  envenenado) nao estoura OOM ao listar sites. */
+    private static Bitmap decodeCacheFile(File f) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
+            if (!SiteFavicon.dimensionOk(bounds.outWidth,
+                    bounds.outHeight)) {
+                return null;
+            }
+            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (bmp != null && !SiteFavicon.dimensionOk(
+                    bmp.getWidth(), bmp.getHeight())) {
+                bmp.recycle();
+                return null;
+            }
+            return bmp;
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
     private static void putMemory(String hostKey, Bitmap bmp) {
         synchronized (SiteFavicons.class) {
             if (!MEMORY.containsKey(hostKey) && MEMORY.size() >= 192) {
@@ -89,14 +117,11 @@ final class SiteFavicons {
         File f = cacheFile(ctx, host);
         if (!f.isFile() || f.length() == 0
                 || f.length() > SiteFavicon.MAX_ICON_BYTES) return null;
-        try {
-            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
-            if (bmp != null
-                    && SiteFavicon.dimensionOk(bmp.getWidth(), bmp.getHeight())) {
-                putMemory(host, bmp);
-                return bmp;
-            }
-        } catch (Exception ignored) { }
+        Bitmap bmp = decodeCacheFile(f);
+        if (bmp != null) {
+            putMemory(host, bmp);
+            return bmp;
+        }
         return null;
     }
 
@@ -109,14 +134,11 @@ final class SiteFavicons {
         File f = cacheFile(ctx, hostKey);
         if (!f.isFile() || f.length() == 0
                 || f.length() > SiteFavicon.MAX_ICON_BYTES) return null;
-        try {
-            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
-            if (bmp != null && SiteFavicon.dimensionOk(
-                    bmp.getWidth(), bmp.getHeight())) {
-                putMemory(hostKey, bmp);
-                return bmp;
-            }
-        } catch (Exception ignored) { }
+        Bitmap bmp = decodeCacheFile(f);
+        if (bmp != null) {
+            putMemory(hostKey, bmp);
+            return bmp;
+        }
         return null;
     }
 

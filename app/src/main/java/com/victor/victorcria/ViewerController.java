@@ -42,6 +42,35 @@ final class ViewerController {
     // as da imagem atual e vizinhas ficam guardadas.
     private final java.util.Map<String, Bitmap> previewCache =
             new java.util.LinkedHashMap<>();
+    // dedupe de decode de previa: deslize rapido nao enfileira
+    // a mesma vizinha varias vezes atras das outras
+    private final java.util.Set<String> previewLoading =
+            new java.util.HashSet<>();
+    private int lastSwipeDirection = 1;
+    // fila propria do visualizador (2 fios): previa/hi-res nao
+    // esperam atras das miniaturas da grade no thumbPool
+    private java.util.concurrent.ExecutorService viewerPool = null;
+    private ImageView prevPreviewView = null;
+    private ImageView nextPreviewView = null;
+    private ProgressBar progressView = null;
+    private TextView titleView = null;
+    private TextView hintView = null;
+
+    private java.util.concurrent.ExecutorService viewerPool() {
+        if (viewerPool == null || viewerPool.isShutdown()) {
+            viewerPool = java.util.concurrent.Executors
+                    .newFixedThreadPool(2);
+        }
+        return viewerPool;
+    }
+
+    void shutdownPool() {
+        if (viewerPool != null) {
+            viewerPool.shutdownNow();
+            viewerPool = null;
+        }
+        previewLoading.clear();
+    }
     boolean open = false;
     Button boardButton;
     Button editButton;
@@ -78,6 +107,26 @@ final class ViewerController {
      *  no render() (mesma regra de antes da extração). */
     void clearPreviewsIfClosed() {
         if (!open && !previewCache.isEmpty()) previewCache.clear();
+    }
+
+    /** Pressao de memoria: solta as previas das vizinhas (a
+     *  atual fica, e a que esta na tela) em vez de segurar
+     *  cinco bitmaps de 1280px ate o sistema matar o app. */
+    void trimPreviews() {
+        if (!open) {
+            previewCache.clear();
+            return;
+        }
+        String currentKey = image == null ? null : previewKey(image);
+        java.util.Iterator<java.util.Map.Entry<String, Bitmap>> it =
+                previewCache.entrySet().iterator();
+        while (it.hasNext()) {
+            java.util.Map.Entry<String, Bitmap> e = it.next();
+            if (e.getKey().equals(currentKey)) continue;
+            it.remove();
+            Bitmap bmp = e.getValue();
+            if (bmp != null && !bitmapInUse(bmp)) bmp.recycle();
+        }
     }
 
     /** Rotação com o visualizador aberto: guarda o zoom atual para
@@ -164,6 +213,7 @@ final class ViewerController {
         index = target;
         topic = ref.topic;
         image = ref.item;
+        lastSwipeDirection = direction;
         enterDirection = direction;
         String key = previewKey(ref.item);
         enterBitmapId = previewCache.containsKey(key) ? key : null;
@@ -171,49 +221,212 @@ final class ViewerController {
         // lados e na transição escolhida: o render não anima de
         // novo por cima (era movimento duplo/piscada)
         host.suppressNextTransition = true;
-        host.render();
+        // troca NO LUGAR na camada viva: reconstruir o overlay
+        // inteiro (backdrop, botoes, titulo) a cada deslize era
+        // a trava/salto no fim da troca. Sem camada viva (ex.:
+        // rotacao), cai no render completo de sempre.
+        if (overlay != null && overlay.getParent() != null
+                && zoom != null && prevPreviewView != null
+                && nextPreviewView != null && progressView != null) {
+            swapInPlace(direction);
+        } else {
+            host.render();
+        }
     }
 
-    /** Carrega (1280px) as prévias da anterior/próxima e poda o
-     *  cache para só atual + vizinhas, sem estourar a memória. */
+    /** Nova imagem na mesma camada: previa ja no lugar vira a
+     *  imagem, titulo/dica atualizam no lugar, vizinhas
+     *  pre-carregam e o hi-res entra por cima sem reconstruir
+     *  nada nem mexer na grade atras. */
+    private void swapInPlace(int direction) {
+        shownImageId = image == null ? null : image.id;
+        shownIndex = index;
+        if (titleView != null) {
+            titleView.setText(ViewerSequence.title(image, topic));
+        }
+        if (hintView != null) {
+            hintView.setText(ViewerSequence.hint(index, list.size()));
+        }
+        if (notesButton != null) {
+            notesButton.setText(
+                    image.hasNote() ? "✎ Notas" : "+ Notas");
+        }
+        Bitmap enterBitmap = enterBitmapId != null
+                ? previewCache.get(enterBitmapId) : null;
+        if (enterBitmap != null && !enterBitmap.isRecycled()) {
+            zoom.setImageBitmap(enterBitmap);
+            zoom.resetZoom();
+            progressView.setVisibility(8);
+            enterBitmapId = null;
+            enterDirection = 0;
+        } else {
+            Bitmap thumb = cachedThumb(image);
+            if (thumb != null && !thumb.isRecycled()) {
+                // miniatura da grade segura o lugar na hora,
+                // sem tela vazia esperando o decode
+                zoom.setImageBitmap(thumb);
+                zoom.resetZoom();
+                progressView.setVisibility(8);
+                enterDirection = 0;
+            } else {
+                zoom.setImageBitmap(null);
+                zoom.resetZoom();
+                progressView.setVisibility(0);
+                // enterDirection fica: o hi-res entra deslizando
+            }
+        }
+        // vizinhas primeiro (proxima troca pronta), hi-res depois
+        loadPreviews(prevPreviewView, nextPreviewView);
+        queueHiRes(progressView, zoom, image);
+    }
+
+    private Bitmap cachedThumb(Store.ImageItem item) {
+        if (item == null || item.id == null) return null;
+        java.io.File source = host.store.imageFile(item);
+        String key = BoardView.thumbKey(item.id,
+                source.lastModified(), source.length());
+        return host.thumbCache.get(key);
+    }
+
+    private void queueHiRes(final ProgressBar progressBar,
+                            final ZoomImageView zoomImageView,
+                            final Store.ImageItem decodeItem) {
+        final int decodeGeneration = generation;
+        try {
+            viewerPool().execute(() -> {
+                // deslize rapido: hi-res de imagem ja passada nao
+                // decodifica (so descartava depois do decode)
+                if (decodeGeneration != generation) return;
+                Bitmap decodeSampled = ImageUtil.decodeSampled(
+                        host.store.imageFile(decodeItem),
+                        VIEWER_MAX_SIZE);
+                host.runOnUiThread(() -> {
+                    if (decodeGeneration != generation) {
+                        if (decodeSampled != null
+                                && !previewCache.containsValue(
+                                        decodeSampled)) {
+                            decodeSampled.recycle();
+                        }
+                        return;
+                    }
+                    onDecoded(progressBar, decodeSampled,
+                            zoomImageView, decodeItem);
+                });
+            });
+        } catch (RuntimeException ignored) {
+            // fila encerrada no fechamento: nada a entregar
+        }
+    }
+
+    /** Pre-carrega (1280px) atual + duas vizinhas de cada lado,
+     *  na direcao do ultimo deslize primeiro, com dedupe: a
+     *  troca seguinte ja nasce com a previa pronta mesmo em
+     *  sequencia rapida. Decode fora da UI, na fila propria. */
     private String previewKey(Store.ImageItem item) {
         return item.id + ":" + host.store.imageFile(item).lastModified();
     }
 
+    private boolean keyInWindow(String key) {
+        for (int i = Math.max(0, index - 2);
+                i <= Math.min(list.size() - 1, index + 2); i++) {
+            if (ViewerSwipePolicy.inPreloadWindow(i, index)
+                    && key.startsWith(list.get(i).item.id + ":")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean bitmapInUse(Bitmap bmp) {
+        if (bmp == null) return false;
+        if (previewCache.containsValue(bmp)) return true;
+        ImageView[] views = {zoom, prevPreviewView, nextPreviewView};
+        for (ImageView view : views) {
+            if (view != null
+                    && view.getDrawable() instanceof android.graphics
+                            .drawable.BitmapDrawable
+                    && ((android.graphics.drawable.BitmapDrawable)
+                            view.getDrawable()).getBitmap() == bmp) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void loadPreviews(final ImageView prevPreview,
                               final ImageView nextPreview) {
-        final String currentId = image.id;
         java.util.Set<String> keep = new java.util.HashSet<>();
         keep.add(previewKey(image));
+        // imediatas ganham a vista da previa; segundas so cache
         for (int direction = -1; direction <= 1; direction += 2) {
             int target = index + direction;
+            if (target < 0 || target >= list.size()) continue;
+            ImageRef ref = list.get(target);
+            keep.add(previewKey(ref.item));
+            Bitmap cached = previewCache.get(previewKey(ref.item));
+            ImageView preview =
+                    direction < 0 ? prevPreview : nextPreview;
+            if (cached != null && !cached.isRecycled()) {
+                if (preview.getDrawable() == null
+                        || !(preview.getDrawable() instanceof
+                                android.graphics.drawable.BitmapDrawable)
+                        || ((android.graphics.drawable.BitmapDrawable)
+                                preview.getDrawable()).getBitmap()
+                                != cached) {
+                    preview.setImageBitmap(cached);
+                }
+            } else {
+                Bitmap thumb = cachedThumb(ref.item);
+                if (thumb != null && !thumb.isRecycled()) {
+                    // miniatura ja segura a previa enquanto o
+                    // 1280 nao chega: deslize nunca revela vazio
+                    preview.setImageBitmap(thumb);
+                }
+            }
+        }
+        for (int offset : ViewerSwipePolicy.preloadOffsets(
+                lastSwipeDirection)) {
+            int target = index + offset;
             if (target < 0 || target >= list.size()) continue;
             final ImageRef ref = list.get(target);
             final String key = previewKey(ref.item);
             keep.add(key);
-            final ImageView preview =
-                    direction < 0 ? prevPreview : nextPreview;
-            Bitmap cached = previewCache.get(key);
-            if (cached != null) {
-                preview.setImageBitmap(cached);
-                continue;
+            if (previewCache.containsKey(key)
+                    || !previewLoading.add(key)) {
+                continue; // pronta ou ja carregando: sem duplicar
             }
-            host.thumbPool.execute(() -> {
-                Bitmap bitmap = ImageUtil.decodeSampled(
-                        host.store.imageFile(ref.item), 1280);
-                if (bitmap == null) return;
-                host.runOnUiThread(() -> {
-                    if (!open || image == null
-                            || !currentId.equals(image.id)) {
-                        if (!previewCache.containsValue(bitmap)) {
-                            bitmap.recycle();
+            final int decodeGeneration = generation;
+            try {
+                viewerPool().execute(() -> {
+                    Bitmap bitmap = ImageUtil.decodeSampled(
+                            host.store.imageFile(ref.item), 1280);
+                    host.runOnUiThread(() -> {
+                        previewLoading.remove(key);
+                        if (bitmap == null) return;
+                        // deslize rapido mudou o centro: se ainda
+                        // esta na janela, guarda (antes reciclava
+                        // e a proxima troca esperava de novo)
+                        if (!open || decodeGeneration != generation
+                                || !keyInWindow(key)) {
+                            if (!bitmapInUse(bitmap)) bitmap.recycle();
+                            return;
                         }
-                        return;
-                    }
-                    previewCache.put(key, bitmap);
-                    preview.setImageBitmap(bitmap);
+                        Bitmap old = previewCache.put(key, bitmap);
+                        if (old != null && old != bitmap
+                                && !bitmapInUse(old)) {
+                            old.recycle();
+                        }
+                        int at = ViewerSequence.indexOf(list, ref.item);
+                        if (at == index - 1) {
+                            prevPreview.setImageBitmap(bitmap);
+                        } else if (at == index + 1) {
+                            nextPreview.setImageBitmap(bitmap);
+                        }
+                    });
                 });
-            });
+            } catch (RuntimeException e) {
+                previewLoading.remove(key);
+            }
         }
         java.util.Iterator<java.util.Map.Entry<String, Bitmap>> it =
                 previewCache.entrySet().iterator();
@@ -222,15 +435,7 @@ final class ViewerController {
             if (!keep.contains(e.getKey())) {
                 it.remove();
                 Bitmap bmp = e.getValue();
-                if (bmp != null && !previewCache.containsValue(bmp)
-                        && (zoom == null
-                                || !(zoom.getDrawable()
-                                        instanceof android.graphics
-                                                .drawable.BitmapDrawable)
-                                || ((android.graphics.drawable
-                                        .BitmapDrawable) zoom
-                                        .getDrawable()).getBitmap()
-                                        != bmp)) {
+                if (bmp != null && !bitmapInUse(bmp)) {
                     bmp.recycle();
                 }
             }
@@ -282,6 +487,8 @@ final class ViewerController {
                 ViewerViews.addPreview(host, frameLayout);
         final ImageView nextPreview =
                 ViewerViews.addPreview(host, frameLayout);
+        prevPreviewView = prevPreview;
+        nextPreviewView = nextPreview;
         final ZoomImageView zoomImageView = new ZoomImageView(host);
         zoom = zoomImageView;
         frameLayout.addView(zoomImageView,
@@ -298,6 +505,7 @@ final class ViewerController {
                     }
                 }));
         final ProgressBar progressBar = new ProgressBar(host);
+        progressView = progressBar;
         FrameLayout.LayoutParams layoutParams =
                 new FrameLayout.LayoutParams(-2, -2);
         layoutParams.gravity = 17;
@@ -312,6 +520,7 @@ final class ViewerController {
         linearLayout.setLayoutParams(layoutParams2);
         String str = ViewerSequence.title(image, topic);
         TextView text = host.text(str, 14.0f, Ui.TEXT_DIM, true);
+        titleView = text;
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
         linearLayout.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
@@ -407,6 +616,7 @@ final class ViewerController {
         layoutParams5.setMargins(host.dp(16), 0, host.dp(16), host.dp(16));
         frameLayout.addView(text2, layoutParams5);
         hint = text2;
+        hintView = text2;
         host.contentFrame.addView(frameLayout,
                 new FrameLayout.LayoutParams(-1, -1));
         shownImageId = image == null ? null : image.id;
@@ -447,27 +657,9 @@ final class ViewerController {
             TransitionAnim.applyEnter(host, text2,
                     enterDirection, true);
         }
-        // decode principal PRIMEIRO na fila do thumbPool: as prévias
-        // das vizinhas entravam antes e atrasavam justamente a
-        // imagem que o usuário está esperando ver
-        final Store.ImageItem decodeItem = image;
-        final int decodeGeneration = generation;
-        host.thumbPool.execute(() -> {
-            Bitmap decodeSampled = ImageUtil.decodeSampled(
-                    host.store.imageFile(decodeItem), VIEWER_MAX_SIZE);
-            host.runOnUiThread(() -> {
-                if (decodeGeneration != generation) {
-                    if (decodeSampled != null
-                            && !previewCache.containsValue(
-                                    decodeSampled)) {
-                        decodeSampled.recycle();
-                    }
-                    return;
-                }
-                onDecoded(progressBar, decodeSampled,
-                        zoomImageView, decodeItem);
-            });
-        });
+        // abertura: hi-res primeiro na fila propria, vizinhas
+        // em seguida (troca no lugar inverte: vizinhas antes)
+        queueHiRes(progressBar, zoomImageView, image);
         loadPreviews(prevPreview, nextPreview);
     }
 
@@ -524,6 +716,12 @@ final class ViewerController {
         // libera já: fechar evita render(), então esperar o próximo
         // render para limpar reteria prévias/backdrop à toa
         previewCache.clear();
+        shutdownPool();
+        prevPreviewView = null;
+        nextPreviewView = null;
+        progressView = null;
+        titleView = null;
+        hintView = null;
         list.clear();
         index = -1;
         zoom = null;

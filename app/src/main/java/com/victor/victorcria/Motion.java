@@ -209,23 +209,39 @@ final class Motion {
      *  Toda transição (exceto Sem animação) muda alguma coisa:
      *  antes Atual/Deslize saíam sem estilo nenhum. */
     static float[] swipeStyle(int transition, float p) {
+        return swipeStyleInto(transition, p, new float[3]);
+    }
+
+    /** Mesmo estilo sem alocar: o deslize chama isto a cada
+     *  evento do dedo/quadro e array novo por quadro virava
+     *  coleta de lixo no meio do gesto. */
+    static float[] swipeStyleInto(int transition, float p, float[] out) {
         float q = Math.max(0f, Math.min(1f, p));
+        float alpha;
+        float scale = 1f;
+        float ty = 0f;
         switch (transition) {
-            case 1: return new float[]{1f - 0.85f * q, 1f, 0f};
+            case 1: alpha = 1f - 0.85f * q; break;
             case 3:
-            case 7: return new float[]{1f - 0.45f * q, 1f - 0.10f * q, 0f};
-            case 5: return new float[]{1f - 0.35f * q, 1f, -14f * q};
-            case 6: return new float[]{1f - 0.35f * q, 1f, -26f * q};
-            case 8: return new float[]{1f - 0.9f * q, 1f, 0f};
-            case 9: return new float[]{1f - 0.5f * q, 1f - 0.03f * q, 18f * q};
-            case 10: return new float[]{1f - 0.45f * q, 1f - 0.06f * q, 0f};
-            case 11: return new float[]{1f - 0.3f * q, 1f - 0.02f * q, -8f * q};
-            case 12: return new float[]{1f - 0.9f * q, 1f - 0.16f * q, 0f};
-            case 4: return new float[]{1f, 1f, 0f}; // sem animação: direto
-            case 2: return new float[]{1f - 0.12f * q, 1f, 0f};
-            default: return new float[]{1f - 0.25f * q,
-                    1f - 0.01f * q, 0f};
+            case 7: alpha = 1f - 0.45f * q; scale = 1f - 0.10f * q; break;
+            case 5: alpha = 1f - 0.35f * q; ty = -14f * q; break;
+            case 6: alpha = 1f - 0.35f * q; ty = -26f * q; break;
+            case 8: alpha = 1f - 0.9f * q; break;
+            case 9:
+                alpha = 1f - 0.5f * q; scale = 1f - 0.03f * q;
+                ty = 18f * q; break;
+            case 10: alpha = 1f - 0.45f * q; scale = 1f - 0.06f * q; break;
+            case 11:
+                alpha = 1f - 0.3f * q; scale = 1f - 0.02f * q;
+                ty = -8f * q; break;
+            case 12: alpha = 1f - 0.9f * q; scale = 1f - 0.16f * q; break;
+            case 4: alpha = 1f; break; // sem animação: direto
+            case 2: alpha = 1f - 0.12f * q; break;
+            default:
+                alpha = 1f - 0.25f * q; scale = 1f - 0.01f * q; break;
         }
+        out[0] = alpha; out[1] = scale; out[2] = ty;
+        return out;
     }
 
     /** Estilo da imagem que ENTRA no deslize, na mesma transição
@@ -238,33 +254,59 @@ final class Motion {
      *  piscada nem salto. */
     static float[] incomingSwipeStyle(int transition, float p,
                                       int direction) {
+        return incomingSwipeStyleInto(transition, p, direction,
+                new float[5]);
+    }
+
+    /** Mesmo estilo de entrada sem alocar por quadro. */
+    static float[] incomingSwipeStyleInto(int transition, float p,
+                                          int direction, float[] out) {
         float q = Math.max(0f, Math.min(1f, p));
         float left = 1f - q;
         int dir = direction < 0 ? -1 : 1;
+        float alpha;
+        float scale = 1f;
+        float ty = 0f;
+        float fraction = 0f;
+        float rotation = 0f;
         switch (transition) {
-            case 1: return new float[]{q, 1f, 0f, 0.06f, 0f};
-            case 2: return new float[]{1f, 1f, 0f, 1f, 0f};
-            case 3: return new float[]{0.35f + 0.65f * q,
-                    0.94f + 0.06f * q, 0f, 0f, 0f};
-            case 5: return new float[]{0.4f + 0.6f * q, 1f,
-                    28f * left, 0f, 0f};
-            case 6: return new float[]{0.6f + 0.4f * q, 1f,
-                    dir * 60f * left, 0f, 0f};
-            case 7: return new float[]{0.35f + 0.65f * q,
-                    0.92f + 0.08f * q, 0f, 0f, 0f};
-            case 8: return new float[]{q, 0.99f + 0.01f * q,
-                    0f, 0.12f, 0f};
-            case 9: return new float[]{0.45f + 0.55f * q,
-                    0.985f + 0.015f * q, dir * 18f * left, 0.55f, 0f};
-            case 10: return new float[]{0.45f + 0.55f * q,
-                    0.96f + 0.04f * q, 0f, 0.35f, -dir * 7f * left};
-            case 11: return new float[]{0.5f + 0.5f * q,
-                    0.97f + 0.03f * q, 14f * left, 0.25f, 0f};
-            case 12: return new float[]{0.25f + 0.75f * q,
-                    0.88f + 0.12f * q, 0f, 0f, 0f};
-            case 4: return new float[]{1f, 1f, 0f, 1f, 0f};
-            default: return new float[]{0.75f + 0.25f * q,
-                    0.995f + 0.005f * q, 0f, 0.7f, 0f};
+            case 1: alpha = q; fraction = 0.06f; break;
+            case 2: alpha = 1f; fraction = 1f; break;
+            case 3:
+                alpha = 0.35f + 0.65f * q;
+                scale = 0.94f + 0.06f * q; break;
+            case 5:
+                alpha = 0.4f + 0.6f * q; ty = 28f * left; break;
+            case 6:
+                alpha = 0.6f + 0.4f * q; ty = dir * 60f * left; break;
+            case 7:
+                alpha = 0.35f + 0.65f * q;
+                scale = 0.92f + 0.08f * q; break;
+            case 8:
+                alpha = q; scale = 0.99f + 0.01f * q;
+                fraction = 0.12f; break;
+            case 9:
+                alpha = 0.45f + 0.55f * q;
+                scale = 0.985f + 0.015f * q;
+                ty = dir * 18f * left; fraction = 0.55f; break;
+            case 10:
+                alpha = 0.45f + 0.55f * q;
+                scale = 0.96f + 0.04f * q; fraction = 0.35f;
+                rotation = -dir * 7f * left; break;
+            case 11:
+                alpha = 0.5f + 0.5f * q;
+                scale = 0.97f + 0.03f * q; ty = 14f * left;
+                fraction = 0.25f; break;
+            case 12:
+                alpha = 0.25f + 0.75f * q;
+                scale = 0.88f + 0.12f * q; break;
+            case 4: alpha = 1f; fraction = 1f; break;
+            default:
+                alpha = 0.75f + 0.25f * q;
+                scale = 0.995f + 0.005f * q; fraction = 0.7f; break;
         }
+        out[0] = alpha; out[1] = scale; out[2] = ty;
+        out[3] = fraction; out[4] = rotation;
+        return out;
     }
 }

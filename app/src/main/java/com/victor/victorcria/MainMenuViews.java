@@ -19,6 +19,13 @@ final class MainMenuViews {
     private MainMenuViews() { }
 
     private static int tabsSectionGeneration = 0;
+    // voltar apertado durante o fechamento (560ms) nao some:
+    // fica pendente e desce o proximo nivel ao assentar
+    private static boolean pendingMenuBack = false;
+    // fechar-tudo pedido durante fechamento de um nivel promove
+    // o fechamento em curso (sem camada orfa sobre a tela nova)
+    private static boolean promoteCloseAll = false;
+    private static Runnable pendingCloseAfter = null;
 
     static java.util.List<Integer> menuOrder(MainActivity host) {
         java.util.List<Integer> order = new java.util.ArrayList<>();
@@ -161,10 +168,10 @@ final class MainMenuViews {
             return;
         }
         if (host.mainMenuClosing) {
-            if (after != null) {
-                host.mainHandler.postDelayed(after,
-                        Motion.delay(MenuNavigation.CLOSE_BASE_MS));
-            }
+            if (closeAll) promoteCloseAll = true;
+            // a troca de tela roda ja, animando junto com a
+            // saida em curso (igual ao fechamento inteiro)
+            if (after != null) after.run();
             return;
         }
         host.mainMenuClosing = true;
@@ -209,8 +216,13 @@ final class MainMenuViews {
             top.scrim.animate().alpha(0.0f).setDuration(dur)
                     .setInterpolator(curve).start();
         }
+        final boolean[] finishDone = {false};
         Runnable finish = () -> {
-            if (closeAll) {
+            if (finishDone[0]) return;
+            finishDone[0] = true;
+            boolean all = closeAll || promoteCloseAll;
+            promoteCloseAll = false;
+            if (all) {
                 for (MenuFrame f : host.menuFrames) {
                     if (f.overlay.getParent() instanceof ViewGroup) {
                         ((ViewGroup) f.overlay.getParent())
@@ -235,7 +247,27 @@ final class MainMenuViews {
             }
             syncMenuTop(host);
             host.mainMenuClosing = false;
+            Runnable chained = pendingCloseAfter;
+            pendingCloseAfter = null;
+            if (chained != null) chained.run();
+            if (pendingMenuBack) {
+                pendingMenuBack = false;
+                // segundo voltar legitimo durante o fechamento:
+                // desce o proximo nivel (menu ou conteudo)
+                host.mainHandler.post(() -> {
+                    if (!host.menuFrames.isEmpty()) {
+                        backMenuLevel(host);
+                    } else {
+                        host.handleBack();
+                    }
+                });
+            }
         };
+        // watchdog: se o fim da animacao se perder (geracao
+        // invalidada), o menu nao fica fechando para sempre
+        host.mainHandler.postDelayed(() -> {
+            if (host.mainMenuClosing && !finishDone[0]) finish.run();
+        }, 1500L);
         if (!TransitionAnim.enabled(host) || top.drawer == null) {
             finish.run();
             if (after != null) after.run();
@@ -277,7 +309,11 @@ final class MainMenuViews {
      *  direto ao conteúdo havendo camada anterior. */
     static void backMenuLevel(MainActivity host) {
         MenuFrame top = topFrame(host);
-        if (top == null || host.mainMenuClosing) return;
+        if (top == null) return;
+        if (host.mainMenuClosing) {
+            pendingMenuBack = true;
+            return;
+        }
         if (top.level == MenuNavigation.LEVEL_MAIN
                 && top.nav != null && top.nav.canBack()) {
             top.pageDirection[0] = top.nav.back();
@@ -322,6 +358,9 @@ final class MainMenuViews {
         host.mainMenuDrawer = null;
         host.mainMenuScrim = null;
         host.mainMenuClosing = false;
+        pendingMenuBack = false;
+        promoteCloseAll = false;
+        pendingCloseAfter = null;
         host.recycleMenuBlur();
     }
 
@@ -525,6 +564,9 @@ final class MainMenuViews {
                 && !host.trashOpen && !host.socialWebOpen
                 && !host.viewerController.open
                 && !host.readerController.readerOpen) {
+            // consome a supressao: sem render ela vazava e o
+            // proximo avanco nao empilhava (voltar pulava nivel)
+            host.suppressNavPush = false;
             return; // já está nesta aba: nada a trocar
         }
         goTab(host, tabIndex);
@@ -565,6 +607,9 @@ final class MainMenuViews {
         }
         host.tab = tabIndex;
         host.currentTopic = null;
+        if (tabIndex == MainActivity.TAB_BOARD) {
+            host.boardOpen = false;
+        }
         host.render();
     }
 
@@ -1123,7 +1168,11 @@ final class MainMenuViews {
                         && host.currentTopic == null && !host.trashOpen
                         && !host.socialWebOpen
                         && !host.viewerController.open
-                        && !host.readerController.readerOpen;
+                        && !host.readerController.readerOpen
+                        // prancheta aberta e detalhe, igual pasta:
+                        // tocar em Prancheta volta a lista
+                        && !(tabIndex == MainActivity.TAB_BOARD
+                                && host.boardOpen);
                 String label = BottomNav.TAB_LABELS[tabIndex];
                 String emoji = label.substring(0, label.indexOf(' '));
                 Button item = host.chip(emoji, false);

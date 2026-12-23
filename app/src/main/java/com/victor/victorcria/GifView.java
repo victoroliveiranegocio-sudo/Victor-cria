@@ -44,6 +44,9 @@ public class GifView extends View {
                         anim.setRepeatCount(
                                 AnimatedImageDrawable.REPEAT_INFINITE);
                         webp = anim;
+                        // sem callback o drawable animado nao
+                        // pede redesenho e congela no 1o quadro
+                        webp.setCallback(this);
                     } else {
                         webp = d;
                     }
@@ -128,7 +131,13 @@ public class GifView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        startWebp();
         invalidate();
+    }
+
+    @Override
+    protected boolean verifyDrawable(Drawable who) {
+        return who == webp || super.verifyDrawable(who);
     }
 
     @Override

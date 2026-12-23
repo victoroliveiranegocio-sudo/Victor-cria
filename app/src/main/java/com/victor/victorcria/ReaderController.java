@@ -140,6 +140,10 @@ final class ReaderController {
     final java.util.concurrent.ExecutorService readerPool =
             java.util.concurrent.Executors.newFixedThreadPool(2);
 
+    void shutdownPool() {
+        try { readerPool.shutdownNow(); } catch (Exception ignored) { }
+    }
+
     // Camada de detalhe do zoom: recortes nítidos da região visível
     // desenhados SOBRE a faixa base, na mesma geometria (a faixa não
     // muda de tamanho/escala, então não há snap nem perda de inércia:
@@ -1852,11 +1856,13 @@ final class ReaderController {
                 && this.bookFolderWarning.isEmpty()) {
             this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque no ☰ e em \"Trocar pasta\" e escolha a pasta de novo.";
         }
-        String sig = host.retainedSignatureCore("livros|" + host.query + "|"
+        // sem query nem lista de livros na assinatura: dado
+        // muda no refresh da tela viva; ler uma pagina nao
+        // pode reconstruir a biblioteca ao voltar
+        String sig = host.retainedSignatureCore("livros|"
                 + this.bookSortMode + "|" + host.store.booksFolderUri
                 + "|" + host.store.booksFolderName
-                + "|" + this.bookFolderWarning + "|" + host.openMenus.contains("livros")
-                + "|" + bookListSignature(host.store.books));
+                + "|" + this.bookFolderWarning + "|" + host.openMenus.contains("livros"));
         if (host.revealRetained("livros", sig)) return;
 
         host.clearContentFrame();
@@ -1998,7 +2004,7 @@ final class ReaderController {
 
         host.retainScreen("livros", sig, screenLayout, gridView,
                 bookGridAdapter, emptyMessage, null,
-                () -> refreshFilteredBooks());
+                () -> refreshFilteredBooks(), host::hideKeyboard);
 
     }
 

@@ -541,7 +541,9 @@ public class BackupUtil {
         for (java.util.Map.Entry<String, ?> e : ctx.getSharedPreferences(
                 "victorcria_ui", Context.MODE_PRIVATE).getAll().entrySet()) {
             if (e.getKey().startsWith("lasturl_") && e.getValue() instanceof String) {
-                lastPages.put(e.getKey(), e.getValue());
+                // sem credencial embutida na query do backup
+                lastPages.put(e.getKey(), UrlUtil.stripSensitiveParams(
+                        (String) e.getValue()));
             }
         }
         out.put("ultimasPaginas", lastPages);

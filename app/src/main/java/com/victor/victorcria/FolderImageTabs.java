@@ -17,7 +17,7 @@ final class FolderImageTabs {
     private FolderImageTabs() { }
 
     static void showFoldersTab(MainActivity host) {
-        String sig = host.retainedSignatureCore("pastas|" + host.query + "|"
+        String sig = host.retainedSignatureCore("pastas|"
                 + host.sortMode + "|" + host.reorderFoldersMode + "|"
                 + host.openMenus.contains("pastas"));
         if (host.revealRetained("pastas", sig)) return;
@@ -78,11 +78,12 @@ final class FolderImageTabs {
         host.refreshFilteredTopics();
         host.retainScreen("pastas", sig, screenLayout, gridView,
                 folderAdapter, emptyMessage, null,
-                () -> host.refreshFilteredTopics());
+                () -> host.refreshFilteredTopics(),
+                host::hideKeyboard);
     }
 
     static void showImagesTab(MainActivity host) {
-        String sig = host.retainedSignatureCore("imagens|" + host.query + "|"
+        String sig = host.retainedSignatureCore("imagens|"
                 + host.onlyWithNotes + "|" + host.openMenus.contains("imagens"));
         if (host.revealRetained("imagens", sig)) return;
         host.clearContentFrame();
@@ -126,7 +127,8 @@ final class FolderImageTabs {
         host.refreshFilteredImages();
         host.retainScreen("imagens", sig, screenLayout, imageGrid,
                 imageGridAdapter, emptyMessage, null,
-                () -> host.refreshFilteredImages());
+                () -> host.refreshFilteredImages(),
+                host::hideKeyboard);
     }
 
     static void m201lambda$showFoldersTab$12$comvictorvictorcriaMainActivity(MainActivity host, String str) {

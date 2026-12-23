@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.41.0
+- Deslize de imagens 1:1 responsivo e sincronizado;
+  varredura total: seguranca, navegacao, bateria, memoria,
+  desempenho e crashes corrigidos na raiz.
+
 ## 3.40.0
 - Loja de temas com opcoes a direita e previa ao vivo a
   esquerda em todas as configuracoes; desfoque sem atraso

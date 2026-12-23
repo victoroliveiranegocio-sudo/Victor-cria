@@ -80,10 +80,13 @@ final class BackupViews {
                         + e.getMessage();
             }
             final String done = message;
-            host.runOnUiThread(() -> host.themedDialog()
+            host.runOnUiThread(() -> {
+                if (host.isFinishing() || host.isDestroyed()) return;
+                host.themedDialog()
                     .setTitle("Pasta do app")
                     .setMessage(done)
-                    .setPositiveButton("OK", null).show());
+                    .setPositiveButton("OK", null).show();
+            });
         }).start());
         linearLayout.addView(folderBtn);
         Button scanBtn = host.chip("📥 Ler pasta de entrada (fontes e ícones)", false);
@@ -98,10 +101,13 @@ final class BackupViews {
                             + e.getMessage();
                 }
                 final String done = message;
-                host.runOnUiThread(() -> host.themedDialog()
+                host.runOnUiThread(() -> {
+                    if (host.isFinishing() || host.isDestroyed()) return;
+                    host.themedDialog()
                         .setTitle("Pasta de entrada")
                         .setMessage(done)
-                        .setPositiveButton("OK", null).show());
+                        .setPositiveButton("OK", null).show();
+                });
             });
         });
         linearLayout.addView(scanBtn);

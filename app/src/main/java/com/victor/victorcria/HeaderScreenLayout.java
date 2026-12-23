@@ -322,6 +322,9 @@ final class HeaderScreenLayout extends LinearLayout {
     }
 
     private void refreshFrostIfNeeded() {
+        // tela retida oculta nao captura faixa: era draw+blur
+        // na UI por tela escondida durante a rolagem da visivel
+        if (!isShown()) return;
         if (header == null || headerEmpty || headerCompact
                 || getWidth() <= 0 || header.getMeasuredHeight() <= 0) {
             return;

@@ -34,16 +34,16 @@ public final class Store {
     /** Journal de restauração não pôde ser desfeito/concluído na abertura. */
     public volatile boolean restoreRecoveryFailed = false;
     private final File thumbsDir;
-    public final List<Topic> topics = new ArrayList();
-    public final List<Board> boards = new ArrayList();
-    public final List<Palette> palettes = new ArrayList();
-    public final List<Book> books = new ArrayList();
+    public final List<Topic> topics = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<Board> boards = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<Palette> palettes = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<Book> books = new java.util.concurrent.CopyOnWriteArrayList<>();
     public String profileName = "Victor";
     public String profileFocus = "";
-    public final List<StudyItem> studyItems = new ArrayList();
-    public final List<FavoriteLesson> favoriteLessons = new ArrayList();
+    public final List<StudyItem> studyItems = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<FavoriteLesson> favoriteLessons = new java.util.concurrent.CopyOnWriteArrayList<>();
     public String pinterestUrl = "";
-    public final List<SocialLink> socialLinks = new ArrayList();
+    public final List<SocialLink> socialLinks = new java.util.concurrent.CopyOnWriteArrayList<>();
     public final Map<String, Integer> socialDenseGrid = new HashMap();
     public int folderSortMode = 0;
     public boolean miniPlayerEnabled = true;
@@ -63,15 +63,15 @@ public final class Store {
     public String mascotPackId = ""; // pacote instalado em uso ("" = mascote atual)
     public String profileMascotId = ""; // legado: mascotes de perfil removidos; valor salvo e preservado e ignorado
     public int breakLastEntrySide = -1;
-    public final List<StudyUtil.Entry> studyTime = new ArrayList();
+    public final List<StudyUtil.Entry> studyTime = new java.util.concurrent.CopyOnWriteArrayList<>();
     public boolean trashEnabled = true;
-    public final List<TrashImage> trashImages = new ArrayList();
-    public final List<TrashTopic> trashTopics = new ArrayList();
-    public final List<TrashBoard> trashBoards = new ArrayList();
-    public final List<TrashBook> trashBooks = new ArrayList();
+    public final List<TrashImage> trashImages = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<TrashTopic> trashTopics = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<TrashBoard> trashBoards = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<TrashBook> trashBooks = new java.util.concurrent.CopyOnWriteArrayList<>();
     public String booksFolderUri = "";
     public String booksFolderName = "";
-    public final List<String> excludedBookIds = new ArrayList();
+    public final List<String> excludedBookIds = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public static final class Board {
         public String id;
@@ -79,8 +79,8 @@ public final class Store {
         public float scale = 1.0f;
         public float tx = 0.0f;
         public float ty = 0.0f;
-        public final List<BoardItem> items = new ArrayList();
-        public final List<Connection> connections = new ArrayList();
+        public final List<BoardItem> items = new java.util.concurrent.CopyOnWriteArrayList<>();
+        public final List<Connection> connections = new java.util.concurrent.CopyOnWriteArrayList<>();
         public long createdAt = System.currentTimeMillis();
 
         Board(String str, String str2) {
@@ -212,7 +212,7 @@ public final class Store {
     }
 
     public static final class Palette {
-        public final List<String> colors = new ArrayList();
+        public final List<String> colors = new java.util.concurrent.CopyOnWriteArrayList<>();
         public long createdAt = System.currentTimeMillis();
         public String id;
         public String name;
@@ -256,7 +256,7 @@ public final class Store {
     public static final class Topic {
         public long createdAt;
         public String id;
-        public final List<ImageItem> images = new ArrayList();
+        public final List<ImageItem> images = new java.util.concurrent.CopyOnWriteArrayList<>();
         public String name;
         public long updatedAt;
 
@@ -920,11 +920,6 @@ public final class Store {
         bookThumbFile(book).delete();
     }
 
-    private void permanentDeleteBook(Book book) {
-        preparePermanentDeleteBook(book);
-        deleteBookFiles(book);
-    }
-
     private static Topic topicFromJson(JSONObject jSONObject) {
         Topic topic = new Topic(jSONObject.optString("id", UUID.randomUUID().toString()), jSONObject.optString("name", "Sem nome"));
         topic.createdAt = jSONObject.optLong("createdAt", topic.createdAt);
@@ -1364,6 +1359,14 @@ public final class Store {
                 return t;
             });
     private java.util.concurrent.ScheduledFuture<?> pendingSave;
+    private volatile boolean dirty = false;
+
+    boolean isDirty() { return dirty || pendingSave != null; }
+    void markDirty() { dirty = true; }
+
+    void shutdown() {
+        try { saveExecutor.shutdownNow(); } catch (Exception ignored) { }
+    }
     private java.util.concurrent.ScheduledFuture<?> pendingRetry;
     private volatile boolean frozenForRestore = false;
 
@@ -1392,6 +1395,7 @@ public final class Store {
      *  não trava mais a tela serializando o banco inteiro a cada toque. */
     public synchronized void save() {
         if (frozenForRestore) return;
+        dirty = true;
         if (this.pendingSave != null) this.pendingSave.cancel(false);
         this.pendingSave = this.saveExecutor.schedule(
                 () -> { synchronized (Store.this) { saveNowLocked(); } },
@@ -1428,6 +1432,7 @@ public final class Store {
             if (frozenForRestore) return false;
             try {
                 saveNowLockedOnce();
+                dirty = false;
                 return true;
             } catch (java.util.ConcurrentModificationException cme) {
                 // mutação concorrente durante a serialização: tenta de novo
@@ -1657,6 +1662,8 @@ public final class Store {
                 }
                 FileUtil.syncDir(this.dataFile.getParentFile());
             } finally {
+                try { fileOutputStream.close(); }
+                catch (Exception ignored) { }
             }
         } catch (java.util.ConcurrentModificationException cme) {
             throw cme;

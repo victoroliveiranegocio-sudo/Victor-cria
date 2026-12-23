@@ -708,6 +708,7 @@ final class ColorsController {
                 java.util.List<String> hex = new java.util.ArrayList<>();
                 for (int c : colors) hex.add(String.format("#%06X", c & 0xFFFFFF));
                 host.runOnUiThread(() -> {
+                    if (host.isFinishing() || host.isDestroyed()) return;
                     final android.widget.EditText nameInput = new android.widget.EditText(host);
                     nameInput.setHint("Marca + modelo + quantidade (ex.: Kalour Soft 72 cores)");
                     host.themedDialog()
@@ -735,9 +736,8 @@ final class ColorsController {
                             this.chartLayers.clear();
                             this.chartWeights.clear();
                             this.colorsTopic = 2;
-                            host.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://www.google.com/search?q=" +
-                                    android.net.Uri.encode(name + " cores lápis paleta numeração nome das cores"))));
+                            host.openUrl("https://www.google.com/search?q=" +
+                                    android.net.Uri.encode(name + " cores lápis paleta numeração nome das cores"));
                             host.render();
                         })
                         .setNegativeButton("Cancelar", null)
@@ -773,8 +773,17 @@ final class ColorsController {
                     StringBuilder sb = new StringBuilder();
                     try (java.io.BufferedReader r = new java.io.BufferedReader(
                             new java.io.InputStreamReader(conn.getInputStream(), "UTF-8"))) {
-                        String line;
-                        while ((line = r.readLine()) != null) sb.append(line).append('\n');
+                        // teto de leitura: resposta gigante/lenta
+                        // nao vira memoria nem bateria no aparelho
+                        char[] buf = new char[8192];
+                        int n;
+                        while (sb.length() < 512 * 1024
+                                && (n = r.read(buf)) > 0) {
+                            sb.append(buf, 0, Math.min(n,
+                                    512 * 1024 - sb.length()));
+                        }
+                    } finally {
+                        conn.disconnect();
                     }
                     String html = sb.toString();
                     java.util.regex.Matcher m = java.util.regex.Pattern.compile("#[0-9A-Fa-f]{6}").matcher(html);
@@ -803,10 +812,9 @@ final class ColorsController {
                 if (hexes.isEmpty()) {
                     results.addView(host.text("Não encontrei os tons exatos nas páginas. Abrindo a busca para você conferir no fabricante/loja:", 13.0f, Ui.TEXT_DIM, false));
                     Button open = host.chip("🌐 Abrir busca online", false);
-                    open.setOnClickListener(v -> host.startActivity(new android.content.Intent(
-                        android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://www.google.com/search?q=" +
-                            android.net.Uri.encode(kitName + " tabela de cores numeração fabricante")))));
+                    open.setOnClickListener(v -> host.openUrl(
+                        "https://www.google.com/search?q=" +
+                            android.net.Uri.encode(kitName + " tabela de cores numeração fabricante")));
                     results.addView(open);
                     return;
                 }
@@ -823,10 +831,9 @@ final class ColorsController {
                 });
                 results.addView(save);
                 Button open = host.chip("🌐 Conferir no fabricante/loja", false);
-                open.setOnClickListener(v -> host.startActivity(new android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://www.google.com/search?q=" +
-                        android.net.Uri.encode(kitName + " tabela de cores numeração fabricante")))));
+                open.setOnClickListener(v -> host.openUrl(
+                    "https://www.google.com/search?q=" +
+                        android.net.Uri.encode(kitName + " tabela de cores numeração fabricante")));
                 results.addView(open);
             });
         }).start();
@@ -1311,9 +1318,7 @@ final class ColorsController {
                     String query = (brandInput.getText().toString().trim() + " " +
                         modelInput.getText().toString().trim() + " " +
                         qtyInput.getText().toString().trim() + " cores lápis paleta numeração").trim();
-                    host.startActivity(new android.content.Intent(
-                        android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(query))));
+                    host.openUrl("https://www.google.com/search?q=" + android.net.Uri.encode(query));
                 });
                 brandResults.addView(online);
             }

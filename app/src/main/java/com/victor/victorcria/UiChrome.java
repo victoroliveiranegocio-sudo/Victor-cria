@@ -1091,8 +1091,17 @@ final class UiChrome {
      *  na pilha: voltar/cancelar fecha só o diálogo e revela o
      *  menu; concluir navegando fecha a pilha (ver
      *  MainMenuViews.onMenuStayDialogClosed). */
+    private static final java.util.WeakHashMap<AlertDialog, Boolean>
+            MENU_DIALOG_TRACKED = new java.util.WeakHashMap<>();
+
     static void trackMenuDialog(MainActivity host, AlertDialog dialog) {
         if (host.menuFrames.isEmpty()) return;
+        // dialogo reutilizado nao acumula listener nem conta
+        // duas vezes na mesma exibicao
+        synchronized (MENU_DIALOG_TRACKED) {
+            if (MENU_DIALOG_TRACKED.containsKey(dialog)) return;
+            MENU_DIALOG_TRACKED.put(dialog, Boolean.TRUE);
+        }
         // dialogo novo cancela o fechamento STAY agendado do
         // anterior (corrida dos 180ms)
         host.menuStayGeneration++;
@@ -1102,6 +1111,10 @@ final class UiChrome {
                         new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { }
             @Override public void onViewDetachedFromWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+                synchronized (MENU_DIALOG_TRACKED) {
+                    MENU_DIALOG_TRACKED.remove(dialog);
+                }
                 host.menuStayDialogs =
                         Math.max(0, host.menuStayDialogs - 1);
                 host.onMenuStayDialogClosed();

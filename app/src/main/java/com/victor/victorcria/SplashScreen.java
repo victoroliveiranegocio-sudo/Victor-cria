@@ -142,6 +142,9 @@ final class SplashScreen {
     static final class WaveView extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path wavePath = new Path();
+        private final long shownAt =
+                android.os.SystemClock.uptimeMillis();
 
         WaveView(MainActivity host) {
             super(host);
@@ -158,8 +161,12 @@ final class SplashScreen {
                     StartScreenPolicy.splitYPx(h));
             // animacao calma das ondas so com a tela inicial na
             // tela e sem animacoes reduzidas; fora dela, parada
+            // onda nao anima para sempre: 45s sem sair da tela
+            // inicial ela assenta (bateria com tela acesa)
             if (isAttachedToWindow() && host.splashShowing
                     && !host.animationsReduced()
+                    && android.os.SystemClock.uptimeMillis() - shownAt
+                            < 45000L
                     && getVisibility() == VISIBLE) {
                 // onda calma nao precisa de 60fps em tela
                 // cheia: ~30fps so na faixa da divisao
@@ -188,7 +195,8 @@ final class SplashScreen {
                                 * host.dp(3);
                 float sway = (float) Math.sin(
                         phase * 0.9f + phases[i]) * h * 0.012f;
-                Path wave = new Path();
+                Path wave = wavePath;
+                wave.reset();
                 wave.moveTo(-w * 0.04f,
                         split + h * 0.035f + off + sway);
                 wave.cubicTo(w * 0.22f,

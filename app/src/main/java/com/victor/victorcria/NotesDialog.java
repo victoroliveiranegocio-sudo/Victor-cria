@@ -152,6 +152,13 @@ final class NotesDialog {
         int yOff = (int) (host.getResources().getDisplayMetrics().heightPixels * 0.55f);
         drag[2] = xOff;
         drag[3] = yOff;
+        // um popup de notas por vez; fechar avisa e limpa a ref
+        if (host.notesPopup != null && host.notesPopup.isShowing()) {
+            host.notesPopup.dismiss();
+        }
+        popup.setOnDismissListener(() -> {
+            if (host.notesPopup == popup) host.notesPopup = null;
+        });
         popup.showAtLocation(host.contentFrame, android.view.Gravity.TOP | android.view.Gravity.START, xOff, yOff);
         host.notesPopup = popup;
         box.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);

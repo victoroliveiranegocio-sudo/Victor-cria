@@ -23,10 +23,21 @@ public final class PdfFileProvider extends ContentProvider {
         if (name == null || name.contains("/") || name.contains("..")) {
             throw new FileNotFoundException();
         }
-        String dir = uri.getPathSegments().size() > 1
-                && "img".equals(uri.getPathSegments().get(0))
-                ? "images" : "books";
-        File file = new File(new File(getContext().getFilesDir(), dir), name);
+        boolean image = uri.getPathSegments().size() > 1
+                && "img".equals(uri.getPathSegments().get(0));
+        File base = new File(getContext().getFilesDir(),
+                image ? "images" : "books");
+        File file = new File(base, name);
+        try {
+            // contencao canonica: symlink/nome esperto nao sai
+            // da pasta servida
+            if (!file.getCanonicalPath().startsWith(
+                    base.getCanonicalPath() + File.separator)) {
+                throw new FileNotFoundException();
+            }
+        } catch (java.io.IOException e) {
+            throw new FileNotFoundException();
+        }
         if (!file.isFile()) throw new FileNotFoundException();
         int parsed;
         try {
@@ -35,6 +46,10 @@ public final class PdfFileProvider extends ContentProvider {
         } catch (IllegalArgumentException e) {
             parsed = ParcelFileDescriptor.MODE_READ_ONLY;
         }
+        // livro e somente leitura sempre: quem recebeu a URI
+        // para ler nao pode truncar/gravar o arquivo do app.
+        // Foto mantem escrita (editor externo grava de volta).
+        if (!image) parsed = ParcelFileDescriptor.MODE_READ_ONLY;
         return ParcelFileDescriptor.open(file, parsed);
     }
 

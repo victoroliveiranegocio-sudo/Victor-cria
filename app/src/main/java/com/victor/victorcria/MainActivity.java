@@ -1333,25 +1333,39 @@ public class MainActivity extends Activity {
             if (extractFirstUrl.isEmpty()) {
                 return;
             }
-            if (NetUtil.isPinterestUrl(extractFirstUrl) && !NetUtil.isDirectImageUrl(extractFirstUrl)) {
-                this.tab = TAB_PROFILE;
-                render();
-                startPinterestImport(extractFirstUrl);
-            } else {
-                if (NetUtil.isDirectImageUrl(extractFirstUrl)) {
-                    NetUtil.WebImage webImageFromUrl = NetUtil.webImageFromUrl(extractFirstUrl);
-                    if (webImageFromUrl != null) {
-                        askFolderAndDownload(Collections.singletonList(webImageFromUrl), "Imagem compartilhada");
-                        return;
-                    }
-                    return;
+            if (NetUtil.isDirectImageUrl(extractFirstUrl)) {
+                NetUtil.WebImage webImageFromUrl = NetUtil.webImageFromUrl(extractFirstUrl);
+                if (webImageFromUrl != null) {
+                    // o seletor de pasta ja e a confirmacao
+                    askFolderAndDownload(Collections.singletonList(webImageFromUrl), "Imagem compartilhada");
                 }
-                String normalizeSocialUrl = NetUtil.normalizeSocialUrl(extractFirstUrl);
-                if (normalizeSocialUrl.isEmpty()) {
-                    return;
-                }
-                openSocialUrl("Link compartilhado", normalizeSocialUrl);
+                return;
             }
+            // link vindo de outro app: confirma mostrando o
+            // dominio antes de abrir na sessao logada/importar
+            // (intent forjado nao navega sozinho)
+            final String sharedUrl = extractFirstUrl;
+            String domain = UrlUtil.domainOf(sharedUrl);
+            themedDialog().setTitle("Link compartilhado")
+                    .setMessage("Abrir " + (domain.isEmpty()
+                            ? "este link" : domain)
+                            + " dentro do VICTOR CRIA?")
+                    .setPositiveButton("Abrir", (d, w) -> {
+                        if (NetUtil.isPinterestUrl(sharedUrl)) {
+                            this.tab = TAB_PROFILE;
+                            render();
+                            startPinterestImport(sharedUrl);
+                            return;
+                        }
+                        String normalized =
+                                NetUtil.normalizeSocialUrl(sharedUrl);
+                        if (!normalized.isEmpty()) {
+                            openSocialUrl("Link compartilhado",
+                                    normalized);
+                        }
+                    })
+                    .setNegativeButton("Cancelar", null)
+                    .show();
         }
     }
 
@@ -1399,7 +1413,7 @@ public class MainActivity extends Activity {
         this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda164
             @Override // java.lang.Runnable
             public final void run() {
-                try { MainActivity.this.m98lambda$importProfilePhoto$124$comvictorvictorcriaMainActivity(uri); } catch (Exception e) { }
+                MainActivity.this.m98lambda$importProfilePhoto$124$comvictorvictorcriaMainActivity(uri);
             }
         });
     }
@@ -1775,15 +1789,17 @@ public class MainActivity extends Activity {
             boolean ok = false;
             java.io.File tmp = new java.io.File(this.store.profileCoverFile().getParentFile(),
                     "profile-cover.tmp");
-            try (java.io.InputStream in = new java.io.FileInputStream(src);
-                 java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
-                byte[] buf = new byte[65536]; int r;
-                while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-                out.flush();
+            try (java.io.InputStream in = new java.io.FileInputStream(src)) {
+                FileUtil.copyLimitedToFile(in, tmp,
+                        FileUtil.MAX_IMAGE_BYTES, null);
             } catch (Exception ignored) { }
             // só substitui a capa atual se a nova for imagem válida
             if (FileUtil.isDecodableImage(tmp)) {
-                ok = tmp.renameTo(this.store.profileCoverFile());
+                try {
+                    FileUtil.atomicReplace(tmp,
+                            this.store.profileCoverFile());
+                    ok = true;
+                } catch (Exception ignored) { }
             }
             if (!ok) tmp.delete();
             final boolean done = ok;
@@ -2453,7 +2469,14 @@ public class MainActivity extends Activity {
         for (int i = this.contentFrame.getChildCount() - 1; i >= 0; i--) {
             android.view.View child = this.contentFrame.getChildAt(i);
             if (child == s.root) continue;
-            if (isRetainedRoot(child)) {
+            Object childTag = child.getTag();
+            if (isRetainedRoot(child)
+                    || (childTag instanceof String
+                            && ((String) childTag)
+                                    .startsWith("vc-social:"))) {
+                // frame de site fica anexado e oculto igual ao
+                // clearContentFrame: desanexar o WebView trazia
+                // o quadro branco ao voltar ao site
                 if (child.getVisibility() == android.view.View.VISIBLE) {
                     RetainedScreen hidden = retainedForRoot(child);
                     if (hidden != null) hidden.runOnHide();
@@ -2813,13 +2836,25 @@ public class MainActivity extends Activity {
      *  fim do onPause, para nenhum backup sair atrasado nem perder o
      *  trecho final se o processo morrer em segundo plano. */
     public boolean flushAllPendingSaves() {
+        return flushAllPendingSaves(true);
+    }
+
+    /** force=false: so grava (serializa+fsync na UI) se algo
+     *  mudou desde a ultima gravacao — o onPause chamava duas
+     *  vezes e pagava o banco inteiro em dobro a cada pausa. */
+    boolean flushAllPendingSaves(boolean force) {
         if (this.store == null || this.restoringBackup) return false;
         accumulateStudyTime();
+        if (this.studyUnsaved) this.store.markDirty();
         this.studyUnsaved = false;
         if (this.readerController != null && this.readerController.readerOpen
-                && this.readerController.readerBook != null) {
+                && this.readerController.readerBook != null
+                && this.readerController.readerBook.lastPage
+                        != this.readerController.readerPage) {
             this.readerController.readerBook.lastPage = this.readerController.readerPage;
+            this.store.markDirty();
         }
+        if (!force && !this.store.isDirty()) return true;
         return this.store.saveNow();
     }
 
@@ -3343,11 +3378,18 @@ public class MainActivity extends Activity {
 
     /** Foto da tela atual para a pilha de navegação. */
     NavStack.Entry navEntryNow() {
+        // normalizada: prancheta so conta na aba Prancheta aberta
+        // e topico de cores so na aba Cores — estado velho de
+        // outra aba gerava niveis duplicados que o voltar
+        // consumia sem mudanca visivel
+        boolean boardHere = this.tab == TAB_BOARD && this.boardOpen
+                && this.currentBoard != null;
         return new NavStack.Entry(this.tab,
                 this.currentTopic == null ? null : this.currentTopic.id,
-                this.currentBoard == null ? null : this.currentBoard.id,
-                this.boardOpen, this.trashOpen,
-                this.colorsController.colorsTopic);
+                boardHere ? this.currentBoard.id : null,
+                boardHere, this.trashOpen,
+                this.tab == TAB_COLORS
+                        ? this.colorsController.colorsTopic : 0);
     }
 
     String navKeyNow() { return navEntryNow().key(); }
@@ -3460,7 +3502,21 @@ public class MainActivity extends Activity {
             // acesso anterior era a raiz: voltar retorna a nova
             // tela inicial sustentada (hero), um nivel — nao ao
             // menu antigo nem direto a confirmacao de saida, que
-            // so aparece voltando a partir do hero-base
+            // so aparece voltando a partir do hero-base. O estado
+            // de detalhe (lixeira/pasta/prancheta) limpa ANTES:
+            // sem isso ele ficava aberto atras do hero e o
+            // proximo voltar pedia saida em vez de retornar
+            this.suppressNavPush = true;
+            this.exitSelection();
+            this.reorderImagesMode = false;
+            this.reorderFoldersMode = false;
+            this.appFullscreen = false;
+            this.boardFullscreen = false;
+            this.trashOpen = false;
+            this.currentTopic = null;
+            this.boardOpen = false;
+            this.tab = TAB_PROFILE;
+            render();
             showStartHubBase();
             return true;
         }
@@ -3481,6 +3537,7 @@ public class MainActivity extends Activity {
             }
             if (this.currentTopic == null) this.tab = TAB_FOLDERS;
         }
+        if (prev.boardId == null) this.currentBoard = null;
         if (prev.boardId != null) {
             for (Store.Board b : this.store.boards) {
                 if (prev.boardId.equals(b.id)) {
@@ -4105,73 +4162,28 @@ public class MainActivity extends Activity {
     }
 
     /* renamed from: lambda$importProfilePhoto$124$com-victor-victorcria-MainActivity, reason: not valid java name */
-    /* synthetic */ void m98lambda$importProfilePhoto$124$comvictorvictorcriaMainActivity(Uri uri) throws Exception {
-        InputStream openInputStream = null;
-        FileOutputStream fileOutputStream = null;
+    /* synthetic */ void m98lambda$importProfilePhoto$124$comvictorvictorcriaMainActivity(Uri uri) {
+        // copia com teto + troca atomica: falha nunca apaga a
+        // foto antiga nem deixa arquivo gigante/truncado
         File profilePhotoFile = this.store.profilePhotoFile();
-        File file = new File(profilePhotoFile.getParentFile(), "profile-photo.tmp");
-        boolean z = false;
-        try {
-            openInputStream = getContentResolver().openInputStream(uri);
-            try {
-                fileOutputStream = new FileOutputStream(file);
-                try {
-                } finally {
-                }
-            } catch (Throwable th) {
-                if (openInputStream != null) {
-                    try {
-                        openInputStream.close();
-                    } catch (Throwable th2) {
-                        th.addSuppressed(th2);
-                    }
-                }
-                throw new RuntimeException(th);
-            }
-        } catch (Exception unused) {
-            if (file.exists()) {
-                file.delete();
-            }
-        } catch (Throwable th3) {
-            if (file.exists()) {
-                file.delete();
-            }
-            throw th3;
+        File tmp = new File(profilePhotoFile.getParentFile(),
+                "profile-photo.tmp");
+        boolean ok = false;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new IllegalStateException("sem acesso");
+            FileUtil.copyLimitedToFile(in, tmp,
+                    FileUtil.MAX_IMAGE_BYTES, null);
+            ok = tmp.length() > 0
+                    && ImageUtil.decodeSampled(tmp, 128) != null;
+            if (ok) FileUtil.atomicReplace(tmp, profilePhotoFile);
+        } catch (Exception e) {
+            ok = false;
+        } finally {
+            if (tmp.exists()) tmp.delete();
         }
-        if (openInputStream == null) {
-            throw new IllegalStateException("sem acesso");
-        }
-        byte[] bArr = new byte[65536];
-        while (true) {
-            int read = openInputStream.read(bArr);
-            if (read <= 0) {
-                break;
-            } else {
-                fileOutputStream.write(bArr, 0, read);
-            }
-        }
-        boolean z2 = file.length() > 0 && ImageUtil.decodeSampled(file, 128) != null;
-        if (z2) {
-            if (profilePhotoFile.exists()) {
-                profilePhotoFile.delete();
-            }
-            z2 = file.renameTo(profilePhotoFile);
-        }
-        fileOutputStream.close();
-        if (openInputStream != null) {
-            openInputStream.close();
-        }
-        if (file.exists()) {
-            file.delete();
-        }
-        z = z2;
-        final boolean fz = z;
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda152
-            @Override // java.lang.Runnable
-            public final void run() {
-                MainActivity.this.m97lambda$importProfilePhoto$123$comvictorvictorcriaMainActivity(fz);
-            }
-        });
+        final boolean fz = ok;
+        runOnUiThread(() ->
+                m97lambda$importProfilePhoto$123$comvictorvictorcriaMainActivity(fz));
     }
 
 
@@ -4809,7 +4821,14 @@ public class MainActivity extends Activity {
             return;
         }
         if (i == REQ_IMPORT_BACKUP && intent.getData() != null) {
-            BackupRestore.restoreFrom(this, intent.getData());
+            final android.net.Uri backupUri = intent.getData();
+            themedDialog().setTitle("Restaurar este backup?")
+                    .setMessage("A restauração respeita o escopo do arquivo: backup de todos os dados substitui tudo; apenas mídias ou apenas sites mexem só naquela parte, sem apagar o resto. Se quiser, faça um backup local antes. O ZIP de backup não tem senha: guarde-o em lugar seguro.")
+                    .setPositiveButton("Restaurar",
+                            (d, w) -> BackupRestore.restoreFrom(
+                                    this, backupUri))
+                    .setNegativeButton("Cancelar", null)
+                    .show();
             return;
         }
         if (i == REQ_PICK_COLOR_IMAGE) {
@@ -4826,11 +4845,11 @@ public class MainActivity extends Activity {
                     boolean ok = false;
                     java.io.File tmp = new java.io.File(this.store.profileCoverFile().getParentFile(),
                             "profile-cover.tmp");
-                    try (java.io.InputStream in = getContentResolver().openInputStream(coverUri);
-                         java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
-                        byte[] buf = new byte[65536]; int r;
-                        while (in != null && (r = in.read(buf)) > 0) out.write(buf, 0, r);
-                        out.flush();
+                    try (java.io.InputStream in = getContentResolver().openInputStream(coverUri)) {
+                        if (in != null) {
+                            FileUtil.copyLimitedToFile(in, tmp,
+                                    FileUtil.MAX_IMAGE_BYTES, null);
+                        }
                     } catch (Exception ignored) { }
                     if (FileUtil.isDecodableImage(tmp)) {
                         ok = tmp.renameTo(this.store.profileCoverFile());
@@ -5101,6 +5120,10 @@ public class MainActivity extends Activity {
             this.boardView.release();
             this.boardView = null;
         }
+        this.viewerController.shutdownPool();
+        this.readerController.shutdownPool();
+        try { this.store.flushSave(); } catch (Exception ignored) { }
+        this.store.shutdown();
         super.onDestroy();
         this.ioPool.shutdownNow();
         this.thumbPool.shutdownNow();
@@ -5143,7 +5166,7 @@ public class MainActivity extends Activity {
         } catch (Exception unused) {
         }
         // estudo + página do leitor acumulados ANTES do flush final síncrono
-        flushAllPendingSaves();
+        flushAllPendingSaves(false);
     }
 
     @Override // android.app.Activity
@@ -5152,8 +5175,13 @@ public class MainActivity extends Activity {
         // pressão de memória: devolve caches em vez de esperar o sistema matar
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             dropRetainedScreens(true);
+            this.viewerController.trimPreviews();
+            ColorWheelView.clearCachedWheel();
             this.thumbCache.trimToSize(this.thumbCache.size() / 2);
             if (this.boardView != null) this.boardView.trimCache();
+            InstalledIconPacks.trimCache();
+            ArtisticGlyphs.trimCache();
+            SiteFavicons.trimCache();
         }
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
             // pressão crítica: destrói abas inativas (página/rolagem

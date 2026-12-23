@@ -470,7 +470,14 @@ final class SocialBrowser {
                             webView.getScrollY(), keepY)) {
                 webView.scrollTo(keepX, keepY);
             }
-            host.mainHandler.postDelayed(loop[0], 50L);
+            // 150ms basta atras da camada opaca; em segundo
+            // plano nao reagenda (resume nao precisa: guard so
+            // vale com janela/grade aberta em primeiro plano)
+            if (host.appForeground) {
+                host.mainHandler.postDelayed(loop[0], 150L);
+            } else {
+                host.mainHandler.postDelayed(loop[0], 1000L);
+            }
         };
         loop[0].run();
         return gen;
@@ -1426,6 +1433,23 @@ final class SocialBrowser {
     /** Download vindo do site: trava por link e conclusão sem
      *  arrancar o usuário da página/aba (ThemeStore.finishDownload
      *  só abre loja/diálogo no contexto da loja). */
+    /** Pacote vindo do site so instala com confirmacao: pagina
+     *  pode disparar download por JS sem clique do usuario. */
+    private static void confirmSocialDownload(MainActivity host,
+                                              String url, String title,
+                                              SocialDownloadWork work) {
+        String domain = UrlUtil.domainOf(url == null ? "" : url);
+        host.themedDialog().setTitle(title)
+                .setMessage("Baixar e instalar este pacote de "
+                        + (domain.isEmpty() ? "um site" : domain)
+                        + "? Ele entra validado, sem executar código.")
+                .setPositiveButton("Baixar e instalar",
+                        (d, w) -> runSocialDownload(
+                                host, url, title, work))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     private static void runSocialDownload(MainActivity host, String url,
                                           String title,
                                           SocialDownloadWork work) {
@@ -1460,7 +1484,7 @@ final class SocialBrowser {
         // stickers) cai no fluxo isolado do "+ mascotes", validado
         // igual; página congelada e imagem/grade intocadas abaixo
         if (MascotPack.looksLikeMascotDownload(str, str4)) {
-            runSocialDownload(host, str, "Mascote",
+            confirmSocialDownload(host, str, "Mascote",
                     () -> InstalledMascotPacks
                             .downloadAndInstall(host, str, str4));
             return;
@@ -1468,7 +1492,7 @@ final class SocialBrowser {
         // fundo gerado por IA (.vcfundo/geracao-ia) cai na pasta
         // GERAÇÃO POR IA, validado; página/imagem/grade intocadas
         if (AiBackgrounds.looksLikeAiBackgroundDownload(str, str4)) {
-            runSocialDownload(host, str, "Fundo por IA",
+            confirmSocialDownload(host, str, "Fundo por IA",
                     () -> InstalledAiBackgrounds
                             .downloadAndInstall(host, str));
             return;
@@ -1478,7 +1502,7 @@ final class SocialBrowser {
         // download é desviado: a página fica congelada onde parou,
         // sem recarregar, e imagem/grade seguem intocadas abaixo
         if (InstalledIconPacks.looksLikeIconDownload(str, str3, str4)) {
-            runSocialDownload(host, str, "Ícones do link",
+            confirmSocialDownload(host, str, "Ícones do link",
                     () -> InstalledIconPacks
                             .downloadAndInstall(host, str, str3));
             return;
@@ -1487,7 +1511,7 @@ final class SocialBrowser {
         // instalar do "+ fontes", validado igual ao seletor do celular
         // (ZIP com icones.json dentro delega aos ícones lá dentro)
         if (InstalledThemes.looksLikeThemeDownload(str, str3, str4)) {
-            runSocialDownload(host, str, "Fontes e temas do link",
+            confirmSocialDownload(host, str, "Fontes e temas do link",
                     () -> InstalledThemes
                             .downloadAndInstall(host, str, str3));
             return;

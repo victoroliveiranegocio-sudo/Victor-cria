@@ -12,6 +12,15 @@ public final class UrlUtilTest {
                 "https://br.pinterest.com/pin/1"), "outro site não contamina");
         check(UrlUtil.plausibleResumeUrl("https://pin.it/abc",
                 "https://br.pinterest.com/pin/1"), "pin.it redireciona");
+        check(UrlUtil.stripSensitiveParams(
+                "https://x.com/p?q=mao&access_token=abc&code=123")
+                .equals("https://x.com/p?q=mao"),
+                "backup sem token/code na query");
+        check(UrlUtil.stripSensitiveParams("https://x.com/p?token=abc")
+                .equals("https://x.com/p"), "query so sensivel some");
+        check(UrlUtil.stripSensitiveParams("https://x.com/p?q=mao#topo")
+                .equals("https://x.com/p?q=mao#topo"),
+                "query comum e fragmento ficam");
         System.out.println("UrlUtilTest: todos passaram");
     }
 

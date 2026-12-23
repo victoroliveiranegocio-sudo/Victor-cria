@@ -73,6 +73,10 @@ final class ArtisticGlyphs {
     private static final Paint BLIT = new Paint(
             Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
+    static void trimCache() {
+        synchronized (ICON_CACHE) { ICON_CACHE.clear(); }
+    }
+
     static void drawOnSurface(Canvas canvas, int glyph, int set,
                               int sizePx, int alpha, int surfaceBg) {
         if (sizePx <= 0 || alpha <= 0) return;

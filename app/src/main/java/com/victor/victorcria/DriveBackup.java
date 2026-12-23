@@ -141,7 +141,13 @@ public class DriveBackup {
     public static List<Account> accounts(Context ctx) {
         List<Account> out = new ArrayList<>();
         try {
-            JSONArray arr = new JSONArray(prefs(ctx).getString("accounts", "[]"));
+            String stored = prefs(ctx).getString("accounts", "[]");
+            boolean legacyPlain = stored != null
+                    && !SecretBox.isSealed(stored)
+                    && stored.trim().length() > 2;
+            String json = SecretBox.open(stored);
+            if (json == null) return out;
+            JSONArray arr = new JSONArray(json);
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null || o.optString("email").isEmpty()) continue;
@@ -151,6 +157,11 @@ public class DriveBackup {
                 a.accessToken = o.optString("access", "");
                 a.expiresAt = o.optLong("expires", 0);
                 out.add(a);
+            }
+            // migracao: tokens antigos em claro regravam cifrados
+            if (legacyPlain && !out.isEmpty()) {
+                try { saveAccounts(ctx, out); }
+                catch (Exception ignored) { }
             }
         } catch (Exception ignored) { }
         return out;
@@ -172,7 +183,9 @@ public class DriveBackup {
                 o.put("expires", a.expiresAt);
                 arr.put(o);
             }
-            if (!prefs(ctx).edit().putString("accounts", arr.toString())
+            String sealed = SecretBox.seal(arr.toString());
+            if (!prefs(ctx).edit().putString("accounts",
+                    sealed != null ? sealed : arr.toString())
                     .commit()) {
                 throw new IOException("Não consegui gravar a conta do Drive.");
             }
@@ -743,8 +756,10 @@ public class DriveBackup {
     private static boolean saveSession(Context ctx, Account a, int scope,
                                     boolean leve, long total, String md5,
                                     String session, String name) {
+        String sealedSession = SecretBox.seal(session);
         return prefs(ctx).edit()
-                .putString("upload_session", session)
+                .putString("upload_session",
+                        sealedSession != null ? sealedSession : session)
                 .putString("upload_name", name)
                 .putString("upload_account", a.email)
                 .putInt("upload_scope", scope)
@@ -758,7 +773,8 @@ public class DriveBackup {
     private static String reusableSession(Context ctx, Account a, int scope,
                                           boolean leve, long total, String md5) {
         SharedPreferences p = prefs(ctx);
-        String session = p.getString("upload_session", "");
+        String session = SecretBox.open(
+                p.getString("upload_session", ""));
         if (session == null || session.isEmpty()) return null;
         long age = System.currentTimeMillis() - p.getLong("upload_at", 0);
         boolean same = a.email.equals(p.getString("upload_account", ""))

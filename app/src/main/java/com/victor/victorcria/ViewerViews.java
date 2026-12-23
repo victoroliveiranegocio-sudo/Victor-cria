@@ -67,16 +67,23 @@ final class ViewerViews {
             final ZoomImageView zoom, final ImageView prevPreview,
             final ImageView nextPreview, final SwipeHost host) {
         return new ZoomImageView.OnSwipePageListener() {
+            private final float[] styleScratch = new float[5];
+            private ImageView shownPreview = null;
             @Override public boolean canSwipe(int direction) {
                 return host.canSwipe(direction);
             }
             private void hide(ImageView preview) {
+                // ja escondida: nao tocar em nada. Antes cada
+                // evento do dedo reaplicava alpha/translacao/
+                // escala/camada na previa escondida, invalidando
+                // a tela no meio do gesto
+                if (shownPreview != preview
+                        && preview.getVisibility() == 8) return;
+                if (shownPreview == preview) shownPreview = null;
                 // defesa em profundidade: GONE + alpha 0 + fora da
                 // tela + sem camada de hardware (camada cacheada já
                 // vazou fragmento nítido no letterbox mesmo GONE)
-                if (preview.getVisibility() != 8) {
-                    preview.setVisibility(8);
-                }
+                preview.setVisibility(8);
                 preview.setAlpha(0f);
                 preview.setTranslationX(100000f);
                 preview.setTranslationY(0f);
@@ -93,20 +100,25 @@ final class ViewerViews {
                 // assentando em identidade exata ao trocar
                 int width = Math.max(1, zoom.getWidth());
                 float progress = Math.min(1f, Math.abs(dx) / width);
-                float[] style = Motion.incomingSwipeStyle(
-                        Appearance.transition, progress, direction);
+                float density = zoom.getResources()
+                        .getDisplayMetrics().density;
+                float[] style = Motion.incomingSwipeStyleInto(
+                        Appearance.transition, progress, direction,
+                        styleScratch);
                 preview.setTranslationX(direction * width * style[3]
                         * (1f - progress));
-                preview.setTranslationY(style[2]
-                        * zoom.getResources().getDisplayMetrics().density);
+                preview.setTranslationY(style[2] * density);
                 preview.setAlpha(style[0]);
                 preview.setScaleX(style[1]);
                 preview.setScaleY(style[1]);
-                preview.setCameraDistance(900f
-                        * zoom.getResources().getDisplayMetrics().density);
                 preview.setRotationY(style[4]);
-                preview.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-                if (preview.getVisibility() != 0) {
+                if (shownPreview != preview) {
+                    // camada/distancia so na virada para visivel,
+                    // nao a cada evento do dedo
+                    shownPreview = preview;
+                    preview.setCameraDistance(900f * density);
+                    preview.setLayerType(
+                            View.LAYER_TYPE_HARDWARE, null);
                     preview.setVisibility(0);
                 }
             }
