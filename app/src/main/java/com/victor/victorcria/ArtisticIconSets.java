@@ -30,7 +30,7 @@ final class ArtisticIconSets {
     static final int COUNT = 8;
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
 
     static final class Set {
         final String id, label, inspiration, description;

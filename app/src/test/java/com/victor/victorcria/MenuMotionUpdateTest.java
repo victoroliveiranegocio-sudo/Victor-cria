@@ -37,11 +37,22 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.gridTarget(0, 11, 2, 0f, 100f, 100f, 100f) == 2, "uma linha p/ baixo = +2");
         ok(MenuNavigation.gridTarget(0, 11, 2, 100f, 0f, 100f, 100f) == 1, "uma coluna p/ direita = +1");
         ok(MenuNavigation.gridTarget(5, 11, 2, -500f, -500f, 100f, 100f) == 0, "preso no inicio");
-        ok(MenuNavigation.submenuWidthDp(360) == 336, "popup cabe no celular");
-        ok(MenuNavigation.submenuWidthDp(1200) == 360, "popup nao cobre tela larga");
-        ok(MenuNavigation.submenuWidthDp(240) == 260, "popup minimo legivel");
-        ok(MenuNavigation.submenuMaxHeightDp(800) == 624, "popup sobra tela atras");
-        ok(MenuNavigation.submenuMaxHeightDp(2000) == 640, "popup altura teto");
+        ok(MenuNavigation.submenuWidthDp(360) == 295,
+                "popup mais estreito no celular");
+        ok(MenuNavigation.submenuWidthDp(1200) == 304,
+                "popup nao cobre tela larga");
+        ok(MenuNavigation.submenuWidthDp(240) == 216,
+                "popup minimo legivel sem passar da tela");
+        ok(MenuNavigation.submenuMaxHeightDp(800) == 736,
+                "popup mais longo, quase a tela toda");
+        ok(MenuNavigation.submenuMaxHeightDp(2000) == 860,
+                "popup altura teto");
+        ok(MenuNavigation.cascadeWidthDp(295, 83) == 96,
+                "cascata inteira dentro do popup estreito");
+        ok(MenuNavigation.cascadeIconDp(96, 158) == 82,
+                "icone da cascata nunca passa da coluna");
+        ok(MenuNavigation.cascadeIconDp(96, 62) == 62,
+                "icone menor da cascata nao cresce a forca");
         ok(MenuNavigation.gridTarget(5, 11, 2, 500f, 500f, 100f, 100f) == 10, "preso no fim");
         ok(MenuNavigation.gridTarget(3, 11, 2, 10f, 10f, 100f, 100f) == 3, "arrasto curto fica");
 

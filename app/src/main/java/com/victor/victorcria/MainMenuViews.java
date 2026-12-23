@@ -494,7 +494,7 @@ final class MainMenuViews {
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         View scrim = new View(host);
-        scrim.setBackgroundColor(ColorUtil.withAlpha(0xFF000000, 72));
+        scrim.setBackgroundColor(ColorUtil.withAlpha(UiChrome.backgroundTint(host), 72));
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
@@ -983,18 +983,17 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // cascata de ícones (esquerda) + submenus (direita),
-        // sem passar da tela: em tela estreita os submenus
-        // encolhem, a cascata continua alcançável
-        int cascadeW = Math.max(64, Design.navIconDp(true,
-                Appearance.navIconPercent) + 20);
-        int popupW = Math.min(screenWDp - 16,
-                cascadeW + MenuNavigation.submenuWidthDp(screenWDp));
+        // popup mais estreito e mais longo: largura total da
+        // regra pura (cascata + submenus dentro dela), altura
+        // quase a tela toda; cascata inteira, sem corte
+        int popupW = MenuNavigation.submenuWidthDp(screenWDp);
+        int cascadeW = MenuNavigation.cascadeWidthDp(popupW,
+                Design.navIconDp(true, Appearance.navIconPercent));
         int popupH = MenuNavigation.submenuMaxHeightDp(screenHDp);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
-        card.setPadding(host.dp(Design.SPACE_S), host.dp(Design.CARD_PAD_V_DP),
-                host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
+        card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),
+                host.dp(12), host.dp(Design.SPACE_M));
         card.setBackground(UiChrome.popupBg(host));
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(true);
@@ -1004,9 +1003,14 @@ final class MainMenuViews {
         // --- cascata das abas: só ícones, ordem salva ---
         ScrollView cascadeScroll = new ElasticScrollView(host);
         cascadeScroll.setVerticalScrollBarEnabled(false);
+        cascadeScroll.setClipToPadding(false);
+        cascadeScroll.setPadding(0, 0, 0, 0);
         LinearLayout cascade = new LinearLayout(host);
         cascade.setOrientation(1);
         cascade.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        cascade.setPadding(0, 0, 0, 0);
+        cascade.setClipChildren(false);
+        cascade.setClipToPadding(false);
         cascadeScroll.addView(cascade);
         columns.addView(cascadeScroll, new LinearLayout.LayoutParams(
                 host.dp(cascadeW), -1));
@@ -1066,13 +1070,11 @@ final class MainMenuViews {
                 host.touchDp(footHomeCell)));
         View footSpacerR = new View(host);
         foot.addView(footSpacerR, new LinearLayout.LayoutParams(0, 1, 1.0f));
-        android.widget.TextView hint = host.text(
-                "aba vai direto, sem fechar",
-                11.0f, Ui.TEXT_DIM, false);
-        hint.setGravity(android.view.Gravity.END
-                | android.view.Gravity.CENTER_VERTICAL);
-        foot.addView(hint, new LinearLayout.LayoutParams(
-                0, -2, 1.0f));
+        // sem frase solta no pe: celula vazia da largura do
+        // voltar mantem a casinha exatamente no meio
+        View footBalance = new View(host);
+        foot.addView(footBalance, new LinearLayout.LayoutParams(
+                host.touchDp(footBackCell), 1));
         card.addView(foot);
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
@@ -1088,7 +1090,8 @@ final class MainMenuViews {
         }
         View scrim = new View(host);
         scrim.setBackgroundColor(backdrop.bmp != null
-                ? ColorUtil.withAlpha(0xFF000000, 56)
+                ? ColorUtil.withAlpha(
+                        UiChrome.backgroundTint(host), 64)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
         scrim.setAlpha(0.0f);
         // tocar fora NÃO fecha: só o Voltar do fim do popup ou
@@ -1118,7 +1121,6 @@ final class MainMenuViews {
             refs.add(new MenuRef(sub, false, true));
             refs.add(new MenuRef(back, false, false));
             refs.add(new MenuRef(home, false, false));
-            refs.add(new MenuRef(hint, false, true));
             title.setText(currentScreenName(host));
             cascade.removeAllViews();
             for (int tabIndex : menuOrder(host)) {
@@ -1135,14 +1137,22 @@ final class MainMenuViews {
                 // só o ícone, sem caixa: a aba em uso maior que
                 // as outras; nome resumido na descrição falada
                 UiChrome.applyAppIconRaw(host, item, emoji,
-                        Design.navIconDp(active,
-                                Appearance.navIconPercent),
+                        MenuNavigation.cascadeIconDp(cascadeW,
+                                Design.navIconDp(active,
+                                        Appearance.navIconPercent)),
                         UiChrome.popupCardColor());
+                // sem padding/minimo do botao estourando a
+                // coluna: era o corte dos icones na esquerda
+                item.setPadding(0, 0, 0, 0);
+                item.setMinWidth(0);
+                item.setMinimumWidth(0);
+                item.setIncludeFontPadding(false);
                 item.setContentDescription(BottomNav.tabName(tabIndex)
                         + (active ? " (aba atual)" : ""));
                 item.setAlpha(active ? 1.0f : 0.88f);
-                int cellH = Math.max(56, Design.navIconDp(active,
-                        Appearance.navIconPercent) + 10);
+                int cellH = Math.max(56, MenuNavigation.cascadeIconDp(
+                        cascadeW, Design.navIconDp(active,
+                                Appearance.navIconPercent)) + 10);
                 LinearLayout.LayoutParams lp =
                         new LinearLayout.LayoutParams(
                                 host.dp(cascadeW), host.dp(cellH));
@@ -1180,7 +1190,7 @@ final class MainMenuViews {
                 menuItemStyle(host, item, action.selected);
                 item.setGravity(android.view.Gravity.START
                         | android.view.Gravity.CENTER_VERTICAL);
-                item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
+                item.setPadding(host.dp(Design.SPACE_M), host.dp(10), host.dp(Design.SPACE_S), host.dp(10));
                 item.setMinHeight(host.touchDp(Math.max(64, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 28)));
                 LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                         -1, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1670,7 +1680,8 @@ final class MainMenuViews {
         // véu leve sobre o desfoque (o cartão já garante a leitura);
         // sem bitmap de desfoque, véu de fallback mais presente
         scrim.setBackgroundColor(backdrop.bmp != null
-                ? ColorUtil.withAlpha(0xFF000000, 56)
+                ? ColorUtil.withAlpha(
+                        UiChrome.backgroundTint(host), 64)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
         scrim.setAlpha(settled ? 1.0f : 0.0f);
         scrim.setClickable(true);

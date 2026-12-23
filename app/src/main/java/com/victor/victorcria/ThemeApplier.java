@@ -1,6 +1,5 @@
 package com.victor.victorcria;
 
-import android.graphics.drawable.GradientDrawable;
 
 /** Tema do perfil: cores salvas aplicadas ao Ui, gradientes das
  *  superfícies (monocromático e vidro fosco) e atualização das
@@ -13,40 +12,31 @@ final class ThemeApplier {
     /** Gradiente monocromático do tom escuro da própria cor até o
      *  tom base, sem misturar preto: escurecer é só reduzir o brilho
      *  (luminosidade HSL) da cor do tema. */
-    static GradientDrawable monoGradient(MainActivity host, int base, int cornerDp) {
-        boolean light = ColorUtil.luminance(base) > 0.55f;
-        // descida curta e suave (Design): a superfície respira sem
-        // virar bloco pesado; sem linha de borda, o limite se lê
-        // pelo degrau de tom contra o fundo
-        float down = Design.surfaceDepth(light);
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.toneOf(base, -down), ColorUtil.toneOf(base, -down * 0.66f),
-                        ColorUtil.toneOf(base, -down * 0.33f), base});
-        gd.setCornerRadius(host.dp(Appearance.radiusFor(cornerDp)));
-        return gd;
+    static android.graphics.drawable.Drawable monoGradient(
+            MainActivity host, int base, int cornerDp) {
+        // superficie reflexiva, nada chapado: mescla dos pontos
+        // da imagem de fundo + tetrade, picos de luz e reflexo
+        // especular diagonal, sem linha de borda
+        return UiChrome.reflectiveSurfaceBg(host, base,
+                host.dp(Appearance.radiusFor(cornerDp)), 255);
     }
 
     /** Vidro fosco estilo iOS: mesmo gradiente de tons do tema,
      *  translúcido, para popups e gaveta deixarem o fundo desfocado
      *  aparecer atrás. */
     /** Raio exato, sem a forma geral: capas de pasta têm dimensão própria. */
-    static GradientDrawable monoGradientExact(MainActivity host, int base, int cornerDp) {
-        GradientDrawable gd = monoGradient(host, base, 0);
-        gd.setCornerRadius(host.dp(cornerDp));
-        return gd;
+    static android.graphics.drawable.Drawable monoGradientExact(
+            MainActivity host, int base, int cornerDp) {
+        return UiChrome.reflectiveSurfaceBg(host, base,
+                host.dp(cornerDp), 255);
     }
 
-    static GradientDrawable glassGradient(MainActivity host, int base, int cornerDp, int alpha) {
-        boolean light = ColorUtil.luminance(base) > 0.55f;
-        float down = Design.surfaceDepth(light);
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down), alpha),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -down * 0.5f), alpha),
-                        ColorUtil.withAlpha(base, alpha)});
-        gd.setCornerRadius(host.dp(Appearance.radiusFor(cornerDp)));
-        return gd;
+    static android.graphics.drawable.Drawable glassGradient(
+            MainActivity host, int base, int cornerDp, int alpha) {
+        // vidro reflexivo translucido: o desfoque de tras e os
+        // pontos de mescla do fundo aparecem na superficie
+        return UiChrome.reflectiveSurfaceBg(host, base,
+                host.dp(Appearance.radiusFor(cornerDp)), alpha);
     }
 
     static int[] applySaved(MainActivity host) {
@@ -73,8 +63,27 @@ final class ThemeApplier {
             // cores salvas originais: arrastar nao acumula efeito
             // e midia do usuario nao e tocada
             Appearance.load(host);
-            int[] palette = VisualTuning.palette(parsedBg,
-                    parsedSurface, parsedAccent,
+            int rawBg = parsedBg, rawSurface = parsedSurface,
+                    rawAccent = parsedAccent;
+            if (Appearance.readyThemeGrading) {
+                // todo tema pronto mescla com a tela inicial:
+                // color grading analogico de 4 pontos partindo
+                // das cores dela (pontos da imagem de fundo ou,
+                // sem imagem, as cores do hero do proprio tema),
+                // sempre das cores salvas originais, sem acumular
+                int[] startColors = UiChrome.hasBackgroundImage(host)
+                        ? UiChrome.backgroundBlendColors(host)
+                        : new int[]{rawBg, rawSurface, rawAccent,
+                                TetradicColor.rotateHue(rawAccent, 60f),
+                                TetradicColor.rotateHue(rawAccent, 180f)};
+                int[] graded = AnalogousGrading.gradePalette(
+                        rawBg, rawSurface, rawAccent, startColors);
+                rawBg = graded[0];
+                rawSurface = graded[1];
+                rawAccent = graded[2];
+            }
+            int[] palette = VisualTuning.palette(rawBg,
+                    rawSurface, rawAccent,
                     Appearance.saturationPercent);
             Ui.BG = palette[0];
             Ui.SURFACE = palette[1];

@@ -193,18 +193,37 @@ final class MenuNavigation {
         return 1;
     }
 
-    /** Largura do pop-up de canto do submenu da aba: confortável
-     *  no celular, sem cobrir a tela toda em aparelho largo. */
+    /** Largura TOTAL do pop-up cascata+submenus: mais estreito
+     *  que antes (nao cobre quase a tela toda), com a cascata
+     *  cabendo inteira dentro dele. */
     static int submenuWidthDp(int screenWidthDp) {
-        if (screenWidthDp <= 0) return 320;
-        return Math.max(260, Math.min(360, screenWidthDp - 24));
+        if (screenWidthDp <= 0) return 296;
+        int wanted = Math.round(screenWidthDp * 0.82f);
+        return Math.max(216, Math.min(304,
+                Math.min(wanted, screenWidthDp - 20)));
     }
 
-    /** Altura máxima do pop-up: sobra tela visível atrás do
-     *  desfoque e a lista rola por dentro quando é comprida. */
+    /** Altura do pop-up: mais longo, quase a tela toda, com a
+     *  lista rolando por dentro e o fundo desfocado aparecendo
+     *  nas bordas. */
     static int submenuMaxHeightDp(int screenHeightDp) {
-        if (screenHeightDp <= 0) return 520;
-        return Math.max(280, Math.min(640, Math.round(screenHeightDp * 0.78f)));
+        if (screenHeightDp <= 0) return 640;
+        return Math.max(320, Math.min(860,
+                Math.round(screenHeightDp * 0.92f)));
+    }
+
+    /** Coluna da cascata dentro do popup estreito: larga o
+     *  bastante para o icone inteiro, sem estourar a esquerda. */
+    static int cascadeWidthDp(int popupWidthDp, int selectedIconDp) {
+        int wanted = Math.max(68, selectedIconDp + 18);
+        int cap = Math.max(64, Math.round(popupWidthDp * 0.34f));
+        return Math.min(96, Math.min(wanted, cap));
+    }
+
+    /** Icone da cascata preso a coluna: cresce com o ajuste,
+     *  mas nunca passa da largura dela (era o corte na esquerda). */
+    static int cascadeIconDp(int cascadeWidthDp, int iconDp) {
+        return Math.max(40, Math.min(iconDp, cascadeWidthDp - 14));
     }
 
     /** Posição de destino ao arrastar um botão da grade de abas

@@ -15,7 +15,7 @@ public final class ArtisticIconSetsTest {
 
     public static void main(String[] args) {
         check(ArtisticIconSets.COUNT == 8, "oito conjuntos");
-        check(ArtisticIconSets.VERSION >= 3,
+        check(ArtisticIconSets.VERSION >= 4,
                 "desenho novo substitui o pacote antigo");
         String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
                 "cartões gradiente", "squircle neon", "vidro colorido análogo",

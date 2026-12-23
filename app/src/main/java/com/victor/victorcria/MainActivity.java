@@ -2759,15 +2759,15 @@ public class MainActivity extends Activity {
 
     android.graphics.drawable.Drawable screenBg() { return UiChrome.screenBg(this); }
 
-    GradientDrawable monoGradient(int base, int cornerDp) {
+    android.graphics.drawable.Drawable monoGradient(int base, int cornerDp) {
         return ThemeApplier.monoGradient(this, base, cornerDp);
     }
 
-    GradientDrawable monoGradientExact(int base, int cornerDp) {
+    android.graphics.drawable.Drawable monoGradientExact(int base, int cornerDp) {
         return ThemeApplier.monoGradientExact(this, base, cornerDp);
     }
 
-    GradientDrawable glassGradient(int base, int cornerDp, int alpha) {
+    android.graphics.drawable.Drawable glassGradient(int base, int cornerDp, int alpha) {
         return ThemeApplier.glassGradient(this, base, cornerDp, alpha);
     }
 
@@ -2798,7 +2798,7 @@ public class MainActivity extends Activity {
         refreshFloatingThemeSurfaces();
     }
 
-    public GradientDrawable roundedBg(int i, int i2) { return UiChrome.roundedBg(this, i, i2); }
+    public android.graphics.drawable.Drawable roundedBg(int i, int i2) { return UiChrome.roundedBg(this, i, i2); }
     android.graphics.drawable.Drawable actionButtonBg(int fill, int baseRadiusDp, boolean selected) {
         return UiChrome.actionButtonBg(this, fill, baseRadiusDp, selected);
     }
@@ -2960,7 +2960,7 @@ public class MainActivity extends Activity {
 
 
     /** Fundo de popup na cor do tema, suave e arredondado. */
-    android.graphics.drawable.GradientDrawable popupBg() { return UiChrome.popupBg(this); }
+    android.graphics.drawable.Drawable popupBg() { return UiChrome.popupBg(this); }
 
     void prepareDialogWindow(AlertDialog dialog) { UiChrome.prepareDialogWindow(this, dialog); }
 

@@ -132,6 +132,47 @@ public final class BlurUtil {
         }
     }
 
+    /** Cor media de uma regiao da imagem de fundo (fracoes
+     *  0..1): pontos de mescla dos popups, como os picos de
+     *  luz da tela inicial, em vez de uma cor chapada so. */
+    public static int averageColorRegion(Bitmap bmp, int fallback,
+            float leftFrac, float topFrac,
+            float rightFrac, float bottomFrac) {
+        try {
+            if (bmp == null || bmp.isRecycled()
+                    || bmp.getWidth() <= 0 || bmp.getHeight() <= 0) {
+                return fallback;
+            }
+            int x0 = Math.max(0, Math.min(bmp.getWidth() - 1,
+                    Math.round(bmp.getWidth() * leftFrac)));
+            int x1 = Math.max(x0 + 1, Math.min(bmp.getWidth(),
+                    Math.round(bmp.getWidth() * rightFrac)));
+            int y0 = Math.max(0, Math.min(bmp.getHeight() - 1,
+                    Math.round(bmp.getHeight() * topFrac)));
+            int y1 = Math.max(y0 + 1, Math.min(bmp.getHeight(),
+                    Math.round(bmp.getHeight() * bottomFrac)));
+            int stepX = Math.max(1, (x1 - x0) / 24);
+            int stepY = Math.max(1, (y1 - y0) / 24);
+            int cols = (x1 - x0 + stepX - 1) / stepX;
+            int rows = (y1 - y0 + stepY - 1) / stepY;
+            int[] px = new int[cols * rows];
+            int i = 0;
+            for (int y = y0; y < y1; y += stepY) {
+                for (int x = x0; x < x1; x += stepX) {
+                    if (i < px.length) px[i++] = bmp.getPixel(x, y);
+                }
+            }
+            if (i < px.length) {
+                int[] trimmed = new int[i];
+                System.arraycopy(px, 0, trimmed, 0, i);
+                px = trimmed;
+            }
+            return FrostedGlass.averageColor(px, fallback);
+        } catch (Throwable t) {
+            return fallback;
+        }
+    }
+
     /** Box blur simples sobre bitmap pequeno (2 passadas = suave). */
     public static void boxBlur(Bitmap bmp, int radius) {
         int w = bmp.getWidth(), h = bmp.getHeight();

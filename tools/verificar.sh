@@ -126,7 +126,7 @@ check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" Soci
 # SEM contorno em nenhum botao/submenu/dialogo (nem a antiga
 # borda fina de acao): separacao so por tom, sombra e desfoque:
 must "botao de acao sem contorno" "SEM caixa, SEM cartão e SEM" UiChrome.java
-check "sem stroke de borda no botao" "setStroke" UiChrome.java
+check "sem stroke de borda no botao" "setStroke(" UiChrome.java
 must "politica borda icone zero" "ICON_BORDER_DP = 0" Design.java
 must "politica borda acao zero" "ACTION_BORDER_DP = 0" Design.java
 must "fabrica botao grande sem caixa" "actionButtonBg(host, 0, 18, z)" UiChrome.java
@@ -150,7 +150,7 @@ must "recentes icone solto no cartao" "sem caixinha, sem" HomeRecents.java
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
 check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
 must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
-must "versao desenho icones subiu" "VERSION = 3" ArtisticIconSets.java
+must "versao desenho icones subiu" "VERSION = 4" ArtisticIconSets.java
 # superficies/cartao/menu continuam sem linha de borda: separacao
 # por tom, sombra macia e desfoque:
 check "sem fio de contorno na superficie" "hairline" ThemeApplier.java
@@ -589,7 +589,7 @@ must "brilho colorido embaixo" "brilho colorido embaixo: poça de luz" ArtisticG
 must "brilho motivo rico grande" "motivo rico e grande, preenchendo a célula, em" ArtisticGlyphsD.java
 must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" ArtisticGlyphsD.java
 must "brilho na ajuda" "brilho vibrante de três cores análogas" TabsController.java
-must "artistico versao do desenho" "VERSION = 3" ArtisticIconSets.java
+must "artistico versao do desenho" "VERSION = 4" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
@@ -745,7 +745,7 @@ must "raio em degraus do sistema" "Design.radiusTier(baseDp)" Appearance.java
 check "raio-bolha antigo" "baseDp + (baseDp >= 14 ? 6 : 3)" Appearance.java
 check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
 must "previa do tema sem borda no cartao" "linha de borda, separada do fundo" ThemeStore.java
-must "gradiente suave do sistema" "Design.surfaceDepth(light)" ThemeApplier.java
+must "gradiente suave do sistema" "reflectiveSurfaceBg" ThemeApplier.java
 check "gradiente pesado antigo" "0.045f" ThemeApplier.java
 must "botao sem sombra dura" "button.setElevation(0); // vidro fosco, sem contorno nenhum" UiChrome.java
 must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
@@ -903,7 +903,7 @@ must "cabecalho tinta da cor media do fundo" "FrostedGlass.tintFor" HeaderScreen
 must "cabecalho vidro entre conteudo e titulo" "drawFrost" HeaderScreenLayout.java
 check "cabecalho sem fundo chapado opaco" "bar.setBackground(headerFadeBg" UiChrome.java
 must "tinta baseada na imagem de fundo" "backgroundTint" UiChrome.java
-must "menu inicial cartao translucido sobre desfoque" "MENU_CARD_ALPHA" UiChrome.java
+must "menu inicial cartao translucido sobre desfoque" "BlendedPopupDrawable" UiChrome.java
 must "menu inicial fallback tingido pelo fundo" "UiChrome.backgroundTint(host)" MainMenuViews.java
 must "abertura veu tingido pelo fundo desfocado" "SPLASH_VEIL_ALPHA" SplashScreen.java
 check "abertura sem botao iniciar" "\"Iniciar\"" SplashScreen.java
@@ -1033,6 +1033,26 @@ must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
 must "painel celula acompanha teto" "Appearance.tabIconPercent);" SplashScreen.java
 must "recentes hero teto pela celula" "screenDp / 4 - 12" HomeRecents.java
 must "popup pe acompanha icone" "footHomeCell" MainMenuViews.java
+# popup estreito/longo, cascata inteira e cores mescladas do fundo
+must "popup largura total estreita" "0.82f" MenuNavigation.java
+must "popup mais longo" "0.92f" MenuNavigation.java
+must "cascata coluna dentro do popup" "cascadeWidthDp" MenuNavigation.java
+must "cascata icone preso a coluna" "cascadeIconDp" MainMenuViews.java
+must "cascata sem padding estourando" "item.setMinWidth(0)" MainMenuViews.java
+check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
+must "popup pontos de mescla do fundo" "backgroundBlendColors" UiChrome.java
+must "popup mescla regioes da imagem" "averageColorRegion" UiChrome.java
+must "popup sem base chapada" "BlendedPopupDrawable" UiChrome.java
+must "popup picos de luz mesclados" "picos de luz em blur, como na tela inicial" UiChrome.java
+must "popup ondas complementares" "duas ondas paralelas suaves" UiChrome.java
+must "casinha desenho conjuntos antigos" "case AppIcons.HOME: home(p)" ArtisticGlyphsC.java
+must "grading analogico 4 pontos" "HUE_OFFSETS = {-45f, -15f, 15f, 45f}" AnalogousGrading.java
+must "grading tema pronto mescla tela inicial" "readyThemeGrading" ThemeApplier.java
+must "grading previa tema pronto" "AnalogousGrading.gradePalette" ThemeStore.java
+must "grading instalado tambem" "readyThemeGrading = true" InstalledThemes.java
+must "superficie reflexiva mesclada" "reflectiveSurfaceBg" UiChrome.java
+must "reflexo especular superficie" "reflexo especular diagonal" UiChrome.java
+must "mono reflexivo nada chapado" "superficie reflexiva, nada chapado" ThemeApplier.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

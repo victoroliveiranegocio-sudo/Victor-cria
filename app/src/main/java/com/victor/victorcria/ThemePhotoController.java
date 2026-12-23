@@ -200,7 +200,7 @@ final class ThemePhotoController {
                                                 String appliedId) {
         InstalledAiBackgrounds.setAppliedId(host, appliedId);
         Appearance.backdrop = Appearance.BACKDROP_CURRENT;
-        Appearance.detachPreset(host);
+        Appearance.detachPreset(host, true); // fundo novo: grading acompanha
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", true)
             .putInt("theme_photo_blur", Appearance.backdropBlurLevel)
@@ -384,6 +384,13 @@ final class ThemePhotoController {
                 host.themePhotoBlurApplied = blur;
                 host.themePhotoView.setImageBitmap(display);
                 host.themePhotoView.setVisibility(android.view.View.VISIBLE);
+                // imagem de fundo chegou: grading do tema pronto
+                // e mesclas dos popups passam a partir dela
+                if (Appearance.readyThemeGrading) {
+                    host.applySavedTheme();
+                    host.refreshFloatingThemeSurfaces();
+                    host.render();
+                }
             });
         });
     }

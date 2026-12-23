@@ -3,7 +3,16 @@ package com.victor.victorcria;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -533,7 +542,7 @@ final class UiChrome {
         return looseButtonBg(host.dp(Appearance.radiusFor(baseRadiusDp)));
     }
 
-    static GradientDrawable roundedBg(MainActivity host, int i, int i2) {
+    static Drawable roundedBg(MainActivity host, int i, int i2) {
         // forma dos botões/cartões conforme a loja de temas
         // (padrão = cantos contínuos generosos estilo iOS recente)
         int radius = Appearance.radiusFor(i2);
@@ -1137,23 +1146,210 @@ final class UiChrome {
         } catch (Throwable ignored) { }
     }
 
-    static android.graphics.drawable.GradientDrawable popupBg(MainActivity host) {
-        // cartao flutuante: cantos ~24dp, fosco translucido na cor
-        // do tema para o desfoque de tras aparecer de leve
-        int base = popupCardColor(host);
-        // transparencia real sobre o desfoque de tras: o menu
-        // inicial mostra o fundo borrado tingido, nao cartao opaco
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.018f),
-                                FrostedGlass.MENU_CARD_ALPHA + 12),
-                        ColorUtil.withAlpha(base,
-                                FrostedGlass.MENU_CARD_ALPHA),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.018f),
-                                FrostedGlass.MENU_CARD_ALPHA - 12)});
-        gd.setCornerRadius(host.dp(Design.RADIUS_XL));
-        // sem linha de borda: separa pelo tom fosco e pelo desfoque
-        return gd;
+    /** Pontos de mescla dos popups: cores amostradas de regioes
+     *  da imagem de fundo do app (cantos e centro), como os
+     *  picos de luz da tela inicial; sem foto, a tetrade do
+     *  acento sobre fundo/superficie do tema. Nunca uma cor
+     *  chapada so. */
+    static boolean hasBackgroundImage(MainActivity host) {
+        return themePhotoOn(host)
+                && (host.themePhotoBase != null
+                        || host.themePhotoDisplay != null);
+    }
+
+    private static int[] blendColorsCache;
+    private static long blendColorsStamp = Long.MIN_VALUE;
+
+    static int[] backgroundBlendColors(MainActivity host) {
+        long stamp = host.themePhotoStamp * 31L + host.themePhotoBlur;
+        stamp = stamp * 31L + Ui.BG;
+        stamp = stamp * 31L + Ui.ACCENT;
+        stamp = stamp * 31L + (hasBackgroundImage(host) ? 1 : 0);
+        if (stamp == blendColorsStamp && blendColorsCache != null) {
+            return blendColorsCache;
+        }
+        int[] colors = computeBackgroundBlendColors(host);
+        blendColorsCache = colors;
+        blendColorsStamp = stamp;
+        return colors;
+    }
+
+    private static int[] computeBackgroundBlendColors(
+            MainActivity host) {
+        int tint = backgroundTint(host);
+        android.graphics.Bitmap bmp = null;
+        if (themePhotoOn(host)) {
+            bmp = host.themePhotoBase != null
+                    ? host.themePhotoBase : host.themePhotoDisplay;
+        }
+        if (bmp != null) {
+            return new int[]{
+                    BlurUtil.averageColorRegion(bmp, tint,
+                            0f, 0f, 0.45f, 0.35f),
+                    BlurUtil.averageColorRegion(bmp, tint,
+                            0.55f, 0f, 1f, 0.35f),
+                    BlurUtil.averageColorRegion(bmp, tint,
+                            0.25f, 0.35f, 0.75f, 0.65f),
+                    BlurUtil.averageColorRegion(bmp, tint,
+                            0f, 0.65f, 0.45f, 1f),
+                    BlurUtil.averageColorRegion(bmp, tint,
+                            0.55f, 0.65f, 1f, 1f)};
+        }
+        return new int[]{Ui.ACCENT_COMP, Ui.ACCENT,
+                Ui.ACCENT_PARTNER, Ui.ACCENT_PARTNER_COMP, tint};
+    }
+
+    /** Fundo de popup/submenu/dialogo nos tons do menu inicial:
+     *  mescla translucida dos pontos de cor da imagem de fundo
+     *  com a tetrade do acento, picos de luz em blur e ondas
+     *  suaves, sobre o desfoque de tras — sem base de cor
+     *  chapada, sem caixa nem borda. */
+    static Drawable popupBg(MainActivity host) {
+        return new BlendedPopupDrawable(host.dp(Design.RADIUS_XL),
+                popupCardColor(host), backgroundBlendColors(host),
+                255, 1.0f);
+    }
+
+    /** Superficie reflexiva do tema: mesma mescla dos popups
+     *  (pontos da imagem de fundo + tetrade, picos de luz,
+     *  ondas e reflexo especular), nada chapado. Amostras de
+     *  cor/paleta nao passam por aqui: cor mostrada e fiel. */
+    static Drawable reflectiveSurfaceBg(MainActivity host,
+            int base, float radiusPx, int alpha) {
+        return new BlendedPopupDrawable(radiusPx, base,
+                backgroundBlendColors(host), alpha, 0.72f);
+    }
+
+    static final class BlendedPopupDrawable extends Drawable {
+        private final float radiusPx;
+        private final int base;
+        private final int[] blends;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int alphaScale;
+        private final float intensity;
+        private int alpha = 255;
+
+        BlendedPopupDrawable(float radiusPx, int base, int[] blends,
+                             int alphaScale, float intensity) {
+            this.radiusPx = radiusPx;
+            this.base = base;
+            this.blends = blends == null || blends.length == 0
+                    ? new int[]{base} : blends;
+            this.alphaScale = Math.max(0, Math.min(255, alphaScale));
+            this.intensity = intensity;
+        }
+
+        private int blendAt(int i) {
+            return blends[Math.min(i, blends.length - 1)];
+        }
+
+        private int mix(int color, float t, int a) {
+            return ColorUtil.withAlpha(
+                    ColorUtil.blend(base, color, t), a);
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float w = b.width(), h = b.height();
+            Path clip = new Path();
+            clip.addRoundRect(new RectF(b), radiusPx, radiusPx,
+                    Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clip);
+            canvas.translate(b.left, b.top);
+            // veu translucido em gradiente diagonal entre os
+            // pontos de mescla da imagem de fundo e o tema
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, w, h,
+                    new int[]{
+                            mix(blendAt(0), 0.42f, Math.round(alphaScale * 214f / 255f)),
+                            mix(blendAt(2), 0.30f, Math.round(alphaScale * 198f / 255f)),
+                            mix(blendAt(4), 0.42f, Math.round(alphaScale * 214f / 255f))},
+                    new float[]{0f, 0.52f, 1f},
+                    Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+            canvas.drawRect(0, 0, w, h, paint);
+            // picos de luz em blur, como na tela inicial
+            float[][] peaks = {
+                    {0.10f, 0.06f, 0.62f}, {0.92f, 0.20f, 0.55f},
+                    {0.48f, 0.52f, 0.70f}, {0.08f, 0.86f, 0.58f},
+                    {0.90f, 0.96f, 0.62f}};
+            int[] tetrad = {Ui.ACCENT_COMP, Ui.ACCENT,
+                    Ui.ACCENT_PARTNER, Ui.ACCENT_PARTNER_COMP,
+                    Ui.ACCENT_COMP};
+            for (int i = 0; i < peaks.length; i++) {
+                int color = ColorUtil.blend(blendAt(i),
+                        tetrad[i], 0.38f);
+                float cx = w * peaks[i][0];
+                float cy = h * peaks[i][1];
+                float r = Math.max(w, h) * peaks[i][2];
+                paint.setShader(new RadialGradient(cx, cy, r,
+                        ColorUtil.withAlpha(color, Math.round(104f * intensity)),
+                        ColorUtil.withAlpha(color, 0),
+                        Shader.TileMode.CLAMP));
+                paint.setAlpha(alpha);
+                canvas.drawCircle(cx, cy, r, paint);
+            }
+            // duas ondas paralelas suaves nas complementares,
+            // linguagem da divisao da tela inicial
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            int[] waveColors = {Ui.ACCENT_COMP,
+                    Ui.ACCENT_PARTNER_COMP};
+            for (int i = 0; i < waveColors.length; i++) {
+                float y = h * (0.30f + i * 0.34f);
+                Path wave = new Path();
+                wave.moveTo(-w * 0.08f, y + h * 0.035f);
+                wave.cubicTo(w * 0.24f, y - h * 0.055f,
+                        w * 0.42f, y + h * 0.045f,
+                        w * 0.62f, y - h * 0.012f);
+                wave.cubicTo(w * 0.80f, y - h * 0.060f,
+                        w * 0.92f, y + h * 0.020f,
+                        w * 1.08f, y - h * 0.030f);
+                paint.setStrokeWidth(Math.max(10f, h * 0.045f));
+                paint.setColor(ColorUtil.blend(blendAt(i + 1),
+                        waveColors[i], 0.45f));
+                paint.setAlpha(Math.round(alpha * 62f * intensity / 255f));
+                canvas.drawPath(wave, paint);
+            }
+            // reflexo especular diagonal: faixa de luz macia
+            // atravessando a superficie, como vidro sobre a
+            // imagem de fundo — reflexo, nao cor chapada
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, w, h,
+                    new int[]{
+                            ColorUtil.withAlpha(0xFFFFFFFF, 0),
+                            ColorUtil.withAlpha(0xFFFFFFFF,
+                                    Math.round(42f * intensity)),
+                            ColorUtil.withAlpha(0xFFFFFFFF,
+                                    Math.round(10f * intensity)),
+                            ColorUtil.withAlpha(0xFFFFFFFF, 0)},
+                    new float[]{0.08f, 0.34f, 0.52f, 0.78f},
+                    Shader.TileMode.CLAMP));
+            paint.setAlpha(Math.round(
+                    alpha * alphaScale / 255f));
+            canvas.drawRect(0, 0, w, h, paint);
+            paint.setShader(null);
+            paint.setAlpha(alpha);
+            canvas.restore();
+        }
+
+        @Override public void setAlpha(int alpha) {
+            this.alpha = Math.max(0, Math.min(255, alpha));
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(
+                android.graphics.ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Garante tinta legivel sobre o cartao do tema: texto cuja

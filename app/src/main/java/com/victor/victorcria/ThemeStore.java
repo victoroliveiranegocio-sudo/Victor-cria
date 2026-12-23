@@ -2251,6 +2251,21 @@ final class ThemeStore {
             int bg = Color.parseColor(preset.bg);
             int surface = Color.parseColor(preset.surface);
             int accent = Color.parseColor(preset.accent);
+            // previa ja com o grading analogico de 4 pontos:
+            // tema pronto mescla com as cores da tela inicial
+            if (getContext() instanceof MainActivity) {
+                MainActivity host = (MainActivity) getContext();
+                int[] startColors = UiChrome.hasBackgroundImage(host)
+                        ? UiChrome.backgroundBlendColors(host)
+                        : new int[]{bg, surface, accent,
+                                TetradicColor.rotateHue(accent, 60f),
+                                TetradicColor.rotateHue(accent, 180f)};
+                int[] graded = AnalogousGrading.gradePalette(
+                        bg, surface, accent, startColors);
+                bg = graded[0];
+                surface = graded[1];
+                accent = graded[2];
+            }
             boolean light = ColorUtil.luminance(bg) > 0.55f;
             int ink = light ? 0xFF1A1A1A : Color.WHITE;
             int dim = ColorUtil.withAlpha(ink, 165);

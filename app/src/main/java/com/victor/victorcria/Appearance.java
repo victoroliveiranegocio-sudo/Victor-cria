@@ -131,6 +131,11 @@ final class Appearance {
     // o valor numérico de font enquanto a fonte existir no aparelho
     static String installedFontId = "";
     static String installedPresetId = "";
+    // color grading analogico de 4 pontos: todo tema PRONTO
+    // (embutido ou instalado) mescla as cores dele com as da
+    // tela inicial; cor manual/foto desliga, trocar o fundo
+    // mantem (a mescla acompanha a nova imagem)
+    static boolean readyThemeGrading = true;
     // pacote de ícones instalado em uso ("+ ícones"): dimensão
     // INDEPENDENTE e mesclável — combina com qualquer tema aplicado;
     // trocar de tema não troca os ícones e trocar os ícones não
@@ -169,6 +174,9 @@ final class Appearance {
             preset = clamp(p.getInt("preset", 0), -1, 64);
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedPresetId = safeId(p.getString("preset_installed_id", ""));
+            readyThemeGrading = p.getInt("ready_theme_grading",
+                    (preset >= 0 || !installedPresetId.isEmpty())
+                            ? 1 : 0) != 0;
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, BACKDROP_MAX);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
@@ -219,6 +227,8 @@ final class Appearance {
                             saturationPercent)
                     .putString("font_installed_id", installedFontId)
                     .putString("preset_installed_id", installedPresetId)
+                    .putInt("ready_theme_grading",
+                            readyThemeGrading ? 1 : 0)
                     .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();
         } catch (Exception ignored) { }
@@ -514,8 +524,13 @@ final class Appearance {
     /** Mudança manual de cor/foto/fundo: preset deixa de ser "o
      *  tema" e vira mescla do usuário (loja não marca ativo). */
     static void detachPreset(Context ctx) {
+        detachPreset(ctx, false);
+    }
+
+    static void detachPreset(Context ctx, boolean keepGrading) {
         preset = -1;
         installedPresetId = "";
+        if (!keepGrading) readyThemeGrading = false;
         save(ctx);
     }
 
@@ -535,6 +550,7 @@ final class Appearance {
         backdrop = p.backdrop;
         splashClock = p.clock ? 1 : 0;
         preset = index;
+        readyThemeGrading = true;
         installedFontId = "";
         installedPresetId = "";
         // installedIconPackId fica: ícones são dimensão independente,

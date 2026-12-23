@@ -49,6 +49,7 @@ final class ArtisticGlyphsC {
             case AppIcons.CHEVRON: chevron(p); return true;
             case AppIcons.THEME: theme(p); return true;
             case AppIcons.ROTATE_PHONE: rotatePhone(p); return true;
+            case AppIcons.HOME: home(p); return true;
             default: return false;
         }
     }
@@ -1266,6 +1267,49 @@ final class ArtisticGlyphsC {
     }
 
     // ---- 76 rodar celular ----------------------------------------
+
+    private static void home(ArtisticGlyphs.Pen p) {
+        // casinha de voltar a tela inicial, desenho proprio em
+        // cada linguagem (antes caia no circulo padrao)
+        if (p.sam()) {
+            p.fillMain();
+            p.polyFill(50, 16, 86, 48, 74, 48, 74, 84, 26, 84,
+                    26, 48, 14, 48);
+            p.fillDetail();
+            p.rrect(42, 58, 58, 84, 5);       // porta
+            p.fillAccent();
+            p.circle(50, 42, 5);              // janela redonda
+            p.accentMark(80, 22, 0.8f);
+        } else if (p.xia()) {
+            Path house = p.poly(50, 16, 86, 48, 74, 48, 74, 84,
+                    26, 84, 26, 48, 14, 48);
+            p.gradient(house, p.pale, p.main);
+            p.highlight(house);
+            p.fillDetail();
+            p.rrect(42, 58, 58, 84, 5);
+            p.fillAccent();
+            p.circle(50, 42, 5);
+            p.accentMark(80, 22, 0.85f);
+        } else if (p.app()) {
+            p.strokeMain();
+            p.path(p.poly(50, 18, 82, 48, 72, 48, 72, 82, 28, 82,
+                    28, 48, 18, 48));
+            p.line(43, 82, 43, 60);
+            p.line(57, 82, 57, 60);
+            p.line(43, 60, 57, 60);
+            p.fillAccent();
+            p.circle(50, 42, 4);
+        } else {
+            p.fillMain();
+            p.polyFill(50, 14, 88, 46, 76, 46, 76, 86, 24, 86,
+                    24, 46, 12, 46);
+            p.fillInk();
+            p.polyFill(42, 86, 42, 58, 58, 58, 58, 86);
+            p.fillAccent();
+            p.polyFill(50, 34, 60, 44, 40, 44); // janela-cunha
+            p.polyFill(78, 16, 88, 30, 70, 30);
+        }
+    }
 
     private static void rotatePhone(ArtisticGlyphs.Pen p) {
         if (p.sam()) {

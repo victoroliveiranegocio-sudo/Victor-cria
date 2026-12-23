@@ -1,0 +1,56 @@
+package com.victor.victorcria;
+
+/** Color grading analogico de 4 pontos dos temas prontos. */
+public final class AnalogousGradingTest {
+    private static int checks = 0;
+
+    private static void ok(boolean cond, String msg) {
+        checks++;
+        if (!cond) throw new AssertionError(msg);
+    }
+
+    private static float hueDist(float a, float b) {
+        float d = Math.abs(a - b) % 360f;
+        return d > 180f ? 360f - d : d;
+    }
+
+    public static void main(String[] args) {
+        int[] start = {0xFF7A4A21, 0xFFB06A2E, 0xFF8A5A33,
+                0xFF5E3A1E, 0xFFC98A4A}; // tons quentes da tela inicial
+        int[] points = AnalogousGrading.fourPoints(start);
+        ok(points.length == 4, "quatro pontos de grading");
+        float baseHue = TetradicColor.hue(start[1]);
+        for (int i = 0; i < 4; i++) {
+            ok(hueDist(TetradicColor.hue(points[i]), baseHue) <= 75f,
+                    "ponto " + i + " analogico ao matiz inicial");
+        }
+        ok(points[0] != points[3], "pontos distintos");
+
+        // tema frio mescla em direcao aos tons quentes iniciais
+        int[] graded = AnalogousGrading.gradePalette(
+                0xFF0A2E7A, 0xFF123E96, 0xFF7FC4FF, start);
+        ok(graded.length == 7, "paleta + 4 pontos");
+        ok(hueDist(TetradicColor.hue(graded[2]), baseHue)
+                < hueDist(TetradicColor.hue(0xFF7FC4FF), baseHue),
+                "acento anda em direcao a tela inicial");
+        ok(graded[0] != 0xFF0A2E7A, "fundo mesclado, nao chapado");
+
+        // luminosidade preservada: claro continua claro
+        int[] light = AnalogousGrading.gradePalette(
+                0xFFF5F1E8, 0xFFFFFFFF, 0xFF5D4037, start);
+        ok(((light[0] >> 16) & 0xFF) > 200, "tema claro continua claro");
+        int[] dark = AnalogousGrading.gradePalette(
+                0xFF000000, 0xFF161616, 0xFFFFFFFF, start);
+        ok(((dark[0] >> 16) & 0xFF) < 60, "tema escuro continua escuro");
+        ok(dark[2] != 0xFFFFFFFF, "acento branco ganha tingimento");
+
+        // sem cores de partida nao quebra
+        ok(AnalogousGrading.fourPoints(null).length == 4,
+                "sem partida, quatro pontos");
+        ok(AnalogousGrading.gradeColor(0xFF336699, 0xFF808080, 0.4f)
+                == 0xFF336699, "ponto sem matiz nao gira a cor");
+
+        System.out.println("AnalogousGradingTest: " + checks
+                + " checagens");
+    }
+}

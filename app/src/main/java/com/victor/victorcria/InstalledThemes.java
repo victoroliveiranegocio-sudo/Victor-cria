@@ -527,6 +527,7 @@ final class InstalledThemes {
         Appearance.backdrop = p.backdrop;
         Appearance.splashClock = p.clock ? 1 : 0;
         Appearance.preset = -1;
+        Appearance.readyThemeGrading = true;
         Appearance.installedPresetId = p.id;
         // installedIconPackId fica: pacote de ícones é dimensão
         // independente e combina com o tema que acabou de aplicar

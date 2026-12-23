@@ -63,7 +63,7 @@ final class NotesDialog {
         editText.setGravity(48);
         editText.setTextColor(UiChrome.popupInk());
         editText.setHintTextColor(UiChrome.popupInkDim());
-        android.graphics.drawable.GradientDrawable fieldBg =
+        android.graphics.drawable.Drawable fieldBg =
                 host.monoGradient(ColorUtil.blend(UiChrome.popupCardColor(), UiChrome.popupInk(), 0.07f), 16);
         editText.setBackground(fieldBg);
         editText.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));

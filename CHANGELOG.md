@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.38.0
+- Popup estreito e longo, cascata inteira, cores mescladas
+  com a imagem de fundo, grading analogo de 4 pontos nos
+  temas prontos e reflexos sem cor chapada.
+
 ## 3.37.3
 - Ondas mais altas e grossas atras da foto; icones maiores,
   teto de tamanho 220%.
