@@ -54,7 +54,7 @@ final class VisualTuningPreview extends View {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec);
-        int h = host.dp(340);
+        int h = host.dp(400);
         setMeasuredDimension(w, h);
     }
 
@@ -222,7 +222,7 @@ final class VisualTuningPreview extends View {
         // Cartões de últimos acessos: ícone grande preenchendo a
         // área vazia; nome/subtítulo embaixo, no mesmo canto.
         int recentDp = Math.min(
-                Design.recentIconDp(recentPercent), 124);
+                Design.recentIconDp(recentPercent), 140);
         float recentArea = Math.max(26 * unit,
                 (u(recentDp) + 4) * unit);
         float cardW = (w - 2 * pad - 3 * unit) / 2f;

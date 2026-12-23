@@ -34,13 +34,13 @@ public final class VisualTuningTest {
     public static void main(String[] args) {
         // limites e padrões: já maiores/mais vivos que a 3.33.5
         eq("ícone mínimo", 70, VisualTuning.ICON_MIN_PERCENT);
-        eq("ícone máximo", 160, VisualTuning.ICON_MAX_PERCENT);
-        eq("ícone padrão", 100, VisualTuning.ICON_DEFAULT_PERCENT);
+        eq("ícone máximo", 220, VisualTuning.ICON_MAX_PERCENT);
+        eq("ícone padrão", 115, VisualTuning.ICON_DEFAULT_PERCENT);
         ok("saturação padrão mais viva que o fator antigo",
                 VisualTuning.SATURATION_DEFAULT_PERCENT > 130);
         eq("clamp ícone baixo", 70,
                 VisualTuning.clampIconPercent(10));
-        eq("clamp ícone alto", 160,
+        eq("clamp ícone alto", 220,
                 VisualTuning.clampIconPercent(999));
         eq("clamp saturação baixa", 80,
                 VisualTuning.clampSaturationPercent(0));
@@ -71,7 +71,7 @@ public final class VisualTuningTest {
                 && Design.navIconDp(false, 100)
                         == Design.ICON_NAV_DP);
         ok("último acesso padrão preenche o cartão",
-                Design.ICON_RECENT_DP >= 96);
+                Design.ICON_RECENT_DP >= 104);
         ok("selecionado continua maior em qualquer escala",
                 Design.navIconDp(true, 70)
                         > Design.navIconDp(false, 70)

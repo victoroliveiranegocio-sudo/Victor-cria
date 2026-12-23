@@ -388,7 +388,7 @@ final class ThemeStore {
                 new VisualTuningPreview(host);
         preview.setValues(draft[0], draft[1], draft[2], draft[3]);
         LinearLayout.LayoutParams previewLp =
-                new LinearLayout.LayoutParams(-1, host.dp(340));
+                new LinearLayout.LayoutParams(-1, host.dp(400));
         previewLp.topMargin = host.dp(10);
         previewLp.bottomMargin = host.dp(6);
         box.addView(preview, previewLp);

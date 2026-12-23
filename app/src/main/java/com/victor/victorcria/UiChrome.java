@@ -473,7 +473,7 @@ final class UiChrome {
         int i2 = 0;
         while (i2 < strArr.length) {
             Button chip = chip(host, strArr[i2], i2 == i);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(Math.max(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP, Design.iconDp(false, false, true, Appearance.tabIconPercent) + ButtonLayoutStandard.CHIP_PAD_V_DP * 2 + Design.SPACE_XS)));
             layoutParams.rightMargin = host.dp(Design.ROW_GAP_DP);
             chip.setLayoutParams(layoutParams);
             final int fi2 = i2;
@@ -1309,14 +1309,14 @@ final class UiChrome {
     static Button smallIconButton(MainActivity host, String str, boolean z) {
         VcButton button = new VcButton(host);
         button.iconOnlyBtn = true;
-        button.iconBaseDp = 38;
-        applyAppIcon(host, button, str, 38, 0);
+        button.iconBaseDp = 44;
+        applyAppIcon(host, button, str, 44, 0);
         button.setTextSize(16.0f);
         button.setTextColor(adaptiveInk(host, false));
         button.setBackground(iconOnlyBg());
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
-        int smallCell = Design.tabIconDp(38,
+        int smallCell = Design.tabIconDp(44,
                 Appearance.tabIconPercent) + Design.SPACE_S;
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
                 host.touchDp(Math.max(48, smallCell)),

@@ -486,7 +486,9 @@ final class MainMenuViews {
         menuItemStyle(host, back, false);
         back.setOnClickListener(v -> backMenuLevel(host));
         card.addView(back, new LinearLayout.LayoutParams(
-                -1, host.touchDp(48)));
+                -1, host.touchDp(Math.max(48,
+                        Design.iconDp(false, true, false,
+                                Appearance.tabIconPercent) + 12))));
         refs.add(new MenuRef(back, false, false));
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
@@ -1040,8 +1042,12 @@ final class MainMenuViews {
         menuItemStyle(host, back, false);
         back.setContentDescription("Voltar e fechar o menu");
         back.setOnClickListener(v -> backMenuLevel(host));
+        int footBackCell = Math.max(56,
+                Design.iconDp(false, true, false,
+                        Appearance.tabIconPercent) + 12);
         foot.addView(back, new LinearLayout.LayoutParams(
-                host.touchDp(56), host.touchDp(56)));
+                host.touchDp(footBackCell),
+                host.touchDp(footBackCell)));
         View footSpacerL = new View(host);
         foot.addView(footSpacerL, new LinearLayout.LayoutParams(0, 1, 1.0f));
         Button home = host.chip("🏠", false);
@@ -1052,8 +1058,12 @@ final class MainMenuViews {
         home.setContentDescription("Voltar à tela inicial");
         home.setOnClickListener(v -> closeMainMenuAnimated(host,
                 () -> host.showStartHubBase()));
+        int footHomeCell = Math.max(64,
+                Design.navIconDp(false,
+                        Appearance.navIconPercent) + 12);
         foot.addView(home, new LinearLayout.LayoutParams(
-                host.touchDp(64), host.touchDp(64)));
+                host.touchDp(footHomeCell),
+                host.touchDp(footHomeCell)));
         View footSpacerR = new View(host);
         foot.addView(footSpacerR, new LinearLayout.LayoutParams(0, 1, 1.0f));
         android.widget.TextView hint = host.text(
@@ -1062,7 +1072,7 @@ final class MainMenuViews {
         hint.setGravity(android.view.Gravity.END
                 | android.view.Gravity.CENTER_VERTICAL);
         foot.addView(hint, new LinearLayout.LayoutParams(
-                host.touchDp(56), -2));
+                0, -2, 1.0f));
         card.addView(foot);
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(

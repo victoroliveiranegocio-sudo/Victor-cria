@@ -8,8 +8,8 @@ public final class VisualTuning {
     private VisualTuning() { }
 
     public static final int ICON_MIN_PERCENT = 70;
-    public static final int ICON_MAX_PERCENT = 160;
-    public static final int ICON_DEFAULT_PERCENT = 100;
+    public static final int ICON_MAX_PERCENT = 220;
+    public static final int ICON_DEFAULT_PERCENT = 115;
     public static final int SATURATION_MIN_PERCENT = 80;
     public static final int SATURATION_MAX_PERCENT = 220;
     /** Padrao mais vivo que o fator fixo anterior (1,30). */

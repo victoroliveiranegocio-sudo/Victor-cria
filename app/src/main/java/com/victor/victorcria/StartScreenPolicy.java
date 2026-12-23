@@ -100,6 +100,35 @@ final class StartScreenPolicy {
         return Math.round(screenHeightPx * SPLIT_FRACTION);
     }
 
+    /** Ondas da divisao, subidas e engrossadas a pedido dele:
+     *  centros ACIMA da linha que divide a tela (antes ficavam
+     *  abaixo dela, finas, e o recorte da capa aparecia), faixa
+     *  grossa o bastante para passar por tras da foto de perfil
+     *  e cobrir esse recorte, sem descer sobre nome/foco/data.
+     *  Fracoes da altura da tela, para acompanhar retrato e
+     *  paisagem sem numero magico em dp. */
+    static final float[] WAVE_CENTER_FRACTIONS = {-0.052f, -0.020f};
+    static final float[] WAVE_THICKNESS_FRACTIONS = {0.046f, 0.058f};
+    static final int[] WAVE_ALPHAS = {150, 118};
+    /** Alfa nas pontas: nao some de vez, senao o recorte da
+     *  capa volta a aparecer nas bordas laterais. */
+    static final float WAVE_EDGE_ALPHA_FRACTION = 0.45f;
+
+    static float waveBandTopFraction(int band) {
+        return SPLIT_FRACTION + WAVE_CENTER_FRACTIONS[band]
+                - WAVE_THICKNESS_FRACTIONS[band] / 2f;
+    }
+
+    static float waveBandBottomFraction(int band) {
+        return SPLIT_FRACTION + WAVE_CENTER_FRACTIONS[band]
+                + WAVE_THICKNESS_FRACTIONS[band] / 2f;
+    }
+
+    static int waveEdgeAlpha(int band) {
+        return Math.round(WAVE_ALPHAS[band]
+                * WAVE_EDGE_ALPHA_FRACTION);
+    }
+
     /** Altura de cada celula da grade do painel, em dp: todas as
      *  fileiras cabem no painel sem rolar nem cortar a ultima
      *  (o rotulo de duas linhas, ex. "Historico de links", tem
@@ -107,28 +136,41 @@ final class StartScreenPolicy {
      *  piso para paisagem/tela baixa rolar com celula legivel. */
     static int panelCellHeightDp(int screenHeightDp, int rows,
                                  boolean reorderChip) {
+        return panelCellHeightDp(screenHeightDp, rows, reorderChip,
+                VisualTuning.ICON_DEFAULT_PERCENT);
+    }
+
+    /** Celula do painel com o ajuste de tamanho das abas: no
+     *  teto do slider o icone selecionado e grande e a celula
+     *  cresce com ele (a grade rola) — nunca corta o glifo nem
+     *  sobrepoe o rotulo. No padrao, cabe inteiro sem rolar. */
+    static int panelCellHeightDp(int screenHeightDp, int rows,
+                                 boolean reorderChip, int tabPercent) {
         if (rows <= 0) return 84;
         int panelDp = Math.round(screenHeightDp * PANEL_FRACTION);
         // topo 24 + titulo/dica ~54 + respiro do rodape 76
         int reserved = 24 + 54 + 76 + (reorderChip ? 56 : 0);
         int gaps = (rows - 1) * 10;
         int cell = (panelDp - reserved - gaps) / rows;
-        return Math.max(68, Math.min(92, cell));
+        int fit = Math.max(68, Math.min(92, cell));
+        int needed = Design.iconDp(true, false, true, tabPercent)
+                + 16;
+        return Math.max(fit, needed);
     }
 
     /** Rodape da tela inicial: botoes grandes, o do centro
      *  (Menu) maior que os dos lados (Loja/Backup; no painel,
      *  Voltar/Submenus). */
     static int footerIconDp(boolean center) {
-        return center ? 68 : 56;
+        return center ? 78 : 64;
     }
 
     static int footerButtonWidthDp(boolean center) {
-        return center ? 108 : 92;
+        return center ? 122 : 104;
     }
 
     static int footerButtonHeightDp(boolean center) {
-        return center ? 92 : 80;
+        return center ? 104 : 92;
     }
 
     static int footerMode(boolean panelOpen) {

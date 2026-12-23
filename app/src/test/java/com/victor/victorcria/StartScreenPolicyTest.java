@@ -72,7 +72,7 @@ public final class StartScreenPolicyTest {
         for (int screen : new int[]{720, 800, 820, 900}) {
             for (boolean chip : new boolean[]{false, true}) {
                 int cell = StartScreenPolicy.panelCellHeightDp(
-                        screen, 6, chip);
+                        screen, 6, chip, 70);
                 int total = 24 + 54 + 76 + (chip ? 56 : 0)
                         + 6 * cell + 5 * 10;
                 ok(total <= Math.round(screen * 0.93f) + 6,
@@ -104,6 +104,39 @@ public final class StartScreenPolicyTest {
                 StartScreenPolicy.MODE_HUB_BASE)
                 == StartScreenPolicy.HERO_BACK_CONFIRM_EXIT,
                 "base confirma a saida");
+        // ondas subidas e grossas: centros acima da divisao,
+        // faixa passando por tras da foto (topo acima do meio
+        // dela) e cobrindo o recorte da capa (~metade da tela),
+        // sem descer sobre nome/foco/data
+        for (int band = 0; band < 2; band++) {
+            ok(StartScreenPolicy.WAVE_CENTER_FRACTIONS[band] < 0f,
+                    "onda " + band + " subida acima da divisao");
+            ok(StartScreenPolicy.WAVE_THICKNESS_FRACTIONS[band]
+                    >= 0.046f, "onda " + band + " grossa");
+            ok(StartScreenPolicy.waveBandTopFraction(band) < 0.50f
+                    && StartScreenPolicy.waveBandBottomFraction(band)
+                            > 0.49f,
+                    "onda " + band + " cobre o recorte da capa");
+            ok(StartScreenPolicy.waveEdgeAlpha(band) > 0,
+                    "onda " + band + " presente ate as pontas");
+        }
+        ok(StartScreenPolicy.waveBandTopFraction(0) < 0.46f,
+                "onda de cima passa por tras da foto");
+        ok(StartScreenPolicy.waveBandBottomFraction(1) <= 0.535f,
+                "ondas nao descem sobre nome/foco/data");
+        // painel no teto do slider: celula cresce com o icone,
+        // sem cortar; no padrao cabe inteiro sem rolar
+        int cellMax = StartScreenPolicy.panelCellHeightDp(
+                800, 6, true, VisualTuning.ICON_MAX_PERCENT);
+        ok(cellMax >= Design.iconDp(true, false, true,
+                VisualTuning.ICON_MAX_PERCENT) + 16,
+                "celula do painel acompanha icone no teto");
+        ok(StartScreenPolicy.panelCellHeightDp(800, 6, true)
+                <= 92, "celula padrao cabe no painel");
+        ok(StartScreenPolicy.panelCellHeightDp(720, 6, true)
+                >= Design.iconDp(true, false, true,
+                        VisualTuning.ICON_DEFAULT_PERCENT) + 16,
+                "tela baixa rola em vez de cortar o icone");
         System.out.println("StartScreenPolicyTest: " + checks + " checagens");
     }
 }

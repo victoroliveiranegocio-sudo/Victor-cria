@@ -108,7 +108,36 @@ final class SplashScreen {
             }
             paint.setShader(null);
             canvas.restore();
-            drawParallelWaves(canvas, w, h, split);
+        }
+    }
+
+    /** Ondas da divisao em camada propria, ACIMA da capa e
+     *  ATRAS da foto de perfil e dos textos: subidas e
+     *  engrossadas (geometria na regra pura), passando por
+     *  tras da foto e cobrindo o recorte da foto de capa, que
+     *  aparecia como linha horizontal. Antes nasciam dentro do
+     *  HeroView, atras da capa, finas e abaixo da divisao —
+     *  nao cobriam recorte nenhum. Duas ondas paralelas
+     *  animadas em fase calma, nas variacoes complementares da
+     *  tetrade do acento, com borda macia (camadas de traco) e
+     *  alfa presente ate as pontas, sem linha dura nem borda. */
+    static final class WaveView extends View {
+        private final MainActivity host;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        WaveView(MainActivity host) {
+            super(host);
+            this.host = host;
+            setClickable(false);
+            setFocusable(false);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            drawParallelWaves(canvas, w, h,
+                    StartScreenPolicy.splitYPx(h));
             // animacao calma das ondas so com a tela inicial na
             // tela e sem animacoes reduzidas; fora dela, parada
             if (isAttachedToWindow() && host.splashShowing
@@ -118,29 +147,23 @@ final class SplashScreen {
             }
         }
 
-        /** Duas ondas paralelas a divisao da tela, animadas em
-         *  fase, nas variacoes complementares da tetrade do
-         *  acento (complementar e parceira da complementar),
-         *  esmaecendo nas pontas — sem linha dura nem borda. */
         private void drawParallelWaves(Canvas canvas, int w,
                                        int h, float split) {
             float phase = host.animationsReduced() ? 0f
                     : (android.os.SystemClock.uptimeMillis()
                             % 7200L) / 7200f * 6.2831855f;
-            float[][] bands = {
-                    // {deslocamento dp, largura dp, alfa, fase}
-                    {14f, 13f, 96f, 0f},
-                    {32f, 19f, 64f, 1.7f}};
+            float[] phases = {0f, 1.7f};
             int[] colors = {Ui.ACCENT_COMP,
                     Ui.ACCENT_PARTNER_COMP};
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < bands.length; i++) {
-                float off = host.dp(Math.round(bands[i][0]))
-                        + (float) Math.sin(phase + bands[i][3])
+            for (int i = 0; i < phases.length; i++) {
+                float off = h
+                        * StartScreenPolicy.WAVE_CENTER_FRACTIONS[i]
+                        + (float) Math.sin(phase + phases[i])
                                 * host.dp(3);
                 float sway = (float) Math.sin(
-                        phase * 0.9f + bands[i][3]) * h * 0.012f;
+                        phase * 0.9f + phases[i]) * h * 0.012f;
                 Path wave = new Path();
                 wave.moveTo(-w * 0.04f,
                         split + h * 0.035f + off + sway);
@@ -152,19 +175,33 @@ final class SplashScreen {
                         split - h * 0.065f + off + sway,
                         w * 0.88f, split + h * 0.020f + off - sway,
                         w * 1.04f, split - h * 0.030f + off + sway);
-                paint.setStrokeWidth(host.dp(Math.round(bands[i][1])));
-                // esmaece nas pontas: gradiente horizontal de alfa
-                paint.setShader(new LinearGradient(0, 0, w, 0,
-                        new int[]{
-                                FrostedGlass.withAlpha(colors[i], 0),
-                                FrostedGlass.withAlpha(colors[i],
-                                        Math.round(bands[i][2])),
-                                FrostedGlass.withAlpha(colors[i],
-                                        Math.round(bands[i][2])),
-                                FrostedGlass.withAlpha(colors[i], 0)},
-                        new float[]{0f, 0.18f, 0.82f, 1f},
-                        Shader.TileMode.CLAMP));
-                canvas.drawPath(wave, paint);
+                float thick = h * StartScreenPolicy
+                        .WAVE_THICKNESS_FRACTIONS[i];
+                int alpha = StartScreenPolicy.WAVE_ALPHAS[i];
+                int edge = StartScreenPolicy.waveEdgeAlpha(i);
+                // borda macia: halo largo e fraco, faixa cheia e
+                // nucleo um pouco mais presente — faixa grossa
+                // sem virar listra dura sobre a capa
+                float[][] layers = {
+                        {1.55f, 0.28f}, {1f, 1f}, {0.55f, 0.85f}};
+                for (float[] layer : layers) {
+                    paint.setStrokeWidth(thick * layer[0]);
+                    // esmaece nas pontas sem sumir: o recorte da
+                    // capa nao volta a aparecer nas laterais
+                    paint.setShader(new LinearGradient(0, 0, w, 0,
+                            new int[]{
+                                    FrostedGlass.withAlpha(colors[i],
+                                            Math.round(edge * layer[1])),
+                                    FrostedGlass.withAlpha(colors[i],
+                                            Math.round(alpha * layer[1])),
+                                    FrostedGlass.withAlpha(colors[i],
+                                            Math.round(alpha * layer[1])),
+                                    FrostedGlass.withAlpha(colors[i],
+                                            Math.round(edge * layer[1]))},
+                            new float[]{0f, 0.10f, 0.92f, 1f},
+                            Shader.TileMode.CLAMP));
+                    canvas.drawPath(wave, paint);
+                }
             }
             paint.setShader(null);
             paint.setStyle(Paint.Style.FILL);
@@ -433,6 +470,14 @@ final class SplashScreen {
             coverLp.setMargins(0, 0, 0, 0);
             splash.addView(cover, coverLp);
 
+            // ondas acima da capa e atras da foto/textos: sobem
+            // por tras da foto de perfil e cobrem o recorte da
+            // capa; nome/foco/data/recentes ficam por cima
+            WaveView waves = new WaveView(host);
+            waves.setTag("vc-start-waves");
+            splash.addView(waves,
+                    new FrameLayout.LayoutParams(-1, -1));
+
             String versao = "";
             try {
                 versao = "v" + host.getPackageManager()
@@ -688,7 +733,11 @@ final class SplashScreen {
                 heroRecents.setVisibility(
                         heroRecents.getChildCount() > 0
                                 && footerTop - recentsLp.topMargin
-                                        >= host.dp(106)
+                                        >= host.dp(Math.min(88,
+                                                Design.recentIconDp(
+                                                        Appearance
+                                                                .recentIconPercent))
+                                                + 54)
                                 ? View.VISIBLE : View.GONE);
                 heroRecents.setLayoutParams(recentsLp);
                 panelLp.height = StartScreenPolicy.panelHeightPx(h);
@@ -733,7 +782,8 @@ final class SplashScreen {
                                 .getDisplayMetrics().density);
                 int rows = (order.size() + 1) / 2;
                 int cellDp = StartScreenPolicy.panelCellHeightDp(
-                        screenHDp, rows, hub);
+                        screenHDp, rows, hub,
+                        Appearance.tabIconPercent);
                 for (int i = 0; i < order.size(); i += 2) {
                     LinearLayout row = new LinearLayout(host);
                     row.setOrientation(0);

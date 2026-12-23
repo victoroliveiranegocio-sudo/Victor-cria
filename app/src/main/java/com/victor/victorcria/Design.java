@@ -146,20 +146,20 @@ final class Design {
      *  para mandar na célula (antes sobrava mais borda que
      *  ícone) e o selecionado sempre maior que o normal, no
      *  cascata, nos menus e onde couber. */
-    static final int ICON_BIG_DP = 38;
-    static final int ICON_BIG_SELECTED_DP = 46;
-    static final int ICON_CHIP_DP = 30;
-    static final int ICON_CHIP_SELECTED_DP = 36;
-    static final int ICON_ONLY_DP = 46;
-    static final int ICON_ONLY_SELECTED_DP = 54;
-    static final int ICON_CHIP_ONLY_DP = 42;
-    static final int ICON_CHIP_ONLY_SELECTED_DP = 48;
+    static final int ICON_BIG_DP = 42;
+    static final int ICON_BIG_SELECTED_DP = 50;
+    static final int ICON_CHIP_DP = 34;
+    static final int ICON_CHIP_SELECTED_DP = 40;
+    static final int ICON_ONLY_DP = 50;
+    static final int ICON_ONLY_SELECTED_DP = 58;
+    static final int ICON_CHIP_ONLY_DP = 46;
+    static final int ICON_CHIP_ONLY_SELECTED_DP = 52;
     /** Cascata do popup só de ícones: normal e aba selecionada. */
-    static final int ICON_NAV_DP = 50;
-    static final int ICON_NAV_SELECTED_DP = 66;
+    static final int ICON_NAV_DP = 54;
+    static final int ICON_NAV_SELECTED_DP = 72;
     /** Últimos acessos: ícone grande preenchendo a área vazia
      *  do cartão; nome/subtítulo continuam embaixo, no canto. */
-    static final int ICON_RECENT_DP = 96;
+    static final int ICON_RECENT_DP = 104;
 
     /** Tamanho base do glifo do botão pela fábrica comum. */
     static int iconBaseDp(boolean big, boolean iconOnly,

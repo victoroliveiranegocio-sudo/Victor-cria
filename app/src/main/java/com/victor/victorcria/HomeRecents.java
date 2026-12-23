@@ -358,8 +358,14 @@ final class HomeRecents {
         cell.setClickable(true);
         cell.setFocusable(true);
         if (r == null) return cell;
-        int iconDp = Math.min(68, Math.max(52,
-                Design.recentIconDp(Appearance.recentIconPercent)));
+        int screenDp = (int) (host.getResources()
+                .getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        // teto pela largura real da celula (4 lado a lado):
+        // icone maior sem encostar no vizinho nem cortar
+        int iconDp = Math.min(Math.max(60, screenDp / 4 - 12),
+                Math.max(56, Design.recentIconDp(
+                        Appearance.recentIconPercent)));
         FrameLayout thumb = new FrameLayout(host);
         boolean media = r.thumbImage != null || r.thumbBook != null;
         if (media) {

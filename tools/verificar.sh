@@ -880,7 +880,7 @@ if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado 
 # nova navegacao: icones no rodape + tela inicial com recentes
 must "sem menu no rodape tela total" "Não há mais menu" BottomNav.java
 check "rodape sem barra rolavel" "HorizontalScrollView" BottomNav.java
-must "menu rodape icone maior" "ICON_NAV_DP = 50" Design.java
+must "menu rodape icone maior" "ICON_NAV_DP = 54" Design.java
 must "cascata sem texto nome falado" "BottomNav.tabName(tabIndex)" MainMenuViews.java
 must "cascata ordem salva mesclavel" "for (int tabIndex : menuOrder(host))" MainMenuViews.java
 must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
@@ -928,13 +928,13 @@ check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
 if grep -q "FrostedGlassTest" tools/testar.sh; then echo "ok: teste vidro fosco ligado"; else echo "FALHOU: FrostedGlassTest fora do testar.sh"; FAIL=1; fi
 # icones maiores: selecionado maior que o normal, sem sobrar borda
-must "icone grande maior" "ICON_BIG_DP = 38" Design.java
-must "icone grande selecionado maior" "ICON_BIG_SELECTED_DP = 46" Design.java
-must "icone chip selecionado maior" "ICON_CHIP_SELECTED_DP = 36" Design.java
-must "icone so-icone maior" "ICON_ONLY_DP = 46" Design.java
-must "icone rodape grande" "ICON_NAV_DP = 50" Design.java
-must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 66" Design.java
-must "icone recentes preenche miniatura" "ICON_RECENT_DP = 96" Design.java
+must "icone grande maior" "ICON_BIG_DP = 42" Design.java
+must "icone grande selecionado maior" "ICON_BIG_SELECTED_DP = 50" Design.java
+must "icone chip selecionado maior" "ICON_CHIP_SELECTED_DP = 40" Design.java
+must "icone so-icone maior" "ICON_ONLY_DP = 50" Design.java
+must "icone rodape grande" "ICON_NAV_DP = 54" Design.java
+must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 72" Design.java
+must "icone recentes preenche miniatura" "ICON_RECENT_DP = 104" Design.java
 must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
 must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
 must "cascata usa selecionada maior" "Design.navIconDp(active," MainMenuViews.java
@@ -1022,6 +1022,17 @@ must "tetrade offsets" "HUE_OFFSETS" TetradicColor.java
 must "paleta tetradica interface" "TetradicColor.tetrad" VisualTuning.java
 must "tetrade aplicada tema" "Ui.ACCENT_COMP = palette" ThemeApplier.java
 if grep -q "TetradicColorTest" tools/testar.sh; then echo "ok: teste tetrade ligado"; else echo "FALHOU: TetradicColorTest fora do testar.sh"; FAIL=1; fi
+# ondas subidas/grossas sobre a capa + icones maiores, teto alto
+must "ondas camada acima da capa" "vc-start-waves" SplashScreen.java
+must "ondas atras da foto e textos" "acima da capa e atras da foto/textos" SplashScreen.java
+must "ondas centros acima da divisao" "WAVE_CENTER_FRACTIONS = {-0.052f, -0.020f}" StartScreenPolicy.java
+must "ondas grossas" "WAVE_THICKNESS_FRACTIONS = {0.046f, 0.058f}" StartScreenPolicy.java
+must "ondas alfa ate as pontas" "waveEdgeAlpha" SplashScreen.java
+must "icone teto slider alto" "ICON_MAX_PERCENT = 220" VisualTuning.java
+must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
+must "painel celula acompanha teto" "Appearance.tabIconPercent);" SplashScreen.java
+must "recentes hero teto pela celula" "screenDp / 4 - 12" HomeRecents.java
+must "popup pe acompanha icone" "footHomeCell" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

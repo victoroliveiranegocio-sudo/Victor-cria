@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.37.3
+- Ondas mais altas e grossas atras da foto; icones maiores,
+  teto de tamanho 220%.
+
 ## 3.37.2
 - Novo pacote Brilho vibrante: analogas de 3 cores e brilho.
 
