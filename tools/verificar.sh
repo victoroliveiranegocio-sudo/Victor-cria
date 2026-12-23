@@ -944,6 +944,17 @@ must "rodape toque do esmaecimento cai no conteudo" "e.getY() < host.dp(NAV_FADE
 check "rodape sem fundo chapado antigo" "barBg(host)" BottomNav.java
 check "rodape sem sombra de cartao" "bar.setElevation(host.dp" BottomNav.java
 must "simulacao rodape vidro fosco" "FrostedGlass.navAlpha" VisualTuningPreview.java
+# icone da Loja de temas nao some: resgate de legibilidade de
+# pacote instalado preserva o motivo (matriz), nunca achata
+# tile+motivo numa cor so (quadrado roxo vazio)
+must "resgate icone detecta detalhe" "hasColorDetail" IconPack.java
+must "resgate icone matriz preserva motivo" "rescueMatrix" IconPack.java
+must "mono icone preserva luminancia" "monoMatrix" IconPack.java
+must "pacote icone usa matriz com detalhe" "IconPack.rescueMatrix(" InstalledIconPacks.java
+must "pacote icone mono usa matriz com detalhe" "IconPack.monoMatrix(tint)" InstalledIconPacks.java
+must "chave tema do glifo 75" '"anime", "anterior", "proximo", "chevron", "tema"' IconPack.java
+must "glifo tema pincel nos conjuntos" "case AppIcons.THEME:" ArtisticGlyphsC.java
+must "glifo tema pincel vibrante neon" "case AppIcons.THEME:" ArtisticGlyphsD.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

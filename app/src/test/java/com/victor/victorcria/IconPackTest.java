@@ -122,6 +122,56 @@ public final class IconPackTest {
         check(IconPack.contrastRatio(tintLight, 0xFFFFFFFF) >= 4.2f,
                 "tingimento legível sobre fundo claro");
 
+        // regressão Loja de temas: tile roxo com pincel branco sobre
+        // superfície escura — o resgate NÃO pode achatar numa cor
+        // só (quadrado vazio); tem detalhe e a matriz preserva
+        int[] themeTile = new int[w * h];
+        for (int y = 10; y < 90; y++)
+            for (int x = 10; x < 90; x++)
+                themeTile[y * w + x] = 0xFF8E24AA;
+        for (int y = 35; y < 65; y++)
+            for (int x = 35; x < 65; x++)
+                themeTile[y * w + x] = 0xFFFFFFFF;
+        check(IconPack.hasColorDetail(themeTile),
+                "tile com motivo tem detalhe de cor");
+        check(!IconPack.hasColorDetail(glyph),
+                "glifo de uma cor só sem detalhe");
+        check(!IconPack.hasColorDetail(invisible),
+                "invisível sem detalhe");
+        int themeAvg = IconPack.averageColor(themeTile);
+        check(IconPack.needsTint(themeAvg, 0xFF0E2A52),
+                "roxo médio sobre azul-marinho precisa resgate");
+        float[] rescue = IconPack.rescueMatrix(themeAvg, 0xFF0E2A52);
+        // aplica a matriz: pincel branco continua claro, tile
+        // clareia mas continua bem mais escuro que o pincel
+        java.util.function.IntUnaryOperator applyR = px -> {
+            int r = Math.round(rescue[0] * ((px >> 16) & 0xFF)
+                    + rescue[4]);
+            return Math.max(0, Math.min(255, r));
+        };
+        check(applyR.applyAsInt(0xFFFFFFFF) >= 240,
+                "resgate mantém motivo branco claro");
+        int tileR = applyR.applyAsInt(0xFF8E24AA);
+        check(tileR > 0x8E && tileR < 220,
+                "resgate clareia o tile sem apagar o motivo");
+        float[] rescueLight = IconPack.rescueMatrix(
+                0xFFF3E5F5, 0xFFFFFFFF);
+        check(rescueLight[0] < 1f && rescueLight[4] < 20f,
+                "resgate sobre fundo claro escurece");
+        // monocromático preserva luminância: branco vira tinta
+        // cheia, roxo vira tinta escura — desenho continua
+        float[] mono = IconPack.monoMatrix(0xFFFFFFFF);
+        float lumWhite = mono[0] + mono[1] + mono[2];
+        float lumPurple = mono[0] * 0x8E + mono[1] * 0x24
+                + mono[2] * 0xAA;
+        check(lumWhite > 0.99f && lumPurple < 90f,
+                "mono preserva motivo claro sobre tile escuro");
+        // chave da Loja de temas existe e volta ao glifo 75
+        check("tema".equals(IconPack.keyForGlyph(75)),
+                "glifo 75 é a chave tema");
+        check(IconPack.glyphForKey("tema") == 75,
+                "chave tema volta ao glifo 75");
+
         // download: só .vcicones desvia para os ícones; imagem e ZIP
         // genérico continuam nos caminhos de sempre
         check(IconPack.looksLikeIconDownload(

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.34.3
+- Icone da Loja de temas de volta; resgate de legibilidade
+  preserva o desenho.
+
 ## 3.34.2
 - Barra do rodape em vidro fosco igual ao cabecalho.
 

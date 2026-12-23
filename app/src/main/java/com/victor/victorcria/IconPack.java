@@ -291,8 +291,8 @@ final class IconPack {
     }
 
     /** O glifo do pacote sumiria sobre esta superfície? Abaixo de
-     *  3:1 de contraste médio, desenha tingido (forma preservada
-     *  pelo alpha) em vez de deixar o ícone invisível. */
+     *  3:1 de contraste médio, desenha resgatado (matriz que
+     *  preserva o motivo; forma sólida só sem detalhe) em vez de deixar o ícone invisível. */
     static boolean needsTint(int avgColor, int bg) {
         return avgColor != 0 && contrastRatio(avgColor, bg) < 3.0f;
     }
@@ -314,6 +314,72 @@ final class IconPack {
             out = blend(out, target, 0.12f);
         }
         return out;
+    }
+
+    /** O ícone tem desenho interno de verdade (motivo claro sobre
+     *  tile colorido, vários tons), e não um glifo de uma cor só?
+     *  Tingir um ícone assim pela forma (SRC_IN sólido) apaga o
+     *  motivo e deixa só o quadrado — foi o que sumiu com o glifo
+     *  da Loja de temas (tile roxo, pincel branco) sobre a
+     *  superfície escura: a cor média roxa não contrastava, o
+     *  resgate achatou tudo numa cor só. Ícone com detalhe usa
+     *  matriz que preserva o desenho (abaixo); só glifo de uma
+     *  cor só pode ser tingido pela forma. */
+    static boolean hasColorDetail(int[] argb) {
+        if (argb == null) return false;
+        int avg = averageColor(argb);
+        if (avg == 0) return false;
+        int ar = (avg >> 16) & 0xFF, ag = (avg >> 8) & 0xFF;
+        int ab = avg & 0xFF;
+        long visible = 0, detail = 0;
+        for (int px : argb) {
+            if (((px >>> 24) & 0xFF) <= 128) continue;
+            visible++;
+            int d = Math.abs(((px >> 16) & 0xFF) - ar)
+                    + Math.abs(((px >> 8) & 0xFF) - ag)
+                    + Math.abs((px & 0xFF) - ab);
+            if (d > 110) detail++;
+        }
+        return visible > 0 && detail * 100 >= visible * 6;
+    }
+
+    /** Matriz de resgate que clareia (fundo escuro) ou escurece
+     *  (fundo claro) o ícone inteiro rumo ao branco/preto até a
+     *  cor média contrastar — preservando motivo, tons e matizes,
+     *  nunca achatando numa cor só. */
+    static float[] rescueMatrix(int avgColor, int bg) {
+        boolean lighten = contrastRatio(0xFFFFFFFF, bg)
+                >= contrastRatio(0xFF14181D, bg);
+        int target = lighten ? 0xFFFFFFFF : 0xFF14181D;
+        float k = 0f;
+        if (avgColor != 0) {
+            while (k < 0.85f
+                    && contrastRatio(blend(avgColor, target, k), bg)
+                            < 3.2f) {
+                k += 0.05f;
+            }
+        }
+        float scale = 1f - k;
+        float offset = lighten ? 255f * k : 0x14 * k;
+        return new float[]{
+                scale, 0, 0, 0, offset,
+                0, scale, 0, 0, offset,
+                0, 0, scale, 0, offset,
+                0, 0, 0, 1, 0};
+    }
+
+    /** Matriz monocromática que preserva a luminância: motivo
+     *  claro vira a tinta cheia, tile escuro vira a tinta escura —
+     *  o desenho continua legível em vez de virar bloco sólido. */
+    static float[] monoMatrix(int tint) {
+        float r = ((tint >> 16) & 0xFF) / 255f;
+        float g = ((tint >> 8) & 0xFF) / 255f;
+        float b = (tint & 0xFF) / 255f;
+        return new float[]{
+                r * 0.2126f, r * 0.7152f, r * 0.0722f, 0, 0,
+                g * 0.2126f, g * 0.7152f, g * 0.0722f, 0, 0,
+                b * 0.2126f, b * 0.7152f, b * 0.0722f, 0, 0,
+                0, 0, 0, 1, 0};
     }
 
     private static int blend(int a, int b, float t) {

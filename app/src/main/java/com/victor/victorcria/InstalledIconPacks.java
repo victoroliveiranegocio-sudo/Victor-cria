@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
@@ -70,6 +72,10 @@ final class InstalledIconPacks {
             new java.util.LinkedHashMap<>(64, 0.75f, true);
     private static final Set<String> failedCache =
             new java.util.LinkedHashSet<>();
+    /** Ícones com desenho interno (motivo sobre tile): o resgate
+     *  de legibilidade deles é por matriz, nunca achatando. */
+    private static final Set<String> detailCache =
+            new java.util.LinkedHashSet<>();
 
     private static synchronized void putBitmap(String key, Bitmap bmp) {
         Bitmap old = bitmapCache.put(key, bmp);
@@ -118,6 +124,7 @@ final class InstalledIconPacks {
         }
         avgCache.keySet().removeIf(k -> k.startsWith(prefix));
         failedCache.removeIf(k -> k.startsWith(prefix));
+        detailCache.removeIf(k -> k.startsWith(prefix));
     }
 
     static void rememberContext(Context ctx) {
@@ -160,6 +167,7 @@ final class InstalledIconPacks {
         bitmapCacheBytes = 0;
         avgCache.clear();
         failedCache.clear();
+        detailCache.clear();
     }
 
     private static synchronized void load(Context ctx) {
@@ -1609,6 +1617,7 @@ final class InstalledIconPacks {
         if (key == null) return null;
         Bitmap bmp;
         int avg;
+        boolean colorDetail;
         synchronized (InstalledIconPacks.class) {
             load(appContext);
             InstalledPack pack = null;
@@ -1630,11 +1639,27 @@ final class InstalledIconPacks {
                 int[] pixels = new int[w * h];
                 bmp.getPixels(pixels, 0, w, 0, 0, w, h);
                 putAvg(cacheKey, IconPack.averageColor(pixels));
+                if (IconPack.hasColorDetail(pixels)) {
+                    detailCache.add(cacheKey);
+                    while (detailCache.size() > SMALL_CACHE_MAX) {
+                        java.util.Iterator<String> it =
+                                detailCache.iterator();
+                        it.next();
+                        it.remove();
+                    }
+                } else {
+                    detailCache.remove(cacheKey);
+                }
             }
             Integer cachedAvg = avgCache.get(cacheKey);
             avg = cachedAvg == null ? 0 : cachedAvg;
+            // sem registro (cache podado), assume detalhe: a
+            // matriz preserva o desenho em qualquer ícone
+            colorDetail = detailCache.contains(cacheKey)
+                    || cachedAvg == null;
         }
-        PackIconDrawable d = new PackIconDrawable(bmp, avg, bg);
+        PackIconDrawable d = new PackIconDrawable(bmp, avg, bg,
+                colorDetail);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;
     }
@@ -1664,15 +1689,18 @@ final class InstalledIconPacks {
         private final Bitmap bitmap;
         private final int avgColor;
         private final int bg;
+        private final boolean colorDetail;
         private final Paint paint = new Paint(
                 Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private int alpha = 255;
         private ColorFilter filter;
 
-        PackIconDrawable(Bitmap bitmap, int avgColor, int bg) {
+        PackIconDrawable(Bitmap bitmap, int avgColor, int bg,
+                         boolean colorDetail) {
             this.bitmap = bitmap;
             this.avgColor = avgColor;
             this.bg = bg;
+            this.colorDetail = colorDetail;
         }
 
         @Override
@@ -1691,19 +1719,34 @@ final class InstalledIconPacks {
         private ColorFilter tintFilter() {
             int surface = bg != 0 ? bg : AppIcons.effectiveBg();
             int style = Appearance.iconStyle;
-            Integer tint = null;
             if (style == Appearance.ICON_MONO
                     || style == Appearance.ICON_MONO_BLACK) {
-                // estilos monocromáticos tingem o glifo do pacote
-                // pela forma; os demais mantêm as cores do pacote
-                tint = ColorUtil.contrastText(surface);
-            } else if (IconPack.needsTint(avgColor, surface)) {
-                // cor do pacote sumiria nesta superfície: tinge pela
-                // forma até contrastar, sem apagar o desenho
-                tint = IconPack.readableTint(avgColor, surface);
+                // monocromático: com desenho interno, a tinta
+                // segue a luminância (motivo claro continua
+                // claro); glifo de uma cor só tinge pela forma
+                int tint = ColorUtil.contrastText(surface);
+                return colorDetail
+                        ? new ColorMatrixColorFilter(new ColorMatrix(
+                                IconPack.monoMatrix(tint)))
+                        : new PorterDuffColorFilter(tint,
+                                PorterDuff.Mode.SRC_IN);
             }
-            return tint == null ? null : new PorterDuffColorFilter(
-                    tint, PorterDuff.Mode.SRC_IN);
+            if (IconPack.needsTint(avgColor, surface)) {
+                // cor média sumiria nesta superfície: ícone com
+                // motivo clareia/escurece por matriz preservando
+                // o desenho (achatar apagou o pincel da Loja de
+                // temas e deixou só o quadrado roxo); glifo de
+                // uma cor só tinge pela forma até contrastar
+                if (colorDetail) {
+                    return new ColorMatrixColorFilter(
+                            new ColorMatrix(IconPack.rescueMatrix(
+                                    avgColor, surface)));
+                }
+                return new PorterDuffColorFilter(
+                        IconPack.readableTint(avgColor, surface),
+                        PorterDuff.Mode.SRC_IN);
+            }
+            return null;
         }
 
         @Override public void setAlpha(int a) { alpha = a; }
