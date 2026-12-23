@@ -3,6 +3,8 @@ package com.victor.victorcria;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.provider.OpenableColumns;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import java.io.File;
@@ -45,8 +47,26 @@ public final class PdfFileProvider extends ContentProvider {
         if (name != null && name.endsWith(".gif")) return "image/gif";
         return "application/pdf";
     }
+    /** Nome e tamanho na hora, sem ler o arquivo: sem isso o
+     *  leitor do aparelho nao sabe o tamanho do PDF pesado e
+     *  copia o conteudo inteiro antes de abrir. Com SIZE ele
+     *  abre direto pelo descritor, como fora do app. */
     @Override public Cursor query(Uri uri, String[] p, String s,
-            String[] a, String o) { return null; }
+            String[] a, String o) {
+        String name = uri.getLastPathSegment();
+        if (name == null || name.contains("/") || name.contains("..")) {
+            return null;
+        }
+        String dir = uri.getPathSegments().size() > 1
+                && "img".equals(uri.getPathSegments().get(0))
+                ? "images" : "books";
+        File file = new File(new File(getContext().getFilesDir(), dir), name);
+        if (!file.isFile()) return null;
+        MatrixCursor cursor = new MatrixCursor(new String[]{
+                OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
+        cursor.addRow(new Object[]{name, file.length()});
+        return cursor;
+    }
     @Override public Uri insert(Uri uri, ContentValues v) { return null; }
     @Override public int delete(Uri uri, String s, String[] a) { return 0; }
     @Override public int update(Uri uri, ContentValues v, String s,

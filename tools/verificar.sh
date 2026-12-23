@@ -26,9 +26,9 @@ must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.ja
 must "editar no lightroom (editor do aparelho)" "Editar no Lightroom" ViewerController.java
 must "lightroom direto sem seletor (pacote)" "com.adobe.lrmobile" ViewerController.java
 must "lightroom visivel no manifest" "com.adobe.lrmobile" ../../../../AndroidManifest.xml
-must "pdf direto leitor xiaomi (Mi Doc Viewer)" "cn.wps.xiaomi.abroad.lite" ReaderController.java
-must "pdf direto explorador hyperos" "com.android.fileexplorer" ReaderController.java
-must "pdf direto mi file manager" "com.mi.android.globalFileexplorer" ReaderController.java
+must "pdf direto leitor xiaomi (Mi Doc Viewer)" "cn.wps.xiaomi.abroad.lite" PdfOpenPolicy.java
+must "pdf direto explorador hyperos" "com.android.fileexplorer" PdfOpenPolicy.java
+must "pdf direto mi file manager" "com.mi.android.globalFileexplorer" PdfOpenPolicy.java
 check "editor interno removido (sem photoEditorController)" "photoEditorController" MainActivity.java
 check "editor interno removido no visualizador" "photoEditorController" ViewerController.java
 check "sem importacao xmp do editor interno" "REQ_PICK_XMP" MainActivity.java
@@ -816,6 +816,14 @@ must "leitor externo no proximo quadro" "getDecorView().post" ReaderController.j
 must "leitor externo permissao explicita da uri" "grantUriPermission" ReaderController.java
 must "dialogo dispensado antes de abrir livro" "dialogInterface.dismiss" ReaderController.java
 check "sem lancar leitor dentro do clique" "host.startActivity(direct)" ReaderController.java
+# pdf pesado: entrega igual a abertura fora do app, sem copia
+must "pdf pesado uri mediastore do arquivo real" "mediaStoreUri(book)" ReaderController.java
+must "pdf caminho real do documentid" "realPathFromDocumentId" PdfOpenPolicy.java
+must "provedor pdf informa tamanho sem ler" "OpenableColumns.SIZE" PdfFileProvider.java
+must "provedor pdf informa nome" "OpenableColumns.DISPLAY_NAME" PdfFileProvider.java
+must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
+must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
+if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

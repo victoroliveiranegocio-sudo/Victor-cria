@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.32.1
+- PDF pesado abre rapido no leitor do aparelho, mesma entrega
+  da abertura fora do app.
+
 ## 3.32.0
 - Mesclar com a roda completa em quadrados arredondados e todas
   as misturas da paleta; PDF abre direto no leitor do aparelho.

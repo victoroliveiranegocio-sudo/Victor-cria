@@ -738,18 +738,70 @@ final class ReaderController {
                 .putString("pdf_externo", value).apply();
     }
 
+    /** Último leitor do aparelho que abriu: tentar ele primeiro
+     *  poupa resolveActivity (IPC) nos demais a cada abertura. */
+    private static volatile String lastExternalReaderPkg = "";
+
+    /** URI do MediaStore para o arquivo real da pasta, quando o
+     *  documentId SAF permite: é a mesma entrega da abertura fora
+     *  do app (explorador -> leitor), que abre bem mais rápido.
+     *  Pela URI da árvore SAF o leitor copia o PDF pesado antes
+     *  de abrir. Consulta única, sem ler o arquivo; qualquer
+     *  falha devolve null e segue a URI SAF de sempre. */
+    private Uri mediaStoreUri(Store.Book book) {
+        String path = PdfOpenPolicy.realPathFromDocumentId(book.documentId);
+        if (path == null) return null;
+        android.database.Cursor cursor = null;
+        try {
+            cursor = host.getContentResolver().query(
+                    android.provider.MediaStore.Files
+                            .getContentUri("external"),
+                    new String[]{android.provider.MediaStore.Files
+                            .FileColumns._ID,
+                            android.provider.MediaStore.Files
+                                    .FileColumns.SIZE},
+                    android.provider.MediaStore.Files.FileColumns.DATA
+                            + "=?",
+                    new String[]{path}, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                long size = cursor.isNull(1) ? 0 : cursor.getLong(1);
+                if (book.fileSize <= 0 || size <= 0
+                        || size == book.fileSize) {
+                    return android.content.ContentUris.withAppendedId(
+                            android.provider.MediaStore.Files
+                                    .getContentUri("external"),
+                            cursor.getLong(0));
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return null;
+    }
+
     /** Abre no leitor do aparelho no próximo quadro: lançar ainda
      *  dentro do clique (diálogo fechando, transição em curso)
      *  deixava a janela atual por cima do leitor da Xiaomi, que
      *  só aparecia depois de um voltar dispensar o que estava na
-     *  frente. Postar para o quadro seguinte abre direto. */
+     *  frente. Postar para o quadro seguinte abre direto.
+     *  Nada é copiado/reescrito antes: URI direta com permissão,
+     *  sem varredura nem decode no caminho. */
     private void openPdfExternally(Store.Book book, Runnable onFail) {
+        openPdfExternally(book, onFail, true);
+    }
+
+    private void openPdfExternally(Store.Book book, Runnable onFail,
+            boolean useCache) {
         final Intent launch;
+        final String[] chosenPkg = {""};
         try {
-            Uri uri = null;
-            if (book.uri != null && book.uri.startsWith("content://")) {
+            Uri uri = mediaStoreUri(book);
+            if (uri == null && book.uri != null
+                    && book.uri.startsWith("content://")) {
                 uri = Uri.parse(book.uri);
-            } else if (book.fileName != null && !book.fileName.isEmpty()
+            } else if (uri == null && book.fileName != null
+                    && !book.fileName.isEmpty()
                     && host.store.bookFile(book).isFile()) {
                 uri = Uri.parse("content://com.victor.victorcria.novo.pdf/"
                         + Uri.encode(book.fileName));
@@ -765,17 +817,16 @@ final class ReaderController {
                     .newRawUri("pdf", uri));
             // Direto no leitor interno da Xiaomi/HyperOS, sem
             // seletor, quando presente: Mi Doc Viewer (WPS) e o
-            // explorador de arquivos nativo, nessa ordem.
-            String[] xiaomiReaders = {
-                    "cn.wps.xiaomi.abroad.lite",
-                    "com.android.fileexplorer",
-                    "com.mi.android.globalFileexplorer"};
+            // explorador de arquivos nativo, nessa ordem; o que
+            // já funcionou vai primeiro.
             Intent chosen = null;
-            for (String pkg : xiaomiReaders) {
+            for (String pkg : PdfOpenPolicy.readerOrder(
+                    useCache ? lastExternalReaderPkg : "")) {
                 Intent direct = new Intent(intent);
                 direct.setPackage(pkg);
-                if (direct.resolveActivity(host.getPackageManager())
-                        == null) {
+                if (!pkg.equals(lastExternalReaderPkg)
+                        && direct.resolveActivity(
+                                host.getPackageManager()) == null) {
                     continue;
                 }
                 // permissão explícita para o pacote leitor ler a URI
@@ -784,6 +835,7 @@ final class ReaderController {
                             Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Exception ignored) { }
                 chosen = direct;
+                chosenPkg[0] = pkg;
                 break;
             }
             if (chosen == null) {
@@ -800,11 +852,25 @@ final class ReaderController {
             if (onFail != null) onFail.run();
             return;
         }
+        if (PdfOpenPolicy.isHeavy(book.fileSize)) {
+            host.toast("Abrindo PDF\u2026");
+        }
         host.getWindow().getDecorView().post(() -> {
             try {
                 host.startActivity(launch);
+                if (!chosenPkg[0].isEmpty()) {
+                    lastExternalReaderPkg = chosenPkg[0];
+                }
             } catch (Exception e) {
-                if (onFail != null) onFail.run();
+                // leitor em cache sumiu: limpa e tenta resolvendo
+                // de novo, uma vez, antes de cair no interno
+                if (useCache && !chosenPkg[0].isEmpty()
+                        && chosenPkg[0].equals(lastExternalReaderPkg)) {
+                    lastExternalReaderPkg = "";
+                    openPdfExternally(book, onFail, false);
+                } else if (onFail != null) {
+                    onFail.run();
+                }
             }
         });
     }
