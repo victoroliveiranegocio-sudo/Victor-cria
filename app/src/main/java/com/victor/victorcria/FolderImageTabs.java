@@ -17,7 +17,7 @@ final class FolderImageTabs {
     private FolderImageTabs() { }
 
     static void showFoldersTab(MainActivity host) {
-        String sig = host.retainedSignature("pastas|" + host.query + "|"
+        String sig = host.retainedSignatureCore("pastas|" + host.query + "|"
                 + host.sortMode + "|" + host.reorderFoldersMode + "|"
                 + host.openMenus.contains("pastas"));
         if (host.revealRetained("pastas", sig)) return;
@@ -82,7 +82,7 @@ final class FolderImageTabs {
     }
 
     static void showImagesTab(MainActivity host) {
-        String sig = host.retainedSignature("imagens|" + host.query + "|"
+        String sig = host.retainedSignatureCore("imagens|" + host.query + "|"
                 + host.onlyWithNotes + "|" + host.openMenus.contains("imagens"));
         if (host.revealRetained("imagens", sig)) return;
         host.clearContentFrame();

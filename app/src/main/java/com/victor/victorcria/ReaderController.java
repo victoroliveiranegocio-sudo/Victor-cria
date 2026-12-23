@@ -1729,7 +1729,7 @@ final class ReaderController {
                 && this.bookFolderWarning.isEmpty()) {
             this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque no ☰ e em \"Trocar pasta\" e escolha a pasta de novo.";
         }
-        String sig = host.retainedSignature("livros|" + host.query + "|"
+        String sig = host.retainedSignatureCore("livros|" + host.query + "|"
                 + this.bookSortMode + "|" + host.store.booksFolderUri
                 + "|" + host.store.booksFolderName
                 + "|" + this.bookFolderWarning + "|" + host.openMenus.contains("livros"));

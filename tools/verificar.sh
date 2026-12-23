@@ -625,6 +625,17 @@ must "descarte download versao velha" "shouldDiscardDownload" UpdateCheckPolicy.
 must "retomada so download valido" "shouldResumeDownload" UpdateUtil.java
 must "cancelar download apaga registro" "discardDownload" UpdateUtil.java
 must "instalar revalida versao" "discardIfStale(activity, version)" UpdateUtil.java
+# cabecalho foto/titulo/VICTOR CRIA so no Perfil; resto so o necessario
+must "regra cabecalho so no Perfil" "showProfileHeader" MenuNavigation.java
+must "cabecalho enxuto fora do Perfil" "HEADER_COMPACT_TAG" UiChrome.java
+must "compacto sem respiro sobre conteudo" "headerCompact && scrollable" HeaderScreenLayout.java
+check "sem avatar fora do Perfil no cabecalho" "avatarView(42" BoardController.java
+# camadas da prancheta: segurar abre opcoes, ordem persiste
+must "segurar imagem abre opcoes" "onItemOptions" BoardView.java
+must "opcoes notas e camadas" "showItemOptions" BoardController.java
+must "trazer para frente" "bringToFront" BoardLayers.java
+must "jogar para tras" "sendToBack" BoardLayers.java
+check "tocar nao traz p/ frente sozinho" "this.board.items.remove(hitItem)" BoardView.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -24,7 +24,7 @@ final class FolderDetailViews {
 
     static void showFolderDetail(MainActivity host) {
         final Store.Topic topic = host.currentTopic;
-        String sig = host.retainedSignature("pasta|" + host.imageSortMode
+        String sig = host.retainedSignatureCore("pasta|" + host.imageSortMode
                 + "|" + host.selectionMode + "|" + host.reorderImagesMode
                 + "|" + topic.images.isEmpty());
         if (host.revealRetained("pasta:" + topic.id, sig)) return;

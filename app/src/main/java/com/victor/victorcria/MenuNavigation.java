@@ -49,6 +49,13 @@ final class MenuNavigation {
         return SPLASH_ELEVATION_DP > MENU_OVERLAY_ELEVATION_DP;
     }
 
+    /** Bloco de cabeçalho (foto + título da aba + VICTOR CRIA)
+     *  só na aba Perfil. Nas demais fica só o necessário
+     *  (☰, voltar, rodar) sobre o conteúdo, sem faixa vazia. */
+    static boolean showProfileHeader(int tab, int profileTab) {
+        return tab == profileTab;
+    }
+
     private final List<Integer> levels = new ArrayList<>();
 
     int levelDepth() { return levels.size(); }

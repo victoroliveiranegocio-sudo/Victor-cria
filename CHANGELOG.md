@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.23.0
+- Cabecalho completo so no Perfil; camadas na prancheta ao
+  segurar numa imagem.
+
 ## 3.22.2
 - Transicao menu-aba sincronizada e suave; download antigo de
   atualizacao descartado.

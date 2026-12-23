@@ -32,6 +32,9 @@ import android.widget.ScrollView;
  *  edge das telas com barra fixa é o do próprio Android). */
 final class HeaderScreenLayout extends LinearLayout {
     static final String HEADER_TAG = "vc-tabs-header";
+    // cabeçalho enxuto fora do Perfil: só o ☰ flutuando sobre o
+    // conteúdo, sem bloco foto/título/VICTOR CRIA nem faixa vazia
+    static final String HEADER_COMPACT_TAG = "vc-tabs-header-compact";
 
     private final LinearLayout stack;
     private final View spacer;
@@ -39,6 +42,7 @@ final class HeaderScreenLayout extends LinearLayout {
     private final int fadePx;        // zona de esmaecimento abaixo dela
     private View header;
     private boolean headerEmpty;
+    private boolean headerCompact;
 
     HeaderScreenLayout(Context context, int contentZonePx, int fadePx) {
         super(context);
@@ -60,8 +64,10 @@ final class HeaderScreenLayout extends LinearLayout {
 
     @Override
     public void addView(View child, int index, ViewGroup.LayoutParams params) {
-        if (child != null && HEADER_TAG.equals(child.getTag())) {
+        if (child != null && (HEADER_TAG.equals(child.getTag())
+                || HEADER_COMPACT_TAG.equals(child.getTag()))) {
             header = child;
+            headerCompact = HEADER_COMPACT_TAG.equals(child.getTag());
             headerEmpty = child.getLayoutParams() != null
                     && child.getLayoutParams().height == 0;
             // leitor de tela: cabeçalho antes do conteúdo, como no fluxo
@@ -143,12 +149,29 @@ final class HeaderScreenLayout extends LinearLayout {
         if (header != null && !headerEmpty) {
             View first = firstContent();
             View scrollable = first == null ? null : overlayScrollable(first);
-            if (scrollable != null) {
+            if (headerCompact && scrollable != null) {
+                // só o ☰ sobre o conteúdo: nenhum respiro empurrando
+                // a tela; o primeiro item nasce abaixo do botão pelo
+                // inset e, ao rolar, passa por baixo dele. Na
+                // prancheta o quadro ganha a tela inteira (rodar à
+                // esquerda, ☰ à direita).
+                spacerH = 0;
+                if (!fromMeasure) applyInset(first, scrollable, contentZonePx);
+            } else if (headerCompact) {
+                // barra fixa logo abaixo (busca/banner): respiro só
+                // até abaixo do ☰, para ela não nascer sob o botão
+                spacerH = contentZonePx;
+                View any = fromMeasure ? null : anyScrollable();
+                if (any != null && !any.isVerticalFadingEdgeEnabled()) {
+                    any.setVerticalFadingEdgeEnabled(true);
+                    any.setFadingEdgeLength(fadePx);
+                }
+            } else if (scrollable != null) {
                 // viewport sobe até a zona do título; o conteúdo
                 // nasce abaixo da zona de esmaecimento (inset) e,
                 // ao rolar, passa por baixo do gradiente sumindo
                 spacerH = contentZonePx;
-                if (!fromMeasure) applyInset(first, scrollable);
+                if (!fromMeasure) applyInset(first, scrollable, fadePx - fadePx / 10);
             } else {
                 // barra fixa abaixo do cabeçalho: respiro só até
                 // logo abaixo da zona do título; a cauda do
@@ -183,8 +206,9 @@ final class HeaderScreenLayout extends LinearLayout {
 
     /** Respiro inicial dentro do rolável sobreposto: o primeiro
      *  item nasce logo abaixo da zona de esmaecimento. */
-    private void applyInset(View first, View scrollable) {
-        int targetPad = fadePx - fadePx / 10; // ~logo abaixo do gradiente
+    private void applyInset(View first, View scrollable, int targetPad) {
+        // targetPad: onde o primeiro item nasce (abaixo do gradiente
+        // no Perfil; abaixo do ☰ flutuante nas demais abas)
         if (scrollable instanceof ScrollView) {
             ScrollView sv = (ScrollView) scrollable;
             if (sv.getChildCount() > 0) {

@@ -49,6 +49,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/ButtonLayoutStandardTest.java \
   app/src/main/java/com/victor/victorcria/Motion.java \
   app/src/main/java/com/victor/victorcria/BoardOrientation.java \
+  app/src/main/java/com/victor/victorcria/BoardLayers.java \
+  app/src/test/java/com/victor/victorcria/BoardLayersTest.java \
   app/src/test/java/com/victor/victorcria/BoardOrientationTest.java \
   app/src/main/java/com/victor/victorcria/MenuNavigation.java \
   app/src/main/java/com/victor/victorcria/NavStack.java \
@@ -76,6 +78,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AiBackgroundsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuMotionUpdateTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardOrientationTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardLayersTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""

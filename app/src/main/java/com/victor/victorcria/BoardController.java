@@ -748,10 +748,103 @@ final class BoardController {
             }
 
             @Override
+            public void onItemOptions(final Store.BoardItem boardItem,
+                                      final Store.ImageItem imageItem) {
+                showItemOptions(host, boardItem, imageItem);
+            }
+
+            @Override
             public void onSelectionChanged(Store.BoardItem boardItem) {
                 host.updateBoardToolbar();
             }
         };
+    }
+
+    /** Segurar numa imagem da prancheta: notas e ordem de
+     *  sobreposição (camadas). A ordem da lista de itens é a
+     *  ordem de desenho e a que o JSON/backup grava — mudar
+     *  aqui persiste sem tocar em posição nem zoom. */
+    static void showItemOptions(final MainActivity host,
+                                final Store.BoardItem boardItem,
+                                final Store.ImageItem imageItem) {
+        final Store.Board board = host.currentBoard;
+        if (board == null || boardItem == null
+                || !board.items.contains(boardItem)) return;
+        int index = BoardLayers.indexOf(board.items, boardItem);
+        int count = board.items.size();
+        final ArrayList<String> labels = new ArrayList<>();
+        final ArrayList<Integer> actions = new ArrayList<>();
+        // 0 notas, 1 frente de todas, 2 avançar uma, 3 recuar uma, 4 trás de todas
+        labels.add(imageItem != null && imageItem.hasNote()
+                ? "✎ Notas" : "+ Notas");
+        actions.add(0);
+        if (index < count - 1) {
+            labels.add("⬆ Trazer para frente");
+            actions.add(1);
+            if (count > 2) {
+                labels.add("↑ Avançar uma camada");
+                actions.add(2);
+            }
+        }
+        if (index > 0) {
+            if (count > 2) {
+                labels.add("↓ Recuar uma camada");
+                actions.add(3);
+            }
+            labels.add("⬇ Jogar para trás");
+            actions.add(4);
+        }
+        String layer = count <= 1 ? "Imagem"
+                : "Imagem · camada " + (index + 1) + " de " + count
+                        + (index == count - 1 ? " (na frente)"
+                                : index == 0 ? " (atrás)" : "");
+        NotesDialog.showSmooth(host.themedDialog().setTitle(layer)
+                .setItems(labels.toArray(new String[0]),
+                        (dialog, which) -> {
+                            int action = actions.get(which);
+                            if (action == 0) {
+                                if (imageItem != null) {
+                                    host.openNotes(imageItem, () -> {
+                                        if (host.boardView != null) {
+                                            host.boardView.refreshIndex();
+                                        }
+                                    });
+                                }
+                                return;
+                            }
+                            boolean changed;
+                            switch (action) {
+                                case 1:
+                                    changed = BoardLayers.bringToFront(
+                                            board.items, boardItem);
+                                    break;
+                                case 2:
+                                    changed = BoardLayers.moveForward(
+                                            board.items, boardItem);
+                                    break;
+                                case 3:
+                                    changed = BoardLayers.moveBackward(
+                                            board.items, boardItem);
+                                    break;
+                                default:
+                                    changed = BoardLayers.sendToBack(
+                                            board.items, boardItem);
+                                    break;
+                            }
+                            if (changed) {
+                                // mesma posição/zoom: só a ordem muda;
+                                // salva já (ordem entra no backup)
+                                host.saveStoreAsyncCoalesced();
+                                if (host.boardView != null) {
+                                    host.boardView.invalidate();
+                                }
+                                host.toast(action == 1
+                                        ? "Imagem na frente"
+                                        : action == 4
+                                                ? "Imagem atrás"
+                                                : "Camada ajustada");
+                            }
+                        }).create(), null);
     }
 
 

@@ -50,6 +50,10 @@ public class BoardView extends View {
     private final Map<String, Store.BoardItem> itemById = new HashMap();
     private boolean thumbInvalidatePending;
     private boolean moved;
+    // segurar numa imagem abre as opções dela (notas/camadas);
+    // mover, soltar, cancelar ou pôr o 2º dedo cancela o disparo
+    private Runnable longPressRunnable;
+    private boolean longPressFired;
     private final Paint paint;
     private float scale;
     public Store.BoardItem selected;
@@ -91,6 +95,11 @@ public class BoardView extends View {
 
         void onOpenNotes(Store.ImageItem imageItem);
 
+        /** Segurar numa imagem: opções dela (notas e camadas —
+         *  trazer para frente / jogar para trás). */
+        void onItemOptions(Store.BoardItem boardItem,
+                           Store.ImageItem imageItem);
+
         void onSelectionChanged(Store.BoardItem boardItem);
     }
 
@@ -119,6 +128,13 @@ public class BoardView extends View {
         if (this.inertiaAnimator != null) {
             this.inertiaAnimator.cancel();
             this.inertiaAnimator = null;
+        }
+    }
+
+    private void cancelItemLongPress() {
+        if (this.longPressRunnable != null) {
+            removeCallbacks(this.longPressRunnable);
+            this.longPressRunnable = null;
         }
     }
 
@@ -320,6 +336,7 @@ public class BoardView extends View {
      *  sobrescrito (rotação em andamento) e sem rotação nenhum
      *  centro velho fica esperando um resize qualquer. */
     public void prepareForOrientationChange(boolean captureCenter) {
+        cancelItemLongPress();
         cancelInertia();
         recycleVelocity();
         this.dragMode = 0;
@@ -401,6 +418,7 @@ public class BoardView extends View {
 
     /** Libera cache/threads quando a Activity morre (a view é reutilizada entre renders). */
     public void release() {
+        cancelItemLongPress();
         cancelInertia();
         recycleVelocity();
         this.thumbPool.shutdownNow();
@@ -611,6 +629,7 @@ public class BoardView extends View {
         // de novo por cima do foco do detector (visão fugia/saltava).
         // Um dedo = mover a imagem de lugar.
         if (motionEvent.getPointerCount() >= 2) {
+            cancelItemLongPress();
             int action = motionEvent.getActionMasked();
             if (action == MotionEvent.ACTION_POINTER_UP
                     || action == MotionEvent.ACTION_UP
@@ -754,22 +773,53 @@ public class BoardView extends View {
             this.downY = y;
             this.downTime = System.currentTimeMillis();
             this.moved = false;
+            this.longPressFired = false;
             if (hitHandle(canvasX, canvasY)) {
                 this.dragMode = 3;
             } else {
                 Store.BoardItem hitItem = hitItem(canvasX, canvasY);
                 if (hitItem != null) {
                     select(hitItem);
-                    this.board.items.remove(hitItem);
-                    this.board.items.add(hitItem);
+                    // tocar/arrastar NÃO traz mais para a frente:
+                    // a camada é escolha do usuário (segurar ->
+                    // trazer p/ frente / jogar p/ trás) e fica
                     this.dragMode = 1;
+                    if (!this.connectMode) {
+                        final Store.BoardItem pressed = hitItem;
+                        cancelItemLongPress();
+                        this.longPressRunnable = () -> {
+                            this.longPressRunnable = null;
+                            if (this.moved || this.dragMode != 1
+                                    || this.selected != pressed
+                                    || this.board == null
+                                    || !this.board.items.contains(pressed)) {
+                                return;
+                            }
+                            this.longPressFired = true;
+                            this.dragMode = 0; // não arrasta ao soltar
+                            performHapticFeedback(
+                                    android.view.HapticFeedbackConstants
+                                            .LONG_PRESS);
+                            Map<String, Store.ImageItem> map =
+                                    this.imageIndex;
+                            Store.ImageItem imageItem = map != null
+                                    ? map.get(pressed.imageId) : null;
+                            if (this.listener != null) {
+                                this.listener.onItemOptions(pressed,
+                                        imageItem);
+                            }
+                            invalidate();
+                        };
+                        postDelayed(this.longPressRunnable, 500L);
+                    }
                 } else {
                     this.dragMode = 2;
                 }
             }
             invalidate();
         } else if (actionMasked == 1) {
-            boolean z = !this.moved && System.currentTimeMillis() - this.downTime < 400;
+            cancelItemLongPress();
+            boolean z = !this.longPressFired && !this.moved && System.currentTimeMillis() - this.downTime < 400;
             Store.BoardItem hitItem2 = hitItem(canvasX, canvasY);
             if (z) {
                 if (this.connectMode) {
@@ -833,6 +883,7 @@ public class BoardView extends View {
             float f2 = y - this.lastY;
             if (Math.abs(x - this.downX) > 12.0f || Math.abs(y - this.downY) > 12.0f) {
                 this.moved = true;
+                cancelItemLongPress();
             }
             int i2 = this.dragMode;
             if (i2 == 1 && (boardItem2 = this.selected) != null && !this.connectMode) {
@@ -852,6 +903,7 @@ public class BoardView extends View {
             this.lastY = y;
             postInvalidateOnAnimation();
         } else if (actionMasked == 3) {
+            cancelItemLongPress();
             // cancelar não é soltar: sem inércia, mas salva onde parou
             if (this.dragMode == 1 || this.dragMode == 3) {
                 if (this.listener != null) this.listener.onChanged();

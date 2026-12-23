@@ -665,7 +665,32 @@ final class UiChrome {
             empty.setLayoutParams(new LinearLayout.LayoutParams(-1, 0));
             return empty;
         }
-        // Foto de perfil + título da aba + 🎨 tema + 👁️ + ☰ menu (canto superior direito)
+        if (!MenuNavigation.showProfileHeader(host.tab,
+                MainActivity.TAB_PROFILE)) {
+            // Fora do Perfil, sem bloco foto/título/VICTOR CRIA:
+            // só o ☰ no canto superior direito flutuando sobre o
+            // conteúdo (voltar/rodar são das próprias telas). A
+            // barra é transparente e não rouba toque fora do botão.
+            LinearLayout compact = new LinearLayout(host);
+            compact.setTag(HeaderScreenLayout.HEADER_COMPACT_TAG);
+            compact.setOrientation(0);
+            compact.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            compact.setPadding(host.dp(12), host.dp(8), host.dp(12), 0);
+            compact.setOnTouchListener((v, e) -> false);
+            View spacer = new View(host);
+            compact.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
+            int compactBg = themePhotoOn(host) ? Ui.BG
+                    : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
+            Button compactMenu = chip(host, "☰", false);
+            refreshIconBg(host, compactMenu, compactBg);
+            compactMenu.setTextSize(20.0f);
+            compactMenu.setLayoutParams(
+                    new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
+            compactMenu.setOnClickListener(v -> host.showTabSubmenu());
+            compact.addView(compactMenu);
+            return compact;
+        }
+        // Perfil: foto + título da aba + VICTOR CRIA + ☰ (canto superior direito)
         LinearLayout bar = new LinearLayout(host);
         bar.setTag(HeaderScreenLayout.HEADER_TAG);
         bar.setOrientation(0);

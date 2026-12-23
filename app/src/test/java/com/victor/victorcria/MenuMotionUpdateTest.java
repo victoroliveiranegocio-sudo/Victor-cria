@@ -205,6 +205,10 @@ public final class MenuMotionUpdateTest {
         // filhos, senão o menu cobre a splash e ela reaparece
         // ao fechar o menu (tocar em Perfil), nunca dispensada
         ok(MenuNavigation.splashAboveMenu(), "splash acima do menu");
+        ok(MenuNavigation.showProfileHeader(6, 6), "cabecalho no Perfil");
+        ok(!MenuNavigation.showProfileHeader(2, 6), "sem cabecalho na Prancheta");
+        ok(!MenuNavigation.showProfileHeader(0, 6), "sem cabecalho em Imagens");
+        ok(!MenuNavigation.showProfileHeader(10, 6), "sem cabecalho no Backup");
         ok(MenuNavigation.SPLASH_ELEVATION_DP
                 > MenuNavigation.MENU_OVERLAY_ELEVATION_DP,
                 "elevacao da splash maior que a do menu");
