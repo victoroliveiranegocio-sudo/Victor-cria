@@ -331,7 +331,7 @@ final class HomeRecents {
                     }
                 });
         LinearLayout.LayoutParams thumbLp =
-                new LinearLayout.LayoutParams(-1, host.dp(84));
+                new LinearLayout.LayoutParams(-1, host.dp(96));
         thumbLp.bottomMargin = host.dp(10);
         thumbFrame.setLayoutParams(thumbLp);
         if (r.thumbImage != null) {
@@ -359,13 +359,13 @@ final class HomeRecents {
             UiChrome.applyAppIcon(host, icon,
                     r.emojiLabel.substring(
                             0, r.emojiLabel.indexOf(' ')),
-                    BottomNav.ICON_DP, Ui.SURFACE_ALT);
+                    Design.ICON_RECENT_DP, Ui.SURFACE_ALT);
             icon.setBackground(UiChrome.iconOnlyBg());
             icon.setClickable(false);
             icon.setFocusable(false);
             FrameLayout.LayoutParams iconLp =
                     new FrameLayout.LayoutParams(
-                            host.dp(64), host.dp(64), Gravity.CENTER);
+                            host.dp(80), host.dp(80), Gravity.CENTER);
             thumbFrame.addView(icon, iconLp);
         }
         card.addView(thumbFrame);

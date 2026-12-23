@@ -20,9 +20,11 @@ import android.widget.LinearLayout;
 final class BottomNav {
     private BottomNav() { }
 
-    static final int BAR_HEIGHT_DP = 76;
-    static final int CELL_WIDTH_DP = 68;
-    static final int ICON_DP = 36;
+    static final int BAR_HEIGHT_DP = 88;
+    static final int CELL_WIDTH_DP = 76;
+    static final int CELL_HEIGHT_DP = 72;
+    static final int ICON_DP = Design.ICON_NAV_DP;
+    static final int ICON_ACTIVE_DP = Design.ICON_NAV_SELECTED_DP;
 
     static final String[] TAB_LABELS = {
             "🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta",
@@ -126,7 +128,7 @@ final class BottomNav {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(host.dp(10), host.dp(6), host.dp(10), host.dp(10));
+        row.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
         host.bottomNavRow = row;
         scroll.addView(row, new FrameLayout.LayoutParams(-2, -1));
         bar.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
@@ -153,22 +155,34 @@ final class BottomNav {
             int bg = active
                     ? ColorUtil.blend(Ui.ACCENT, Ui.SURFACE, 0.24f)
                     : UiChrome.popupCardColor();
-            // só o ícone, maior; nome vai na descrição falada
-            UiChrome.applyAppIcon(host, item, emoji, ICON_DP, bg);
+            // só o ícone, grande; a aba selecionada maior que
+            // as outras; nome vai na descrição falada
+            UiChrome.applyAppIcon(host, item, emoji,
+                    Design.navIconDp(active), bg);
             item.setContentDescription(tabName(tabIndex)
                     + (active ? " (aba atual)" : ""));
             item.setBackground(active
                     ? host.roundedBg(bg, 22)
                     : UiChrome.iconOnlyBg());
-            item.setAlpha(active ? 1.0f : 0.82f);
+            item.setAlpha(active ? 1.0f : 0.88f);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    host.dp(CELL_WIDTH_DP), host.dp(60));
+                    host.dp(CELL_WIDTH_DP), host.dp(CELL_HEIGHT_DP));
             lp.gravity = Gravity.CENTER_VERTICAL;
             item.setLayoutParams(lp);
             item.setOnTouchListener(new ReorderTouch(
                     host, order, cells, item, myPos, tabIndex));
             cells.add(item);
             row.addView(item);
+            if (active) {
+                // a selecionada assenta crescendo de leve, no
+                // mesmo relógio 0,80x das transições
+                item.setScaleX(0.90f);
+                item.setScaleY(0.90f);
+                item.animate().scaleX(1.0f).scaleY(1.0f)
+                        .setDuration(Motion.duration(280L))
+                        .setInterpolator(MotionCurves.OUT)
+                        .start();
+            }
         }
         // aba ativa visível na barra rolável, sem pular a rolagem
         // que o usuário fez para reordenar/explorar

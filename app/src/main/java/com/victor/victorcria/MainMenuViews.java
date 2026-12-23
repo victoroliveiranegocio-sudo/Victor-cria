@@ -465,7 +465,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int listH = Math.max(58, Math.min(action.options.length * 62,
+        int listH = Math.max(58, Math.min(action.options.length * 72,
                 MenuNavigation.submenuMaxHeightDp(screenHDp) - 170));
         LinearLayout.LayoutParams listLp =
                 new LinearLayout.LayoutParams(-1, host.dp(listH));
@@ -1000,7 +1000,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int listH = Math.max(58, Math.min(actions.size() * 62,
+        int listH = Math.max(58, Math.min(actions.size() * 72,
                 MenuNavigation.submenuMaxHeightDp(screenHDp) - 190));
         card.addView(listScroll, new LinearLayout.LayoutParams(-1, host.dp(listH)));
         View divider = new View(host);

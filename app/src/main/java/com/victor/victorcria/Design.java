@@ -121,8 +121,40 @@ final class Design {
     static final float ICON_OPTICAL_SCALE = 1.16f;
     /** Distância ícone→texto dentro do botão. */
     static final int ICON_TEXT_GAP_DP = SPACE_S;
-    /** Tamanhos de glifo por contexto (menores, com mais ar). */
-    static final int ICON_BIG_DP = 28;
-    static final int ICON_CHIP_DP = 22;
-    static final int ICON_ONLY_DP = 32;
+    /** Tamanhos de glifo por contexto: ícone grande o bastante
+     *  para mandar na célula (antes sobrava mais borda que
+     *  ícone) e o selecionado sempre maior que o normal, no
+     *  rodapé, nos menus e onde couber. */
+    static final int ICON_BIG_DP = 34;
+    static final int ICON_BIG_SELECTED_DP = 42;
+    static final int ICON_CHIP_DP = 26;
+    static final int ICON_CHIP_SELECTED_DP = 32;
+    static final int ICON_ONLY_DP = 40;
+    static final int ICON_ONLY_SELECTED_DP = 48;
+    static final int ICON_CHIP_ONLY_DP = 36;
+    static final int ICON_CHIP_ONLY_SELECTED_DP = 42;
+    /** Rodapé só de ícones: normal e aba selecionada. */
+    static final int ICON_NAV_DP = 44;
+    static final int ICON_NAV_SELECTED_DP = 58;
+    /** Últimos acessos: ícone preenchendo a miniatura. */
+    static final int ICON_RECENT_DP = 72;
+
+    /** Tamanho do glifo do botão pela fábrica comum. */
+    static int iconDp(boolean big, boolean iconOnly,
+                      boolean selected) {
+        if (iconOnly) {
+            if (big) return selected ? ICON_ONLY_SELECTED_DP
+                    : ICON_ONLY_DP;
+            return selected ? ICON_CHIP_ONLY_SELECTED_DP
+                    : ICON_CHIP_ONLY_DP;
+        }
+        if (big) return selected ? ICON_BIG_SELECTED_DP
+                : ICON_BIG_DP;
+        return selected ? ICON_CHIP_SELECTED_DP : ICON_CHIP_DP;
+    }
+
+    /** Tamanho do glifo no rodapé: selecionada maior. */
+    static int navIconDp(boolean selected) {
+        return selected ? ICON_NAV_SELECTED_DP : ICON_NAV_DP;
+    }
 }

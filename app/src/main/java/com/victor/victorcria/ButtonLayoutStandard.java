@@ -9,7 +9,8 @@ package com.victor.victorcria;
  *  - pilha vertical: respiro de 12dp entre um botão e o anterior;
  *  - fileira horizontal: respiro de 8dp entre vizinhos, todos na
  *    mesma linha (sem margem de topo/fundo deslocando um deles);
- *  - altura mínima: 54dp (botão grande) / 44dp (chip);
+ *  - altura mínima: 60dp (botão grande) / 48dp (chip), para o
+ *    ícone maior (e o selecionado, maior ainda) nunca cortar;
  *  - texto nunca cortado: quebra em até 3 linhas com padding
  *    vertical, sem reticências nem linha única forçada. */
 final class ButtonLayoutStandard {
@@ -17,8 +18,8 @@ final class ButtonLayoutStandard {
 
     static final int STACK_GAP_DP = Design.ITEM_GAP_DP;
     static final int ROW_GAP_DP = Design.ROW_GAP_DP;
-    static final int BIG_MIN_HEIGHT_DP = 54;
-    static final int CHIP_MIN_HEIGHT_DP = 44;
+    static final int BIG_MIN_HEIGHT_DP = 60;
+    static final int CHIP_MIN_HEIGHT_DP = 48;
     static final int BIG_PAD_H_DP = Design.CARD_PAD_H_DP;
     static final int BIG_PAD_V_DP = Design.SPACE_M;
     static final int CHIP_PAD_H_DP = Design.SPACE_L;

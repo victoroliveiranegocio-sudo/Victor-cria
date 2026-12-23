@@ -217,7 +217,8 @@ final class UiChrome {
         // ícone adaptativo à superfície real do botão (selecionado =
         // destaque, que pode ser claro: glifo branco sumiria nele);
         // só ícone não tem superfície: adapta ao fundo da tela
-        applyAppIcon(host, button, str, iconOnly ? Design.ICON_ONLY_DP : Design.ICON_BIG_DP,
+        applyAppIcon(host, button, str,
+                Design.iconDp(true, iconOnly, z),
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
@@ -322,7 +323,8 @@ final class UiChrome {
         button.big = false;
         boolean iconOnly = iconOnly(str);
         button.iconOnlyBtn = iconOnly;
-        applyAppIcon(host, button, str, iconOnly ? 28 : Design.ICON_CHIP_DP,
+        applyAppIcon(host, button, str,
+                Design.iconDp(false, iconOnly, z),
                 iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setTextSize(Design.TYPE_SECONDARY * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(false));
@@ -539,7 +541,7 @@ final class UiChrome {
                     } else {
                         if (host.openMenus.contains(key)) host.openMenus.remove(key);
                         else host.openMenus.add(key);
-                        applyAppIcon(host, (Button) v, host.openMenus.contains(key) ? "✕" : "＋", 36, key.equals("livro") ? 0xFFFFFFFF : 0);
+                        applyAppIcon(host, (Button) v, host.openMenus.contains(key) ? "✕" : "＋", Design.ICON_ONLY_SELECTED_DP, key.equals("livro") ? 0xFFFFFFFF : 0);
                         if (key.equals("livro") && host.readerController.readerOpen) {
                             // host.render() retorna cedo com readerBuilt: alterna a
                             // visibilidade das barras sem reabrir a sessão do PDF
@@ -560,17 +562,17 @@ final class UiChrome {
 
     static void addFloatingToggle(MainActivity host, FrameLayout parent, String key) {
         Button b = floatingMenuToggle(host, key);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(52), host.dp(52));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(56), host.dp(56));
         android.content.SharedPreferences prefs = host.getSharedPreferences("victorcria_ui", android.content.Context.MODE_PRIVATE);
         if (prefs.contains("toggle_" + key + "_x")) {
             lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-            int maxX = Math.max(0, host.getResources().getDisplayMetrics().widthPixels - host.dp(52));
-            int maxY = Math.max(0, host.getResources().getDisplayMetrics().heightPixels - host.dp(52));
+            int maxX = Math.max(0, host.getResources().getDisplayMetrics().widthPixels - host.dp(56));
+            int maxY = Math.max(0, host.getResources().getDisplayMetrics().heightPixels - host.dp(56));
             lp.setMargins(Math.min(maxX, (int) prefs.getFloat("toggle_" + key + "_x", 0)),
                     Math.min(maxY, (int) prefs.getFloat("toggle_" + key + "_y", 0)), 0, 0);
         } else {
             lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-            lp.setMargins(0, 0, host.dp(14), host.dp(86));
+            lp.setMargins(0, 0, host.dp(14), host.dp(100));
         }
         parent.addView(b, lp);
     }
@@ -1113,13 +1115,13 @@ final class UiChrome {
     static Button smallIconButton(MainActivity host, String str, boolean z) {
         VcButton button = new VcButton(host);
         button.iconOnlyBtn = true;
-        applyAppIcon(host, button, str, 30, 0);
+        applyAppIcon(host, button, str, 34, 0);
         button.setTextSize(16.0f);
         button.setTextColor(Ui.TEXT);
         button.setBackground(iconOnlyBg());
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.touchDp(40), host.touchDp(44));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.touchDp(44), host.touchDp(48));
         layoutParams.leftMargin = host.dp(MainActivity.TAB_PROFILE);
         button.setLayoutParams(layoutParams);
         button.setEnabled(z);

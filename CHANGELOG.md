@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.33.3
+- Icones maiores em todo o app; selecionado maior que os outros.
+
 ## 3.33.2
 - Cabecalho, tela inicial e menu em vidro fosco tingido pela
   imagem de fundo; foto e Iniciar sem moldura.

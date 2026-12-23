@@ -418,8 +418,8 @@ must "lista de pacotes sem limite de mostragem" "sem limite de pacotes: lista mo
 # padrão único de espaçamento/alinhamento de botões (todas as abas/menus)
 must "padrão de botões definido" "STACK_GAP_DP = Design.ITEM_GAP_DP" ButtonLayoutStandard.java
 must "respiro de fileira definido" "ROW_GAP_DP = Design.ROW_GAP_DP" ButtonLayoutStandard.java
-must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 54" ButtonLayoutStandard.java
-must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 44" ButtonLayoutStandard.java
+must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 60" ButtonLayoutStandard.java
+must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 48" ButtonLayoutStandard.java
 must "botão da fábrica garante o padrão ao entrar" "applyStandardSpacing(this)" UiChrome.java
 must "respiro da pilha aplicado" "stackTopMargin" UiChrome.java
 must "respiro da fileira aplicado" "rowLeftMargin" UiChrome.java
@@ -834,7 +834,7 @@ must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" Reader
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
 must "menu rodape so icones rolavel" "HorizontalScrollView" BottomNav.java
-must "menu rodape icone maior" "ICON_DP = 36" BottomNav.java
+must "menu rodape icone maior" "ICON_DP = Design.ICON_NAV_DP" BottomNav.java
 must "menu rodape sem texto nome falado" "setContentDescription(tabName(tabIndex)" BottomNav.java
 must "menu rodape ordem salva mesclavel" "MainMenuViews.menuOrder(host)" BottomNav.java
 must "menu rodape reordenar segurar 4s" "MenuNavigation.REORDER_HOLD_MS" BottomNav.java
@@ -864,6 +864,21 @@ must "foto abertura sem moldura" "foto sem moldura" SplashScreen.java
 check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
 if grep -q "FrostedGlassTest" tools/testar.sh; then echo "ok: teste vidro fosco ligado"; else echo "FALHOU: FrostedGlassTest fora do testar.sh"; FAIL=1; fi
+# icones maiores: selecionado maior que o normal, sem sobrar borda
+must "icone grande maior" "ICON_BIG_DP = 34" Design.java
+must "icone grande selecionado maior" "ICON_BIG_SELECTED_DP = 42" Design.java
+must "icone chip selecionado maior" "ICON_CHIP_SELECTED_DP = 32" Design.java
+must "icone so-icone maior" "ICON_ONLY_DP = 40" Design.java
+must "icone rodape grande" "ICON_NAV_DP = 44" Design.java
+must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 58" Design.java
+must "icone recentes preenche miniatura" "ICON_RECENT_DP = 72" Design.java
+must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z)" UiChrome.java
+must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z)" UiChrome.java
+must "rodape usa selecionada maior" "Design.navIconDp(active)" BottomNav.java
+must "rodape celula maior" "CELL_HEIGHT_DP = 72" BottomNav.java
+must "recentes icone grande" "Design.ICON_RECENT_DP" HomeRecents.java
+check "icone rodape pequeno antigo fora" "ICON_DP = 36" BottomNav.java
+check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

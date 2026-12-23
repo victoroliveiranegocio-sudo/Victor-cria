@@ -66,7 +66,46 @@ public final class DesignTest {
         ok("sombra curta", Design.FLOAT_ELEVATION_DP <= 8);
         ok("ícone com respiro óptico", Design.ICON_OPTICAL_SCALE < 1.30f
                 && Design.ICON_OPTICAL_SCALE > 1.0f);
-        ok("ícone menor que o botão", Design.ICON_BIG_DP < 32);
+        // ícones grandes: mandam na célula, sem sobrar mais
+        // borda que ícone; selecionado maior que o normal
+        ok("ícone grande de verdade", Design.ICON_BIG_DP >= 34);
+        ok("selecionado maior no botão grande",
+                Design.ICON_BIG_SELECTED_DP > Design.ICON_BIG_DP);
+        ok("selecionado maior no chip",
+                Design.ICON_CHIP_SELECTED_DP > Design.ICON_CHIP_DP);
+        ok("selecionado maior só-ícone",
+                Design.ICON_ONLY_SELECTED_DP > Design.ICON_ONLY_DP
+                && Design.ICON_CHIP_ONLY_SELECTED_DP
+                        > Design.ICON_CHIP_ONLY_DP);
+        ok("rodapé: selecionada maior que as outras",
+                Design.navIconDp(true) > Design.navIconDp(false));
+        ok("rodapé: ícone preenche a célula",
+                Design.ICON_NAV_DP >= 44
+                && Design.ICON_NAV_SELECTED_DP >= 56);
+        ok("recentes: ícone preenche a miniatura",
+                Design.ICON_RECENT_DP >= 68);
+        eq("fábrica grande selecionado",
+                Design.ICON_BIG_SELECTED_DP,
+                Design.iconDp(true, false, true));
+        eq("fábrica grande normal", Design.ICON_BIG_DP,
+                Design.iconDp(true, false, false));
+        eq("fábrica chip selecionado",
+                Design.ICON_CHIP_SELECTED_DP,
+                Design.iconDp(false, false, true));
+        eq("fábrica só-ícone chip", Design.ICON_CHIP_ONLY_DP,
+                Design.iconDp(false, true, false));
+        eq("fábrica só-ícone grande selecionado",
+                Design.ICON_ONLY_SELECTED_DP,
+                Design.iconDp(true, true, true));
+        // altura mínima comporta ícone + respiro, sem cortar
+        ok("botão grande comporta o ícone",
+                ButtonLayoutStandard.BIG_MIN_HEIGHT_DP
+                        >= Design.ICON_BIG_DP
+                        + 2 * ButtonLayoutStandard.BIG_PAD_V_DP);
+        ok("chip comporta o ícone selecionado",
+                ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP
+                        >= Design.ICON_CHIP_SELECTED_DP
+                        + 2 * ButtonLayoutStandard.CHIP_PAD_V_DP);
 
         System.out.println("DesignTest: " + checks + " checagens ok");
     }
