@@ -135,7 +135,7 @@ must "dialogo botao de acao com borda fina" "b.setBackground(actionButtonBg(host
 check "rodape sem pilula atras do icone ativo" "host.roundedBg(bg, 22)" BottomNav.java
 must "rodape icone solto sem moldura" "sem pílula/moldura atrás do ícone" BottomNav.java
 check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
-must "recentes icone solto no cartao" "sem caixinha/moldura atrás dele" HomeRecents.java
+must "recentes icone solto no cartao" "sem caixinha, sem" HomeRecents.java
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
 check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
 must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
@@ -891,7 +891,7 @@ must "icone recentes preenche miniatura" "ICON_RECENT_DP = 96" Design.java
 must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
 must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
 must "rodape usa selecionada maior" "Design.navIconDp(active," BottomNav.java
-must "rodape celula maior" "cellHeightDp()" BottomNav.java
+must "rodape barra fixa fina" "NAV_BAR_HEIGHT_DP = 60" Design.java
 must "recentes icone grande" "Design.recentIconDp(" HomeRecents.java
 check "icone rodape pequeno antigo fora" "ICON_DP = 36" BottomNav.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
@@ -926,6 +926,14 @@ must "recentes nome embaixo" "title" HomeRecents.java
 check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
 check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
 if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
+must "rodape barra nao engorda com icone" "return Design.NAV_BAR_HEIGHT_DP" BottomNav.java
+check "rodape altura nao segue icone" "cellHeightDp() + 16" BottomNav.java
+must "rodape cor da imagem de fundo" "UiChrome.backgroundTint(host)" BottomNav.java
+must "rodape icone cresce por cima" "setClipChildren(false)" BottomNav.java
+must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" HomeRecents.java
+check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
+check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
+must "simulacao barra fixa" "NAV_BAR_HEIGHT_DP" VisualTuningPreview.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -27,12 +27,30 @@ final class BottomNav {
     }
 
     static int cellHeightDp() {
-        return Math.max(80, Design.navIconDp(true,
-                Appearance.navIconPercent) + 14);
+        // fixa: nao acompanha o tamanho do icone
+        return Design.NAV_CELL_HEIGHT_DP;
     }
 
     static int barHeightDp() {
-        return cellHeightDp() + 16;
+        // barra fixa e fina, qualquer que seja o icone
+        return Design.NAV_BAR_HEIGHT_DP;
+    }
+
+    /** Cor da barra baseada na imagem de fundo do app
+     *  (tinta media do fundo), translucida, sem borda. */
+    static android.graphics.drawable.GradientDrawable barBg(
+            MainActivity host) {
+        int base = UiChrome.backgroundTint(host);
+        android.graphics.drawable.GradientDrawable gd =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable
+                                .Orientation.TOP_BOTTOM,
+                        new int[]{
+                                ColorUtil.withAlpha(
+                                        ColorUtil.toneOf(base, 0.02f), 222),
+                                ColorUtil.withAlpha(base, 238)});
+        gd.setCornerRadius(0f);
+        return gd;
     }
 
     static final String[] TAB_LABELS = {
@@ -70,6 +88,8 @@ final class BottomNav {
                 + "|" + host.trashOpen
                 + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.ACCENT
                 + "," + Ui.TEXT + "|" + Appearance.iconStyle
+                + "|" + Appearance.navIconPercent
+                + "|" + UiChrome.backgroundTint(host)
                 + "|" + host.accessibilityOn();
     }
 
@@ -131,20 +151,27 @@ final class BottomNav {
     private static FrameLayout build(MainActivity host) {
         FrameLayout bar = new FrameLayout(host);
         bar.setTag("vc-bottom-nav");
-        // fosco na cor do tema, sem linha de borda em cima:
-        // separação só por tom sobre o conteúdo
-        bar.setBackground(UiChrome.popupBg(host));
+        // fixa e fina, cor baseada na imagem de fundo, sem
+        // linha de borda: separacao so por tom
+        bar.setBackground(barBg(host));
+        // icone maior que a barra cresce por cima dela,
+        // sem engordar a barra nem ser cortado
+        bar.setClipChildren(false);
+        bar.setClipToPadding(false);
         bar.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         bar.setClickable(true);
         HorizontalScrollView scroll = new HorizontalScrollView(host);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFadingEdgeLength(host.dp(28));
         scroll.setClipToPadding(false);
+        scroll.setClipChildren(false);
         host.bottomNavScroll = scroll;
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
+        row.setPadding(host.dp(8), 0, host.dp(8), 0);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
         host.bottomNavRow = row;
         scroll.addView(row, new FrameLayout.LayoutParams(-2, -1));
         bar.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
@@ -155,9 +182,9 @@ final class BottomNav {
         LinearLayout row = host.bottomNavRow;
         if (row == null) return;
         row.removeAllViews();
-        // fundo da barra acompanha o tema atual
+        // fundo da barra acompanha a imagem de fundo atual
         if (host.bottomNavView != null) {
-            host.bottomNavView.setBackground(UiChrome.popupBg(host));
+            host.bottomNavView.setBackground(barBg(host));
         }
         java.util.List<Integer> order = MainMenuViews.menuOrder(host);
         java.util.List<View> cells = new java.util.ArrayList<>();
@@ -168,7 +195,7 @@ final class BottomNav {
             String label = TAB_LABELS[tabIndex];
             String emoji = label.substring(0, label.indexOf(' '));
             Button item = host.chip(emoji, false);
-            int bg = UiChrome.popupCardColor();
+            int bg = UiChrome.backgroundTint(host);
             // só o ícone, grande; a aba selecionada maior que
             // as outras; nome vai na descrição falada
             UiChrome.applyAppIconRaw(host, item, emoji,
@@ -180,8 +207,13 @@ final class BottomNav {
             // seleção se lê pelo glifo maior
             item.setBackground(UiChrome.iconOnlyBg());
             item.setAlpha(active ? 1.0f : 0.88f);
+            // altura do item acompanha o icone (cresce por cima
+            // da barra fixa); a barra em si nunca engorda
+            int iconDp = Design.navIconDp(active,
+                    Appearance.navIconPercent);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    host.dp(cellWidthDp()), host.dp(cellHeightDp()));
+                    host.dp(cellWidthDp()),
+                    host.dp(Math.max(cellHeightDp(), iconDp + 8)));
             lp.gravity = Gravity.CENTER_VERTICAL;
             item.setLayoutParams(lp);
             item.setOnTouchListener(new ReorderTouch(

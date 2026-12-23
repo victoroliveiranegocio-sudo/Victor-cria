@@ -82,6 +82,9 @@ public final class DesignTest {
         ok("rodapé: ícone preenche a célula",
                 Design.ICON_NAV_DP >= 50
                 && Design.ICON_NAV_SELECTED_DP >= 66);
+        ok("barra rodape fixa e fina",
+                Design.NAV_BAR_HEIGHT_DP == 60
+                && Design.NAV_CELL_HEIGHT_DP < Design.NAV_BAR_HEIGHT_DP);
         ok("recentes: ícone preenche a miniatura",
                 Design.ICON_RECENT_DP >= 96);
         eq("fábrica grande selecionado",

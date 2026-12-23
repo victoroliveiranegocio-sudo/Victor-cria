@@ -2,7 +2,6 @@ package com.victor.victorcria;
 
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -319,21 +318,22 @@ final class HomeRecents {
         card.setFocusable(true);
         if (r == null) return card;
         FrameLayout thumbFrame = new FrameLayout(host);
-        // miniatura de mídia tem superfície; ícone de aba/caminho
-        // fica solto no cartão, sem caixinha/moldura atrás dele
+        // miniatura de midia tem superficie e recorte; icone de
+        // aba/caminho fica SOLTO no cartao: sem caixinha, sem
+        // moldura, sem recorte e sem botao atras dele
         if (r.thumbImage != null || r.thumbBook != null) {
             thumbFrame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 16));
+            thumbFrame.setClipToOutline(true);
+            thumbFrame.setOutlineProvider(
+                    new android.view.ViewOutlineProvider() {
+                        @Override
+                        public void getOutline(View view,
+                                android.graphics.Outline outline) {
+                            outline.setRoundRect(0, 0, view.getWidth(),
+                                    view.getHeight(), host.dp(16));
+                        }
+                    });
         }
-        thumbFrame.setClipToOutline(true);
-        thumbFrame.setOutlineProvider(
-                new android.view.ViewOutlineProvider() {
-                    @Override
-                    public void getOutline(View view,
-                            android.graphics.Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(),
-                                view.getHeight(), host.dp(16));
-                    }
-                });
         int recentDp = Design.recentIconDp(
                 Appearance.recentIconPercent);
         // teto pela largura real do cartão (metade da tela):
@@ -370,17 +370,16 @@ final class HomeRecents {
                     new FrameLayout.LayoutParams(-1, -1));
             host.loadBookThumbInto(img, fallback, r.thumbBook);
         } else {
-            // só o ícone, maior, sem moldura atrás do glifo
-            Button icon = host.chip(
-                    r.emojiLabel.substring(
-                            0, r.emojiLabel.indexOf(' ')), false);
-            // icone grande preenchendo a area vazia; titulo e
+            // so o desenho do icone, solto: ImageView sem fundo,
+            // sem moldura/caixa/botao atras do glifo; titulo e
             // subtitulo seguem embaixo, no mesmo canto
-            UiChrome.applyAppIconRaw(host, icon,
+            ImageView icon = new ImageView(host);
+            icon.setBackground(null);
+            icon.setImageDrawable(AppIcons.forLabel(
                     r.emojiLabel.substring(
                             0, r.emojiLabel.indexOf(' ')),
-                    recentShownDp, Ui.SURFACE);
-            icon.setBackground(UiChrome.iconOnlyBg());
+                    host.dp(recentShownDp), Ui.SURFACE));
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             icon.setClickable(false);
             icon.setFocusable(false);
             FrameLayout.LayoutParams iconLp =

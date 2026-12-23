@@ -151,6 +151,10 @@ final class Design {
     /** Rodapé só de ícones: normal e aba selecionada. */
     static final int ICON_NAV_DP = 50;
     static final int ICON_NAV_SELECTED_DP = 66;
+    /** Barra do rodapé FIXA e fina: aumentar o ícone NÃO
+     *  engorda a barra — o glifo cresce por cima dela. */
+    static final int NAV_BAR_HEIGHT_DP = 60;
+    static final int NAV_CELL_HEIGHT_DP = 52;
     /** Últimos acessos: ícone grande preenchendo a área vazia
      *  do cartão; nome/subtítulo continuam embaixo, no canto. */
     static final int ICON_RECENT_DP = 96;

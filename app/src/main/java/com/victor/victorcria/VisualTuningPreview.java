@@ -284,7 +284,7 @@ final class VisualTuningPreview extends View {
         // nem borda atrás.
         int navDp = Design.navIconDp(false, navPercent);
         int navSelDp = Design.navIconDp(true, navPercent);
-        float barH = (u(navSelDp) + 8) * unit;
+        float barH = u(Design.NAV_BAR_HEIGHT_DP) * unit; // barra fixa e fina
         float barY = h - barH;
         fill(0, barY, w, barH, 0, surface);
         int[] navGlyphs = {AppIcons.PROFILE, AppIcons.FOLDER,

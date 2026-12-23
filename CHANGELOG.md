@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.34.1
+- Barra do rodape fixa e fina na cor do fundo; ultimos acessos
+  sem moldura no icone.
+
 ## 3.34.0
 - Loja de temas: tamanho dos icones (rodape, abas, ultimos
   acessos) e saturacao da interface, com simulacao em tempo real.
