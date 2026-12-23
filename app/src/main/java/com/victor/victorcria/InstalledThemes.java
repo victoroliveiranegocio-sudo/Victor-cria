@@ -457,7 +457,7 @@ final class InstalledThemes {
 
     static void applyPreset(MainActivity host, InstalledPreset p) {
         Appearance.shape = p.shape;
-        Appearance.iconStyle = p.icon;
+        Appearance.iconStyle = Appearance.ICON_CURRENT;
         Appearance.font = p.font;
         Appearance.installedFontId = p.fontId == null ? "" : p.fontId;
         Appearance.folder = p.folder;

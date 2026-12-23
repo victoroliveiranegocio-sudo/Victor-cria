@@ -351,15 +351,17 @@ public final class AppIcons {
         return d;
     }
 
-    /** Glifo desenhado num estilo específico, sem pacote instalado
-     *  e sem mexer no estilo global: base dos conjuntos artísticos
-     *  predefinidos (PNG transparente no tamanho padrão). */
-    static Drawable forGlyphStyled(int glyph, int sizePx, int bg,
-                                   int style) {
-        IconDrawable d = new IconDrawable(glyph, colorFor(glyph), bg);
-        d.styleOverride = style;
-        d.setBounds(0, 0, sizePx, sizePx);
-        return d;
+    /** Único estilo embutido pré-instalado: desenho próprio por
+     *  função (composições artísticas), sem os 14 estilos padrão
+     *  repetidos. Pacote instalado continua mandando quando ativo. */
+    static void drawBuiltIn(Canvas canvas, int glyph, int sizePx) {
+        drawBuiltIn(canvas, glyph, sizePx, 255);
+    }
+
+    static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
+                            int alpha) {
+        ArtisticGlyphs.draw(canvas, glyph,
+                ArtisticIconSets.SAMSUNG, sizePx, alpha);
     }
 
     /** Fundo efetivo da tela quando a superfície não é conhecida:
@@ -414,7 +416,6 @@ public final class AppIcons {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int alpha = 255;
         private int style = Appearance.ICON_CURRENT;
-        private int styleOverride = -1;
         private int pass = 0; // contorno tingido: 0 = tinge, 1 = contorna
 
         IconDrawable(int glyph, int color, int bg) {
@@ -450,67 +451,31 @@ public final class AppIcons {
             if (s <= 0) return;
             float x = b.left + (b.width() - s) / 2f;
             float y = b.top + (b.height() - s) / 2f;
-            style = styleOverride >= 0 ? styleOverride
-                    : Appearance.iconStyle;
+            style = Appearance.ICON_CURRENT;
             if (glyph == COLOR_DOT) { drawDot(canvas, x, y, s); return; }
-            // sem halo/círculo atrás do glifo em nenhum estilo: a
-            // visibilidade vem da cor adaptativa, não de mancha atrás
-            // camada isolada pequena (só o ícone): os recortes do glifo
-            // viram transparência de verdade (CLEAR), então o fundo
-            // real — botão, menu desfocado, foto — aparece nos vazios,
-            // e o brilho interno (SRC_IN) só pinta dentro do glifo
-            int save = canvas.saveLayer(new RectF(x, y, x + s, y + s), null);
+            // um só estilo embutido bem desenhado por função
+            int saveBuiltIn = canvas.save();
             canvas.translate(x, y);
-            // respiro óptico em volta do glifo (Design): o desenho
-            // não enche a caixa — ícone calmo, que ajuda em vez de
-            // gritar, na mesma escala em menu/abas/diálogos
-            float optical = Design.ICON_OPTICAL_SCALE;
-            canvas.scale(s / 100f * optical, s / 100f * optical);
-            canvas.translate(-50f + 50f / optical, -50f + 50f / optical);
-            if (style == Appearance.ICON_TINTED) {
-                pass = 0; drawGlyph(canvas); // preenchimento tingido
-                pass = 1; drawGlyph(canvas); // contorno por cima
-                pass = 0;
-            } else {
-                drawGlyph(canvas);
-            }
-            innerLight(canvas);
-            canvas.restoreToCount(save);
+            drawBuiltIn(canvas, glyph, Math.round(s), alpha);
+            canvas.restoreToCount(saveBuiltIn);
         }
 
-        /** Bolinha de cor solta, no desenho do estilo (anel vazado,
-         *  pontos, duplo tom), sem tile atrás. */
+        /** Bolinha de cor solta no único desenho embutido: cheia,
+         *  com brilho pequeno, sem tile atrás. */
         private void drawDot(Canvas canvas, float x, float y, float s) {
             float cx = x + s * 0.5f, cy = y + s * 0.5f;
             paint.setXfermode(null);
             paint.setShader(null);
             paint.setPathEffect(null);
             paint.clearShadowLayer();
-            int dot = style == Appearance.ICON_MONO
-                    || style == Appearance.ICON_MONO_BLACK
-                    ? ColorUtil.contrastText(surface())
-                    : ensureContrast(color, surface());
-            paint.setColor(dot);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ensureContrast(color, surface()));
             paint.setAlpha(alpha);
-            if (outlineStyle()) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(Math.max(2f, s * 0.08f));
-                paint.setStrokeCap(Paint.Cap.ROUND);
-                if (style == Appearance.ICON_DOTS)
-                    paint.setPathEffect(new DashPathEffect(
-                            new float[]{0.1f, s * 0.16f}, 0));
-                canvas.drawCircle(cx, cy, s * 0.27f, paint);
-                paint.setPathEffect(null);
-            } else if (duotoneStyle()) {
-                paint.setStyle(Paint.Style.FILL);
-                canvas.drawCircle(cx, cy, s * 0.30f, paint);
-                paint.setColor(secondaryColor(dot));
-                paint.setAlpha(alpha);
-                canvas.drawCircle(cx, cy, s * 0.15f, paint);
-            } else {
-                paint.setStyle(Paint.Style.FILL);
-                canvas.drawCircle(cx, cy, s * 0.30f, paint);
-            }
+            canvas.drawCircle(cx, cy, s * 0.30f, paint);
+            paint.setColor(0x66FFFFFF);
+            paint.setAlpha(alpha);
+            canvas.drawCircle(cx - s * 0.10f, cy - s * 0.10f,
+                    s * 0.09f, paint);
         }
 
         /** Brilho/luz DENTRO do glifo (vidro, pastel, petróleo,

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.27.0
+- Um so estilo pre-instalado com desenho proprio e conjuntos
+  artisticos redesenhados funcao por funcao.
+
 ## 3.26.0
 - Detalhe vivo acolhedor: foto com microanimacoes raras e
   reacao ao iniciar acoes.

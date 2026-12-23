@@ -1,0 +1,247 @@
+package com.victor.victorcria;
+
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+
+/**
+ * Desenhista dos conjuntos artísticos predefinidos: cada conjunto
+ * tem desenho PRÓPRIO por função (forma, preenchimento, cor e
+ * caráter distintos), não o mesmo glifo padrão com filtro por
+ * cima. As composições vivem em ArtisticGlyphsA/B/C; aqui ficam
+ * a caneta, as paletas e as primitivas de cada linguagem:
+ *
+ *  - Samsung inspirado: silhueta cheia, cantos bem redondos,
+ *    cor viva, detalhe branco recortado e acento complementar.
+ *  - Xiaomi inspirado: vidro quente — gradiente luminoso,
+ *    reflexo interno, detalhe translúcido e acento âmbar.
+ *  - Apple inspirado: traço fino neutro, quase só contorno,
+ *    geometria calma e muito ar (sem preenchimento pesado).
+ *  - RedMagic inspirado: formas angulares cortadas, traço
+ *    grosso neon vermelho/laranja e acento em cunha.
+ *
+ * Só inspiração de linguagem, sem copiar material proprietário.
+ * Sem moldura/tile atrás do glifo, fundo transparente e tamanho
+ * padrão (IconPack.STANDARD_ICON_PX) na gravação do pacote.
+ */
+final class ArtisticGlyphs {
+    private ArtisticGlyphs() { }
+
+    static void draw(Canvas canvas, int glyph, int set, int sizePx) {
+        draw(canvas, glyph, set, sizePx, 255);
+    }
+
+    static void draw(Canvas canvas, int glyph, int set, int sizePx,
+                     int alpha) {
+        if (sizePx <= 0 || alpha <= 0) return;
+        Paint layer = new Paint();
+        layer.setAlpha(Math.max(0, Math.min(255, alpha)));
+        int save = canvas.saveLayer(
+                new RectF(0, 0, sizePx, sizePx), layer);
+        canvas.scale(sizePx / 100f, sizePx / 100f);
+        int base = AppIcons.colorFor(glyph);
+        if (base == 0xFFFFFFFF) base = 0xFFE53935; // calendário/parar
+        Pen pen = new Pen(set, base, canvas);
+        boolean handled = ArtisticGlyphsA.draw(pen, glyph)
+                || ArtisticGlyphsB.draw(pen, glyph)
+                || ArtisticGlyphsC.draw(pen, glyph);
+        if (!handled) {
+            pen.fillMain();
+            pen.circle(50, 50, 16);
+            pen.fillDetail();
+            pen.circle(50, 50, 6);
+        }
+        canvas.restoreToCount(save);
+    }
+
+    /** Caneta de uma linguagem artística, em grade 0..100. */
+    static final class Pen {
+        final int set;
+        final int base;
+        final int main;
+        final int accent;
+        final int detail;
+        final int ink;
+        final int pale;
+        final Canvas canvas;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Pen(int set, int base, Canvas c) {
+            this.set = set;
+            this.base = base;
+            this.canvas = c;
+            this.main = ArtisticIconSets.primaryColor(set, base);
+            this.accent = ArtisticIconSets.accentColor(set, base);
+            this.detail = ArtisticIconSets.detailColor(set);
+            this.ink = ArtisticIconSets.inkColor(set, base);
+            this.pale = ArtisticIconSets.paleColor(set, base);
+        }
+
+        boolean sam() { return set == ArtisticIconSets.SAMSUNG; }
+        boolean xia() { return set == ArtisticIconSets.XIAOMI; }
+        boolean app() { return set == ArtisticIconSets.APPLE; }
+        boolean red() { return set == ArtisticIconSets.REDMAGIC; }
+
+        /** Raio de canto da linguagem: redondo, vidro, calmo, cortado. */
+        float corner() {
+            return sam() ? 14f : xia() ? 11f : app() ? 7f : 2f;
+        }
+
+        /** Espessura de traço da linguagem. */
+        float line() {
+            return sam() ? 7f : xia() ? 6f : app() ? 4.2f : 8.5f;
+        }
+
+        private void prep(int color, Paint.Style style, float width) {
+            paint.reset();
+            paint.setAntiAlias(true);
+            paint.setColor(color);
+            paint.setStyle(style);
+            paint.setStrokeWidth(width);
+            paint.setStrokeCap(red() ? Paint.Cap.SQUARE : Paint.Cap.ROUND);
+            paint.setStrokeJoin(red() ? Paint.Join.MITER : Paint.Join.ROUND);
+        }
+
+        void fill(int color) { prep(color, Paint.Style.FILL, 0); }
+        void fillMain() { fill(main); }
+        void fillAccent() { fill(accent); }
+        void fillDetail() { fill(detail); }
+        void fillInk() { fill(ink); }
+        void fillPale() { fill(pale); }
+
+        void stroke(int color, float width) {
+            prep(color, Paint.Style.STROKE, width);
+        }
+        void strokeMain() { stroke(main, line()); }
+        void strokeMain(float width) { stroke(main, width); }
+        void strokeAccent(float width) { stroke(accent, width); }
+        void strokeDetail(float width) { stroke(detail, width); }
+        void strokeInk(float width) { stroke(ink, width); }
+
+        /** Recorte de verdade (transparência) dentro da camada. */
+        void cut() {
+            prep(0xFF000000, Paint.Style.FILL, 0);
+            paint.setXfermode(new PorterDuffXfermode(
+                    PorterDuff.Mode.CLEAR));
+        }
+        void cutStroke(float width) {
+            prep(0xFF000000, Paint.Style.STROKE, width);
+            paint.setXfermode(new PorterDuffXfermode(
+                    PorterDuff.Mode.CLEAR));
+        }
+
+        void circle(float cx, float cy, float r) {
+            canvas.drawCircle(cx, cy, r, paint);
+        }
+        void oval(float l, float t, float r, float b) {
+            canvas.drawOval(new RectF(l, t, r, b), paint);
+        }
+        void rect(float l, float t, float r, float b) {
+            canvas.drawRect(l, t, r, b, paint);
+        }
+        void rrect(float l, float t, float r, float b, float radius) {
+            canvas.drawRoundRect(new RectF(l, t, r, b),
+                    radius, radius, paint);
+        }
+        void rrect(float l, float t, float r, float b) {
+            rrect(l, t, r, b, corner());
+        }
+        void line(float x1, float y1, float x2, float y2) {
+            canvas.drawLine(x1, y1, x2, y2, paint);
+        }
+        void arc(float l, float t, float r, float b,
+                 float start, float sweep) {
+            canvas.drawArc(new RectF(l, t, r, b), start, sweep,
+                    false, paint);
+        }
+        void path(Path p) { canvas.drawPath(p, paint); }
+
+        /** Polígono fechado a partir de pares x,y. */
+        Path poly(float... xy) {
+            Path p = new Path();
+            if (xy.length >= 2) p.moveTo(xy[0], xy[1]);
+            for (int i = 2; i + 1 < xy.length; i += 2) {
+                p.lineTo(xy[i], xy[i + 1]);
+            }
+            p.close();
+            return p;
+        }
+        void polyFill(float... xy) { path(poly(xy)); }
+
+        Path star(float cx, float cy, float rOut, float rIn,
+                  int points, float rotationDeg) {
+            Path p = new Path();
+            int n = points * 2;
+            for (int i = 0; i < n; i++) {
+                double a = Math.toRadians(
+                        i * 180.0 / points + rotationDeg);
+                float r = (i % 2 == 0) ? rOut : rIn;
+                float x = cx + (float) Math.cos(a) * r;
+                float y = cy + (float) Math.sin(a) * r;
+                if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+            }
+            p.close();
+            return p;
+        }
+
+        /** Preenchimento em gradiente vertical (vidro/neon/vivo). */
+        void gradient(Path p, int top, int bottom) {
+            prep(0xFFFFFFFF, Paint.Style.FILL, 0);
+            paint.setShader(new LinearGradient(0, 18, 0, 84,
+                    top, bottom, Shader.TileMode.CLAMP));
+            canvas.drawPath(p, paint);
+            paint.setShader(null);
+        }
+
+        /** Reflexo de vidro recortado pela forma (Xiaomi/Samsung). */
+        void highlight(Path clip) {
+            int save = canvas.save();
+            canvas.clipPath(clip);
+            prep(sam() ? 0x40FFFFFF : 0x66FFFFFF,
+                    Paint.Style.FILL, 0);
+            canvas.save();
+            canvas.rotate(-18f, 42f, 32f);
+            canvas.drawOval(new RectF(20, 20, 66, 40), paint);
+            canvas.restore();
+            canvas.restoreToCount(save);
+        }
+
+        /** Acento-assinatura da linguagem num ponto da composição:
+         *  bolha (Samsung), faísca (Xiaomi), ponto calmo (Apple),
+         *  cunha (RedMagic). Usar onde faz sentido na função. */
+        void accentMark(float x, float y, float scale) {
+            if (sam()) {
+                fillAccent();
+                circle(x, y, 6f * scale);
+                fillDetail();
+                circle(x - 1.8f * scale, y - 1.8f * scale, 2f * scale);
+            } else if (xia()) {
+                fillAccent();
+                path(star(x, y, 8f * scale, 2.6f * scale, 4, -90));
+            } else if (app()) {
+                fillAccent();
+                circle(x, y, 3.2f * scale);
+            } else {
+                fillAccent();
+                polyFill(x - 7f * scale, y + 5f * scale,
+                        x + 8f * scale, y - 6f * scale,
+                        x + 2f * scale, y + 6f * scale);
+            }
+        }
+
+        void text(String s, float cx, float cy, float size, int color) {
+            prep(color, Paint.Style.FILL, 0);
+            paint.setTypeface(app() ? Typeface.DEFAULT
+                    : Typeface.DEFAULT_BOLD);
+            paint.setTextSize(size);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(s, cx, cy, paint);
+        }
+    }
+}

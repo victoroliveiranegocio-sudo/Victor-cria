@@ -51,11 +51,13 @@ aparência/pincel em todos os conjuntos e no menu; rodar/paisagem usa
 celular com setas no desenho do app).
 
 **Dimensão independente e mesclável:** o pacote em uso combina com
-qualquer tema aplicado (pronto ou instalado) e com o estilo de
-ícones escolhido. Trocar de tema não troca os ícones; trocar os
-ícones não desmonta o tema. Glifo que o pacote não traz continua o
-desenhado do app, no estilo escolhido. Para voltar aos desenhados:
-chip **Ícones desenhados do app** na mesma dimensão.
+qualquer tema aplicado (pronto ou instalado). Trocar de tema não
+troca os ícones; trocar os ícones não desmonta o tema. Glifo que o
+pacote não traz continua o desenhado do app — um só estilo embutido
+pré-instalado, bem desenhado por função (os estilos padrão repetidos
+foram retirados). Para voltar aos desenhados: chip **VICTOR CRIA
+(desenho próprio)** na mesma dimensão. Pacotes baixados/instalados
+de sites de ícones não são tocados por essa mudança.
 
 Use só material de licença livre. Pacote nunca carrega código, SVG,
 script nem imagem externa — só PNGs de glifo.
@@ -83,8 +85,7 @@ Regras (qualquer desvio recusa o pacote inteiro):
   do desenho (imagem opaca ou retângulo opaco atrás é recusado).
 - A legibilidade se adapta ao fundo real onde o ícone está (aba,
   menu, submenu, diálogo): se a cor do glifo sumiria naquela
-  superfície, ele é tingido pela forma até contrastar; nos estilos
-  monocromáticos da loja, o glifo do pacote vira mono como os demais.
+  superfície, ele é tingido pela forma até contrastar.
 
 ## Chaves de glifo (whitelist)
 
@@ -127,4 +128,4 @@ Na busca online (conjunto pronto, coleção ou link colado de site de ícones), 
 
 ## Conjuntos artísticos predefinidos
 
-Em "+ ícones" há conjuntos artísticos predefinidos inspirados no estilo associado a Samsung (cores vivas e limpas), Xiaomi (vidro escuro com brilho interno), Apple (traço fino e neutro) e RedMagic (gamer vermelho neon). É só inspiração de linguagem visual: os desenhos são os glifos do próprio VICTOR CRIA, sem ícone, logo, marca ou material proprietário de nenhuma delas. Um toque gera localmente (sem download) o pacote casado com todas as funções do app, como PNG de fundo transparente no tamanho padrão de 192×192, sem moldura atrás do glifo; aplicar continua sendo o toque no pacote na loja, combinando com qualquer tema.
+Em "+ ícones" há conjuntos artísticos predefinidos inspirados no estilo associado a Samsung (silhueta cheia redonda e cor viva), Xiaomi (vidro quente em gradiente com reflexo), Apple (traço fino neutro, quase só contorno) e RedMagic (angular cortado, neon vermelho/laranja). É só inspiração de linguagem visual: cada conjunto tem desenho próprio por função — forma, preenchimento, cor e caráter distintos, não o mesmo glifo com filtro — sem ícone, logo, marca ou material proprietário de nenhuma delas. Reinstalar um conjunto substitui o pacote antigo dele; pacotes de sites de ícones ficam intactos. Um toque gera localmente (sem download) o pacote casado com todas as funções do app, como PNG de fundo transparente no tamanho padrão de 192×192, sem moldura atrás do glifo; aplicar continua sendo o toque no pacote na loja, combinando com qualquer tema.

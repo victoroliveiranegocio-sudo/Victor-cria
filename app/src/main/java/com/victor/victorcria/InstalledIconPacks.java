@@ -234,7 +234,7 @@ final class InstalledIconPacks {
         }
         return "Ícones instalados: " + p.name + " (" + p.keys.size()
                 + (p.keys.size() == 1 ? " ícone" : " ícones")
-                + "). Toque nele em Estilo de ícones da loja para usar "
+                + "). Toque nele em Ícones da loja para usar "
                 + "com qualquer tema.";
     }
 
@@ -694,7 +694,9 @@ final class InstalledIconPacks {
     /**
      * Conjunto artístico predefinido (Samsung/Xiaomi/Apple/
      * RedMagic como inspiração de estilo, sem material
-     * proprietário): renderiza os glifos do próprio app, casados
+     * proprietário): renderiza desenhos próprios de cada conjunto
+     * por função (ArtisticGlyphs, não o glifo padrão com filtro),
+     * casados
      * com todas as funções do catálogo, e grava como pacote de
      * PNGs de fundo transparente no tamanho padrão. Local, sem
      * download; instalar não aplica — quem aplica é o toque.
@@ -711,7 +713,7 @@ final class InstalledIconPacks {
                 + " PNG de fundo transparente no tamanho padrão, "
                 + "casado com as funções do app.";
         String id = ThemePack.makeId(name,
-                sha256Hex(set.id + "|v1|" + set.baseStyle));
+                sha256Hex(set.id + "|v" + ArtisticIconSets.VERSION));
         synchronized (InstalledIconPacks.class) {
             load(host);
             for (InstalledPack existing : packs) {
@@ -719,7 +721,7 @@ final class InstalledIconPacks {
                     return "Ícones já instalados: " + existing.name
                             + " (" + existing.keys.size() + " de "
                             + IconCatalog.ENTRIES.length + " funções). "
-                            + "Toque nele em Estilo de ícones da loja.";
+                            + "Toque nele em Ícones da loja.";
                 }
             }
         }
@@ -736,16 +738,9 @@ final class InstalledIconPacks {
                         Bitmap.Config.ARGB_8888);
                 try {
                     Canvas canvas = new Canvas(bmp);
-                    Drawable d = AppIcons.forGlyphStyled(glyph, size,
-                            set.referenceBg, set.baseStyle);
-                    d.draw(canvas);
+                    ArtisticGlyphs.draw(canvas, glyph, index, size);
                     int[] pixels = new int[size * size];
                     bmp.getPixels(pixels, 0, size, 0, 0, size, size);
-                    for (int i = 0; i < pixels.length; i++) {
-                        pixels[i] = ArtisticIconSets
-                                .transformColor(index, pixels[i]);
-                    }
-                    bmp.setPixels(pixels, 0, size, 0, 0, size, size);
                     if (!IconPack.glyphPixelsOk(pixels, size, size)) {
                         continue; // função cai p/ desenho atual
                     }
@@ -772,15 +767,45 @@ final class InstalledIconPacks {
             }
             InstalledPack pack = registerStagedPack(host, id, name,
                     desc, keys, staging);
+            replaceOlderArtisticPack(host, pack);
             return "Ícones instalados: " + pack.name + " ("
                     + pack.keys.size() + " de "
                     + IconCatalog.ENTRIES.length + " funções, PNG "
                     + "transparente no tamanho padrão). Toque nele em "
-                    + "Estilo de ícones da loja para usar com qualquer "
+                    + "Ícones da loja para usar com qualquer "
                     + "tema.";
         } finally {
             deleteRecursively(staging);
         }
+    }
+
+    /** O desenho novo substitui o pacote antigo do mesmo conjunto
+     *  artístico (mesmo nome, versão anterior): some o repetido,
+     *  quem estava em uso passa para o novo e pacotes baixados de
+     *  sites de ícones não são tocados. */
+    private static synchronized void replaceOlderArtisticPack(
+            MainActivity host, InstalledPack fresh) {
+        boolean wasActive = false;
+        java.util.Iterator<InstalledPack> it = packs.iterator();
+        while (it.hasNext()) {
+            InstalledPack old = it.next();
+            if (old == fresh || !fresh.name.equals(old.name)) continue;
+            if (old.id.equals(Appearance.installedIconPackId)) {
+                wasActive = true;
+            }
+            it.remove();
+            deleteRecursively(new File(dir(host), old.id));
+            bitmapCache.keySet().removeIf(
+                    k -> k.startsWith(old.id + "/"));
+            avgCache.keySet().removeIf(
+                    k -> k.startsWith(old.id + "/"));
+            failedCache.removeIf(k -> k.startsWith(old.id + "/"));
+        }
+        if (wasActive) {
+            Appearance.installedIconPackId = fresh.id;
+            Appearance.save(host);
+        }
+        try { saveRegistry(host); } catch (Exception ignored) { }
     }
 
     /**
@@ -820,7 +845,7 @@ final class InstalledIconPacks {
                     return "Ícones já instalados: " + existing.name
                             + " (" + existing.keys.size() + " de "
                             + IconCatalog.ENTRIES.length + " funções). "
-                            + "Toque nele em Estilo de ícones da loja.";
+                            + "Toque nele em Ícones da loja.";
                 }
             }
         }
@@ -903,7 +928,7 @@ final class InstalledIconPacks {
                             + " falharam ao baixar/validar"
                             + (firstFailure == null ? ""
                                     : " (ex.: " + firstFailure + ")") : "")
-                    + "). Toque nele em Estilo de ícones da loja para "
+                    + "). Toque nele em Ícones da loja para "
                     + "usar com qualquer tema.";
         } finally {
             deleteRecursively(staging);
@@ -1026,7 +1051,7 @@ final class InstalledIconPacks {
                     + " funções; nas faltantes fica o desenho atual"
                     + (failed > 0 ? "; " + failed
                             + " falharam ao baixar/validar" : "")
-                    + "). Toque nele em Estilo de ícones da loja.";
+                    + "). Toque nele em Ícones da loja.";
         } finally {
             deleteRecursively(staging);
         }
@@ -1182,7 +1207,7 @@ final class InstalledIconPacks {
                             + " candidato(s) recusado(s) na validação"
                             : "")
                     + "; nas faltantes fica o desenho atual). Toque "
-                    + "nele em Estilo de ícones da loja.";
+                    + "nele em Ícones da loja.";
         } finally {
             deleteRecursively(staging);
         }

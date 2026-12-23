@@ -5,11 +5,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * Guarda dos estilos de ícone embutidos (JVM pura, rodar da raiz):
- * desenhos distintos de verdade (não só cor), sem moldura atrás do
- * glifo, faixa 0..13 coerente em loja/persistência/tema instalável
- * e dimensão independente — trocar só os ícones não mexe no tema
- * aplicado, e trocar outra peça não reseta os ícones.
+ * Guarda do ícone embutido (JVM pura, rodar da raiz): UM só estilo
+ * pré-instalado bem desenhado por função — os 14 estilos padrão
+ * repetidos foram retirados a pedido do usuário, valores antigos
+ * migram para o único e pacotes baixados/instalados de sites de
+ * ícones continuam intactos e independentes do tema.
  */
 public final class IconStylesTest {
     private static int checks;
@@ -32,65 +32,69 @@ public final class IconStylesTest {
         String store = read(new File(root, src + "ThemeStore.java"));
         String pack = read(new File(root, src + "ThemePack.java"));
         String installed = read(new File(root, src + "InstalledThemes.java"));
+        String packs = read(new File(root, src + "InstalledIconPacks.java"));
         String main = read(new File(root, src + "MainActivity.java"));
 
-        // faixa única 0..13 em todo lugar (valores antigos 0..8 intactos)
-        check(appearance.contains("ICON_CURRENT = 0"), "ícone 0 antigo intacto");
-        check(appearance.contains("ICON_FROSTED = 8"), "ícone 8 antigo intacto");
-        check(appearance.contains("ICON_DOTS = 13"), "ícone novo até 13");
-        check(appearance.contains("ICON_MAX = ICON_DOTS"), "ICON_MAX definido");
-        check(appearance.contains("0, ICON_MAX)"), "clamp usa ICON_MAX");
-        check(!appearance.contains("clamp(value, 0, 8)"), "sem clamp antigo 0..8");
-        check(pack.contains("!in(icon, 0, 13)"), "tema instalável aceita 0..13");
-        check(installed.contains("p.icon > 13"), "registro instalado aceita 0..13");
+        // um só estilo embutido; legado migra, tema antigo não quebra
+        check(appearance.contains("ICON_CURRENT = 0"), "ícone único é o 0");
+        check(appearance.contains("ICON_MAX = ICON_CURRENT"),
+                "um só estilo pré-instalado");
+        check(appearance.contains("iconStyle = ICON_CURRENT; // legado"),
+                "valor antigo migra para o único");
+        check(pack.contains("!in(icon, 0, 13)"),
+                "tema instalável antigo continua aceito");
+        check(pack.contains("p.icon = 0; // legado"),
+                "tema instalável normaliza para o único");
+        check(installed.contains("p.icon > 13"),
+                "registro instalado antigo continua aceito");
+        check(installed.contains(
+                "Appearance.iconStyle = Appearance.ICON_CURRENT"),
+                "aplicar tema instalado usa o único estilo");
 
-        // loja lista os 14 estilos com nome do desenho
-        String[] names = {"Preenchido colorido", "Duplo tom", "Traço grosso",
-                "Traço fino", "Mono suave", "Vidro com brilho interno",
-                "Mono vazado preto/branco", "Pastel", "Natureza fosca",
-                "Vazado colorido", "Petróleo", "Fosco translúcido",
-                "Contorno tingido", "Pontilhado"};
-        for (String n : names)
-            check(store.contains("\"" + n + "\""), "loja lista: " + n);
+        // loja: um chip embutido, nenhum estilo repetido listado
+        check(store.contains("\"VICTOR CRIA (desenho próprio)\""),
+                "loja mostra o único estilo embutido");
+        String[] removed = {"Preenchido colorido", "Duplo tom",
+                "Traço grosso", "Traço fino", "Mono suave",
+                "Vidro com brilho interno", "Mono vazado preto/branco",
+                "Natureza fosca\", \"Vazado", "Fosco translúcido",
+                "Contorno tingido\", \"Pontilhado"};
+        for (String n : removed)
+            check(!store.contains(n), "estilo repetido fora da loja: " + n);
+        check(store.contains("Pacotes instalados continuam abaixo"),
+                "loja diz que pacotes instalados continuam");
         check(store.contains("AppIcons.forGlyph(AppIcons.PALETTE"),
-                "chip de ícone mostra prévia real do estilo");
+                "chip mostra prévia real do desenho");
 
-        // desenho distinto, não só cor
-        check(icons.contains("outlineStyle()"), "modo vazado/contorno existe");
-        check(icons.contains("Paint.Style.FILL_AND_STROKE"),
-                "traço grosso enche e contorna");
-        check(icons.contains("DashPathEffect"), "pontilhado desenhado");
-        check(icons.contains("secondaryColor"), "duplo tom com segundo tom");
-        check(icons.contains("PorterDuff.Mode.SRC_IN"),
-                "brilho interno recortado no glifo");
-        check(icons.contains("innerLight"), "vidro/pastel/petróleo/fosco com luz interna");
-        check(icons.contains("natureColor()"), "natureza fosca com tons próprios");
-        check(icons.contains("ICON_TINTED"), "contorno tingido em duas passadas");
-
-        // regra do usuário: sem moldura/caixa/chip/halo atrás do glifo
+        // desenho próprio por função, sem filtro sobre glifo padrão
+        check(icons.contains("drawBuiltIn"), "embutido usa desenho próprio");
+        check(icons.contains("ArtisticGlyphs.draw"),
+                "embutido desenha por função");
+        check(packs.contains("ArtisticGlyphs.draw"),
+                "conjunto artístico desenha por função");
+        check(!packs.contains("transformColor"),
+                "sem filtro de cor sobre o glifo padrão");
+        check(packs.contains("replaceOlderArtisticPack"),
+                "reinstalar substitui o conjunto antigo");
         check(!icons.contains("setShadowLayer"), "sem sombra/halo no glifo");
         check(icons.contains("sem moldura"), "glifo solto documentado");
-        check(icons.contains("ensureContrast"), "cor adaptativa ao fundo real");
+        check(icons.contains("ensureContrast"),
+                "cor adaptativa ao fundo real");
 
-        // independência da dimensão: setDimension só mexe na peça pedida
+        // pacotes de sites intactos e independentes do tema
+        check(packs.contains("downloadCatalogSet"),
+                "conjuntos de sites continuam");
+        check(packs.contains("drawableForGlyph"),
+                "pacote instalado continua mandando no glifo");
+        check(appearance.contains("installedIconPackId fica"),
+                "trocar tema não troca o pacote em uso");
         int at = appearance.indexOf("static void setDimension");
         String body = appearance.substring(at,
                 appearance.indexOf("setBackdropBlurLevel", at));
         check(body.contains("case 1: iconStyle = clamp(value, 0, ICON_MAX)"),
-                "dim 1 troca só os ícones");
-        check(body.indexOf("iconStyle") == body.lastIndexOf("iconStyle"),
-                "outras dimensões não resetam os ícones");
-        check(store.contains("Independente do tema aplicado"),
-                "loja diz que ícone é independente do tema");
+                "dim 1 só aceita o único estilo");
         check(main.contains("Appearance.shape + \",\" + Appearance.iconStyle"),
                 "trocar ícone invalida telas retidas (re-render)");
-
-        // presets novos só no fim: índice salvo de tema antigo não muda
-        check(appearance.indexOf("\"Vidro preto\"")
-                < appearance.indexOf("\"Pontilhado\""),
-                "presets novos anexados no fim");
-        check(appearance.contains("ICON_PETROLEO, FONT_CONDENSED"),
-                "preset petróleo usa ícone petróleo");
 
         System.out.println("IconStylesTest ok (" + checks + " checks)");
     }

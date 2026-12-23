@@ -27,11 +27,12 @@ final class Appearance {
     // valor 3 era a forma pílula, removida: quem a tinha salva migra
     // para a arredondada atual (ver load)
 
-    // estilo de ícones: cada valor é um DESENHO distinto do glifo
-    // (preenchido, vazado, traço, duplo tom, brilho interno...),
-    // nunca só troca de cor e nunca moldura/caixa atrás do glifo.
-    // Valores 0..8 são os antigos (persistidos/temas instalados):
-    // mantidos, mas agora com o desenho que o nome promete.
+    // ícones embutidos: UM único estilo pré-instalado bem desenhado
+    // (desenho próprio por função, ArtisticGlyphs), sem moldura.
+    // Os 14 estilos padrão repetidos foram retirados a pedido do
+    // usuário (2026-12-23); valores antigos 1..13 só existem como
+    // legado persistido/tema instalado e migram para o único.
+    // Pacotes de ícones baixados/instalados NÃO são tocados.
     static final int ICON_CURRENT = 0;    // preenchido colorido solto (atual)
     static final int ICON_CIRCLE = 1;     // duplo tom: forma + detalhe em 2º tom
     static final int ICON_SQUARE = 2;     // traço grosso: preenchido + contorno grosso
@@ -46,7 +47,7 @@ final class Appearance {
     static final int ICON_MATTE = 11;     // fosco translúcido: mate, detalhe claro interno
     static final int ICON_TINTED = 12;    // contorno com preenchimento tingido suave
     static final int ICON_DOTS = 13;      // pontilhado: contorno em pontos redondos
-    static final int ICON_MAX = ICON_DOTS;
+    static final int ICON_MAX = ICON_CURRENT; // um só estilo embutido
 
     // fonte: 0..5 são as famílias do sistema Android (valores antigos,
     // intactos para não quebrar quem já tinha escolhido); 6..9 são
@@ -150,7 +151,7 @@ final class Appearance {
             // tinha salva passa para a arredondada atual, a mais próxima
             shape = savedShape == 3 ? SHAPE_CURRENT : clamp(savedShape, 0, 2);
             if (savedShape == 3) p.edit().putInt("shape", shape).apply();
-            iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, ICON_MAX);
+            iconStyle = ICON_CURRENT; // legado 1..13 migra p/ o único
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
             transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, TRANS_MAX);
@@ -396,59 +397,59 @@ final class Appearance {
         new Preset("Vidro atual", "O visual de hoje: cantos generosos, vidro fosco e ícones coloridos.",
                 SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_CURRENT, TRANS_CURRENT,
                 "#000000", "#161616", "#FFFFFF"),
-        new Preset("Clássico brilhante", "Inspirado nos sistemas móveis antigos: ícones de traço grosso bem marcados, pastas quadradas e fonte serifada nos títulos.",
-                SHAPE_SOFT, ICON_SQUARE, FONT_SERIF, FOLDER_SQUARE, TRANS_SLIDE,
+        new Preset("Clássico brilhante", "Inspirado nos sistemas móveis antigos: pastas quadradas e fonte serifada nos títulos.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_SERIF, FOLDER_SQUARE, TRANS_SLIDE,
                 "#101820", "#1E2A36", "#4FC3F7"),
-        new Preset("Redondo suave", "Inspirado em interfaces topo de linha asiáticas: tudo redondo, ícones em duplo tom e pastas panorâmicas.",
-                SHAPE_CURRENT, ICON_CIRCLE, FONT_MANROPE, FOLDER_PANORAMA, TRANS_ZOOM,
+        new Preset("Redondo suave", "Inspirado em interfaces topo de linha asiáticas: tudo redondo, pastas panorâmicas.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_PANORAMA, TRANS_ZOOM,
                 "#0B0F14", "#18222E", "#FF7A1A"),
-        new Preset("Cartões grandes", "Inspirado em interfaces de cartões amplos: cantos bem redondos, ícones de linha e pastas redondas.",
-                SHAPE_CURRENT, ICON_LINE, FONT_CONDENSED, FOLDER_ROUND, TRANS_FADE,
+        new Preset("Cartões grandes", "Inspirado em interfaces de cartões amplos: cantos bem redondos, pastas redondas.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_CONDENSED, FOLDER_ROUND, TRANS_FADE,
                 "#0E1116", "#1B212B", "#3D8BFD"),
-        new Preset("Janela translúcida", "Inspirado em sistemas de janela recentes: cantos suaves, ícones monocromáticos e transição em zoom.",
-                SHAPE_SOFT, ICON_MONO, FONT_SYSTEM, FOLDER_CURRENT, TRANS_ZOOM,
+        new Preset("Janela translúcida", "Inspirado em sistemas de janela recentes: cantos suaves, transição em zoom.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_SYSTEM, FOLDER_CURRENT, TRANS_ZOOM,
                 "#0A1018", "#16202E", "#4CC2FF"),
-        new Preset("Papel e tinta", "Claro e editorial: fonte serifada, ícones de linha, pastas quadradas e fade calmo.",
-                SHAPE_SQUARE, ICON_LINE, FONT_SERIF, FOLDER_SQUARE, TRANS_FADE,
+        new Preset("Papel e tinta", "Claro e editorial: fonte serifada, pastas quadradas e fade calmo.",
+                SHAPE_SQUARE, ICON_CURRENT, FONT_SERIF, FOLDER_SQUARE, TRANS_FADE,
                 "#F5F1E8", "#FFFFFF", "#5D4037"),
         new Preset("Neon noturno", "Escuro com destaque vivo: cantos generosos, ícones coloridos e pastas panorâmicas.",
                 SHAPE_CURRENT, ICON_CURRENT, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_SLIDE,
                 "#0D0218", "#1E0A36", "#E040FB"),
-        new Preset("Mínimo mono", "Só o essencial: fonte monoespaçada, ícones monocromáticos, quadrado e sem animação.",
-                SHAPE_SQUARE, ICON_MONO, FONT_MONO, FOLDER_SQUARE, TRANS_NONE,
+        new Preset("Mínimo mono", "Só o essencial: fonte monoespaçada, quadrado e sem animação.",
+                SHAPE_SQUARE, ICON_CURRENT, FONT_MONO, FOLDER_SQUARE, TRANS_NONE,
                 "#0A0A0A", "#1A1A1A", "#B0BEC5"),
-        new Preset("Vidro preto", "Preto profundo com brilho de vidro, glifos reluzentes sem moldura e relógio grande na abertura.",
-                SHAPE_CURRENT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
+        new Preset("Vidro preto", "Preto profundo com brilho de vidro, glifos do desenho próprio sem moldura e relógio grande na abertura.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_SPHERES, true, "#000000", "#101418", "#7FD4E6"),
-        new Preset("Natureza fosca", "Verde de mata sob neblina: ícones em tons de natureza fosca, pastas panorâmicas e relógio translúcido.",
-                SHAPE_CURRENT, ICON_FROSTED, FONT_MANROPE, FOLDER_PANORAMA, TRANS_FADE,
+        new Preset("Natureza fosca", "Verde de mata sob neblina: pastas panorâmicas e relógio translúcido.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_GRADIENT, true, "#101812", "#1C2A20", "#A8C3A0"),
-        new Preset("Mono preto", "Glifos vazados pretos/brancos soltos sobre fundo grafite, direto e elegante.",
-                SHAPE_SOFT, ICON_MONO_BLACK, FONT_MANROPE, FOLDER_CURRENT, TRANS_FADE,
+        new Preset("Mono preto", "Glifos do desenho próprio soltos sobre fundo grafite, direto e elegante.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_MANROPE, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0B0B0C", "#1A1A1C", "#FFFFFF"),
-        new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e ícones clarinhos.",
-                SHAPE_CURRENT, ICON_PASTEL, FONT_MANROPE, FOLDER_ROUND, TRANS_ZOOM,
+        new Preset("Pastel azul", "Azul e roxo pastel com esferas suaves e clima clarinho.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_ROUND, TRANS_ZOOM,
                 BACKDROP_SPHERES, true, "#8FA3E8", "#C3CFF5", "#4A5FC1"),
-        new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, ícones petróleo com brilho interno e ondas no fundo.",
-                SHAPE_CURRENT, ICON_PETROLEO, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
+        new Preset("Petróleo profundo", "Azul-petróleo escuro e fosco, ondas no fundo.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_CONDENSED, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_WAVES, true, "#062A33", "#0D3D47", "#4FD1C5"),
-        new Preset("Paisagem translúcida", "Céu de paisagem em gradiente, ícones foscos translúcidos e relógio grande translúcido.",
-                SHAPE_SOFT, ICON_MATTE, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
+        new Preset("Paisagem translúcida", "Céu de paisagem em gradiente, relógio grande translúcido.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_SYSTEM, FOLDER_PANORAMA, TRANS_FADE,
                 BACKDROP_GRADIENT, true, "#16324A", "#23465F", "#BFE3F2"),
-        new Preset("Mínimo escuro", "Quase nada: escuro, quadrado, ícones mono vazados e sem distração.",
-                SHAPE_SQUARE, ICON_MONO_BLACK, FONT_CONDENSED, FOLDER_SQUARE, TRANS_NONE,
+        new Preset("Mínimo escuro", "Quase nada: escuro, quadrado, sem distração.",
+                SHAPE_SQUARE, ICON_CURRENT, FONT_CONDENSED, FOLDER_SQUARE, TRANS_NONE,
                 BACKDROP_CURRENT, false, "#0A0D0B", "#151A17", "#D8D8D8"),
-        new Preset("Azul geométrico", "Azul intenso com formas geométricas no fundo e ícones de vidro.",
-                SHAPE_SOFT, ICON_GLASS_DARK, FONT_CONDENSED, FOLDER_CURRENT, TRANS_SLIDE,
+        new Preset("Azul geométrico", "Azul intenso com formas geométricas no fundo.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_CONDENSED, FOLDER_CURRENT, TRANS_SLIDE,
                 BACKDROP_GEOMETRIC, true, "#0A2E7A", "#123E96", "#7FC4FF"),
-        new Preset("Vazado colorido", "Ícones só no contorno colorido, leves sobre fundo escuro e pastas redondas.",
-                SHAPE_CURRENT, ICON_OUTLINE, FONT_SYSTEM, FOLDER_ROUND, TRANS_FADE,
+        new Preset("Azul leve", "Azul leve sobre fundo escuro e pastas redondas.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_SYSTEM, FOLDER_ROUND, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#0D1117", "#1A2230", "#4FC3F7"),
-        new Preset("Contorno tingido", "Contorno marcado com preenchimento suave tingido, clima pastel azul/roxo.",
-                SHAPE_CURRENT, ICON_TINTED, FONT_MANROPE, FOLDER_ROUND, TRANS_ZOOM,
+        new Preset("Pastel roxo", "Clima pastel azul/roxo com esferas suaves.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_ROUND, TRANS_ZOOM,
                 BACKDROP_SPHERES, true, "#2A2A4A", "#3D3D66", "#B39DDB"),
-        new Preset("Pontilhado", "Ícones desenhados em pontos redondos sobre grafite, direto e diferente.",
-                SHAPE_SOFT, ICON_DOTS, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
+        new Preset("Grafite direto", "Grafite direto e diferente, sem distração.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#101014", "#1E1E26", "#FFD54F"),
     };
 
@@ -460,7 +461,7 @@ final class Appearance {
         if (index < 0 || index >= PRESETS.length) return;
         Preset p = PRESETS[index];
         shape = p.shape;
-        iconStyle = p.icon;
+        iconStyle = ICON_CURRENT;
         font = p.font;
         folder = p.folder;
         transition = p.transition;

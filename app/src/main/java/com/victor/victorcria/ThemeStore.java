@@ -26,10 +26,7 @@ final class ThemeStore {
 
     private static final String[][] DIMENSIONS = {
         {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
-        {"Estilo de ícones (sem moldura)", "Preenchido colorido", "Duplo tom", "Traço grosso",
-                "Traço fino", "Mono suave", "Vidro com brilho interno", "Mono vazado preto/branco",
-                "Pastel", "Natureza fosca", "Vazado colorido", "Petróleo",
-                "Fosco translúcido", "Contorno tingido", "Pontilhado"},
+        {"Ícones (sem moldura)", "VICTOR CRIA (desenho próprio)"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
@@ -313,8 +310,14 @@ final class ThemeStore {
                                        int d) {
         final int dim = d;
         box.addView(sectionTitle(host, DIMENSIONS[d][0]));
-        if (dim == 1) box.addView(host.text("Independente do tema aplicado.",
-                12.0f, Ui.TEXT_DIM, false));
+        if (dim == 1) {
+            // um só estilo embutido (chip desenhado em
+            // addInstalledIconPacks) + pacotes instalados abaixo
+            box.addView(host.text("Um só estilo embutido, bem desenhado. Pacotes instalados continuam abaixo.",
+                    12.0f, Ui.TEXT_DIM, false));
+            addInstalledIconPacks(host, box, refresh, dismissDialog);
+            return;
+        }
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(1);
         for (int o = 1; o < DIMENSIONS[d].length; o++) {
@@ -547,13 +550,13 @@ final class ThemeStore {
 
     /** Pacotes de ícones instalados na dimensão Ícones, com prévia,
      *  remover e o botão "+ ícones". Dimensão independente: o pacote
-     *  em uso combina com qualquer tema aplicado (e com o estilo de
-     *  ícones acima, que vale para os glifos que o pacote não traz);
+     *  em uso combina com qualquer tema aplicado (o desenho próprio
+     *  do app vale para os glifos que o pacote não traz);
      *  trocar de tema não troca os ícones e vice-versa. */
     private static void addInstalledIconPacks(MainActivity host, LinearLayout box,
                                               Runnable refresh, Runnable dismissDialog) {
         boolean drawnSelected = Appearance.installedIconPackId.isEmpty();
-        Button drawn = host.chip("Ícones desenhados do app", drawnSelected);
+        Button drawn = host.chip("VICTOR CRIA (desenho próprio)", drawnSelected);
         drawn.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
         drawn.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
@@ -561,8 +564,15 @@ final class ThemeStore {
                 new LinearLayout.LayoutParams(-1, host.touchDp(44));
         drawnLp.topMargin = host.dp(6);
         drawn.setLayoutParams(drawnLp);
+        String savedPackForDrawn = Appearance.installedIconPackId;
+        Appearance.installedIconPackId = "";
+        drawn.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
+                host.dp(30), drawnSelected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                null, null, null);
+        drawn.setCompoundDrawablePadding(host.dp(10));
+        Appearance.installedIconPackId = savedPackForDrawn;
         drawn.setContentDescription(host.accessibilityOn()
-                ? "Usar os ícones desenhados do app" : null);
+                ? "Usar o desenho próprio do app" : null);
         drawn.setOnClickListener(v -> {
             if (drawnSelected) return;
             InstalledIconPacks.clearPack(host);
@@ -1868,8 +1878,7 @@ final class ThemeStore {
                 paint.setTextAlign(Paint.Align.CENTER);
                 canvas.drawText("11:17", 50 * u, 20 * u, paint);
             }
-            // ícones da barra conforme o estilo (dois glifos distintos
-            // mostram preenchido/vazado/duplo tom/brilho de verdade)
+            // ícones da barra no único desenho próprio do app
             drawIcon(canvas, 14 * u, 13 * u, 7.5f * u, AppIcons.PALETTE);
             drawIcon(canvas, 86 * u, 13 * u, 7.5f * u, AppIcons.FOLDER);
             // pasta conforme a forma
@@ -1909,8 +1918,8 @@ final class ThemeStore {
         }
 
         private void drawIcon(Canvas canvas, float cx, float cy, float r, int glyph) {
-            // prévia com o glifo de verdade, sem moldura, no estilo
-            // do preset (o mesmo desenho que o app inteiro usa)
+            // prévia com o glifo de verdade, sem moldura, no desenho
+            // próprio que o app inteiro usa
             int savedStyle = Appearance.iconStyle;
             int savedBg = Ui.BG;
             Appearance.iconStyle = preset.icon;

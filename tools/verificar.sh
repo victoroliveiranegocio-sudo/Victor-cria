@@ -50,15 +50,17 @@ must "voltar da secao da loja um nivel" "backToSectionList" MainActivity.java
 must "retorno de download nao arranca do site" "if (host.socialWebOpen) return;" ThemeStore.java
 must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
 must "presets inspirados nas referências" "Vidro preto" Appearance.java
-must "ícones vidro escuro/pastel/fosco" "ICON_GLASS_DARK" AppIcons.java
-must "estilos de ícone desenho distinto até 13" "ICON_MAX = ICON_DOTS" Appearance.java
-must "clamp do ícone cobre estilos novos" "clamp(value, 0, ICON_MAX)" Appearance.java
+must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
+must "um so estilo pre-instalado" "ICON_MAX = ICON_CURRENT" Appearance.java
+must "legado de icone migra p/ o unico" "iconStyle = ICON_CURRENT; // legado" Appearance.java
 check "clamp antigo do ícone 0..8" "clamp(value, 0, 8)" Appearance.java
 must "ícone vazado/contorno desenhado" "outlineStyle" AppIcons.java
 must "brilho interno só dentro do glifo" "PorterDuff.Mode.SRC_IN" AppIcons.java
 must "duplo tom com segundo tom" "secondaryColor" AppIcons.java
-must "loja lista estilos novos com prévia" "Pontilhado" ThemeStore.java
-must "ícone Independente do tema aplicado" "Independente do tema aplicado" ThemeStore.java
+must "loja um so estilo embutido" "VICTOR CRIA (desenho próprio)" ThemeStore.java
+check "sem estilos padrao repetidos na loja" "Pontilhado" ThemeStore.java
+check "sem duplo tom na loja" "Duplo tom" ThemeStore.java
+must "pacotes instalados continuam" "Pacotes instalados continuam abaixo" ThemeStore.java
 must "tema instalável aceita ícone até 13" "!in(icon, 0, 13)" ThemePack.java
 must "fundo procedural de tema" "ThemeBackdrop" UiChrome.java
 must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAdapter.java
@@ -510,7 +512,13 @@ must "artistico Apple inspirado" "apple-inspirado" ArtisticIconSets.java
 must "artistico RedMagic inspirado" "redmagic-inspirado" ArtisticIconSets.java
 must "artistico sem material proprietario" "desenho próprio" ArtisticIconSets.java
 must "artistico instala PNG padrao" "installArtisticSet" InstalledIconPacks.java
-must "glifo em estilo sem mexer global" "forGlyphStyled" AppIcons.java
+must "desenho artistico proprio por funcao" "ArtisticGlyphs.draw" InstalledIconPacks.java
+must "artistico parte A" "ArtisticGlyphsA" ArtisticGlyphs.java
+must "artistico parte B" "ArtisticGlyphsB" ArtisticGlyphs.java
+must "artistico parte C" "ArtisticGlyphsC" ArtisticGlyphs.java
+must "artistico versao do desenho" "VERSION = 2" ArtisticIconSets.java
+must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
+check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central
 must "cartao popup acompanha o tema" "blend(Ui.SURFACE, Ui.BG" UiChrome.java
@@ -657,7 +665,7 @@ check "gradiente pesado antigo" "0.045f" ThemeApplier.java
 must "botao sem sombra dura" "button.setElevation(0); // vidro fosco" UiChrome.java
 must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
 must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
-must "icone com respiro optico" "Design.ICON_OPTICAL_SCALE" AppIcons.java
+must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java
 check "icone enchendo a caixa" "s / 100f * 1.30f" AppIcons.java
 must "menu respiro de cartao" "Design.CARD_PAD_H_DP" MainMenuViews.java
 # detalhe vivo acolhedor: raro, discreto, so em primeiro plano

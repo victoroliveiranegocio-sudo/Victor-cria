@@ -5,8 +5,10 @@ package com.victor.victorcria;
  * associado a Samsung, Xiaomi, Apple e RedMagic — só inspiração
  * de linguagem (cor, traço, brilho, clima gamer), sem copiar
  * material proprietário, ícone, logo ou marca de nenhuma delas.
- * Os desenhos são os glifos do próprio VICTOR CRIA, casados com
- * todas as funções do catálogo e gravados como PNG de fundo
+ * Os desenhos são próprios de cada conjunto (ArtisticGlyphsA/B/C:
+ * forma, preenchimento, cor e caráter distintos por função, não
+ * o glifo padrão com filtro), casados com todas as funções do
+ * catálogo e gravados como PNG de fundo
  * transparente no tamanho padrão (IconPack.STANDARD_ICON_PX),
  * sem moldura atrás do glifo. Puro/testável: a renderização e o
  * registro do pacote vivem em InstalledIconPacks.
@@ -19,103 +21,192 @@ final class ArtisticIconSets {
     static final int APPLE = 2;
     static final int REDMAGIC = 3;
     static final int COUNT = 4;
+    /** Versão do desenho: sobe quando as composições mudam, para
+     *  o pacote instalado antigo ser substituído pelo novo. */
+    static final int VERSION = 2;
 
     static final class Set {
         final String id, label, inspiration, description;
-        /** Estilo de desenho base do app (Appearance.ICON_*). */
-        final int baseStyle;
-        /** Fundo de referência p/ a cor adaptativa nascer legível. */
-        final int referenceBg;
         Set(String id, String label, String inspiration,
-            String description, int baseStyle, int referenceBg) {
+            String description) {
             this.id = id; this.label = label;
             this.inspiration = inspiration;
             this.description = description;
-            this.baseStyle = baseStyle;
-            this.referenceBg = referenceBg;
         }
     }
 
     static final Set[] SETS = {
         new Set("samsung-inspirado", "Samsung inspirado (artístico)",
                 "Samsung",
-                "Cores vivas e limpas, preenchimento cheio e leitura "
-                        + "imediata, no clima dos temas coloridos "
-                        + "associados à Samsung — desenho próprio do app.",
-                0 /* ICON_CURRENT */, 0xFF20242A),
+                "Silhueta cheia e bem redonda, cor viva, detalhe branco "
+                        + "recortado e acento complementar, no clima "
+                        + "colorido associado à Samsung — desenho "
+                        + "próprio do app, distinto por função."),
         new Set("xiaomi-inspirado", "Xiaomi inspirado (artístico)",
                 "Xiaomi",
-                "Vidro escuro com brilho interno e cores quentes "
-                        + "saturadas, no clima dos temas de vidro "
-                        + "associados à Xiaomi — desenho próprio do app.",
-                5 /* ICON_GLASS_DARK */, 0xFF101418),
+                "Vidro quente em gradiente, reflexo interno e faísca âmbar, "
+                        + "no clima dos temas de vidro associados à "
+                        + "Xiaomi — desenho próprio do app, distinto "
+                        + "por função."),
         new Set("apple-inspirado", "Apple inspirado (artístico)",
                 "Apple",
-                "Traço fino, neutro e minimalista, quase monocromático "
-                        + "com leve azul, no clima limpo associado à "
-                        + "Apple — desenho próprio do app.",
-                3 /* ICON_LINE */, 0xFFF2F2F7),
+                "Traço fino neutro, quase só contorno e muito ar, no clima "
+                        + "limpo associado à Apple — desenho próprio "
+                        + "do app, distinto por função."),
         new Set("redmagic-inspirado", "RedMagic inspirado (artístico)",
                 "RedMagic",
-                "Traço grosso gamer em vermelho neon sobre clima "
-                        + "escuro, no espírito esportivo associado à "
-                        + "RedMagic — desenho próprio do app.",
-                2 /* ICON_SQUARE */, 0xFF0B0B10),
+                "Formas angulares cortadas, traço grosso neon vermelho e "
+                        + "laranja e cunha de acento, no espírito "
+                        + "esportivo associado à RedMagic — desenho "
+                        + "próprio do app, distinto por função."),
     };
 
     static Set set(int index) {
         return index >= 0 && index < COUNT ? SETS[index] : null;
     }
 
-    /** Transforma a cor de um pixel do glifo para a linguagem do
-     *  conjunto, preservando o alfa (fundo transparente continua
-     *  transparente; nada vira moldura atrás do desenho). */
-    static int transformColor(int set, int argb) {
-        int alpha = (argb >>> 24) & 0xFF;
-        if (alpha == 0) return 0;
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
+
+    // ---- linguagem de cada conjunto (pura/testável) -------------
+
+    /** Família de forma: 0 bolha redonda, 1 vidro, 2 traço calmo,
+     *  3 angular cortada — nenhuma igual à outra. */
+    static int formFamily(int set) { return set; }
+    /** Modo de preenchimento: 0 cheio, 1 gradiente, 2 contorno,
+     *  3 neon grosso. */
+    static int fillMode(int set) { return set; }
+    /** Espessura de traço ×10 da linguagem. */
+    static int lineWidthTenths(int set) {
+        switch (set) {
+            case SAMSUNG: return 70;
+            case XIAOMI: return 60;
+            case APPLE: return 42;
+            case REDMAGIC: return 85;
+            default: return 60;
+        }
+    }
+    /** Raio de canto da linguagem, em grade 0..100. */
+    static int cornerRadius(int set) {
+        switch (set) {
+            case SAMSUNG: return 14;
+            case XIAOMI: return 11;
+            case APPLE: return 7;
+            case REDMAGIC: return 2;
+            default: return 8;
+        }
+    }
+
+    /** Cor principal do desenho na linguagem do conjunto, a partir
+     *  da cor da função: viva, vidro quente, neutra ou neon. */
+    static int primaryColor(int set, int base) {
+        int r = (base >> 16) & 0xFF, g = (base >> 8) & 0xFF;
+        int b = base & 0xFF;
         switch (set) {
             case SAMSUNG: {
-                int[] c = saturate(r, g, b, 1.28f);
-                r = scale(c[0], 1.05f); g = scale(c[1], 1.05f);
-                b = scale(c[2], 1.05f);
-                break;
+                int[] c = saturate(r, g, b, 1.35f);
+                return argb(scale(c[0], 1.04f), scale(c[1], 1.04f),
+                        scale(c[2], 1.04f));
             }
             case XIAOMI: {
-                int[] c = saturate(r, g, b, 1.16f);
-                r = scale(c[0], 1.07f); g = scale(c[1], 1.02f);
-                b = scale(c[2], 0.92f);
-                break;
+                int[] c = saturate(r, g, b, 1.18f);
+                return argb(scale(c[0], 1.10f), scale(c[1], 1.03f),
+                        scale(c[2], 0.90f));
             }
             case APPLE: {
                 int gray = Math.round(0.299f * r + 0.587f * g
                         + 0.114f * b);
-                r = blend(r, gray, 0.82f);
-                g = blend(g, gray, 0.82f);
-                b = scale(blend(b, gray, 0.78f), 1.06f);
-                break;
+                // ardósia azulada calma, legível nos dois temas
+                return argb(blend(blend(r, gray, 0.85f), 0x5B, 0.35f),
+                        blend(blend(g, gray, 0.85f), 0x74, 0.35f),
+                        blend(blend(b, gray, 0.80f), 0x8C, 0.35f));
             }
             case REDMAGIC: {
-                int[] c = saturate(r, g, b, 1.45f);
-                int lum = Math.round(0.299f * c[0] + 0.587f * c[1]
-                        + 0.114f * c[2]);
-                // neon vermelho gamer: sombra vinho, meio vermelho,
-                // luz laranja — mantendo um resto da cor original
-                int nr = Math.min(255, 90 + lum);
-                int ng = Math.round(lum * lum / 255f * 0.45f);
-                int nb = Math.round(40 + lum * 0.25f);
-                r = blend(c[0], nr, 0.62f);
-                g = blend(c[1], ng, 0.62f);
-                b = blend(c[2], nb, 0.62f);
-                break;
+                int lum = Math.round(0.299f * r + 0.587f * g
+                        + 0.114f * b);
+                return argb(Math.min(255, 150 + lum / 2),
+                        Math.round(28 + lum * 0.22f),
+                        Math.round(36 + lum * 0.16f));
             }
             default:
-                break;
+                return base | 0xFF000000;
         }
-        return (alpha << 24) | (clamp(r) << 16)
-                | (clamp(g) << 8) | clamp(b);
+    }
+
+    /** Acento da linguagem: complementar, âmbar, azul calmo, laranja. */
+    static int accentColor(int set, int base) {
+        switch (set) {
+            case SAMSUNG: return hueRotate(primaryColor(set, base), 150f);
+            case XIAOMI: return 0xFFFFB03A;
+            case APPLE: return 0xFF4A90D9;
+            case REDMAGIC: return 0xFFFF7A1A;
+            default: return base | 0xFF000000;
+        }
+    }
+
+    /** Detalhe sobre a forma principal. */
+    static int detailColor(int set) {
+        switch (set) {
+            case XIAOMI: return 0xFFFFF3E0;
+            case APPLE: return 0xFF8FA6BC;
+            case REDMAGIC: return 0xFFFFE9E4;
+            default: return 0xFFFFFFFF;
+        }
+    }
+
+    /** Tom escuro de apoio (sombra interna, segundo plano da forma). */
+    static int inkColor(int set, int base) {
+        int main = primaryColor(set, base);
+        int r = (main >> 16) & 0xFF, g = (main >> 8) & 0xFF;
+        int b = main & 0xFF;
+        float f = set == REDMAGIC ? 0.42f : 0.58f;
+        return argb(scale(r, f), scale(g, f), scale(b, f));
+    }
+
+    /** Tom claro da forma (topo do gradiente, parte translúcida). */
+    static int paleColor(int set, int base) {
+        int main = primaryColor(set, base);
+        int r = (main >> 16) & 0xFF, g = (main >> 8) & 0xFF;
+        int b = main & 0xFF;
+        float t = set == APPLE ? 0.45f : 0.38f;
+        return argb(blend(r, 255, t), blend(g, 255, t),
+                blend(b, 255, t));
+    }
+
+    private static int argb(int r, int g, int b) {
+        return 0xFF000000 | (clamp(r) << 16) | (clamp(g) << 8)
+                | clamp(b);
+    }
+
+    /** Gira o matiz mantendo saturação/luminosidade (acento
+     *  complementar do Samsung inspirado). */
+    private static int hueRotate(int argb, float degrees) {
+        float r = ((argb >> 16) & 0xFF) / 255f;
+        float g = ((argb >> 8) & 0xFF) / 255f;
+        float b = (argb & 0xFF) / 255f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float l = (max + min) / 2f;
+        if (max == min) return argb;
+        float d = max - min;
+        float s = l > 0.5f ? d / (2f - max - min) : d / (max + min);
+        float h;
+        if (max == r) h = ((g - b) / d + (g < b ? 6f : 0f)) / 6f;
+        else if (max == g) h = ((b - r) / d + 2f) / 6f;
+        else h = ((r - g) / d + 4f) / 6f;
+        h = (h + degrees / 360f) % 1f;
+        float q = l < 0.5f ? l * (1f + s) : l + s - l * s;
+        float p = 2f * l - q;
+        return argb(Math.round(hueChannel(p, q, h + 1f / 3f) * 255),
+                Math.round(hueChannel(p, q, h) * 255),
+                Math.round(hueChannel(p, q, h - 1f / 3f) * 255));
+    }
+
+    private static float hueChannel(float p, float q, float t) {
+        if (t < 0f) t += 1f;
+        if (t > 1f) t -= 1f;
+        if (t < 1f / 6f) return p + (q - p) * 6f * t;
+        if (t < 1f / 2f) return q;
+        if (t < 2f / 3f) return p + (q - p) * (2f / 3f - t) * 6f;
+        return p;
     }
 
     private static int[] saturate(int r, int g, int b, float factor) {

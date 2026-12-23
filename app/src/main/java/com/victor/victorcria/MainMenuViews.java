@@ -768,7 +768,7 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "cores")));
                 a.add(new MenuAction("Forma dos botões e cartões", false,
                         () -> ThemeStore.openSection(host, "dim-0")));
-                a.add(new MenuAction("Estilo de ícones", false,
+                a.add(new MenuAction("Ícones", false,
                         () -> ThemeStore.openSection(host, "dim-1")));
                 a.add(new MenuAction("Fonte", false,
                         () -> ThemeStore.openSection(host, "dim-2")));

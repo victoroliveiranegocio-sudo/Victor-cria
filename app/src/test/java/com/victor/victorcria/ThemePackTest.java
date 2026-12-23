@@ -18,9 +18,9 @@ public final class ThemePackTest {
                 + "\"destaque\":\"#7FD4E6\"}}";
         ThemePack.Parsed p = ThemePack.parse(valid);
         check(p != null, "pacote válido parseia");
-        check("Meu Tema".equals(p.name) && p.shape == 1 && p.icon == 4
+        check("Meu Tema".equals(p.name) && p.shape == 1 && p.icon == 0
                 && p.font == 6 && p.folder == 3 && p.transition == 1
-                && p.backdrop == 2 && p.clock, "campos do pacote");
+                && p.backdrop == 2 && p.clock, "campos do pacote (ícone legado migra p/ o único)");
         check("#1A2027".equals(p.surface), "cor normalizada maiúscula");
 
         check(ThemePack.parse(null) == null, "null recusado");
