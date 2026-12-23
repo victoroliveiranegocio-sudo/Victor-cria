@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- atualizar por dentro do app: baixar o APK p/ Downloads e
+         disparar o instalador do Android (confirmacao do usuario) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <supports-screens
         android:smallScreens="true"
         android:normalScreens="true"

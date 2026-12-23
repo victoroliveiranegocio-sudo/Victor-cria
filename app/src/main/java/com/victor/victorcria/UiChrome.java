@@ -35,7 +35,7 @@ final class UiChrome {
         view.setScaleX(0.985f);
         view.setScaleY(0.985f);
         view.animate().alpha(1.0f).translationY(0.0f).scaleX(1.0f).scaleY(1.0f)
-                .setDuration(240L).setInterpolator(host.motionDecelerate()).start();
+                .setDuration(Motion.duration(240L)).setInterpolator(host.motionDecelerate()).start();
     }
 
     static void dismissPopupAnimated(MainActivity host, android.widget.PopupWindow popup, View content, Runnable after) {
@@ -46,7 +46,7 @@ final class UiChrome {
         }
         content.animate().cancel();
         content.animate().alpha(0.0f).translationY(host.dp(12)).scaleX(0.985f).scaleY(0.985f)
-                .setDuration(180L).setInterpolator(host.motionAccelerate())
+                .setDuration(Motion.duration(180L)).setInterpolator(host.motionAccelerate())
                 .withEndAction(() -> {
                     popup.dismiss();
                     content.setAlpha(1.0f);
@@ -66,11 +66,11 @@ final class UiChrome {
             view.setAlpha(0.0f);
             view.setTranslationY(-host.dp(8));
             view.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(220L).setInterpolator(host.motionDecelerate()).start();
+                    .setDuration(Motion.duration(220L)).setInterpolator(host.motionDecelerate()).start();
         } else {
             if (view.getVisibility() != View.VISIBLE) return;
             view.animate().alpha(0.0f).translationY(-host.dp(8))
-                    .setDuration(180L).setInterpolator(host.motionAccelerate())
+                    .setDuration(Motion.duration(180L)).setInterpolator(host.motionAccelerate())
                     .withEndAction(() -> {
                         view.setVisibility(View.GONE);
                         view.setAlpha(1.0f);
@@ -824,14 +824,14 @@ final class UiChrome {
             overlay.setClickable(false);
             host.root.addView(overlay,
                     new android.widget.FrameLayout.LayoutParams(-1, -1));
-            overlay.animate().alpha(1.0f).setDuration(220L).start();
+            overlay.animate().alpha(1.0f).setDuration(Motion.duration(220L)).start();
             dialog.getWindow().getDecorView()
                     .addOnAttachStateChangeListener(
                             new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View v) { }
                 @Override public void onViewDetachedFromWindow(View v) {
                     overlay.animate().cancel();
-                    overlay.animate().alpha(0.0f).setDuration(180L)
+                    overlay.animate().alpha(0.0f).setDuration(Motion.duration(180L))
                             .withEndAction(() -> {
                                 if (overlay.getParent()
                                         instanceof android.view.ViewGroup) {

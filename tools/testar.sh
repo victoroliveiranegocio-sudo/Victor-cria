@@ -44,7 +44,11 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/ButtonLayoutStandard.java \
   app/src/main/java/com/victor/victorcria/AiBackgrounds.java \
   app/src/test/java/com/victor/victorcria/AiBackgroundsTest.java \
-  app/src/test/java/com/victor/victorcria/ButtonLayoutStandardTest.java
+  app/src/test/java/com/victor/victorcria/ButtonLayoutStandardTest.java \
+  app/src/main/java/com/victor/victorcria/Motion.java \
+  app/src/main/java/com/victor/victorcria/MenuNavigation.java \
+  app/src/main/java/com/victor/victorcria/UpdateCheckPolicy.java \
+  app/src/test/java/com/victor/victorcria/MenuMotionUpdateTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UrlUtilTest
@@ -64,6 +68,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MascotEmotionsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ButtonLayoutStandardTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AiBackgroundsTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuMotionUpdateTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""

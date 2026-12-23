@@ -188,6 +188,21 @@ public class MainActivity extends Activity {
     boolean mainMenuClosing = false;
     boolean splashShowing = false;
     Runnable afterSplash = null;
+    // aviso interno de atualizacao tambem com o app em uso:
+    // checagem periodica em primeiro plano (pop-up sem navegador)
+    private final Runnable updateTicker = new Runnable() {
+        @Override public void run() {
+            if (appForeground && !splashShowing) {
+                UpdateUtil.checkForUpdate(MainActivity.this, false);
+            }
+            mainHandler.postDelayed(this, UpdateCheckPolicy.AUTO_INTERVAL_MS);
+        }
+    };
+
+    void startUpdateTicker() {
+        mainHandler.removeCallbacks(updateTicker);
+        mainHandler.postDelayed(updateTicker, UpdateCheckPolicy.AUTO_INTERVAL_MS);
+    }
     volatile boolean restoringBackup = false;
     boolean socialPopupClosing = false;
     int socialRestoreGen = 0;
@@ -453,12 +468,19 @@ public class MainActivity extends Activity {
 
     // Linguagem única de movimento (aparência): curta, direcional e sem
     // bloquear o toque — deslize + fade coordenados, como nos apps sociais.
+    // interpoladores unicos reutilizados: criar um novo a cada
+    // animacao custava alocacao no caminho quente da navegacao
+    private static final android.view.animation.Interpolator MOTION_DECELERATE =
+            new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
+    private static final android.view.animation.Interpolator MOTION_ACCELERATE =
+            new PathInterpolator(0.3f, 0.0f, 1.0f, 1.0f);
+
     android.view.animation.Interpolator motionDecelerate() {
-        return new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
+        return MOTION_DECELERATE;
     }
 
     android.view.animation.Interpolator motionAccelerate() {
-        return new PathInterpolator(0.3f, 0.0f, 1.0f, 1.0f);
+        return MOTION_ACCELERATE;
     }
 
     private int navigationDepth() {
@@ -515,6 +537,19 @@ public class MainActivity extends Activity {
         } else if (trans == Appearance.TRANS_ZOOM && !heavySurface) {
             startAlpha = soft ? 0.9f : 0.8f; startTx = 0.0f; startTy = 0.0f;
             startScale = soft ? 0.995f : 0.99f;
+        } else if (trans == Appearance.TRANS_RISE && !heavySurface) {
+            startAlpha = soft ? 0.85f : 0.7f; startTx = 0.0f;
+            startTy = dp(soft ? 10 : 22);
+        } else if (trans == Appearance.TRANS_VERTICAL) {
+            startAlpha = 1.0f; startTx = 0.0f;
+            startTy = direction * dp(heavySurface ? 14 : 30);
+            if (direction == 0) startTy = dp(18);
+        } else if (trans == Appearance.TRANS_EXPAND && !heavySurface) {
+            startAlpha = soft ? 0.88f : 0.75f; startTx = 0.0f; startTy = 0.0f;
+            startScale = soft ? 0.985f : 0.96f;
+        } else if (trans == Appearance.TRANS_CROSS && !heavySurface) {
+            startAlpha = soft ? 0.75f : 0.5f;
+            startTx = direction * dp(8); startTy = 0.0f;
         }
         if (startAlpha == 1.0f && startTx == 0.0f && startTy == 0.0f
                 && startScale == 1.0f) {
@@ -541,7 +576,7 @@ public class MainActivity extends Activity {
                     .translationY(0.0f)
                     .scaleX(1.0f)
                     .scaleY(1.0f)
-                    .setDuration(soft ? 140L : 190L)
+                    .setDuration(Motion.duration(soft ? 190L : 260L))
                     .setInterpolator(motionDecelerate())
                     .withEndAction(() -> {
                         if (seq != this.transitionSeq || this.contentFrame == null) return;
@@ -4273,6 +4308,7 @@ public class MainActivity extends Activity {
             BackupRestore.checkAutoBackup(this);
             UpdateUtil.checkForUpdate(this, false);
             UpdateUtil.checkMuseUpdate(this, false);
+            startUpdateTicker();
             if (!DriveViews.handleRedirect(this, getIntent())) handleShareIntent(getIntent());
             handleBreakIntent(getIntent());
         };
@@ -4365,6 +4401,7 @@ public class MainActivity extends Activity {
         flushAllPendingSaves(); // acumula estudo ainda em primeiro plano
         this.appForeground = false;
         this.mainHandler.removeCallbacks(this.studyTicker);
+        this.mainHandler.removeCallbacks(this.updateTicker);
         scheduleBreakAlarms();
         MiniPlayerController.stopMonitoring(this);
         super.onPause();
@@ -4442,5 +4479,12 @@ public class MainActivity extends Activity {
         this.miniPlayerHasAccess = hasNotificationListenerAccess;
         this.miniPlayerAccessKnown = true;
         refreshMiniPlayer();
+        // voltou ao app: retoma a checagem periodica e confere ja
+        // (com respiro interno, sem repetir pop-up da mesma versao)
+        if (!this.splashShowing) {
+            startUpdateTicker();
+            UpdateUtil.resumePendingDownload(this);
+            UpdateUtil.checkForUpdate(this, false);
+        }
     }
 }

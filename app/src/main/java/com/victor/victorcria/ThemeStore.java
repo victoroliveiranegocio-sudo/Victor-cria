@@ -34,7 +34,8 @@ final class ThemeStore {
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
         {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
-        {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação"},
+        {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação",
+                "Subir suave", "Deslize vertical", "Expandir do centro", "Esmaecer cruzado"},
         {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };

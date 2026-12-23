@@ -322,10 +322,18 @@ public class ZoomImageView extends ImageView {
         if (trans == Appearance.TRANS_FADE) {
             setAlpha(1f - 0.85f * p);
             setScaleX(1f); setScaleY(1f);
-        } else if (trans == Appearance.TRANS_ZOOM) {
+        } else if (trans == Appearance.TRANS_ZOOM
+                || trans == Appearance.TRANS_EXPAND) {
             float scale = 1f - 0.10f * p;
             setScaleX(scale); setScaleY(scale);
             setAlpha(1f - 0.45f * p);
+        } else if (trans == Appearance.TRANS_RISE
+                || trans == Appearance.TRANS_VERTICAL) {
+            setAlpha(1f - 0.35f * p);
+            setScaleX(1f); setScaleY(1f);
+        } else if (trans == Appearance.TRANS_CROSS) {
+            setAlpha(1f - 0.9f * p);
+            setScaleX(1f); setScaleY(1f);
         } else {
             setAlpha(1f); setScaleX(1f); setScaleY(1f);
         }
@@ -350,7 +358,7 @@ public class ZoomImageView extends ImageView {
         final float from = getTranslationX();
         final ValueAnimator animator = ValueAnimator.ofFloat(from, target);
         swipeAnimator = animator;
-        animator.setDuration(duration);
+        animator.setDuration(Motion.duration(duration));
         animator.setInterpolator(new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f));
         animator.addUpdateListener(animation -> {
             float value = (Float) animation.getAnimatedValue();

@@ -423,7 +423,26 @@ for f in petroleo-noturno pastel-azul-roxo mono-preto vidro-escuro; do
 done
 must "loja por secoes reduzidas" "buildSectionList" ThemeStore.java
 must "secao IA propria na loja" "geracao-ia" ThemeStore.java
-must "menu secoes reduzidas" "actionsBox" MainMenuViews.java
+must "menu secoes reduzidas" "MenuNavigation" MainMenuViews.java
+must "menu altura do conteudo sem vazio" "WRAP_CONTENT" MainMenuViews.java
+check "menu sem aba gigante tela cheia" "MATCH_PARENT," MainMenuViews.java
+must "menu botoes lado a lado" "addGrid" MainMenuViews.java
+must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
+must "menu cabecalho foto nome versao" "versão " MainMenuViews.java
+must "animacoes velocidade 0.75" "SPEED = 0.75f" Motion.java
+check "animacoes sem velocidade 0.50" "SPEED = 0.50" Motion.java
+must "transicoes novas na loja" "Subir suave" ThemeStore.java
+must "transicao expandir" "TRANS_EXPAND" Appearance.java
+must "atualizacao pop-up interno" "maybeShowUpdatePopup" UpdateUtil.java
+must "atualizacao em uso periodica" "updateTicker" MainActivity.java
+must "download atualizacao sem navegador" "DownloadManager" UpdateUtil.java
+must "download atualizacao em Downloads" "DIRECTORY_DOWNLOADS" UpdateUtil.java
+must "instalador do Android apos download" "application/vnd.android.package-archive" UpdateUtil.java
+must "permissao instalar atualizacao" "canRequestPackageInstalls" UpdateUtil.java
+must "pop-up informes do que mudou" "O que mudou:" UpdateUtil.java
+must "pop-up pergunta pelo nome" "deseja baixar e instalar a atualização?" UpdateUtil.java
+must "pop-up deixar pra depois" "Deixar pra depois" UpdateUtil.java
+check "atualizacao sem abrir navegador" "ACTION_VIEW, Uri.parse(url)" UpdateUtil.java
 must "abas recolhiveis dialogo" "tabsBox" MainMenuViews.java
 must "cores rapidas recolhiveis" "colorsBox" ThemeDialogs.java
 must "prompt IA focavel com teclado" "showPromptKeyboard" ThemeStore.java

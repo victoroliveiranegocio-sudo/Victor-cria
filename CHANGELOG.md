@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.17.0
+- Menu compacto do tamanho do conteudo, funcoes lado a lado com
+  avancar/voltar, cabecalho com foto circular, nome e versao;
+  animacoes a 0,75 com novos efeitos; atualizacao interna sem
+  navegador, baixando para Downloads e chamando o instalador.
+
 ## 3.16.0
 - Loja de temas e menus em secoes reduzidas por botao; Geracao
   por IA com campo digitavel, galeria do celular e pastas do app.

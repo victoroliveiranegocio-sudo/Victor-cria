@@ -87,6 +87,11 @@ final class Appearance {
     static final int TRANS_SLIDE = 2;
     static final int TRANS_ZOOM = 3;
     static final int TRANS_NONE = 4;
+    static final int TRANS_RISE = 5;      // sobe suave + fade
+    static final int TRANS_VERTICAL = 6;  // deslize vertical
+    static final int TRANS_EXPAND = 7;    // expande do centro
+    static final int TRANS_CROSS = 8;     // esmaece cruzado + deslize curto
+    static final int TRANS_MAX = 8;
 
     static int shape = SHAPE_CURRENT;
     static int iconStyle = ICON_CURRENT;
@@ -144,7 +149,7 @@ final class Appearance {
             iconStyle = clamp(p.getInt("icon", ICON_CURRENT), 0, ICON_MAX);
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
             folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
-            transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, 4);
+            transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, TRANS_MAX);
             preset = clamp(p.getInt("preset", 0), -1, 64);
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedPresetId = safeId(p.getString("preset_installed_id", ""));
@@ -478,7 +483,7 @@ final class Appearance {
             case 2: font = clamp(value, 0, FONT_MAX);
                 installedFontId = ""; break;
             case 3: folder = clamp(value, 0, 3); break;
-            case 4: transition = clamp(value, 0, 4); break;
+            case 4: transition = clamp(value, 0, TRANS_MAX); break;
             case 5: backdrop = clamp(value, 0, 4); break;
             case 6: splashClock = clamp(value, 0, 1); break;
             case 7: setBackdropBlurLevel(clamp(value, 0, 1) == 1 ? 60 : 0); break;
