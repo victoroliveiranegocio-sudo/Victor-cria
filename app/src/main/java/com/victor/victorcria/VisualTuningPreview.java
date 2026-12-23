@@ -16,8 +16,8 @@ import android.view.View;
  * tamanho/saturação da Loja de temas.
  *
  * Usa exatamente as mesmas contas da tela real
- * ({@link VisualTuning} + {@link Design}): mexer no rodapé não
- * muda as abas, mexer nas abas não muda o rodapé nem os últimos
+ * ({@link VisualTuning} + {@link Design}): mexer no menu cascata não
+ * muda as abas, mexer nas abas não muda a cascata nem os últimos
  * acessos, e a saturação tinge só a interface — capa/foto/mídia
  * desenhadas aqui ficam fiéis, sem filtro.
  *
@@ -280,31 +280,20 @@ final class VisualTuningPreview extends View {
             }
         }
 
-        // Rodapé só de ícones: selecionada maior, sem pílula
-        // nem borda atrás.
+        // Sem rodape, tela total: so o menu flutuante no canto
+        // superior direito e a cascata de icones das abas em
+        // paralelo aos submenus, selecionada maior, sem caixa.
         int navDp = Design.navIconDp(false, navPercent);
         int navSelDp = Design.navIconDp(true, navPercent);
-        float barH = u(Design.NAV_BAR_HEIGHT_DP) * unit; // barra fixa e fina
-        float barY = h - barH;
-        // vidro fosco igual ao app: esmaece em gradiente ate
-        // transparencia total na borda de cima, sem bloco chapado
-        float fadeH = u(BottomNav.NAV_FADE_DP) * unit;
-        int strips = 12;
-        for (int i = 0; i < strips; i++) {
-            float t = i / (float) strips;
-            int alpha = FrostedGlass.navAlpha(t,
-                    fadeH / (fadeH + barH), 235);
-            fill(0, barY - fadeH + (fadeH + barH) * t, w,
-                    (fadeH + barH) / strips + 1f, 0,
-                    ColorUtil.withAlpha(surface, alpha));
-        }
+        icon(AppIcons.MENU, w - 7 * unit, 7 * unit, navDp);
         int[] navGlyphs = {AppIcons.PROFILE, AppIcons.FOLDER,
                 AppIcons.BOARD, AppIcons.BOOK, AppIcons.PALETTE};
-        float step = w / navGlyphs.length;
+        float cascadeX = w - 8 * unit;
+        float cascadeY = 16 * unit;
         for (int i = 0; i < navGlyphs.length; i++) {
             int dp = i == 0 ? navSelDp : navDp;
-            icon(navGlyphs[i], step * i + step / 2f,
-                    barY + barH / 2f, dp);
+            icon(navGlyphs[i], cascadeX, cascadeY, dp);
+            cascadeY += (u(dp) + 3) * unit;
         }
     }
 }

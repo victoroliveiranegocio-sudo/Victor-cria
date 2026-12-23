@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.37.0
+- Tela total sem rodape: menu flutuante, cascata de abas,
+  casinha no meio e seta de voltar.
+
 ## 3.36.0
 - Ultimos acessos na tela inicial, textos adaptativos, animacoes
   encaixadas, capa mesclada, ondas complementares e tetrade.

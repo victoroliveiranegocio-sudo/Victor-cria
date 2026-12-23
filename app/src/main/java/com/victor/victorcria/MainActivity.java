@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
     Button boardRemoveButton;
     BoardView boardView;
     FrameLayout contentFrame;
-    // menu no rodapé: só ícones roláveis (BottomNav)
+    // sem menu no rodape: tela total, so o ☰ flutuante
     FrameLayout bottomNavView;
     android.widget.HorizontalScrollView bottomNavScroll;
     LinearLayout bottomNavRow;
@@ -2010,8 +2010,8 @@ public class MainActivity extends Activity {
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
         renderNow();
-        // últimos acessos da tela inicial + menu de ícones do
-        // rodapé acompanham toda troca de tela/contexto
+        // últimos acessos da tela inicial acompanham toda
+        // troca de tela/contexto; sem rodape, tela total
         HomeRecents.recordCurrent(this);
         BottomNav.sync(this);
         // transição só com a tela nova já montada por baixo do
@@ -2038,7 +2038,7 @@ public class MainActivity extends Activity {
         if ((this.socialWebOpen || this.readerController.readerOpen || this.viewerController.open) && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
                 Object tag = this.root.getChildAt(i).getTag();
-                if ("vc-eye".equals(tag) || "vc-menu".equals(tag)) {
+                if ("vc-eye".equals(tag) || "vc-menu".equals(tag) || "vc-home".equals(tag)) {
                     this.root.removeViewAt(i);
                 }
             }
@@ -2736,11 +2736,10 @@ public class MainActivity extends Activity {
         openHomeMenuOnce();
         this.menuSettledOnce = false;
         if (this.contentFrame != null) {
-            this.contentFrame.setPadding(0, 0, 0,
-                    dp(BottomNav.barHeightDp()));
+            this.contentFrame.setPadding(0, 0, 0, 0);
         }
         if (this.bottomNavView != null) {
-            this.bottomNavView.setVisibility(View.VISIBLE);
+            this.bottomNavView.setVisibility(View.GONE);
             this.bottomNavView.setImportantForAccessibility(
                     View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
@@ -3292,7 +3291,7 @@ public class MainActivity extends Activity {
         if (!this.appFullscreen && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
                 Object tag = this.root.getChildAt(i).getTag();
-                if ("vc-eye".equals(tag) || "vc-menu".equals(tag)) {
+                if ("vc-eye".equals(tag) || "vc-menu".equals(tag) || "vc-home".equals(tag)) {
                     this.root.removeViewAt(i);
                 }
             }

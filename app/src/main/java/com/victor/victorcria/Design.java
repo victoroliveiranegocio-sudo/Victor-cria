@@ -145,7 +145,7 @@ final class Design {
     /** Tamanhos de glifo por contexto: ícone grande o bastante
      *  para mandar na célula (antes sobrava mais borda que
      *  ícone) e o selecionado sempre maior que o normal, no
-     *  rodapé, nos menus e onde couber. */
+     *  cascata, nos menus e onde couber. */
     static final int ICON_BIG_DP = 38;
     static final int ICON_BIG_SELECTED_DP = 46;
     static final int ICON_CHIP_DP = 30;
@@ -154,13 +154,9 @@ final class Design {
     static final int ICON_ONLY_SELECTED_DP = 54;
     static final int ICON_CHIP_ONLY_DP = 42;
     static final int ICON_CHIP_ONLY_SELECTED_DP = 48;
-    /** Rodapé só de ícones: normal e aba selecionada. */
+    /** Cascata do popup só de ícones: normal e aba selecionada. */
     static final int ICON_NAV_DP = 50;
     static final int ICON_NAV_SELECTED_DP = 66;
-    /** Barra do rodapé FIXA e fina: aumentar o ícone NÃO
-     *  engorda a barra — o glifo cresce por cima dela. */
-    static final int NAV_BAR_HEIGHT_DP = 60;
-    static final int NAV_CELL_HEIGHT_DP = 52;
     /** Últimos acessos: ícone grande preenchendo a área vazia
      *  do cartão; nome/subtítulo continuam embaixo, no canto. */
     static final int ICON_RECENT_DP = 96;
@@ -179,7 +175,7 @@ final class Design {
         return selected ? ICON_CHIP_SELECTED_DP : ICON_CHIP_DP;
     }
 
-    /** Abas/menus/submenus: escala própria, separada do rodapé. */
+    /** Abas/menus/submenus: escala própria, separada da cascata. */
     static int iconDp(boolean big, boolean iconOnly,
                       boolean selected, int tabPercent) {
         return VisualTuning.scaleDp(
@@ -190,7 +186,7 @@ final class Design {
         return VisualTuning.scaleDp(baseDp, tabPercent);
     }
 
-    /** Rodapé: escala própria; selecionada maior que as outras. */
+    /** Cascata: escala própria; selecionada maior que as outras. */
     static int navIconDp(boolean selected, int navPercent) {
         return VisualTuning.scaleDp(selected
                         ? ICON_NAV_SELECTED_DP : ICON_NAV_DP,
@@ -198,7 +194,7 @@ final class Design {
     }
 
     /** Últimos acessos: ajuste próprio, sem misturar com
-     *  rodapé nem abas/menus. */
+     *  cascata nem abas/menus. */
     static int recentIconDp(int recentPercent) {
         return VisualTuning.scaleDp(ICON_RECENT_DP, recentPercent);
     }

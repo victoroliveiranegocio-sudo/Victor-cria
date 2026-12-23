@@ -1,7 +1,7 @@
 package com.victor.victorcria;
 
 /** Ajustes visuais finos da loja de temas: tamanho dos icones
- *  (rodape separado das abas/menus) e saturacao da INTERFACE.
+ *  (menu cascata separado das abas/menus) e saturacao da INTERFACE.
  *  Logica pura: a simulacao e a tela real usam exatamente as
  *  mesmas contas. Midia do usuario nunca passa por aqui. */
 public final class VisualTuning {

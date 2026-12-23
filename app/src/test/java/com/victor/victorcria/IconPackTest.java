@@ -52,13 +52,16 @@ public final class IconPackTest {
         check(IconPack.parse(huge) == null, "JSON gigante recusado");
 
         // whitelist de glifos cobre o AppIcons (menos a bolinha de cor)
-        check(IconPack.maxGlyphs() == 75, "75 glifos substituíveis");
+        check(IconPack.maxGlyphs() == 76, "76 glifos substituíveis");
         check("imagem".equals(IconPack.keyForGlyph(1)), "glifo 1 = imagem");
         check("chevron".equals(IconPack.keyForGlyph(74)), "glifo 74 = chevron");
         check("rodar_paisagem".equals(IconPack.keyForGlyph(76)),
                 "glifo 76 = rodar/paisagem");
         check(IconPack.glyphForKey("rodar_paisagem") == 76,
                 "chave rodar_paisagem");
+        check("inicio".equals(IconPack.keyForGlyph(77)),
+                "glifo 77 = casinha/tela inicial");
+        check(IconPack.glyphForKey("inicio") == 77, "chave inicio");
         check(IconPack.keyForGlyph(67) == null, "bolinha de cor fora do pacote");
         check(IconPack.glyphForKey("engrenagem") == 48, "chave engrenagem");
         check(IconPack.glyphForKey("cor") == -1, "chave cor recusada");

@@ -328,7 +328,7 @@ final class ThemeStore {
         }
         addSectionButton(host, box, refresh,
                 "🎚️ Tamanho e saturação",
-                "rodapé " + Appearance.navIconPercent
+                "menu cascata " + Appearance.navIconPercent
                         + "% · abas " + Appearance.tabIconPercent
                         + "% · últimos acessos "
                         + Appearance.recentIconPercent
@@ -365,7 +365,7 @@ final class ThemeStore {
 
     /**
      * Tamanho e saturação: quatro ajustes separados — ícones do
-     * rodapé, ícones das abas/menus, ícones dos últimos acessos
+     * menu cascata, ícones das abas/menus, ícones dos últimos acessos
      * e saturação da interface — com simulação da tela do app
      * em tempo real. Mexer num não mistura nos outros; mídia
      * continua fiel, sem filtro.
@@ -403,7 +403,7 @@ final class ThemeStore {
             host.refreshFloatingThemeSurfaces();
             BottomNav.sync(host);
         };
-        addTuningSlider(host, box, "Ícones do rodapé",
+        addTuningSlider(host, box, "Ícones do menu cascata",
                 VisualTuning.ICON_MIN_PERCENT,
                 VisualTuning.ICON_MAX_PERCENT, 0, draft, preview,
                 applyLive[0], refresh);

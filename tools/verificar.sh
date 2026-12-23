@@ -144,7 +144,7 @@ must "sem sombra desenhando borda" "FLOAT_ELEVATION_DP = 0" Design.java
 must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
 check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
 check "rodape sem pilula atras do icone ativo" "host.roundedBg(bg, 22)" BottomNav.java
-must "rodape icone solto sem moldura" "sem pílula/moldura atrás do ícone" BottomNav.java
+must "cascata icone solto sem moldura" "só o ícone, sem caixa" MainMenuViews.java
 check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
 must "recentes icone solto no cartao" "sem caixinha, sem" HomeRecents.java
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
@@ -682,7 +682,7 @@ must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
 must "pilha de telas do app" "NavStack" NavStack.java
 must "voltar de aba vai a tela inicial" "goHome();" MainActivity.java
 must "voltar da raiz sustenta tela inicial nova" "showStartHubBase();" MainActivity.java
-must "abas do submenu abre painel novo" "host.showStartHubLayer()" MainMenuViews.java
+must "cascata no popup em paralelo aos submenus" "cascata das abas: só ícones" MainMenuViews.java
 check "abas do submenu sem menu antigo padrao" "toTabs.setOnClickListener(v -> showMainMenu(host))" MainMenuViews.java
 must "menu antigo so camada interna reordenar" "Reordenar abas" SplashScreen.java
 must "hub reutiliza tela inicial" "showHub" SplashScreen.java
@@ -866,13 +866,14 @@ must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
 must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
-must "menu rodape so icones rolavel" "HorizontalScrollView" BottomNav.java
+must "sem menu no rodape tela total" "Não há mais menu" BottomNav.java
+check "rodape sem barra rolavel" "HorizontalScrollView" BottomNav.java
 must "menu rodape icone maior" "ICON_NAV_DP = 50" Design.java
-must "menu rodape sem texto nome falado" "setContentDescription(tabName(tabIndex)" BottomNav.java
-must "menu rodape ordem salva mesclavel" "MainMenuViews.menuOrder(host)" BottomNav.java
-must "menu rodape reordenar segurar 4s" "MenuNavigation.REORDER_HOLD_MS" BottomNav.java
-must "menu rodape salva ordem" "MainMenuViews.saveMenuOrder" BottomNav.java
-must "menu rodape some no imersivo" "host.viewerController.open" BottomNav.java
+must "cascata sem texto nome falado" "BottomNav.tabName(tabIndex)" MainMenuViews.java
+must "cascata ordem salva mesclavel" "for (int tabIndex : menuOrder(host))" MainMenuViews.java
+must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
+must "cascata salva ordem no painel" "saveMenuOrder" MainMenuViews.java
+must "tela total sem respiro de rodape" "setPadding(0, 0, 0, 0)" BottomNav.java
 must "menu rodape sincroniza no render" "BottomNav.sync(this)" MainActivity.java
 must "abertura cai na tela inicial" "goHome();" MainActivity.java
 must "inicio capa foto nome foco" "whoRow" ProfileTab.java
@@ -924,8 +925,8 @@ must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 66" Design.java
 must "icone recentes preenche miniatura" "ICON_RECENT_DP = 96" Design.java
 must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
 must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
-must "rodape usa selecionada maior" "Design.navIconDp(active," BottomNav.java
-must "rodape barra fixa fina" "NAV_BAR_HEIGHT_DP = 60" Design.java
+must "cascata usa selecionada maior" "Design.navIconDp(active," MainMenuViews.java
+check "sem barra de rodape no design" "NAV_BAR_HEIGHT_DP" Design.java
 must "recentes icone grande" "Design.recentIconDp(" HomeRecents.java
 check "icone rodape pequeno antigo fora" "ICON_DP = 36" BottomNav.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
@@ -941,7 +942,7 @@ if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade lig
 must "ajuste puro existe" "class VisualTuning" VisualTuning.java
 must "simulacao tempo real existe" "class VisualTuningPreview" VisualTuningPreview.java
 must "secao tamanho saturacao" "tamanho-saturacao" ThemeStore.java
-must "slider rodape separado" "Ícones do rodapé" ThemeStore.java
+must "slider cascata separado" "Ícones do menu cascata" ThemeStore.java
 must "slider abas separado" "Ícones das abas e menus" ThemeStore.java
 must "slider recentes separado" "Ícones dos últimos acessos" ThemeStore.java
 must "slider saturacao" "Saturação da interface" ThemeStore.java
@@ -953,31 +954,31 @@ must "persistir saturacao" "interface_saturation_percent" Appearance.java
 must "backup recentes" "recent_icon_percent" BackupUtil.java
 must "backup saturacao" "interface_saturation_percent" BackupUtil.java
 must "recentes ajuste proprio" "Appearance.recentIconPercent" HomeRecents.java
-must "rodape ajuste proprio" "Appearance.navIconPercent" BottomNav.java
+must "cascata ajuste proprio" "Appearance.navIconPercent" MainMenuViews.java
 must "abas ajuste proprio" "Appearance.tabIconPercent" UiChrome.java
 must "saturacao padrao viva" "SATURATION_DEFAULT_PERCENT = 160" VisualTuning.java
 must "recentes nome embaixo" "title" HomeRecents.java
 check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
 check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
 if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
-must "rodape barra nao engorda com icone" "return Design.NAV_BAR_HEIGHT_DP" BottomNav.java
+must "popup cascata vai direto sem fechar" "ainda com o menu" MainMenuViews.java
 check "rodape altura nao segue icone" "cellHeightDp() + 16" BottomNav.java
-must "rodape cor da imagem de fundo" "UiChrome.backgroundTint(host)" BottomNav.java
-must "rodape icone cresce por cima" "setClipChildren(false)" BottomNav.java
+must "popup fundo desfocado atras" "captureMenuBackdrop(host)" MainMenuViews.java
+must "popup so fecha voltar ou gesto" "tocar fora NÃO fecha" MainMenuViews.java
 must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" HomeRecents.java
 check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
 check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
-must "simulacao barra fixa" "NAV_BAR_HEIGHT_DP" VisualTuningPreview.java
+must "simulacao sem rodape cascata" "Sem rodape, tela total" VisualTuningPreview.java
 # rodape vidro fosco igual ao cabecalho, espelhado
-must "rodape vidro fosco faixa desfocada" "captureBlurredBottomStrip" BottomNav.java
-must "captura faixa de baixo existe" "captureBlurredBottomStrip" BlurUtil.java
-must "rodape gradiente ate transparente" "FrostedGlass.navAlpha" BottomNav.java
-must "rodape veu tingido pelo fundo" "NAV_VEIL_ALPHA" BottomNav.java
-must "rodape esmaecimento sobre conteudo" "NAV_FADE_DP = 28" BottomNav.java
-must "rodape toque do esmaecimento cai no conteudo" "e.getY() < host.dp(NAV_FADE_DP)" BottomNav.java
+must "casinha glifo tela inicial" "HOME = 77" AppIcons.java
+check "sem captura de faixa de rodape" "captureBlurredBottomStrip" BlurUtil.java
+must "casinha no meio do popup" "casinha no meio, um pouco" MainMenuViews.java
+must "voltar so seta esquerda" "voltar e so o desenho da seta" MainMenuViews.java
+must "casinha flutuante no meio" "casinha no meio, um pouco distante" UiChrome.java
+must "casinha volta tela inicial" "showStartHubBase()" UiChrome.java
 check "rodape sem fundo chapado antigo" "barBg(host)" BottomNav.java
 check "rodape sem sombra de cartao" "bar.setElevation(host.dp" BottomNav.java
-must "simulacao rodape vidro fosco" "FrostedGlass.navAlpha" VisualTuningPreview.java
+must "simulacao cascata selecionada maior" "navSelDp" VisualTuningPreview.java
 # icone da Loja de temas nao some: resgate de legibilidade de
 # pacote instalado preserva o motivo (matriz), nunca achata
 # tile+motivo numa cor so (quadrado roxo vazio)

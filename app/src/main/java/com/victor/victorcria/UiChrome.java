@@ -714,7 +714,7 @@ final class UiChrome {
                     Math.min(maxY, (int) prefs.getFloat("toggle_" + key + "_y", 0)), 0, 0);
         } else {
             lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-            lp.setMargins(0, 0, host.dp(14), host.dp(BottomNav.barHeightDp() + 24));
+            lp.setMargins(0, 0, host.dp(14), host.dp(24)); // sem rodape: tela total
         }
         parent.addView(b, lp);
     }
@@ -786,7 +786,7 @@ final class UiChrome {
                 // mesmo 👁️, na mesma posição, com 50% de opacidade no tela cheia
                 for (int i = host.root.getChildCount() - 1; i >= 0; i--) {
                     Object tag = host.root.getChildAt(i).getTag();
-                    if ("vc-eye".equals(tag) || "vc-menu".equals(tag)) {
+                    if ("vc-eye".equals(tag) || "vc-menu".equals(tag) || "vc-home".equals(tag)) {
                         host.root.removeViewAt(i);
                     }
                 }
@@ -813,6 +813,18 @@ final class UiChrome {
                 menuOff.setLayoutParams(menuLp);
                 menuOff.setOnClickListener(v -> host.showTabSubmenu());
                 host.root.addView(menuOff);
+                Button homeOff = chip(host, "🏠", false);
+                homeOff.setTag("vc-home");
+                homeOff.setAlpha(0.85f);
+                FrameLayout.LayoutParams homeLp =
+                        new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
+                                android.view.Gravity.TOP
+                                        | android.view.Gravity.CENTER_HORIZONTAL);
+                homeLp.setMargins(0, host.dp(10), 0, 0);
+                homeOff.setLayoutParams(homeLp);
+                homeOff.setContentDescription("Voltar à tela inicial");
+                homeOff.setOnClickListener(v -> host.showStartHubBase());
+                host.root.addView(homeOff);
             });
             LinearLayout empty = new LinearLayout(host);
             empty.setTag(HeaderScreenLayout.HEADER_TAG);
@@ -833,6 +845,19 @@ final class UiChrome {
             compact.setOnTouchListener((v, e) -> false);
             View spacer = new View(host);
             compact.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
+            // casinha no meio, um pouco distante do ☰: volta a
+            // tela inicial de qualquer aba, so o desenho solto
+            Button compactHome = chip(host, "🏠", false);
+            refreshIconBg(host, compactHome, backgroundTint(host));
+            compactHome.setContentDescription("Voltar à tela inicial");
+            int homeCell = Design.iconDp(false, true, false,
+                    Appearance.tabIconPercent) + Design.SPACE_S;
+            compactHome.setLayoutParams(new LinearLayout.LayoutParams(
+                    host.dp(homeCell), host.dp(homeCell)));
+            compactHome.setOnClickListener(v -> host.showStartHubBase());
+            compact.addView(compactHome);
+            View spacerR = new View(host);
+            compact.addView(spacerR, new LinearLayout.LayoutParams(0, 1, 1.0f));
             int compactBg = backgroundTint(host);
             Button compactMenu = chip(host, "☰", false);
             refreshIconBg(host, compactMenu, compactBg);
@@ -893,7 +918,19 @@ final class UiChrome {
         int headerBg = backgroundTint(host);
         titleView.setTextColor(ColorUtil.contrastText(headerBg));
         subView.setTextColor(ColorUtil.dimText(headerBg));
-        // cabeçalho limpo, só avatar, título e ☰
+        // casinha um pouco distante do ☰: volta a tela inicial
+        Button homeBtn = chip(host, "🏠", false);
+        refreshIconBg(host, homeBtn, headerBg);
+        homeBtn.setContentDescription("Voltar à tela inicial");
+        int homeCellP = Design.iconDp(false, true, false,
+                Appearance.tabIconPercent) + Design.SPACE_S;
+        LinearLayout.LayoutParams homeLp = new LinearLayout.LayoutParams(
+                host.dp(homeCellP), host.dp(homeCellP));
+        homeLp.leftMargin = host.dp(24);
+        homeBtn.setLayoutParams(homeLp);
+        homeBtn.setOnClickListener(v -> host.showStartHubBase());
+        bar.addView(homeBtn);
+        // cabeçalho limpo: avatar, título, casinha e ☰
         // ☰ no canto superior direito: submenu da aba em pop-up de canto
         Button menu = chip(host, "☰", false);
         refreshIconBg(host, menu, headerBg);

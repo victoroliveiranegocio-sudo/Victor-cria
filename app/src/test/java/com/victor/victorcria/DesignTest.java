@@ -78,14 +78,11 @@ public final class DesignTest {
                 Design.ICON_ONLY_SELECTED_DP > Design.ICON_ONLY_DP
                 && Design.ICON_CHIP_ONLY_SELECTED_DP
                         > Design.ICON_CHIP_ONLY_DP);
-        ok("rodapé: selecionada maior que as outras",
+        ok("cascata: selecionada maior que as outras",
                 Design.navIconDp(true, 100) > Design.navIconDp(false, 100));
-        ok("rodapé: ícone preenche a célula",
+        ok("cascata: ícone grande",
                 Design.ICON_NAV_DP >= 50
                 && Design.ICON_NAV_SELECTED_DP >= 66);
-        ok("barra rodape fixa e fina",
-                Design.NAV_BAR_HEIGHT_DP == 60
-                && Design.NAV_CELL_HEIGHT_DP < Design.NAV_BAR_HEIGHT_DP);
         ok("recentes: ícone preenche a miniatura",
                 Design.ICON_RECENT_DP >= 96);
         eq("fábrica grande selecionado",

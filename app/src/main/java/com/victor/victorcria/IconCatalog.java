@@ -158,6 +158,7 @@ final class IconCatalog {
         e("chevron", "Recolher / expandir", "recolher e expandir seção", "chevron seta para baixo", "chevron down caret", "chevron-down", "chevron-down", "caret-down", "chevron-down", "alt-arrow-down-bold", "-", "down-arrow"),
         e("tema", "Loja de temas", "aparência e tema do app (loja de temas)", "loja temas aparência pincel", "theme store appearance paintbrush", "paintbrush", "brush", "paint-brush", "format-paint", "paint-roller-bold", "paint-brush-24", "paintbrush"),
         e("rodar_paisagem", "Rodar / paisagem", "rodar a prancheta para paisagem ou retrato", "rodar girar paisagem retrato tela", "rotate landscape portrait screen rotation", "rotate-cw", "rotate-clockwise", "arrows-counter-clockwise", "screen-rotation", "-", "-", "-"),
+        e("inicio", "Tela inicial", "voltar a tela inicial do app (casinha)", "inicio casa home tela inicial", "home house start", "house", "home", "house", "home", "-", "-", "-"),
     };
 
 

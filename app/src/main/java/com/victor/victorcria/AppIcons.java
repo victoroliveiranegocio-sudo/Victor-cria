@@ -45,7 +45,8 @@ public final class AppIcons {
             STOP = 63, DOTS = 64, EXPAND = 65, NOTE = 66, COLOR_DOT = 67,
             OPEN = 68, SORT = 69, PAUSE = 70, ANIME = 71, PREV = 72, NEXT = 73, CHEVRON = 74,
             THEME = 75, // loja de temas: pincel de aparência
-            ROTATE_PHONE = 76; // rodar a prancheta p/ paisagem
+            ROTATE_PHONE = 76, // rodar a prancheta p/ paisagem
+            HOME = 77; // casinha: voltar a tela inicial
 
     private AppIcons() { }
 
@@ -194,6 +195,7 @@ public final class AppIcons {
             case 0x25A6: case 0x1F532: return GRID;                 // ▦
             case 0x1F6AA: return EXIT;                              // 🚪
             case 0x1F503: return ROTATE_PHONE;                     // 🔃 rodar tela
+            case 0x1F3E0: case 0x2302: return HOME;                // 🏠 ⌂ casinha
             case 0x1F504: case 0x27F3: case 0x21BB: return REFRESH; // 🔄 ⟳
             case 0x26A0: return WARNING;                            // ⚠
             case 0x1F9F9: case 0x2728: return SPARKLE;              // 🧹 ✨
@@ -262,6 +264,7 @@ public final class AppIcons {
             case PALETTE: return 0xFFEC407A;
             case THEME: return 0xFF8E24AA;
             case ROTATE_PHONE: return 0xFF00897B;
+            case HOME: return 0xFFEF6C00;
             case PROFILE: return 0xFF1E88E5;
             case IDEA: return 0xFFFFB300;
             case HELP: return 0xFF26A69A;
@@ -1380,6 +1383,17 @@ public final class AppIcons {
                     p.moveTo(38, 82); p.lineTo(24, 80); p.lineTo(33, 69);
                     p.close();
                     c.drawPath(p, paint);
+                    break;
+                case HOME:
+                    // casinha: telhado, paredes e porta vazada,
+                    // sem moldura atras do glifo
+                    fill();
+                    p.moveTo(50, 16); p.lineTo(84, 46); p.lineTo(74, 46);
+                    p.lineTo(74, 82); p.lineTo(26, 82); p.lineTo(26, 46);
+                    p.lineTo(16, 46); p.close();
+                    c.drawPath(p, paint);
+                    hole();
+                    c.drawRect(43, 58, 57, 82, paint);
                     break;
                 default:
                     fill();

@@ -94,52 +94,6 @@ public final class BlurUtil {
         }
     }
 
-    /** Captura so a faixa de baixo da raiz (atras da barra do
-     *  rodape) em 1/8 e desfoca: vidro fosco real da barra, com
-     *  o conteudo e a imagem de fundo atras aparecendo borrados.
-     *  As camadas excluidas (a propria barra, mini player,
-     *  mascote) somem so durante o desenho sincrono. */
-    public static Bitmap captureBlurredBottomStrip(View src,
-            int stripPx, int bgColor, View... excluded) {
-        int[] visibility = new int[excluded == null ? 0 : excluded.length];
-        try {
-            if (src == null || src.getWidth() <= 0
-                    || src.getHeight() <= 0 || stripPx <= 0) {
-                return null;
-            }
-            if (excluded != null) {
-                for (int i = 0; i < excluded.length; i++) {
-                    if (excluded[i] == null) continue;
-                    visibility[i] = excluded[i].getVisibility();
-                    excluded[i].setVisibility(View.INVISIBLE);
-                }
-            }
-            int w = Math.max(24, src.getWidth() / 8);
-            int h = Math.max(8, stripPx / 8);
-            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bmp);
-            canvas.drawColor(bgColor);
-            canvas.scale((float) w / src.getWidth(),
-                    (float) h / stripPx);
-            canvas.translate(0, -(src.getHeight() - stripPx));
-            canvas.clipRect(0, src.getHeight() - stripPx,
-                    src.getWidth(), src.getHeight());
-            src.draw(canvas);
-            boxBlur(bmp, 3);
-            boxBlur(bmp, 2);
-            return bmp;
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (excluded != null) {
-                for (int i = 0; i < excluded.length; i++) {
-                    if (excluded[i] != null) {
-                        excluded[i].setVisibility(visibility[i]);
-                    }
-                }
-            }
-        }
-    }
 
     /** Cor media de um bitmap (amostrado), para tingir o vidro
      *  fosco com a cor da imagem de fundo atras dele. */

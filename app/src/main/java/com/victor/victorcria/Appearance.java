@@ -118,7 +118,7 @@ final class Appearance {
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
     static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
-    // ajustes finos da loja: rodapé separado das abas/menus;
+    // ajustes finos da loja: cascata separada das abas/menus;
     // saturação só da interface (mídia continua fiel)
     static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     static int tabIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
