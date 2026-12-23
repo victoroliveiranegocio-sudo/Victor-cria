@@ -212,18 +212,47 @@ final class MenuNavigation {
                 Math.round(screenHeightDp * 0.92f)));
     }
 
-    /** Coluna da cascata dentro do popup estreito: larga o
-     *  bastante para o icone inteiro, sem estourar a esquerda. */
-    static int cascadeWidthDp(int popupWidthDp, int selectedIconDp) {
-        int wanted = Math.max(68, selectedIconDp + 18);
-        int cap = Math.max(64, Math.round(popupWidthDp * 0.34f));
-        return Math.min(96, Math.min(wanted, cap));
+    /** Largura minima da coluna de submenus ao lado da cascata:
+     *  icone + nome resumido legiveis, sem espremer. */
+    static final int SUBMENU_MIN_DP = 148;
+    /** Respiro lateral do cartao do popup (10 + 12). */
+    static final int POPUP_PAD_DP = 22;
+
+    /** Largura do popup com o ajuste de tamanho da cascata: no
+     *  padrao e o popup estreito de sempre; com icone grande
+     *  (slider ate 220%) o popup CRESCE dentro da tela para a
+     *  coluna da cascata caber inteira ao lado dos submenus —
+     *  antes a coluna travava em 96dp, o icone redimensionava
+     *  por cima dos vizinhos e dos submenus. */
+    static int popupWidthDp(int screenWidthDp, int selectedIconDp) {
+        int base = submenuWidthDp(screenWidthDp);
+        if (screenWidthDp <= 0) return base;
+        int needed = selectedIconDp + 16 + SUBMENU_MIN_DP
+                + POPUP_PAD_DP;
+        int cap = Math.max(base, screenWidthDp - 16);
+        return Math.max(base, Math.min(needed, cap));
     }
 
-    /** Icone da cascata preso a coluna: cresce com o ajuste,
-     *  mas nunca passa da largura dela (era o corte na esquerda). */
+    /** Coluna da cascata: cresce com o icone selecionado ate o
+     *  que sobra do popup sem espremer os submenus. */
+    static int cascadeWidthDp(int popupWidthDp, int selectedIconDp) {
+        int wanted = Math.max(68, selectedIconDp + 16);
+        int cap = Math.max(64,
+                popupWidthDp - POPUP_PAD_DP - SUBMENU_MIN_DP);
+        return Math.min(wanted, cap);
+    }
+
+    /** Icone da cascata preso a coluna com respiro dos dois
+     *  lados: limita ao espaco real, sem piso que estoure. */
     static int cascadeIconDp(int cascadeWidthDp, int iconDp) {
-        return Math.max(40, Math.min(iconDp, cascadeWidthDp - 14));
+        return IconFitPolicy.fitDp(iconDp, cascadeWidthDp,
+                Integer.MAX_VALUE / 2, 8);
+    }
+
+    /** Altura da celula da cascata: icone mostrado + respiro
+     *  vertical — vizinho nunca fica embaixo do desenho. */
+    static int cascadeCellHeightDp(int shownIconDp) {
+        return IconFitPolicy.cellDp(shownIconDp, 6, 56);
     }
 
     /** Posição de destino ao arrastar um botão da grade de abas

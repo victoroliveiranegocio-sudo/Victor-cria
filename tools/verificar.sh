@@ -980,7 +980,7 @@ must "popup so fecha voltar ou gesto" "tocar fora NÃO fecha" MainMenuViews.java
 must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" HomeRecents.java
 check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
 check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
-must "simulacao sem rodape cascata" "Sem rodape, tela total" VisualTuningPreview.java
+must "simulacao sem rodape cascata" "Menu cascata" VisualTuningPreview.java
 # rodape vidro fosco igual ao cabecalho, espelhado
 must "casinha glifo tela inicial" "HOME = 77" AppIcons.java
 check "sem captura de faixa de rodape" "captureBlurredBottomStrip" BlurUtil.java
@@ -1006,7 +1006,7 @@ check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
 must "recaptura fundo coalescida" "backdropToken" MainMenuViews.java
 check "rodape sem fundo chapado antigo" "barBg(host)" BottomNav.java
 check "rodape sem sombra de cartao" "bar.setElevation(host.dp" BottomNav.java
-must "simulacao cascata selecionada maior" "navSelDp" VisualTuningPreview.java
+must "simulacao cascata selecionada maior" "shownSel" VisualTuningPreview.java
 # icone da Loja de temas nao some: resgate de legibilidade de
 # pacote instalado preserva o motivo (matriz), nunca achata
 # tile+motivo numa cor so (quadrado roxo vazio)
@@ -1046,7 +1046,7 @@ must "ondas grossas" "WAVE_THICKNESS_FRACTIONS = {0.046f, 0.058f}" StartScreenPo
 must "ondas alfa ate as pontas" "waveEdgeAlpha" SplashScreen.java
 must "icone teto slider alto" "ICON_MAX_PERCENT = 220" VisualTuning.java
 must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
-must "painel celula acompanha teto" "Appearance.tabIconPercent);" SplashScreen.java
+must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" SplashScreen.java
 must "recentes hero teto pela celula" "screenDp / 4 - 12" HomeRecents.java
 must "popup pe acompanha icone" "footHomeCell" MainMenuViews.java
 # popup estreito/longo, cascata inteira e cores mescladas do fundo
@@ -1091,6 +1091,19 @@ must "menu nasce sem captura" "deferredBackdrop" MainMenuViews.java
 must "dialogo fundo captura adiada" "attachDialogBackdropNow" UiChrome.java
 must "capa pre-renderizada" "renderedKey" SplashScreen.java
 must "ondas faixa limitada" "postInvalidateDelayed(33L" SplashScreen.java
+# icones contidos na celula/layout em qualquer escala
+must "politica encaixe icone" "fitDp" IconFitPolicy.java
+must "popup cresce com icone cascata" "popupWidthDp" MainMenuViews.java
+must "cascata celula icone respiro" "cascadeCellHeightDp" MainMenuViews.java
+check "cascata sem desenhar fora" "cascade.setClipChildren(false)" MainMenuViews.java
+must "submenu icone limitado coluna" "fitBesideLabelDp" MainMenuViews.java
+must "cabecalho icone limitado zona" "HEADER_CONTENT_DP - 16" UiChrome.java
+must "busca icone limitado campo" "IconFitPolicy.fitDp(Design.tabIconDp(30" UiChrome.java
+must "tela cheia celula cresce icone" "eyeCell" UiChrome.java
+must "painel icone limitado meia tela" "panelIconDp" SplashScreen.java
+must "simulacao escala p/ caber" "totalUnits()" VisualTuningPreview.java
+must "simulacao cascata regra real" "MenuNavigation.popupWidthDp(360" VisualTuningPreview.java
+check "simulacao sem cascata vazando direita" "cascadeX = w - 8" VisualTuningPreview.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

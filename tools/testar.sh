@@ -69,6 +69,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/BoardLayers.java \
   app/src/test/java/com/victor/victorcria/BoardLayersTest.java \
   app/src/test/java/com/victor/victorcria/BoardOrientationTest.java \
+  app/src/main/java/com/victor/victorcria/IconFitPolicy.java \
+  app/src/test/java/com/victor/victorcria/IconFitPolicyTest.java \
   app/src/main/java/com/victor/victorcria/MenuNavigation.java \
   app/src/main/java/com/victor/victorcria/RecentAccess.java \
   app/src/test/java/com/victor/victorcria/RecentAccessTest.java \
@@ -108,6 +110,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.PdfOpenPolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ButtonLayoutStandardTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AiBackgroundsTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconFitPolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuMotionUpdateTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.RecentAccessTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardOrientationTest

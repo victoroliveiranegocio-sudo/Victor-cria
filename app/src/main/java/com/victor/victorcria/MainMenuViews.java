@@ -959,6 +959,12 @@ final class MainMenuViews {
     private static Button menuGridButton(MainActivity host, String label,
                                          boolean selected, int minHeightDp) {
         Button item = host.bigButton(label, selected);
+        int screenWDp = Math.round(host.getResources()
+                .getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        UiChrome.capButtonIcon(host, item,
+                StartScreenPolicy.panelIconDp(
+                        Appearance.tabIconPercent, screenWDp));
         menuItemStyle(host, item, selected);
         item.setGravity(android.view.Gravity.CENTER);
         item.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
@@ -992,7 +998,8 @@ final class MainMenuViews {
         // popup mais estreito e mais longo: largura total da
         // regra pura (cascata + submenus dentro dela), altura
         // quase a tela toda; cascata inteira, sem corte
-        int popupW = MenuNavigation.submenuWidthDp(screenWDp);
+        int popupW = MenuNavigation.popupWidthDp(screenWDp,
+                Design.navIconDp(true, Appearance.navIconPercent));
         int cascadeW = MenuNavigation.cascadeWidthDp(popupW,
                 Design.navIconDp(true, Appearance.navIconPercent));
         int popupH = MenuNavigation.submenuMaxHeightDp(screenHDp);
@@ -1015,8 +1022,8 @@ final class MainMenuViews {
         cascade.setOrientation(1);
         cascade.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         cascade.setPadding(0, 0, 0, 0);
-        cascade.setClipChildren(false);
-        cascade.setClipToPadding(false);
+        cascade.setClipChildren(true);
+        cascade.setClipToPadding(true);
         cascadeScroll.addView(cascade);
         columns.addView(cascadeScroll, new LinearLayout.LayoutParams(
                 host.dp(cascadeW), -1));
@@ -1145,9 +1152,10 @@ final class MainMenuViews {
                 item.setContentDescription(BottomNav.tabName(tabIndex)
                         + (active ? " (aba atual)" : ""));
                 item.setAlpha(active ? 1.0f : 0.88f);
-                int cellH = Math.max(56, MenuNavigation.cascadeIconDp(
-                        cascadeW, Design.navIconDp(active,
-                                Appearance.navIconPercent)) + 10);
+                int cellH = MenuNavigation.cascadeCellHeightDp(
+                        MenuNavigation.cascadeIconDp(cascadeW,
+                                Design.navIconDp(active,
+                                        Appearance.navIconPercent)));
                 LinearLayout.LayoutParams lp =
                         new LinearLayout.LayoutParams(
                                 host.dp(cascadeW), host.dp(cellH));
@@ -1184,6 +1192,14 @@ final class MainMenuViews {
                 menuItemStyle(host, item, action.selected);
                 item.setGravity(android.view.Gravity.START
                         | android.view.Gravity.CENTER_VERTICAL);
+                UiChrome.capButtonIcon(host, item,
+                        IconFitPolicy.fitBesideLabelDp(
+                                Design.iconDp(true, false,
+                                        action.selected,
+                                        Appearance.tabIconPercent),
+                                popupW - cascadeW
+                                        - MenuNavigation.POPUP_PAD_DP,
+                                Design.SPACE_M, 64));
                 item.setPadding(host.dp(Design.SPACE_M), host.dp(10), host.dp(Design.SPACE_S), host.dp(10));
                 item.setMinHeight(host.touchDp(Math.max(64, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 28)));
                 LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(

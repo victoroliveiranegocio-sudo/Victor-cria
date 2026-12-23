@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.39.2
+- Icones contidos no layout: celula cresce ou icone limita,
+  sem sobreposicao em cascata, menus, recentes e simulacao.
+
 ## 3.39.1
 - Paletas de mistura em tamanho fixo, menu segundo clique
   volta a tela inicial e otimizacao das animacoes.

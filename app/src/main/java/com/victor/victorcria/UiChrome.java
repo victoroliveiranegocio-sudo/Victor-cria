@@ -258,14 +258,18 @@ final class UiChrome {
             if (h != lp.height) { lp.height = h; changed = true; }
         } else if (iconDp > 0) {
             // só-ícone em pilha/fileira: célula acompanha o
-            // tamanho escolhido, sem cortar o glifo
-            int cell = button.host.dp(iconDp + Design.SPACE_S);
+            // tamanho escolhido, sem cortar o glifo nem
+            // desenhar por cima do vizinho
+            int cell = button.host.dp(
+                    IconFitPolicy.cellDp(iconDp, 4, 48));
             if (lp.height > 0 && lp.height < cell) {
                 lp.height = cell; changed = true;
             }
             if (lp.width > 0 && lp.width < cell) {
                 lp.width = cell; changed = true;
             }
+            button.setMinWidth(cell);
+            button.setMinHeight(cell);
         }
         if (changed) button.setLayoutParams(lp);
     }
@@ -413,6 +417,26 @@ final class UiChrome {
                         (Integer) dp, bg);
             }
         }
+    }
+
+    /** Limita o icone ja aplicado ao espaco real da celula:
+     *  em celula de largura/altura fixa (popup estreito, grade
+     *  de meia tela, cabecalho) o desenho nao vaza por cima
+     *  do vizinho nem do rotulo, em qualquer escala do slider. */
+    static void capButtonIcon(MainActivity host, Button button,
+                              int maxDp) {
+        Object label = button.getTag(R.id.vc_icon_label);
+        Object dp = button.getTag(R.id.vc_icon_dp);
+        Object raw = button.getTag(R.id.vc_icon_raw);
+        if (!(label instanceof String) || !(dp instanceof Integer)) {
+            return;
+        }
+        int shown = Boolean.TRUE.equals(raw) ? (Integer) dp
+                : Design.tabIconDp((Integer) dp,
+                        Appearance.tabIconPercent);
+        if (shown <= maxDp) return;
+        applyAppIconRaw(host, button, (String) label,
+                Math.max(1, maxDp), 0);
     }
 
     /** Nome falado de botões que só têm ícone. */
@@ -588,7 +612,7 @@ final class UiChrome {
         EditText editText = new EditText(host);
         editText.setTag("vc-search");
         editText.setHint(str);
-        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(Design.tabIconDp(30, Appearance.tabIconPercent)), Ui.SEARCH_BG), null, null, null);
+        editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(IconFitPolicy.fitDp(Design.tabIconDp(30, Appearance.tabIconPercent), 52, 52, 8)), Ui.SEARCH_BG), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(Design.ICON_TEXT_GAP_DP));
         editText.setHintTextColor(ColorUtil.dimText(Ui.SEARCH_BG));
         editText.setTextColor(ColorUtil.contrastText(Ui.SEARCH_BG));
@@ -669,7 +693,18 @@ final class UiChrome {
                 case android.view.MotionEvent.ACTION_MOVE:
                     float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
                     if (Math.hypot(dx, dy) > 14) moved[0] = true;
-                    if (moved[0]) { v.setX(down[2] + dx); v.setY(down[3] + dy); }
+                    if (moved[0]) {
+                        float maxX = v.getParent() instanceof View
+                                ? Math.max(0, ((View) v.getParent())
+                                        .getWidth() - v.getWidth())
+                                : down[2] + dx;
+                        float maxY = v.getParent() instanceof View
+                                ? Math.max(0, ((View) v.getParent())
+                                        .getHeight() - v.getHeight())
+                                : down[3] + dy;
+                        v.setX(Math.max(0, Math.min(maxX, down[2] + dx)));
+                        v.setY(Math.max(0, Math.min(maxY, down[3] + dy)));
+                    }
                     return true;
                 case android.view.MotionEvent.ACTION_CANCEL:
                     v.animate().cancel();
@@ -802,7 +837,10 @@ final class UiChrome {
                 Button eyeOff = chip(host, "👁️", true);
                 eyeOff.setTag("vc-eye");
                 eyeOff.setAlpha(0.5f);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
+                int eyeCell = IconFitPolicy.cellDp(
+                        Design.iconDp(false, true, true,
+                                Appearance.tabIconPercent), 4, 54);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(eyeCell), host.dp(eyeCell),
                         android.view.Gravity.TOP | android.view.Gravity.END);
                 lp.setMargins(0, host.dp(10), host.dp(12), 0);
                 eyeOff.setLayoutParams(lp);
@@ -814,11 +852,15 @@ final class UiChrome {
                 menuOff.setTag("vc-menu");
                 menuOff.setAlpha(0.85f);
                 menuOff.setTextSize(20.0f);
+                int menuCellFs = IconFitPolicy.cellDp(
+                        Design.iconDp(false, true, false,
+                                Appearance.tabIconPercent), 4, 54);
                 FrameLayout.LayoutParams menuLp =
-                        new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
+                        new FrameLayout.LayoutParams(host.dp(menuCellFs), host.dp(menuCellFs),
                                 android.view.Gravity.TOP
                                         | android.view.Gravity.END);
-                menuLp.setMargins(0, host.dp(10), host.dp(74), 0);
+                menuLp.setMargins(0, host.dp(10),
+                        host.dp(12 + eyeCell + 8), 0);
                 menuOff.setLayoutParams(menuLp);
                 menuOff.setOnClickListener(v -> host.showTabSubmenu());
                 host.root.addView(menuOff);
@@ -849,10 +891,16 @@ final class UiChrome {
             // canto; a casinha fica no rodape do popup, no meio
             int compactBg = backgroundTint(host);
             Button compactMenu = chip(host, "☰", false);
+            capButtonIcon(host, compactMenu,
+                    HEADER_CONTENT_DP - 16);
             refreshIconBg(host, compactMenu, compactBg);
             compactMenu.setTextSize(20.0f);
-            int compactCell = Design.iconDp(false, true, false,
-                    Appearance.tabIconPercent) + Design.SPACE_S;
+            int compactCell = IconFitPolicy.cellDp(
+                    IconFitPolicy.fitDp(
+                            Design.iconDp(false, true, false,
+                                    Appearance.tabIconPercent),
+                            HEADER_CONTENT_DP, HEADER_CONTENT_DP, 8),
+                    4, 48);
             compactMenu.setLayoutParams(new LinearLayout.LayoutParams(
                     host.dp(compactCell), host.dp(compactCell)));
             compactMenu.setOnClickListener(v -> host.showTabSubmenu());
@@ -911,10 +959,15 @@ final class UiChrome {
         // rodape dos popups, nao flutuando no topo da aba)
         // ☰ no canto superior direito: submenu da aba em pop-up de canto
         Button menu = chip(host, "☰", false);
+        capButtonIcon(host, menu, HEADER_CONTENT_DP - 16);
         refreshIconBg(host, menu, headerBg);
         menu.setTextSize(20.0f);
-        int menuCell = Design.iconDp(false, true, false,
-                Appearance.tabIconPercent) + Design.SPACE_S;
+        int menuCell = IconFitPolicy.cellDp(
+                IconFitPolicy.fitDp(
+                        Design.iconDp(false, true, false,
+                                Appearance.tabIconPercent),
+                        HEADER_CONTENT_DP, HEADER_CONTENT_DP, 8),
+                4, 48);
         LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(
                 host.dp(menuCell), host.dp(menuCell));
         menuLp.leftMargin = host.dp(8);

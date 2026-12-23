@@ -851,9 +851,13 @@ final class SplashScreen {
                         / host.getResources()
                                 .getDisplayMetrics().density);
                 int rows = (order.size() + 1) / 2;
+                int screenWDp = Math.round(host.getResources()
+                        .getDisplayMetrics().widthPixels
+                        / host.getResources()
+                                .getDisplayMetrics().density);
                 int cellDp = StartScreenPolicy.panelCellHeightDp(
                         screenHDp, rows, hub,
-                        Appearance.tabIconPercent);
+                        Appearance.tabIconPercent, screenWDp);
                 for (int i = 0; i < order.size(); i += 2) {
                     LinearLayout row = new LinearLayout(host);
                     row.setOrientation(0);
@@ -866,6 +870,10 @@ final class SplashScreen {
                         boolean sel = tab == selected[0];
                         Button item = host.bigButton(
                                 (sel ? "✓ " : "") + TAB_NAMES[tab], sel);
+                        UiChrome.capButtonIcon(host, item,
+                                StartScreenPolicy.panelIconDp(
+                                        Appearance.tabIconPercent,
+                                        screenWDp));
                         item.setGravity(Gravity.CENTER);
                         item.setTextSize(14.0f);
                         item.setMaxLines(2);

@@ -146,6 +146,23 @@ final class StartScreenPolicy {
      *  sobrepoe o rotulo. No padrao, cabe inteiro sem rolar. */
     static int panelCellHeightDp(int screenHeightDp, int rows,
                                  boolean reorderChip, int tabPercent) {
+        return panelCellHeightDp(screenHeightDp, rows, reorderChip,
+                tabPercent, 360);
+    }
+
+    /** Icone mostrado na celula do painel (meia tela): limita
+     *  a largura real da celula com respiro — no teto do
+     *  slider ele nao vaza para a celula vizinha. */
+    static int panelIconDp(int tabPercent, int screenWidthDp) {
+        int cellW = Math.max(96, screenWidthDp / 2 - 28);
+        return IconFitPolicy.fitDp(
+                Design.iconDp(true, false, true, tabPercent),
+                cellW, Integer.MAX_VALUE / 2, 8);
+    }
+
+    static int panelCellHeightDp(int screenHeightDp, int rows,
+                                 boolean reorderChip, int tabPercent,
+                                 int screenWidthDp) {
         if (rows <= 0) return 84;
         int panelDp = Math.round(screenHeightDp * PANEL_FRACTION);
         // topo 24 + titulo/dica ~54 + respiro do rodape 76
@@ -153,8 +170,14 @@ final class StartScreenPolicy {
         int gaps = (rows - 1) * 10;
         int cell = (panelDp - reserved - gaps) / rows;
         int fit = Math.max(68, Math.min(92, cell));
-        int needed = Design.iconDp(true, false, true, tabPercent)
-                + 16;
+        int icon = panelIconDp(tabPercent, screenWidthDp);
+        int cellW = Math.max(96, screenWidthDp / 2 - 28);
+        // rotulo ao lado se couber; senao embaixo, e a celula
+        // cresce com os dois (a grade rola) sem sobrepor
+        boolean labelBelow = icon + Design.ICON_TEXT_GAP_DP + 64
+                > cellW - 16;
+        int needed = IconFitPolicy.cellHeightFor(icon, 8,
+                labelBelow, 40);
         return Math.max(fit, needed);
     }
 
