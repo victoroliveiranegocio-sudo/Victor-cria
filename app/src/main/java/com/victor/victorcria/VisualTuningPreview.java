@@ -12,18 +12,20 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 
 /**
- * Simulação em tempo real da tela do app para os ajustes de
- * tamanho/saturação da Loja de temas.
+ * Previa ao vivo da Loja de temas: simulacao da tela do app
+ * a esquerda, opcoes a direita, em TODAS as configuracoes
+ * (temas, cores, forma, icones, fonte, pastas, transicao,
+ * fundo/desfoque, tamanho/saturacao e tela de inicio).
+ * Reflete o estado aplicado na hora; nos arrastos (tamanho,
+ * saturacao, desfoque) reflete o rascunho sem atraso, sem
+ * reconstruir a secao nem redecodificar foto.
  *
  * Usa exatamente as mesmas contas da tela real
- * ({@link VisualTuning} + {@link Design}): mexer no menu cascata não
- * muda as abas, mexer nas abas não muda a cascata nem os últimos
- * acessos, e a saturação tinge só a interface — capa/foto/mídia
- * desenhadas aqui ficam fiéis, sem filtro.
- *
- * Sem bordas: cartões, menus e ícones não têm linha em volta;
- * só o botão de ação da simulação leva o fio fino da loja,
- * igual ao app.
+ * ({@link VisualTuning} + {@link Design} + {@link IconFitPolicy}):
+ * mexer no menu cascata nao muda as abas, mexer nas abas nao
+ * muda a cascata nem os ultimos acessos, e a saturacao tinge
+ * so a interface — capa/foto/midia ficam fieis, sem filtro.
+ * Sem caixas nem bordas em volta de botoes/icones.
  */
 final class VisualTuningPreview extends View {
     private final MainActivity host;
@@ -34,12 +36,50 @@ final class VisualTuningPreview extends View {
     int tabPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     int recentPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     int saturationPercent = VisualTuning.SATURATION_DEFAULT_PERCENT;
+    /** Rascunho da barra de desfoque (-1 = nivel aplicado). */
+    int blurDraft = -1;
+    /** Rascunho da cor personalizada (-1 = cores aplicadas). */
+    int draftBg = -1;
+    int draftSurface = -1;
+    int draftAccent = -1;
+    // miniatura bem pequena da foto de fundo: ampliada com
+    // filtro ela e o desfoque da previa, sem boxBlur por
+    // quadro do arrasto (cache por carimbo da foto)
+    private Bitmap tinyBlur;
+    private long tinyBlurStamp = Long.MIN_VALUE;
 
     VisualTuningPreview(MainActivity host) {
         super(host);
         this.host = host;
-        setContentDescription("Simulação da tela do app com os "
-                + "ajustes de tamanho e saturação");
+        setContentDescription("Prévia ao vivo da tela do app "
+                + "com a modificação da Loja de temas");
+    }
+
+    /** Rascunho do desfoque do fundo, em tempo real. */
+    void setBlurDraft(int level) {
+        blurDraft = Math.max(0, Math.min(100, level));
+        invalidate();
+    }
+
+    /** Rascunho da cor personalizada, em tempo real. */
+    void setDraftColors(int bg, int surface, int accent) {
+        draftBg = bg;
+        draftSurface = surface;
+        draftAccent = accent;
+        invalidate();
+    }
+
+    /** Volta aos valores aplicados (troca de secao/tema). */
+    void syncWithApplied() {
+        draftBg = -1;
+        draftSurface = -1;
+        draftAccent = -1;
+        navPercent = Appearance.navIconPercent;
+        tabPercent = Appearance.tabIconPercent;
+        recentPercent = Appearance.recentIconPercent;
+        saturationPercent = Appearance.saturationPercent;
+        blurDraft = -1;
+        invalidate();
     }
 
     void setValues(int nav, int tab, int recent, int saturation) {
@@ -54,10 +94,12 @@ final class VisualTuningPreview extends View {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec);
-        // altura fixa: a simulacao inteira escala para caber
-        // nela (proporcoes fieis, nada sobreposto nem cortado
-        // em qualquer posicao dos sliders ate 220%)
-        int h = host.dp(460);
+        // altura do painel da previa (coluna esquerda da loja);
+        // a simulacao inteira escala para caber nela
+        // (proporcoes fieis, nada sobreposto nem cortado em
+        // qualquer posicao dos sliders ate 220%)
+        int specH = MeasureSpec.getSize(heightSpec);
+        int h = specH > 0 ? specH : host.dp(460);
         setMeasuredDimension(w, h);
     }
 
@@ -120,15 +162,47 @@ final class VisualTuningPreview extends View {
                 p.getString("theme_surface", "#161616"));
         int rawAccent = Color.parseColor(
                 p.getString("theme_accent", "#FFFFFF"));
-        int[] pal = VisualTuning.palette(
-                rawBg, rawSurface, rawAccent, saturationPercent);
-        int bg = pal[0];
-        int surface = pal[1];
-        int accent = pal[2];
-        int surfaceAlt = pal[3];
-        int textColor = ColorUtil.luminance(bg) > 0.55
-                ? 0xFF141414 : 0xFFFFFFFF;
-        int subColor = ColorUtil.withAlpha(textColor, 170);
+        int bg;
+        int surface;
+        int accent;
+        int surfaceAlt;
+        if (draftBg != -1) {
+            // cor personalizada sendo arrastada no dialogo
+            bg = draftBg;
+            surface = draftSurface;
+            accent = draftAccent;
+            surfaceAlt = ColorUtil.blend(draftSurface,
+                    draftAccent, 0.18f);
+        } else if (saturationPercent
+                == Appearance.saturationPercent) {
+            // sem rascunho: cores reais aplicadas (grading
+            // analogo, tetrade e saturacao ja na conta)
+            bg = Ui.BG;
+            surface = Ui.SURFACE;
+            accent = Ui.ACCENT;
+            surfaceAlt = Ui.SURFACE_ALT;
+        } else {
+            // arrastando a saturacao: paleta do rascunho a
+            // partir das cores salvas, sem acumular efeito
+            int[] pal = VisualTuning.palette(
+                    rawBg, rawSurface, rawAccent, saturationPercent);
+            bg = pal[0];
+            surface = pal[1];
+            accent = pal[2];
+            surfaceAlt = pal[3];
+        }
+        // texto adaptativo ao fundo real (foto/estampa/tema),
+        // igual ao app; no rascunho de saturacao, pela paleta
+        boolean draftColors = draftBg != -1
+                || saturationPercent
+                        != Appearance.saturationPercent;
+        int textColor = !draftColors
+                ? UiChrome.adaptiveInk(host, false)
+                : ColorUtil.luminance(bg) > 0.55
+                        ? 0xFF141414 : 0xFFFFFFFF;
+        int subColor = !draftColors
+                ? UiChrome.adaptiveInk(host, true)
+                : ColorUtil.withAlpha(textColor, 170);
         float radius = Math.max(6f,
                 Appearance.radiusFor(Appearance.shape) * unit * 0.7f);
 
@@ -172,9 +246,126 @@ final class VisualTuningPreview extends View {
                                 Design.navIconDp(false,
                                         navPercent))));
         // capa/nome 31 + titulo 2,5 + recentes + botoes +
-        // soltos + titulo cascata 7 + cascata + respiro final
+        // soltos + pastas (titulo 7 + faixa 15) + titulo
+        // cascata 7 + cascata + transicao 9 + respiro final
         return 31f + 2.5f + recentArea + 11f + 4f + btnH + 4f
-                + rowH + 4f + 7f + cascadeH + 5f;
+                + rowH + 4f + 7f + 15f + 4f + 7f + cascadeH
+                + 4f + 9f + 5f;
+    }
+
+
+    /** Nivel de desfoque mostrado: rascunho ou aplicado. */
+    private int shownBlurLevel() {
+        return blurDraft >= 0 ? blurDraft
+                : Appearance.backdropBlurLevel;
+    }
+
+    private Bitmap tinyBlurBitmap(Bitmap base) {
+        long stamp = host.themePhotoStamp;
+        if (tinyBlur != null && !tinyBlur.isRecycled()
+                && tinyBlurStamp == stamp) {
+            return tinyBlur;
+        }
+        int tw = 28;
+        int th = Math.max(28, Math.round(28f
+                * base.getHeight()
+                / Math.max(1, base.getWidth())));
+        Bitmap tiny = Bitmap.createScaledBitmap(
+                base, tw, th, true);
+        if (tinyBlur != null && tinyBlur != tiny
+                && !tinyBlur.isRecycled()) {
+            tinyBlur.recycle();
+        }
+        tinyBlur = tiny;
+        tinyBlurStamp = stamp;
+        return tiny;
+    }
+
+    private void drawBitmapCover(Bitmap bmp, RectF dst,
+            int alpha) {
+        if (bmp == null || bmp.isRecycled()) return;
+        float scale = Math.max(dst.width() / bmp.getWidth(),
+                dst.height() / bmp.getHeight());
+        float dw = bmp.getWidth() * scale;
+        float dh = bmp.getHeight() * scale;
+        RectF out = new RectF(dst.centerX() - dw / 2f,
+                dst.centerY() - dh / 2f,
+                dst.centerX() + dw / 2f,
+                dst.centerY() + dh / 2f);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setAlpha(alpha);
+        paint.setFilterBitmap(true);
+        canvasRef.drawBitmap(bmp, null, out, paint);
+        paint.setAlpha(255);
+    }
+
+    /**
+     * Fundo da tela simulada igual ao app: imagem escolhida
+     * (nitida -> desfocada pelo nivel, rascunho em tempo
+     * real), estampa do tema ou cor do tema. Veu leve por
+     * cima, como na tela real, p/ texto continuar legivel.
+     */
+    private void drawBackground(float x, float w, float h,
+            float radius, int bg) {
+        RectF screen = new RectF(x, 0, x + w, h);
+        canvasRef.save();
+        android.graphics.Path clip = new android.graphics.Path();
+        clip.addRoundRect(screen, radius, radius,
+                android.graphics.Path.Direction.CW);
+        canvasRef.clipPath(clip);
+        fill(x, 0, w, h, radius, bg);
+        Bitmap base = host.themePhotoActive
+                ? host.themePhotoBase : null;
+        if (base != null && !base.isRecycled()) {
+            drawBitmapCover(base, screen, 255);
+            int alpha = StorePreviewLayout.blurOverlayAlpha(
+                    shownBlurLevel());
+            if (alpha > 0) {
+                // miniatura ampliada = desfoque sem custo por
+                // quadro; alfa segue a barra na hora
+                drawBitmapCover(tinyBlurBitmap(base), screen,
+                        alpha);
+            }
+            fill(x, 0, w, h, radius,
+                    ColorUtil.withAlpha(bg, 110));
+        } else if (Appearance.backdrop
+                != Appearance.BACKDROP_CURRENT) {
+            // estampa real do tema, com o nivel de desfoque
+            // do rascunho aplicado so neste desenho
+            int savedLevel = Appearance.backdropBlurLevel;
+            int savedBlur = Appearance.backdropBlur;
+            try {
+                Appearance.backdropBlurLevel = shownBlurLevel();
+                Appearance.backdropBlur =
+                        shownBlurLevel() > 0 ? 1 : 0;
+                ThemeBackdrop backdrop = new ThemeBackdrop();
+                backdrop.setBounds(Math.round(x), 0,
+                        Math.round(x + w), Math.round(h));
+                backdrop.draw(canvasRef);
+            } finally {
+                Appearance.backdropBlurLevel = savedLevel;
+                Appearance.backdropBlur = savedBlur;
+            }
+        }
+        canvasRef.restore();
+    }
+
+    private static String transitionName(int transition) {
+        switch (transition) {
+            case 1: return "Fade";
+            case 2: return "Deslize";
+            case 3: return "Zoom";
+            case 4: return "Sem animação";
+            case 5: return "Subir suave";
+            case 6: return "Deslize vertical";
+            case 7: return "Expandir do centro";
+            case 8: return "Esmaecer cruzado";
+            case 9: return "Deslize diagonal";
+            case 10: return "Virar página";
+            case 11: return "Assentar suave";
+            case 12: return "Íris";
+            default: return "Atual (deslize + fade)";
+        }
     }
 
     private void drawScreen(float w, float h, float unit, int bg,
@@ -188,8 +379,22 @@ final class VisualTuningPreview extends View {
         unit = Math.min(w / 100f, h / totalUnits);
         unitPx = unit;
         originX = (w - 100f * unit) / 2f;
-        fill(originX, 0, 100f * unit, h, radius, bg);
+        drawBackground(originX, 100f * unit, h, radius, bg);
+        // nada vaza da tela simulada (nome/foco longos incl.)
+        canvasRef.save();
+        canvasRef.clipRect(originX, 0, originX + 100f * unit, h);
         float pad = originX + 5 * unit;
+        boolean hasBg = (host.themePhotoActive
+                && host.themePhotoBase != null)
+                || Appearance.backdrop
+                        != Appearance.BACKDROP_CURRENT;
+        int cardColor = hasBg
+                ? ColorUtil.withAlpha(surface, 218) : surface;
+        // painel mais alto que a simulacao: respiro extra
+        // distribuido entre as secoes (tela de celular
+        // preenchida, sem esticar desenho nem sobrepor)
+        float gap = Math.max(0f,
+                (h - totalUnits * unit) / 6f);
 
         // Capa fiel (mídia não satura) ou faixa do tema.
         float coverH = 15 * unit;
@@ -251,6 +456,20 @@ final class VisualTuningPreview extends View {
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setFakeBoldText(false);
         }
+        if (Appearance.splashClock == 1) {
+            String clock = new java.text.SimpleDateFormat(
+                    "HH:mm", new java.util.Locale("pt", "BR"))
+                    .format(new java.util.Date());
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ColorUtil.withAlpha(textColor, 150));
+            paint.setTextSize(10f * unit);
+            paint.setFakeBoldText(false);
+            paint.setTypeface(Appearance.typeface(false));
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvasRef.drawText(clock, originX + 95 * unit,
+                    5 * unit + 10 * unit, paint);
+            paint.setTextAlign(Paint.Align.LEFT);
+        }
         float nameX = avatarX + avatar + 3 * unit;
         text(host.store.profileName.isEmpty()
                         ? "VICTOR CRIA" : host.store.profileName,
@@ -262,7 +481,7 @@ final class VisualTuningPreview extends View {
                     subColor, false);
         }
 
-        float y = 5 * unit + coverH + 11 * unit;
+        float y = 5 * unit + coverH + 11 * unit + gap;
         text("Últimos acessos", pad, y, 4.2f * unit, textColor, true);
         y += 2.5f * unit;
 
@@ -279,7 +498,7 @@ final class VisualTuningPreview extends View {
         String[] recentNames = {"Loja de temas", "Prancheta"};
         for (int i = 0; i < 2; i++) {
             float x = pad + i * (cardW + 3 * unit);
-            fill(x, y, cardW, cardH, radius, surface);
+            fill(x, y, cardW, cardH, radius, cardColor);
             icon(recentGlyphs[i], x + cardW / 2f,
                     y + recentArea / 2f, recentDp);
             text(recentNames[i], x + 3 * unit,
@@ -289,7 +508,7 @@ final class VisualTuningPreview extends View {
                     y + recentArea + 9.5f * unit,
                     3.2f * unit, subColor, false);
         }
-        y += cardH + 4 * unit;
+        y += cardH + 4 * unit + gap;
 
         // Botoes de acao das abas/menus: icone limitado p/
         // sobrar o rotulo, altura pela celula (sem caixa nova:
@@ -302,7 +521,7 @@ final class VisualTuningPreview extends View {
         int[] btnGlyphs = {AppIcons.FOLDER, AppIcons.BOOK};
         for (int i = 0; i < 2; i++) {
             float x = pad + i * (cardW + 3 * unit);
-            fill(x, y, cardW, btnH, radius, surface);
+            fill(x, y, cardW, btnH, radius, cardColor);
             icon(btnGlyphs[i], x + 4 * unit + u(tabDp) * unit / 2f,
                     y + btnH / 2f, tabDp);
             text(btnNames[i],
@@ -310,7 +529,7 @@ final class VisualTuningPreview extends View {
                     y + btnH / 2f + 1.4f * unit,
                     3.8f * unit, textColor, false);
         }
-        y += btnH + 4 * unit;
+        y += btnH + 4 * unit + gap;
 
         // Icones soltos das abas/menus, selecionado maior:
         // cada um contido no seu passo da fileira.
@@ -330,7 +549,70 @@ final class VisualTuningPreview extends View {
             icon(glyphs[i], pad + step * i + step / 2f,
                     y + rowH / 2f, dp);
         }
-        y += rowH + 4 * unit;
+        y += rowH + 4 * unit + gap;
+
+
+        // Pastas no estilo escolhido: panoramica larga com
+        // fotos em faixa, quadrada, redonda ou atual — capa
+        // real fatiada, sem moldura em volta.
+        text("Pastas", pad, y + 4 * unit,
+                4.2f * unit, textColor, true);
+        y += 7 * unit;
+        float folderH = 15 * unit;
+        float folderRadius = Math.max(2f,
+                Appearance.folderRadiusDp() * unit * 0.7f);
+        if (Appearance.folder == Appearance.FOLDER_PANORAMA) {
+            RectF pano = new RectF(pad, y,
+                    originX + 95 * unit, y + folderH);
+            canvasRef.save();
+            android.graphics.Path panoClip =
+                    new android.graphics.Path();
+            panoClip.addRoundRect(pano, folderRadius,
+                    folderRadius, android.graphics.Path.Direction.CW);
+            canvasRef.clipPath(panoClip);
+            if (cover != null && !cover.isRecycled()) {
+                for (int i = 0; i < 3; i++) {
+                    float sliceW = pano.width() / 3f;
+                    RectF slice = new RectF(
+                            pano.left + i * sliceW, pano.top,
+                            pano.left + (i + 1) * sliceW,
+                            pano.bottom);
+                    drawBitmapCover(cover, slice,
+                            255 - i * 28);
+                }
+            } else {
+                fill(pano.left, pano.top, pano.width(),
+                        pano.height(), folderRadius, surfaceAlt);
+            }
+            canvasRef.restore();
+        } else {
+            for (int i = 0; i < 2; i++) {
+                float fx = pad + i * (cardW + 3 * unit);
+                float fw = Appearance.folder
+                        == Appearance.FOLDER_ROUND
+                        ? folderH : cardW;
+                RectF tile = new RectF(fx, y, fx + fw,
+                        y + folderH);
+                canvasRef.save();
+                android.graphics.Path tileClip =
+                        new android.graphics.Path();
+                tileClip.addRoundRect(tile, folderRadius,
+                        folderRadius,
+                        android.graphics.Path.Direction.CW);
+                canvasRef.clipPath(tileClip);
+                if (cover != null && !cover.isRecycled()) {
+                    drawBitmapCover(cover, tile, 255);
+                } else {
+                    fill(tile.left, tile.top, tile.width(),
+                            tile.height(), folderRadius,
+                            surfaceAlt);
+                }
+                canvasRef.restore();
+                icon(AppIcons.FOLDER, fx + fw / 2f,
+                        y + folderH / 2f, 30);
+            }
+        }
+        y += folderH + 4 * unit + gap;
 
         // Cascata + submenus como no popup real: geometria da
         // mesma regra pura (popup cresce, coluna contem o
@@ -378,5 +660,31 @@ final class VisualTuningPreview extends View {
         // menu flutuante no canto da secao, contido nela
         icon(AppIcons.MENU, pad + u(shownNav) * unit / 2f,
                 y + u(shownNav) * unit / 2f, shownNav);
+        y = cy + 4 * unit + gap;
+
+        // Transicao escolhida: nome + pose de entrada da
+        // regra real (deslocamento/escala/alfa) num mini
+        // cartao — trocar na loja reflete aqui na hora.
+        text("Transição · "
+                        + transitionName(Appearance.transition),
+                pad, y + 4 * unit, 3.8f * unit, textColor, true);
+        float[] pose = Motion.pose(Appearance.transition, 1,
+                false, false);
+        float miniW = 26 * unit;
+        float miniH = 7 * unit;
+        float miniX = originX + 95 * unit - miniW
+                + pose[Motion.POSE_TX_DP] * unit * 0.35f;
+        float miniY = y + 5 * unit
+                + pose[Motion.POSE_TY_DP] * unit * 0.2f;
+        canvasRef.save();
+        canvasRef.scale(pose[Motion.POSE_SCALE],
+                pose[Motion.POSE_SCALE],
+                miniX + miniW / 2f, miniY + miniH / 2f);
+        fill(miniX, miniY, miniW, miniH, radius,
+                ColorUtil.withAlpha(accent,
+                        Math.round(255f
+                                * pose[Motion.POSE_ALPHA])));
+        canvasRef.restore();
+        canvasRef.restore();
     }
 }

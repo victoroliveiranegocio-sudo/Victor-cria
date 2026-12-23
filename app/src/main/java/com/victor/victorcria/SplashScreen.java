@@ -1148,15 +1148,20 @@ final class SplashScreen {
                 }
             }
 
-            // fundo = home vigente ja montada atras da abertura
-            // opaca; captura depois do layout, sem piscar antes
-            splash.post(() -> scheduleBackdrop(host, splash, dismissed,
-                    0, true));
-            splash.postDelayed(() -> {
-                if (!dismissed[0]) {
-                    scheduleBackdrop(host, splash, dismissed, 0, false);
-                }
-            }, Motion.delay(550L));
+            // desfoque ja no primeiro quadro, como nos menus:
+            // hub/painel captura a tela atual de forma sincrona
+            // e barata; so a abertura do app (raiz ainda sem
+            // layout) espera o primeiro layout atras da splash
+            // opaca, e recaptura quando capa/foto assentam
+            scheduleBackdrop(host, splash, dismissed, 0, false);
+            if (!hub) {
+                splash.postDelayed(() -> {
+                    if (!dismissed[0]) {
+                        scheduleBackdrop(host, splash, dismissed,
+                                0, false);
+                    }
+                }, Motion.delay(550L));
+            }
         } catch (Exception ignored) {
             // excecao no meio da montagem nao deixa a abertura
             // clicavel presa na tela nem a flag assentada vazando
@@ -1289,6 +1294,12 @@ final class SplashScreen {
         if (host.startScreenMode == StartScreenPolicy.MODE_OPEN) {
             host.prepareHomeMenuBehindSplash();
         }
+        // sincrono primeiro: raiz ja com layout (hub, painel,
+        // girar) desfoca no mesmo quadro, sem atraso nenhum
+        if (captureBackdrop(host, splash, dismissed, attempt,
+                animateIn)) {
+            return;
+        }
         android.view.ViewTreeObserver observer =
                 host.root == null ? null : host.root.getViewTreeObserver();
         if (observer != null && observer.isAlive()) {
@@ -1328,14 +1339,14 @@ final class SplashScreen {
         }
     }
 
-    private static void captureBackdrop(MainActivity host,
+    private static boolean captureBackdrop(MainActivity host,
                                         FrameLayout splash,
                                         boolean[] dismissed,
                                         int attempt,
                                         boolean animateIn) {
         if (dismissed[0] || !host.splashShowing
                 || host.splashView != splash) {
-            return;
+            return true; // nada a capturar: nao agenda de novo
         }
         boolean hub = host.startScreenMode
                 != StartScreenPolicy.MODE_OPEN;
@@ -1366,22 +1377,21 @@ final class SplashScreen {
                     ((PanelView) panel).setTint(tint);
                 }
                 recolorStartTexts(splash, tint);
-                return;
+                return true;
             }
             if (attempt < 12) {
                 splash.postDelayed(() -> scheduleBackdrop(host, splash,
                         dismissed, attempt + 1, animateIn),
                         Motion.delay(60L));
             }
-            return;
+            return false;
         }
         BlurUtil.boxBlur(backdrop, 3);
         ImageView backdropView = host.splashBackdropView;
         if (backdropView == null || backdropView.getParent() != splash) {
             backdropView = new ImageView(host);
             backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            backdropView.setAlpha(animateIn
-                    && TransitionAnim.enabled(host) ? 0f : 1f);
+            backdropView.setAlpha(1f);
             // atras do hero/capa/foto: e a imagem escolhida como
             // fundo do app, desfocada, que a capa revela ao
             // esmaecer para a direita
@@ -1406,8 +1416,7 @@ final class SplashScreen {
         View veil = host.splashVeil;
         if (veil == null || veil.getParent() != splash) {
             veil = new View(host);
-            veil.setAlpha(animateIn
-                    && TransitionAnim.enabled(host) ? 0f : 1f);
+            veil.setAlpha(1f);
             splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
             host.splashVeil = veil;
         }
@@ -1431,18 +1440,13 @@ final class SplashScreen {
                         ColorUtil.contrastText(tint));
             }
         }
-        if (animateIn && TransitionAnim.enabled(host)) {
-            backdropView.animate().cancel();
-            backdropView.animate().alpha(1f)
-                    .setDuration(Motion.duration(Motion.TAB_BASE_MS))
-                    .setInterpolator(MotionCurves.OUT).start();
-            veil.animate().cancel();
-            veil.animate().alpha(1f)
-                    .setDuration(Motion.duration(Motion.TAB_BASE_MS))
-                    .setInterpolator(MotionCurves.OUT).start();
-        } else {
-            backdropView.setAlpha(1f);
-            veil.setAlpha(1f);
-        }
+        // desfoque e veu em alpha cheio desde o primeiro
+        // quadro (esmaecer de 0 a 1 era o blur chegando
+        // atrasado); quem anima e o hub/painel na transicao
+        backdropView.animate().cancel();
+        backdropView.setAlpha(1f);
+        veil.animate().cancel();
+        veil.setAlpha(1f);
+        return true;
     }
 }

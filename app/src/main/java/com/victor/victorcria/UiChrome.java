@@ -1040,7 +1040,13 @@ final class UiChrome {
             public AlertDialog create() {
                 AlertDialog d = super.create();
                 prepareDialogWindow(host, d);
+                // desfoque ja na criacao, antes da janela
+                // aparecer: anexar so no OnShow deixava o
+                // primeiro quadro com o fundo nitido atras
+                attachDialogBackdrop(host, d);
                 d.setOnShowListener(dlg -> {
+                    // guarda idempotente (ex.: criado sem raiz
+                    // pronta e mostrado depois)
                     attachDialogBackdrop(host, d);
                     trackMenuDialog(host, d);
                     stylePopup(host, d);
@@ -1103,6 +1109,11 @@ final class UiChrome {
         });
     }
 
+    // dialogos com desfoque ja anexado (create + OnShow nao
+    // duplicam overlay nem recapturam)
+    private static final java.util.WeakHashMap<AlertDialog, Boolean>
+            DIALOG_BACKDROP_ATTACHED = new java.util.WeakHashMap<>();
+
     static void attachDialogBackdrop(MainActivity host, AlertDialog dialog) {
         // desfoque ja no primeiro quadro: captura barata
         // sincrona antes de mostrar, sem adiamento
@@ -1113,6 +1124,7 @@ final class UiChrome {
             MainActivity host, AlertDialog dialog) {
         try {
             if (dialog.getWindow() == null) return;
+            if (DIALOG_BACKDROP_ATTACHED.containsKey(dialog)) return;
             if (host.root == null || host.socialWebOpen) return;
             // fundo é o conteúdo, sem as camadas do menu por cima
             java.util.List<View> excluded = new java.util.ArrayList<>();
@@ -1135,8 +1147,22 @@ final class UiChrome {
                     backgroundTint(host), 72));
             overlay.addView(veil, new android.widget.FrameLayout.LayoutParams(-1, -1));
             overlay.setClickable(false);
+            DIALOG_BACKDROP_ATTACHED.put(dialog, Boolean.TRUE);
             host.root.addView(overlay,
                     new android.widget.FrameLayout.LayoutParams(-1, -1));
+            // criado e nunca mostrado nao deixa desfoque preso:
+            // some sozinho e o OnShow reanexa se mostrar depois
+            overlay.postDelayed(() -> {
+                if (!dialog.isShowing()
+                        && overlay.getParent()
+                                instanceof android.view.ViewGroup) {
+                    DIALOG_BACKDROP_ATTACHED.remove(dialog);
+                    ((android.view.ViewGroup) overlay.getParent())
+                            .removeView(overlay);
+                    try { bmp.recycle(); }
+                    catch (Exception ignored) { }
+                }
+            }, 2000L);
             // alpha cheio ja no primeiro quadro: esmaecer o
             // desfoque deixava o fundo nitido atras do dialogo
             overlay.setAlpha(1.0f);
@@ -1145,6 +1171,7 @@ final class UiChrome {
                             new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View v) { }
                 @Override public void onViewDetachedFromWindow(View v) {
+                    DIALOG_BACKDROP_ATTACHED.remove(dialog);
                     overlay.animate().cancel();
                     if (!TransitionAnim.enabled(host)) {
                         if (overlay.getParent()

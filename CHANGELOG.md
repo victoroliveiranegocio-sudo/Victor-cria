@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.40.0
+- Loja de temas com opcoes a direita e previa ao vivo a
+  esquerda em todas as configuracoes; desfoque sem atraso
+  em todos os menus.
+
 ## 3.39.3
 - Desfoque de fundo ja no primeiro quadro dos submenus
   e dialogos, sem atraso nem gargalo.

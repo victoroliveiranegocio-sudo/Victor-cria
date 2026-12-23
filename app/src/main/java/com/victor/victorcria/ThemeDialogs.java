@@ -176,7 +176,7 @@ final class ThemeDialogs {
                 | android.view.Gravity.CENTER_VERTICAL);
         colorsToggle.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams colorsLp =
-                new LinearLayout.LayoutParams(-1, host.dp(52));
+                new LinearLayout.LayoutParams(-1, -2);
         colorsLp.bottomMargin = host.dp(6);
         colorsToggle.setLayoutParams(colorsLp);
         colorsToggle.setOnClickListener(v -> {
@@ -195,7 +195,7 @@ final class ThemeDialogs {
             Button b = host.bigButton(t[0], false);
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.dp(52));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.bottomMargin = host.dp(6);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> {
@@ -208,7 +208,7 @@ final class ThemeDialogs {
         }
         Button photoTheme = host.bigButton(host.themePhotoActive
                 ? "🖼️ Tema por foto (ativo)" : "🖼️ Tema por foto", true);
-        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, host.dp(52));
+        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, -2);
         photoLp.bottomMargin = host.dp(6);
         photoTheme.setLayoutParams(photoLp);
         photoTheme.setOnClickListener(v -> showPhotoTheme(host));
@@ -258,11 +258,14 @@ final class ThemeDialogs {
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{bg, surface, accent});
             gd.setCornerRadius(host.dp(16));
             preview.setBackground(gd);
+            // previa ao vivo da loja acompanha o arrasto
+            ThemeStore.updateLivePreviewColors(bg, surface, accent);
             info.setText(String.format(java.util.Locale.US,
                 "Matiz %.0f° · Saturação %.0f%% · Exposição %.0f%%", hsv[0], hsv[1] * 100, hsv[2] * 100));
         };
         refresh[0].run();
-        NotesDialog.showSmooth(host.themedDialog()
+        android.app.AlertDialog customDialog =
+                NotesDialog.showSmooth(host.themedDialog()
             .setTitle("🎛️ Cor personalizada")
             .setView(box)
             .setPositiveButton("Aplicar tema", (d, w) -> {
@@ -278,6 +281,8 @@ final class ThemeDialogs {
             })
             .setNegativeButton("✕ Cancelar", null)
             .create(), box);
+        customDialog.setOnDismissListener(
+                d -> ThemeStore.clearLivePreviewDrafts());
     }
 
     static void showPhotoTheme(MainActivity host) {
@@ -340,6 +345,8 @@ final class ThemeDialogs {
                         ? "Foto nítida como fundo do tema."
                         : "Foto desfocada · borrão " + blur[0] + "%");
             if (previewBase[0] == null) return;
+            // base da previa reduzida uma vez: borrao novo a
+            // cada passo do dedo sem gargalo nem espera
             android.graphics.Bitmap shown = ThemeApplier.makeBlurredDisplay(previewBase[0], blur[0]);
             if (previewShown[0] != null && previewShown[0] != previewBase[0]
                     && previewShown[0] != shown) {
@@ -358,13 +365,16 @@ final class ThemeDialogs {
                 blur[0] = prog;
                 info.setText(prog <= 0 ? "Foto nítida como fundo do tema."
                         : "Foto desfocada · borrão " + prog + "%");
-                // prévia com pequena espera: arrastar a barra não gera
-                // um borrão novo a cada pixel do dedo
-                if (pendingRefresh[0] != null) {
-                    host.mainHandler.removeCallbacks(pendingRefresh[0]);
+                // previa sem atraso: coalesce so dentro do
+                // mesmo quadro (post), nunca espera 90ms com o
+                // borrao velho na tela
+                if (pendingRefresh[0] == null) {
+                    pendingRefresh[0] = () -> {
+                        pendingRefresh[0] = null;
+                        refreshPreview[0].run();
+                    };
+                    host.mainHandler.post(pendingRefresh[0]);
                 }
-                pendingRefresh[0] = () -> refreshPreview[0].run();
-                host.mainHandler.postDelayed(pendingRefresh[0], 90L);
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
             @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {
@@ -372,7 +382,7 @@ final class ThemeDialogs {
             }
         });
         Button galleryBtn = host.bigButton("📱 Escolher da galeria", false);
-        galleryBtn.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(52)));
+        galleryBtn.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         galleryBtn.setOnClickListener(v -> {
             outcome[0] = 1;
             if (holder[0] != null) holder[0].dismiss();
@@ -380,7 +390,7 @@ final class ThemeDialogs {
         });
         box.addView(galleryBtn);
         Button foldersBtn = host.bigButton("🗂️ Das pastas do app", false);
-        LinearLayout.LayoutParams foldersLp = new LinearLayout.LayoutParams(-1, host.dp(52));
+        LinearLayout.LayoutParams foldersLp = new LinearLayout.LayoutParams(-1, -2);
         foldersLp.topMargin = host.dp(6);
         foldersBtn.setLayoutParams(foldersLp);
         foldersBtn.setOnClickListener(v -> {
@@ -393,7 +403,7 @@ final class ThemeDialogs {
             final java.io.File previewFile = host.themePhotoSourceFile();
             host.ioPool.execute(() -> {
                 android.graphics.Bitmap bmp =
-                        ImageUtil.decodeSampled(previewFile, 720);
+                        ImageUtil.decodeSampled(previewFile, 360);
                 final int[] derived = bmp != null ? ColorUtil.deriveThemeColors(bmp) : null;
                 host.runOnUiThread(() -> {
                     if (dismissed[0]) {

@@ -1106,6 +1106,31 @@ must "painel icone limitado meia tela" "panelIconDp" SplashScreen.java
 must "simulacao escala p/ caber" "totalUnits()" VisualTuningPreview.java
 must "simulacao cascata regra real" "MenuNavigation.popupWidthDp(360" VisualTuningPreview.java
 check "simulacao sem cascata vazando direita" "cascadeX = w - 8" VisualTuningPreview.java
+# previa ao vivo na loja: opcoes a direita, simulacao a
+# esquerda em todas as configuracoes, sem atraso
+must "previa layout regra pura" "previewWidthDp" StorePreviewLayout.java
+must "previa opcoes minimo legivel" "OPTIONS_MIN_DP" StorePreviewLayout.java
+must "loja previa coluna esquerda" "previewWidthDp(screenWDp)" ThemeStore.java
+must "loja opcoes coluna direita rola" "body.addView(scroll" ThemeStore.java
+must "previa sincroniza aplicado" "livePreview.syncWithApplied()" ThemeStore.java
+must "previa desfoque rascunho tempo real" "livePreview.setBlurDraft(prog)" ThemeStore.java
+must "previa fundo foto desfoque" "tinyBlurBitmap" VisualTuningPreview.java
+must "previa fundo estampa real" "new ThemeBackdrop()" VisualTuningPreview.java
+must "previa pastas estilo" "FOLDER_PANORAMA" VisualTuningPreview.java
+must "previa relogio tela inicio" "splashClock == 1" VisualTuningPreview.java
+must "previa transicao nome pose" "transitionName(Appearance.transition)" VisualTuningPreview.java
+must "previa cor personalizada rascunho" "updateLivePreviewColors" ThemeDialogs.java
+check "loja sem simulacao embutida na secao" "host.dp(400)" ThemeStore.java
+if grep -q "StorePreviewLayoutTest" tools/testar.sh; then echo "ok: teste layout previa ligado"; else echo "FALHOU: StorePreviewLayoutTest fora do testar.sh"; FAIL=1; fi
+# desfoque sem atraso em todos os menus
+must "hub painel desfoque sincrono" "sincrono primeiro" SplashScreen.java
+must "hub desfoque alpha cheio" "desfoque e veu em alpha cheio" SplashScreen.java
+check "hub sem post p/ desfoque" "splash.post(() -> scheduleBackdrop" SplashScreen.java
+check "hub sem esmaecer desfoque" "backdropView.animate().alpha(1f)" SplashScreen.java
+must "dialogo desfoque na criacao" "desfoque ja na criacao" UiChrome.java
+must "dialogo desfoque idempotente" "DIALOG_BACKDROP_ATTACHED" UiChrome.java
+must "foto tema previa sem espera" "coalesce so dentro do" ThemeDialogs.java
+check "foto tema previa sem 90ms" "postDelayed(pendingRefresh[0], 90L)" ThemeDialogs.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

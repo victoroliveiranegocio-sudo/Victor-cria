@@ -58,6 +58,9 @@ final class ThemeStore {
     private static String shownSection = null;
     private static boolean storeFirstBuild = true;
     private static boolean storeScrollToTop = false;
+    // previa ao vivo da aba (coluna esquerda); as opcoes da
+    // aba/submenus ficam a direita em todas as configuracoes
+    private static VisualTuningPreview livePreview = null;
 
     /** Retorno de seletor/download/link: volta para a aba da
      *  loja na mesma seção. Com site aberto não arranca o usuário
@@ -144,6 +147,19 @@ final class ThemeStore {
 
     static boolean hasOpenSection() { return openSection != null; }
 
+    /** Rascunho de cor (dialogo personalizado) na previa. */
+    static void updateLivePreviewColors(int bg, int surface,
+                                        int accent) {
+        if (livePreview != null) {
+            livePreview.setDraftColors(bg, surface, accent);
+        }
+    }
+
+    /** Cancela rascunhos da previa (dialogo fechado). */
+    static void clearLivePreviewDrafts() {
+        if (livePreview != null) livePreview.syncWithApplied();
+    }
+
     /** Seção aberta, p/ a chave de transição do render. */
     static String sectionKey() {
         return openSection == null ? "" : openSection;
@@ -181,15 +197,43 @@ final class ThemeStore {
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
+        // previa ao vivo a esquerda + opcoes a direita, em
+        // todas as configuracoes: a simulacao fica fixa
+        // enquanto as opcoes rolam, refletindo a modificacao
+        // na hora (aplicada ou rascunho do arrasto)
+        LinearLayout body = new LinearLayout(host);
+        body.setOrientation(0);
+        int screenWDp = Math.round(host.getResources()
+                .getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        LinearLayout previewPane = new LinearLayout(host);
+        previewPane.setOrientation(1);
+        previewPane.setPadding(host.dp(12), host.dp(8),
+                host.dp(2), host.dp(12));
+        TextView previewLabel = host.text("Prévia ao vivo",
+                12.5f, Ui.TEXT_DIM, true);
+        previewLabel.setGravity(android.view.Gravity.CENTER);
+        previewPane.addView(previewLabel);
+        livePreview = new VisualTuningPreview(host);
+        livePreview.syncWithApplied();
+        LinearLayout.LayoutParams previewLp =
+                new LinearLayout.LayoutParams(-1, 0, 1.0f);
+        previewLp.topMargin = host.dp(6);
+        previewPane.addView(livePreview, previewLp);
+        body.addView(previewPane, new LinearLayout.LayoutParams(
+                host.dp(StorePreviewLayout
+                        .previewWidthDp(screenWDp)), -1));
         ScrollView scroll = new ElasticScrollView(host);
         host.currentScrollView = scroll;
         scroll.setOnScrollChangeListener(
                 (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(32));
+        box.setPadding(host.dp(10), host.dp(8), host.dp(12), host.dp(32));
         scroll.addView(box);
-        screenLayout.addView(scroll,
+        body.addView(scroll,
+                new LinearLayout.LayoutParams(0, -1, 1.0f));
+        screenLayout.addView(body,
                 new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.contentFrame.addView(screenLayout);
         Runnable[] refresh = new Runnable[1];
@@ -201,6 +245,9 @@ final class ThemeStore {
             if (y == 0) savedStoreScrollY = 0;
             // sem diálogo para fechar: seletor/download/share abrem
             // por cima da aba e cancelar retorna a ela, na seção
+            if (livePreview != null) {
+                livePreview.syncWithApplied();
+            }
             build(host, box, refresh[0], () -> { });
             // troca de seção DENTRO da aba anima na transição
             // escolhida, no sentido do caminho, a 1x; a
@@ -334,8 +381,10 @@ final class ThemeStore {
         b.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
         b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
+        // altura livre: na coluna da direita o nome + valor
+        // atual quebra em linhas sem cortar
         LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(Math.max(64, Design.iconDp(true, false, false, Appearance.tabIconPercent) + 30)));
+                new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = host.dp(8);
         b.setLayoutParams(lp);
         b.setContentDescription(host.accessibilityOn()
@@ -362,22 +411,19 @@ final class ThemeStore {
         box.addView(host.text("Tamanho e saturação",
                 17.0f, Ui.TEXT, true));
         box.addView(host.text(
-                "Arraste e veja na simulação. Cada ajuste é "
-                        + "separado; imagens e PDF ficam fiéis.",
+                "Arraste e veja na prévia ao lado. Cada ajuste "
+                        + "é separado; imagens e PDF ficam fiéis.",
                 12.5f, Ui.TEXT_DIM, false));
         final int[] draft = {
                 Appearance.navIconPercent,
                 Appearance.tabIconPercent,
                 Appearance.recentIconPercent,
                 Appearance.saturationPercent};
-        final VisualTuningPreview preview =
-                new VisualTuningPreview(host);
+        // a simulacao e a previa ao vivo da coluna esquerda:
+        // arrastar atualiza ela na hora, sem reconstruir
+        final VisualTuningPreview preview = livePreview != null
+                ? livePreview : new VisualTuningPreview(host);
         preview.setValues(draft[0], draft[1], draft[2], draft[3]);
-        LinearLayout.LayoutParams previewLp =
-                new LinearLayout.LayoutParams(-1, host.dp(400));
-        previewLp.topMargin = host.dp(10);
-        previewLp.bottomMargin = host.dp(6);
-        box.addView(preview, previewLp);
 
         final Runnable[] applyLive = new Runnable[1];
         applyLive[0] = () -> {
@@ -409,7 +455,7 @@ final class ThemeStore {
         Button reset = host.bigButton(
                 "Voltar ao padrão", false);
         LinearLayout.LayoutParams resetLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(52));
+                new LinearLayout.LayoutParams(-1, -2);
         resetLp.topMargin = host.dp(14);
         reset.setLayoutParams(resetLp);
         reset.setOnClickListener(v -> {
@@ -579,7 +625,7 @@ final class ThemeStore {
         }
         if (remove != null) {
             LinearLayout.LayoutParams removeLp =
-                    new LinearLayout.LayoutParams(-1, host.touchDp(40));
+                    new LinearLayout.LayoutParams(-1, -2);
             removeLp.topMargin = host.dp(8);
             remove.setLayoutParams(removeLp);
             card.addView(remove);
@@ -672,7 +718,7 @@ final class ThemeStore {
                     Appearance.installedFontId = savedInstalled;
                 }
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = host.dp(6);
             chip.setLayoutParams(lp);
             chip.setOnClickListener(v -> {
@@ -711,7 +757,7 @@ final class ThemeStore {
         Button more = host.chip("+ fontes", false);
         more.setGravity(android.view.Gravity.CENTER);
         more.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, host.touchDp(48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = host.dp(14);
         more.setLayoutParams(lp);
         more.setContentDescription(host.accessibilityOn()
@@ -866,7 +912,7 @@ final class ThemeStore {
                 | android.view.Gravity.CENTER_VERTICAL);
         drawn.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams drawnLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(44));
+                new LinearLayout.LayoutParams(-1, -2);
         drawnLp.topMargin = host.dp(6);
         drawn.setLayoutParams(drawnLp);
         String savedPackForDrawn = Appearance.installedIconPackId;
@@ -892,9 +938,14 @@ final class ThemeStore {
         for (InstalledIconPacks.InstalledPack pack
                 : InstalledIconPacks.packs(host)) {
             boolean selected = pack.id.equals(Appearance.installedIconPackId);
+            // coluna de opcoes estreita: amostras em cima,
+            // nome/remover embaixo — nada espremido lado a lado
             LinearLayout row = new LinearLayout(host);
-            row.setOrientation(0);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setOrientation(1);
+            LinearLayout samples = new LinearLayout(host);
+            samples.setOrientation(0);
+            samples.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.addView(samples);
             // prévia com glifos de verdade do pacote, sem aplicar
             String savedPack = Appearance.installedIconPackId;
             Appearance.installedIconPackId = pack.id;
@@ -911,7 +962,7 @@ final class ThemeStore {
                     LinearLayout.LayoutParams pvLp = new LinearLayout.LayoutParams(
                             host.dp(28), host.dp(28));
                     pvLp.rightMargin = host.dp(4);
-                    row.addView(preview, pvLp);
+                    samples.addView(preview, pvLp);
                     shown++;
                 }
             } finally {
@@ -933,11 +984,14 @@ final class ThemeStore {
                         + " (com o tema atual).");
                 refresh.run();
             });
-            row.addView(chip, new LinearLayout.LayoutParams(
-                    0, host.touchDp(44), 1.0f));
+            LinearLayout actions = new LinearLayout(host);
+            actions.setOrientation(0);
+            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            actions.addView(chip, new LinearLayout.LayoutParams(
+                    0, -2, 1.0f));
             Button remove = host.chip("Remover", false);
             LinearLayout.LayoutParams removeLp =
-                    new LinearLayout.LayoutParams(-2, host.touchDp(44));
+                    new LinearLayout.LayoutParams(-2, -2);
             removeLp.leftMargin = host.dp(6);
             remove.setLayoutParams(removeLp);
             remove.setContentDescription(host.accessibilityOn()
@@ -957,7 +1011,8 @@ final class ThemeStore {
                         host.render();
                         refresh.run();
                     }));
-            row.addView(remove);
+            actions.addView(remove);
+            row.addView(actions);
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
             rowLp.topMargin = host.dp(6);
             row.setLayoutParams(rowLp);
@@ -977,7 +1032,7 @@ final class ThemeStore {
         moreIcons.setGravity(android.view.Gravity.CENTER);
         moreIcons.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams moreIconsLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(48));
+                new LinearLayout.LayoutParams(-1, -2);
         moreIconsLp.topMargin = host.dp(10);
         moreIcons.setLayoutParams(moreIconsLp);
         moreIcons.setContentDescription(host.accessibilityOn()
@@ -990,7 +1045,7 @@ final class ThemeStore {
         more.setGravity(android.view.Gravity.CENTER);
         more.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams moreLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(48));
+                new LinearLayout.LayoutParams(-1, -2);
         moreLp.topMargin = host.dp(10);
         more.setLayoutParams(moreLp);
         more.setContentDescription(host.accessibilityOn()
@@ -1197,7 +1252,7 @@ final class ThemeStore {
         Button install = host.chip("Instalar ícones", false);
         install.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams instLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(48));
+                new LinearLayout.LayoutParams(-1, -2);
         instLp.topMargin = host.dp(12);
         install.setLayoutParams(instLp);
         install.setOnClickListener(v -> host.themedDialog()
@@ -1511,10 +1566,10 @@ final class ThemeStore {
                 host.render();
                 refresh.run();
             });
-            row.addView(chip, new LinearLayout.LayoutParams(0, host.touchDp(44), 1.0f));
+            row.addView(chip, new LinearLayout.LayoutParams(0, -2, 1.0f));
             Button remove = host.chip("Remover", false);
             LinearLayout.LayoutParams removeLp =
-                    new LinearLayout.LayoutParams(-2, host.touchDp(44));
+                    new LinearLayout.LayoutParams(-2, -2);
             removeLp.leftMargin = host.dp(6);
             remove.setLayoutParams(removeLp);
             remove.setContentDescription(host.accessibilityOn()
@@ -1562,7 +1617,7 @@ final class ThemeStore {
         gallery.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
         gallery.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
         LinearLayout.LayoutParams galleryLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(44));
+                new LinearLayout.LayoutParams(-1, -2);
         galleryLp.topMargin = host.dp(6);
         gallery.setLayoutParams(galleryLp);
         gallery.setContentDescription(host.accessibilityOn()
@@ -1577,7 +1632,7 @@ final class ThemeStore {
             saved.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             saved.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
             LinearLayout.LayoutParams savedLp =
-                    new LinearLayout.LayoutParams(-1, host.touchDp(44));
+                    new LinearLayout.LayoutParams(-1, -2);
             savedLp.topMargin = host.dp(6);
             saved.setLayoutParams(savedLp);
             saved.setOnClickListener(v -> {
@@ -1610,6 +1665,12 @@ final class ThemeStore {
         bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int prog, boolean user) {
                 blurLabel.setText(blurLabelText(prog));
+                // previa ao vivo acompanha o arrasto sem atraso
+                // (aplicar no app continua ao soltar, sem
+                // redecodificar a foto a cada pixel do dedo)
+                if (livePreview != null) {
+                    livePreview.setBlurDraft(prog);
+                }
                 // ajuste por acessibilidade/teclado (sem arrastar) também aplica
                 if (user && !tracking[0]) {
                     sb.removeCallbacks(null);
@@ -1869,7 +1930,11 @@ final class ThemeStore {
                                 : "Não consegui apagar esse fundo.");
                         refresh.run();
                     }));
-            card.addView(remove);
+            LinearLayout.LayoutParams removeLp =
+                    new LinearLayout.LayoutParams(-2, -2);
+            removeLp.topMargin = host.dp(6);
+            remove.setLayoutParams(removeLp);
+            texts.addView(remove);
         }
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
         cardLp.topMargin = host.dp(8);
@@ -1922,7 +1987,7 @@ final class ThemeStore {
         for (String[] o : opts) {
             Button b = host.bigButton(o[0], false);
             LinearLayout.LayoutParams lp =
-                    new LinearLayout.LayoutParams(-1, host.dp(52));
+                    new LinearLayout.LayoutParams(-1, -2);
             lp.bottomMargin = host.dp(6);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> {
