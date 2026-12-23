@@ -43,6 +43,9 @@ final class ViewerController {
     private final java.util.Map<String, Bitmap> previewCache =
             new java.util.LinkedHashMap<>();
     boolean open = false;
+    Button boardButton;
+    Button editButton;
+    Button notesButton;
     // Abertura com zoom da miniatura + fundo desfocado (mesmo vidro
     // fosco do menu): retângulo de origem, captura borrada da tela
     // anterior e miniatura para a animação começar já visível.
@@ -256,6 +259,8 @@ final class ViewerController {
         bigButton.setLayoutParams(layoutParams3);
         bigButton.setOnClickListener(
                 view -> host.chooseBoardForImage(image));
+        bigButton.setVisibility(8); // recolhido p/ submenu ☰
+        boardButton = bigButton;
         linearLayout.addView(bigButton);
         Button externalEditButton = host.bigButton("🎨 Editar no Lightroom", false);
         LinearLayout.LayoutParams extLp =
@@ -304,6 +309,8 @@ final class ViewerController {
                 host.toast("Nenhum editor de imagem (ex.: Lightroom) encontrado no aparelho.");
             }
         });
+        externalEditButton.setVisibility(8);
+        editButton = externalEditButton;
         linearLayout.addView(externalEditButton);
         Button bigButton2 = host.bigButton(
                 image.hasNote() ? "✎ Notas" : "+ Notas", false);
@@ -313,6 +320,8 @@ final class ViewerController {
         bigButton2.setLayoutParams(layoutParams4);
         bigButton2.setOnClickListener(view -> host.openNotes(
                 image, () -> host.render()));
+        bigButton2.setVisibility(8);
+        notesButton = bigButton2;
         linearLayout.addView(bigButton2);
         // ☰ sempre presente: volta à tela de navegação p/ outra aba
         Button menuButton = host.bigButton("☰", false);

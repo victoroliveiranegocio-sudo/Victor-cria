@@ -1,6 +1,6 @@
 package com.victor.victorcria;
 
-/** Menu compacto (voltar/avançar + grade), velocidade 0,75 das
+/** Menu compacto (voltar/avançar + grade), velocidade 0,80x das
  *  animações e política do pop-up de atualização. JVM pura. */
 public final class MenuMotionUpdateTest {
     private static int checks = 0;
@@ -11,10 +11,10 @@ public final class MenuMotionUpdateTest {
     }
 
     public static void main(String[] args) {
-        // velocidade 0,75, não 0,50
-        ok(Motion.SPEED == 0.75f, "velocidade deve ser 0.75");
-        ok(Motion.duration(200L) == 150L, "200ms a 0.75 = 150ms");
-        ok(Motion.duration(300L) == 225L, "300ms a 0.75 = 225ms");
+        // velocidade 0,80x, meio-termo (não 0,50 nem 0,75)
+        ok(Motion.SPEED == 0.80f, "velocidade deve ser 0.80");
+        ok(Motion.duration(200L) == 160L, "200ms a 0.80 = 160ms");
+        ok(Motion.duration(300L) == 240L, "300ms a 0.80 = 240ms");
         ok(Motion.duration(0L) == 0L, "zero continua zero");
         ok(Motion.duration(1L) >= 1L, "nunca zera animacao curta");
 
@@ -88,7 +88,7 @@ public final class MenuMotionUpdateTest {
                 "entrada desacelera (adianta no comeco)");
         ok(Motion.ease(Motion.CURVE_IN, 0.5f) < 0.5f,
                 "saida acelera (atrasa no comeco)");
-        ok(Motion.delay(200L) == 150L, "atraso tambem a 0.75");
+        ok(Motion.delay(200L) == 160L, "atraso tambem a 0.80");
 
         // poses das 13 transicoes: ida/retorno/soft/heavy
         for (int trans = 0; trans <= 12; trans++) {
@@ -151,6 +151,55 @@ public final class MenuMotionUpdateTest {
                 "pausado por conexao explicado");
         ok(UpdateCheckPolicy.downloadStatusText(8, 0).contains("concluído"),
                 "estado concluido");
+
+        // pilha de camadas do menu: voltar desce um nivel so
+        MenuNavigation layers = new MenuNavigation();
+        layers.pushLevel(MenuNavigation.LEVEL_SUBMENU);
+        layers.pushLevel(MenuNavigation.LEVEL_MAIN);
+        layers.pushLevel(MenuNavigation.LEVEL_CHOICE);
+        ok(layers.levelDepth() == 3, "tres camadas empilhadas");
+        ok(layers.popLevel() == MenuNavigation.LEVEL_CHOICE, "volta da escolha");
+        ok(layers.topLevel() == MenuNavigation.LEVEL_MAIN, "revela o menu");
+        ok(layers.popLevel() == MenuNavigation.LEVEL_MAIN, "volta do menu");
+        ok(layers.topLevel() == MenuNavigation.LEVEL_SUBMENU, "revela o submenu");
+        ok(layers.popLevel() == MenuNavigation.LEVEL_SUBMENU, "volta do submenu");
+        ok(layers.popLevel() == -1 && layers.levelDepth() == 0, "pilha vazia nao quebra");
+        // menu nasce direto na grade de abas como raiz
+        MenuNavigation root = new MenuNavigation(MenuNavigation.TABS);
+        ok(MenuNavigation.TABS.equals(root.current()) && !root.canBack(),
+                "grade de abas e a raiz, sem pagina invisivel");
+        // duracoes-base do menu no ritmo unico 0,80x
+        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 336L, "abrir camada 420x0.80");
+        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 304L, "fechar camada 380x0.80");
+        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 288L, "trocar pagina 360x0.80");
+        // reordenar: segurar a alca por 4 segundos
+        ok(MenuNavigation.REORDER_HOLD_MS == 4000L, "segurar 4s p/ reordenar");
+        ok(!MenuNavigation.reorderReady(0L, 3999L, 40f), "antes dos 4s nao reordena");
+        ok(MenuNavigation.reorderReady(0L, 4000L, 40f), "aos 4s arrastando reordena");
+        ok(!MenuNavigation.reorderReady(0L, 5000L, 10f), "sem arrastar nao reordena");
+
+        // pilha de telas do app inteiro: voltar um nivel por vez
+        NavStack stack = new NavStack();
+        NavStack.Entry menu = new NavStack.Entry(-1, null, null, false, false, -1);
+        NavStack.Entry pastas = new NavStack.Entry(1, null, null, false, false, -1);
+        NavStack.Entry roupas = new NavStack.Entry(1, "roupas", null, false, false, -1);
+        NavStack.Entry livros = new NavStack.Entry(3, null, null, false, false, -1);
+        ok(menu.isMenu() && !pastas.isMenu(), "entrada de menu reconhecida");
+        stack.push(menu, pastas);
+        stack.push(pastas, roupas);
+        stack.push(roupas, roupas);
+        ok(stack.depth() == 2, "mesma tela nao empilha de novo");
+        ok(stack.pop() == pastas, "volta da pasta revela Pastas");
+        ok(stack.pop() == menu, "volta de Pastas revela o menu");
+        ok(stack.pop() == null, "pilha vazia nao quebra");
+        stack.push(pastas, livros);
+        stack.dropSameAs(pastas);
+        ok(stack.depth() == 0, "voltar a tela do topo nao duplica");
+        for (int i = 0; i < NavStack.MAX_DEPTH + 10; i++) {
+            stack.push(new NavStack.Entry(i, null, null, false, false, -1),
+                    new NavStack.Entry(i + 1, null, null, false, false, -1));
+        }
+        ok(stack.depth() == NavStack.MAX_DEPTH, "teto da pilha respeitado");
 
         System.out.println("MenuMotionUpdateTest: " + checks + " checagens ok");
     }

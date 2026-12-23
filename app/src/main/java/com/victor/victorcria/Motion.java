@@ -2,7 +2,7 @@ package com.victor.victorcria;
 
 /** Linguagem única de movimento do app inteiro.
  *
- *  Velocidade 0,75 (pedido do usuário; não 0,50): toda duração-base
+ *  Velocidade 0,80x (meio-termo pedido pelo usuário; não 0,50 nem 0,75): toda duração-base
  *  de animação de interface passa por duration()/delay() aqui, então
  *  abertura, menu, troca de aba, diálogos, popups, visualizador,
  *  prancheta e mascote andam no mesmo ritmo e nenhum chamador
@@ -19,7 +19,7 @@ package com.victor.victorcria;
 final class Motion {
     private Motion() { }
 
-    static final float SPEED = 0.75f;
+    static final float SPEED = 0.80f;
 
     /** Duração efetiva de uma animação cuja base é baseMs. */
     static long duration(long baseMs) {

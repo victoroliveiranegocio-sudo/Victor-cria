@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.22.0
+- Funcoes recolhidas no submenu, pilha de navegacao com voltar
+  um nivel, animacoes a 0,80x, reordenar segurando a alca e
+  saida com mascote cansado.
+
 ## 3.21.0
 - Prancheta em paisagem pelo botao de rodar e abertura com fundo
   desfocado do app atual.

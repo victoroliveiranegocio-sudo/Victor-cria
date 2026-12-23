@@ -404,35 +404,11 @@ final class ColorsController {
         LinearLayout screenLayout = host.screenLayout();
         cv.root = screenLayout;
         screenLayout.addView(host.tabsHeader());
-        // Sub-abas por tópicos, igual às abas principais
-        LinearLayout topicChips = new LinearLayout(host);
-        topicChips.setOrientation(0);
-        topicChips.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(4));
-        String[] topics = {"🎡 Roda", "🎨 Paletas salvas", "👤 Paletas do usuário", "✏️ Meu material", "🧪 Mesclar"};
+        // tópicos recolhidos: seções moram no submenu ☰
         final ScrollView scrollView = new ElasticScrollView(host);
         cv.scroll = scrollView;
         host.currentScrollView = scrollView;
         host.applyPendingScroll(scrollView);
-        for (int ti = 0; ti < topics.length; ti++) {
-            final int topicIndex = ti;
-            Button chipBtn = host.chip(topics[ti], this.colorsTopic == ti);
-            chipBtn.setOnClickListener(v -> {
-                // sub-aba selecionada ganha enquadramento de tela cheia (só ela)
-                this.colorsTopic = (this.colorsTopic == topicIndex) ? -1 : topicIndex;
-                host.render();
-            });
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
-            chipLp.rightMargin = host.dp(6);
-            chipBtn.setLayoutParams(chipLp);
-            cv.topicChips.add(chipBtn);
-            topicChips.addView(chipBtn);
-        }
-        HorizontalScrollView topicsScroll = new ElasticHorizontalScrollView(host);
-        topicsScroll.setHorizontalScrollBarEnabled(false);
-        topicsScroll.addView(topicChips);
-        topicsScroll.post(() -> topicsScroll.scrollTo(this.colorsChipsScrollX, 0));
-        topicsScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> this.colorsChipsScrollX = x);
-        screenLayout.addView(topicsScroll);
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
         linearLayout2.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));

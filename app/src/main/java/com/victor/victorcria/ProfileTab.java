@@ -1371,7 +1371,15 @@ final class ProfileTab {
         box.setOrientation(1);
         box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         box.setPadding(host.dp(20), host.dp(14), host.dp(20), host.dp(6));
-        if (host.isPatoncio()) {
+        // mascote atual em uso, animado e cansado, acompanha a
+        // confirmação de saída (pacote instalado ou o de fábrica)
+        GifView tired = MascotCard.emotionGif(
+                host, MascotEmotions.CANSADO);
+        if (tired != null) {
+            tired.setLayoutParams(new LinearLayout.LayoutParams(
+                    host.dp(170), host.dp(170)));
+            box.addView(tired);
+        } else if (host.isPatoncio()) {
             GifView gv = new GifView(host, "mascotes/patoncio-sair.gif");
             gv.setLayoutParams(new LinearLayout.LayoutParams(host.dp(170), host.dp(170)));
             box.addView(gv);

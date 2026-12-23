@@ -67,7 +67,7 @@ must "abas após a linha também nos diálogos" "addTabsSection" ThemeDialogs.ja
 check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
 must "glifo legível por luminância do fundo" "darkBg" AppIcons.java
 must "capa de pasta proporcional sem margem negativa" "layoutCover" FolderAdapter.java
-must "retorno de menu suave" "retorno suave" MainMenuViews.java
+must "retorno de menu um nivel" "backMenuLevel" MainMenuViews.java
 must "desfoque da estampa de fundo" "backdropBlur" ThemeBackdrop.java
 must "transição da loja no deslize de imagens" "applySwipeStyle" ZoomImageView.java
 must "PDF contínuo sem encaixar página" "rolagem livre no PDF" ZoomImageView.java
@@ -112,7 +112,7 @@ must "flush completo antes de exportar" "flushAllPendingSaves" MainActivity.java
 must "capa via temporário validado" "profile-cover.tmp" MainActivity.java
 must "latch da importação em finally" "finally { countDownLatch.countDown(); }" ImportController.java
 must "mini player não ressuscita em 2º plano" "refresh atrasado não ressuscita" MiniPlayerController.java
-must "reorganizar sem chips de ordenação" "durante a reorganização a ordenação fica escondida" FolderDetailViews.java
+check "pasta sem chips de ordenacao espalhados" "chipsRow" FolderDetailViews.java
 must "lixeira definitiva poda prancheta" "pruneBoards();" Store.java
 must "miniatura espera com entrega garantida" "finishThumbLoad" ThumbLoader.java
 check "sem polling de miniatura com prazo" "waitForThumb" ThumbLoader.java
@@ -434,7 +434,7 @@ must "menu rodape versao" "footerVersion" MainMenuViews.java
 must "menu botoes lado a lado" "addGrid" MainMenuViews.java
 must "abertura cai na tela de navegacao" "openHomeMenuOnce" SplashScreen.java
 must "tela de navegacao uma vez por abertura" "homeMenuShownOnOpen" MainActivity.java
-must "menu abre direto na grade de abas" "nav.open(MenuNavigation.TABS)" MainMenuViews.java
+must "menu abre direto na grade de abas" "new MenuNavigation(MenuNavigation.TABS)" MainMenuViews.java
 must "menu sempre presente tela cheia" "vc-menu" UiChrome.java
 must "menu sempre presente prancheta cheia" "boardMenu" BoardController.java
 must "menu sempre presente visualizador" "menuButton" ViewerController.java
@@ -442,7 +442,8 @@ must "menu sempre presente leitor" "readerMenu" ReaderController.java
 must "trocar aba fecha leitor salvando pagina" "closeReaderForNavigation" ReaderController.java
 must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
 must "menu rodape versao nomeada" "versão " MainMenuViews.java
-must "animacoes velocidade 0.75" "SPEED = 0.75f" Motion.java
+must "animacoes velocidade 0.80" "SPEED = 0.80f" Motion.java
+check "animacoes sem velocidade 0.75" "SPEED = 0.75" Motion.java
 check "animacoes sem velocidade 0.50" "SPEED = 0.50" Motion.java
 must "transicoes novas na loja" "Subir suave" ThemeStore.java
 must "transicao expandir" "TRANS_EXPAND" Appearance.java
@@ -516,7 +517,7 @@ must "menu tela cheia sem sombra de cartao" "drawer.setElevation(0f)" MainMenuVi
 must "secao de abas tinta do cartao" "UiChrome.popupCardColor()" MainMenuViews.java
 check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
 if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
-# animacoes: linguagem unica a 0,75 em todos os caminhos de uso
+# animacoes: linguagem unica a 0,80x em todos os caminhos de uso
 must "curvas unicas de movimento" "MotionCurves" Motion.java
 must "pose das transicoes numa tabela so" "float.. pose" Motion.java
 must "deslize de imagens na mesma tabela" "float.. swipeStyle" Motion.java
@@ -526,8 +527,8 @@ must "transicao assentar na loja" "Assentar suave" ThemeStore.java
 must "transicao iris na loja" "Íris" ThemeStore.java
 must "teto de transicao 12" "TRANS_MAX = 12" Appearance.java
 must "tema instalavel aceita transicao 12" "in(transition, 0, 12)" ThemePack.java
-must "splash a 0.75" "Motion.duration(400L)" SplashScreen.java
-must "visualizador abre a 0.75" "Motion.duration(340L)" ViewerAnimation.java
+must "splash a 0.80" "Motion.duration(400L)" SplashScreen.java
+must "visualizador abre a 0.80" "Motion.duration(340L)" ViewerAnimation.java
 must "secao recolhivel anima" "animateSectionToggle" UiChrome.java
 must "loja troca de secao desliza" "shownSection" ThemeStore.java
 check "sem duracao crua no visualizador" "setDuration(340L)" ViewerAnimation.java
@@ -583,6 +584,26 @@ must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
 must "splash recaptura capa foto" "Motion.delay(550L)" SplashScreen.java
 must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
 check "splash sem fundo da tela antiga" "host.captureBlurredBackdrop()" SplashScreen.java
+# pilha menu/submenu/escolha + telas: voltar um nivel, tela limpa
+must "camadas do menu empilhadas" "pushFrame" MainMenuViews.java
+must "voltar desce um nivel do menu" "backMenuLevel" MainMenuViews.java
+must "escolha empilhada com atual" "showChoice" MainMenuViews.java
+must "acao fica no menu p/ dialogo" "MenuAction.stay" MainMenuViews.java
+must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
+must "pilha de telas do app" "NavStack" NavStack.java
+must "voltar de aba vai ao menu-base" "showMainMenu(this, true)" MainActivity.java
+must "saida so do menu-base" "frame.base" MainMenuViews.java
+must "mascote cansado na saida" "MascotEmotions.CANSADO" ProfileTab.java
+must "alca reordenar 3 tracinhos" "Segurar para reordenar" MainMenuViews.java
+must "segurar 4s reordenar" "REORDER_HOLD_MS = 4000L" MenuNavigation.java
+must "reordenar tempo real" "preview(target)" MainMenuViews.java
+check "sem toggle flutuante antigo" "addFloatingToggle(frameLayout" BoardController.java
+check "sem toggle flutuante leitor" "addFloatingToggle(frameLayout" ReaderController.java
+check "pastas sem chips espalhados" "chipsRow" FolderImageTabs.java
+check "livros sem chips espalhados" "chipsRow" ReaderController.java
+check "cabecalho sem paleta duplicada" "Button palette" UiChrome.java
+must "busca pelo submenu pastas" "Buscar nas suas pastas" MainMenuViews.java
+must "ordenacao escolha com atual" "MenuAction.choice" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

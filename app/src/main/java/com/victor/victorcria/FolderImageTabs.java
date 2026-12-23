@@ -38,12 +38,6 @@ final class FolderImageTabs {
                     m203lambda$showFoldersTab$14$comvictorvictorcriaMainActivity(host, (String) obj);
                 }
             }));
-            if (host.openMenus.contains("pastas")) screenLayout.addView(host.chipsRow(new String[]{"Recentes", "A–Z", "Mais imagens", "Minha ordem"}, host.sortMode, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda26
-                @Override // java.util.function.Consumer
-                public final void accept(Object obj) {
-                    m204lambda$showFoldersTab$15$comvictorvictorcriaMainActivity(host, (Integer) obj);
-                }
-            }));
         }
         FrameLayout frameLayout = new FrameLayout(host);
         GridView gridView = new ElasticGridView(host);
@@ -76,11 +70,10 @@ final class FolderImageTabs {
             }
         });
         frameLayout.addView(gridView, new FrameLayout.LayoutParams(-1, -1));
-        TextView emptyMessage = host.emptyMessage(host.store.topics.isEmpty() ? "Nenhuma pasta ainda.\n\nToque no + para criar sua primeira pasta e encher de referências da galeria." : "Nenhuma pasta encontrada para essa busca.");
+        TextView emptyMessage = host.emptyMessage(host.store.topics.isEmpty() ? "Nenhuma pasta ainda.\n\nToque no ☰ e em \"Nova pasta\" para criar sua primeira pasta e encher de referências da galeria." : "Nenhuma pasta encontrada para essa busca.");
         host.folderEmpty = emptyMessage;
         frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
         screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        host.addFloatingToggle(frameLayout, "pastas");
         host.contentFrame.addView(screenLayout);
         host.refreshFilteredTopics();
         host.retainScreen("pastas", sig, screenLayout, gridView,
@@ -106,13 +99,6 @@ final class FolderImageTabs {
                 m208lambda$showImagesTab$29$comvictorvictorcriaMainActivity(host, (String) obj);
             }
         }));
-        boolean z = host.onlyWithNotes;
-        if (host.openMenus.contains("imagens")) screenLayout.addView(host.chipsRow(new String[]{"Todas", "Com notas"}, z ? 1 : 0, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda11
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                m209lambda$showImagesTab$30$comvictorvictorcriaMainActivity(host, (Integer) obj);
-            }
-        }));
         FrameLayout frameLayout = new FrameLayout(host);
         GridView imageGrid = host.imageGrid();
         ImageGridAdapter imageGridAdapter = new ImageGridAdapter(host, host.filteredImages, false);
@@ -136,7 +122,6 @@ final class FolderImageTabs {
         host.imageEmpty = emptyMessage;
         frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
         screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        host.addFloatingToggle(frameLayout, "imagens");
         host.contentFrame.addView(screenLayout);
         host.refreshFilteredImages();
         host.retainScreen("imagens", sig, screenLayout, imageGrid,

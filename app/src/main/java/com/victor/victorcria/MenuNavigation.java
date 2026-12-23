@@ -6,16 +6,71 @@ import java.util.List;
 /** Caminho dentro do menu ☰: páginas (início, funções da tela,
  *  abas do app) com voltar e avançar sem perder o caminho anterior.
  *  Abrir uma página nova depois de voltar descarta o avanço, como
- *  num navegador. Lógica pura, testável sem Android. */
+ *  num navegador. Também guarda a pilha de camadas do menu
+ *  (submenu da aba → menu em tela cheia → escolha): todo
+ *  retrocesso — botão/gesto do celular, toque fora ou Voltar do
+ *  cartão — desce exatamente um nível e revela a camada anterior
+ *  já montada, nunca pula direto ao conteúdo. Lógica pura,
+ *  testável sem Android. */
 final class MenuNavigation {
     static final String HOME = "inicio";
     static final String ACTIONS = "funcoes";
     static final String TABS = "abas";
 
+    // camadas empilhadas do menu (submenu é a base sobre o conteúdo)
+    static final int LEVEL_SUBMENU = 0;
+    static final int LEVEL_MAIN = 1;
+    static final int LEVEL_CHOICE = 2;
+
+    // durações-base das transições do menu (Motion aplica 0,80x):
+    // abrir/fechar/trocar de camada no mesmo ritmo suave nos dois
+    // sentidos, sem o corte rápido que parecia duro
+    static final long OPEN_BASE_MS = 420L;
+    static final long CLOSE_BASE_MS = 380L;
+    static final long PAGE_BASE_MS = 360L;
+
+    private final List<Integer> levels = new ArrayList<>();
+
+    int levelDepth() { return levels.size(); }
+
+    int topLevel() {
+        return levels.isEmpty() ? -1 : levels.get(levels.size() - 1);
+    }
+
+    void pushLevel(int level) { levels.add(level); }
+
+    /** Um nível de retrocesso na pilha do menu: devolve a camada
+     *  que saiu, ou -1 se não havia camada (aí o voltar segue
+     *  para a pilha de telas do app). */
+    int popLevel() {
+        if (levels.isEmpty()) return -1;
+        return levels.remove(levels.size() - 1);
+    }
+
+    void clearLevels() { levels.clear(); }
+
     private final List<String> history = new ArrayList<>();
     private int index = 0;
 
     MenuNavigation() { history.add(HOME); }
+
+    /** Nasce direto numa página como raiz do caminho: voltar
+     *  dela desce para a camada anterior da pilha do menu, sem
+     *  página intermediária que o usuário nunca viu. */
+    MenuNavigation(String startPage) {
+        history.add(startPage == null ? HOME : startPage);
+    }
+
+    /** Tempo de segurar antes de o arrastar virar reordenar
+     *  (abas/funções): segurança contra arrasto acidental ao
+     *  rolar/tocar — antes bastava mover 24dp, sem tempo nenhum. */
+    static final long REORDER_HOLD_MS = 4000L;
+
+    static boolean reorderReady(long downTimeMs, long nowMs,
+                                float distanceDp) {
+        return nowMs - downTimeMs >= REORDER_HOLD_MS
+                && distanceDp > 24f;
+    }
 
     String current() { return history.get(index); }
     boolean canBack() { return index > 0; }

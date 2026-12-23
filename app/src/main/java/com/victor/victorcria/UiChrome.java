@@ -486,24 +486,8 @@ final class UiChrome {
             }
         });
         linearLayout.addView(editText, new LinearLayout.LayoutParams(0, host.dp(52), 1.0f));
-        VcButton button = new VcButton(host);
-        button.iconOnlyBtn = true;
-        applyAppIcon(host, button, "+", 34, 0);
-        button.setTextSize(28.0f);
-        button.setTextColor(Ui.ACCENT_TEXT);
-        button.setBackground(iconOnlyBg());
-        button.setElevation(0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-        layoutParams.leftMargin = host.dp(10);
-        button.setLayoutParams(layoutParams);
-        button.setPadding(0, 0, 0, 0);
-        button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda195
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                runnable.run();
-            }
-        });
-        linearLayout.addView(button);
+        // sem botão + ao lado: adicionar/nova mora no submenu ☰,
+        // a busca aberta é só o campo (modo ativo)
         return linearLayout;
     }
 
@@ -721,18 +705,8 @@ final class UiChrome {
                 : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
         titleView.setTextColor(ColorUtil.contrastText(headerBg));
         subView.setTextColor(ColorUtil.dimText(headerBg));
-        Button palette = chip(host, "🎨", false);
-        refreshIconBg(host, palette, headerBg);
-        palette.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
-        palette.setOnClickListener(v -> host.showThemePicker());
-        bar.addView(palette);
-        Button eye = chip(host, "👁️", false);
-        refreshIconBg(host, eye, headerBg);
-        eye.setOnClickListener(v -> host.toggleAppFullscreen());
-        LinearLayout.LayoutParams eyeLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-        eyeLp.leftMargin = host.dp(8);
-        eye.setLayoutParams(eyeLp);
-        bar.addView(eye);
+        // loja de temas e tela cheia moram no submenu ☰: o
+        // cabeçalho fica limpo, só avatar, título e ☰
         // ☰ no canto superior direito: submenu da aba em pop-up de canto
         Button menu = chip(host, "☰", false);
         refreshIconBg(host, menu, headerBg);
@@ -798,6 +772,7 @@ final class UiChrome {
                 // de fundo nitido); FLAG_BLUR_BEHIND sozinho nao
                 // desfoca fora da janela e o HyperOS pode desliga-lo
                 attachDialogBackdrop(host, d);
+                trackMenuDialog(host, d);
                 d.show();
                 stylePopup(host, d);
                 return d;
@@ -809,6 +784,7 @@ final class UiChrome {
                 prepareDialogWindow(host, d);
                 d.setOnShowListener(dlg -> {
                     attachDialogBackdrop(host, d);
+                    trackMenuDialog(host, d);
                     stylePopup(host, d);
                 });
                 return d;
@@ -840,11 +816,36 @@ final class UiChrome {
      *  pode desligar blur entre janelas. O overlay sai sozinho
      *  quando a janela do dialogo desanexa (fechar/cancelar/
      *  voltar), sem depender do OnDismissListener de cada tela. */
+    /** Diálogo aberto com o menu embaixo é um nível acima dele
+     *  na pilha: voltar/cancelar fecha só o diálogo e revela o
+     *  menu; concluir navegando fecha a pilha (ver
+     *  MainMenuViews.onMenuStayDialogClosed). */
+    static void trackMenuDialog(MainActivity host, AlertDialog dialog) {
+        if (host.menuFrames.isEmpty()) return;
+        host.menuStayDialogs++;
+        dialog.getWindow().getDecorView()
+                .addOnAttachStateChangeListener(
+                        new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { }
+            @Override public void onViewDetachedFromWindow(View v) {
+                host.menuStayDialogs =
+                        Math.max(0, host.menuStayDialogs - 1);
+                host.onMenuStayDialogClosed();
+            }
+        });
+    }
+
     static void attachDialogBackdrop(MainActivity host, AlertDialog dialog) {
         try {
             if (host.root == null || host.socialWebOpen) return;
-            android.graphics.Bitmap bmp = BlurUtil.captureBlurred(
-                    host.root, Ui.BG);
+            // fundo é o conteúdo, sem as camadas do menu por cima
+            java.util.List<View> excluded = new java.util.ArrayList<>();
+            for (MainMenuViews.MenuFrame f : host.menuFrames) {
+                if (f.overlay != null) excluded.add(f.overlay);
+            }
+            android.graphics.Bitmap bmp =
+                    BlurUtil.captureBlurredExcluding(host.root, Ui.BG,
+                            excluded.toArray(new View[0]));
             if (bmp == null) return;
             BlurUtil.boxBlur(bmp, 3);
             android.widget.FrameLayout overlay =

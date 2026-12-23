@@ -815,7 +815,7 @@ final class BoardController {
         fsButton.setLayoutParams(fsParams);
         fsButton.setOnClickListener(v -> { host.boardFullscreen = !host.boardFullscreen; host.render(); });
         linearLayout.addView(fsButton);
-        if (!host.boardFullscreen && host.openMenus.contains("prancheta")) screenLayout.addView(linearLayout);
+        // barra superior recolhida: funções moram no submenu ☰
         FrameLayout frameLayout = new FrameLayout(host);
         // reutiliza a mesma BoardView entre renders: sem vazar pool de
         // threads a cada render e sem perder o cache de thumbs
@@ -833,7 +833,7 @@ final class BoardController {
             host.boardConnectModeSaved = false;
         }
         if (board.items.isEmpty()) {
-            TextView emptyMessage = host.emptyMessage("Prancheta vazia.\n\nAbra uma pasta, toque em \"Selecionar\", escolha as imagens e envie para esta prancheta.");
+            TextView emptyMessage = host.emptyMessage("Prancheta vazia.\n\nAbra uma pasta, toque no ☰ e em \"Selecionar\", escolha as imagens e envie para esta prancheta.");
             emptyMessage.setClickable(false);
             FrameLayout.LayoutParams layoutParams4 = new FrameLayout.LayoutParams(-1, -2);
             layoutParams4.gravity = 17;
@@ -932,10 +932,6 @@ final class BoardController {
                 ((Button) child).setMinHeight(host.dp(64));
             }
         }
-        if (!host.boardFullscreen && host.openMenus.contains("prancheta")) {
-            screenLayout.addView(text);
-            screenLayout.addView(linearLayout2);
-        }
         // rodar p/ paisagem: celular com setas horária/anti-horária
         // no canto superior esquerdo da prancheta (tela livre, os
         // submenus moram no ☰ da direita); em paisagem o desenho
@@ -970,7 +966,6 @@ final class BoardController {
             host.toggleBoardLandscape();
         });
         frameLayout.addView(rotateBoard);
-        host.addFloatingToggle(frameLayout, "prancheta");
         host.contentFrame.addView(screenLayout);
         host.updateBoardToolbar();
     }

@@ -472,17 +472,6 @@ final class TabsController {
         sb2.append(" · apaga de vez depois de 30 dias");
         linearLayout2.addView(host.text(sb2.toString(), 13.0f, Ui.TEXT_DIM, false));
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        if (trashCount > 0) {
-            Button chip = host.chip("Esvaziar", false);
-            chip.setTextColor(Ui.DANGER);
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda66
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(trashCount, view);
-                }
-            });
-            linearLayout.addView(chip);
-        }
         Button trashMenu = host.bigButton("☰", false);
         trashMenu.setTextSize(20.0f);
         LinearLayout.LayoutParams trashMenuLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));

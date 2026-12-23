@@ -51,6 +51,7 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/BoardOrientation.java \
   app/src/test/java/com/victor/victorcria/BoardOrientationTest.java \
   app/src/main/java/com/victor/victorcria/MenuNavigation.java \
+  app/src/main/java/com/victor/victorcria/NavStack.java \
   app/src/main/java/com/victor/victorcria/UpdateCheckPolicy.java \
   app/src/test/java/com/victor/victorcria/MenuMotionUpdateTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest

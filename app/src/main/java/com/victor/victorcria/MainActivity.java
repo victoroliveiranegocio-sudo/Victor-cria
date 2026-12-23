@@ -187,6 +187,19 @@ public class MainActivity extends Activity {
     View mainMenuScrim;
     Bitmap mainMenuBlurBitmap;
     boolean mainMenuClosing = false;
+    // pilha de camadas do menu (submenu -> menu -> escolha) e
+    // pilha de telas do app inteiro: todo retrocesso desce um
+    // nível e retorna ao acesso anterior, nunca pula ao conteúdo
+    final java.util.List<MainMenuViews.MenuFrame> menuFrames =
+            new java.util.ArrayList<>();
+    final MenuNavigation menuLevels = new MenuNavigation();
+    final NavStack navStack = new NavStack();
+    NavStack.Entry lastNavEntry = null;
+    boolean suppressNavPush = false;
+    // ação do menu que abre diálogo/seletor: o menu fica embaixo
+    // como acesso anterior; voltar do diálogo revela o menu
+    String menuStayNavKey = null;
+    int menuStayDialogs = 0;
     boolean splashShowing = false;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
@@ -481,7 +494,7 @@ public class MainActivity extends Activity {
     final java.util.Set<String> openMenus = new java.util.HashSet<>();
 
     // Linguagem única de movimento: curvas e poses vêm de
-    // Motion/MotionCurves (0,75), iguais em ida e retorno
+    // Motion/MotionCurves (0,80x), iguais em ida e retorno
     android.view.animation.Interpolator motionDecelerate() {
         return MotionCurves.OUT;
     }
@@ -1813,6 +1826,8 @@ public class MainActivity extends Activity {
         getWindow().addFlags(
                 android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         accumulateStudyTime();
+        // pilha de navegação: avanço de tela guarda o acesso anterior
+        trackNavAdvance();
         // paisagem/retrato travado só na prancheta aberta; sair
         // para lista/outra aba libera, voltar reaplica a escolha
         syncBoardOrientation();
@@ -2455,8 +2470,13 @@ public class MainActivity extends Activity {
      *  foto de fundo sumia do desfoque. */
     Bitmap captureBlurredBackdrop() {
         if (this.root == null) return null;
+        java.util.List<View> excluded = new java.util.ArrayList<>();
+        for (MainMenuViews.MenuFrame f : this.menuFrames) {
+            if (f.overlay != null) excluded.add(f.overlay);
+        }
+        excluded.add(this.splashView);
         return BlurUtil.captureBlurredExcluding(this.root, Ui.BG,
-                this.mainMenuOverlay, this.splashView);
+                excluded.toArray(new View[0]));
     }
 
     /** Fundo da abertura: mesma raiz atual, mas COM o menu em tela
@@ -3076,10 +3096,98 @@ public class MainActivity extends Activity {
         return doHandleBack();
     }
 
+    /** Foto da tela atual para a pilha de navegação. */
+    NavStack.Entry navEntryNow() {
+        return new NavStack.Entry(this.tab,
+                this.currentTopic == null ? null : this.currentTopic.id,
+                this.currentBoard == null ? null : this.currentBoard.id,
+                this.boardOpen, this.trashOpen,
+                this.colorsController.colorsTopic);
+    }
+
+    String navKeyNow() { return navEntryNow().key(); }
+
+    /** Registra o avanço de tela: o acesso anterior entra na
+     *  pilha para o voltar retornar exatamente a ele. Chamado
+     *  pelo render quando a tela muda; retrocesso marca
+     *  suppressNavPush para não empilhar a tela da qual saiu. */
+    void trackNavAdvance() {
+        NavStack.Entry now = navEntryNow();
+        if (this.lastNavEntry != null && !this.suppressNavPush
+                && !this.splashShowing) {
+            this.navStack.push(this.lastNavEntry, now);
+        }
+        this.suppressNavPush = false;
+        this.lastNavEntry = now;
+        this.navStack.dropSameAs(now);
+    }
+
+    /** Um nível de retrocesso entre telas: restaura o acesso
+     *  anterior da pilha (aba/pasta/prancheta/lixeira/cores),
+     *  com a tela viva retida e a rolagem onde parou. */
+    private boolean popNavStack() {
+        NavStack.Entry prev = this.navStack.pop();
+        if (prev == null) return false;
+        if (prev.isMenu()) {
+            // acesso anterior era o menu: ele volta por cima da
+            // aba atual como menu-base; só dele o voltar pede
+            // confirmação de saída
+            MainMenuViews.showMainMenu(this, true);
+            return true;
+        }
+        this.suppressNavPush = true;
+        this.exitSelection();
+        this.reorderImagesMode = false;
+        this.reorderFoldersMode = false;
+        this.appFullscreen = false;
+        this.boardFullscreen = false;
+        this.tab = prev.tab;
+        this.currentTopic = null;
+        if (prev.topicId != null) {
+            for (Store.Topic t : this.store.topics) {
+                if (prev.topicId.equals(t.id)) {
+                    this.currentTopic = t;
+                    break;
+                }
+            }
+            if (this.currentTopic == null) this.tab = TAB_FOLDERS;
+        }
+        if (prev.boardId != null) {
+            for (Store.Board b : this.store.boards) {
+                if (prev.boardId.equals(b.id)) {
+                    this.currentBoard = b;
+                    break;
+                }
+            }
+        }
+        this.boardOpen = prev.boardOpen && this.currentBoard != null
+                && this.store.boards.contains(this.currentBoard);
+        this.trashOpen = prev.trashOpen;
+        this.colorsController.colorsTopic = prev.colorsTopic;
+        render();
+        return true;
+    }
+
     private boolean doHandleBack() {
         if (this.splashShowing) return true; // voltar não age atrás da tela de início
+        // camada mais interna primeiro: escolha -> menu -> submenu,
+        // um nível por aperto, revelando o acesso anterior montado
         if (this.mainMenuOverlay != null) {
-            closeMainMenuAnimated(null);
+            MainMenuViews.backMenuLevel(this);
+            return true;
+        }
+        // busca aberta pelo submenu: voltar recolhe a busca e
+        // retorna ao submenu (acesso anterior), não ao conteúdo
+        if (!this.openMenus.isEmpty() && this.currentTopic == null
+                && !this.socialWebOpen
+                && !this.readerController.readerOpen) {
+            this.openMenus.clear();
+            this.query = "";
+            this.refreshFilteredTopics();
+            this.refreshFilteredImages();
+            this.readerController.refreshFilteredBooks();
+            render();
+            showTabSubmenu();
             return true;
         }
         if (this.notesPopup != null && this.notesPopup.isShowing()) {
@@ -3121,6 +3229,8 @@ public class MainActivity extends Activity {
             return true;
         }
         if (this.trashOpen) {
+            if (popNavStack()) return true;
+            this.suppressNavPush = true;
             this.trashOpen = false;
             this.tab = TAB_PROFILE;
             render();
@@ -3141,24 +3251,33 @@ public class MainActivity extends Activity {
             render();
             return true;
         }
+        // entre telas: voltar sempre ao acesso anterior da pilha
+        // (aba anterior, pasta, prancheta, lixeira, tópico), um
+        // nível por aperto — nunca pula direto nem fecha
+        if (popNavStack()) return true;
         if (this.currentTopic != null) {
+            this.suppressNavPush = true;
             this.currentTopic = null;
             this.tab = TAB_FOLDERS;
             render();
             return true;
         }
         if (this.tab == TAB_BOARD && this.boardOpen) {
+            this.suppressNavPush = true;
             this.boardOpen = false;
             render();
             return true;
         }
         if (this.tab == TAB_COLORS && this.colorsController.colorsTopic > 0) {
+            this.suppressNavPush = true;
             this.colorsController.colorsTopic = 0;
             render();
             return true;
         }
-        // tela principal: sair só com confirmação do mascote
-        confirmExit();
+        // raiz das telas: voltar de uma aba redireciona ao menu
+        // (menu-base), nunca direto à confirmação de saída —
+        // ela só aparece voltando a partir do menu-base
+        MainMenuViews.showMainMenu(this, true);
         return true;
     }
 
@@ -3181,6 +3300,10 @@ public class MainActivity extends Activity {
         MainMenuViews.showMainMenu(this);
     }
 
+    void onMenuStayDialogClosed() {
+        MainMenuViews.onMenuStayDialogClosed(this);
+    }
+
     /** ☰ da aba: pop-up de canto no superior direito com as
      *  funções da tela em uso (a navegação em tela cheia continua
      *  dentro dele, em "Abas do app", e ao abrir o app). */
@@ -3194,7 +3317,7 @@ public class MainActivity extends Activity {
     void openHomeMenuOnce() {
         if (this.homeMenuShownOnOpen) return;
         this.homeMenuShownOnOpen = true;
-        showMainMenu();
+        MainMenuViews.showMainMenu(this, true);
     }
 
     /** 🎨 Paleta do app: cores de fundo, superfícies/abas e destaque. */
@@ -3761,7 +3884,7 @@ public class MainActivity extends Activity {
     }
 
     /** Fecha encolhendo de volta para a miniatura de origem. */
-    private void closeViewerAnimated() {
+    void closeViewerAnimated() {
         this.viewerController.closeAnimated();
     }
 
@@ -3932,6 +4055,17 @@ public class MainActivity extends Activity {
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
+        handleActivityResult(i, i2, intent);
+        // seletor aberto a partir do menu: cancelar retorna ao
+        // menu (acesso anterior, ele ficou embaixo); concluir
+        // fecha a pilha e revela a tela com o resultado
+        if (!this.menuFrames.isEmpty() && i2 == RESULT_OK
+                && this.menuStayDialogs <= 0) {
+            MainMenuViews.closeMainMenuAnimated(this, null);
+        }
+    }
+
+    private void handleActivityResult(int i, int i2, Intent intent) {
         Store.Topic topic;
         Uri[] uriArr;
         super.onActivityResult(i, i2, intent);

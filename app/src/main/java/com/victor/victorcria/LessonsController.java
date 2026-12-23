@@ -329,7 +329,7 @@ final class LessonsController {
 
             this.lessonSearching = false;
 
-            this.lessonStatus = "⚠ Sem internet agora. A busca de aulas precisa de internet — o resto do app (pastas, prancheta, livros, cores) continua funcionando offline, e suas aulas favoritas ficam listadas no botão ★ Favoritas.";
+            this.lessonStatus = "⚠ Sem internet agora. A busca de aulas precisa de internet — o resto do app (pastas, prancheta, livros, cores) continua funcionando offline, e suas aulas favoritas ficam listadas no ☰, em ★ Favoritas.";
 
             host.tab = host.TAB_LESSONS;
 
@@ -406,6 +406,7 @@ final class LessonsController {
     }
 
     private void styleLessonChip(Button chip, String label, boolean selected) {
+        if (chip == null) return; // chips recolhidos p/ submenu
         host.applyAppIcon(chip, label, 24,
                 selected ? Ui.ACCENT : Ui.SURFACE_ALT);
         chip.setTextColor(ColorUtil.contrastText(
@@ -587,65 +588,7 @@ final class LessonsController {
 
         });
 
-        LinearLayout linearLayout2 = new LinearLayout(host);
-
-        linearLayout2.setOrientation(0);
-
-        linearLayout2.setPadding(0, host.dp(10), 0, host.dp(host.TAB_LESSONS));
-
-        Button chip = host.chip((this.prioritizePt ? "✓ " : "").concat("Priorizar português"), this.prioritizePt);
-
-        lv.prioritizeChip = chip;
-
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda124
-
-            @Override // android.view.View.OnClickListener
-
-            public final void onClick(View view) {
-
-                m215lambda$showLessonsTab$194$comvictorvictorcriaMainActivity(view);
-
-            }
-
-        });
-
-        linearLayout2.addView(chip);
-
-        StringBuilder sb = new StringBuilder();
-
-        sb.append(this.showFavoriteLessons ? "✓ " : "");
-
-        sb.append("★ Favoritas (");
-
-        sb.append(host.store.favoriteLessons.size());
-
-        sb.append(")");
-
-        Button chip2 = host.chip(sb.toString(), this.showFavoriteLessons);
-
-        lv.favoritesChip = chip2;
-
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
-
-        layoutParams2.leftMargin = host.dp(8);
-
-        chip2.setLayoutParams(layoutParams2);
-
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda125
-
-            @Override // android.view.View.OnClickListener
-
-            public final void onClick(View view) {
-
-                m216lambda$showLessonsTab$195$comvictorvictorcriaMainActivity(view);
-
-            }
-
-        });
-
-        linearLayout2.addView(chip2);
-
-        linearLayout.addView(linearLayout2);
+        // Priorizar/Favoritas moram no submenu ☰
 
         TextView text2 = host.text(this.lessonStatus, 13.0f, Ui.SELECT, false);
 

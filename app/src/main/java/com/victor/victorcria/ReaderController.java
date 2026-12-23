@@ -1270,7 +1270,7 @@ final class ReaderController {
 
         if (!hasBookFolderPermission()) {
 
-            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
+            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque no ☰ e em \"Trocar pasta\" e escolha a pasta de novo.";
 
             host.render();
 
@@ -1457,7 +1457,7 @@ final class ReaderController {
 
         this.readerTopBar = linearLayout;
 
-        linearLayout.setVisibility(host.openMenus.contains("livro") ? 0 : 8);
+        linearLayout.setVisibility(8); // funções no submenu ☰
 
         frameLayout.addView(linearLayout);
 
@@ -1535,7 +1535,7 @@ final class ReaderController {
 
         this.readerBottomBar = linearLayout2;
 
-        linearLayout2.setVisibility(host.openMenus.contains("livro") ? 0 : 8);
+        linearLayout2.setVisibility(8);
 
         frameLayout.addView(linearLayout2);
 
@@ -1551,11 +1551,10 @@ final class ReaderController {
 
         this.readerHint = text3;
 
-        text3.setVisibility(host.openMenus.contains("livro") ? 0 : 8);
+        text3.setVisibility(8);
 
         frameLayout.addView(text3, layoutParams6);
 
-        host.addFloatingToggle(frameLayout, "livro");
 
         Button readerOptions = host.bigButton("📖", true);
 
@@ -1728,12 +1727,12 @@ final class ReaderController {
                 && !host.store.booksFolderUri.isEmpty();
         if (hasFolder && !hasBookFolderPermission()
                 && this.bookFolderWarning.isEmpty()) {
-            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
+            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque no ☰ e em \"Trocar pasta\" e escolha a pasta de novo.";
         }
         String sig = host.retainedSignature("livros|" + host.query + "|"
                 + this.bookSortMode + "|" + host.store.booksFolderUri
                 + "|" + host.store.booksFolderName
-                + "|" + this.bookFolderWarning);
+                + "|" + this.bookFolderWarning + "|" + host.openMenus.contains("livros"));
         if (host.revealRetained("livros", sig)) return;
 
         host.clearContentFrame();
@@ -1742,7 +1741,7 @@ final class ReaderController {
 
         screenLayout.addView(host.tabsHeader());
 
-        screenLayout.addView(host.searchRow("Buscar nos seus livros", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda212
+        if (host.openMenus.contains("livros") || !host.query.isEmpty()) screenLayout.addView(host.searchRow("Buscar nos seus livros", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda212
 
             @Override // java.lang.Runnable
 
@@ -1768,7 +1767,7 @@ final class ReaderController {
 
         if (z && !hasBookFolderPermission() && this.bookFolderWarning.isEmpty()) {
 
-            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque em \"Trocar pasta\" e escolha a pasta de novo.";
+            this.bookFolderWarning = "Perdi o acesso à pasta escolhida. Toque no ☰ e em \"Trocar pasta\" e escolha a pasta de novo.";
 
         }
 
@@ -1791,11 +1790,6 @@ final class ReaderController {
             text.setEllipsize(TextUtils.TruncateAt.END);
 
             linearLayout.addView(text);
-
-        } else {
-
-            linearLayout.addView(host.text("Lidos direto da pasta, sem copiar.", 13.0f, Ui.TEXT_DIM, false));
-
         }
 
         if (!this.bookFolderWarning.isEmpty()) {
@@ -1808,119 +1802,7 @@ final class ReaderController {
 
         }
 
-        LinearLayout linearLayout2 = new LinearLayout(host);
-
-        linearLayout2.setOrientation(0);
-
-        linearLayout2.setPadding(0, host.dp(8), 0, 0);
-
-        Button bigButton = host.bigButton(z ? "📁  Trocar pasta" : "📁  Escolher pasta", true);
-
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda214
-
-            @Override // android.view.View.OnClickListener
-
-            public final void onClick(View view) {
-
-                m158lambda$showBooksTab$85$comvictorvictorcriaMainActivity(view);
-
-            }
-
-        });
-
-        linearLayout2.addView(bigButton, new LinearLayout.LayoutParams(0, host.dp(54), 1.0f));
-
-        if (z) {
-
-            Button bigButton2 = host.bigButton("↻  Atualizar", false);
-
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(54));
-
-            layoutParams.leftMargin = host.dp(8);
-
-            bigButton2.setLayoutParams(layoutParams);
-
-            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda215
-
-                @Override // android.view.View.OnClickListener
-
-                public final void onClick(View view) {
-
-                    m159lambda$showBooksTab$86$comvictorvictorcriaMainActivity(view);
-
-                }
-
-            });
-
-            linearLayout2.addView(bigButton2);
-
-        }
-
-        linearLayout.addView(linearLayout2);
-
-        LinearLayout linearLayout3 = new LinearLayout(host);
-
-        linearLayout3.setOrientation(0);
-
-        linearLayout3.setPadding(0, host.dp(8), 0, 0);
-
-        Button chip = host.chip("+ PDFs individuais", false);
-
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda216
-
-            @Override // android.view.View.OnClickListener
-
-            public final void onClick(View view) {
-
-                m160lambda$showBooksTab$87$comvictorvictorcriaMainActivity(view);
-
-            }
-
-        });
-
-        linearLayout3.addView(chip);
-
-        if (z) {
-
-            Button chip2 = host.chip("Remover pasta", false);
-
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
-
-            layoutParams2.leftMargin = host.dp(8);
-
-            chip2.setLayoutParams(layoutParams2);
-
-            chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda217
-
-                @Override // android.view.View.OnClickListener
-
-                public final void onClick(View view) {
-
-                    m161lambda$showBooksTab$88$comvictorvictorcriaMainActivity(view);
-
-                }
-
-            });
-
-            linearLayout3.addView(chip2);
-
-        }
-
-        linearLayout.addView(linearLayout3);
-
         screenLayout.addView(linearLayout);
-
-        screenLayout.addView(host.chipsRow(new String[]{"Recentes", "A–Z", "Mais páginas"}, this.bookSortMode, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda218
-
-            @Override // java.util.function.Consumer
-
-            public final void accept(Object obj) {
-
-                m162lambda$showBooksTab$89$comvictorvictorcriaMainActivity((Integer) obj);
-
-            }
-
-        }));
 
         FrameLayout frameLayout = new FrameLayout(host);
 
@@ -1978,7 +1860,7 @@ final class ReaderController {
 
         host.registerGrid(gridView);
 
-        TextView emptyMessage = host.emptyMessage(z ? "Nenhum PDF encontrado nesta pasta.\n\nSe você colocou livros novos nela, toque em \"↻ Atualizar\"." : "Nenhum livro ainda.\n\nToque em \"Escolher pasta\" e aponte para a pasta onde estão seus PDFs de arte — incluindo subpastas, sem limite de quantidade.");
+        TextView emptyMessage = host.emptyMessage(z ? "Nenhum PDF encontrado nesta pasta.\n\nSe você colocou livros novos nela, toque no ☰ e em \"↻ Atualizar\"." : "Nenhum livro ainda.\n\nToque no ☰ e em \"Escolher pasta\" e aponte para a pasta onde estão seus PDFs de arte — incluindo subpastas, sem limite de quantidade.");
 
         this.bookEmpty = emptyMessage;
 

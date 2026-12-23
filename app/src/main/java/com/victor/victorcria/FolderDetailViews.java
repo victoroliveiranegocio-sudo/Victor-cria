@@ -56,7 +56,7 @@ final class FolderDetailViews {
         StringBuilder sb = new StringBuilder();
         sb.append(size);
         sb.append(size == 1 ? " imagem" : " imagens");
-        sb.append(host.reorderImagesMode ? " · reorganizando" : " · segure numa imagem para opções");
+        if (host.reorderImagesMode) sb.append(" · reorganizando");
         final TextView subtitle = host.text(sb.toString(), 13.0f, Ui.TEXT_DIM, false);
         linearLayout2.addView(subtitle);
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
@@ -70,20 +70,11 @@ final class FolderDetailViews {
         if (host.reorderImagesMode) {
             screenLayout.addView(host.reorderBanner("Reorganizando imagens\nSegure e arraste para mover"));
         }
-        // durante a reorganização a ordenação fica escondida: os índices
-        // do arrastar são os da ordem manual, trocar a ordenação no meio
-        // moveria as imagens erradas
-        if (!host.reorderImagesMode) {
-            screenLayout.addView(host.chipsRow(new String[]{"Minha ordem", "A–Z", "Z–A", "Criação ↑", "Criação ↓", "Data ↑", "Data ↓"}, host.imageSortMode, (Consumer<Integer>) mode -> {
-                host.imageSortMode = mode;
-                host.render();
-            }));
-        }
         final ArrayList arrayList = host.folderImageRefs(topic);
         final GridView[] detailGrid = new GridView[1];
         final ImageGridAdapter[] detailAdapter = new ImageGridAdapter[1];
         if (arrayList.isEmpty()) {
-            screenLayout.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            screenLayout.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque no ☰ e em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new LinearLayout.LayoutParams(-1, 0, 1.0f));
         } else {
             GridView imageGrid = host.imageGrid();
             detailGrid[0] = imageGrid;
@@ -176,43 +167,6 @@ final class FolderDetailViews {
                 linearLayout5.addView(host.sendToBoardButton);
                 linearLayout3.addView(linearLayout5);
                 screenLayout.addView(linearLayout3);
-            } else {
-                LinearLayout linearLayout6 = new LinearLayout(host);
-                linearLayout6.setOrientation(0);
-                linearLayout6.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
-                Button bigButton4 = host.bigButton("+  Adicionar imagens", true);
-                bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda110
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        m198lambda$showFolderDetail$44$comvictorvictorcriaMainActivity(host, topic, view);
-                    }
-                });
-                linearLayout6.addView(bigButton4, new LinearLayout.LayoutParams(0, host.dp(54), 1.0f));
-                Button bigButton5 = host.bigButton("Arquivos", false);
-                LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-2, host.dp(54));
-                layoutParams4.leftMargin = host.dp(8);
-                bigButton5.setLayoutParams(layoutParams4);
-                bigButton5.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda100
-                    @Override // android.view.View.OnClickListener
-                    public final void onClick(View view) {
-                        m199lambda$showFolderDetail$45$comvictorvictorcriaMainActivity(host, topic, view);
-                    }
-                });
-                linearLayout6.addView(bigButton5);
-                if (!arrayList.isEmpty()) {
-                    Button bigButton6 = host.bigButton("Selecionar", false);
-                    LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-2, host.dp(54));
-                    layoutParams5.leftMargin = host.dp(8);
-                    bigButton6.setLayoutParams(layoutParams5);
-                    bigButton6.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda101
-                        @Override // android.view.View.OnClickListener
-                        public final void onClick(View view) {
-                            m200lambda$showFolderDetail$46$comvictorvictorcriaMainActivity(host, view);
-                        }
-                    });
-                    linearLayout6.addView(bigButton6);
-                }
-                screenLayout.addView(linearLayout6);
             }
         }
         host.contentFrame.addView(screenLayout);
@@ -228,8 +182,7 @@ final class FolderDetailViews {
                     int n = topic.images.size();
                     subtitle.setText(n + (n == 1 ? " imagem" : " imagens")
                             + (host.reorderImagesMode
-                                    ? " \u00b7 reorganizando"
-                                    : " \u00b7 segure numa imagem para op\u00e7\u00f5es"));
+                                    ? " \u00b7 reorganizando" : ""));
                     text.setText(topic.name.toUpperCase(Locale.ROOT));
                     updateSendButton(host);
                 });
