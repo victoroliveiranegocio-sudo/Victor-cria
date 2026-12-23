@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.35.1
+- Painel sem aba cortada, sem contorno, capa mesclada em blur,
+  rodape maior e layout novo sustentado.
+
 ## 3.35.0
 - Nova tela inicial: capa esmaecendo sobre o fundo desfocado,
   forma dividindo a tela, painel de abas descendo de cima.

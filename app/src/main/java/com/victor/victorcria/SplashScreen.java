@@ -105,9 +105,10 @@ final class SplashScreen {
         }
     }
 
-    /** Capa maior, mesmo formato quadrado de cantos arredondados
-     *  da foto: solida a esquerda e esmaecendo ate transparencia
-     *  real a direita (DST_IN), revelando o fundo desfocado. */
+    /** Capa maior de ponta a ponta: solida no miolo e
+     *  esmaecendo ate transparencia real em todas as bordas
+     *  (DST_IN horizontal + vertical), mesclando em blur com a
+     *  imagem de fundo desfocada atras dela. */
     static final class CoverView extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
@@ -144,12 +145,23 @@ final class SplashScreen {
                 canvas.drawRect(rect, paint);
                 paint.setShader(null);
             }
-            // gradiente da imagem solida para o esmaecido
-            // transparente real, da esquerda para a direita
+            // mescla em blur com o fundo desfocado em TODAS as
+            // bordas: dois fades DST_IN multiplicados (horizontal
+            // e vertical, regra pura StartScreenPolicy.coverAlpha)
+            // — nenhuma borda da capa fica a mostra, nem topo,
+            // nem fim, nem laterais
             paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
             paint.setShader(new LinearGradient(0, 0, w, 0,
-                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x00000000},
-                    new float[]{0f, 0.30f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x00000000, 0xFFFFFFFF, 0xFFFFFFFF,
+                            0x00000000},
+                    new float[]{0f, 0.10f, 0.32f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(rect, paint);
+            paint.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{0x00000000, 0xFFFFFFFF, 0xFFFFFFFF,
+                            0x00000000},
+                    new float[]{0f, 0.10f, 0.70f, 1f},
+                    Shader.TileMode.CLAMP));
             canvas.drawRect(rect, paint);
             paint.setShader(null);
             paint.setXfermode(null);
@@ -230,6 +242,24 @@ final class SplashScreen {
     }
 
     static void show(MainActivity host, FrameLayout root, Store store) {
+        showMode(host, root, store, StartScreenPolicy.MODE_OPEN, false);
+    }
+
+    /** Tela inicial como hub sustentado (nao so na abertura):
+     *  camada sobre o submenu (Abas do app, painel ja aberto) ou
+     *  base da navegacao (voltar da raiz, hero). O menu antigo em
+     *  tela cheia fica so como camada interna de reordenar. */
+    static void showHub(MainActivity host, FrameLayout root,
+                        Store store, int mode, boolean startWithPanel) {
+        if (host.splashShowing || root == null) return;
+        showMode(host, root, store, mode, startWithPanel);
+    }
+
+    private static void showMode(MainActivity host, FrameLayout root,
+                                 Store store, final int mode,
+                                 boolean startWithPanel) {
+        final boolean hub = mode != StartScreenPolicy.MODE_OPEN;
+        host.startScreenMode = mode;
         host.splashShowing = true;
         host.startPanelOpen = false;
         host.startBackAction = null;
@@ -261,11 +291,12 @@ final class SplashScreen {
             // capa maior no topo, gradiente solido -> transparente
             CoverView cover = new CoverView(host, decodeCover(host, store));
             cover.setTag("vc-start-cover");
+            // capa de ponta a ponta, sem margem: e o fade das
+            // bordas que a mescla com o fundo, nao um cartao
             FrameLayout.LayoutParams coverLp =
                     new FrameLayout.LayoutParams(-1, host.dp(340));
             coverLp.gravity = Gravity.TOP;
-            coverLp.setMargins(host.dp(18), host.dp(30),
-                    host.dp(18), 0);
+            coverLp.setMargins(0, 0, 0, 0);
             splash.addView(cover, coverLp);
 
             String versao = "";
@@ -371,15 +402,15 @@ final class SplashScreen {
             panel.setElevation(host.dp(6));
             LinearLayout panelBox = new LinearLayout(host);
             panelBox.setOrientation(1);
-            panelBox.setPadding(host.dp(20), host.dp(34),
-                    host.dp(20), host.dp(150));
+            panelBox.setPadding(host.dp(20), host.dp(24),
+                    host.dp(20), host.dp(76));
             TextView panelTitle = host.text("Abas do app", 22.0f,
                     Ui.TEXT, true);
             panelBox.addView(panelTitle);
             TextView panelHint = host.text(
                     "Toque para selecionar · ☰ abre · ⤢ mostra os submenus",
                     12.0f, Ui.TEXT_DIM, false);
-            panelHint.setPadding(0, host.dp(4), 0, host.dp(12));
+            panelHint.setPadding(0, host.dp(4), 0, host.dp(8));
             panelBox.addView(panelHint);
             ScrollView panelScroll = new ElasticScrollView(host);
             panelScroll.setVerticalScrollBarEnabled(false);
@@ -388,6 +419,19 @@ final class SplashScreen {
             panelScroll.addView(grid);
             panelBox.addView(panelScroll,
                     new LinearLayout.LayoutParams(-1, 0, 1f));
+            // camada interna antiga so para reordenar as abas
+            // (alca de 4s): o padrao de navegacao e este painel
+            Button reorderChip = null;
+            if (hub) {
+                reorderChip = host.chip("≡  Reordenar abas", false);
+                reorderChip.setContentDescription(
+                        "Reordenar abas no menu interno");
+                LinearLayout.LayoutParams reorderLp =
+                        new LinearLayout.LayoutParams(-1, host.dp(48));
+                reorderLp.topMargin = host.dp(8);
+                panelBox.addView(reorderChip, reorderLp);
+            }
+            final Button reorderButton = reorderChip;
             panel.addView(panelBox, new FrameLayout.LayoutParams(-1, -1));
             FrameLayout.LayoutParams panelLp =
                     new FrameLayout.LayoutParams(-1, host.dp(640));
@@ -398,7 +442,8 @@ final class SplashScreen {
             LinearLayout footer = new LinearLayout(host);
             footer.setOrientation(0);
             footer.setGravity(Gravity.CENTER_VERTICAL);
-            footer.setPadding(host.dp(18), 0, host.dp(18), host.dp(18));
+            footer.setPadding(host.dp(18), host.dp(6),
+                    host.dp(18), host.dp(14));
             footer.setElevation(host.dp(8));
             Button[] footerBtn = new Button[3];
             TextView[] footerLabel = new TextView[3];
@@ -413,10 +458,16 @@ final class SplashScreen {
                 btn.setElevation(0f);
                 btn.setContentDescription(heroLabels[i]);
                 footerBtn[i] = btn;
+                // botoes grandes; o Menu, no centro, maior que
+                // Loja/Backup (regra pura do rodape)
                 cell.addView(btn, new LinearLayout.LayoutParams(
-                        host.dp(76), host.dp(64)));
-                TextView label = host.text(heroLabels[i], 11.0f,
-                        Ui.TEXT_DIM, false);
+                        host.dp(StartScreenPolicy
+                                .footerButtonWidthDp(i == 1)),
+                        host.dp(StartScreenPolicy
+                                .footerButtonHeightDp(i == 1))));
+                TextView label = host.text(heroLabels[i],
+                        i == 1 ? 13.0f : 12.0f,
+                        Ui.TEXT_DIM, i == 1);
                 label.setGravity(17);
                 footerLabel[i] = label;
                 cell.addView(label);
@@ -475,8 +526,9 @@ final class SplashScreen {
                         ? new String[]{"Voltar", "Menu", "Submenus"}
                         : heroLabels;
                 for (int i = 0; i < 3; i++) {
-                    UiChrome.applyAppIcon(host, footerBtn[i], icons[i],
-                            Design.iconBaseDp(true, true, i == 1),
+                    UiChrome.applyAppIconRaw(host, footerBtn[i],
+                            icons[i],
+                            StartScreenPolicy.footerIconDp(i == 1),
                             Ui.BG);
                     footerBtn[i].setBackground(UiChrome.iconOnlyBg());
                     footerBtn[i].setContentDescription(labels[i]);
@@ -491,13 +543,23 @@ final class SplashScreen {
                 grid.removeAllViews();
                 java.util.List<Integer> order =
                         MainMenuViews.menuOrder(host);
+                // altura de celula que cabe no painel inteiro:
+                // a ultima fileira (Historico de links, rotulo
+                // de duas linhas) nao nasce cortada nem na zona
+                // de fade — regra pura, sem depender de rolar
+                int screenHDp = Math.round(host.getResources()
+                        .getDisplayMetrics().heightPixels
+                        / host.getResources()
+                                .getDisplayMetrics().density);
+                int rows = (order.size() + 1) / 2;
+                int cellDp = StartScreenPolicy.panelCellHeightDp(
+                        screenHDp, rows, hub);
                 for (int i = 0; i < order.size(); i += 2) {
                     LinearLayout row = new LinearLayout(host);
                     row.setOrientation(0);
                     LinearLayout.LayoutParams rowLp =
                             new LinearLayout.LayoutParams(-1, -2);
-                    rowLp.bottomMargin =
-                            host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+                    rowLp.bottomMargin = host.dp(10);
                     row.setLayoutParams(rowLp);
                     for (int j = i; j < Math.min(i + 2, order.size()); j++) {
                         final int tab = order.get(j);
@@ -506,7 +568,10 @@ final class SplashScreen {
                                 (sel ? "✓ " : "") + TAB_NAMES[tab], sel);
                         item.setGravity(Gravity.CENTER);
                         item.setTextSize(14.0f);
-                        item.setMinHeight(host.dp(84));
+                        item.setMaxLines(2);
+                        item.setPadding(host.dp(10), host.dp(6),
+                                host.dp(10), host.dp(6));
+                        item.setMinHeight(host.dp(cellDp));
                         item.setContentDescription(
                                 AppIcons.clean(TAB_NAMES[tab])
                                         + (sel ? ", selecionada" : ""));
@@ -520,7 +585,8 @@ final class SplashScreen {
                             }
                         });
                         LinearLayout.LayoutParams cell =
-                                new LinearLayout.LayoutParams(0, -2, 1f);
+                                new LinearLayout.LayoutParams(
+                                        0, host.dp(cellDp), 1f);
                         if (j == i) {
                             cell.rightMargin =
                                     host.dp(ButtonLayoutStandard.ROW_GAP_DP);
@@ -563,10 +629,6 @@ final class SplashScreen {
                             }
                         }).start();
             };
-            // voltar do celular com o painel aberto: desce um
-            // nivel e retorna ao hero, nunca age atras da abertura
-            host.startBackAction = closePanel;
-
             java.util.function.IntConsumer openPanel = tab -> {
                 if (dismissed[0]) return;
                 selected[0] = StartScreenPolicy.clampTab(tab,
@@ -608,11 +670,16 @@ final class SplashScreen {
                 splash.setFocusableInTouchMode(false);
                 for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);
+                // hub sobre o submenu: a pilha do menu fecha
+                // atras da tela inicial antes de entrar na aba
+                if (hub) {
+                    MainMenuViews.closeMainMenuImmediately(host);
+                }
                 // destino ja montado atras da abertura opaca; a
                 // saida revela ele na transicao escolhida, sem
                 // piscar e com a pilha tendo a home como raiz
                 host.enterFromStartScreen(tab, expand);
-                if (host.afterSplash != null) {
+                if (!hub && host.afterSplash != null) {
                     Runnable r = host.afterSplash;
                     host.afterSplash = null;
                     host.mainHandler.postDelayed(r, Motion.delay(450L));
@@ -630,6 +697,69 @@ final class SplashScreen {
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
 
+            // voltar do hero no hub-camada: retorna ao acesso
+            // anterior (submenu/tela) sem navegar nem mexer na
+            // posicao onde parou
+            Runnable returnToCurrent = () -> {
+                if (dismissed[0]) return;
+                dismissed[0] = true;
+                host.splashShowing = false;
+                host.startPanelOpen = false;
+                host.startBackAction = null;
+                splash.setClickable(false);
+                for (Button b : footerBtn) b.setClickable(false);
+                panel.setClickable(false);
+                TransitionAnim.applyExit(host, splash, -1, false, () -> {
+                    if (splash.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) splash.getParent())
+                                .removeView(splash);
+                    }
+                    if (host.splashView == splash) {
+                        host.splashView = null;
+                        host.splashBackdropView = null;
+                        host.splashVeil = null;
+                    }
+                });
+            };
+            // voltar do celular: painel aberto desce um nivel ao
+            // hero; no hero vale o modo (abertura nao age atras
+            // dela, camada retorna, base confirma a saida)
+            host.startBackAction = () -> {
+                if (panelOpen[0]) {
+                    closePanel.run();
+                    return;
+                }
+                int action = StartScreenPolicy.heroBackAction(mode);
+                if (action == StartScreenPolicy.HERO_BACK_RETURN) {
+                    returnToCurrent.run();
+                } else if (action
+                        == StartScreenPolicy.HERO_BACK_CONFIRM_EXIT) {
+                    host.confirmExit();
+                }
+            };
+            if (reorderButton != null) {
+                reorderButton.setOnClickListener(v -> {
+                    // menu antigo so como camada interna de
+                    // reordenar: sai o hub sem navegar e ele abre
+                    // por cima do acesso anterior
+                    if (dismissed[0]) return;
+                    dismissed[0] = true;
+                    host.splashShowing = false;
+                    host.startPanelOpen = false;
+                    host.startBackAction = null;
+                    if (splash.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) splash.getParent())
+                                .removeView(splash);
+                    }
+                    if (host.splashView == splash) {
+                        host.splashView = null;
+                        host.splashBackdropView = null;
+                        host.splashVeil = null;
+                    }
+                    MainMenuViews.showMainMenu(host);
+                });
+            }
+
             footerBtn[0].setOnClickListener(v -> {
                 if (panelOpen[0]) closePanel.run();
                 else openPanel.accept(MainActivity.TAB_THEME_STORE);
@@ -642,6 +772,16 @@ final class SplashScreen {
                 if (panelOpen[0]) dismiss.accept(selected[0], true);
                 else openPanel.accept(MainActivity.TAB_BACKUP);
             });
+
+            refreshFooter.run();
+            if (hub) {
+                // hub entra na transicao escolhida sobre a tela
+                // atual, no mesmo relogio das abas
+                TransitionAnim.applyEnter(host, splash, 1, false);
+                if (startWithPanel) {
+                    splash.post(() -> openPanel.accept(selected[0]));
+                }
+            }
 
             // fundo = home vigente ja montada atras da abertura
             // opaca; captura depois do layout, sem piscar antes
@@ -676,7 +816,7 @@ final class SplashScreen {
                 host.mainMenuOverlay.setImportantForAccessibility(
                         View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             }
-            if (host.afterSplash != null) {
+            if (!hub && host.afterSplash != null) {
                 Runnable r = host.afterSplash;
                 host.afterSplash = null;
                 r.run();
@@ -704,7 +844,11 @@ final class SplashScreen {
                 || host.splashView != splash) {
             return;
         }
-        host.prepareHomeMenuBehindSplash();
+        // abertura monta a home atras; hub captura a tela atual
+        // como esta, sem navegar por baixo dele
+        if (host.startScreenMode == StartScreenPolicy.MODE_OPEN) {
+            host.prepareHomeMenuBehindSplash();
+        }
         android.view.ViewTreeObserver observer =
                 host.root == null ? null : host.root.getViewTreeObserver();
         if (observer != null && observer.isAlive()) {
@@ -753,8 +897,36 @@ final class SplashScreen {
                 || host.splashView != splash) {
             return;
         }
-        Bitmap backdrop = host.captureSplashBackdrop();
+        boolean hub = host.startScreenMode
+                != StartScreenPolicy.MODE_OPEN;
+        // sobre site nao captura a WebView (travava): veu tingido
+        // pelo fundo do tema, como no menu
+        Bitmap backdrop = hub && host.socialWebOpen ? null
+                : hub ? host.captureBlurredBackdrop()
+                : host.captureSplashBackdrop();
         if (backdrop == null) {
+            if (hub && host.socialWebOpen) {
+                int tint = FrostedGlass.tintFor(
+                        UiChrome.backgroundTint(host), Ui.BG);
+                View veil = host.splashVeil;
+                if (veil == null || veil.getParent() != splash) {
+                    veil = new View(host);
+                    splash.addView(veil, 0,
+                            new FrameLayout.LayoutParams(-1, -1));
+                    host.splashVeil = veil;
+                }
+                veil.setBackgroundColor(FrostedGlass.withAlpha(tint,
+                        FrostedGlass.SPLASH_VEIL_ALPHA));
+                View hero = splash.findViewWithTag("vc-start-hero");
+                if (hero instanceof HeroView) {
+                    ((HeroView) hero).setTint(tint);
+                }
+                View panel = splash.findViewWithTag("vc-start-panel");
+                if (panel instanceof PanelView) {
+                    ((PanelView) panel).setTint(tint);
+                }
+                return;
+            }
             if (attempt < 12) {
                 splash.postDelayed(() -> scheduleBackdrop(host, splash,
                         dismissed, attempt + 1, animateIn),

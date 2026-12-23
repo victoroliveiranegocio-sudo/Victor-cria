@@ -223,6 +223,9 @@ public class MainActivity extends Activity {
     // a acao de voltar um nivel dele (fecha o painel)
     boolean startPanelOpen = false;
     Runnable startBackAction = null;
+    // modo da tela inicial sustentada (StartScreenPolicy):
+    // abertura, camada sobre o submenu ou base da navegacao
+    int startScreenMode = StartScreenPolicy.MODE_OPEN;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
     // abertura rastreável ao app atual: menu em tela cheia já
@@ -3448,11 +3451,17 @@ public class MainActivity extends Activity {
     private boolean popNavStack() {
         NavStack.Entry prev = this.navStack.pop();
         if (prev == null) return false;
-        if (prev.isMenu()) {
-            // acesso anterior era a tela inicial (antes o
-            // menu-base): voltar retorna a ela, um nível; só
-            // dela o voltar pede confirmação de saída
-            goHome();
+        // so a entrada-raiz (unica na pilha) e a base: Perfil
+        // empilhado ao avancar continua sendo acesso anterior
+        // comum, restaurado como tela
+        if ((prev.isMenu() || (prev.tab == TAB_PROFILE
+                && prev.topicId == null && prev.boardId == null
+                && !prev.trashOpen)) && this.navStack.isEmpty()) {
+            // acesso anterior era a raiz: voltar retorna a nova
+            // tela inicial sustentada (hero), um nivel — nao ao
+            // menu antigo nem direto a confirmacao de saida, que
+            // so aparece voltando a partir do hero-base
+            showStartHubBase();
             return true;
         }
         this.suppressNavPush = true;
@@ -3490,9 +3499,11 @@ public class MainActivity extends Activity {
 
     private boolean doHandleBack() {
         if (this.splashShowing) {
-            // painel de abas aberto: voltar desce um nivel e
-            // retorna ao hero; no hero, nao age atras da abertura
-            if (this.startPanelOpen && this.startBackAction != null) {
+            // painel aberto desce um nivel ao hero; no hero vale
+            // o modo da tela inicial (abertura nao age atras dela,
+            // camada retorna ao acesso anterior, base confirma a
+            // saida) — nunca age atras da tela inicial
+            if (this.startBackAction != null) {
                 this.startBackAction.run();
             }
             return true;
@@ -3623,16 +3634,11 @@ public class MainActivity extends Activity {
             });
             return true;
         }
-        // raiz das telas: voltar de uma aba redireciona à tela
-        // inicial (capa/perfil + últimos acessos + ícones no
-        // rodapé), nunca direto à confirmação de saída — ela só
-        // aparece voltando a partir da própria tela inicial
-        if (this.tab != TAB_PROFILE || this.currentTopic != null
-                || this.trashOpen) {
-            goHome();
-        } else {
-            confirmExit();
-        }
+        // raiz das telas: voltar de uma aba redireciona a nova
+        // tela inicial sustentada (hero + painel de abas),
+        // nunca ao menu antigo nem direto a confirmacao de
+        // saida — ela so aparece voltando a partir do hero-base
+        showStartHubBase();
         return true;
     }
 
@@ -3651,8 +3657,24 @@ public class MainActivity extends Activity {
         MainMenuViews.closeMainMenuAnimated(this, after);
     }
 
+    /** Menu antigo em tela cheia: so camada interna (reordenar
+     *  abas/acoes), nao mais o padrao de navegacao. */
     void showMainMenu() {
         MainMenuViews.showMainMenu(this);
+    }
+
+    /** ☰ > Abas do app: painel da nova tela inicial sobre o
+     *  submenu; voltar desce painel -> hero -> submenu. */
+    void showStartHubLayer() {
+        SplashScreen.showHub(this, this.root, this.store,
+                StartScreenPolicy.MODE_HUB_LAYER, true);
+    }
+
+    /** Voltar da raiz: hero da nova tela inicial como base;
+     *  voltar dele pede a confirmacao de saida. */
+    void showStartHubBase() {
+        SplashScreen.showHub(this, this.root, this.store,
+                StartScreenPolicy.MODE_HUB_BASE, false);
     }
 
     void onMenuStayDialogClosed() {
@@ -3660,8 +3682,8 @@ public class MainActivity extends Activity {
     }
 
     /** ☰ da aba: pop-up de canto no superior direito com as
-     *  funções da tela em uso (a navegação em tela cheia continua
-     *  dentro dele, em "Abas do app", e ao abrir o app). */
+     *  funções da tela em uso ("Abas do app" abre o painel da
+     *  nova tela inicial, o mesmo da abertura e do voltar). */
     void showTabSubmenu() {
         MainMenuViews.showTabSubmenu(this);
     }

@@ -1,20 +1,45 @@
 package com.victor.victorcria;
 
 /** Regras puras da nova tela inicial: hero dividido, capa que
- *  esmaece da esquerda para a direita ate transparencia real,
- *  painel de abas descendo de cima ocupando quase toda a tela e
- *  rodapé que se transforma com o painel aberto. Sem Android,
- *  para a geometria/alfa serem testaveis na JVM. */
+ *  esmaece em TODAS as bordas ate transparencia real mesclando
+ *  com o fundo desfocado, painel de abas descendo de cima
+ *  ocupando quase toda a tela (celulas com altura que cabe, sem
+ *  cortar a ultima fileira) e rodape grande que se transforma
+ *  com o painel aberto. A tela inicial e o hub sustentado do
+ *  app: abre o app, recebe o voltar da raiz e e o "Abas do
+ *  app" do submenu — o menu antigo em tela cheia vira camada
+ *  interna (reordenar/acoes), nao o padrao. Sem Android, para
+ *  a geometria/alfa serem testaveis na JVM. */
 final class StartScreenPolicy {
     private StartScreenPolicy() { }
 
     static final float SPLIT_FRACTION = 0.52f;
     static final float PANEL_FRACTION = 0.93f;
-    static final float PANEL_FADE_START = 0.80f;
+    static final float PANEL_FADE_START = 0.86f;
     static final int PANEL_TOP_ALPHA = 248;
 
     static final int FOOTER_HERO = 0;
     static final int FOOTER_PANEL = 1;
+
+    // modos da tela inicial sustentada
+    /** Abertura do app: hero sem voltar (nao age atras dela). */
+    static final int MODE_OPEN = 0;
+    /** Camada sobre o submenu: voltar do hero retorna ao acesso
+     *  anterior, sem navegar. */
+    static final int MODE_HUB_LAYER = 1;
+    /** Base da navegacao (voltar da raiz): voltar do hero pede
+     *  a confirmacao de saida, como o antigo menu-base. */
+    static final int MODE_HUB_BASE = 2;
+
+    static final int HERO_BACK_SWALLOW = 0;
+    static final int HERO_BACK_RETURN = 1;
+    static final int HERO_BACK_CONFIRM_EXIT = 2;
+
+    static int heroBackAction(int mode) {
+        if (mode == MODE_HUB_LAYER) return HERO_BACK_RETURN;
+        if (mode == MODE_HUB_BASE) return HERO_BACK_CONFIRM_EXIT;
+        return HERO_BACK_SWALLOW;
+    }
 
     private static float clamp01(float v) {
         return Math.max(0f, Math.min(1f, v));
@@ -25,12 +50,32 @@ final class StartScreenPolicy {
         return x * x * (3f - 2f * x);
     }
 
-    /** Alfa da capa em x (0 esquerda, 1 direita): imagem solida
-     *  no comeco e transparente de verdade na borda direita,
-     *  revelando o fundo desfocado atras dela. */
-    static int coverAlpha(float x) {
-        float u = (clamp01(x) - 0.30f) / 0.70f;
-        return Math.round(255f * (1f - smooth(u)));
+    /** Alfa horizontal da capa em x (0 esquerda, 1 direita):
+     *  transparente real nas duas bordas laterais, solida no
+     *  comeco e esmaecendo ate sumir na direita, revelando o
+     *  fundo desfocado atras dela — sem borda a mostra. */
+    static int coverAlphaX(float x) {
+        float u = clamp01(x);
+        float in = smooth(u / 0.10f);
+        float out = 1f - smooth((u - 0.32f) / 0.68f);
+        return Math.round(255f * Math.min(in, out));
+    }
+
+    /** Alfa vertical da capa em y (0 topo, 1 fim): transparente
+     *  real no topo e no fim, solida no meio — a capa mescla em
+     *  blur com o fundo desfocado e com a forma de baixo, sem
+     *  corte seco em nenhuma borda. */
+    static int coverAlphaY(float y) {
+        float u = clamp01(y);
+        float in = smooth(u / 0.10f);
+        float out = 1f - smooth((u - 0.70f) / 0.30f);
+        return Math.round(255f * Math.min(in, out));
+    }
+
+    /** Alfa da capa no ponto (x, y): produto dos dois fades, 0
+     *  em qualquer borda e cheio so no miolo solido. */
+    static int coverAlpha(float x, float y) {
+        return Math.round(coverAlphaX(x) * coverAlphaY(y) / 255f);
     }
 
     /** Alfa do painel em y (0 topo, 1 fim): cheio ate perto do
@@ -51,6 +96,37 @@ final class StartScreenPolicy {
     static int splitYPx(int screenHeightPx) {
         if (screenHeightPx <= 0) return 0;
         return Math.round(screenHeightPx * SPLIT_FRACTION);
+    }
+
+    /** Altura de cada celula da grade do painel, em dp: todas as
+     *  fileiras cabem no painel sem rolar nem cortar a ultima
+     *  (o rotulo de duas linhas, ex. "Historico de links", tem
+     *  altura de verdade). Teto para nao esticar em tela alta;
+     *  piso para paisagem/tela baixa rolar com celula legivel. */
+    static int panelCellHeightDp(int screenHeightDp, int rows,
+                                 boolean reorderChip) {
+        if (rows <= 0) return 84;
+        int panelDp = Math.round(screenHeightDp * PANEL_FRACTION);
+        // topo 24 + titulo/dica ~54 + respiro do rodape 76
+        int reserved = 24 + 54 + 76 + (reorderChip ? 56 : 0);
+        int gaps = (rows - 1) * 10;
+        int cell = (panelDp - reserved - gaps) / rows;
+        return Math.max(68, Math.min(92, cell));
+    }
+
+    /** Rodape da tela inicial: botoes grandes, o do centro
+     *  (Menu) maior que os dos lados (Loja/Backup; no painel,
+     *  Voltar/Submenus). */
+    static int footerIconDp(boolean center) {
+        return center ? 68 : 56;
+    }
+
+    static int footerButtonWidthDp(boolean center) {
+        return center ? 108 : 92;
+    }
+
+    static int footerButtonHeightDp(boolean center) {
+        return center ? 92 : 80;
     }
 
     static int footerMode(boolean panelOpen) {

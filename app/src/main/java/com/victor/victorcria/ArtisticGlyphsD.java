@@ -7,7 +7,7 @@ import android.graphics.RectF;
  * Lote D: os dois conjuntos das referências que o usuário mandou
  * (2026-12-23), desenho próprio por função nos dois, SEM borda,
  * cartão ou squircle em volta do ícone (pedido dele: acabar com
- * as bordas nos ícones; borda fina só no botão de ação):
+ * as bordas nos ícones; sem contorno em nenhum botão):
  *
  *  - Cartão vibrante inspirado: o motivo da função solto e
  *    grande na cor vibrante, com brilhos "+" e pontinhos de

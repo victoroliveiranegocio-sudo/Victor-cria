@@ -123,15 +123,17 @@ must "botão só de ícone sem borda/caixa em volta do glifo" "iconOnlyBg" UiChr
 check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" MiniPlayerViews.java
 check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
-# borda fina SO no botao de acao (actionButtonBg); icone nunca
-# ganha contorno/moldura em nenhum tema/aba/menu/submenu:
-must "borda fina so no botao de acao" "actionButtonBg" UiChrome.java
-must "stroke unico da borda fina" "gd.setStroke(host.dp(Design.actionBorderDp(false))" UiChrome.java
+# SEM contorno em nenhum botao/submenu/dialogo (nem a antiga
+# borda fina de acao): separacao so por tom, sombra e desfoque:
+must "botao de acao sem contorno" "SEM contorno" UiChrome.java
+check "sem stroke de borda no botao" "setStroke" UiChrome.java
 must "politica borda icone zero" "ICON_BORDER_DP = 0" Design.java
-must "politica borda acao fina" "ACTION_BORDER_DP = 1" Design.java
-must "fabrica botao grande com borda fina" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z)" UiChrome.java
-must "fabrica chip com borda fina" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z)" UiChrome.java
-must "dialogo botao de acao com borda fina" "b.setBackground(actionButtonBg(host," UiChrome.java
+must "politica borda acao zero" "ACTION_BORDER_DP = 0" Design.java
+must "fabrica botao grande sem contorno" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z)" UiChrome.java
+must "fabrica chip sem contorno" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z)" UiChrome.java
+must "dialogo botao de acao sem contorno" "b.setBackground(actionButtonBg(host," UiChrome.java
+must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
+check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
 check "rodape sem pilula atras do icone ativo" "host.roundedBg(bg, 22)" BottomNav.java
 must "rodape icone solto sem moldura" "sem pílula/moldura atrás do ícone" BottomNav.java
 check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
@@ -179,7 +181,7 @@ must "importar livro falho não trava diálogo" "conta falha e segue o lote" Rea
 must "varredura de livros erro não apaga biblioteca" "erro de leitura não é pasta vazia" BookScanner.java
 must "aulas parcial fora do cache" "resultado parcial (um lado falhou) não entra no cache" NetUtil.java
 must "menu alca so desarma rolagem apos lift" "requestDisallowInterceptTouchEvent(" MainMenuViews.java
-must "voltar painel retorna ao hero e nao age atras" "retorna ao hero; no hero, nao age atras da abertura" MainActivity.java
+must "voltar painel retorna ao hero e nao age atras" "nunca age atras da tela inicial" MainActivity.java
 must "texto sobre destaque por contraste" "ACCENT_TEXT = ColorUtil.contrastText" ThemeApplier.java
 # voltar nunca fecha o app de tela interna (gesto/predictive back)
 check "voltar sem super.onBackPressed" "super.onBackPressed" MainActivity.java
@@ -653,7 +655,8 @@ must "menu abertura assentado" "menuSettledOnce" MainMenuViews.java
 must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
 must "splash recaptura capa foto" "Motion.delay(550L)" SplashScreen.java
 must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
-check "splash sem fundo da tela antiga" "host.captureBlurredBackdrop()" SplashScreen.java
+must "abertura captura home vigente" "host.captureSplashBackdrop()" SplashScreen.java
+must "hub captura tela atual sem menu" "host.captureBlurredBackdrop()" SplashScreen.java
 must "splash acima do menu na ordem Z" "SPLASH_ELEVATION_DP" SplashScreen.java
 must "splash na frente ao nascer" "splash.bringToFront()" SplashScreen.java
 must "menu reafirma splash na frente" "host.splashView.bringToFront()" MainMenuViews.java
@@ -669,6 +672,11 @@ must "acao fica no menu p/ dialogo" "MenuAction.stay" MainMenuViews.java
 must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
 must "pilha de telas do app" "NavStack" NavStack.java
 must "voltar de aba vai a tela inicial" "goHome();" MainActivity.java
+must "voltar da raiz sustenta tela inicial nova" "showStartHubBase();" MainActivity.java
+must "abas do submenu abre painel novo" "host.showStartHubLayer()" MainMenuViews.java
+check "abas do submenu sem menu antigo padrao" "toTabs.setOnClickListener(v -> showMainMenu(host))" MainMenuViews.java
+must "menu antigo so camada interna reordenar" "Reordenar abas" SplashScreen.java
+must "hub reutiliza tela inicial" "showHub" SplashScreen.java
 must "saida so do menu-base" "frame.base" MainMenuViews.java
 must "saida sem mascote" "Tem certeza que quer sair?" ProfileTab.java
 must "alca reordenar 3 tracinhos" "Segurar para reordenar" MainMenuViews.java
@@ -718,7 +726,7 @@ check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
 must "previa do tema sem borda no cartao" "linha de borda, separada do fundo" ThemeStore.java
 must "gradiente suave do sistema" "Design.surfaceDepth(light)" ThemeApplier.java
 check "gradiente pesado antigo" "0.045f" ThemeApplier.java
-must "botao sem sombra dura" "button.setElevation(0); // vidro fosco, borda fina só no botão de ação" UiChrome.java
+must "botao sem sombra dura" "button.setElevation(0); // vidro fosco, sem contorno nenhum" UiChrome.java
 must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
 must "popup raio do sistema" "Design.RADIUS_XL" UiChrome.java
 must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java
@@ -885,6 +893,12 @@ must "nova abertura voltar um nivel do painel" "startBackAction" MainActivity.ja
 must "nova abertura entra na aba escolhida" "enterFromStartScreen" MainActivity.java
 must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
 must "nova abertura painel quase tela cheia" "PANEL_FRACTION = 0.93f" StartScreenPolicy.java
+must "capa mescla em todas as bordas" "coverAlphaY" StartScreenPolicy.java
+must "capa fade horizontal e vertical" "mescla em blur com o fundo desfocado em TODAS as" SplashScreen.java
+must "painel celula cabe sem cortar" "panelCellHeightDp" SplashScreen.java
+check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScreen.java
+must "rodape inicial botoes grandes menu maior" "footerIconDp" SplashScreen.java
+must "politica rodape menu maior" "footerButtonHeightDp" StartScreenPolicy.java
 if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
 must "foto abertura sem moldura" "canto sobre a capa, sem moldura nenhuma" SplashScreen.java
 check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java

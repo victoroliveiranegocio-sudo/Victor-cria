@@ -918,8 +918,9 @@ final class MainMenuViews {
                         ref.dim ? UiChrome.popupInkDim()
                                 : UiChrome.popupInk());
             } else {
-                ref.view.setBackgroundColor(
-                        ColorUtil.withAlpha(UiChrome.popupInk(), 34));
+                // separador é só respiro: nenhuma linha fina
+                // desenhada no submenu (tom/sombra/desfoque)
+                ref.view.setBackgroundColor(0x00000000);
             }
         }
     }
@@ -952,8 +953,8 @@ final class MainMenuViews {
     /** Submenu da aba: janela pop-up de canto surgindo do lado do
      *  botão de 3 tracinhos (canto superior direito), com o fundo
      *  desfocado atrás dela e só as funções ofertadas pela aba em
-     *  uso. A navegação em tela cheia não some: fica em "Abas do
-     *  app" dentro do pop-up (e continua abrindo ao abrir o app).
+     *  uso. "Abas do app" abre o painel da nova tela inicial (o
+     *  hub sustentado: abertura, voltar da raiz e daqui).
      *  Tocar fora ou voltar fecha, sem tocar na tela atrás — a
      *  posição onde parou fica intacta. */
     static void showTabSubmenu(MainActivity host) {
@@ -1018,9 +1019,12 @@ final class MainMenuViews {
         foot.setOrientation(0);
         Button toTabs = host.chip("🧭  Abas do app", false);
         menuItemStyle(host, toTabs, false);
-        // empilha o menu em tela cheia POR CIMA do submenu:
-        // voltar/toque fora retornam a este submenu montado
-        toTabs.setOnClickListener(v -> showMainMenu(host));
+        // painel da nova tela inicial POR CIMA do submenu (o
+        // mesmo da abertura/voltar): voltar desce painel ->
+        // hero -> este submenu montado. O menu antigo em tela
+        // cheia nao e mais o padrao; fica como camada interna
+        // de reordenar, acessivel de dentro do painel
+        toTabs.setOnClickListener(v -> host.showStartHubLayer());
         foot.addView(toTabs, new LinearLayout.LayoutParams(0, host.touchDp(48), 1.0f));
         refs.add(new MenuRef(toTabs, false, false));
         Button close = host.chip("✕  Fechar", false);
@@ -1071,9 +1075,10 @@ final class MainMenuViews {
         showMainMenu(host, false);
     }
 
-    /** Menu em tela cheia empilhado: sobre o submenu (voltar
-     *  retorna a ele) ou como base (abertura/retorno da aba; só
-     *  dele o voltar pede confirmação de saída). */
+    /** Menu antigo em tela cheia, agora só camada interna
+     *  (reordenar abas pela alça e ações da tela), empilhado
+     *  sobre o acesso anterior: voltar retorna a ele. Não é
+     *  mais abertura, voltar da raiz nem "Abas do app". */
     static void showMainMenu(MainActivity host, boolean base) {
         if (host.root == null || host.mainMenuClosing) {
             host.menuSettledOnce = false; // nao vaza p/ proximo menu

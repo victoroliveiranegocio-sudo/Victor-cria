@@ -110,18 +110,17 @@ public final class DesignTest {
                         >= Design.ICON_CHIP_SELECTED_DP
                         + 2 * ButtonLayoutStandard.CHIP_PAD_V_DP);
 
-        // bordas: fina só no botão de ação, ícone sem borda
-        eq("borda fina do botão de ação", 1,
+        // bordas: nenhuma, em botão de ação, ícone, submenu
+        // ou diálogo — separação só por tom/sombra/desfoque
+        eq("botão de ação sem contorno", 0,
                 Design.actionBorderDp(false));
         eq("ícone sem borda", 0, Design.actionBorderDp(true));
         eq("constante ícone sem borda", 0, Design.ICON_BORDER_DP);
-        ok("borda do botão é fina", Design.ACTION_BORDER_DP <= 1);
-        ok("selecionado borda mais presente",
-                Design.actionBorderAlpha(true)
-                        > Design.actionBorderAlpha(false));
-        ok("alfa da borda discreto",
-                Design.actionBorderAlpha(true) <= 170
-                && Design.actionBorderAlpha(false) >= 80);
+        eq("constante ação sem borda", 0, Design.ACTION_BORDER_DP);
+        eq("alfa de borda selecionado zero", 0,
+                Design.actionBorderAlpha(true));
+        eq("alfa de borda comum zero", 0,
+                Design.actionBorderAlpha(false));
 
         System.out.println("DesignTest: " + checks + " checagens ok");
     }

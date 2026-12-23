@@ -250,7 +250,7 @@ final class UiChrome {
                 : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
         button.setBackground(iconOnly ? iconOnlyBg()
                 : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z));
-        button.setElevation(0); // vidro fosco, borda fina só no botão de ação
+        button.setElevation(0); // vidro fosco, sem contorno nenhum
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(Math.max(
                 ButtonLayoutStandard.BIG_MIN_HEIGHT_DP,
@@ -469,21 +469,15 @@ final class UiChrome {
 
     /** Fundo do botão de ação (com texto): superfície do tema na
      *  forma escolhida na loja (quadrada/arredondada/suave, via
-     *  Appearance.radiusFor dentro de roundedBg) com borda fina
-     *  de 1dp no contorno do botão inteiro. É o ÚNICO lugar com
-     *  stroke de borda: ícone (só-ícone, rodapé, menu, recentes)
-     *  nunca ganha contorno/moldura em volta do glifo. */
+     *  Appearance.radiusFor dentro de roundedBg), SEM contorno:
+     *  a separação do fundo é só o degrau de tom do gradiente
+     *  (selecionado no tom de destaque, comum no tom da
+     *  superfície), a sombra macia e o desfoque. Nenhum botão,
+     *  submenu ou diálogo desenha linha de borda. */
     static GradientDrawable actionButtonBg(MainActivity host, int fill,
                                            int baseRadiusDp,
                                            boolean selected) {
-        GradientDrawable gd = roundedBg(host, fill, baseRadiusDp);
-        int border = selected
-                ? ColorUtil.contrastText(fill)
-                : ColorUtil.blend(Ui.ACCENT, Ui.TEXT, 0.35f);
-        gd.setStroke(host.dp(Design.actionBorderDp(false)),
-                ColorUtil.withAlpha(border,
-                        Design.actionBorderAlpha(selected)));
-        return gd;
+        return roundedBg(host, fill, baseRadiusDp);
     }
 
     static GradientDrawable roundedBg(MainActivity host, int i, int i2) {
