@@ -22,7 +22,7 @@ final class BackupViews {
         TextView title = host.text("💾  Backup do perfil", 22.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(30), 0, host.dp(10));
         linearLayout.addView(title);
-        linearLayout.addView(host.text("Ao salvar, você escolhe o que entra: todos os dados e configurações (100% do app: foto/capa de perfil, paletas, pranchetas com os arquivos, pastas, imagens, livros, aulas, sites salvos, tema, ordem do menu, posições dos botões, mascote e estudo), apenas mídias, ou apenas sites e redes sociais. Restaurar respeita o escopo do arquivo: backup parcial não apaga o resto.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout.addView(host.text("Escolha o escopo ao salvar. Restaurar respeita o arquivo.", 13.0f, Ui.TEXT_DIM, false));
         Button exportBtn = host.chip("⬆ Exportar backup…", true);
         exportBtn.setOnClickListener(v -> showScopeDialog(host, "Exportar backup", (scope, leve) -> {
             host.pendingExportScope = scope;
@@ -42,7 +42,7 @@ final class BackupViews {
             host.startActivityForResult(intent, MainActivity.REQ_IMPORT_BACKUP);
         });
         linearLayout.addView(importBtn);
-        Button autoBtn = host.chip("📁 Backup de todos os dados na pasta do celular", false);
+        Button autoBtn = host.chip("📁 Backup na pasta do celular", false);
         autoBtn.setOnClickListener(v -> {
             if (!AUTO_BUSY.compareAndSet(false, true)) {
                 host.toast("Já tem um backup em andamento…");
@@ -61,8 +61,8 @@ final class BackupViews {
             }).start();
         });
         linearLayout.addView(autoBtn);
-        linearLayout.addView(host.text("Salva todos os dados (versão leve, só caminhos/URLs) na pasta Download/VICTOR CRIA do celular, que continua lá mesmo se desinstalar o app. Faça quando quiser — sem avisos automáticos.", 13.0f, Ui.TEXT_DIM, false));
-        Button folderBtn = host.chip("🗂️ Pasta do app (Download/VICTOR CRIA)", false);
+        linearLayout.addView(host.text("Versão leve em Download/VICTOR CRIA. Fica mesmo se desinstalar.", 13.0f, Ui.TEXT_DIM, false));
+        Button folderBtn = host.chip("🗂️ Pasta do app", false);
         folderBtn.setOnClickListener(v -> new Thread(() -> {
             String message;
             try {
@@ -103,18 +103,18 @@ final class BackupViews {
             });
         });
         linearLayout.addView(scanBtn);
-        linearLayout.addView(host.text("Android/obb não serve para isso (é expansão de jogo, sem acesso seu). A pasta do app fica em Download/VICTOR CRIA, você acessa pelo gerenciador de arquivos e ela continua lá mesmo desinstalando o app. Arquivo já lido ganha o prefixo instalado- e não é lido de novo; nada é apagado.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout.addView(host.text("Pasta: Download/VICTOR CRIA. Arquivo lido ganha “instalado-”.", 13.0f, Ui.TEXT_DIM, false));
         Button updateBtn = host.chip("🔄 Verificar atualização (GitHub)", false);
         updateBtn.setOnClickListener(v -> UpdateUtil.checkForUpdate(host, true));
         linearLayout.addView(updateBtn);
         Button museUpdateBtn = host.chip("🔄 Verificar atualização (Muse)", false);
         museUpdateBtn.setOnClickListener(v -> UpdateUtil.checkMuseUpdate(host, true));
         linearLayout.addView(museUpdateBtn);
-        linearLayout.addView(host.text("Dois canais de atualização: GitHub e Muse. Se um mudar de diretrizes ou sair do ar, o outro continua funcionando.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout.addView(host.text("GitHub ou Muse.", 13.0f, Ui.TEXT_DIM, false));
         Button clearCacheBtn = host.chip("🧹 Limpar cache", false);
         clearCacheBtn.setOnClickListener(v -> askClearCache(host));
         linearLayout.addView(clearCacheBtn);
-        linearLayout.addView(host.text("O cache é só cópia temporária para abrir rápido (miniaturas, páginas de PDF, prancheta e capa), com teto travado de ~100 MB no total: ao encher, o app despeja o que não usa há mais tempo, sem travar e sem perder nada seu. Limpar apaga só essas cópias — pastas, pranchetas, paletas e backups ficam intactos; a próxima abertura só fica um pouquinho mais lenta enquanto ele recria.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout.addView(host.text("Só cópias temporárias (~100 MB). Limpar não apaga seus dados.", 13.0f, Ui.TEXT_DIM, false));
     }
 
     /** Bytes dos caches em memória (miniaturas + PDF + prancheta + capa + roda). */

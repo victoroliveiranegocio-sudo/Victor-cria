@@ -171,11 +171,13 @@ public class UpdateUtil {
                 System.currentTimeMillis())) {
             return;
         }
-        shownThisSession = version;
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
+            // durante a tela de inicio nao mostra nem marca como
+            // mostrado: a proxima checagem (apos o Iniciar) exibe
             if (activity instanceof MainActivity
                     && ((MainActivity) activity).splashShowing) return;
+            shownThisSession = version;
             // em cima os informes da atualização; embaixo a
             // pergunta chamando o usuário pelo nome dele
             String userName = "";
@@ -246,11 +248,12 @@ public class UpdateUtil {
         } catch (Exception e) { return false; }
     }
 
-    /** Baixa para Downloads em segundo plano e, ao terminar,
-     *  dispara o instalador do Android. */
+    /** Baixa para Downloads com tela de carregamento visível e,
+     *  ao terminar, dispara o instalador do Android. */
     static void downloadUpdate(Activity activity, String apkUrl, String version) {
         if (!trustedApkUrl(apkUrl)) {
-            toast(activity, "Endereço de atualização não reconhecido; nada foi baixado.");
+            showDownloadError(activity, apkUrl, version,
+                    "Endereço de atualização não reconhecido; nada foi baixado.");
             return;
         }
         // Android 8+: instalar APK baixado exige permitir
@@ -263,17 +266,18 @@ public class UpdateUtil {
                     .apply();
             dialog(activity)
                     .setTitle("Permitir instalação")
-                    .setMessage("Para o VICTOR CRIA baixar e instalar a atualização sem "
-                            + "navegador, o Android pede uma permissão única: permitir que "
-                            + "este app instale apps. Toque em \"Abrir permissão\", ligue a "
-                            + "chave e volte — o download continua sozinho.")
+                    .setMessage("Para baixar e instalar sem navegador, o Android pede "
+                            + "uma permissão única: permitir que este app instale apps. "
+                            + "Toque em \"Abrir permissão\", ligue a chave e volte — "
+                            + "a tela de download abre sozinha.")
                     .setPositiveButton("Abrir permissão", (d, w) -> {
                         try {
                             activity.startActivity(new Intent(
                                     android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                     Uri.parse("package:" + activity.getPackageName())));
                         } catch (Exception e) {
-                            toast(activity, "Não consegui abrir a permissão do Android.");
+                            showDownloadError(activity, apkUrl, version,
+                                    "Não consegui abrir a permissão do Android.");
                         }
                     })
                     .setNegativeButton("Agora não", (d, w) -> prefs(activity).edit()
@@ -284,115 +288,189 @@ public class UpdateUtil {
         startDownload(activity, apkUrl, version);
     }
 
-    /** Voltou da tela de permissão: continua o download pendente. */
+    /** Voltou ao app: continua o download pendente de permissão e
+     *  reabre a tela de carregamento de um download em andamento
+     *  (fechar o aviso ou sair do app não perde o progresso). */
     public static void resumePendingDownload(Activity activity) {
         SharedPreferences p = prefs(activity);
         String url = p.getString("pending_apk_url", "");
         String version = p.getString("pending_version", "");
-        if (url == null || url.isEmpty()) return;
-        if (Build.VERSION.SDK_INT >= 26
-                && !activity.getPackageManager().canRequestPackageInstalls()) return;
-        p.edit().remove("pending_apk_url").remove("pending_version").apply();
-        startDownload(activity, url, version == null ? "" : version);
+        if (url != null && !url.isEmpty()) {
+            if (Build.VERSION.SDK_INT >= 26
+                    && !activity.getPackageManager().canRequestPackageInstalls()) return;
+            p.edit().remove("pending_apk_url").remove("pending_version").apply();
+            startDownload(activity, url, version == null ? "" : version);
+            return;
+        }
+        long id = p.getLong("download_id", -1L);
+        if (id < 0L || watchingId == id) return;
+        try {
+            DownloadManager dm = (DownloadManager)
+                    activity.getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) return;
+            try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                if (c == null || !c.moveToFirst()) return;
+                int status = c.getInt(c.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_STATUS));
+                if (status == DownloadManager.STATUS_SUCCESSFUL
+                        || status == DownloadManager.STATUS_FAILED) return;
+            }
+            watchDownload(activity, dm, id,
+                    p.getString("download_version", ""),
+                    p.getString("download_url", ""));
+        } catch (Exception ignored) { }
     }
+
+    private static volatile long watchingId = -1L;
 
     private static void startDownload(Activity activity, String apkUrl, String version) {
         try {
             DownloadManager dm = (DownloadManager)
                     activity.getSystemService(Context.DOWNLOAD_SERVICE);
             if (dm == null) {
-                toast(activity, "Download indisponível neste aparelho.");
+                showDownloadError(activity, apkUrl, version,
+                        "Download indisponível neste aparelho.");
                 return;
             }
-            String fileName = "VictorCria-" + version + ".apk";
+            // nome unico: arquivo igual ja em Downloads (de uma
+            // tentativa anterior ou do APK manual) derrubava o
+            // DownloadManager com ERROR_FILE_ALREADY_EXISTS
+            String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",
+                    java.util.Locale.ROOT).format(new java.util.Date());
+            String fileName = "VictorCria-" + version + "-" + stamp + ".apk";
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl));
             request.setTitle("VICTOR CRIA " + version);
             request.setDescription("Baixando atualização para a pasta Downloads");
             request.setMimeType("application/vnd.android.package-archive");
+            request.addRequestHeader("User-Agent", "VICTOR-CRIA-Android");
             request.setNotificationVisibility(
-                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    DownloadManager.Request.VISIBILITY_VISIBLE);
             request.setDestinationInExternalPublicDir(
                     Environment.DIRECTORY_DOWNLOADS, fileName);
             request.setAllowedOverMetered(true);
-            request.setAllowedOverRoaming(false);
+            request.setAllowedOverRoaming(true);
             final long downloadId = dm.enqueue(request);
             prefs(activity).edit()
                     .putLong("download_id", downloadId)
                     .putString("download_version", version)
+                    .putString("download_url", apkUrl)
+                    .putString("download_file", fileName)
                     .apply();
-            toast(activity, "Baixando a versão " + version + " para Downloads…");
-            watchDownload(activity, dm, downloadId, version);
+            watchDownload(activity, dm, downloadId, version, apkUrl);
         } catch (Exception e) {
-            toast(activity, "Não consegui iniciar o download da atualização.");
+            showDownloadError(activity, apkUrl, version,
+                    "Não consegui iniciar o download da atualização. "
+                            + "Confira a internet e tente de novo.");
         }
     }
 
-    /** Progresso dentro do app + instalador ao concluir. O download
-     *  continua em segundo plano mesmo fechando o diálogo. */
+    /** Tela/aba de carregamento do download: progresso, tamanho,
+     *  estado e erro claro, com tentar de novo. Fechar o aviso não
+     *  cancela; voltar ao app reabre a tela no mesmo download. */
     private static void watchDownload(Activity activity, DownloadManager dm,
-                                      long downloadId, String version) {
+                                      long downloadId, String version, String apkUrl) {
+        watchingId = downloadId;
         final android.widget.ProgressBar bar = new android.widget.ProgressBar(
                 activity, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         bar.setProgress(0);
+        bar.setIndeterminate(true);
+        final android.widget.TextView statusView = new android.widget.TextView(activity);
+        statusView.setText("Preparando o download…");
+        statusView.setTextSize(15.0f);
+        final android.widget.TextView sizeView = new android.widget.TextView(activity);
+        sizeView.setText("Salvando em Downloads");
+        sizeView.setTextSize(13.0f);
         final AlertDialog[] holder = new AlertDialog[1];
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
+            android.widget.LinearLayout box = new android.widget.LinearLayout(activity);
+            box.setOrientation(1);
+            int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
+            box.setPadding(pad, pad / 2, pad, 0);
+            box.addView(statusView);
+            android.widget.LinearLayout.LayoutParams barLp =
+                    new android.widget.LinearLayout.LayoutParams(-1, -2);
+            barLp.topMargin = pad / 2;
+            barLp.bottomMargin = pad / 2;
+            box.addView(bar, barLp);
+            box.addView(sizeView);
             holder[0] = dialog(activity)
                     .setTitle("Baixando VICTOR CRIA " + version)
-                    .setMessage("Salvando em Downloads. Pode fechar este aviso: o download "
-                            + "continua e, ao terminar, o Android pede sua confirmação "
-                            + "para instalar por cima, sem perder dados.")
-                    .setView(bar)
-                    .setNegativeButton("Fechar aviso", null)
+                    .setView(box)
+                    .setNegativeButton("Fechar (continua baixando)", null)
                     .setNeutralButton("Cancelar download", (d, w) -> {
                         try { dm.remove(downloadId); } catch (Exception ignored) { }
+                        watchingId = -1L;
+                        prefs(activity).edit().remove("download_id").apply();
                     })
                     .show();
         });
         new Thread(() -> {
-            while (true) {
-                try { Thread.sleep(600L); } catch (InterruptedException e) { return; }
+            while (watchingId == downloadId) {
+                try { Thread.sleep(500L); } catch (InterruptedException e) { return; }
                 int status = -1;
-                int percent = -1;
+                int reason = 0;
+                long done = -1L;
+                long total = -1L;
                 Uri localUri = null;
                 try (Cursor c = dm.query(new DownloadManager.Query()
                         .setFilterById(downloadId))) {
                     if (c != null && c.moveToFirst()) {
                         status = c.getInt(c.getColumnIndexOrThrow(
                                 DownloadManager.COLUMN_STATUS));
-                        long done = c.getLong(c.getColumnIndexOrThrow(
+                        reason = c.getInt(c.getColumnIndexOrThrow(
+                                DownloadManager.COLUMN_REASON));
+                        done = c.getLong(c.getColumnIndexOrThrow(
                                 DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                        long total = c.getLong(c.getColumnIndexOrThrow(
+                        total = c.getLong(c.getColumnIndexOrThrow(
                                 DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                        if (total > 0) percent = (int) Math.min(100, done * 100 / total);
                         String local = c.getString(c.getColumnIndexOrThrow(
                                 DownloadManager.COLUMN_LOCAL_URI));
                         if (local != null) localUri = Uri.parse(local);
                     }
                 } catch (Exception ignored) { }
-                if (percent >= 0) {
-                    final int p = percent;
-                    activity.runOnUiThread(() -> bar.setProgress(p));
-                }
+                final int fStatus = status;
+                final int fReason = reason;
+                final long fDone = done;
+                final long fTotal = total;
+                activity.runOnUiThread(() -> {
+                    int percent = UpdateCheckPolicy.downloadPercent(fDone, fTotal);
+                    if (percent >= 0) {
+                        bar.setIndeterminate(false);
+                        bar.setProgress(percent);
+                    }
+                    statusView.setText(UpdateCheckPolicy.downloadStatusText(
+                            fStatus, fReason)
+                            + (percent >= 0 ? "  " + percent + "%" : ""));
+                    sizeView.setText("Downloads · "
+                            + UpdateCheckPolicy.formatBytes(Math.max(0L, fDone))
+                            + " de " + UpdateCheckPolicy.formatBytes(fTotal));
+                });
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    watchingId = -1L;
                     Uri apkUri = null;
                     try { apkUri = dm.getUriForDownloadedFile(downloadId); }
                     catch (Exception ignored) { }
                     if (apkUri == null) apkUri = localUri;
                     final Uri installUri = apkUri;
                     activity.runOnUiThread(() -> {
+                        statusView.setText("Download concluído. Abrindo o instalador…");
+                        bar.setIndeterminate(false);
+                        bar.setProgress(100);
                         if (holder[0] != null && holder[0].isShowing()) holder[0].dismiss();
                         installDownloaded(activity, installUri, version);
                     });
                     return;
                 }
                 if (status == DownloadManager.STATUS_FAILED || status == -1) {
+                    watchingId = -1L;
+                    final String message = status == -1
+                            ? "O download sumiu do aparelho. Tente de novo."
+                            : UpdateCheckPolicy.downloadErrorMessage(reason);
                     activity.runOnUiThread(() -> {
                         if (holder[0] != null && holder[0].isShowing()) holder[0].dismiss();
-                        toast(activity, "O download da atualização não concluiu. "
-                                + "Confira a internet e tente de novo em Backup → "
-                                + "Verificar atualização.");
+                        showDownloadError(activity, apkUrl, version, message);
                     });
                     return;
                 }
@@ -400,12 +478,32 @@ public class UpdateUtil {
         }).start();
     }
 
+    /** Erro claro na tela, com tentar de novo (nunca só um toast). */
+    private static void showDownloadError(Activity activity, String apkUrl,
+                                          String version, String message) {
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                toast(activity, message);
+                return;
+            }
+            dialog(activity)
+                    .setTitle("Download da atualização")
+                    .setMessage(message)
+                    .setPositiveButton("Tentar de novo",
+                            (d, w) -> downloadUpdate(activity, apkUrl, version))
+                    .setNegativeButton("Fechar", null)
+                    .show();
+        });
+    }
+
     /** Dispara o instalador do Android sobre o APK em Downloads.
      *  A confirmação final é sempre do usuário, na tela do sistema. */
     private static void installDownloaded(Activity activity, Uri apkUri, String version) {
+        String file = prefs(activity).getString("download_file",
+                "VictorCria-" + version + ".apk");
         if (apkUri == null) {
-            toast(activity, "Atualização baixada em Downloads (VictorCria-" + version
-                    + ".apk). Toque no arquivo para instalar.");
+            toast(activity, "Atualização baixada em Downloads (" + file
+                    + "). Toque no arquivo para instalar.");
             return;
         }
         try {
@@ -415,8 +513,8 @@ public class UpdateUtil {
                     | Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(install);
         } catch (Exception e) {
-            toast(activity, "Atualização baixada em Downloads (VictorCria-" + version
-                    + ".apk). Toque no arquivo para instalar.");
+            toast(activity, "Atualização baixada em Downloads (" + file
+                    + "). Toque no arquivo para instalar.");
         }
     }
 

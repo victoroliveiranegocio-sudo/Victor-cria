@@ -133,7 +133,7 @@ final class InstalledThemes {
                         || p.icon < 0 || p.icon > 13
                         || p.font < 0 || p.font > 9
                         || p.folder < 0 || p.folder > 3
-                        || p.transition < 0 || p.transition > 8
+                        || p.transition < 0 || p.transition > 12
                         || p.backdrop < 0 || p.backdrop > 4
                         || !ThemePack.isColor(p.bg)
                         || !ThemePack.isColor(p.surface)

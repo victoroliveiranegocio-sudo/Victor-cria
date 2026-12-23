@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.19.0
+- Animacoes padronizadas e suaves em todos os caminhos, novas
+  transicoes, textos resumidos, mascote e tempo de estudo na
+  Prancheta e tela de carregamento do download da atualizacao.
+
 ## 3.18.0
 - Menu em tela cheia ao abrir o app, cabecalho com capa, foto e
   nome, rodape com data, nome do app e versao; icones PNG

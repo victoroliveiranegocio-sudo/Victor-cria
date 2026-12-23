@@ -1794,7 +1794,7 @@ final class ReaderController {
 
         } else {
 
-            linearLayout.addView(host.text("Escolha a pasta onde seus PDFs já estão no celular. Eles são lidos direto de lá, sem copiar nem ocupar espaço extra.", 13.0f, Ui.TEXT_DIM, false));
+            linearLayout.addView(host.text("Lidos direto da pasta, sem copiar.", 13.0f, Ui.TEXT_DIM, false));
 
         }
 

@@ -57,7 +57,7 @@ final class MainMenuViews {
             return;
         }
         if (host.mainMenuClosing) {
-            if (after != null) host.mainHandler.postDelayed(after, 240L);
+            if (after != null) host.mainHandler.postDelayed(after, Motion.delay(300L));
             return;
         }
         host.mainMenuClosing = true;
@@ -76,7 +76,7 @@ final class MainMenuViews {
         final View scrim = host.mainMenuScrim;
         // a tela nova começa a assentar enquanto a gaveta sai por cima:
         // movimento coordenado, sem esperar a gaveta sumir para trocar
-        if (after != null) host.mainHandler.postDelayed(after, 170L);
+        if (after != null) host.mainHandler.postDelayed(after, Motion.delay(200L));
         if (scrim != null) {
             scrim.animate().cancel();
             scrim.animate().alpha(0.0f).setDuration(Motion.duration(300L))
@@ -701,7 +701,7 @@ final class MainMenuViews {
             // sem bloquear o toque nem reconstruir a tela atrás
             if (pageDirection[0] != 0 && !host.animationsReduced()) {
                 listBox.animate().cancel();
-                listBox.setAlpha(0.0f);
+                listBox.setAlpha(0.35f);
                 listBox.setTranslationX(pageDirection[0] * host.dp(18));
                 listBox.animate().alpha(1.0f).translationX(0.0f)
                         .setDuration(Motion.duration(220L))
@@ -783,6 +783,7 @@ final class MainMenuViews {
         scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         drawer.setTranslationX(width);
+        drawer.setAlpha(1.0f);
         // por padrão ocupa a tela toda, com o mesmo desenho
         FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -832,7 +833,7 @@ final class MainMenuViews {
         section.setLayoutParams(secLp);
         section.setOnClickListener(v -> {
             boolean open = tabsBox.getVisibility() != View.VISIBLE;
-            tabsBox.setVisibility(open ? View.VISIBLE : View.GONE);
+            UiChrome.animateSectionToggle(host, tabsBox, open);
             UiChrome.applyAppIcon(host, section,
                     open ? "🧭 Abas do app  ▾" : "🧭 Abas do app  ›", 32,
                     UiChrome.popupCardColor());
@@ -864,7 +865,7 @@ final class MainMenuViews {
             item.setOnClickListener(v -> {
                 if (beforeNavigate != null) beforeNavigate.run();
                 // espera a saída suave do diálogo antes de trocar de tela
-                host.mainHandler.postDelayed(() -> goTab(host, target), 180L);
+                host.mainHandler.postDelayed(() -> goTab(host, target), Motion.delay(200L));
             });
             tabsBox.addView(item);
         }

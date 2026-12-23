@@ -137,7 +137,7 @@ public class BoardView extends View {
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
         this.inertiaAnimator = animator;
         animator.setDuration(durationMs);
-        animator.setInterpolator(new LinearInterpolator());
+        animator.setInterpolator(MotionCurves.LINEAR);
         animator.addUpdateListener(animation -> {
             float elapsed = animation.getAnimatedFraction() * durationMs / 1000.0f;
             float travel = tauSeconds * (1.0f - (float) Math.exp(-elapsed / tauSeconds));
@@ -832,8 +832,8 @@ public class BoardView extends View {
         final float startTy = this.ty;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
         this.inertiaAnimator = animator;
-        animator.setDuration(320L);
-        animator.setInterpolator(new DecelerateInterpolator(1.6f));
+        animator.setDuration(Motion.duration(340L));
+        animator.setInterpolator(MotionCurves.OUT);
         animator.addUpdateListener(animation -> {
             float fraction = animation.getAnimatedFraction();
             this.scale = startScale + (1.0f - startScale) * fraction;

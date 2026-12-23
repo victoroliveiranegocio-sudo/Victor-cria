@@ -166,7 +166,7 @@ final class ThemeDialogs {
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         final AlertDialog[] holder = new AlertDialog[1];
-        Button store = host.bigButton("Loja de temas (aparência completa)", true);
+        Button store = host.bigButton("Loja de temas", true);
         store.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
         store.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
         LinearLayout.LayoutParams storeLp = new LinearLayout.LayoutParams(-1, host.dp(56));
@@ -192,8 +192,7 @@ final class ThemeDialogs {
         colorsToggle.setOnClickListener(v -> {
             boolean open = colorsBox.getVisibility()
                     != android.view.View.VISIBLE;
-            colorsBox.setVisibility(open
-                    ? android.view.View.VISIBLE : android.view.View.GONE);
+            UiChrome.animateSectionToggle(host, colorsBox, open);
             UiChrome.applyAppIcon(host, colorsToggle,
                     open ? "🎨 Cores rápidas  ▾" : "🎨 Cores rápidas  ›",
                     32, Ui.SURFACE_ALT);
@@ -227,13 +226,13 @@ final class ThemeDialogs {
             showPhotoTheme(host);
         });
         box.addView(photoTheme);
-        Button custom = host.bigButton("🎛️ Cor personalizada (saturação e exposição)", true);
+        Button custom = host.bigButton("🎛️ Cor personalizada", true);
         custom.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
             showCustomTheme(host);
         });
         box.addView(custom);
-        box.addView(host.text("O tema muda as cores do app inteiro e fica salvo. A imagem de fundo da galeria (na loja de temas, em Fundo da tela) fica em qualquer tema, com barra de desfoque. No tema por foto, além do fundo, as cores combinam com a foto.", 12.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Vale para o app inteiro e fica salvo.", 12.0f, Ui.TEXT_DIM, false));
         // continuidade: depois da linha, as abas do app (como no menu ☰)
         MainMenuViews.addTabsSection(host, box, () -> {
             if (holder[0] != null) holder[0].dismiss();

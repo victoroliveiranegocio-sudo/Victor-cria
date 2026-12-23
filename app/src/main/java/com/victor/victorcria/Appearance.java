@@ -91,7 +91,11 @@ final class Appearance {
     static final int TRANS_VERTICAL = 6;  // deslize vertical
     static final int TRANS_EXPAND = 7;    // expande do centro
     static final int TRANS_CROSS = 8;     // esmaece cruzado + deslize curto
-    static final int TRANS_MAX = 8;
+    static final int TRANS_DIAGONAL = 9;  // deslize diagonal + fade
+    static final int TRANS_PAGE = 10;     // virar página (rotação Y curta)
+    static final int TRANS_SETTLE = 11;   // assentar suave (overshoot curto)
+    static final int TRANS_IRIS = 12;     // íris: expande de um ponto calmo
+    static final int TRANS_MAX = 12;
 
     static int shape = SHAPE_CURRENT;
     static int iconStyle = ICON_CURRENT;

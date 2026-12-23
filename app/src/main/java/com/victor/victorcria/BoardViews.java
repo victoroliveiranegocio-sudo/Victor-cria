@@ -153,6 +153,38 @@ final class BoardViews {
         }
         alertDialogArr[0] = NotesDialog.showSmooth(host.themedDialog().setTitle(str).setView(scrollView).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null).create(), scrollView);
     }
+    /** Seção recolhível da Prancheta: botão abre as opções
+     *  dentro, remontando o conteúdo ao abrir (sempre atual). */
+    private static void addStudySection(MainActivity host, LinearLayout parent,
+                                        String title,
+                                        java.util.function.Consumer<LinearLayout> fill) {
+        final LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setVisibility(View.GONE);
+        Button toggle = host.bigButton(title + "  ›", false);
+        toggle.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        toggle.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, host.dp(54));
+        lp.topMargin = host.dp(10);
+        toggle.setLayoutParams(lp);
+        toggle.setOnClickListener(v -> {
+            boolean open = box.getVisibility() != View.VISIBLE;
+            if (open) {
+                box.removeAllViews();
+                fill.accept(box);
+            }
+            UiChrome.animateSectionToggle(host, box, open);
+            UiChrome.applyAppIcon(host, toggle,
+                    title + (open ? "  ▾" : "  ›"), 32, Ui.SURFACE_ALT);
+            toggle.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+        });
+        parent.addView(toggle);
+        parent.addView(box);
+    }
+
     static ScrollView chooser(MainActivity host, LinearLayout linearLayout, Runnable onNewBoard) {
         ScrollView scrollView = new ElasticScrollView(host);
         scrollView.setVerticalScrollBarEnabled(true);
@@ -172,6 +204,13 @@ final class BoardViews {
         bigButton.setLayoutParams(layoutParams);
         bigButton.setOnClickListener(v -> onNewBoard.run());
         linearLayout2.addView(bigButton);
+        // estudo mora aqui: mascote de pausas e tempo de estudo
+        // como secoes reduzidas por botao, mesmas telas e dados
+        // de antes (so mudaram de aba; backup continua cobrindo)
+        addStudySection(host, linearLayout2, "🕐  Mascote de pausas",
+                box -> ProfileTab.addBreakReminderSection(host, box));
+        addStudySection(host, linearLayout2, "📊  Tempo de estudo",
+                box -> ProfileTab.addStudyTimeSection(host, box));
         if (host.store.boards.isEmpty()) {
             linearLayout2.addView(host.emptyMessage("Nenhuma prancheta ainda.\n\nCrie a primeira, depois abra uma pasta, toque em \"Selecionar\", escolha as imagens e envie para ela."));
             return scrollView;

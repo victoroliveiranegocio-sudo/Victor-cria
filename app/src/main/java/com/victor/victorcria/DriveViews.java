@@ -17,9 +17,9 @@ final class DriveViews {
         TextView title = host.text("☁️  Backup em nuvem (Google Drive)", 22.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(30), 0, host.dp(10));
         content.addView(title);
-        content.addView(host.text("Adicione quantas contas Google quiser, escolha em qual salvar e toque em Salvar backup no Drive quando quiser — nada é enviado sozinho. Os backups vão para a pasta \"VICTOR CRIA Backup\" do Drive da conta escolhida, e dá para listar e restaurar de lá.", 13.0f, Ui.TEXT_DIM, false));
+        content.addView(host.text("Nada é enviado sozinho. Pasta: “VICTOR CRIA Backup”.", 13.0f, Ui.TEXT_DIM, false));
         if (!DriveBackup.isConfigured()) {
-            TextView warn = host.text("⚠️ A nuvem ainda não está configurada neste app: falta o Client ID do Google (criado no Google Cloud Console para este app). Sem ele o login do Google não abre — o backup local acima funciona normalmente. Assim que o Client ID for colocado no app, esta seção passa a funcionar sem mudar nada aqui.", 13.0f, Ui.TEXT, true);
+            TextView warn = host.text("⚠️ Nuvem não configurada. O backup local funciona.", 13.0f, Ui.TEXT, true);
             warn.setPadding(0, host.dp(10), 0, host.dp(6));
             content.addView(warn);
         }
@@ -82,7 +82,7 @@ final class DriveViews {
                     (scope, leve) -> saveToDrive(host, a, scope, leve));
         });
         content.addView(saveBtn);
-        Button listBtn = host.chip("📋 Backups salvos no Drive (listar e restaurar)", false);
+        Button listBtn = host.chip("📋 Backups no Drive", false);
         listBtn.setOnClickListener(v -> {
             DriveBackup.Account a = DriveBackup.selectedAccount(host);
             if (!DriveBackup.isConfigured()) { notConfiguredDialog(host); return; }
@@ -100,7 +100,7 @@ final class DriveViews {
             }
         });
         content.addView(cancelBtn);
-        content.addView(host.text("O app só enxerga os arquivos que ele mesmo criou no Drive (permissão mínima do Google). Os dados de login ficam só neste aparelho e não entram no arquivo de backup.", 12.0f, Ui.TEXT_DIM, false));
+        content.addView(host.text("Só arquivos criados pelo app. Login fica no aparelho.", 12.0f, Ui.TEXT_DIM, false));
     }
 
     static void notConfiguredDialog(MainActivity host) {

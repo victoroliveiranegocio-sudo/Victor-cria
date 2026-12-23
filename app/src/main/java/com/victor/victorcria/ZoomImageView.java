@@ -316,31 +316,16 @@ public class ZoomImageView extends ImageView {
      *  deslize/atual mantém a saída lateral, sem animação é direto.
      *  O progresso continua avisando a prévia (sem vazamento). */
     private void applySwipeStyle(float dx) {
-        int trans = Appearance.transition;
         float w = Math.max(1f, getWidth());
         float p = Math.min(1f, Math.abs(dx) / w);
-        if (trans == Appearance.TRANS_FADE) {
-            setAlpha(1f - 0.85f * p);
-            setScaleX(1f); setScaleY(1f);
-        } else if (trans == Appearance.TRANS_ZOOM
-                || trans == Appearance.TRANS_EXPAND) {
-            float scale = 1f - 0.10f * p;
-            setScaleX(scale); setScaleY(scale);
-            setAlpha(1f - 0.45f * p);
-        } else if (trans == Appearance.TRANS_RISE
-                || trans == Appearance.TRANS_VERTICAL) {
-            setAlpha(1f - 0.35f * p);
-            setScaleX(1f); setScaleY(1f);
-        } else if (trans == Appearance.TRANS_CROSS) {
-            setAlpha(1f - 0.9f * p);
-            setScaleX(1f); setScaleY(1f);
-        } else {
-            setAlpha(1f); setScaleX(1f); setScaleY(1f);
-        }
+        float[] style = Motion.swipeStyle(Appearance.transition, p);
+        setAlpha(style[0]);
+        setScaleX(style[1]); setScaleY(style[1]);
+        setTranslationY(style[2] * getResources().getDisplayMetrics().density);
     }
 
     private void clearSwipeStyle() {
-        setAlpha(1f); setScaleX(1f); setScaleY(1f);
+        setAlpha(1f); setScaleX(1f); setScaleY(1f); setTranslationY(0f);
     }
 
     /** Assenta o deslize: sai da tela (troca) ou volta ao lugar (curto). */
@@ -359,7 +344,7 @@ public class ZoomImageView extends ImageView {
         final ValueAnimator animator = ValueAnimator.ofFloat(from, target);
         swipeAnimator = animator;
         animator.setDuration(Motion.duration(duration));
-        animator.setInterpolator(new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f));
+        animator.setInterpolator(MotionCurves.OUT);
         animator.addUpdateListener(animation -> {
             float value = (Float) animation.getAnimatedValue();
             swipeShownX = value;
@@ -598,8 +583,8 @@ public class ZoomImageView extends ImageView {
         target.getValues(to);
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         zoomAnimator = animator;
-        animator.setDuration(280L);
-        animator.setInterpolator(new DecelerateInterpolator(1.6f));
+        animator.setDuration(Motion.duration(300L));
+        animator.setInterpolator(MotionCurves.OUT);
         animator.addUpdateListener(animation -> {
             float fraction = animation.getAnimatedFraction();
             float[] values = new float[9];

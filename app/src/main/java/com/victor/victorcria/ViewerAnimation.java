@@ -4,7 +4,6 @@ import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewTreeObserver;
-import android.view.animation.DecelerateInterpolator;
 
 /** Animações de abertura/fechamento do visualizador: zoom a partir
  *  da miniatura e encolhimento de volta, casando a escala com a
@@ -67,8 +66,8 @@ final class ViewerAnimation {
         zoom.animate()
                 .scaleX(1f).scaleY(1f)
                 .translationX(0f).translationY(0f).alpha(1f)
-                .setDuration(340L)
-                .setInterpolator(new DecelerateInterpolator(1.6f))
+                .setDuration(Motion.duration(340L))
+                .setInterpolator(MotionCurves.OUT)
                 .withEndAction(zoom::hideSwipePreviews)
                 .start();
     }
@@ -100,8 +99,8 @@ final class ViewerAnimation {
                 .scaleY(sc[1])
                 .translationX(from.centerX() - w / 2f)
                 .translationY(from.centerY() - h / 2f)
-                .setDuration(220L)
-                .setInterpolator(new DecelerateInterpolator(1.4f))
+                .setDuration(Motion.duration(260L))
+                .setInterpolator(MotionCurves.STANDARD)
                 .withEndAction(onDone)
                 .start();
     }

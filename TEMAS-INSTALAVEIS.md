@@ -25,7 +25,7 @@ cores.
 ```
 
 - `forma` 0..2, `icones` 0..13, `fonte` 0..9 (sistema/embutidas),
-  `pastas` 0..3, `transicao` 0..4, `fundo` 0..4
+  `pastas` 0..3, `transicao` 0..12, `fundo` 0..4
 - cores só `#RRGGBB`
 
 ## Pacote ZIP

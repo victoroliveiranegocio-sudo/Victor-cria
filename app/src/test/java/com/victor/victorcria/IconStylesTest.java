@@ -80,7 +80,7 @@ public final class IconStylesTest {
                 "dim 1 troca só os ícones");
         check(body.indexOf("iconStyle") == body.lastIndexOf("iconStyle"),
                 "outras dimensões não resetam os ícones");
-        check(store.contains("independente do tema aplicado"),
+        check(store.contains("Independente do tema aplicado"),
                 "loja diz que ícone é independente do tema");
         check(main.contains("Appearance.shape + \",\" + Appearance.iconStyle"),
                 "trocar ícone invalida telas retidas (re-render)");

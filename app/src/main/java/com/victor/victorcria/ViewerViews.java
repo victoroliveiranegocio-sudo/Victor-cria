@@ -35,8 +35,10 @@ final class ViewerViews {
         if (fadeIn) {
             b.image.setAlpha(0f);
             b.veil.setAlpha(0f);
-            b.image.animate().alpha(1f).setDuration(300L).start();
-            b.veil.animate().alpha(1f).setDuration(300L).start();
+            b.image.animate().alpha(1f).setDuration(Motion.duration(340L))
+                    .setInterpolator(MotionCurves.OUT).start();
+            b.veil.animate().alpha(1f).setDuration(Motion.duration(340L))
+                    .setInterpolator(MotionCurves.OUT).start();
         }
         return b;
     }

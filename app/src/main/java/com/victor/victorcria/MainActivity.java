@@ -467,21 +467,14 @@ public class MainActivity extends Activity {
     int themePhotoLoadGen = 0;
     final java.util.Set<String> openMenus = new java.util.HashSet<>();
 
-    // Linguagem única de movimento (aparência): curta, direcional e sem
-    // bloquear o toque — deslize + fade coordenados, como nos apps sociais.
-    // interpoladores unicos reutilizados: criar um novo a cada
-    // animacao custava alocacao no caminho quente da navegacao
-    private static final android.view.animation.Interpolator MOTION_DECELERATE =
-            new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
-    private static final android.view.animation.Interpolator MOTION_ACCELERATE =
-            new PathInterpolator(0.3f, 0.0f, 1.0f, 1.0f);
-
+    // Linguagem única de movimento: curvas e poses vêm de
+    // Motion/MotionCurves (0,75), iguais em ida e retorno
     android.view.animation.Interpolator motionDecelerate() {
-        return MOTION_DECELERATE;
+        return MotionCurves.OUT;
     }
 
     android.view.animation.Interpolator motionAccelerate() {
-        return MOTION_ACCELERATE;
+        return MotionCurves.IN;
     }
 
     private int navigationDepth() {
@@ -503,70 +496,40 @@ public class MainActivity extends Activity {
     public void positionMiniPlayer() { MiniPlayerController.position(this); }
     public void setMiniPlayerCollapsed(boolean z) { MiniPlayerController.setCollapsed(this, z); }
 
+    private void resetContentTransform() {
+        this.contentFrame.setAlpha(1.0f);
+        this.contentFrame.setTranslationX(0.0f);
+        this.contentFrame.setTranslationY(0.0f);
+        this.contentFrame.setScaleX(1.0f);
+        this.contentFrame.setScaleY(1.0f);
+        this.contentFrame.setRotationY(0.0f);
+    }
+
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
+        // site/PDF (heavy) nunca recebe transform: a página fica
+        // congelada onde parou, sem tremular nem revelar faixa
         if (heavySurface || Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
             this.contentFrame.animate().cancel();
-            this.contentFrame.setAlpha(1.0f);
-            this.contentFrame.setTranslationX(0.0f);
-            this.contentFrame.setTranslationY(0.0f);
-            this.contentFrame.setScaleX(1.0f);
-            this.contentFrame.setScaleY(1.0f);
+            resetContentTransform();
             return;
         }
         final int seq = ++this.transitionSeq;
         this.contentFrame.animate().cancel();
-        // A tela nova já nasce deslocada/esmaecida e assenta no lugar.
-        // Site/PDF só deslizam (alpha sobre WebView/página tremulava).
-        // estilo de transição da loja de temas; site/PDF (heavySurface)
-        // nunca esmaece nem amplia, só desliza (tremulava)
-        int trans = Appearance.transition;
-        // alpha alto e sem escala: esmaecer a tela inteira sobre o
-        // fundo misturava as duas telas e piscava/tremulava; a
-        // transição é só um assentamento curto e estável
-        float startAlpha = heavySurface || soft ? 1.0f : 0.94f;
-        float startTx = soft ? 0.0f : direction * dp(12);
-        float startTy = 0.0f;
-        float startScale = 1.0f;
-        if (trans == Appearance.TRANS_FADE && !heavySurface) {
-            startAlpha = soft ? 0.82f : 0.62f; startTx = 0.0f; startTy = 0.0f;
-        } else if (trans == Appearance.TRANS_SLIDE) {
-            startAlpha = 1.0f;
-            startTx = direction * dp(heavySurface ? 14 : 28);
-            if (direction == 0) startTx = 0.0f;
-            startTy = 0.0f;
-        } else if (trans == Appearance.TRANS_ZOOM && !heavySurface) {
-            startAlpha = soft ? 0.9f : 0.8f; startTx = 0.0f; startTy = 0.0f;
-            startScale = soft ? 0.995f : 0.99f;
-        } else if (trans == Appearance.TRANS_RISE && !heavySurface) {
-            startAlpha = soft ? 0.85f : 0.7f; startTx = 0.0f;
-            startTy = dp(soft ? 10 : 22);
-        } else if (trans == Appearance.TRANS_VERTICAL) {
-            startAlpha = 1.0f; startTx = 0.0f;
-            startTy = direction * dp(heavySurface ? 14 : 30);
-            if (direction == 0) startTy = dp(18);
-        } else if (trans == Appearance.TRANS_EXPAND && !heavySurface) {
-            startAlpha = soft ? 0.88f : 0.75f; startTx = 0.0f; startTy = 0.0f;
-            startScale = soft ? 0.985f : 0.96f;
-        } else if (trans == Appearance.TRANS_CROSS && !heavySurface) {
-            startAlpha = soft ? 0.75f : 0.5f;
-            startTx = direction * dp(8); startTy = 0.0f;
-        }
-        if (startAlpha == 1.0f && startTx == 0.0f && startTy == 0.0f
-                && startScale == 1.0f) {
-            // retorno suave padrão: sem animador vazio nem camada offscreen
-            this.contentFrame.setAlpha(1.0f);
-            this.contentFrame.setTranslationX(0.0f);
-            this.contentFrame.setTranslationY(0.0f);
-            this.contentFrame.setScaleX(1.0f);
-            this.contentFrame.setScaleY(1.0f);
+        // a tela nova já nasce na pose da transição escolhida e
+        // assenta no lugar; a tabela é a mesma da ida e do retorno
+        float[] pose = Motion.pose(Appearance.transition, direction, soft, false);
+        if (pose[Motion.POSE_DURATION_BASE] <= 0f) {
+            resetContentTransform();
             return;
         }
-        this.contentFrame.setAlpha(startAlpha);
-        this.contentFrame.setTranslationX(startTx);
-        this.contentFrame.setTranslationY(startTy);
-        this.contentFrame.setScaleX(startScale);
-        this.contentFrame.setScaleY(startScale);
+        this.contentFrame.setAlpha(pose[Motion.POSE_ALPHA]);
+        this.contentFrame.setTranslationX(dp(Math.round(pose[Motion.POSE_TX_DP])));
+        this.contentFrame.setTranslationY(dp(Math.round(pose[Motion.POSE_TY_DP])));
+        this.contentFrame.setScaleX(pose[Motion.POSE_SCALE]);
+        this.contentFrame.setScaleY(pose[Motion.POSE_SCALE]);
+        this.contentFrame.setCameraDistance(dp(900));
+        this.contentFrame.setRotationY(pose[Motion.POSE_ROT_Y]);
         // post: anima depois de a tela ser construída, sem comer o relógio
         // da animação nem piscar. Sem bloqueador: o toque já funciona.
         this.contentFrame.post(() -> {
@@ -577,15 +540,14 @@ public class MainActivity extends Activity {
                     .translationY(0.0f)
                     .scaleX(1.0f)
                     .scaleY(1.0f)
-                    .setDuration(Motion.duration(soft ? 190L : 260L))
-                    .setInterpolator(motionDecelerate())
+                    .rotationY(0.0f)
+                    .setDuration(Motion.duration(
+                            Math.round(pose[Motion.POSE_DURATION_BASE])))
+                    .setInterpolator(MotionCurves.forKind(
+                            Math.round(pose[Motion.POSE_CURVE])))
                     .withEndAction(() -> {
                         if (seq != this.transitionSeq || this.contentFrame == null) return;
-                        this.contentFrame.setAlpha(1.0f);
-                        this.contentFrame.setTranslationX(0.0f);
-                        this.contentFrame.setTranslationY(0.0f);
-                        this.contentFrame.setScaleX(1.0f);
-                        this.contentFrame.setScaleY(1.0f);
+                        resetContentTransform();
                     })
                     .start();
         });

@@ -533,7 +533,7 @@ final class LessonsController {
 
         linearLayout.addView(host.text("Aulas em vídeo", 22.0f, Ui.TEXT, true));
 
-        TextView text = host.text("Digite um assunto e o app recomenda aulas do YouTube sobre ele — em português primeiro (se você quiser) e também vídeos gringos bons do mesmo tema. Esta aba precisa de internet; o resto do app continua offline.", 13.0f, Ui.TEXT_DIM, false);
+        TextView text = host.text("Aulas do YouTube. Precisa de internet.", 13.0f, Ui.TEXT_DIM, false);
 
         text.setPadding(0, host.dp(host.TAB_PROFILE), 0, host.dp(12));
 
@@ -658,7 +658,7 @@ final class LessonsController {
 
         linearLayout.addView(text2);
 
-        TextView text3 = host.text("🎧 Vídeo gringo em português: abra o vídeo e toque na engrenagem ⚙ do YouTube → Faixa de áudio → Português, quando o vídeo tem a dublagem automática (IA) do próprio YouTube. Nem todo vídeo tem essa faixa — aí, ative as legendas em português (o app já abre pedindo legenda em pt).", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("🎧 Engrenagem do YouTube → áudio/legendas em português.", 12.0f, Ui.TEXT_DIM, false);
 
         text3.setPadding(0, host.dp(8), 0, host.dp(8));
 
@@ -672,7 +672,7 @@ final class LessonsController {
 
         fillLessonCards(lv.cardsBox);
 
-        Button bigButton2 = host.bigButton("Abrir esta busca direto no YouTube", false);
+        Button bigButton2 = host.bigButton("Abrir no YouTube", false);
 
         lv.youtubeButton = bigButton2;
 

@@ -154,8 +154,10 @@ final class SplashScreen {
                 veil.setBackgroundColor(0x59000000);
                 veil.setAlpha(0f);
                 splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
-                backdropView.animate().alpha(1f).setDuration(350L).start();
-                veil.animate().alpha(1f).setDuration(350L).start();
+                backdropView.animate().alpha(1f).setDuration(Motion.duration(350L))
+                        .setInterpolator(MotionCurves.OUT).start();
+                veil.animate().alpha(1f).setDuration(Motion.duration(350L))
+                        .setInterpolator(MotionCurves.OUT).start();
             });
     
             final boolean[] dismissed = {false};
@@ -173,9 +175,10 @@ final class SplashScreen {
                 host.openHomeMenuOnce();
                 if (host.afterSplash != null) {
                     Runnable r = host.afterSplash; host.afterSplash = null;
-                    host.mainHandler.postDelayed(r, 450L);
+                    host.mainHandler.postDelayed(r, Motion.delay(450L));
                 }
-                splash.animate().alpha(0f).setDuration(400L)
+                splash.animate().alpha(0f).setDuration(Motion.duration(400L))
+                        .setInterpolator(MotionCurves.STANDARD)
                         .withEndAction(() -> {
                             if (splash.getParent() instanceof ViewGroup) {
                                 ((ViewGroup) splash.getParent()).removeView(splash);

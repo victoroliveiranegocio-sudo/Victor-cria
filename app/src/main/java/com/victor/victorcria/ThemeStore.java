@@ -35,7 +35,8 @@ final class ThemeStore {
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
         {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação",
-                "Subir suave", "Deslize vertical", "Expandir do centro", "Esmaecer cruzado"},
+                "Subir suave", "Deslize vertical", "Expandir do centro", "Esmaecer cruzado",
+                "Deslize diagonal", "Virar página", "Assentar suave", "Íris"},
         {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
@@ -48,6 +49,8 @@ final class ThemeStore {
     // loja por secoes reduzidas: null = lista de botoes de secao;
     // tocar abre so aquela secao (loja nao rola mais inteira)
     private static String openSection = null;
+    private static String shownSection = null;
+    private static boolean storeFirstBuild = true;
     private static boolean storeScrollToTop = false;
 
     static void show(MainActivity host) {
@@ -75,6 +78,22 @@ final class ThemeStore {
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
+            // troca de seção desliza no sentido do caminho (ida
+            // entra da direita, volta da esquerda), a 0,75 e sem
+            // esconder a loja; aplicar dentro da seção não anima
+            if (!storeFirstBuild && !host.animationsReduced()
+                    && (openSection == null ? shownSection != null
+                            : !openSection.equals(shownSection))) {
+                int dir = openSection == null ? -1 : 1;
+                box.animate().cancel();
+                box.setAlpha(0.35f);
+                box.setTranslationX(dir * host.dp(16));
+                box.animate().alpha(1.0f).translationX(0.0f)
+                        .setDuration(Motion.duration(240L))
+                        .setInterpolator(MotionCurves.OUT).start();
+            }
+            storeFirstBuild = false;
+            shownSection = openSection;
             // mesma ScrollView viva: só reposiciona visível e
             // instantâneo, sem nascer invisível (tela vazia)
             scroll.setAlpha(1.0f);
@@ -123,9 +142,7 @@ final class ThemeStore {
                     int d = Integer.parseInt(openSection.substring(4));
                     buildDimension(host, box, refresh, dismissDialog, d);
                     if (d == 2) {
-                        box.addView(host.text("Fontes embutidas (Manrope, Lora, JetBrains Mono e Caveat) "
-                                + "são livres, licença SIL Open Font License 1.1, e já vêm dentro do app "
-                                + "— sem baixar nada. As demais são as do sistema Android.",
+                        box.addView(host.text("Embutidas são livres (OFL 1.1).",
                                 12.0f, Ui.TEXT_DIM, false));
                     }
                 } else {
@@ -141,8 +158,7 @@ final class ThemeStore {
     private static void buildSectionList(MainActivity host, LinearLayout box,
                                          Runnable refresh, Runnable dismissDialog) {
         box.addView(host.text("Loja de temas", 17.0f, Ui.TEXT, true));
-        box.addView(host.text("Toque numa função para abrir só as opções dela. "
-                + "Cada escolha vale na hora e combina com qualquer tema.",
+        box.addView(host.text("Toque numa função. Vale na hora.",
                 12.5f, Ui.TEXT_DIM, false));
         String presetName = !Appearance.installedPresetId.isEmpty()
                 ? "tema instalado"
@@ -209,8 +225,7 @@ final class ThemeStore {
     private static void buildPresets(MainActivity host, LinearLayout box,
                                      Runnable refresh, Runnable dismissDialog) {
         box.addView(host.text("Temas prontos", 17.0f, Ui.TEXT, true));
-        box.addView(host.text("Um toque aplica o visual inteiro. Depois você pode mesclar "
-                + "ícones, fonte, forma e pastas do seu jeito, logo abaixo.",
+        box.addView(host.text("Um toque aplica. Depois mescle do seu jeito.",
                 12.5f, Ui.TEXT_DIM, false));
         for (int i = 0; i < Appearance.PRESETS.length; i++) {
             final int idx = i;
@@ -256,10 +271,7 @@ final class ThemeStore {
                                        int d) {
         final int dim = d;
         box.addView(sectionTitle(host, DIMENSIONS[d][0]));
-        if (dim == 1) box.addView(host.text("Troque à vontade: o estilo de "
-                + "ícones é independente do tema aplicado — mudar aqui não "
-                + "mexe em cores, fonte, forma nem pastas, e trocar o tema "
-                + "depois não prende você ao ícone dele.",
+        if (dim == 1) box.addView(host.text("Independente do tema aplicado.",
                 12.0f, Ui.TEXT_DIM, false));
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(1);
@@ -351,9 +363,7 @@ final class ThemeStore {
                 .setNegativeButton("Cancelar", null)
                 .show());
         box.addView(more);
-        box.addView(host.text("Fontes e temas instalados entram no backup "
-                + "completo e voltam na restauração. Use só material de "
-                + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Entram no backup. Use material livre.", 12.0f, Ui.TEXT_DIM, false));
     }
 
 
@@ -364,12 +374,7 @@ final class ThemeStore {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        box.addView(host.text("Cole o link de um site de fontes, da "
-                + "página da fonte no Google Fonts ou direto do "
-                + "arquivo (.ttf/.otf/.zip). A busca baixa e instala "
-                + "aqui dentro, só fonte compatível e validada — e o "
-                + "tamanho dela é padronizado pelo da fonte original, "
-                + "para não mudar o layout.", 12.5f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Cole o link da fonte (.ttf/.otf/.zip).", 12.5f, Ui.TEXT_DIM, false));
         android.widget.EditText input =
                 new android.widget.EditText(host);
         input.setHint("https://…");
@@ -666,9 +671,7 @@ final class ThemeStore {
                 .setNegativeButton("Cancelar", null)
                 .show());
         box.addView(more);
-        box.addView(host.text("Pacotes de ícones entram no backup "
-                + "completo e voltam na restauração. Use só material de "
-                + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Entram no backup. Use material livre.", 12.0f, Ui.TEXT_DIM, false));
     }
 
 
@@ -921,13 +924,7 @@ final class ThemeStore {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        box.addView(host.text("Cole o link de um site ou coleção de "
-                + "ícones (ex.: icon-sets.iconify.design, lucide.dev, "
-                + "tabler.io). A busca só traz ícones compatíveis com "
-                + "as funções do app — PNG de fundo transparente tem "
-                + "prioridade, depois SVG/WebP/ICO — validados, "
-                + "normalizados para o tamanho padrão dos ícones (sem "
-                + "esticar) e instalados como pacote.",
+        box.addView(host.text("Cole o link. PNG de fundo transparente tem prioridade.",
                 12.5f, Ui.TEXT_DIM, false));
         android.widget.EditText input =
                 new android.widget.EditText(host);
@@ -1084,10 +1081,7 @@ final class ThemeStore {
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
         scroll.addView(box);
-        box.addView(host.text("Toque numa função para ver o ícone "
-                + "relacionado nos sites livres (Lucide, Tabler, "
-                + "Phosphor, Iconify, Solar). Para instalar tudo de uma vez, "
-                + "use Baixar conjunto pronto.", 12.5f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Toque numa função para buscar o ícone.", 12.5f, Ui.TEXT_DIM, false));
         final AlertDialog[] holder = new AlertDialog[1];
         for (IconCatalog.Entry entry : IconCatalog.ENTRIES) {
             LinearLayout row = new LinearLayout(host);
@@ -1285,8 +1279,8 @@ final class ThemeStore {
             box.addView(saved);
         }
         box.addView(host.text(imageActive
-                ? "A imagem fica atrás de tudo, em qualquer tema. Trocar de tema não a perde; escolher uma estampa acima troca o fundo (a imagem continua salva)."
-                : "Ou escolha uma imagem da galeria: ela vira o fundo em qualquer tema, sem mudar as cores do tema.",
+                ? "Vale em qualquer tema."
+                : "Ou escolha da galeria.",
                 12.0f, Ui.TEXT_DIM, false));
         // Geração por IA virou seção própria da loja (botão na lista)
         addBlurBar(host, box);
@@ -1333,13 +1327,7 @@ final class ThemeStore {
      *  com a barra de desfoque logo abaixo, igual à galeria. */
     private static void addAiBackgroundSection(MainActivity host, LinearLayout box,
                                                Runnable refresh, Runnable dismissDialog) {
-        box.addView(host.text("Fundo sob medida gerado pelo Muse para você. "
-                + "Escreva o que quer, envie o pedido para a conversa com o Muse "
-                + "(com ou sem imagem de referência) e, quando a imagem ficar "
-                + "pronta, instale ela aqui: fica guardada na pasta "
-                + AiBackgrounds.FOLDER_NAME + " e aplica como fundo com o "
-                + "desfoque da barra abaixo, igual às da galeria. A galeria "
-                + "continua do mesmo jeito.",
+        box.addView(host.text("Escreva ou envie referência. Instale aqui e aplique.",
                 12.0f, Ui.TEXT_DIM, false));
         final android.widget.EditText prompt = new android.widget.EditText(host);
         prompt.setHint("Ex.: floresta petróleo à noite, névoa, ponto âmbar");
@@ -1406,7 +1394,7 @@ final class ThemeStore {
             }
         });
         box.addView(sendPrompt);
-        Button sendRef = host.chip("🖼️ Pedir com imagem de referência + texto", false);
+        Button sendRef = host.chip("🖼️ Pedir com referência", false);
         sendRef.setGravity(android.view.Gravity.CENTER);
         sendRef.setOnClickListener(v -> {
             // referencia nao exige prompt antes: escolher a imagem
@@ -1416,7 +1404,7 @@ final class ThemeStore {
             showAiImageSource(host, true, dismissDialog);
         });
         box.addView(sendRef);
-        Button install = host.chip("📥 Instalar imagem gerada do celular", false);
+        Button install = host.chip("📥 Instalar imagem gerada", false);
         install.setGravity(android.view.Gravity.CENTER);
         install.setOnClickListener(v -> {
             currentPrompt.get();

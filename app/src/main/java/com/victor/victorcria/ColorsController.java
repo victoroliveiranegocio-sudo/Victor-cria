@@ -617,8 +617,8 @@ final class ColorsController {
         TextView userPalTitle = host.text("🎡 Paletas do usuário", 18.0f, Ui.TEXT, true);
         userPalTitle.setPadding(0, host.dp(20), 0, host.dp(4));
         cv.userBox.addView(userPalTitle);
-        cv.userBox.addView(host.text("Tabelas de cores lidas das suas fotos de paletas, caixas de lápis e tabelas impressas: o app coleta até 800 cores da imagem e monta a grade numerada. Sem limite de paletas salvas. Funcionam offline e entram no backup.", 13.0f, Ui.TEXT_DIM, false));
-        Button photoPaletteBtn = host.chip("📷 Ler tabela/caixa de uma foto (até 800 cores)", true);
+        cv.userBox.addView(host.text("Até 800 cores da foto, offline e no backup.", 13.0f, Ui.TEXT_DIM, false));
+        Button photoPaletteBtn = host.chip("📷 Ler tabela de uma foto", true);
         photoPaletteBtn.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("image/*");
@@ -881,7 +881,7 @@ final class ColorsController {
         TextView title = host.text("🔢 Tabela numerada e simulador de mistura", 18.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(22), 0, host.dp(4));
         parent.addView(title);
-        parent.addView(host.text("Grade estilo tabela de caixa de lápis, ordenada por famílias de tons: cada coluna é uma família (vermelhos, laranjas, amarelos, verdes, azuis, roxos, rosas e neutros no fim), com os tons descendo do claro ao escuro e a numeração descendo por cada coluna. Toque nas cores para montar as camadas da mistura — o selo mostra a ordem de sobreposição. Role a grade para o lado para ver todas as famílias.", 13.0f, Ui.TEXT_DIM, false));
+        parent.addView(host.text("Toque nas cores para montar as camadas. Role para o lado.", 13.0f, Ui.TEXT_DIM, false));
 
         // fonte da tabela: gerada 800 ou uma paleta do usuário
         HorizontalScrollView srcScroll = new ElasticHorizontalScrollView(host);
@@ -932,7 +932,7 @@ final class ColorsController {
                 }
             }
             if (!alreadySaved) {
-                Button saveTable = host.chip("💾 Salvar tabela 800 como paleta (entra no backup)", false);
+                Button saveTable = host.chip("💾 Salvar tabela 800", false);
                 saveTable.setOnClickListener(v -> {
                     java.util.List<String> hex = new java.util.ArrayList<>();
                     for (int c : generatedChart800()) hex.add(ColorUtil.hexOf(c));
@@ -1026,7 +1026,7 @@ final class ColorsController {
         if (this.chartLayersBox == null) return;
         this.chartLayersBox.removeAllViews();
         if (this.chartLayers.isEmpty()) {
-            this.chartLayersBox.addView(host.text("Nenhuma cor selecionada. Toque nas cores da grade acima: a primeira que tocar é a primeira camada (embaixo), as próximas vão por cima.", 13.0f, Ui.TEXT_DIM, false));
+            this.chartLayersBox.addView(host.text("Toque nas cores: a 1ª é a camada de baixo.", 13.0f, Ui.TEXT_DIM, false));
             return;
         }
         LinearLayout actions = new LinearLayout(host);
@@ -1185,7 +1185,7 @@ final class ColorsController {
         if (this.chartResultBox == null) return;
         this.chartResultBox.removeAllViews();
         if (this.chartLayers.isEmpty()) {
-            this.chartResultBox.addView(host.text("Selecione uma ou várias cores na grade para simular a mistura, a sobreposição na ordem das camadas e o efeito dos ajustes.", 13.0f, Ui.TEXT_DIM, false));
+            this.chartResultBox.addView(host.text("Selecione cores para simular a mistura.", 13.0f, Ui.TEXT_DIM, false));
             return;
         }
         LinearLayout row = new LinearLayout(host);
@@ -1202,7 +1202,7 @@ final class ColorsController {
         }
         recipe.append(". Toque num quadro para copiar o HEX já com os ajustes aplicados.");
         this.chartResultBox.addView(host.text(recipe.toString(), 12.0f, Ui.TEXT_DIM, false));
-        Button save = host.chip("💾 Salvar resultado como paleta (entra no backup)", true);
+        Button save = host.chip("💾 Salvar como paleta", true);
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         saveLp.topMargin = host.dp(8);
         save.setLayoutParams(saveLp);
@@ -1234,7 +1234,7 @@ final class ColorsController {
         TextView title = host.text("✏️  Cores do meu material", 20.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(26), 0, host.dp(6));
         content.addView(title);
-        content.addView(host.text("Pesquise a marca dos seus lápis/marcadores/tintas, adicione o kit à sua roda de cores (fica salvo com nome da marca e quantidade) e use Mesclar para descobrir a cor e o tom que surgem da mistura.", 13.0f, Ui.TEXT_DIM, false));
+        content.addView(host.text("Busque a marca e adicione o kit à roda.", 13.0f, Ui.TEXT_DIM, false));
         final android.widget.EditText brandInput = new android.widget.EditText(host);
         brandInput.setHint("Marca do material (ex.: Kalour, Faber-Castell...)");
         brandInput.setTextColor(Ui.TEXT);
@@ -1289,20 +1289,20 @@ final class ColorsController {
             }
         });
         content.addView(brandSearch);
-        Button onlinePalette = host.chip("🌐 Buscar paleta online (fabricante/lojas)", false);
+        Button onlinePalette = host.chip("🌐 Buscar paleta online", false);
         onlinePalette.setOnClickListener(v -> searchPaletteOnline(
             brandInput.getText().toString().trim(),
             modelInput.getText().toString().trim(),
             qtyInput.getText().toString().trim(), brandResults));
         content.addView(onlinePalette);
-        Button photoBtn = host.chip("📷 Fotografar meu material (caixa de lápis etc.)", false);
+        Button photoBtn = host.chip("📷 Fotografar meu material", false);
         photoBtn.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("image/*");
             host.startActivityForResult(Intent.createChooser(intent, "Fotografar ou escolher foto do material"), MainActivity.REQ_PHOTO_MATERIAL);
         });
         content.addView(photoBtn);
-        content.addView(host.text("Fotografe a caixa ou os lápis enfileirados: o app extrai as cores da foto, busca online as informações do kit (nome/numeração dos lápis) e gera sua roda de cores funcional, salva e utilizável offline.", 13.0f, Ui.TEXT_DIM, false));
+        content.addView(host.text("Foto vira roda de cores salva e offline.", 13.0f, Ui.TEXT_DIM, false));
         content.addView(brandResults);
     }
 
@@ -1313,7 +1313,7 @@ final class ColorsController {
         TextView mixTitle = host.text("🧪  Mesclar", 18.0f, Ui.TEXT, true);
         mixTitle.setPadding(0, host.dp(20), 0, host.dp(6));
         content.addView(mixTitle);
-        content.addView(host.text("Toque nas cores do seu material para selecionar (toque de novo para tirar). O resultado mostra a nova cor, o tom, e sugestões de ordem e intensidade.", 13.0f, Ui.TEXT_DIM, false));
+        content.addView(host.text("Toque para selecionar; toque de novo para tirar.", 13.0f, Ui.TEXT_DIM, false));
         final LinearLayout mixResult = new LinearLayout(host);
         mixResult.setOrientation(1);
         java.util.Set<Integer> seen = new java.util.HashSet<>();
@@ -1426,7 +1426,7 @@ final class ColorsController {
                 mixRow2.addView(harmonyMixCard("Primeira triplicada", cols, new float[]{3f, 1f}));
             }
             mixResult.addView(mixRow2);
-            mixResult.addView(host.text("Cada quadro mostra quais cores do seu material foram combinadas; toque num quadro para copiar o HEX. Ordem e intensidade: aplique primeiro a cor mais clara e intensifique com a mais escura por cima. Camadas leves e repetidas dão tom mais limpo que uma camada forte.", 13.0f, Ui.TEXT_DIM, false));
+            mixResult.addView(host.text("Toque num quadro para copiar o HEX.", 13.0f, Ui.TEXT_DIM, false));
             Button clear = host.chip("Limpar seleção", false);
             clear.setOnClickListener(v -> { mixSelection.clear(); host.renderPreservingScroll(); });
             mixResult.addView(clear);
@@ -1566,7 +1566,7 @@ final class ColorsController {
                     mixRow2.addView(harmonyMixCard("Primeira triplicada", mixCols, new float[]{3f, 1f}));
                 }
                 this.harmonyMixRow.addView(mixRow2);
-                TextView mixHint = host.text("Quatro possibilidades misturando as cores da opção selecionada (análoga, triádica, complementar...) como pigmento. Cada quadro mostra quais cores foram combinadas. Gira a roda ou troca a combinação que as mesclas acompanham. Toque num quadro para copiar o HEX.", 12.0f, Ui.TEXT_DIM, false);
+                TextView mixHint = host.text("Toque num quadro para copiar o HEX.", 12.0f, Ui.TEXT_DIM, false);
                 mixHint.setPadding(0, host.dp(8), 0, 0);
                 this.harmonyMixRow.addView(mixHint);
             } else {

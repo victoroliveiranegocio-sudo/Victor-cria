@@ -339,7 +339,7 @@ final class SocialBrowser {
                 host.socialPopupClosing = true;
                 child.overlay.animate().cancel();
                 child.overlay.animate().alpha(0.0f)
-                        .setDuration(120L)
+                        .setDuration(Motion.duration(160L))
                         .setInterpolator(host.motionAccelerate())
                         .withEndAction(revealParent).start();
             } else {
@@ -409,7 +409,7 @@ final class SocialBrowser {
                 // esmaece sobre a página JÁ na posição: sem translação
                 // revelando faixa da página fora do lugar
                 view.animate().alpha(0.0f)
-                        .setDuration(120L)
+                        .setDuration(Motion.duration(160L))
                         .setInterpolator(host.motionAccelerate())
                         .withEndAction(finishClose).start();
             } else {
@@ -669,7 +669,7 @@ final class SocialBrowser {
         });
         linearLayout2.addView(bigButton);
         linearLayout.addView(linearLayout2);
-        TextView text2 = host.text("Janela aberta pelo site (login, confirmação ou anúncio) — Fechar volta para a página. Se o Google travar o login, feche e entre com o e-mail e a senha da própria rede na página principal.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text2 = host.text("Fechar volta para a página.", 12.0f, Ui.TEXT_DIM, false);
         text2.setPadding(host.dp(8), 0, host.dp(8), host.dp(MainActivity.TAB_PROFILE));
         linearLayout.addView(text2);
         linearLayout.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
@@ -683,7 +683,7 @@ final class SocialBrowser {
         host.root.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         linearLayout.bringToFront();
         linearLayout.animate().alpha(1.0f).translationY(0.0f)
-                .setDuration(160L).setInterpolator(host.motionDecelerate()).start();
+                .setDuration(Motion.duration(210L)).setInterpolator(MotionCurves.OUT).start();
         host.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -1858,7 +1858,7 @@ final class SocialBrowser {
         TextView text = host.text("", 17.0f, Ui.TEXT, true);
         host.denseGridHeader = text;
         linearLayout.addView(text);
-        TextView text2 = host.text("Imagens já carregadas na página, em grade densa. Pinça muda as colunas, toque vê maior. \"Carregar mais\" rola a página por baixo e traz mais, sem duplicar.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text2 = host.text("Pinça muda as colunas. Toque para ver maior.", 12.0f, Ui.TEXT_DIM, false);
         text2.setPadding(0, host.dp(MainActivity.TAB_LESSONS), 0, host.dp(8));
         linearLayout.addView(text2);
         GridView gridView = new ElasticGridView(host);
@@ -2365,7 +2365,7 @@ final class SocialBrowser {
         sb.append(list.size());
         sb.append(list.size() == 1 ? " imagem nesta tela" : " imagens nesta tela");
         linearLayout.addView(host.text(sb.toString(), 17.0f, Ui.TEXT, true));
-        TextView text = host.text("Toque para selecionar. Sem limite de quantidade: uma, várias ou todas de uma vez. Elas baixam para uma pasta do app (não para a galeria) e funcionam offline e na Prancheta.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text = host.text("Baixa para uma pasta do app, offline depois.", 12.0f, Ui.TEXT_DIM, false);
         text.setPadding(0, host.dp(MainActivity.TAB_LESSONS), 0, host.dp(8));
         linearLayout.addView(text);
         LinearLayout linearLayout2 = new LinearLayout(host);

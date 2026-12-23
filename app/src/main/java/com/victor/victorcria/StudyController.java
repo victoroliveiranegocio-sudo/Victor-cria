@@ -140,7 +140,7 @@ final class StudyController {
         BreakReminderReceiver.cancel(host);
         host.hideMascotCard();
         if (z) {
-            host.toast("Lembretes de pausa desativados. Dá para religar em Perfil → Mascote de pausas.");
+            host.toast("Lembretes de pausa desativados. Dá para religar em Prancheta → Mascote de pausas.");
         }
     }
 
@@ -374,7 +374,7 @@ final class StudyController {
             }
         });
         linearLayout.addView(bigButton3);
-        TextView text2 = host.text("Dá para mudar o padrão e desligar quando quiser em Perfil → Mascote de pausas. Se você sair do app, eu aviso por notificação (se você permitir).", 12.0f, Ui.TEXT_DIM, false);
+        TextView text2 = host.text("Mude ou desligue em Prancheta → Mascote de pausas.", 12.0f, Ui.TEXT_DIM, false);
         text2.setPadding(0, host.dp(10), 0, 0);
         linearLayout.addView(text2);
         create.show();

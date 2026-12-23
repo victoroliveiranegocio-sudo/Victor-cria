@@ -111,7 +111,7 @@ final class MascotCard {
         host.mascotView.setTranslationX(width);
         host.mascotView.setTranslationY(host.dp(44));
         host.mascotView.setRotation(host.currentMascotSide == 0 ? -3.0f : 3.0f);
-        host.mascotView.animate().alpha(1.0f).translationX(0.0f).translationY(0.0f).rotation(0.0f).setDuration(640L).setInterpolator(new OvershootInterpolator(1.25f)).start();
+        host.mascotView.animate().alpha(1.0f).translationX(0.0f).translationY(0.0f).rotation(0.0f).setDuration(Motion.duration(640L)).setInterpolator(MotionCurves.POP).start();
         if (linearLayout == null || linearLayout.getChildCount() < 2) {
             return;
         }
@@ -120,7 +120,7 @@ final class MascotCard {
         childAt2.setScaleX(0.82f);
         childAt2.setScaleY(0.82f);
         childAt2.setAlpha(0.0f);
-        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(140L).setDuration(380L).setInterpolator(new OvershootInterpolator(2.2f)).start();
+        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(Motion.delay(140L)).setDuration(Motion.duration(380L)).setInterpolator(MotionCurves.POP_STRONG).start();
         startIdle(host, childAt);
     }
 
@@ -135,7 +135,7 @@ final class MascotCard {
             host.mascotExiting = true;
             float width = (host.currentMascotSide == 0 ? -1.0f : 1.0f) * ((host.root.getWidth() * 0.75f) + host.dp(80));
             host.mascotView.animate().cancel();
-            host.mascotView.animate().translationX(width).translationY(host.dp(36)).alpha(0.0f).setDuration(420L).setInterpolator(new AccelerateDecelerateInterpolator()).withEndAction(() -> {
+            host.mascotView.animate().translationX(width).translationY(host.dp(36)).alpha(0.0f).setDuration(Motion.duration(420L)).setInterpolator(MotionCurves.STANDARD).withEndAction(() -> {
                     host.mascotExiting = false;
                     host.mascotView.setVisibility(8);
                     host.mascotView.setTranslationX(0.0f);
@@ -178,7 +178,8 @@ final class MascotCard {
         float dp = host.dp((i * 5) + 5);
         float f = -dp;
         ObjectAnimator ofFloat = ObjectAnimator.ofFloat(host.mascotView, "translationX", 0.0f, f, dp, f * 0.7f, dp * 0.7f, f * 0.35f, 0.0f);
-        ofFloat.setDuration((i * 90) + 340);
+        ofFloat.setDuration(Motion.duration((i * 90L) + 340L));
+        ofFloat.setInterpolator(MotionCurves.STANDARD);
         ofFloat.addListener(new AnimatorListenerAdapter() { // from class: com.victor.victorcria.MainActivity.16
             @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
             public void onAnimationEnd(Animator animator) {
@@ -196,11 +197,11 @@ final class MascotCard {
         ObjectAnimator ofFloat = ObjectAnimator.ofFloat(view, "translationY", 0.0f, -host.dp(7), 0.0f);
         ofFloat.setDuration(1700L);
         ofFloat.setRepeatCount(5);
-        ofFloat.setInterpolator(new AccelerateDecelerateInterpolator());
+        ofFloat.setInterpolator(MotionCurves.STANDARD);
         ObjectAnimator ofFloat2 = ObjectAnimator.ofFloat(view, "rotation", -1.6f, 1.6f, -1.6f);
         ofFloat2.setDuration(2300L);
         ofFloat2.setRepeatCount(4);
-        ofFloat2.setInterpolator(new AccelerateDecelerateInterpolator());
+        ofFloat2.setInterpolator(MotionCurves.STANDARD);
         AnimatorSet animatorSet = new AnimatorSet();
         host.mascotIdleAnimator = animatorSet;
         animatorSet.playTogether(ofFloat, ofFloat2);

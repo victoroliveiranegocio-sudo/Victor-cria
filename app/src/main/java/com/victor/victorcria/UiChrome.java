@@ -57,6 +57,26 @@ final class UiChrome {
                 }).start();
     }
 
+    /** Seção recolhível (cores rápidas, abas nos diálogos): abre
+     *  subindo e esmaecendo no ritmo único; fechar é direto para a
+     *  janela não ficar com buraco animado. */
+    static void animateSectionToggle(MainActivity host, View view, boolean open) {
+        if (view == null) return;
+        view.animate().cancel();
+        if (!open || host.animationsReduced()) {
+            view.setVisibility(open ? View.VISIBLE : View.GONE);
+            view.setAlpha(1.0f);
+            view.setTranslationY(0.0f);
+            return;
+        }
+        view.setVisibility(View.VISIBLE);
+        view.setAlpha(0.0f);
+        view.setTranslationY(-host.dp(10));
+        view.animate().alpha(1.0f).translationY(0.0f)
+                .setDuration(Motion.duration(240L))
+                .setInterpolator(MotionCurves.OUT).start();
+    }
+
     static void animateBarVisibility(MainActivity host, View view, boolean show) {
         if (view == null) return;
         view.animate().cancel();
@@ -522,7 +542,7 @@ final class UiChrome {
                     moved[0] = false;
                     v.animate().cancel();
                     v.animate().scaleX(0.92f).scaleY(0.92f).alpha(0.92f)
-                            .setDuration(90L).setInterpolator(host.motionDecelerate()).start();
+                            .setDuration(Motion.duration(110L)).setInterpolator(MotionCurves.STANDARD).start();
                     return true;
                 case android.view.MotionEvent.ACTION_MOVE:
                     float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
@@ -532,12 +552,12 @@ final class UiChrome {
                 case android.view.MotionEvent.ACTION_CANCEL:
                     v.animate().cancel();
                     v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(140L).setInterpolator(host.motionDecelerate()).start();
+                            .setDuration(Motion.duration(170L)).setInterpolator(MotionCurves.OUT).start();
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                     v.animate().cancel();
                     v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(160L).setInterpolator(host.motionDecelerate()).start();
+                            .setDuration(Motion.duration(200L)).setInterpolator(MotionCurves.OUT).start();
                     if (moved[0]) {
                         // Guarda onde o usuário deixou o botão, para ele não voltar ao canto ao abrir/fechar.
                         host.getSharedPreferences("victorcria_ui", android.content.Context.MODE_PRIVATE).edit()
@@ -841,7 +861,8 @@ final class UiChrome {
             overlay.setClickable(false);
             host.root.addView(overlay,
                     new android.widget.FrameLayout.LayoutParams(-1, -1));
-            overlay.animate().alpha(1.0f).setDuration(Motion.duration(220L)).start();
+            overlay.animate().alpha(1.0f).setDuration(Motion.duration(220L))
+                    .setInterpolator(MotionCurves.OUT).start();
             dialog.getWindow().getDecorView()
                     .addOnAttachStateChangeListener(
                             new View.OnAttachStateChangeListener() {
@@ -849,6 +870,7 @@ final class UiChrome {
                 @Override public void onViewDetachedFromWindow(View v) {
                     overlay.animate().cancel();
                     overlay.animate().alpha(0.0f).setDuration(Motion.duration(180L))
+                            .setInterpolator(MotionCurves.IN)
                             .withEndAction(() -> {
                                 if (overlay.getParent()
                                         instanceof android.view.ViewGroup) {

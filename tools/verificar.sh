@@ -49,7 +49,7 @@ must "ícone vazado/contorno desenhado" "outlineStyle" AppIcons.java
 must "brilho interno só dentro do glifo" "PorterDuff.Mode.SRC_IN" AppIcons.java
 must "duplo tom com segundo tom" "secondaryColor" AppIcons.java
 must "loja lista estilos novos com prévia" "Pontilhado" ThemeStore.java
-must "ícone independente do tema aplicado" "independente do tema aplicado" ThemeStore.java
+must "ícone Independente do tema aplicado" "Independente do tema aplicado" ThemeStore.java
 must "tema instalável aceita ícone até 13" "!in(icon, 0, 13)" ThemePack.java
 must "fundo procedural de tema" "ThemeBackdrop" UiChrome.java
 must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAdapter.java
@@ -516,6 +516,41 @@ must "menu tela cheia sem sombra de cartao" "drawer.setElevation(0f)" MainMenuVi
 must "secao de abas tinta do cartao" "UiChrome.popupCardColor()" MainMenuViews.java
 check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
 if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
+# animacoes: linguagem unica a 0,75 em todos os caminhos de uso
+must "curvas unicas de movimento" "MotionCurves" Motion.java
+must "pose das transicoes numa tabela so" "float.. pose" Motion.java
+must "deslize de imagens na mesma tabela" "float.. swipeStyle" Motion.java
+must "transicao diagonal na loja" "Deslize diagonal" ThemeStore.java
+must "transicao virar pagina na loja" "Virar página" ThemeStore.java
+must "transicao assentar na loja" "Assentar suave" ThemeStore.java
+must "transicao iris na loja" "Íris" ThemeStore.java
+must "teto de transicao 12" "TRANS_MAX = 12" Appearance.java
+must "tema instalavel aceita transicao 12" "in(transition, 0, 12)" ThemePack.java
+must "splash a 0.75" "Motion.duration(400L)" SplashScreen.java
+must "visualizador abre a 0.75" "Motion.duration(340L)" ViewerAnimation.java
+must "secao recolhivel anima" "animateSectionToggle" UiChrome.java
+must "loja troca de secao desliza" "shownSection" ThemeStore.java
+check "sem duracao crua no visualizador" "setDuration(340L)" ViewerAnimation.java
+check "sem curva propria no zoom" "new DecelerateInterpolator" ZoomImageView.java
+check "sem curva propria na prancheta" "new DecelerateInterpolator" BoardView.java
+check "sem curva propria no mascote" "new OvershootInterpolator" MascotCard.java
+# textos: explicacao mora na Ajuda; tela fica objetiva
+must "ajuda cobre loja e geracao IA" "Loja de temas e Geração por IA" TabsController.java
+must "ajuda cobre atualizacao interna" "pasta Downloads, sem navegador" TabsController.java
+check "sem explicacao longa de sites no perfil" "extensor, sem filtro" ProfileTab.java
+check "sem explicacao longa de backup" "100% do app: foto/capa" BackupViews.java
+check "sem explicacao longa da lojinha IA" "Fundo sob medida gerado pelo Muse para você" ThemeStore.java
+must "mascote como secao da prancheta" "addStudySection" BoardViews.java
+must "tempo de estudo na prancheta" "Tempo de estudo" BoardViews.java
+check "perfil sem bloco do mascote" "pv.breakBox" ProfileTab.java
+check "perfil sem bloco do tempo" "pv.studyTimeBox" ProfileTab.java
+must "tela de carregamento do download" "Baixando VICTOR CRIA" UpdateUtil.java
+must "progresso do download na tela" "downloadPercent" UpdateUtil.java
+must "erro do download com motivo" "downloadErrorMessage" UpdateUtil.java
+must "tentar de novo no erro" "Tentar de novo" UpdateUtil.java
+must "nome unico evita arquivo existente" "yyyyMMdd-HHmmss" UpdateUtil.java
+must "reabre tela do download em andamento" "watchingId" UpdateUtil.java
+check "download sem toast de erro calado" "Não consegui iniciar o download da atualização.\");" UpdateUtil.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

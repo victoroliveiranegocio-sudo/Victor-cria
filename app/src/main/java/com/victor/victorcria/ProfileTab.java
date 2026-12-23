@@ -134,8 +134,8 @@ import java.util.function.IntBinaryOperator;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 
-/** Aba Perfil inteira: tela, seções (pausas, mini player,
- *  sites salvos, tempo de estudo, lixeira), avatar,
+/** Aba Perfil enxuta: identidade, mini player, sites salvos
+ *  e lixeira (mascote e tempo de estudo moram na Prancheta), avatar,
  *  confirmação de saída e prompt de nome.
  *  Extraído da MainActivity sem mudar comportamento;
  *  estado continua na Activity (host). */
@@ -313,7 +313,7 @@ final class ProfileTab {
         });
         linearLayout4.addView(chip2);
         linearLayout.addView(linearLayout4);
-        Button bigButton = host.bigButton("😏  Chamar a mascote agora (testar)", false);
+        Button bigButton = host.bigButton("😏  Chamar mascote agora", false);
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams2.topMargin = host.dp(14);
         bigButton.setLayoutParams(layoutParams2);
@@ -325,7 +325,7 @@ final class ProfileTab {
         });
         linearLayout.addView(bigButton);
         if (!host.hasNotificationPermission()) {
-            Button bigButton2 = host.bigButton("🔔  Permitir notificações de pausa", true);
+            Button bigButton2 = host.bigButton("🔔  Notificações de pausa", true);
             LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, host.dp(54));
             layoutParams3.topMargin = host.dp(8);
             bigButton2.setLayoutParams(layoutParams3);
@@ -399,7 +399,7 @@ final class ProfileTab {
         sw.setContentDescription("Ligar ou desligar a acessibilidade");
         sw.setOnCheckedChangeListener((v, checked) -> host.setAccessibilityOn(checked));
         linearLayout.addView(sw);
-        TextView desc = host.text("Ligada, o leitor de tela anuncia o que cada botão faz (menu, fechar, tocar, pausar…) e os botões ficam maiores para tocar. Desligada, o app fica exatamente como sempre foi.", 13.0f, Ui.TEXT_DIM, false);
+        TextView desc = host.text("Anuncia os botões e amplia os toques.", 13.0f, Ui.TEXT_DIM, false);
         desc.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
         linearLayout.addView(desc);
     }
@@ -431,15 +431,15 @@ final class ProfileTab {
                 m14x8acf4ce1(host, runnable, compoundButton, z);
             }
         });
-        TextView text3 = host.text("O acesso é o de \"ouvinte de notificações\" do Android — é a chave que o sistema exige para liberar a sessão de mídia. O VICTOR CRIA não lê, não guarda e não usa o conteúdo das suas notificações; o serviço declarado é mínimo e vazio. Você pode revogar quando quiser nas configurações do Android.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("Não lê suas notificações. Revogável no Android.", 12.0f, Ui.TEXT_DIM, false);
         text3.setPadding(0, host.dp(8), 0, 0);
         linearLayout.addView(text3);
         if (hasNotificationListenerAccess) {
-            TextView text4 = host.text("✓  Acesso concedido. Toque uma música em outro app e volte para cá: o mini player aparece sozinho.", 13.0f, Ui.SELECT, true);
+            TextView text4 = host.text("✓ Acesso concedido.", 13.0f, Ui.SELECT, true);
             text4.setPadding(0, host.dp(10), 0, 0);
             linearLayout.addView(text4);
         } else {
-            Button bigButton = host.bigButton("🎵  Conceder acesso ao mini player", true);
+            Button bigButton = host.bigButton("🎵  Acesso ao mini player", true);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
             layoutParams.topMargin = host.dp(12);
             bigButton.setLayoutParams(layoutParams);
@@ -482,7 +482,7 @@ final class ProfileTab {
         TextView text = host.text("Redes sociais", 22.0f, Ui.TEXT, true);
         text.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout.addView(text);
-        linearLayout.addView(host.text("Guarde o link de qualquer site — Pinterest, Instagram, galeria de referências ou outro — e abra aqui dentro do app, como um extensor, sem filtro de sites. Navegando por lá, toque em \"⬇ Baixar imagens desta tela\": você escolhe uma, várias ou todas as imagens carregadas — sem limite de quantidade — e elas são baixadas para a pasta do app que você escolher (dá para criar a pasta na hora), não para a galeria do celular. Depois funcionam offline e na Prancheta, coladas com suas outras ideias. Para ver muito mais imagens de uma vez, use o botão \"▦ Grade 6×6\" ou o gesto de pinça lá dentro: pinçar fechando aumenta as colunas (até 8), abrindo diminui.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout.addView(host.text("Abra sites aqui e baixe as imagens da tela.", 13.0f, Ui.TEXT_DIM, false));
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
         linearLayout2.setPadding(0, host.dp(12), 0, 0);
@@ -555,7 +555,7 @@ final class ProfileTab {
             });
             linearLayout.addView(rb);
         }
-        TextView text3 = host.text("Precisa de internet para abrir as redes; as imagens já baixadas e o resto do app seguem offline. Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, para voltar logado — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com o e-mail e a senha da rede (ex.: Pinterest) aqui dentro. O app não contorna CAPTCHA nem verificações.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("Login salvo por cookies; o app não guarda sua senha.", 12.0f, Ui.TEXT_DIM, false);
         text3.setPadding(0, host.dp(10), 0, 0);
         linearLayout.addView(text3);
     }
@@ -657,7 +657,7 @@ final class ProfileTab {
             i2++;
             r7 = 1;
         }
-        TextView text4 = host.text("Conta só o tempo com a prancheta aberta e o app em primeiro plano; a pausa do mascote fica de fora.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text4 = host.text("Só com a prancheta aberta e o app em uso.", 12.0f, Ui.TEXT_DIM, false);
         text4.setPadding(0, host.dp(12), 0, 0);
         linearLayout.addView(text4);
         Button chip2 = host.chip("Zerar estatísticas", false);
@@ -740,7 +740,7 @@ final class ProfileTab {
             }
         });
         linearLayout.addView(bigButton);
-        TextView text3 = host.text("Entram na lixeira: imagens, pastas, pranchetas e livros. Paletas e itens de \"Estudando agora\" são excluídos direto. Sem limite de quantidade.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("Imagens, pastas, pranchetas e livros.", 12.0f, Ui.TEXT_DIM, false);
         text3.setPadding(0, host.dp(8), 0, 0);
         linearLayout.addView(text3);
     }
@@ -798,8 +798,6 @@ final class ProfileTab {
         EditText focusInput;
         EditText pinterestInput;
         LinearLayout studyBox;
-        LinearLayout studyTimeBox;
-        LinearLayout breakBox;
         LinearLayout miniBox;
         LinearLayout socialBox;
         LinearLayout trashBox;
@@ -1011,10 +1009,6 @@ final class ProfileTab {
         if (!sections.equals(pv.sectionsStamp)) {
             pv.sectionsStamp = sections;
             fillStudyBox(host, pv.studyBox);
-            pv.studyTimeBox.removeAllViews();
-            addStudyTimeSection(host, pv.studyTimeBox);
-            pv.breakBox.removeAllViews();
-            addBreakReminderSection(host, pv.breakBox);
             pv.miniBox.removeAllViews();
             addMiniPlayerSection(host, pv.miniBox);
             pv.socialBox.removeAllViews();
@@ -1233,18 +1227,10 @@ final class ProfileTab {
         pv.studyBox.setOrientation(1);
         linearLayout3.addView(pv.studyBox);
         fillStudyBox(host, pv.studyBox);
-        pv.studyTimeBox = new LinearLayout(host);
-        pv.studyTimeBox.setOrientation(1);
-        linearLayout3.addView(pv.studyTimeBox);
-        addStudyTimeSection(host, pv.studyTimeBox);
         LinearLayout linearLayout8 = linearLayout3;
         if (linearLayout != null) {
             linearLayout8 = linearLayout;
         }
-        pv.breakBox = new LinearLayout(host);
-        pv.breakBox.setOrientation(1);
-        linearLayout8.addView(pv.breakBox);
-        addBreakReminderSection(host, pv.breakBox);
         // backup é estático: container próprio, fora do refresh
         LinearLayout backupBox = new LinearLayout(host);
         backupBox.setOrientation(1);
@@ -1262,7 +1248,7 @@ final class ProfileTab {
         TextView text7 = host.text("Trazer do Pinterest", 22.0f, Ui.TEXT, true);
         text7.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout8.addView(text7);
-        linearLayout8.addView(host.text("Cole o link público do seu perfil ou de uma pasta (board) do Pinterest e escolha em qual pasta do app as imagens entram. O app BAIXA as imagens para dentro do celular, na maior resolução que o link público permitir — não são só links nem miniaturas. Depois elas viram imagens normais da pasta: funcionam 100% offline, dá para selecionar e enviar para a Prancheta e colar/arranjar junto com outras ideias, com notas e conexões.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout8.addView(host.text("Baixa as imagens para a pasta escolhida, offline depois.", 13.0f, Ui.TEXT_DIM, false));
         final EditText profileInput3 = host.profileInput("Ex.: pinterest.com/seuusuario/minha-pasta/", host.store.pinterestUrl);
         pv.pinterestInput = profileInput3;
         pv.seenPinterest = host.store.pinterestUrl;
@@ -1291,7 +1277,7 @@ final class ProfileTab {
             }
         });
         linearLayout8.addView(bigButton2);
-        TextView text8 = host.text("Sem limite de quantidade: baixa a fila inteira em paralelo. Precisa de internet só para baixar. Funciona com pastas públicas, sem login e sem senha. O Pinterest pode entregar só parte dos pins por vez (aí é só repetir a importação — o app não duplica o que já baixou) e pastas privadas/secretas não entram. Link de perfil traz as imagens visíveis nele; para trazer uma pasta inteira, cole o link da pasta (board).", 12.0f, Ui.TEXT_DIM, false);
+        TextView text8 = host.text("Pastas públicas, sem login. Repetir não duplica.", 12.0f, Ui.TEXT_DIM, false);
         text8.setPadding(0, host.dp(8), 0, 0);
         linearLayout8.addView(text8);
         Button bigButton3 = host.bigButton("📁  Importar imagens de uma pasta do celular", false);
@@ -1305,7 +1291,7 @@ final class ProfileTab {
             }
         });
         linearLayout8.addView(bigButton3);
-        TextView text9 = host.text("Alternativa 100% offline: escolha uma pasta do celular (inclui subpastas) e só as imagens dela são copiadas para a pasta do app que você escolher.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text9 = host.text("Copia só as imagens da pasta escolhida.", 12.0f, Ui.TEXT_DIM, false);
         text9.setPadding(0, host.dp(8), 0, 0);
         linearLayout8.addView(text9);
         pv.trashBox = new LinearLayout(host);
@@ -1835,10 +1821,7 @@ final class ProfileTab {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(20), host.dp(8), host.dp(20), host.dp(4));
-        box.addView(host.text("Baixe um GIF transparente e ele cai no "
-                + "caminho do mascote: o app pergunta a emoção "
-                + "e valida antes de aplicar. Uso pessoal; "
-                + "respeite os direitos de quem criou.",
+        box.addView(host.text("GIF transparente vira emoção do mascote.",
                 14.0f, Ui.TEXT_DIM, false));
         final AlertDialog[] holder = new AlertDialog[1];
         for (int i = 0; i < names.length; i++) {

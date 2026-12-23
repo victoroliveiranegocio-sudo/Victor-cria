@@ -65,7 +65,7 @@ final class ThemePack {
         Integer transition = intField(s, "transicao");
         Integer backdrop = intField(s, "fundo");
         if (!in(shape, 0, 2) || !in(icon, 0, 13) || !in(font, 0, 9)
-                || !in(folder, 0, 3) || !in(transition, 0, 8)
+                || !in(folder, 0, 3) || !in(transition, 0, 12)
                 || !in(backdrop, 0, 4)) return null;
         p.shape = shape; p.icon = icon; p.font = font;
         p.folder = folder; p.transition = transition; p.backdrop = backdrop;

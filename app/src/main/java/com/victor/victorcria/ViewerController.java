@@ -365,8 +365,10 @@ final class ViewerController {
             final Rect from = fromRect;
             linearLayout.setAlpha(0f);
             text2.setAlpha(0f);
-            linearLayout.animate().alpha(1f).setDuration(320L).start();
-            text2.animate().alpha(1f).setDuration(320L).start();
+            linearLayout.animate().alpha(1f).setDuration(Motion.duration(340L))
+                    .setInterpolator(MotionCurves.OUT).start();
+            text2.animate().alpha(1f).setDuration(Motion.duration(340L))
+                    .setInterpolator(MotionCurves.OUT).start();
             ViewerAnimation.animateOpen(zoomImageView, from);
         }
         // decode principal PRIMEIRO na fila do thumbPool: as prévias

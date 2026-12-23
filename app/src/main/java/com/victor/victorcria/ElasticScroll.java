@@ -55,17 +55,17 @@ final class Elastic {
             else target.setTranslationX(0f);
             return;
         }
-        long duration = 300L;
+        long duration = Motion.duration(340L);
         target.animate().cancel();
         if (vertical) {
             target.animate().translationY(0f)
                     .setDuration(duration)
-                    .setInterpolator(new OvershootInterpolator(0.55f))
+                    .setInterpolator(MotionCurves.ELASTIC)
                     .start();
         } else {
             target.animate().translationX(0f)
                     .setDuration(duration)
-                    .setInterpolator(new OvershootInterpolator(0.55f))
+                    .setInterpolator(MotionCurves.ELASTIC)
                     .start();
         }
     }
