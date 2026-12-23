@@ -179,7 +179,7 @@ must "importar livro falho não trava diálogo" "conta falha e segue o lote" Rea
 must "varredura de livros erro não apaga biblioteca" "erro de leitura não é pasta vazia" BookScanner.java
 must "aulas parcial fora do cache" "resultado parcial (um lado falhou) não entra no cache" NetUtil.java
 must "menu alca so desarma rolagem apos lift" "requestDisallowInterceptTouchEvent(" MainMenuViews.java
-must "voltar não age atrás da splash" "voltar não age atrás da tela de início" MainActivity.java
+must "voltar painel retorna ao hero e nao age atras" "retorna ao hero; no hero, nao age atras da abertura" MainActivity.java
 must "texto sobre destaque por contraste" "ACCENT_TEXT = ColorUtil.contrastText" ThemeApplier.java
 # voltar nunca fecha o app de tela interna (gesto/predictive back)
 check "voltar sem super.onBackPressed" "super.onBackPressed" MainActivity.java
@@ -487,7 +487,7 @@ must "menu rodape data nome versao" "footerDate" MainMenuViews.java
 must "menu rodape nome do app" "footerName" MainMenuViews.java
 must "menu rodape versao" "footerVersion" MainMenuViews.java
 must "menu botoes lado a lado" "addGrid" MainMenuViews.java
-must "abertura cai na tela de navegacao" "openHomeMenuOnce" SplashScreen.java
+must "abertura cai no hero" "vc-start-hero" SplashScreen.java
 must "tela de navegacao uma vez por abertura" "homeMenuShownOnOpen" MainActivity.java
 must "menu abre direto na grade de abas" "new MenuNavigation(MenuNavigation.TABS)" MainMenuViews.java
 must "menu sempre presente tela cheia" "vc-menu" UiChrome.java
@@ -737,7 +737,7 @@ check "sem detalhe vivo no menu" "LivingDetail" MainMenuViews.java
 check "sem detalhe vivo na espera" "LivingDetail" ImportProgressViews.java
 check "sem detalhe vivo no download" "LivingDetail" UpdateUtil.java
 must "campo legado preservado e ignorado" "legado: mascotes de perfil removidos" Store.java
-must "foto comum parada na abertura" "foto de perfil comum, parada" SplashScreen.java
+must "foto quadrada parada na abertura" "foto de perfil quadrada de cantos arredondados, no" SplashScreen.java
 must "saida confirmacao comum" "saída: confirmação comum" ProfileTab.java
 must "mascote de pausas continua na prancheta" "addStudySection" BoardViews.java
 if [ -e "$SRC/ProfileMascots.java" ] || [ -e "$SRC/ProfileMascotView.java" ] || [ -e "$SRC/LivingDetail.java" ] || [ -e "$SRC/LivingDetailView.java" ]; then echo "FALHOU: arquivo de mascote de perfil/detalhe vivo voltou"; FAIL=1; else echo "ok: arquivos de mascote de perfil removidos"; fi
@@ -886,7 +886,7 @@ must "nova abertura entra na aba escolhida" "enterFromStartScreen" MainActivity.
 must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
 must "nova abertura painel quase tela cheia" "PANEL_FRACTION = 0.93f" StartScreenPolicy.java
 if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
-must "foto abertura sem moldura" "foto sem moldura" SplashScreen.java
+must "foto abertura sem moldura" "canto sobre a capa, sem moldura nenhuma" SplashScreen.java
 check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
 if grep -q "FrostedGlassTest" tools/testar.sh; then echo "ok: teste vidro fosco ligado"; else echo "FALHOU: FrostedGlassTest fora do testar.sh"; FAIL=1; fi
