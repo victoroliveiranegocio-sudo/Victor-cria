@@ -321,7 +321,7 @@ final class ViewerController {
                 new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
         menuLp.rightMargin = host.dp(8);
         menuButton.setLayoutParams(menuLp);
-        menuButton.setOnClickListener(view -> host.showMainMenu());
+        menuButton.setOnClickListener(view -> host.showTabSubmenu());
         linearLayout.addView(menuButton);
         Button bigButton3 = host.bigButton("✕ Fechar", false);
         bigButton3.setLayoutParams(

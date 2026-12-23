@@ -308,7 +308,7 @@ final class UiChrome {
     static String iconActionName(String label) {
         if (label == null) return "Botão";
         String l = label.trim();
-        if (l.contains("☰")) return "Abrir menu";
+        if (l.contains("☰")) return "Abrir submenu da aba";
         if (l.contains("👁")) return "Tela cheia";
         if (l.contains("🎨")) return "Tema do app";
         if (l.contains("🚪")) return "Sair do app";
@@ -660,8 +660,8 @@ final class UiChrome {
                 eyeOff.setLayoutParams(lp);
                 eyeOff.setOnClickListener(v -> host.toggleAppFullscreen());
                 host.root.addView(eyeOff);
-                // ☰ sempre presente, mesmo em tela cheia: volta à
-                // tela de navegação para selecionar outra aba
+                // ☰ sempre presente, mesmo em tela cheia: submenu da
+                // aba em pop-up de canto, com as abas do app dentro
                 Button menuOff = chip(host, "☰", false);
                 menuOff.setTag("vc-menu");
                 menuOff.setAlpha(0.85f);
@@ -672,7 +672,7 @@ final class UiChrome {
                                         | android.view.Gravity.END);
                 menuLp.setMargins(0, host.dp(10), host.dp(74), 0);
                 menuOff.setLayoutParams(menuLp);
-                menuOff.setOnClickListener(v -> host.showMainMenu());
+                menuOff.setOnClickListener(v -> host.showTabSubmenu());
                 host.root.addView(menuOff);
             });
             LinearLayout empty = new LinearLayout(host);
@@ -732,14 +732,14 @@ final class UiChrome {
         eyeLp.leftMargin = host.dp(8);
         eye.setLayoutParams(eyeLp);
         bar.addView(eye);
-        // ☰ no canto superior direito: funções da tela atual + abas do app
+        // ☰ no canto superior direito: submenu da aba em pop-up de canto
         Button menu = chip(host, "☰", false);
         refreshIconBg(host, menu, headerBg);
         menu.setTextSize(20.0f);
         LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
         menuLp.leftMargin = host.dp(8);
         menu.setLayoutParams(menuLp);
-        menu.setOnClickListener(v -> host.showMainMenu());
+        menu.setOnClickListener(v -> host.showTabSubmenu());
         bar.addView(menu);
         return bar;
     }

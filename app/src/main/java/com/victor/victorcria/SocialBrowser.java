@@ -509,7 +509,7 @@ final class SocialBrowser {
         FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         menuLp.setMargins(0, 0, host.dp(12), host.dp(80));
         menu.setLayoutParams(menuLp);
-        menu.setOnClickListener(v -> host.showMainMenu());
+        menu.setOnClickListener(v -> host.showTabSubmenu());
         frame.addView(menu);
         // ⬇ download
         Button dl = host.chip("⬇", true);

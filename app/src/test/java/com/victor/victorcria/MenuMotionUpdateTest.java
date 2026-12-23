@@ -37,6 +37,11 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.gridTarget(0, 11, 2, 0f, 100f, 100f, 100f) == 2, "uma linha p/ baixo = +2");
         ok(MenuNavigation.gridTarget(0, 11, 2, 100f, 0f, 100f, 100f) == 1, "uma coluna p/ direita = +1");
         ok(MenuNavigation.gridTarget(5, 11, 2, -500f, -500f, 100f, 100f) == 0, "preso no inicio");
+        ok(MenuNavigation.submenuWidthDp(360) == 336, "popup cabe no celular");
+        ok(MenuNavigation.submenuWidthDp(1200) == 360, "popup nao cobre tela larga");
+        ok(MenuNavigation.submenuWidthDp(240) == 260, "popup minimo legivel");
+        ok(MenuNavigation.submenuMaxHeightDp(800) == 624, "popup sobra tela atras");
+        ok(MenuNavigation.submenuMaxHeightDp(2000) == 640, "popup altura teto");
         ok(MenuNavigation.gridTarget(5, 11, 2, 500f, 500f, 100f, 100f) == 10, "preso no fim");
         ok(MenuNavigation.gridTarget(3, 11, 2, 10f, 10f, 100f, 100f) == 3, "arrasto curto fica");
 

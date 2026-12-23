@@ -442,6 +442,143 @@ final class MainMenuViews {
         return item;
     }
 
+
+    /** Submenu da aba: janela pop-up de canto surgindo do lado do
+     *  botão de 3 tracinhos (canto superior direito), com o fundo
+     *  desfocado atrás dela e só as funções ofertadas pela aba em
+     *  uso. A navegação em tela cheia não some: fica em "Abas do
+     *  app" dentro do pop-up (e continua abrindo ao abrir o app).
+     *  Tocar fora ou voltar fecha, sem tocar na tela atrás — a
+     *  posição onde parou fica intacta. */
+    static void showTabSubmenu(MainActivity host) {
+        if (host.mainMenuOverlay != null || host.root == null) return;
+        final MenuBackdrop backdrop = captureMenuBackdrop(host);
+        final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
+        java.util.List<MenuAction> actions = contextualActions(host);
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(1);
+        card.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(12));
+        card.setBackground(UiChrome.popupBg(host));
+        card.setElevation(host.dp(10));
+        card.setClipToOutline(true);
+        android.widget.TextView title = host.text(
+                currentScreenName(host), 17.0f, Ui.TEXT, true);
+        card.addView(title);
+        refs.add(new MenuRef(title, false, false));
+        android.widget.TextView sub = host.text(
+                "Funções desta aba", 11.0f, Ui.TEXT_DIM, false);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
+        subLp.bottomMargin = host.dp(8);
+        sub.setLayoutParams(subLp);
+        card.addView(sub);
+        refs.add(new MenuRef(sub, false, true));
+        ScrollView listScroll = new ElasticScrollView(host);
+        listScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout listBox = new LinearLayout(host);
+        listBox.setOrientation(1);
+        listScroll.addView(listBox);
+        for (MenuAction action : actions) {
+            Button item = host.bigButton(
+                    (action.selected ? "✓ " : "") + action.label,
+                    action.selected);
+            menuItemStyle(host, item, action.selected);
+            item.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            item.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8));
+            item.setMinHeight(host.touchDp(52));
+            LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
+                    -1, LinearLayout.LayoutParams.WRAP_CONTENT);
+            itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
+            item.setLayoutParams(itemLp);
+            item.setOnClickListener(v -> closeMainMenuAnimated(host, action.run));
+            listBox.addView(item);
+            refs.add(new MenuRef(item, action.selected, false));
+        }
+        int screenWDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
+                / host.getResources().getDisplayMetrics().density);
+        int listH = Math.max(58, Math.min(actions.size() * 62,
+                MenuNavigation.submenuMaxHeightDp(screenHDp) - 190));
+        card.addView(listScroll, new LinearLayout.LayoutParams(-1, host.dp(listH)));
+        View divider = new View(host);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
+        divLp.setMargins(0, host.dp(6), 0, host.dp(6));
+        divider.setLayoutParams(divLp);
+        card.addView(divider);
+        refs.add(new MenuRef(divider, false, false));
+        LinearLayout foot = new LinearLayout(host);
+        foot.setOrientation(0);
+        Button toTabs = host.chip("🧭  Abas do app", false);
+        menuItemStyle(host, toTabs, false);
+        toTabs.setOnClickListener(v -> {
+            closeMainMenuImmediately(host);
+            showMainMenu(host);
+        });
+        foot.addView(toTabs, new LinearLayout.LayoutParams(0, host.touchDp(48), 1.0f));
+        refs.add(new MenuRef(toTabs, false, false));
+        Button close = host.chip("✕  Fechar", false);
+        menuItemStyle(host, close, false);
+        LinearLayout.LayoutParams closeLp =
+                new LinearLayout.LayoutParams(0, host.touchDp(48), 1.0f);
+        closeLp.leftMargin = host.dp(ButtonLayoutStandard.ROW_GAP_DP);
+        close.setLayoutParams(closeLp);
+        close.setOnClickListener(v -> closeMainMenuAnimated(host, null));
+        foot.addView(close);
+        refs.add(new MenuRef(close, false, false));
+        card.addView(foot);
+        FrameLayout overlay = new FrameLayout(host);
+        overlay.setElevation(host.dp(24));
+        if (host.mainMenuBlurBitmap != null) {
+            ImageView blurBg = new ImageView(host);
+            blurBg.setImageBitmap(host.mainMenuBlurBitmap);
+            blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
+            blurBg.setAlpha(0.0f);
+            overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
+            blurBg.animate().alpha(1.0f).setDuration(Motion.duration(260L))
+                    .setInterpolator(host.motionDecelerate()).start();
+        }
+        View scrim = new View(host);
+        scrim.setBackgroundColor(backdrop.bmp != null
+                ? ColorUtil.withAlpha(0xFF000000, 56)
+                : ColorUtil.withAlpha(backdrop.fallback, 235));
+        scrim.setAlpha(0.0f);
+        scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
+        overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        // pop-up de canto: encostado no superior direito, do mesmo
+        // lado do botão de 3 tracinhos que o chamou
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                host.dp(MenuNavigation.submenuWidthDp(screenWDp)),
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.END);
+        cardLp.setMargins(host.dp(12), host.dp(10), host.dp(12), host.dp(12));
+        overlay.addView(card, cardLp);
+        host.mainMenuOverlay = overlay;
+        host.mainMenuDrawer = card;
+        host.mainMenuScrim = scrim;
+        host.mainMenuClosing = false;
+        host.root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        scrim.animate().alpha(1.0f).setDuration(Motion.duration(260L))
+                .setInterpolator(host.motionDecelerate()).start();
+        if (!host.animationsReduced()) {
+            // surge do canto do botão: cresce a partir do superior
+            // direito e assenta, no ritmo único de 0,75
+            card.post(() -> {
+                card.setPivotX(card.getWidth());
+                card.setPivotY(0f);
+            });
+            card.setAlpha(0.0f);
+            card.setScaleX(0.92f);
+            card.setScaleY(0.92f);
+            card.setTranslationY(-host.dp(10));
+            card.animate().alpha(1.0f).scaleX(1.0f).scaleY(1.0f)
+                    .translationY(0.0f)
+                    .setDuration(Motion.duration(260L))
+                    .setInterpolator(host.motionDecelerate()).start();
+        }
+        overlay.post(() -> adaptMenuItems(host, refs));
+    }
+
     static void showMainMenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",

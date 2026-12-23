@@ -1582,7 +1582,7 @@ final class ReaderController {
                 | android.view.Gravity.END;
         menuLp.setMargins(0, host.dp(16), host.dp(16), 0);
         readerMenu.setLayoutParams(menuLp);
-        readerMenu.setOnClickListener(v -> host.showMainMenu());
+        readerMenu.setOnClickListener(v -> host.showTabSubmenu());
         frameLayout.addView(readerMenu);
 
         host.contentFrame.addView(frameLayout);

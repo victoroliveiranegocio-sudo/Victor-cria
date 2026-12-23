@@ -551,6 +551,16 @@ must "tentar de novo no erro" "Tentar de novo" UpdateUtil.java
 must "nome unico evita arquivo existente" "yyyyMMdd-HHmmss" UpdateUtil.java
 must "reabre tela do download em andamento" "watchingId" UpdateUtil.java
 check "download sem toast de erro calado" "Não consegui iniciar o download da atualização.\");" UpdateUtil.java
+# submenu da aba: pop-up de canto no superior direito, desfoque atras
+must "submenu da aba existe" "showTabSubmenu" MainMenuViews.java
+must "submenu so funcoes da aba" "contextualActions(host)" MainMenuViews.java
+must "popup de canto superior direito" "Gravity.TOP | android.view.Gravity.END" MainMenuViews.java
+must "popup largura de canto" "submenuWidthDp" MainMenuViews.java
+must "popup altura com rolagem interna" "submenuMaxHeightDp" MainMenuViews.java
+must "popup mantem abas do app" "Abas do app" MainMenuViews.java
+must "botao 3 tracinhos abre submenu" "host.showTabSubmenu()" UiChrome.java
+must "submenu nome falado" "Abrir submenu da aba" UiChrome.java
+must "abertura continua tela cheia" "openHomeMenuOnce" MainActivity.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

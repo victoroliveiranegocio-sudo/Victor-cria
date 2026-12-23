@@ -856,7 +856,7 @@ final class BoardController {
             boardMenuLp.gravity = 53;
             boardMenuLp.setMargins(0, host.dp(12), host.dp(72), 0);
             boardMenu.setLayoutParams(boardMenuLp);
-            boardMenu.setOnClickListener(v -> host.showMainMenu());
+            boardMenu.setOnClickListener(v -> host.showTabSubmenu());
             frameLayout.addView(boardMenu);
         }
         screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));

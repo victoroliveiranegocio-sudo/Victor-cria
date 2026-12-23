@@ -64,7 +64,7 @@ final class FolderDetailViews {
         Button bigButton2 = host.bigButton("☰", false);
         bigButton2.setTextSize(20.0f);
         bigButton2.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
-        bigButton2.setOnClickListener(v -> host.showMainMenu());
+        bigButton2.setOnClickListener(v -> host.showTabSubmenu());
         linearLayout.addView(bigButton2);
         screenLayout.addView(linearLayout);
         if (host.reorderImagesMode) {

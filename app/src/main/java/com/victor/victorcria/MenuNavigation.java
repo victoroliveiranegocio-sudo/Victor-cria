@@ -42,6 +42,20 @@ final class MenuNavigation {
         return 1;
     }
 
+    /** Largura do pop-up de canto do submenu da aba: confortável
+     *  no celular, sem cobrir a tela toda em aparelho largo. */
+    static int submenuWidthDp(int screenWidthDp) {
+        if (screenWidthDp <= 0) return 320;
+        return Math.max(260, Math.min(360, screenWidthDp - 24));
+    }
+
+    /** Altura máxima do pop-up: sobra tela visível atrás do
+     *  desfoque e a lista rola por dentro quando é comprida. */
+    static int submenuMaxHeightDp(int screenHeightDp) {
+        if (screenHeightDp <= 0) return 520;
+        return Math.max(280, Math.min(640, Math.round(screenHeightDp * 0.78f)));
+    }
+
     /** Posição de destino ao arrastar um botão da grade de abas
      *  (2 colunas): deslocamento em linhas/colunas, preso às pontas. */
     static int gridTarget(int position, int count, int columns,

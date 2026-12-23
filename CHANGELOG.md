@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.20.0
+- Submenu de cada aba no botao de 3 tracinhos, pop-up de canto
+  com desfoque ao fundo e funcoes da aba.
+
 ## 3.19.0
 - Animacoes padronizadas e suaves em todos os caminhos, novas
   transicoes, textos resumidos, mascote e tempo de estudo na

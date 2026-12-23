@@ -3069,6 +3069,13 @@ public class MainActivity extends Activity {
         MainMenuViews.showMainMenu(this);
     }
 
+    /** ☰ da aba: pop-up de canto no superior direito com as
+     *  funções da tela em uso (a navegação em tela cheia continua
+     *  dentro dele, em "Abas do app", e ao abrir o app). */
+    void showTabSubmenu() {
+        MainMenuViews.showTabSubmenu(this);
+    }
+
     /** Ao abrir o app (depois do Iniciar), sempre aparece a tela
      *  de navegação em tela cheia para selecionar a aba. Uma vez
      *  só por abertura: fechar o menu não faz ele reabrir sozinho. */
