@@ -98,6 +98,15 @@ final class NavStack {
         stack.add(new Entry(-1, null, null, false, false, 0));
     }
 
+    /** Tela inicial como raiz (capa/perfil + últimos acessos +
+     *  ícones no rodapé): escolher aba na barra reescreve a
+     *  pilha para [início] — voltar da aba retorna à tela
+     *  inicial, um nível, e só dela o voltar pede sair. */
+    void resetToHome(int homeTab) {
+        stack.clear();
+        stack.add(new Entry(homeTab, null, null, false, false, 0));
+    }
+
     /** Retrocesso hierárquico (botão ‹ interno): a tela de origem
      *  NÃO entra na pilha (era o ping-pong pasta↔lista); entradas
      *  iguais ao pai são descartadas e o próximo voltar segue

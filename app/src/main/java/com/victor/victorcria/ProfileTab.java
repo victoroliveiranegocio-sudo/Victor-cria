@@ -288,105 +288,77 @@ final class ProfileTab {
         linearLayout.addView(text3);
         LinearLayout linearLayout4 = new LinearLayout(host);
         linearLayout4.setOrientation(0);
-        int[] iArr = {15, 25, 45, 60};
-        for (int i = 0; i < MainActivity.TAB_LESSONS; i++) {
-            int i2 = iArr[i];
-            Button chip = host.chip(i2 + " min", i2 == host.store.breakIntervalMinutes);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
-            layoutParams.rightMargin = host.dp(8);
-            chip.setLayoutParams(layoutParams);
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda313
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    m4x19ddd2b(host, i2, view);
+        int[] intervals = {15, 25, 45, 60};
+        for (int minutes : intervals) {
+            Button chip = host.chip(minutes + " min",
+                    minutes == host.store.breakIntervalMinutes);
+            LinearLayout.LayoutParams chipLp =
+                    new LinearLayout.LayoutParams(-2, host.touchDp(38));
+            chipLp.rightMargin = host.dp(8);
+            chip.setLayoutParams(chipLp);
+            chip.setOnClickListener(v -> {
+                host.store.breakIntervalMinutes = minutes;
+                if (host.store.breakRemindersEnabled
+                        && host.store.nextBreakReminderAt
+                                > System.currentTimeMillis()) {
+                    long now2 = System.currentTimeMillis();
+                    host.store.nextBreakReminderAt =
+                            StudyUtil.nextReminderAt(now2, minutes);
+                    host.store.breakSessionStartedAt = now2;
                 }
+                host.store.save();
+                host.toast("Intervalo padrão: " + minutes + " min.");
+                host.renderPreservingScroll();
             });
             linearLayout4.addView(chip);
         }
-        Button chip2 = host.chip("Outro…", false);
-        chip2.setLayoutParams(new LinearLayout.LayoutParams(-2, host.touchDp(38)));
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda314
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m5x75dd158a(host, view);
-            }
-        });
-        linearLayout4.addView(chip2);
+        Button otherChip = host.chip("Outro…", false);
+        otherChip.setLayoutParams(
+                new LinearLayout.LayoutParams(-2, host.touchDp(38)));
+        otherChip.setOnClickListener(
+                v -> host.promptCustomBreakInterval(host.currentBoard));
+        linearLayout4.addView(otherChip);
         linearLayout.addView(linearLayout4);
-        Button bigButton = host.bigButton("😏  Chamar mascote agora", false);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, host.dp(54));
-        layoutParams2.topMargin = host.dp(14);
-        bigButton.setLayoutParams(layoutParams2);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda315
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m6xea1c4de9(host, view);
-            }
-        });
-        linearLayout.addView(bigButton);
+        Button callMascot = host.bigButton(
+                "😏  Chamar a mascote agora (testar)", false);
+        LinearLayout.LayoutParams callLp =
+                new LinearLayout.LayoutParams(-1, host.dp(54));
+        callLp.topMargin = host.dp(14);
+        callMascot.setLayoutParams(callLp);
+        callMascot.setOnClickListener(
+                v -> host.showBreakReminderCard(true));
+        linearLayout.addView(callMascot);
         if (!host.hasNotificationPermission()) {
-            Button bigButton2 = host.bigButton("🔔  Notificações de pausa", true);
-            LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, host.dp(54));
-            layoutParams3.topMargin = host.dp(8);
-            bigButton2.setLayoutParams(layoutParams3);
-            bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda316
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    m7xe78b2613(host, view);
-                }
-            });
-            linearLayout.addView(bigButton2);
-            TextView text4 = host.text("Sem a permissão, eu só apareço com o app aberto. Com ela, aviso também em segundo plano.", 12.0f, Ui.TEXT_DIM, false);
-            text4.setPadding(0, host.dp(8), 0, 0);
-            linearLayout.addView(text4);
+            Button notifyBtn = host.bigButton(
+                    "🔔  Permitir notificações de pausa", true);
+            LinearLayout.LayoutParams notifyLp =
+                    new LinearLayout.LayoutParams(-1, host.dp(54));
+            notifyLp.topMargin = host.dp(8);
+            notifyBtn.setLayoutParams(notifyLp);
+            notifyBtn.setOnClickListener(
+                    v -> host.ensureNotificationPermission());
+            linearLayout.addView(notifyBtn);
+            TextView notifyText = host.text(
+                    "Sem a permissão, eu só apareço com o app aberto. "
+                    + "Com ela, aviso também em segundo plano.",
+                    12.0f, Ui.TEXT_DIM, false);
+            notifyText.setPadding(0, host.dp(8), 0, 0);
+            linearLayout.addView(notifyText);
         }
-        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda317
-            @Override // android.widget.CompoundButton.OnCheckedChangeListener
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                m8x5bca5e72(host, compoundButton, z);
+        r0.setOnCheckedChangeListener((compoundButton, z) -> {
+            if (z) {
+                host.store.breakRemindersEnabled = true;
+                host.store.save();
+                host.ensureNotificationPermission();
+                host.toast("Lembretes ligados, safado 😏");
+            } else {
+                host.disableBreakReminders(false);
+                host.toast("Lembretes de pausa desativados.");
             }
+            host.renderPreservingScroll();
         });
     }
 
-    static void m4x19ddd2b(MainActivity host, int i, View view) {
-        host.store.breakIntervalMinutes = i;
-        if (host.store.breakRemindersEnabled && host.store.nextBreakReminderAt > System.currentTimeMillis()) {
-            long currentTimeMillis = System.currentTimeMillis();
-            host.store.nextBreakReminderAt = StudyUtil.nextReminderAt(currentTimeMillis, i);
-            host.store.breakSessionStartedAt = currentTimeMillis;
-        }
-        host.store.save();
-        host.toast("Intervalo padrão: " + i + " min.");
-        host.renderPreservingScroll();
-    }
-
-    static void m5x75dd158a(MainActivity host, View view) {
-        host.promptCustomBreakInterval(host.currentBoard);
-    }
-
-    static void m6xea1c4de9(MainActivity host, View view) {
-        host.showBreakReminderCard(true);
-    }
-
-    static void m7xe78b2613(MainActivity host, View view) {
-        host.ensureNotificationPermission();
-    }
-
-    static void m8x5bca5e72(MainActivity host, CompoundButton compoundButton, boolean z) {
-        if (z) {
-            host.store.breakRemindersEnabled = true;
-            host.store.save();
-            host.ensureNotificationPermission();
-            host.toast("Lembretes ligados, safado 😏");
-        } else {
-            host.disableBreakReminders(false);
-            host.toast("Lembretes de pausa desativados.");
-        }
-        host.renderPreservingScroll();
-    }
-
-    /** Acessibilidade: desligada por padrão; ligada, o leitor de tela
-     *  anuncia as ações dos botões e os alvos de toque ficam maiores. */
     static void addAccessibilitySection(MainActivity host, LinearLayout linearLayout) {
         TextView title = host.text("♿  Acessibilidade", 22.0f, Ui.TEXT, true);
         title.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
@@ -399,7 +371,7 @@ final class ProfileTab {
         sw.setContentDescription("Ligar ou desligar a acessibilidade");
         sw.setOnCheckedChangeListener((v, checked) -> host.setAccessibilityOn(checked));
         linearLayout.addView(sw);
-        TextView desc = host.text("Anuncia os botões e amplia os toques.", 13.0f, Ui.TEXT_DIM, false);
+        TextView desc = host.text("Leitor de tela anuncia as ações e os botões ficam maiores.", 13.0f, Ui.TEXT_DIM, false);
         desc.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
         linearLayout.addView(desc);
     }
@@ -431,15 +403,15 @@ final class ProfileTab {
                 m14x8acf4ce1(host, runnable, compoundButton, z);
             }
         });
-        TextView text3 = host.text("Não lê suas notificações. Revogável no Android.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("Acesso de ouvinte de notificações do Android; revogável nas configurações.", 12.0f, Ui.TEXT_DIM, false);
         text3.setPadding(0, host.dp(8), 0, 0);
         linearLayout.addView(text3);
         if (hasNotificationListenerAccess) {
-            TextView text4 = host.text("✓ Acesso concedido.", 13.0f, Ui.SELECT, true);
+            TextView text4 = host.text("✓  Acesso concedido. Toque uma música em outro app e volte para cá: o mini player aparece sozinho.", 13.0f, Ui.SELECT, true);
             text4.setPadding(0, host.dp(10), 0, 0);
             linearLayout.addView(text4);
         } else {
-            Button bigButton = host.bigButton("🎵  Acesso ao mini player", true);
+            Button bigButton = host.bigButton("🎵  Conceder acesso ao mini player", true);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
             layoutParams.topMargin = host.dp(12);
             bigButton.setLayoutParams(layoutParams);
@@ -482,7 +454,7 @@ final class ProfileTab {
         TextView text = host.text("Redes sociais", 22.0f, Ui.TEXT, true);
         text.setPadding(0, host.dp(30), 0, host.dp(MainActivity.TAB_PROFILE));
         linearLayout.addView(text);
-        linearLayout.addView(host.text("Abra sites aqui e baixe as imagens da tela.", 13.0f, Ui.TEXT_DIM, false));
+        linearLayout.addView(host.text("Sites salvos abrem aqui dentro, sem filtro.", 13.0f, Ui.TEXT_DIM, false));
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
         linearLayout2.setPadding(0, host.dp(12), 0, 0);
@@ -555,7 +527,7 @@ final class ProfileTab {
             });
             linearLayout.addView(rb);
         }
-        TextView text3 = host.text("Login salvo por cookies; o app não guarda sua senha.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text3 = host.text("Precisa de internet para abrir as redes; as imagens já baixadas e o resto do app seguem offline. Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, para voltar logado — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com o e-mail e a senha da rede (ex.: Pinterest) aqui dentro. O app não contorna CAPTCHA nem verificações.", 12.0f, Ui.TEXT_DIM, false);
         text3.setPadding(0, host.dp(10), 0, 0);
         linearLayout.addView(text3);
     }
@@ -657,7 +629,7 @@ final class ProfileTab {
             i2++;
             r7 = 1;
         }
-        TextView text4 = host.text("Só com a prancheta aberta e o app em uso.", 12.0f, Ui.TEXT_DIM, false);
+        TextView text4 = host.text("Conta só o tempo com a prancheta aberta e o app em primeiro plano; a pausa do mascote fica de fora.", 12.0f, Ui.TEXT_DIM, false);
         text4.setPadding(0, host.dp(12), 0, 0);
         linearLayout.addView(text4);
         Button chip2 = host.chip("Zerar estatísticas", false);
@@ -692,6 +664,7 @@ final class ProfileTab {
         host.toast("Estatísticas zeradas.");
         host.renderPreservingScroll();
     }
+
 
     static void addTrashSection(MainActivity host, LinearLayout linearLayout) {
         TextView text = host.text("🗑  Lixeira (30 dias)", 22.0f, Ui.TEXT, true);
@@ -807,6 +780,7 @@ final class ProfileTab {
         EditText focusInput;
         EditText pinterestInput;
         LinearLayout studyBox;
+        LinearLayout recentsBox;
         LinearLayout miniBox;
         LinearLayout socialBox;
         LinearLayout trashBox;
@@ -890,6 +864,7 @@ final class ProfileTab {
                 String.valueOf(host.store.studyTime.size()),
                 String.valueOf(studySeconds), studyBoards.toString(),
                 boards.toString(),
+                HomeRecents.stamp(host),
                 String.valueOf(now / 86400000L),
                 String.valueOf(host.store.trashEnabled),
                 String.valueOf(host.store.trashCount()));
@@ -999,7 +974,7 @@ final class ProfileTab {
                 }
             }
             if (!avatarHasPhoto) {
-                fillAvatar(host, pv.avatar, 52.0f);
+                fillAvatar(host, pv.avatar, 36.0f);
             }
             TextView initial = null;
             ImageView photo = null;
@@ -1027,6 +1002,9 @@ final class ProfileTab {
         String sections = sectionsStamp(host);
         if (!sections.equals(pv.sectionsStamp)) {
             pv.sectionsStamp = sections;
+            if (pv.recentsBox != null) {
+                HomeRecents.fillSection(host, pv.recentsBox);
+            }
             fillStudyBox(host, pv.studyBox);
             pv.miniBox.removeAllViews();
             addMiniPlayerSection(host, pv.miniBox);
@@ -1120,57 +1098,78 @@ final class ProfileTab {
         scrollView.setFillViewport(true);
         scrollView.addView(linearLayout2, new FrameLayout.LayoutParams(-1, -2));
         screenLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        LinearLayout linearLayout4 = new LinearLayout(host);
-        linearLayout4.setOrientation(1);
-        linearLayout4.setGravity(1);
-        FrameLayout avatarView = avatarView(host, 128, 52.0f);
-        pv.avatar = avatarView;
-        avatarView.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda276
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(host, view);
-            }
-        });
-        // foto de capa personalizável
+        // tela inicial como no exemplo: capa com a foto de
+        // perfil à esquerda e nome/foco ao lado, sobre gradiente
+        // escuro no pé da capa (legível em qualquer capa/tema),
+        // sem linha de borda; abaixo vêm os últimos acessos
         FrameLayout coverFrame = new FrameLayout(host);
-        coverFrame.setBackground(host.roundedBg(Ui.SURFACE, 18));
+        coverFrame.setBackground(host.roundedBg(Ui.SURFACE, 22));
         coverFrame.setClipToOutline(true);
         coverFrame.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), host.dp(Appearance.radiusFor(18)));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), host.dp(Appearance.radiusFor(22)));
             }
         });
-        LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(-1, host.dp(150));
-        coverLp.bottomMargin = host.dp(-46);
-        coverFrame.setLayoutParams(coverLp);
+        coverFrame.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(190)));
         ImageView coverImg = new ImageView(host);
         pv.coverImg = coverImg;
         coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         loadCoverInto(host, coverImg);
         coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
+        View coverShade = new View(host);
+        coverShade.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x00000000, 0x59000000, 0xCC000000}));
+        coverFrame.addView(coverShade, new FrameLayout.LayoutParams(-1, -1));
         Button coverBtn = host.chip("🖼️ Capa", false);
         FrameLayout.LayoutParams coverBtnLp = new FrameLayout.LayoutParams(-2, -2);
-        coverBtnLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-        coverBtnLp.setMargins(0, 0, host.dp(10), host.dp(54));
+        coverBtnLp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
+        coverBtnLp.setMargins(0, host.dp(10), host.dp(10), 0);
         coverBtn.setLayoutParams(coverBtnLp);
         coverBtn.setOnClickListener(v -> host.askCoverSource());
         coverFrame.addView(coverBtn);
-        linearLayout3.addView(coverFrame);
-        linearLayout4.addView(avatarView);
-        TextView text = host.text((host.store.profileName == null || host.store.profileName.trim().isEmpty()) ? "Seu nome" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
+        LinearLayout whoRow = new LinearLayout(host);
+        whoRow.setOrientation(0);
+        whoRow.setGravity(16);
+        whoRow.setPadding(host.dp(16), 0, host.dp(16), host.dp(16));
+        FrameLayout.LayoutParams whoLp = new FrameLayout.LayoutParams(-1, -2);
+        whoLp.gravity = android.view.Gravity.BOTTOM;
+        whoRow.setLayoutParams(whoLp);
+        FrameLayout avatarView = avatarView(host, 84, 36.0f);
+        pv.avatar = avatarView;
+        avatarView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                m222lambda$showProfileTab$125$comvictorvictorcriaMainActivity(host, view);
+            }
+        });
+        whoRow.addView(avatarView);
+        LinearLayout whoText = new LinearLayout(host);
+        whoText.setOrientation(1);
+        LinearLayout.LayoutParams whoTextLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        whoTextLp.leftMargin = host.dp(14);
+        whoText.setLayoutParams(whoTextLp);
+        TextView text = host.text((host.store.profileName == null || host.store.profileName.trim().isEmpty()) ? "Seu nome" : host.store.profileName.trim(), 24.0f, 0xFFFFFFFF, true);
         pv.headerName = text;
-        text.setGravity(17);
-        text.setPadding(0, host.dp(12), 0, 0);
-        linearLayout4.addView(text);
-        TextView text2 = host.text(host.store.profileFocus == null ? "" : host.store.profileFocus.trim(), 14.0f, Ui.TEXT_DIM, false);
+        text.setShadowLayer(host.dp(6), 0, host.dp(1), 0xAA000000);
+        whoText.addView(text);
+        TextView text2 = host.text(host.store.profileFocus == null ? "" : host.store.profileFocus.trim(), 14.0f, 0xE6FFFFFF, false);
         pv.headerFocus = text2;
-        text2.setGravity(17);
-        text2.setPadding(host.dp(12), host.dp(MainActivity.TAB_LESSONS), host.dp(12), 0);
+        text2.setShadowLayer(host.dp(6), 0, host.dp(1), 0xAA000000);
+        text2.setPadding(0, host.dp(3), 0, 0);
         text2.setVisibility(text2.getText().length() == 0
                 ? View.GONE : View.VISIBLE);
-        linearLayout4.addView(text2);
-        linearLayout3.addView(linearLayout4);
+        whoText.addView(text2);
+        whoRow.addView(whoText);
+        coverFrame.addView(whoRow);
+        linearLayout3.addView(coverFrame);
+        // últimos caminhos acessados (limite de 4), logo abaixo
+        // da capa/perfil, como no exemplo
+        pv.recentsBox = new LinearLayout(host);
+        pv.recentsBox.setOrientation(1);
+        linearLayout3.addView(pv.recentsBox);
+        HomeRecents.fillSection(host, pv.recentsBox);
         LinearLayout linearLayout5 = new LinearLayout(host);
         pv.photoButtons = linearLayout5;
         linearLayout5.setOrientation(0);

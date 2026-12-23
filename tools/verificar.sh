@@ -644,7 +644,7 @@ must "escolha empilhada com atual" "showChoice" MainMenuViews.java
 must "acao fica no menu p/ dialogo" "MenuAction.stay" MainMenuViews.java
 must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
 must "pilha de telas do app" "NavStack" NavStack.java
-must "voltar de aba vai ao menu-base" "showMainMenu(this, true)" MainActivity.java
+must "voltar de aba vai a tela inicial" "goHome();" MainActivity.java
 must "saida so do menu-base" "frame.base" MainMenuViews.java
 must "saida sem mascote" "Tem certeza que quer sair?" ProfileTab.java
 must "alca reordenar 3 tracinhos" "Segurar para reordenar" MainMenuViews.java
@@ -747,7 +747,7 @@ must "cartao do menu consome toque" "card.setClickable(true)" MainMenuViews.java
 must "drawer do menu consome toque" "drawer.setClickable(true)" MainMenuViews.java
 must "girar com menu reseta conteudo" "resetContentAfterMenuClose" MainMenuViews.java
 must "corrida STAY com geracao" "menuStayGeneration" MainMenuViews.java
-must "goTab reescreve pilha" "resetToMenuBase" MainMenuViews.java
+must "goTab reescreve pilha p/ inicio" "resetToHome" MainMenuViews.java
 must "voltar segurado ignorado" "getRepeatCount()" MainActivity.java
 must "secao abas dialogo com token" "tabsSectionGeneration" MainMenuViews.java
 must "refs de pagina do menu limpas" "pageRefs" MainMenuViews.java
@@ -824,6 +824,24 @@ must "provedor pdf informa nome" "OpenableColumns.DISPLAY_NAME" PdfFileProvider.
 must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
 must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
+# nova navegacao: icones no rodape + tela inicial com recentes
+must "menu rodape so icones rolavel" "HorizontalScrollView" BottomNav.java
+must "menu rodape icone maior" "ICON_DP = 36" BottomNav.java
+must "menu rodape sem texto nome falado" "setContentDescription(tabName(tabIndex)" BottomNav.java
+must "menu rodape ordem salva mesclavel" "MainMenuViews.menuOrder(host)" BottomNav.java
+must "menu rodape reordenar segurar 4s" "MenuNavigation.REORDER_HOLD_MS" BottomNav.java
+must "menu rodape salva ordem" "MainMenuViews.saveMenuOrder" BottomNav.java
+must "menu rodape some no imersivo" "host.viewerController.open" BottomNav.java
+must "menu rodape sincroniza no render" "BottomNav.sync(this)" MainActivity.java
+must "abertura cai na tela inicial" "goHome();" MainActivity.java
+must "inicio capa foto nome foco" "whoRow" ProfileTab.java
+must "ultimos acessos na home" "HomeRecents.fillSection" ProfileTab.java
+must "ultimos acessos limite 4" "MAX = 4" RecentAccess.java
+must "ultimos acessos registra no render" "HomeRecents.recordCurrent(this)" MainActivity.java
+must "ultimos acessos reabre caminho" "static void open(MainActivity host, RecentAccess.Entry e)" HomeRecents.java
+must "pilha raiz tela inicial" "resetToHome" NavStack.java
+check "menu rodape sem borda desenhada" "setStroke" BottomNav.java
+if grep -q "RecentAccessTest" tools/testar.sh; then echo "ok: teste ultimos acessos ligado"; else echo "FALHOU: RecentAccessTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

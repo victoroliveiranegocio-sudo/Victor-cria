@@ -163,9 +163,9 @@ public class MainActivity extends Activity {
     static final int REQ_INSTALL_ICON_FOLDER = 1021;
     static final int REQ_INSTALL_AI_BG = 1022;
     static final int REQ_PICK_AI_REF = 1023;
-    private static final int TAB_BOARD = 2;
+    static final int TAB_BOARD = 2;
     static final int TAB_BOOKS = 3;
-    private static final int TAB_COLORS = 5;
+    static final int TAB_COLORS = 5;
     static final int TAB_FOLDERS = 1;
     static final int TAB_IMAGES = 0;
     static final int THUMB_SIZE = 512;
@@ -175,6 +175,11 @@ public class MainActivity extends Activity {
     Button boardRemoveButton;
     BoardView boardView;
     FrameLayout contentFrame;
+    // menu no rodapé: só ícones roláveis (BottomNav)
+    FrameLayout bottomNavView;
+    android.widget.HorizontalScrollView bottomNavScroll;
+    LinearLayout bottomNavRow;
+    String bottomNavStamp;
     private int transitionSeq = 0;
     // retrato da tela anterior p/ crossfade sincronizado da troca
     // de aba: some no mesmo relógio em que a nova assenta
@@ -1997,6 +2002,10 @@ public class MainActivity extends Activity {
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
         renderNow();
+        // últimos acessos da tela inicial + menu de ícones do
+        // rodapé acompanham toda troca de tela/contexto
+        HomeRecents.recordCurrent(this);
+        BottomNav.sync(this);
         // transição só com a tela nova já montada por baixo do
         // retrato da anterior: os dois lados andam juntos
         if (this.pendingTransition) {
@@ -2708,17 +2717,20 @@ public class MainActivity extends Activity {
      *  vai revelar — assentado, sem animação de entrada e fora da
      *  acessibilidade até a splash sair. */
     void prepareHomeMenuBehindSplash() {
-        if (this.mainMenuOverlay == null) {
-            this.menuSettledOnce = true;
-            this.homeMenuShownOnOpen = false;
-            openHomeMenuOnce();
-            // showMainMenu pode ter retornado cedo (fechando/root
-            // nulo) sem consumir a flag: ela vazava e o próximo
-            // menu abria assentado, sem animação. Consome aqui.
-            this.menuSettledOnce = false;
+        // a tela inicial atual (capa/perfil + últimos acessos +
+        // ícones no rodapé) já nasce montada atrás da splash
+        // opaca: o fundo desfocado captura ela de verdade, sem
+        // piscar a tela do app antes do Iniciar
+        this.homeMenuShownOnOpen = false;
+        openHomeMenuOnce();
+        this.menuSettledOnce = false;
+        if (this.contentFrame != null) {
+            this.contentFrame.setPadding(0, 0, 0,
+                    dp(BottomNav.BAR_HEIGHT_DP));
         }
-        if (this.mainMenuOverlay != null) {
-            this.mainMenuOverlay.setImportantForAccessibility(
+        if (this.bottomNavView != null) {
+            this.bottomNavView.setVisibility(View.VISIBLE);
+            this.bottomNavView.setImportantForAccessibility(
                     View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
     }
@@ -3427,10 +3439,10 @@ public class MainActivity extends Activity {
         NavStack.Entry prev = this.navStack.pop();
         if (prev == null) return false;
         if (prev.isMenu()) {
-            // acesso anterior era o menu: ele volta por cima da
-            // aba atual como menu-base; só dele o voltar pede
-            // confirmação de saída
-            MainMenuViews.showMainMenu(this, true);
+            // acesso anterior era a tela inicial (antes o
+            // menu-base): voltar retorna a ela, um nível; só
+            // dela o voltar pede confirmação de saída
+            goHome();
             return true;
         }
         this.suppressNavPush = true;
@@ -3594,10 +3606,16 @@ public class MainActivity extends Activity {
             });
             return true;
         }
-        // raiz das telas: voltar de uma aba redireciona ao menu
-        // (menu-base), nunca direto à confirmação de saída —
-        // ela só aparece voltando a partir do menu-base
-        MainMenuViews.showMainMenu(this, true);
+        // raiz das telas: voltar de uma aba redireciona à tela
+        // inicial (capa/perfil + últimos acessos + ícones no
+        // rodapé), nunca direto à confirmação de saída — ela só
+        // aparece voltando a partir da própria tela inicial
+        if (this.tab != TAB_PROFILE || this.currentTopic != null
+                || this.trashOpen) {
+            goHome();
+        } else {
+            confirmExit();
+        }
         return true;
     }
 
@@ -3631,13 +3649,54 @@ public class MainActivity extends Activity {
         MainMenuViews.showTabSubmenu(this);
     }
 
-    /** Ao abrir o app (depois do Iniciar), sempre aparece a tela
-     *  de navegação em tela cheia para selecionar a aba. Uma vez
-     *  só por abertura: fechar o menu não faz ele reabrir sozinho. */
+    /** Ao abrir o app (depois do Iniciar), cai na tela inicial:
+     *  capa e foto de perfil como no exemplo, últimos acessos
+     *  (limite de 4) e o menu de ícones no rodapé. Uma vez só
+     *  por abertura. */
     void openHomeMenuOnce() {
-        if (this.homeMenuShownOnOpen) return;
+        if (this.homeMenuShownOnOpen) {
+            // já montada atrás da splash: só devolve a barra do
+            // rodapé à acessibilidade e ao respiro do conteúdo
+            if (this.bottomNavView != null) {
+                this.bottomNavView.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            }
+            BottomNav.sync(this);
+            return;
+        }
         this.homeMenuShownOnOpen = true;
-        MainMenuViews.showMainMenu(this, true);
+        goHome();
+    }
+
+    /** Tela inicial = aba Perfil redesenhada (capa + foto +
+     *  últimos acessos), com a pilha reescrita para ela ser a
+     *  raiz: voltar de qualquer aba retorna aqui, um nível. */
+    void goHome() {
+        this.suppressNavPush = true;
+        this.navStack.resetToHome(TAB_PROFILE);
+        this.clearSearchState();
+        this.appFullscreen = false;
+        this.boardFullscreen = false;
+        if (this.viewerController.open) {
+            this.viewerController.dismissOverlay();
+        }
+        if (this.readerController.readerOpen) {
+            this.readerController.closeReaderForNavigation();
+        }
+        this.trashOpen = false;
+        this.exitSelection();
+        this.reorderImagesMode = false;
+        this.reorderFoldersMode = false;
+        if (this.socialWebOpen) {
+            this.socialReturnTab = TAB_PROFILE;
+            this.socialReturnTopic = null;
+            this.socialReturnBoardOpen = false;
+            SocialBrowser.closeSocialBrowser(this);
+            return;
+        }
+        this.tab = TAB_PROFILE;
+        this.currentTopic = null;
+        render();
     }
 
     /** Loja de temas como aba própria: entra nela sem perder a

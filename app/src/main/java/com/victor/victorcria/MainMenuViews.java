@@ -516,13 +516,25 @@ final class MainMenuViews {
         return (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
     }
 
+    /** Tocar num ícone do rodapé (ou numa aba do menu): troca
+     *  de aba com a tela inicial como raiz da pilha. */
+    static void goTabFromBar(MainActivity host, int tabIndex) {
+        if (host.tab == tabIndex && host.currentTopic == null
+                && !host.trashOpen && !host.socialWebOpen
+                && !host.viewerController.open
+                && !host.readerController.readerOpen) {
+            return; // já está nesta aba: nada a trocar
+        }
+        goTab(host, tabIndex);
+    }
+
     private static void goTab(MainActivity host, int tabIndex) {
-        // acesso anterior era o menu: voltar da aba escolhida
-        // retorna a ele (um nível), não fecha nem pula ao conteúdo.
-        // Pilha reescrita para [menu]: empilhar menu sobre a pilha
-        // velha enterrava telas inalcancaveis embaixo.
+        // acesso anterior é a tela inicial: voltar da aba
+        // escolhida retorna a ela (um nível), não fecha nem pula
+        // ao conteúdo. Pilha reescrita para [início]: empilhar
+        // sobre a pilha velha enterrava telas inalcancaveis.
         host.suppressNavPush = true;
-        host.navStack.resetToMenuBase();
+        host.navStack.resetToHome(MainActivity.TAB_PROFILE);
         host.clearSearchState();
         host.appFullscreen = false;
         host.boardFullscreen = false;

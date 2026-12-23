@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.33.0
+- Menu de icones no rodape com rolagem e reordenacao; tela inicial
+  com capa/foto e ultimos 4 acessos.
+
 ## 3.32.1
 - PDF pesado abre rapido no leitor do aparelho, mesma entrega
   da abertura fora do app.
