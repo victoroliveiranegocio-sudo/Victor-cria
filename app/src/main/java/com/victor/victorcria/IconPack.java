@@ -92,6 +92,7 @@ final class IconPack {
         "homem", "calendario", "parar", "pontos", "expandir",   // 61..65
         "nota", null, "abrir", "ordenar", "pausar",             // 66..70
         "anime", "anterior", "proximo", "chevron", "tema",      // 71..75
+        "rodar_paisagem",                                       // 76
     };
 
     static String keyForGlyph(int glyph) {

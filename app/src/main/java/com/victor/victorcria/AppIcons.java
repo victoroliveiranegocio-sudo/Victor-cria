@@ -44,7 +44,8 @@ public final class AppIcons {
             BODY = 57, HAND = 58, BONE = 59, WOMAN = 60, MAN = 61, CALENDAR = 62,
             STOP = 63, DOTS = 64, EXPAND = 65, NOTE = 66, COLOR_DOT = 67,
             OPEN = 68, SORT = 69, PAUSE = 70, ANIME = 71, PREV = 72, NEXT = 73, CHEVRON = 74,
-            THEME = 75; // loja de temas: pincel de aparência
+            THEME = 75, // loja de temas: pincel de aparência
+            ROTATE_PHONE = 76; // rodar a prancheta p/ paisagem
 
     private AppIcons() { }
 
@@ -108,6 +109,8 @@ public final class AppIcons {
         if (l.contains("atualiza")) return REFRESH;
         if (l.contains("loja de temas") || l.contains("aparência")
                 || l.contains("aparencia")) return THEME;
+        if (l.contains("paisagem") || l.contains("rodar prancheta")
+                || l.contains("girar tela")) return ROTATE_PHONE;
         if (l.contains("prancheta")) return BOARD;
         if (l.contains("inspira")) return IDEA;
         if (l.contains("histórico de links") || l.contains("historico de links")) return LINK;
@@ -190,6 +193,7 @@ public final class AppIcons {
             case 0x270F: case 0x270E: return PENCIL;                // ✏ ✎
             case 0x25A6: case 0x1F532: return GRID;                 // ▦
             case 0x1F6AA: return EXIT;                              // 🚪
+            case 0x1F503: return ROTATE_PHONE;                     // 🔃 rodar tela
             case 0x1F504: case 0x27F3: case 0x21BB: return REFRESH; // 🔄 ⟳
             case 0x26A0: return WARNING;                            // ⚠
             case 0x1F9F9: case 0x2728: return SPARKLE;              // 🧹 ✨
@@ -249,6 +253,7 @@ public final class AppIcons {
             case PLAY: return 0xFFE53935;
             case PALETTE: return 0xFFEC407A;
             case THEME: return 0xFF8E24AA;
+            case ROTATE_PHONE: return 0xFF00897B;
             case PROFILE: return 0xFF1E88E5;
             case IDEA: return 0xFFFFB300;
             case HELP: return 0xFF26A69A;
@@ -1365,6 +1370,32 @@ public final class AppIcons {
                 case CHEVRON:
                     stroke(9f);
                     p.moveTo(32, 40); p.lineTo(50, 60); p.lineTo(68, 40);
+                    c.drawPath(p, paint);
+                    break;
+                case ROTATE_PHONE:
+                    // celular no centro e setas curvas ao redor:
+                    // direita descendo (horário) e esquerda descendo
+                    // (anti-horário), sem moldura atrás do glifo
+                    stroke(6f);
+                    c.drawRoundRect(new RectF(39, 27, 61, 73), 6, 6, paint);
+                    fill();
+                    c.drawCircle(50, 66, 3.5f, paint);
+                    stroke(6f);
+                    // direita: do topo descendo pelo lado direito
+                    c.drawArc(new RectF(18, 18, 82, 82), 290, 120,
+                            false, paint);
+                    // esquerda: do topo descendo pelo lado esquerdo
+                    c.drawArc(new RectF(18, 18, 82, 82), 250, -120,
+                            false, paint);
+                    fill();
+                    // ponta da seta horária (baixo, à direita)
+                    p.moveTo(62, 82); p.lineTo(76, 80); p.lineTo(67, 69);
+                    p.close();
+                    c.drawPath(p, paint);
+                    p.reset();
+                    // ponta da seta anti-horária (baixo, à esquerda)
+                    p.moveTo(38, 82); p.lineTo(24, 80); p.lineTo(33, 69);
+                    p.close();
                     c.drawPath(p, paint);
                     break;
                 default:

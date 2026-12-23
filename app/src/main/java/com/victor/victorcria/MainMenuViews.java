@@ -40,6 +40,22 @@ final class MainMenuViews {
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit().putString("menu_order", sb.toString()).apply();
     }
 
+    /** Overlay do menu entra ABAIXO da splash quando ela está na
+     *  tela: o menu atual já nasce montado atrás da abertura opaca
+     *  (fundo desfocado rastreável a ele) sem piscar por cima. */
+    private static void addMenuOverlay(MainActivity host,
+                                       FrameLayout overlay) {
+        FrameLayout.LayoutParams lp =
+                new FrameLayout.LayoutParams(-1, -1);
+        if (host.splashShowing && host.splashView != null
+                && host.splashView.getParent() == host.root) {
+            host.root.addView(overlay,
+                    host.root.indexOfChild(host.splashView), lp);
+        } else {
+            host.root.addView(overlay, lp);
+        }
+    }
+
     static void closeMainMenuImmediately(MainActivity host) {
         if (host.mainMenuOverlay != null && host.mainMenuOverlay.getParent() instanceof ViewGroup) {
             ((ViewGroup) host.mainMenuOverlay.getParent()).removeView(host.mainMenuOverlay);
@@ -557,7 +573,7 @@ final class MainMenuViews {
         host.mainMenuDrawer = card;
         host.mainMenuScrim = scrim;
         host.mainMenuClosing = false;
-        host.root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        addMenuOverlay(host, overlay);
         scrim.animate().alpha(1.0f).setDuration(Motion.duration(260L))
                 .setInterpolator(host.motionDecelerate()).start();
         if (!host.animationsReduced()) {
@@ -581,6 +597,10 @@ final class MainMenuViews {
 
     static void showMainMenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
+        // menu da abertura: já nasce assentado atrás da splash
+        // opaca, para o fundo desfocado ser ele de verdade
+        final boolean settled = host.menuSettledOnce;
+        host.menuSettledOnce = false;
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
                           "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda", "🔗  Histórico de links",
                           "💾  Backup"};
@@ -905,10 +925,13 @@ final class MainMenuViews {
             ImageView blurBg = new ImageView(host);
             blurBg.setImageBitmap(host.mainMenuBlurBitmap);
             blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-            blurBg.setAlpha(0.0f);
+            blurBg.setAlpha(settled ? 1.0f : 0.0f);
             overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
-            blurBg.animate().alpha(1.0f).setDuration(Motion.duration(260L))
-                    .setInterpolator(host.motionDecelerate()).start();
+            if (!settled) {
+                blurBg.animate().alpha(1.0f)
+                        .setDuration(Motion.duration(260L))
+                        .setInterpolator(host.motionDecelerate()).start();
+            }
         }
         View scrim = new View(host);
         // véu leve sobre o desfoque (o cartão já garante a leitura);
@@ -916,10 +939,10 @@ final class MainMenuViews {
         scrim.setBackgroundColor(backdrop.bmp != null
                 ? ColorUtil.withAlpha(0xFF000000, 56)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
-        scrim.setAlpha(0.0f);
+        scrim.setAlpha(settled ? 1.0f : 0.0f);
         scrim.setOnClickListener(v -> closeMainMenuAnimated(host, null));
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        drawer.setTranslationX(width);
+        drawer.setTranslationX(settled ? 0.0f : width);
         drawer.setAlpha(1.0f);
         // por padrão ocupa a tela toda, com o mesmo desenho
         FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
@@ -930,12 +953,18 @@ final class MainMenuViews {
         host.mainMenuDrawer = drawer;
         host.mainMenuScrim = scrim;
         host.mainMenuClosing = false;
-        host.root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
-        scrim.animate().alpha(1.0f).setDuration(Motion.duration(260L))
-                .setInterpolator(host.motionDecelerate()).start();
-        drawer.animate().translationX(0.0f).alpha(1.0f)
-                .setDuration(Motion.duration(300L)).setInterpolator(host.motionDecelerate()).start();
-        // tinta escura do cartão em todos os itens ao abrir
+        addMenuOverlay(host, overlay);
+        if (!settled) {
+            scrim.animate().alpha(1.0f)
+                    .setDuration(Motion.duration(260L))
+                    .setInterpolator(host.motionDecelerate()).start();
+            drawer.animate().translationX(0.0f).alpha(1.0f)
+                    .setDuration(Motion.duration(300L))
+                    .setInterpolator(host.motionDecelerate()).start();
+        }
+        // tinta do cartão em todos os itens ao abrir; assentado
+        // atrás da splash, já vale para a captura do fundo
+        adapt.run();
         overlay.post(adapt);
     }
 

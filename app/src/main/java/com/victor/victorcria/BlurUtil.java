@@ -14,9 +14,27 @@ public final class BlurUtil {
     /** Captura a view em 1/8 do tamanho e desfoca. Null se a view
      *  ainda não tem tamanho (antes do layout). */
     public static Bitmap captureBlurred(View src, int bgColor) {
+        return captureBlurredExcluding(src, bgColor);
+    }
+
+    /** Captura a raiz atual (tema, foto de fundo e layout vigentes)
+     *  sem as camadas excluídas — ex.: menu/splash fora do fundo do
+     *  próprio menu; splash fora, mas menu atual dentro, no fundo
+     *  da abertura. A exclusão é só durante o desenho síncrono no
+     *  bitmap: nada pisca na tela e a visibilidade volta igual. */
+    public static Bitmap captureBlurredExcluding(View src, int bgColor,
+                                                 View... excluded) {
+        int[] visibility = new int[excluded == null ? 0 : excluded.length];
         try {
             if (src == null || src.getWidth() <= 0 || src.getHeight() <= 0) {
                 return null;
+            }
+            if (excluded != null) {
+                for (int i = 0; i < excluded.length; i++) {
+                    if (excluded[i] == null) continue;
+                    visibility[i] = excluded[i].getVisibility();
+                    excluded[i].setVisibility(View.INVISIBLE);
+                }
             }
             int w = Math.max(24, src.getWidth() / 8);
             int h = Math.max(24, src.getHeight() / 8);
@@ -30,6 +48,14 @@ public final class BlurUtil {
             return bmp;
         } catch (Throwable t) {
             return null;
+        } finally {
+            if (excluded != null) {
+                for (int i = 0; i < excluded.length; i++) {
+                    if (excluded[i] != null) {
+                        excluded[i].setVisibility(visibility[i]);
+                    }
+                }
+            }
         }
     }
 

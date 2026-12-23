@@ -308,6 +308,7 @@ final class UiChrome {
     static String iconActionName(String label) {
         if (label == null) return "Botão";
         String l = label.trim();
+        if (l.contains("🔃")) return "Rodar prancheta para paisagem";
         if (l.contains("☰")) return "Abrir submenu da aba";
         if (l.contains("👁")) return "Tela cheia";
         if (l.contains("🎨")) return "Tema do app";

@@ -74,6 +74,14 @@ public class BoardView extends View {
     private float pinchLastSpan = 0.0f;
     private float pinchLastMidX = 0.0f;
     private float pinchLastMidY = 0.0f;
+    // rotação p/ paisagem/retrato: ponto do quadro que estava no
+    // centro antes de girar, reaplicado no novo tamanho com o
+    // mesmo zoom (BoardOrientation) — sem pular de lugar
+    private boolean pendingCenter;
+    private String pendingCenterBoardId;
+    private float pendingCenterX;
+    private float pendingCenterY;
+    private float pendingCenterScale = 1.0f;
     private static final int GRID_COLOR = 0xFF2A2A2A;
     private static final int CONNECT_COLOR = 0xFF42A5F5;
     private float[] gridPoints = new float[0];
@@ -302,6 +310,58 @@ public class BoardView extends View {
     public void clearSelection() {
         select(null);
         this.connectSource = null;
+        invalidate();
+    }
+
+    /** Antes de girar a tela (paisagem/retrato): encerra gesto e
+     *  inércia no ponto atual, salva posição/zoom/edição e, se a
+     *  tela vai mesmo girar, guarda o centro do quadro para
+     *  reaplicar no novo tamanho. Centro já guardado não é
+     *  sobrescrito (rotação em andamento) e sem rotação nenhum
+     *  centro velho fica esperando um resize qualquer. */
+    public void prepareForOrientationChange(boolean captureCenter) {
+        cancelInertia();
+        recycleVelocity();
+        this.dragMode = 0;
+        this.twoFingerDrag = false;
+        this.pinchId0 = -1;
+        this.pinchId1 = -1;
+        this.pinchLastSpan = 0.0f;
+        persistView();
+        if (!captureCenter || this.pendingCenter
+                || getWidth() <= 0 || getHeight() <= 0) {
+            return;
+        }
+        float[] center = BoardOrientation.centerCanvas(
+                getWidth(), getHeight(), this.tx, this.ty, this.scale);
+        this.pendingCenterX = center[0];
+        this.pendingCenterY = center[1];
+        this.pendingCenterScale = this.scale;
+        this.pendingCenterBoardId = this.board == null ? null : this.board.id;
+        this.pendingCenter = true;
+    }
+
+    @Override // android.view.View
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (!this.pendingCenter || w <= 0 || h <= 0
+                || (w == oldw && h == oldh)) {
+            return;
+        }
+        String boardId = this.board == null ? null : this.board.id;
+        boolean sameBoard = this.pendingCenterBoardId == null
+                ? boardId == null
+                : this.pendingCenterBoardId.equals(boardId);
+        this.pendingCenter = false;
+        this.pendingCenterBoardId = null;
+        if (!sameBoard) return;
+        this.scale = this.pendingCenterScale;
+        float[] t = BoardOrientation.translationForCenter(
+                w, h, this.pendingCenterX, this.pendingCenterY,
+                this.scale);
+        this.tx = t[0];
+        this.ty = t[1];
+        persistView();
         invalidate();
     }
 
@@ -819,6 +879,8 @@ public class BoardView extends View {
 
     public void resetView() {
         cancelInertia();
+        this.pendingCenter = false;
+        this.pendingCenterBoardId = null;
         if (getWidth() == 0 || (this.scale == 1.0f && this.tx == 0.0f && this.ty == 0.0f)) {
             this.scale = 1.0f;
             this.tx = 0.0f;
@@ -887,6 +949,15 @@ public class BoardView extends View {
         synchronized (this.loading) { this.failedThumbs.clear(); }
         cancelInertia();
         recycleVelocity();
+        // centro guardado é da prancheta que girou: outra prancheta
+        // abre na posição dela, sem herdar o centro da anterior
+        String newBoardId = board == null ? null : board.id;
+        if (this.pendingCenter && (this.pendingCenterBoardId == null
+                ? newBoardId != null
+                : !this.pendingCenterBoardId.equals(newBoardId))) {
+            this.pendingCenter = false;
+            this.pendingCenterBoardId = null;
+        }
         this.store = store;
         this.board = board;
         this.listener = listener;

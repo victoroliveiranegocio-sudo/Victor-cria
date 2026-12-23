@@ -936,6 +936,40 @@ final class BoardController {
             screenLayout.addView(text);
             screenLayout.addView(linearLayout2);
         }
+        // rodar p/ paisagem: celular com setas horária/anti-horária
+        // no canto superior esquerdo da prancheta (tela livre, os
+        // submenus moram no ☰ da direita); em paisagem o desenho
+        // deita junto, mostrando o estado sem caixa em volta
+        Button rotateBoard = host.bigButton("🔃", host.boardLandscape);
+        rotateBoard.setRotation(host.boardLandscape ? 90.0f : 0.0f);
+        UiChrome.refreshIconBg(host, rotateBoard, 0xFF0A0A0A);
+        if (host.accessibilityOn()) {
+            rotateBoard.setContentDescription(host.boardLandscape
+                    ? "Voltar prancheta para retrato"
+                    : "Rodar prancheta para paisagem");
+        }
+        FrameLayout.LayoutParams rotateLp =
+                new FrameLayout.LayoutParams(host.dp(52), host.dp(52));
+        rotateLp.gravity = android.view.Gravity.TOP
+                | android.view.Gravity.START;
+        rotateLp.setMargins(host.dp(12), host.dp(12), 0, 0);
+        rotateBoard.setLayoutParams(rotateLp);
+        rotateBoard.setOnClickListener(v -> {
+            if (!host.animationsReduced()) {
+                v.animate().cancel();
+                v.animate()
+                        .rotation(host.boardLandscape ? 0.0f : 90.0f)
+                        .scaleX(0.92f).scaleY(0.92f)
+                        .setDuration(Motion.duration(320L))
+                        .setInterpolator(MotionCurves.OUT)
+                        .withEndAction(() -> {
+                            v.setScaleX(1.0f);
+                            v.setScaleY(1.0f);
+                        }).start();
+            }
+            host.toggleBoardLandscape();
+        });
+        frameLayout.addView(rotateBoard);
         host.addFloatingToggle(frameLayout, "prancheta");
         host.contentFrame.addView(screenLayout);
         host.updateBoardToolbar();

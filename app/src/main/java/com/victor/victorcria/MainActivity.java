@@ -13,6 +13,7 @@ import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.UriPermission;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
@@ -189,6 +190,13 @@ public class MainActivity extends Activity {
     boolean splashShowing = false;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
+    // abertura rastreável ao app atual: menu em tela cheia já
+    // montado (assentado, sem animação de entrada) atrás da splash
+    // opaca; o fundo desfocado captura esse menu vigente
+    FrameLayout splashView;
+    ImageView splashBackdropView;
+    View splashVeil;
+    boolean menuSettledOnce = false;
     // aviso interno de atualizacao tambem com o app em uso:
     // checagem periodica em primeiro plano (pop-up sem navegador)
     private final Runnable updateTicker = new Runnable() {
@@ -396,6 +404,11 @@ public class MainActivity extends Activity {
     String query = "";
     int sortMode = 0;
     boolean boardFullscreen = false;
+    // prancheta em paisagem (botão do canto superior esquerdo):
+    // trava só com a prancheta aberta; sair libera a orientação
+    boolean boardLandscape = false;
+    boolean boardOrientationLocked = false;
+    private int boardOrientationApplied = BoardOrientation.MODE_AUTO;
     boolean appFullscreen = false;
     // Tabela numerada (Paletas do usuário): fonte, camadas e ajustes
     private int profileScrollY = 0;
@@ -1228,6 +1241,73 @@ public class MainActivity extends Activity {
         return getResources().getConfiguration().orientation == 2;
     }
 
+    /** Botão de rodar a prancheta (canto superior esquerdo):
+     *  alterna paisagem/retrato só nela. O centro e o zoom são
+     *  guardados antes de girar e reaplicados no novo tamanho;
+     *  seleção, modo conectar e edição sobrevivem (mesma
+     *  BoardView, render pelo onConfigurationChanged). */
+    void toggleBoardLandscape() {
+        boolean target = BoardOrientation.toggledLandscape(
+                this.boardLandscape);
+        if (this.boardView != null) {
+            this.boardView.prepareForOrientationChange(
+                    BoardOrientation.shouldCaptureCenter(
+                            isLandscape(), target));
+        }
+        this.boardLandscape = target;
+        this.boardOrientationLocked = true;
+        applyBoardOrientation(BoardOrientation.modeFor(
+                true, true, target));
+        toast(target ? "Prancheta em paisagem."
+                : "Prancheta em retrato.");
+    }
+
+    /** Sincroniza a trava com a tela atual a cada render: prancheta
+     *  aberta mantém paisagem/retrato escolhido; lista de
+     *  pranchetas ou outra aba libera a orientação do aparelho.
+     *  Voltar à prancheta reaplica a escolha, com o centro guardado
+     *  antes de girar de novo. */
+    void syncBoardOrientation() {
+        boolean boardContext = this.tab == TAB_BOARD && this.boardOpen
+                && this.currentBoard != null;
+        int mode = BoardOrientation.modeFor(boardContext,
+                this.boardOrientationLocked, this.boardLandscape);
+        if (mode == this.boardOrientationApplied) return;
+        if (this.boardView != null && this.boardOrientationLocked) {
+            boolean targetLandscape =
+                    mode == BoardOrientation.MODE_LANDSCAPE;
+            // sair libera a orientação (pode girar de volta) e
+            // voltar reaplica a escolha: centro guardado nos dois
+            this.boardView.prepareForOrientationChange(
+                    mode == BoardOrientation.MODE_AUTO
+                            || BoardOrientation.shouldCaptureCenter(
+                                    isLandscape(), targetLandscape));
+        }
+        applyBoardOrientation(mode);
+    }
+
+    private void applyBoardOrientation(int mode) {
+        this.boardOrientationApplied = mode;
+        int requested;
+        switch (mode) {
+            case BoardOrientation.MODE_LANDSCAPE:
+                // sensor: vale dos dois lados, sem prender num só
+                requested = ActivityInfo
+                        .SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                break;
+            case BoardOrientation.MODE_PORTRAIT:
+                requested = ActivityInfo
+                        .SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+                break;
+            default:
+                requested = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                break;
+        }
+        if (getRequestedOrientation() != requested) {
+            setRequestedOrientation(requested);
+        }
+    }
+
     boolean isOnline() {
         try {
             ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService("connectivity");
@@ -1733,6 +1813,9 @@ public class MainActivity extends Activity {
         getWindow().addFlags(
                 android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         accumulateStudyTime();
+        // paisagem/retrato travado só na prancheta aberta; sair
+        // para lista/outra aba libera, voltar reaplica a escolha
+        syncBoardOrientation();
         this.viewerController.clearPreviewsIfClosed();
         if ((this.socialWebOpen || this.readerController.readerOpen || this.viewerController.open) && this.root != null) {
             for (int i = this.root.getChildCount() - 1; i >= 0; i--) {
@@ -2366,9 +2449,38 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Fundo desfocado da tela atual de verdade: raiz inteira
+     *  (foto/estampa de fundo, tema e layout vigentes), sem o menu
+     *  nem a splash por cima. Antes capturava só o conteúdo, e a
+     *  foto de fundo sumia do desfoque. */
     Bitmap captureBlurredBackdrop() {
-        View src = this.contentFrame != null ? this.contentFrame : this.root;
-        return BlurUtil.captureBlurred(src, Ui.BG);
+        if (this.root == null) return null;
+        return BlurUtil.captureBlurredExcluding(this.root, Ui.BG,
+                this.mainMenuOverlay, this.splashView);
+    }
+
+    /** Fundo da abertura: mesma raiz atual, mas COM o menu em tela
+     *  cheia vigente dentro (é ele que aparece ao tocar em
+     *  Iniciar) e só a splash fora — sem piscar o app antes. */
+    Bitmap captureSplashBackdrop() {
+        if (this.root == null) return null;
+        return BlurUtil.captureBlurredExcluding(this.root, Ui.BG,
+                this.splashView);
+    }
+
+    /** Monta já, atrás da splash opaca, o menu atual que o Iniciar
+     *  vai revelar — assentado, sem animação de entrada e fora da
+     *  acessibilidade até a splash sair. */
+    void prepareHomeMenuBehindSplash() {
+        if (this.mainMenuOverlay == null) {
+            this.menuSettledOnce = true;
+            this.homeMenuShownOnOpen = false;
+            openHomeMenuOnce();
+        }
+        if (this.mainMenuOverlay != null) {
+            this.mainMenuOverlay.setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
     }
 
     void recycleMenuBlur() {
@@ -4197,6 +4309,13 @@ public class MainActivity extends Activity {
             closeReaderSession();
             this.readerController.readerBuilt = false;
         }
+        // girar (botão, aparelho ou paisagem reversa): centro e
+        // zoom guardados antes do render, reaplicados no novo
+        // tamanho; seleção/conectar seguem o caminho de sempre
+        if (this.tab == TAB_BOARD && this.boardOpen
+                && this.boardView != null) {
+            this.boardView.prepareForOrientationChange(true);
+        }
         BoardView boardView = this.boardView;
         if (boardView != null && boardView.selected != null) {
             this.boardSelectedItemId = this.boardView.selected.id;
@@ -4221,6 +4340,11 @@ public class MainActivity extends Activity {
             });
         }
         positionMiniPlayer();
+        if (this.splashShowing && this.root != null) {
+            // abertura continua rastreável ao menu atual no novo
+            // tamanho, remontado atrás da splash opaca
+            this.root.post(() -> SplashScreen.refreshBackdrop(this));
+        }
     }
 
 

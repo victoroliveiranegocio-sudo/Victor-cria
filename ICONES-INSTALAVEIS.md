@@ -44,10 +44,11 @@ Ex.: **fechar é X em todos os conjuntos — exclamação é só do aviso**.
 Função sem equivalente relacionado num conjunto (ex.: sapo) não baixa
 desenho inventado: fica o desenho atual naquela função. O pacote só
 aplica cobrindo as funções que traz; nas faltantes, desenho atual —
-a loja mostra a cobertura ("Cobre X de 74 funções"). Cobertura atual:
-Lucide 67, Tabler 72, Phosphor 69, Iconify/Material 71, Solar 69,
-Fluent Color 40 e Fluent Emoji 68 de 74 (a loja de temas é a função
-74, com ícone de aparência/pincel em todos os conjuntos e no menu).
+a loja mostra a cobertura ("Cobre X de 75 funções"). Cobertura atual:
+Lucide 68, Tabler 73, Phosphor 70, Iconify/Material 72, Solar 69,
+Fluent Color 40 e Fluent Emoji 68 de 75 (a loja de temas tem ícone de
+aparência/pincel em todos os conjuntos e no menu; rodar/paisagem usa
+celular com setas no desenho do app).
 
 **Dimensão independente e mesclável:** o pacote em uso combina com
 qualquer tema aplicado (pronto ou instalado) e com o estilo de
@@ -95,7 +96,7 @@ alvo, roupa, pata, predio, caixa, celular, ajustes, grafico, camadas,
 coracao, cadeado, engrenagem, voltar, cima, baixo, compartilhar, sapo,
 pato, adulto, rosto, corpo, mao, osso, mulher, homem, calendario,
 parar, pontos, expandir, nota, abrir, ordenar, pausar, anime, anterior,
-proximo, chevron`
+proximo, chevron, tema, rodar_paisagem`
 
 (A bolinha de cor dos temas não é substituível: ela carrega a cor do
 tema que representa.)

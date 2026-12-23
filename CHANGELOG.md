@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.21.0
+- Prancheta em paisagem pelo botao de rodar e abertura com fundo
+  desfocado do app atual.
+
 ## 3.20.0
 - Submenu de cada aba no botao de 3 tracinhos, pop-up de canto
   com desfoque ao fundo e funcoes da aba.

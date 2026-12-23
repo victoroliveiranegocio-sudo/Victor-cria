@@ -12,8 +12,10 @@ import android.widget.TextView;
 import java.util.Locale;
 
 /** Tela de início: foto de perfil, nome, versão, data/hora e botão
- *  Iniciar sobre o app desfocado. O app só entra ao tocar em
- *  Iniciar. Extraída da MainActivity na refatoração. */
+ *  Iniciar sobre o app atual desfocado — o menu em tela cheia
+ *  vigente (tema, fundo, foto/capa e layout de agora), já montado
+ *  atrás da splash opaca. O app só entra ao tocar em Iniciar, sem
+ *  piscar antes. Extraída da MainActivity na refatoração. */
 final class SplashScreen {
     private SplashScreen() { }
 
@@ -27,6 +29,9 @@ final class SplashScreen {
             splash.setBackgroundColor(Ui.BG);
             splash.setClickable(true);
             splash.setFocusable(true);
+            host.splashView = splash;
+            host.splashBackdropView = null;
+            host.splashVeil = null;
     
             String versao = "";
             try {
@@ -140,27 +145,24 @@ final class SplashScreen {
             splash.addView(bottom, bottomLp);
     
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
-            splash.post(() -> {
-                android.graphics.Bitmap backdrop = host.captureBlurredBackdrop();
-                if (backdrop == null) return;
-                BlurUtil.boxBlur(backdrop, 5);
-                ImageView backdropView = new ImageView(host);
-                backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                backdropView.setImageBitmap(backdrop);
-                backdropView.setAlpha(0f);
-                splash.addView(backdropView, 0,
-                        new FrameLayout.LayoutParams(-1, -1));
-                View veil = new View(host);
-                veil.setBackgroundColor(0x59000000);
-                veil.setAlpha(0f);
-                splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
-                backdropView.animate().alpha(1f).setDuration(Motion.duration(350L))
-                        .setInterpolator(MotionCurves.OUT).start();
-                veil.animate().alpha(1f).setDuration(Motion.duration(350L))
-                        .setInterpolator(MotionCurves.OUT).start();
-            });
-    
             final boolean[] dismissed = {false};
+            // fundo = menu atual já montado atrás da splash opaca;
+            // espera o render inicial e captura depois do layout
+            // dele, sem piscar o app antes do Iniciar
+            splash.post(() -> scheduleBackdrop(host, splash, dismissed,
+                    0, true));
+            // capa/foto do menu decodificam fora da UI: recaptura
+            // atrás da splash quando entrarem, fundo sempre atual
+            splash.postDelayed(() -> {
+                if (!dismissed[0]) {
+                    scheduleBackdrop(host, splash, dismissed, 0, false);
+                }
+            }, Motion.delay(550L));
+            splash.postDelayed(() -> {
+                if (!dismissed[0]) {
+                    scheduleBackdrop(host, splash, dismissed, 0, false);
+                }
+            }, Motion.delay(1500L));
             Runnable dismiss = () -> {
                 if (dismissed[0]) return;
                 dismissed[0] = true;
@@ -171,8 +173,13 @@ final class SplashScreen {
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
                 startBtn.setClickable(false);
-                // depois do Iniciar, sempre a tela de navegação
+                // depois do Iniciar, sempre a tela de navegação —
+                // a mesma já montada atrás, que o fundo desfocou
                 host.openHomeMenuOnce();
+                if (host.mainMenuOverlay != null) {
+                    host.mainMenuOverlay.setImportantForAccessibility(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                }
                 if (host.afterSplash != null) {
                     Runnable r = host.afterSplash; host.afterSplash = null;
                     host.mainHandler.postDelayed(r, Motion.delay(450L));
@@ -183,15 +190,155 @@ final class SplashScreen {
                             if (splash.getParent() instanceof ViewGroup) {
                                 ((ViewGroup) splash.getParent()).removeView(splash);
                             }
+                            if (host.splashView == splash) {
+                                host.splashView = null;
+                                host.splashBackdropView = null;
+                                host.splashVeil = null;
+                            }
                         }).start();
             };
             // o app só inicia ao tocar em Iniciar
             startBtn.setOnClickListener(v -> dismiss.run());
         } catch (Exception ignored) {
             host.splashShowing = false;
+            host.splashView = null;
+            host.splashBackdropView = null;
+            host.splashVeil = null;
+            if (host.mainMenuOverlay != null) {
+                host.mainMenuOverlay.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            }
             if (host.afterSplash != null) {
                 Runnable r = host.afterSplash; host.afterSplash = null; r.run();
             }
+        }
+    }
+
+    /** Recaptura o fundo após girar/redimensionar com a splash na
+     *  tela: menu atual remontado atrás dela, fundo novo no lugar. */
+    static void refreshBackdrop(MainActivity host) {
+        FrameLayout splash = host.splashView;
+        if (!host.splashShowing || splash == null
+                || splash.getParent() == null) {
+            return;
+        }
+        scheduleBackdrop(host, splash, new boolean[]{false}, 0, false);
+    }
+
+    private static void scheduleBackdrop(MainActivity host,
+                                         FrameLayout splash,
+                                         boolean[] dismissed,
+                                         int attempt,
+                                         boolean animateIn) {
+        if (dismissed[0] || !host.splashShowing
+                || host.splashView != splash) {
+            return;
+        }
+        // menu vigente atrás da splash opaca, assentado: é ele que
+        // o fundo mostra desfocado e que o Iniciar revela
+        host.prepareHomeMenuBehindSplash();
+        android.view.ViewTreeObserver observer =
+                host.root == null ? null : host.root.getViewTreeObserver();
+        if (observer != null && observer.isAlive()) {
+            final boolean[] captured = {false};
+            android.view.ViewTreeObserver.OnGlobalLayoutListener listener =
+                    new android.view.ViewTreeObserver
+                            .OnGlobalLayoutListener() {
+                        @Override public void onGlobalLayout() {
+                            if (captured[0]) return;
+                            captured[0] = true;
+                            android.view.ViewTreeObserver current =
+                                    host.root == null ? null
+                                            : host.root.getViewTreeObserver();
+                            if (current != null && current.isAlive()) {
+                                current.removeOnGlobalLayoutListener(this);
+                            }
+                            captureBackdrop(host, splash, dismissed,
+                                    attempt, animateIn);
+                        }
+                    };
+            observer.addOnGlobalLayoutListener(listener);
+            // recaptura sem mudança de layout (capa/foto entrou):
+            // prazo curto atrás da splash, sem ficar esperando
+            splash.postDelayed(() -> {
+                if (captured[0]) return;
+                captured[0] = true;
+                android.view.ViewTreeObserver current =
+                        host.root == null ? null
+                                : host.root.getViewTreeObserver();
+                if (current != null && current.isAlive()) {
+                    current.removeOnGlobalLayoutListener(listener);
+                }
+                captureBackdrop(host, splash, dismissed, attempt,
+                        animateIn);
+            }, Motion.delay(140L));
+        } else {
+            splash.post(() -> captureBackdrop(host, splash, dismissed,
+                    attempt, animateIn));
+        }
+    }
+
+    private static void captureBackdrop(MainActivity host,
+                                        FrameLayout splash,
+                                        boolean[] dismissed,
+                                        int attempt,
+                                        boolean animateIn) {
+        if (dismissed[0] || !host.splashShowing
+                || host.splashView != splash) {
+            return;
+        }
+        android.graphics.Bitmap backdrop = host.captureSplashBackdrop();
+        if (backdrop == null) {
+            // layout ainda não assentou: tenta de novo atrás da
+            // splash opaca, sem mostrar o app antes do Iniciar
+            if (attempt < 12) {
+                splash.postDelayed(() -> scheduleBackdrop(host, splash,
+                        dismissed, attempt + 1, animateIn),
+                        Motion.delay(60L));
+            }
+            return;
+        }
+        BlurUtil.boxBlur(backdrop, 5);
+        ImageView backdropView = host.splashBackdropView;
+        if (backdropView == null || backdropView.getParent() != splash) {
+            backdropView = new ImageView(host);
+            backdropView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            backdropView.setAlpha(animateIn ? 0f : 1f);
+            splash.addView(backdropView, 0,
+                    new FrameLayout.LayoutParams(-1, -1));
+            host.splashBackdropView = backdropView;
+        }
+        android.graphics.drawable.Drawable old =
+                backdropView.getDrawable();
+        backdropView.setImageBitmap(backdrop);
+        if (old instanceof android.graphics.drawable.BitmapDrawable) {
+            android.graphics.Bitmap oldBmp =
+                    ((android.graphics.drawable.BitmapDrawable) old)
+                            .getBitmap();
+            if (oldBmp != null && oldBmp != backdrop
+                    && !oldBmp.isRecycled()) {
+                oldBmp.recycle();
+            }
+        }
+        View veil = host.splashVeil;
+        if (veil == null || veil.getParent() != splash) {
+            veil = new View(host);
+            veil.setBackgroundColor(0x59000000);
+            veil.setAlpha(animateIn ? 0f : 1f);
+            splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
+            host.splashVeil = veil;
+        }
+        if (animateIn) {
+            backdropView.animate().cancel();
+            backdropView.animate().alpha(1f)
+                    .setDuration(Motion.duration(350L))
+                    .setInterpolator(MotionCurves.OUT).start();
+            veil.animate().cancel();
+            veil.animate().alpha(1f).setDuration(Motion.duration(350L))
+                    .setInterpolator(MotionCurves.OUT).start();
+        } else {
+            backdropView.setAlpha(1f);
+            veil.setAlpha(1f);
         }
     }
 }

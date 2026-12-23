@@ -561,6 +561,28 @@ must "popup mantem abas do app" "Abas do app" MainMenuViews.java
 must "botao 3 tracinhos abre submenu" "host.showTabSubmenu()" UiChrome.java
 must "submenu nome falado" "Abrir submenu da aba" UiChrome.java
 must "abertura continua tela cheia" "openHomeMenuOnce" MainActivity.java
+# prancheta em paisagem: botao canto superior esquerdo, trava so nela
+must "botao rodar prancheta canto esquerdo" "Gravity.START" BoardController.java
+must "botao rodar chama alternancia" "host.toggleBoardLandscape()" BoardController.java
+must "icone celular com setas" "ROTATE_PHONE = 76" AppIcons.java
+must "paisagem sensor dos dois lados" "SCREEN_ORIENTATION_SENSOR_LANDSCAPE" MainActivity.java
+must "retrato sensor dos dois lados" "SCREEN_ORIENTATION_SENSOR_PORTRAIT" MainActivity.java
+must "sair da prancheta libera orientacao" "SCREEN_ORIENTATION_UNSPECIFIED" MainActivity.java
+must "sincroniza orientacao no render" "syncBoardOrientation();" MainActivity.java
+must "centro guardado antes de girar" "prepareForOrientationChange" BoardView.java
+must "centro reaplicado no novo tamanho" "translationForCenter" BoardView.java
+must "regra pura de orientacao" "modeFor" BoardOrientation.java
+must "funcao rodar catalogada" "rodar_paisagem" IconCatalog.java
+# abertura rastreavel ao menu atual, sem piscar antes do Iniciar
+must "menu atual atras da splash" "prepareHomeMenuBehindSplash" MainActivity.java
+must "fundo abertura com menu vigente" "captureSplashBackdrop" MainActivity.java
+must "captura exclui so a splash" "captureBlurredExcluding" BlurUtil.java
+must "menu abaixo da splash" "addMenuOverlay" MainMenuViews.java
+must "menu abertura assentado" "menuSettledOnce" MainMenuViews.java
+must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
+must "splash recaptura capa foto" "Motion.delay(550L)" SplashScreen.java
+must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
+check "splash sem fundo da tela antiga" "host.captureBlurredBackdrop()" SplashScreen.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
