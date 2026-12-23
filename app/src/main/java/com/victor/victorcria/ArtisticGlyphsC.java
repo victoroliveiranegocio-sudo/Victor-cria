@@ -1271,25 +1271,45 @@ final class ArtisticGlyphsC {
     private static void home(ArtisticGlyphs.Pen p) {
         // casinha de voltar a tela inicial, desenho proprio em
         // cada linguagem (antes caia no circulo padrao)
-        if (p.sam()) {
-            p.fillMain();
-            p.polyFill(50, 16, 86, 48, 74, 48, 74, 84, 26, 84,
-                    26, 48, 14, 48);
-            p.fillDetail();
-            p.rrect(42, 58, 58, 84, 5);       // porta
+        if (p.sam() || p.xia()) {
+            // casinha caricata e macia: telhado curvo, chamine
+            // com fumaca, porta em arco, janela redonda, arbustos
+            Path house = new Path();
+            house.moveTo(50, 15);
+            house.cubicTo(63, 23, 79, 35, 87, 48);
+            house.cubicTo(81, 51, 75, 51, 71, 47);
+            house.lineTo(71, 78);
+            house.cubicTo(71, 84, 66, 86, 59, 86);
+            house.lineTo(41, 86);
+            house.cubicTo(34, 86, 29, 84, 29, 78);
+            house.lineTo(29, 47);
+            house.cubicTo(25, 51, 19, 51, 13, 48);
+            house.cubicTo(21, 35, 37, 23, 50, 15);
+            house.close();
+            if (p.xia()) {
+                p.gradient(house, p.pale, p.main);
+                p.highlight(house);
+            } else {
+                p.fillMain(); p.path(house);
+            }
             p.fillAccent();
-            p.circle(50, 42, 5);              // janela redonda
-            p.accentMark(80, 22, 0.8f);
-        } else if (p.xia()) {
-            Path house = p.poly(50, 16, 86, 48, 74, 48, 74, 84,
-                    26, 84, 26, 48, 14, 48);
-            p.gradient(house, p.pale, p.main);
-            p.highlight(house);
-            p.fillDetail();
-            p.rrect(42, 58, 58, 84, 5);
+            p.rrect(61, 22, 70, 38, 3);       // chamine
+            p.fillPale();
+            p.circle(67, 16, 4.6f);           // fumacinha
+            p.circle(74, 10, 3.4f);
             p.fillAccent();
-            p.circle(50, 42, 5);
-            p.accentMark(80, 22, 0.85f);
+            p.circle(26, 82, 6.5f);           // arbustos
+            p.circle(75, 82, 7f);
+            Path door = new Path();
+            door.moveTo(42, 86); door.lineTo(42, 65);
+            door.cubicTo(42, 56, 58, 56, 58, 65);
+            door.lineTo(58, 86); door.close();
+            p.fillDetail(); p.path(door);     // porta em arco
+            p.fillAccent();
+            p.circle(50, 43, 5.5f);           // janela redonda
+            p.fillDetail();
+            p.circle(48, 41, 1.8f);
+            p.accentMark(84, 24, 0.8f);
         } else if (p.app()) {
             p.strokeMain();
             p.path(p.poly(50, 18, 82, 48, 72, 48, 72, 82, 28, 82,

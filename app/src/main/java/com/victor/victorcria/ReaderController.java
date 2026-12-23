@@ -1546,29 +1546,7 @@ final class ReaderController {
 
         linearLayout.setLayoutParams(layoutParams2);
 
-        Button bigButton = host.bigButton("‹", false);
-
-        bigButton.setTextSize(26.0f);
-
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-
-        layoutParams3.rightMargin = host.dp(10);
-
-        bigButton.setLayoutParams(layoutParams3);
-
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda231
-
-            @Override // android.view.View.OnClickListener
-
-            public final void onClick(View view) {
-
-                m152lambda$showBookReader$110$comvictorvictorcriaMainActivity(view);
-
-            }
-
-        });
-
-        linearLayout.addView(bigButton);
+        // sem botao de voltar: retorno pelo gesto/botao nativo
 
         TextView text = host.text(this.readerBook.title, 15.0f, Ui.TEXT, true);
 
@@ -1618,7 +1596,7 @@ final class ReaderController {
 
         linearLayout2.setLayoutParams(layoutParams4);
 
-        Button bigButton2 = host.bigButton("‹  Anterior", false);
+        Button bigButton2 = host.bigButton("⏮  Anterior", false);
 
         this.readerPrevButton = bigButton2;
 

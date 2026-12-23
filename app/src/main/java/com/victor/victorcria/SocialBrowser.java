@@ -789,9 +789,9 @@ final class SocialBrowser {
         }
     }
 
-    /** ☰ do navegador de sites: voltar, recarregar, abrir fora e grade. */
+    /** ☰ do navegador de sites: recarregar, abrir fora e grade (voltar e pelo gesto nativo). */
     static void showSocialMenu(MainActivity host) {
-        String[] opts = {"✕  Voltar ao app", "⟳  Recarregar", "↗  Abrir no navegador", "▦  Grade (quantidade de colunas)"};
+        String[] opts = {"⟳  Recarregar", "↗  Abrir no navegador", "▦  Grade (quantidade de colunas)"};
         LinearLayout titleBox = new LinearLayout(host);
         titleBox.setOrientation(0);
         titleBox.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -805,9 +805,8 @@ final class SocialBrowser {
         titleBox.addView(titleText);
         host.themedDialog().setCustomTitle(titleBox)
             .setItems(opts, (d, w) -> {
-                if (w == 0) closeSocialBrowser(host);
-                else if (w == 1) reloadSocial(host);
-                else if (w == 2) openSocialOutside(host);
+                if (w == 0) reloadSocial(host);
+                else if (w == 1) openSocialOutside(host);
                 else toggleDenseGrid(host);
             }).show();
     }
@@ -882,7 +881,7 @@ final class SocialBrowser {
         linearLayout.setElevation(host.dp(13)); // acima de mascote(12)/mini player(10)
         host.root.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         linearLayout.bringToFront();
-        // janela do site entra na transição escolhida, a 0,80x
+        // janela do site entra na transição escolhida, a 1x
         TransitionAnim.applyEnter(host, linearLayout, 1, true);
         host.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         webView.setFocusable(true);

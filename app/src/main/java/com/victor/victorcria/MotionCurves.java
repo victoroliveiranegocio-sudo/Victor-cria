@@ -17,10 +17,10 @@ final class MotionCurves {
     static final Interpolator STANDARD = path(Motion.CURVE_STANDARD);
     static final Interpolator LINEAR = new LinearInterpolator();
     /** Assentamento elástico curto (overscroll, retorno de seção). */
-    static final Interpolator ELASTIC = new OvershootInterpolator(0.55f);
+    static final Interpolator ELASTIC = new OvershootInterpolator(0.35f);
     /** Entrada com presença (mascote, assentamento da loja). */
-    static final Interpolator POP = new OvershootInterpolator(1.2f);
-    static final Interpolator POP_STRONG = new OvershootInterpolator(1.7f);
+    static final Interpolator POP = new OvershootInterpolator(0.7f);
+    static final Interpolator POP_STRONG = new OvershootInterpolator(1.0f);
 
     private static Interpolator path(int curve) {
         float[] c = Motion.controlPoints(curve);

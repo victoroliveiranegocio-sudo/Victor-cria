@@ -395,11 +395,7 @@ final class ViewerController {
         menuButton.setLayoutParams(menuLp);
         menuButton.setOnClickListener(view -> host.showTabSubmenu());
         linearLayout.addView(menuButton);
-        Button bigButton3 = host.bigButton("✕ Fechar", false);
-        bigButton3.setLayoutParams(
-                new LinearLayout.LayoutParams(-2, host.dp(52)));
-        bigButton3.setOnClickListener(view -> closeAnimated());
-        linearLayout.addView(bigButton3);
+        // sem fechar/voltar: gesto nativo fecha o visualizador
         frameLayout.addView(linearLayout);
         topBar = linearLayout;
         String hintText = ViewerSequence.hint(index, list.size());

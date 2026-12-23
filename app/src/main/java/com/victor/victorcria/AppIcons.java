@@ -376,11 +376,14 @@ public final class AppIcons {
 
     /** Embutido adaptado ao fundo real da superfície (sem
      *  moldura/halo): o glifo não some em superfície clara,
-     *  escura ou de acento. */
+     *  escura ou de acento. Linguagem de vidro colorido:
+     *  faixas translucidas de cores analogas mesclando, vazados
+     *  e brilho suave (textura reflexiva, como a referencia
+     *  que ele mandou) — nunca silhueta dura de cor chapada. */
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
                             int alpha, int surfaceBg) {
         ArtisticGlyphs.drawOnSurface(canvas, glyph,
-                ArtisticIconSets.SAMSUNG, sizePx, alpha, surfaceBg);
+                ArtisticIconSets.GLASS, sizePx, alpha, surfaceBg);
     }
 
     /** Fundo efetivo da tela quando a superfície não é conhecida:
@@ -1175,8 +1178,15 @@ public final class AppIcons {
                     c.drawCircle(50, 50, 7, paint);
                     break;
                 case BACK:
-                    stroke(9f);
-                    p.moveTo(62, 28); p.lineTo(38, 50); p.lineTo(62, 72);
+                    // seta girando para a esquerda: arco aberto
+                    // voltando, ponta apontando p/ esquerda —
+                    // retroceder uma etapa por vez
+                    stroke(8f);
+                    c.drawArc(new RectF(30, 26, 78, 74), -58, 238,
+                            false, paint);
+                    fill();
+                    p.moveTo(18, 50); p.lineTo(40, 34); p.lineTo(40, 66);
+                    p.close();
                     c.drawPath(p, paint);
                     break;
                 case OPEN:
@@ -1385,15 +1395,29 @@ public final class AppIcons {
                     c.drawPath(p, paint);
                     break;
                 case HOME:
-                    // casinha: telhado, paredes e porta vazada,
-                    // sem moldura atras do glifo
+                    // casinha caricata e macia: telhado curvo
+                    // caindo nas pontas, chamine, porta em arco
+                    // vazada e janelinha redonda — sem moldura
                     fill();
-                    p.moveTo(50, 16); p.lineTo(84, 46); p.lineTo(74, 46);
-                    p.lineTo(74, 82); p.lineTo(26, 82); p.lineTo(26, 46);
-                    p.lineTo(16, 46); p.close();
+                    p.moveTo(50, 14);
+                    p.cubicTo(62, 22, 78, 34, 86, 47);
+                    p.cubicTo(80, 50, 75, 50, 71, 47);
+                    p.lineTo(71, 78);
+                    p.cubicTo(71, 84, 66, 86, 60, 86);
+                    p.lineTo(40, 86);
+                    p.cubicTo(34, 86, 29, 84, 29, 78);
+                    p.lineTo(29, 47);
+                    p.cubicTo(25, 50, 20, 50, 14, 47);
+                    p.cubicTo(22, 34, 38, 22, 50, 14);
+                    p.close();
                     c.drawPath(p, paint);
                     hole();
-                    c.drawRect(43, 58, 57, 82, paint);
+                    p.reset();
+                    p.moveTo(43, 86); p.lineTo(43, 66);
+                    p.cubicTo(43, 58, 57, 58, 57, 66);
+                    p.lineTo(57, 86); p.close();
+                    c.drawPath(p, paint);
+                    c.drawCircle(50, 44, 5, paint);
                     break;
                 default:
                     fill();

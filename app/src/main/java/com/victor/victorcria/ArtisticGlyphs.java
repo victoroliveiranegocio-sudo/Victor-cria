@@ -1,5 +1,6 @@
 package com.victor.victorcria;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -57,28 +58,64 @@ final class ArtisticGlyphs {
      *  ganham contraste contra esse fundo, detalhe contra a cor
      *  principal adaptada. Sem moldura/halo. surfaceBg=0 mantém
      *  a paleta original (geração de PNG do pacote). */
+    // cache do desenho pronto: saveLayer + dezenas de formas
+    // por icone a cada quadro (rolagem/menu) era travamento.
+    // Chave inclui cor base/saturacao e fundo real, entao tema
+    // novo nao reaproveita desenho velho. Alfa vai no blit.
+    private static final java.util.LinkedHashMap<Long, Bitmap>
+            ICON_CACHE = new java.util.LinkedHashMap<Long, Bitmap>(
+                    96, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(
+                        java.util.Map.Entry<Long, Bitmap> eldest) {
+                    return size() > 160;
+                }
+            };
+    private static final Paint BLIT = new Paint(
+            Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
     static void drawOnSurface(Canvas canvas, int glyph, int set,
                               int sizePx, int alpha, int surfaceBg) {
         if (sizePx <= 0 || alpha <= 0) return;
-        Paint layer = new Paint();
-        layer.setAlpha(Math.max(0, Math.min(255, alpha)));
-        int save = canvas.saveLayer(
-                new RectF(0, 0, sizePx, sizePx), layer);
-        canvas.scale(sizePx / 100f, sizePx / 100f);
         int base = AppIcons.colorFor(glyph);
         if (base == 0xFFFFFFFF) base = 0xFFE53935; // calendário/parar
-        Pen pen = new Pen(set, base, canvas, surfaceBg);
-        boolean handled = ArtisticGlyphsD.draw(pen, glyph)
-                || ArtisticGlyphsA.draw(pen, glyph)
-                || ArtisticGlyphsB.draw(pen, glyph)
-                || ArtisticGlyphsC.draw(pen, glyph);
-        if (!handled) {
-            pen.fillMain();
-            pen.circle(50, 50, 16);
-            pen.fillDetail();
-            pen.circle(50, 50, 6);
+        Bitmap bmp = null;
+        long key = 0;
+        boolean cacheable = sizePx <= 320;
+        if (cacheable) {
+            key = glyph * 31L + set;
+            key = key * 1000003L + sizePx;
+            key = key * 1000003L + base;
+            key = key * 1000003L + surfaceBg;
+            key = key * 31L + Appearance.saturationPercent;
+            synchronized (ICON_CACHE) { bmp = ICON_CACHE.get(key); }
         }
-        canvas.restoreToCount(save);
+        if (bmp == null || bmp.isRecycled()) {
+            bmp = Bitmap.createBitmap(sizePx, sizePx,
+                    Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            int save = c.saveLayer(
+                    new RectF(0, 0, sizePx, sizePx), null);
+            c.scale(sizePx / 100f, sizePx / 100f);
+            Pen pen = new Pen(set, base, c, surfaceBg);
+            boolean handled = ArtisticGlyphsD.draw(pen, glyph)
+                    || ArtisticGlyphsA.draw(pen, glyph)
+                    || ArtisticGlyphsB.draw(pen, glyph)
+                    || ArtisticGlyphsC.draw(pen, glyph);
+            if (!handled) {
+                pen.fillMain();
+                pen.circle(50, 50, 16);
+                pen.fillDetail();
+                pen.circle(50, 50, 6);
+            }
+            c.restoreToCount(save);
+            if (cacheable) {
+                synchronized (ICON_CACHE) {
+                    ICON_CACHE.put(key, bmp);
+                }
+            }
+        }
+        BLIT.setAlpha(Math.max(0, Math.min(255, alpha)));
+        canvas.drawBitmap(bmp, 0, 0, BLIT);
     }
 
     /** Caneta de uma linguagem artística, em grade 0..100. */

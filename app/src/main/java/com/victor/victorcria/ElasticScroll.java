@@ -55,7 +55,7 @@ final class Elastic {
             else target.setTranslationX(0f);
             return;
         }
-        long duration = Motion.duration(340L);
+        long duration = Motion.duration(430L);
         target.animate().cancel();
         if (vertical) {
             target.animate().translationY(0f)

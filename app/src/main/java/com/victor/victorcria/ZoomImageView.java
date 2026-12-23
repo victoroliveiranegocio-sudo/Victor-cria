@@ -466,7 +466,7 @@ public class ZoomImageView extends ImageView {
     /** Entrada na transição escolhida (sem prévia já no lugar):
      *  nasce na pose de entrada dela — Fade esmaece no lugar,
      *  Zoom/Íris expandem, Deslize vem do lado — e assenta no
-     *  mesmo relógio 0,80x do deslize. */
+     *  mesmo relógio 1x do deslize. */
     public void animateEnterFrom(int direction) {
         if (direction == 0 || getWidth() == 0) return;
         hideSwipePreviews();

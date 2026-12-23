@@ -10,7 +10,7 @@ import android.view.View;
  *  escolhida só valia na troca de tela — era a sensação de que
  *  ela "não se aplicou em todas as abas, menus e submenus".
  *
- *  Uma tabela só (Motion.pose), um relógio só a 0,80x: entrar
+ *  Uma tabela só (Motion.pose), um relógio só a 1x: entrar
  *  nasce na pose e assenta no repouso; sair faz o caminho
  *  inverso até a pose espelhada. Sem animação (escolha da loja)
  *  ou animações reduzidas: direto, sem piscada. */
@@ -130,7 +130,7 @@ final class TransitionAnim {
                         Math.round(pose[Motion.POSE_DURATION_BASE])))
                 // mesma curva da entrada: os dois lados da troca
                 // (quem sai e quem entra) andam encaixados no
-                // mesmo relogio 0,80x, sem um adiantar do outro
+                // mesmo relogio 1x, sem um adiantar do outro
                 .setInterpolator(MotionCurves.forKind(
                         Math.round(pose[Motion.POSE_CURVE])))
                 .withEndAction(() -> {

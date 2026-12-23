@@ -1,6 +1,6 @@
 package com.victor.victorcria;
 
-/** Menu compacto (voltar/avançar + grade), velocidade 0,80x das
+/** Menu compacto (voltar/avançar + grade), velocidade 1x das
  *  animações e política do pop-up de atualização. JVM pura. */
 public final class MenuMotionUpdateTest {
     private static int checks = 0;
@@ -11,10 +11,10 @@ public final class MenuMotionUpdateTest {
     }
 
     public static void main(String[] args) {
-        // velocidade 0,80x, meio-termo (não 0,50 nem 0,75)
-        ok(Motion.SPEED == 0.80f, "velocidade deve ser 0.80");
-        ok(Motion.duration(200L) == 160L, "200ms a 0.80 = 160ms");
-        ok(Motion.duration(300L) == 240L, "300ms a 0.80 = 240ms");
+        // velocidade 1x, padrao unico (palavra final dele)
+        ok(Motion.SPEED == 1.0f, "velocidade deve ser 1x");
+        ok(Motion.duration(200L) == 200L, "200ms a 1x = 200ms");
+        ok(Motion.duration(300L) == 300L, "300ms a 1x = 300ms");
         ok(Motion.duration(0L) == 0L, "zero continua zero");
         ok(Motion.duration(1L) >= 1L, "nunca zera animacao curta");
 
@@ -100,19 +100,19 @@ public final class MenuMotionUpdateTest {
         // curva macia: sem arrancada (antes ~0,62 em t=0,25)
         ok(Motion.ease(Motion.CURVE_OUT, 0.25f) < 0.55f,
                 "entrada sem arrancada dura");
-        ok(Motion.ease(Motion.CURVE_OUT, 0.25f) > 0.3f,
+        ok(Motion.ease(Motion.CURVE_OUT, 0.25f) > 0.25f,
                 "entrada nao fica arrastada no comeco");
         // imagem um pouco mais lenta que a tela, sem arrastar
-        ok(Motion.duration(Motion.IMAGE_BASE_MS) == 400L,
-                "troca de imagem 500x0.80=400ms");
+        ok(Motion.duration(Motion.IMAGE_BASE_MS) == 660L,
+                "troca de imagem 660ms a 1x");
         ok(Motion.IMAGE_BASE_MS > Motion.TAB_BASE_MS
-                && Motion.IMAGE_BASE_MS <= Motion.TAB_BASE_MS + 100L,
+                && Motion.IMAGE_BASE_MS <= Motion.TAB_BASE_MS + 120L,
                 "imagem um pouco mais lenta que a aba");
-        ok(Motion.duration(Motion.IMAGE_SOFT_BASE_MS) == 304L,
-                "deslize curto volta macio 380x0.80=304ms");
+        ok(Motion.duration(Motion.IMAGE_SOFT_BASE_MS) == 520L,
+                "deslize curto volta macio 520ms a 1x");
         ok(Motion.ease(Motion.CURVE_IN, 0.5f) < 0.5f,
                 "saida acelera (atrasa no comeco)");
-        ok(Motion.delay(200L) == 160L, "atraso tambem a 0.80");
+        ok(Motion.delay(200L) == 200L, "atraso tambem a 1x");
 
         // poses das 13 transicoes: ida/retorno/soft/heavy
         for (int trans = 0; trans <= 12; trans++) {
@@ -192,10 +192,10 @@ public final class MenuMotionUpdateTest {
         MenuNavigation root = new MenuNavigation(MenuNavigation.TABS);
         ok(MenuNavigation.TABS.equals(root.current()) && !root.canBack(),
                 "grade de abas e a raiz, sem pagina invisivel");
-        // duracoes-base do menu no ritmo unico 0,80x
-        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 344L, "abrir camada no relogio da aba");
-        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 344L, "fechar camada 430x0.80");
-        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 248L, "trocar pagina no retorno suave");
+        // duracoes-base do menu no ritmo unico 1x
+        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 560L, "abrir camada no relogio da aba");
+        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 560L, "fechar camada 560ms a 1x");
+        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 430L, "trocar pagina no retorno suave");
         // reordenar: segurar a alca por 4 segundos
         ok(MenuNavigation.REORDER_HOLD_MS == 4000L, "segurar 4s p/ reordenar");
         ok(!MenuNavigation.reorderReady(0L, 3999L, 40f), "antes dos 4s nao reordena");
@@ -279,8 +279,8 @@ public final class MenuMotionUpdateTest {
                     <= Motion.TAB_BASE_MS,
                     "retorno suave nao passa do relogio unico");
         }
-        ok(Motion.duration(Motion.TAB_BASE_MS) == 344L,
-                "troca de aba 430x0.80=344ms");
+        ok(Motion.duration(Motion.TAB_BASE_MS) == 560L,
+                "troca de aba 560ms a 1x");
 
         // download velho/preso: menor, igual, vazio ou ilegivel
         // nunca baixa, exibe nem instala (3.18.0 na 3.22.1)

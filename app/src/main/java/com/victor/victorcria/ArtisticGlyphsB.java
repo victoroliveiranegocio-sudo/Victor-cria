@@ -1073,19 +1073,22 @@ final class ArtisticGlyphsB {
     // bolha cheia, Xia seta curva de vidro, App chevron fino,
     // Red chevron duplo angular.
     private static void back(ArtisticGlyphs.Pen p) {
+        // seta girando para a esquerda em todas: retroceder
+        // uma etapa por vez ate o ponto inicial da aba
         if (p.sam()) {
-            p.fillMain(); p.circle(50, 50, 33);
-            p.strokeDetail(10f);
-            p.line(62, 32, 40, 50); p.line(40, 50, 62, 68);
-            p.accentMark(76, 24, 0.8f);
+            p.strokeMain(10f);
+            p.arc(31, 26, 79, 74, -58, 238);
+            p.fillAccent();
+            p.polyFill(17, 50, 41, 32, 41, 68);
+            p.accentMark(78, 22, 0.8f);
         } else if (p.xia()) {
             p.stroke(p.pale, 13f);
-            p.arc(28, 24, 84, 76, -55, 150);
+            p.arc(31, 26, 79, 74, -58, 238);
             p.strokeMain(8f);
-            p.arc(28, 24, 84, 76, -55, 150);
+            p.arc(31, 26, 79, 74, -58, 238);
             p.fillAccent();
-            p.polyFill(20, 50, 44, 32, 44, 68);
-            p.accentMark(74, 24, 0.85f);
+            p.polyFill(18, 50, 42, 33, 42, 67);
+            p.accentMark(76, 22, 0.85f);
         } else if (p.app()) {
             p.strokeMain(4.6f);
             p.line(64, 24, 36, 50); p.line(36, 50, 64, 76);

@@ -1500,8 +1500,7 @@ final class ProfileTab {
                                 })
                                 .setNegativeButton("Apagar", (dd, w) ->
                                         confirmDeleteMascot(host, pack,
-                                                null))
-                                .setNeutralButton("Voltar", null).show();
+                                                null)).show();
                     }
                 })
                 .setNegativeButton("Fechar", null).show();

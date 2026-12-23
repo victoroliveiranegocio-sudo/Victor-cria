@@ -61,10 +61,10 @@ public final class StartScreenPolicyTest {
                 == StartScreenPolicy.FOOTER_HERO, "rodape do hero");
         ok(StartScreenPolicy.footerMode(true)
                 == StartScreenPolicy.FOOTER_PANEL, "rodape transformado");
-        ok(!StartScreenPolicy.tapEntersTab(6, 11),
-                "primeiro toque seleciona a aba");
+        ok(StartScreenPolicy.tapEntersTab(6, 11),
+                "um toque entra direto na aba");
         ok(StartScreenPolicy.tapEntersTab(11, 11),
-                "segundo toque entra na aba selecionada");
+                "toque na aba atual tambem entra direto");
         ok(StartScreenPolicy.clampTab(11, 12, 6) == 11, "aba valida");
         ok(StartScreenPolicy.clampTab(99, 12, 6) == 6, "aba invalida cai no perfil");
         // celula do painel cabe inteira: 6 fileiras + respiros

@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 final class UiChrome {
     private UiChrome() { }
 
-    /** Pop-up entra na transição escolhida na loja, a 0,80x. */
+    /** Pop-up entra na transição escolhida na loja, a 1x. */
     static void animatePopupIn(MainActivity host, View view) {
         TransitionAnim.applyEnter(host, view, 1, true);
     }
@@ -55,7 +55,7 @@ final class UiChrome {
     }
 
     /** Seção recolhível: abre e fecha na transição escolhida,
-     *  a 0,80x (fechar antes era corte seco). */
+     *  a 1x (fechar antes era corte seco). */
     static void animateSectionToggle(MainActivity host, View view, boolean open) {
         if (view == null) return;
         if (open) {
@@ -822,18 +822,9 @@ final class UiChrome {
                 menuOff.setLayoutParams(menuLp);
                 menuOff.setOnClickListener(v -> host.showTabSubmenu());
                 host.root.addView(menuOff);
-                Button homeOff = chip(host, "🏠", false);
-                homeOff.setTag("vc-home");
-                homeOff.setAlpha(0.85f);
-                FrameLayout.LayoutParams homeLp =
-                        new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
-                                android.view.Gravity.TOP
-                                        | android.view.Gravity.CENTER_HORIZONTAL);
-                homeLp.setMargins(0, host.dp(10), 0, 0);
-                homeOff.setLayoutParams(homeLp);
-                homeOff.setContentDescription("Voltar à tela inicial");
-                homeOff.setOnClickListener(v -> host.showStartHubBase());
-                host.root.addView(homeOff);
+                // casinha NAO flutua no topo das abas (feia e mal
+                // colocada ali, pedido dele): ela mora no rodape
+                // dos popups, no meio, ao lado da seta de voltar
             });
             LinearLayout empty = new LinearLayout(host);
             empty.setTag(HeaderScreenLayout.HEADER_TAG);
@@ -854,19 +845,8 @@ final class UiChrome {
             compact.setOnTouchListener((v, e) -> false);
             View spacer = new View(host);
             compact.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
-            // casinha no meio, um pouco distante do ☰: volta a
-            // tela inicial de qualquer aba, so o desenho solto
-            Button compactHome = chip(host, "🏠", false);
-            refreshIconBg(host, compactHome, backgroundTint(host));
-            compactHome.setContentDescription("Voltar à tela inicial");
-            int homeCell = Design.iconDp(false, true, false,
-                    Appearance.tabIconPercent) + Design.SPACE_S;
-            compactHome.setLayoutParams(new LinearLayout.LayoutParams(
-                    host.dp(homeCell), host.dp(homeCell)));
-            compactHome.setOnClickListener(v -> host.showStartHubBase());
-            compact.addView(compactHome);
-            View spacerR = new View(host);
-            compact.addView(spacerR, new LinearLayout.LayoutParams(0, 1, 1.0f));
+            // sem casinha flutuando no topo da aba: so o ☰ no
+            // canto; a casinha fica no rodape do popup, no meio
             int compactBg = backgroundTint(host);
             Button compactMenu = chip(host, "☰", false);
             refreshIconBg(host, compactMenu, compactBg);
@@ -927,19 +907,8 @@ final class UiChrome {
         int headerBg = backgroundTint(host);
         titleView.setTextColor(ColorUtil.contrastText(headerBg));
         subView.setTextColor(ColorUtil.dimText(headerBg));
-        // casinha um pouco distante do ☰: volta a tela inicial
-        Button homeBtn = chip(host, "🏠", false);
-        refreshIconBg(host, homeBtn, headerBg);
-        homeBtn.setContentDescription("Voltar à tela inicial");
-        int homeCellP = Design.iconDp(false, true, false,
-                Appearance.tabIconPercent) + Design.SPACE_S;
-        LinearLayout.LayoutParams homeLp = new LinearLayout.LayoutParams(
-                host.dp(homeCellP), host.dp(homeCellP));
-        homeLp.leftMargin = host.dp(24);
-        homeBtn.setLayoutParams(homeLp);
-        homeBtn.setOnClickListener(v -> host.showStartHubBase());
-        bar.addView(homeBtn);
-        // cabeçalho limpo: avatar, título, casinha e ☰
+        // cabecalho limpo: avatar, titulo e ☰ (casinha so no
+        // rodape dos popups, nao flutuando no topo da aba)
         // ☰ no canto superior direito: submenu da aba em pop-up de canto
         Button menu = chip(host, "☰", false);
         refreshIconBg(host, menu, headerBg);
@@ -1216,8 +1185,11 @@ final class UiChrome {
      *  cor/paleta nao passam por aqui: cor mostrada e fiel. */
     static Drawable reflectiveSurfaceBg(MainActivity host,
             int base, float radiusPx, int alpha) {
+        // intensidade alta: textura reflexiva de verdade
+        // (mescla analoga + picos + reflexo), nao cor chapada
+        // com um veuzinho por cima
         return new BlendedPopupDrawable(radiusPx, base,
-                backgroundBlendColors(host), alpha, 0.72f);
+                backgroundBlendColors(host), alpha, 1.0f);
     }
 
     static final class BlendedPopupDrawable extends Drawable {
@@ -1248,9 +1220,59 @@ final class UiChrome {
                     ColorUtil.blend(base, color, t), a);
         }
 
+        // cache do fundo pronto por tamanho/cores: redesenhar
+        // 5 gradientes radiais + clip a cada quadro, em cada
+        // superficie da lista, travava rolagem e animacoes
+        private static final java.util.LinkedHashMap<Long,
+                android.graphics.Bitmap> BG_CACHE =
+                new java.util.LinkedHashMap<Long,
+                        android.graphics.Bitmap>(32, 0.75f, true) {
+                    @Override protected boolean removeEldestEntry(
+                            java.util.Map.Entry<Long,
+                                    android.graphics.Bitmap> e) {
+                        return size() > 40;
+                    }
+                };
+        private final Paint blitPaint = new Paint(
+                Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
+            long pixels = (long) b.width() * b.height();
+            if (pixels <= 1400000L) {
+                long key = b.width() * 1000003L + b.height();
+                key = key * 1000003L + base;
+                key = key * 31L + alphaScale;
+                key = key * 31L + Math.round(intensity * 100f);
+                key = key * 31L + Math.round(radiusPx);
+                for (int c : blends) key = key * 1000003L + c;
+                key = key * 1000003L + Ui.ACCENT;
+                key = key * 1000003L + Ui.ACCENT_COMP;
+                android.graphics.Bitmap bmp;
+                synchronized (BG_CACHE) { bmp = BG_CACHE.get(key); }
+                if (bmp == null || bmp.isRecycled()) {
+                    bmp = android.graphics.Bitmap.createBitmap(
+                            b.width(), b.height(),
+                            android.graphics.Bitmap.Config.ARGB_8888);
+                    Canvas c = new Canvas(bmp);
+                    // assa em alfa cheio; o alfa da animacao
+                    // entra so no blit, sem poluir o cache
+                    drawContent(c, new Rect(0, 0,
+                            b.width(), b.height()), 255);
+                    synchronized (BG_CACHE) {
+                        BG_CACHE.put(key, bmp);
+                    }
+                }
+                blitPaint.setAlpha(alpha);
+                canvas.drawBitmap(bmp, b.left, b.top, blitPaint);
+                return;
+            }
+            drawContent(canvas, b, alpha);
+        }
+
+        private void drawContent(Canvas canvas, Rect b,
+                                 int contentAlpha) {
             float w = b.width(), h = b.height();
             Path clip = new Path();
             clip.addRoundRect(new RectF(b), radiusPx, radiusPx,
@@ -1268,7 +1290,7 @@ final class UiChrome {
                             mix(blendAt(4), 0.42f, Math.round(alphaScale * 214f / 255f))},
                     new float[]{0f, 0.52f, 1f},
                     Shader.TileMode.CLAMP));
-            paint.setAlpha(alpha);
+            paint.setAlpha(contentAlpha);
             canvas.drawRect(0, 0, w, h, paint);
             // picos de luz em blur, como na tela inicial
             float[][] peaks = {
@@ -1285,10 +1307,10 @@ final class UiChrome {
                 float cy = h * peaks[i][1];
                 float r = Math.max(w, h) * peaks[i][2];
                 paint.setShader(new RadialGradient(cx, cy, r,
-                        ColorUtil.withAlpha(color, Math.round(104f * intensity)),
+                        ColorUtil.withAlpha(color, Math.round(128f * intensity)),
                         ColorUtil.withAlpha(color, 0),
                         Shader.TileMode.CLAMP));
-                paint.setAlpha(alpha);
+                paint.setAlpha(contentAlpha);
                 canvas.drawCircle(cx, cy, r, paint);
             }
             // duas ondas paralelas suaves nas complementares,
@@ -1311,7 +1333,7 @@ final class UiChrome {
                 paint.setStrokeWidth(Math.max(10f, h * 0.045f));
                 paint.setColor(ColorUtil.blend(blendAt(i + 1),
                         waveColors[i], 0.45f));
-                paint.setAlpha(Math.round(alpha * 62f * intensity / 255f));
+                paint.setAlpha(Math.round(contentAlpha * 62f * intensity / 255f));
                 canvas.drawPath(wave, paint);
             }
             // reflexo especular diagonal: faixa de luz macia
@@ -1322,17 +1344,17 @@ final class UiChrome {
                     new int[]{
                             ColorUtil.withAlpha(0xFFFFFFFF, 0),
                             ColorUtil.withAlpha(0xFFFFFFFF,
-                                    Math.round(42f * intensity)),
+                                    Math.round(64f * intensity)),
                             ColorUtil.withAlpha(0xFFFFFFFF,
                                     Math.round(10f * intensity)),
                             ColorUtil.withAlpha(0xFFFFFFFF, 0)},
                     new float[]{0.08f, 0.34f, 0.52f, 0.78f},
                     Shader.TileMode.CLAMP));
             paint.setAlpha(Math.round(
-                    alpha * alphaScale / 255f));
+                    contentAlpha * alphaScale / 255f));
             canvas.drawRect(0, 0, w, h, paint);
             paint.setShader(null);
-            paint.setAlpha(alpha);
+            paint.setAlpha(contentAlpha);
             canvas.restore();
         }
 
@@ -1407,7 +1429,7 @@ final class UiChrome {
                 // fundo vidro já antes do primeiro frame (sem flash)
                 dialog.getWindow().setBackgroundDrawable(popupBg(host));
                 // entrada e saída na transição escolhida na loja
-                // (animação de janela por transição, a 0,80x):
+                // (animação de janela por transição, a 1x):
                 // vale para botão, toque fora e voltar, sem cada
                 // tela precisar lembrar. Sem animação = direto.
                 dialog.getWindow().setWindowAnimations(

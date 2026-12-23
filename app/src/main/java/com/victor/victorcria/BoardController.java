@@ -907,15 +907,7 @@ final class BoardController {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setPadding(host.dp(16), host.dp(12), host.dp(16), host.dp(8));
-        Button bigButton = host.bigButton("‹ Pranchetas", false);
-        bigButton.setTextSize(14.0f);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda199
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m141lambda$showBoardTab$165$comvictorvictorcriaMainActivity(host, view);
-            }
-        });
-        linearLayout.addView(bigButton, new LinearLayout.LayoutParams(-2, host.dp(52)));
+        // sem botao de voltar: gesto nativo volta as pranchetas
         Button bigButton2 = host.bigButton(board.name + "  ▾", false);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, host.dp(52), 1.0f);
         layoutParams.leftMargin = host.dp(8);

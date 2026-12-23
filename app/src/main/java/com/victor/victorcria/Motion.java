@@ -2,7 +2,8 @@ package com.victor.victorcria;
 
 /** Linguagem única de movimento do app inteiro.
  *
- *  Velocidade 0,80x (meio-termo pedido pelo usuário; não 0,50 nem 0,75): toda duração-base
+ *  Velocidade 1x, padrao unico de todo o app (palavra final
+ *  dele, substituindo o 1x): toda duracao-base
  *  de animação de interface passa por duration()/delay() aqui, então
  *  abertura, menu, troca de aba, diálogos, popups, visualizador,
  *  prancheta e mídia andam no mesmo ritmo e nenhum chamador
@@ -19,20 +20,21 @@ package com.victor.victorcria;
 final class Motion {
     private Motion() { }
 
-    static final float SPEED = 0.80f;
+    static final float SPEED = 1.0f;
 
     /** Duração-base única da troca de tela (menu→aba, aba→menu e
      *  aba→aba): o mesmo relógio nos dois lados da transição,
      *  para nada trocar no meio do movimento nem piscar. */
-    static final long TAB_BASE_MS = 430L;
-    static final long TAB_SOFT_BASE_MS = 310L;
+    static final long TAB_BASE_MS = 560L;
+    static final long TAB_SOFT_BASE_MS = 430L;
     /** Troca de imagem um pouco mais lenta que a de tela
      *  (pedido dele: mais suave e um pouco mais lenta, sem
-     *  arrastar): 500ms-base = 400ms efetivos a 0,80x, contra
-     *  344ms da troca de aba. Deslize curto que volta usa a
+     *  arrastar): 660ms a 1x, contra 560ms da troca de aba —
+     *  bases longas e curvas suaves nas duas pontas, sem
+     *  supetao, arrancada nem parada seca. Deslize curto que volta usa a
      *  base macia de imagem, ainda acima do retorno comum. */
-    static final long IMAGE_BASE_MS = 500L;
-    static final long IMAGE_SOFT_BASE_MS = 380L;
+    static final long IMAGE_BASE_MS = 660L;
+    static final long IMAGE_SOFT_BASE_MS = 520L;
 
     /** Duração efetiva de uma animação cuja base é baseMs. */
     static long duration(long baseMs) {
@@ -58,12 +60,12 @@ final class Motion {
      *  MotionCurves usa exatamente estes valores. */
     static float[] controlPoints(int curve) {
         switch (curve) {
-            case CURVE_IN: return new float[]{0.3f, 0.0f, 1.0f, 1.0f};
-            case CURVE_STANDARD: return new float[]{0.4f, 0.0f, 0.2f, 1.0f};
+            case CURVE_IN: return new float[]{0.42f, 0.0f, 0.85f, 0.65f};
+            case CURVE_STANDARD: return new float[]{0.42f, 0.0f, 0.18f, 1.0f};
             case CURVE_LINEAR: return new float[]{0.0f, 0.0f, 1.0f, 1.0f};
             case CURVE_OVERSHOOT:
             case CURVE_OUT:
-            default: return new float[]{0.25f, 0.46f, 0.45f, 0.94f};
+            default: return new float[]{0.25f, 0.10f, 0.25f, 1.0f};
         }
     }
 
@@ -75,7 +77,7 @@ final class Motion {
         if (x == 0f || x == 1f) return x;
         if (curve == CURVE_OVERSHOOT) {
             float u = x - 1f;
-            float tension = 1.2f;
+            float tension = 0.7f;
             return 1f + u * u * ((tension + 1f) * u + tension);
         }
         float[] c = controlPoints(curve);
@@ -170,20 +172,20 @@ final class Motion {
                 p[POSE_TX_DP] = dir * 10f;
                 p[POSE_ROT_Y] = (dir == 0 ? -1 : -dir) * (soft ? 4f : 7f);
                 p[POSE_SCALE] = 0.99f;
-                p[POSE_DURATION_BASE] = soft ? 350f : TAB_BASE_MS;
+                p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
                 p[POSE_CURVE] = CURVE_STANDARD;
                 break;
             case 11: // assentar suave (overshoot curto)
                 p[POSE_ALPHA] = soft ? 0.92f : 0.85f;
                 p[POSE_TY_DP] = soft ? 10f : 18f;
                 p[POSE_SCALE] = soft ? 0.992f : 0.985f;
-                p[POSE_DURATION_BASE] = soft ? 350f : TAB_BASE_MS;
+                p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
                 p[POSE_CURVE] = CURVE_OVERSHOOT;
                 break;
             case 12: // íris (expande de um ponto calmo)
                 p[POSE_ALPHA] = soft ? 0.75f : 0.55f;
                 p[POSE_SCALE] = soft ? 0.96f : 0.92f;
-                p[POSE_DURATION_BASE] = soft ? 350f : TAB_BASE_MS;
+                p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
                 break;
             default: // 0 atual: deslize curto + fade leve, tambem
                 // no retorno suave (antes nascia identidade e o

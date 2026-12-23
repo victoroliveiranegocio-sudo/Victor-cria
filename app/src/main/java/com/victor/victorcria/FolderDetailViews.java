@@ -34,18 +34,7 @@ final class FolderDetailViews {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setPadding(host.dp(16), host.dp(14), host.dp(16), host.dp(8));
-        Button bigButton = host.bigButton("‹", false);
-        bigButton.setTextSize(26.0f);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-        layoutParams.rightMargin = host.dp(10);
-        bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda99
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                m189lambda$showFolderDetail$35$comvictorvictorcriaMainActivity(host, view);
-            }
-        });
-        linearLayout.addView(bigButton);
+        // sem botao de voltar: retorno pelo gesto/botao nativo
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(1);
         TextView text = host.text(topic.name.toUpperCase(Locale.ROOT), 22.0f, Ui.TEXT, true);

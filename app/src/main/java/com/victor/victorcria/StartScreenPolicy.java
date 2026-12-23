@@ -177,11 +177,12 @@ final class StartScreenPolicy {
         return panelOpen ? FOOTER_PANEL : FOOTER_HERO;
     }
 
-    /** Toque numa aba do painel: a primeira vez seleciona (para
-     *  o botao de expandir mostrar os submenus dela); tocar de
-     *  novo na ja selecionada entra nela. */
+    /** Toque numa aba do painel entra DIRETO nela, num toque
+     *  so (pedido dele: nada de clicar duas vezes para acessar
+     *  uma aba). Os submenus da aba em uso ficam no botao
+     *  Submenus do rodape do painel e no ☰ da propria aba. */
     static boolean tapEntersTab(int selectedTab, int tappedTab) {
-        return selectedTab == tappedTab;
+        return tappedTab >= 0;
     }
 
     static int clampTab(int tab, int tabCount, int fallback) {

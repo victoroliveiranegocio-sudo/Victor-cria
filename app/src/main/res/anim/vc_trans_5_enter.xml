@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- entrada do dialogo na transicao 5 da loja, 430ms-base a 0,80x -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:anim/decelerate_interpolator">
-    <alpha android:fromAlpha="0.7" android:toAlpha="1.0" android:duration="344" />
+    android:interpolator="@android:anim/accelerate_decelerate_interpolator">
+    <alpha android:fromAlpha="0.7" android:toAlpha="1.0" android:duration="560" />
     <scale android:fromXScale="1" android:toXScale="1.0"
         android:fromYScale="1" android:toYScale="1.0"
-        android:pivotX="50%" android:pivotY="50%" android:duration="344" />
+        android:pivotX="50%" android:pivotY="50%" android:duration="560" />
     <translate android:fromXDelta="0%" android:toXDelta="0%"
-        android:fromYDelta="6%" android:toYDelta="0%" android:duration="344" />
+        android:fromYDelta="6%" android:toYDelta="0%" android:duration="560" />
     <rotate android:fromDegrees="0" android:toDegrees="0"
-        android:pivotX="50%" android:pivotY="50%" android:duration="344" />
+        android:pivotX="50%" android:pivotY="50%" android:duration="560" />
 </set>

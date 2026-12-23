@@ -98,7 +98,7 @@ final class MainMenuViews {
     }
 
     /** Empilha uma camada e anima a entrada no ritmo único de
-     *  0,80x; a camada de baixo recua de leve (escala/alpha) no
+     *  1x; a camada de baixo recua de leve (escala/alpha) no
      *  mesmo movimento, para a troca ser sincronizada e não um
      *  aparecer do nada. settled = menu da abertura, já assentado
      *  atrás da splash opaca, sem animação. */
@@ -125,7 +125,7 @@ final class MainMenuViews {
         }
         long dur = Motion.duration(MenuNavigation.OPEN_BASE_MS);
         // veu/desfoque na mesma curva da camada que entra:
-        // fundo e submenu encaixados, um relogio so a 0,80x
+        // fundo e submenu encaixados, um relogio so a 1x
         android.view.animation.Interpolator curve =
                 MotionCurves.forKind(Math.round(Motion.pose(
                         Appearance.transition, 1, false, false)
@@ -481,15 +481,7 @@ final class MainMenuViews {
                 new LinearLayout.LayoutParams(-1, host.dp(listH));
         listLp.topMargin = host.dp(8);
         card.addView(listScroll, listLp);
-        Button back = host.chip("‹", false);
-        back.setContentDescription("Voltar");
-        menuItemStyle(host, back, false);
-        back.setOnClickListener(v -> backMenuLevel(host));
-        card.addView(back, new LinearLayout.LayoutParams(
-                -1, host.touchDp(Math.max(48,
-                        Design.iconDp(false, true, false,
-                                Appearance.tabIconPercent) + 12))));
-        refs.add(new MenuRef(back, false, false));
+        // sem botao de voltar: gesto nativo desce um nivel
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
@@ -590,11 +582,10 @@ final class MainMenuViews {
             a.add(new MenuAction("⟳  Recarregar", false, () -> SocialBrowser.reloadSocial(host)));
             a.add(new MenuAction("▦  Grade (quantidade de colunas)", false, host::toggleDenseGrid));
             a.add(new MenuAction("↗  Abrir no navegador", false, () -> SocialBrowser.openSocialOutside(host)));
-            a.add(new MenuAction("✕  Voltar ao app", false, host::closeSocialBrowser));
             return a;
         }
         if (host.readerController.readerOpen) {
-            a.add(new MenuAction("‹  Página anterior", false,
+            a.add(new MenuAction("⏮  Página anterior", false,
                     () -> host.readerController.readerPrevButton.performClick()));
             a.add(new MenuAction("Próxima página  ›", false,
                     () -> host.readerController.readerNextButton.performClick()));
@@ -602,8 +593,6 @@ final class MainMenuViews {
                     () -> host.readerController.showReaderOptions()));
             a.add(MenuAction.stay("🔢  Ir para página…", false,
                     () -> host.readerController.promptGoToPage()));
-            a.add(new MenuAction("‹  Voltar aos Livros", false,
-                    host::closeReader));
             return a;
         }
         if (host.viewerController.open) {
@@ -622,20 +611,13 @@ final class MainMenuViews {
                     host.viewerController.notesButton.performClick();
                 }
             }));
-            a.add(new MenuAction("‹  Voltar às imagens", false,
-                    host::closeViewerAnimated));
             return a;
         }
         if (host.trashOpen) {
             int count = host.store.trashCount();
             if (count > 0) a.add(MenuAction.stay("🗑️  Esvaziar a lixeira", false,
                     () -> host.tabsController.m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(count, null)));
-            a.add(new MenuAction("‹  Voltar ao Perfil", false, () ->
-                    host.hierarchicalBack(() -> {
-                        host.trashOpen = false;
-                        host.tab = MainActivity.TAB_PROFILE;
-                        host.render();
-                    })));
+        // sem acao voltar: gesto nativo
             return a;
         }
         if (host.currentTopic != null) {
@@ -652,12 +634,7 @@ final class MainMenuViews {
                 if (host.reorderImagesMode) host.finishReorder(); else host.enterImageReorder(topic);
             }));
             a.add(MenuAction.stay("⋮  Opções da pasta", false, () -> host.folderOptions(topic)));
-            a.add(new MenuAction("‹  Voltar às Pastas", false, () ->
-                    host.hierarchicalBack(() -> {
-                        host.exitSelection();
-                        host.currentTopic = null; host.tab = 1;
-                        host.render();
-                    })));
+        // sem acao voltar: gesto nativo
             return a;
         }
         switch (host.tab) {
@@ -724,10 +701,7 @@ final class MainMenuViews {
                         () -> host.hierarchicalBack(() -> {
                             host.boardOpen = false; host.render();
                         })));
-                if (host.boardOpen) a.add(new MenuAction("‹  Voltar às pranchetas", false,
-                        () -> host.hierarchicalBack(() -> {
-                            host.boardOpen = false; host.render();
-                        })));
+                // sem acao voltar: gesto nativo (Trocar fica)
                 break;
             case 3: // Livros
                 a.add(new MenuAction("🔎  Buscar nos seus livros",
@@ -890,7 +864,8 @@ final class MainMenuViews {
         // sobre site: capturar/desfocar a WebView na UI travava a
         // abertura do menu; usa o véu de fallback
         bd.bmp = host.socialWebOpen ? null : host.captureBlurredBackdrop();
-        if (bd.bmp != null) BlurUtil.boxBlur(bd.bmp, 4);
+        // sem segundo boxBlur aqui: a captura ja desfoca; o
+        // blur extra na UI era travamento na abertura do popup
         host.mainMenuBlurBitmap = bd.bmp;
         bd.fallback = UiChrome.backgroundTint(host);
         return bd;
@@ -971,9 +946,9 @@ final class MainMenuViews {
      *  outras abas. Tocar numa aba da cascata vai direto para
      *  ela AINDA com o menu aberto: o conteúdo atrás troca, o
      *  destaque anda e os submenus passam a ser os da aba nova.
-     *  O popup só fecha pelo botão de voltar no fim dele, à
-     *  esquerda, ou pelo gesto/botão nativo de retorno
-     *  (Xiaomi/POCO/Redmi) — tocar fora não fecha. Sem caixas
+     *  O popup só fecha pelo gesto/botão nativo de retorno
+     *  (Xiaomi/POCO/Redmi), um nível por vez — tocar fora não
+     *  fecha e não há botão de voltar. Sem caixas
      *  nem bordas: só ícone e nome resumido. */
     static void showTabSubmenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
@@ -1034,26 +1009,20 @@ final class MainMenuViews {
         right.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         columns.addView(right, new LinearLayout.LayoutParams(0, -1, 1.0f));
         card.addView(columns, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        // fim do popup: voltar à esquerda é a única saída pelo
-        // toque (além do gesto nativo); sem Fechar nem toque fora
+        // fim do popup: casinha no canto inferior direito
+        // (onde ficava, abaixo da antiga seta). Sem botao de
+        // voltar nem toque fora: sair e pelo gesto/botao
+        // nativo de retorno, um nivel por vez.
         LinearLayout foot = new LinearLayout(host);
         foot.setOrientation(0);
-        foot.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        // voltar e so o desenho da seta para a esquerda, no
-        // fim do popup a esquerda; casinha no meio, um pouco
-        // distante dele e do ☰ que abriu o popup
-        Button back = host.chip("‹", false);
-        menuItemStyle(host, back, false);
-        back.setContentDescription("Voltar e fechar o menu");
-        back.setOnClickListener(v -> backMenuLevel(host));
-        int footBackCell = Math.max(56,
-                Design.iconDp(false, true, false,
-                        Appearance.tabIconPercent) + 12);
-        foot.addView(back, new LinearLayout.LayoutParams(
-                host.touchDp(footBackCell),
-                host.touchDp(footBackCell)));
-        View footSpacerL = new View(host);
-        foot.addView(footSpacerL, new LinearLayout.LayoutParams(0, 1, 1.0f));
+        foot.setGravity(android.view.Gravity.BOTTOM);
+        View footSpacer = new View(host);
+        foot.addView(footSpacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
+        LinearLayout footStack = new LinearLayout(host);
+        footStack.setOrientation(1);
+        footStack.setGravity(android.view.Gravity.END);
+        // sem seta de voltar: gesto nativo fecha um nivel;
+        // casinha fica no canto inferior direito do popup
         Button home = host.chip("🏠", false);
         menuItemStyle(host, home, false);
         UiChrome.applyAppIconRaw(host, home, "🏠",
@@ -1065,16 +1034,12 @@ final class MainMenuViews {
         int footHomeCell = Math.max(64,
                 Design.navIconDp(false,
                         Appearance.navIconPercent) + 12);
-        foot.addView(home, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams homeLp = new LinearLayout.LayoutParams(
                 host.touchDp(footHomeCell),
-                host.touchDp(footHomeCell)));
-        View footSpacerR = new View(host);
-        foot.addView(footSpacerR, new LinearLayout.LayoutParams(0, 1, 1.0f));
-        // sem frase solta no pe: celula vazia da largura do
-        // voltar mantem a casinha exatamente no meio
-        View footBalance = new View(host);
-        foot.addView(footBalance, new LinearLayout.LayoutParams(
-                host.touchDp(footBackCell), 1));
+                host.touchDp(footHomeCell));
+        homeLp.gravity = android.view.Gravity.END;
+        footStack.addView(home, homeLp);
+        foot.addView(footStack);
         card.addView(foot);
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
@@ -1115,11 +1080,11 @@ final class MainMenuViews {
         // trocar de aba pela cascata o menu continua aberto e
         // só este conteúdo se refaz, no mesmo popup
         final Runnable[] refresh = new Runnable[1];
+        final int[] backdropToken = {0};
         refresh[0] = () -> {
             refs.clear();
             refs.add(new MenuRef(title, false, false));
             refs.add(new MenuRef(sub, false, true));
-            refs.add(new MenuRef(back, false, false));
             refs.add(new MenuRef(home, false, false));
             title.setText(currentScreenName(host));
             cascade.removeAllViews();
@@ -1168,15 +1133,21 @@ final class MainMenuViews {
                             refresh[0].run();
                         }
                     });
-                    // fundo desfocado acompanha a aba nova atrás
-                    overlay.post(() -> {
-                        if (blurBgRef[0] == null
+                    // fundo desfocado acompanha a aba nova atras,
+                    // mas NAO no clique: capturar+desfocar a tela
+                    // inteira na UI travava a troca. Agenda uma
+                    // recaptura so, depois da transicao assentar;
+                    // toques seguidos na cascata coalescem nela.
+                    final int token = ++backdropToken[0];
+                    overlay.postDelayed(() -> {
+                        if (token != backdropToken[0]
+                                || blurBgRef[0] == null
                                 || !host.menuFrames.contains(frame)) return;
                         MenuBackdrop bd = captureMenuBackdrop(host);
                         if (bd.bmp != null) {
                             blurBgRef[0].setImageBitmap(bd.bmp);
                         }
-                    });
+                    }, Motion.duration(Motion.TAB_BASE_MS) + 90L);
                 });
                 cascade.addView(item);
                 refs.add(new MenuRef(item, active, false));
@@ -1299,18 +1270,14 @@ final class MainMenuViews {
         LinearLayout.LayoutParams navLp = new LinearLayout.LayoutParams(-1, -2);
         navLp.topMargin = host.dp(10);
         navRow.setLayoutParams(navLp);
-        final Button backBtn = host.chip("‹", false);
-        backBtn.setContentDescription("Voltar");
-        menuItemStyle(host, backBtn, false);
+        // sem botao de voltar: gesto nativo desce um nivel
         final android.widget.TextView navTitle = host.text("Menu", 14.0f, Ui.TEXT, true);
         navTitle.setGravity(android.view.Gravity.CENTER);
         final Button fwdBtn = host.chip("Avançar ›", false);
         menuItemStyle(host, fwdBtn, false);
-        navRow.addView(backBtn, new LinearLayout.LayoutParams(-2, host.touchDp(44)));
         navRow.addView(navTitle, new LinearLayout.LayoutParams(0, -2, 1.0f));
         navRow.addView(fwdBtn, new LinearLayout.LayoutParams(-2, host.touchDp(44)));
         drawer.addView(navRow);
-        menuRefs.add(new MenuRef(backBtn, false, false));
         menuRefs.add(new MenuRef(navTitle, false, false));
         menuRefs.add(new MenuRef(fwdBtn, false, false));
         ScrollView drawerScroll = new ElasticScrollView(host);
@@ -1371,9 +1338,6 @@ final class MainMenuViews {
             navTitle.setText(MenuNavigation.ACTIONS.equals(page)
                     ? "Nesta tela · " + currentScreenName(host)
                     : MenuNavigation.TABS.equals(page) ? "Abas do app" : "Menu");
-            // Voltar sempre vivo: página anterior ou camada anterior
-            backBtn.setEnabled(true);
-            backBtn.setAlpha(1.0f);
             fwdBtn.setEnabled(nav.canForward());
             fwdBtn.setAlpha(nav.canForward() ? 1.0f : 0.35f);
             if (MenuNavigation.HOME.equals(page)) {
@@ -1609,7 +1573,7 @@ final class MainMenuViews {
                 addGrid.accept(buttons, 72);
             }
             // troca de página do menu na transição escolhida,
-            // no sentido do caminho, a 0,80x, sem bloquear o
+            // no sentido do caminho, a 1x, sem bloquear o
             // toque nem reconstruir a tela atrás
             if (pageDirection[0] != 0) {
                 TransitionAnim.applyEnter(host, listBox,
@@ -1618,20 +1582,12 @@ final class MainMenuViews {
             pageDirection[0] = 0;
             listBox.post(adapt);
         };
-        backBtn.setOnClickListener(v -> backMenuLevel(host));
         fwdBtn.setOnClickListener(v -> {
             pageDirection[0] = nav.forward();
             if (pageDirection[0] != 0) renderPage[0].run();
         });
         renderPage[0].run();
-        Button close = host.chip("✕ Fechar menu", false);
-        menuItemStyle(host, close, false);
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, host.touchDp(44));
-        closeLp.topMargin = host.dp(10);
-        close.setLayoutParams(closeLp);
-        close.setOnClickListener(v -> closeMainMenuAnimated(host, null));
-        drawer.addView(close);
-        menuRefs.add(new MenuRef(close, false, false));
+        // sem fechar/voltar: gesto nativo fecha o menu
         // rodapé centralizado: data por cima, nome do app no meio
         // e versão no final
         LinearLayout footer = new LinearLayout(host);

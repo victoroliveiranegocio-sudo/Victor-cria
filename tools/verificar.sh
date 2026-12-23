@@ -508,8 +508,8 @@ must "menu sempre presente leitor" "readerMenu" ReaderController.java
 must "trocar aba fecha leitor salvando pagina" "closeReaderForNavigation" ReaderController.java
 must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
 must "menu rodape versao nomeada" "versão " MainMenuViews.java
-must "animacoes velocidade 0.80" "SPEED = 0.80f" Motion.java
-check "animacoes sem velocidade 0.75" "SPEED = 0.75" Motion.java
+must "animacoes velocidade 1x" "SPEED = 1.0f" Motion.java
+check "animacoes sem velocidade 0.80" "SPEED = 0.80" Motion.java
 check "animacoes sem velocidade 0.50" "SPEED = 0.50" Motion.java
 must "transicoes novas na loja" "Subir suave" ThemeStore.java
 must "transicao expandir" "TRANS_EXPAND" Appearance.java
@@ -609,7 +609,7 @@ must "menu tela cheia sem sombra de cartao" "drawer.setElevation(0f)" MainMenuVi
 must "secao de abas tinta do cartao" "UiChrome.popupCardColor()" MainMenuViews.java
 check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
 if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
-# animacoes: linguagem unica a 0,80x em todos os caminhos de uso
+# animacoes: linguagem unica a 1x em todos os caminhos de uso
 must "curvas unicas de movimento" "MotionCurves" Motion.java
 must "pose das transicoes numa tabela so" "float.. pose" Motion.java
 must "deslize de imagens na mesma tabela" "float.. swipeStyle" Motion.java
@@ -619,8 +619,8 @@ must "transicao assentar na loja" "Assentar suave" ThemeStore.java
 must "transicao iris na loja" "Íris" ThemeStore.java
 must "teto de transicao 12" "TRANS_MAX = 12" Appearance.java
 must "tema instalavel aceita transicao 12" "in(transition, 0, 12)" ThemePack.java
-must "splash a 0.80" "TransitionAnim.applyExit(host, splash" SplashScreen.java
-must "visualizador abre a 0.80" "Motion.duration(Motion.TAB_BASE_MS)" ViewerAnimation.java
+must "splash a 1x" "TransitionAnim.applyExit(host, splash" SplashScreen.java
+must "visualizador abre a 1x" "Motion.duration(Motion.TAB_BASE_MS)" ViewerAnimation.java
 must "secao recolhivel anima" "animateSectionToggle" UiChrome.java
 must "loja troca de secao desliza" "shownSection" ThemeStore.java
 check "sem duracao crua no visualizador" "setDuration(340L)" ViewerAnimation.java
@@ -711,10 +711,10 @@ check "cabecalho sem paleta duplicada" "Button palette" UiChrome.java
 must "busca pelo submenu pastas" "Buscar nas suas pastas" MainMenuViews.java
 must "ordenacao escolha com atual" "MenuAction.choice" MainMenuViews.java
 # transicao menu<->aba sincronizada, sem piscada/fantasma
-must "relogio unico troca de aba" "TAB_BASE_MS = 430L" Motion.java
-must "troca de imagem mais lenta" "IMAGE_BASE_MS = 500L" Motion.java
+must "relogio unico troca de aba" "TAB_BASE_MS = 560L" Motion.java
+must "troca de imagem mais lenta" "IMAGE_BASE_MS = 660L" Motion.java
 must "deslize de imagem na base de imagem" "Motion.IMAGE_BASE_MS" ZoomImageView.java
-must "curva de entrada macia" "0.25f, 0.46f, 0.45f, 0.94f" Motion.java
+must "curva de entrada macia" "0.25f, 0.10f, 0.25f, 1.0f" Motion.java
 check "deslize de imagem fora do retorno curto" "animateSwipeTo(-dir * getWidth(), Motion.TAB_SOFT_BASE_MS" ZoomImageView.java
 must "fechar menu no relogio da aba" "CLOSE_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
 must "troca embaixo do menu opaco" "REVEAL_AFTER_MS = 0L" MenuNavigation.java
@@ -770,7 +770,7 @@ must "foto quadrada parada na abertura" "foto de perfil quadrada de cantos arred
 must "saida confirmacao comum" "saída: confirmação comum" ProfileTab.java
 must "mascote de pausas continua na prancheta" "addStudySection" BoardViews.java
 if [ -e "$SRC/ProfileMascots.java" ] || [ -e "$SRC/ProfileMascotView.java" ] || [ -e "$SRC/LivingDetail.java" ] || [ -e "$SRC/LivingDetailView.java" ]; then echo "FALHOU: arquivo de mascote de perfil/detalhe vivo voltou"; FAIL=1; else echo "ok: arquivos de mascote de perfil removidos"; fi
-# transicao escolhida em TODOS os caminhos, sincronizada 0,80x
+# transicao escolhida em TODOS os caminhos, sincronizada 1x
 must "ajudante unico de transicao" "static void applyEnter" TransitionAnim.java
 must "menu camada na transicao escolhida" "TransitionAnim.applyEnter(host, frame.drawer" MainMenuViews.java
 must "menu saida na transicao escolhida" "TransitionAnim.applyExit(host, f.drawer" MainMenuViews.java
@@ -984,10 +984,26 @@ must "simulacao sem rodape cascata" "Sem rodape, tela total" VisualTuningPreview
 # rodape vidro fosco igual ao cabecalho, espelhado
 must "casinha glifo tela inicial" "HOME = 77" AppIcons.java
 check "sem captura de faixa de rodape" "captureBlurredBottomStrip" BlurUtil.java
-must "casinha no meio do popup" "casinha no meio, um pouco" MainMenuViews.java
-must "voltar so seta esquerda" "voltar e so o desenho da seta" MainMenuViews.java
-must "casinha flutuante no meio" "casinha no meio, um pouco distante" UiChrome.java
-must "casinha volta tela inicial" "showStartHubBase()" UiChrome.java
+must "casinha canto inferior direito popup" "canto" MainMenuViews.java
+must "casinha canto inferior direito popup" "canto inferior direito" MainMenuViews.java
+check "sem botao voltar popup" "chip(\"‹\"" MainMenuViews.java
+check "sem acao voltar submenu" "‹  Voltar" MainMenuViews.java
+check "sem voltar pasta" "bigButton(\"‹\"" FolderDetailViews.java
+check "sem voltar prancheta" "‹ Pranchetas" BoardController.java
+check "sem voltar loja secao" "‹ Loja de temas" ThemeStore.java
+check "sem voltar painel" "\"Voltar\", \"Menu\"" SplashScreen.java
+check "casinha nao flutua no topo das abas" "compactHome" UiChrome.java
+check "casinha nao flutua tela cheia" "homeOff" UiChrome.java
+check "casinha nao no cabecalho perfil" "homeBtn" UiChrome.java
+must "casinha volta tela inicial" "showStartHubBase()" MainMenuViews.java
+must "voltar seta girando esquerda" "seta girando para a esquerda" ArtisticGlyphsD.java
+must "um toque entra direto na aba" "um toque" StartScreenPolicy.java
+check "sem dois toques p/ aba" "Toque para selecionar" SplashScreen.java
+must "icone embutido vidro reflexivo" "ArtisticIconSets.GLASS" AppIcons.java
+must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
+must "cache bitmap superficies" "BG_CACHE" UiChrome.java
+check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
+must "recaptura fundo coalescida" "backdropToken" MainMenuViews.java
 check "rodape sem fundo chapado antigo" "barBg(host)" BottomNav.java
 check "rodape sem sombra de cartao" "bar.setElevation(host.dp" BottomNav.java
 must "simulacao cascata selecionada maior" "navSelDp" VisualTuningPreview.java

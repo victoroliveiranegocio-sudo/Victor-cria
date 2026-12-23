@@ -521,7 +521,7 @@ public class MainActivity extends Activity {
     final java.util.Set<String> openMenus = new java.util.HashSet<>();
 
     // Linguagem única de movimento: curvas e poses vêm de
-    // Motion/MotionCurves (0,80x), iguais em ida e retorno
+    // Motion/MotionCurves (1x), iguais em ida e retorno
     android.view.animation.Interpolator motionDecelerate() {
         return MotionCurves.OUT;
     }
@@ -560,7 +560,7 @@ public class MainActivity extends Activity {
 
     /** Conteúdo recua na pose da transição escolhida enquanto o
      *  menu entra e volta assentando enquanto ele sai: aba→menu
-     *  e menu→aba são um movimento só, no mesmo relógio 0,80x
+     *  e menu→aba são um movimento só, no mesmo relógio 1x
      *  da camada do menu. Site/PDF/visualizador nunca recebem
      *  transform (página congelada onde parou) — neles quem
      *  anima é a camada do menu e, na troca de tela, o retrato

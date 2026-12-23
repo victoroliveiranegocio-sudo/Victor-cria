@@ -175,7 +175,7 @@ final class ThemeStore {
 
     /** Aba Loja de temas: tela própria, funções em seções
      *  reduzidas por botão; tocar abre só aquela seção e voltar
-     *  retorna à lista, um nível, a 0,80x. */
+     *  retorna à lista, um nível, a 1x. */
     static void showTab(MainActivity host) {
         Appearance.load(host);
         host.clearContentFrame();
@@ -203,7 +203,7 @@ final class ThemeStore {
             // por cima da aba e cancelar retorna a ela, na seção
             build(host, box, refresh[0], () -> { });
             // troca de seção DENTRO da aba anima na transição
-            // escolhida, no sentido do caminho, a 0,80x; a
+            // escolhida, no sentido do caminho, a 1x; a
             // primeira montagem quem anima é o render central
             // (sem movimento duplo) e aplicar dentro da seção
             // não anima
@@ -237,21 +237,7 @@ final class ThemeStore {
             buildSectionList(host, box, refresh, dismissDialog);
             return;
         }
-        // secao aberta: voltar + so as opcoes daquela funcao
-        Button back = host.chip("‹ Loja de temas", false);
-        back.setGravity(android.view.Gravity.START
-                | android.view.Gravity.CENTER_VERTICAL);
-        back.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
-        LinearLayout.LayoutParams backLp =
-                new LinearLayout.LayoutParams(-1, host.touchDp(44));
-        backLp.bottomMargin = host.dp(6);
-        back.setLayoutParams(backLp);
-        back.setOnClickListener(v -> {
-            openSection = null;
-            storeScrollToTop = true;
-            refresh.run();
-        });
-        box.addView(back);
+        // secao aberta: so as opcoes; voltar e pelo gesto nativo
         switch (openSection) {
             case "temas":
                 buildPresets(host, box, refresh, dismissDialog);

@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.39.0
+- Casinha no canto inferior direito do popup, sem botoes de
+  voltar (so gesto), um toque entra na aba, desempenho,
+  vidro reflexivo, icones caricatos e transicoes em 1x.
+
 ## 3.38.0
 - Popup estreito e longo, cascata inteira, cores mescladas
   com a imagem de fundo, grading analogo de 4 pontos nos

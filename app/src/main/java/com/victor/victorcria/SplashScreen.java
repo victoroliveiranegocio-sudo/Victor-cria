@@ -438,7 +438,9 @@ final class SplashScreen {
             FrameLayout splash = new FrameLayout(host);
             // ja nasce pronta e opaca no primeiro quadro (sem a
             // tela do app piscar antes da escolha)
-            splash.setBackgroundColor(Ui.BG);
+            // fundo reflexivo mesclado, nao cor chapada
+            splash.setBackground(UiChrome.reflectiveSurfaceBg(
+                    host, Ui.BG, 0f, 255));
             splash.setClickable(true);
             splash.setFocusable(true);
             splash.setElevation(host.dp(
@@ -611,7 +613,7 @@ final class SplashScreen {
             panelTitle.setTag("vc-start-panel-title");
             panelBox.addView(panelTitle);
             TextView panelHint = host.text(
-                    "Toque para selecionar · ☰ abre · ⤢ mostra os submenus",
+                    "Toque numa aba para entrar · ⤢ mostra os submenus",
                     12.0f, Ui.TEXT_DIM, false);
             panelHint.setTag("vc-start-panel-hint");
             panelHint.setPadding(0, host.dp(4), 0, host.dp(8));
@@ -749,10 +751,12 @@ final class SplashScreen {
 
             Runnable refreshFooter = () -> {
                 boolean open = panelOpen[0];
+                // painel sem botao de voltar (gesto nativo
+                // desce ao hero): celula esquerda vazia
                 String[] icons = open
-                        ? new String[]{"‹", "☰", "⤢"} : heroIcons;
+                        ? new String[]{"", "☰", "⤢"} : heroIcons;
                 String[] labels = open
-                        ? new String[]{"Voltar", "Menu", "Submenus"}
+                        ? new String[]{"", "Menu", "Submenus"}
                         : heroLabels;
                 for (int i = 0; i < 3; i++) {
                     UiChrome.applyAppIconRaw(host, footerBtn[i],
@@ -762,6 +766,10 @@ final class SplashScreen {
                     footerBtn[i].setBackground(UiChrome.iconOnlyBg());
                     footerBtn[i].setContentDescription(labels[i]);
                     footerLabel[i].setText(labels[i]);
+                    int vis = open && i == 0
+                            ? View.INVISIBLE : View.VISIBLE;
+                    footerBtn[i].setVisibility(vis);
+                    footerLabel[i].setVisibility(vis);
                 }
             };
 
@@ -881,7 +889,7 @@ final class SplashScreen {
                 }
                 panel.setVisibility(View.VISIBLE);
                 if (TransitionAnim.enabled(host)) {
-                    // surge de cima para baixo, no relogio 0,80x,
+                    // surge de cima para baixo, no relogio 1x,
                     // mesma curva de entrada das abas/submenus
                     panel.animate().translationY(0f)
                             .setDuration(Motion.duration(
@@ -1040,8 +1048,9 @@ final class SplashScreen {
             }
 
             footerBtn[0].setOnClickListener(v -> {
-                if (panelOpen[0]) closePanel.run();
-                else openPanel.accept(MainActivity.TAB_THEME_STORE);
+                if (!panelOpen[0]) {
+                    openPanel.accept(MainActivity.TAB_THEME_STORE);
+                }
             });
             footerBtn[1].setOnClickListener(v -> {
                 if (panelOpen[0]) dismiss.accept(selected[0], false);

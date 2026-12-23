@@ -516,7 +516,10 @@ final class ArtisticGlyphsD {
                 m.hole(50, 50, 7);
                 break;
             case AppIcons.BACK:
-                m.s(8f); m.path(p.poly(60, 32, 40, 50, 60, 68));
+                // seta girando para a esquerda (retroceder uma
+                // etapa por vez): arco macio + ponta p/ esquerda
+                m.s(8f); m.arc(31, 27, 77, 73, -58, 238);
+                m.f(); m.poly(19, 50, 41, 34, 41, 66);
                 break;
             case AppIcons.UP:
                 m.s(7.5f); m.line(50, 68, 50, 40);
@@ -660,13 +663,37 @@ final class ArtisticGlyphsD {
                 m.poly(43, 50, 52, 59, 40, 72, 29, 74, 31, 62);
                 m.path(p.star(33, 33, 8, 2.8f, 4, -90));
                 break;
-            case AppIcons.HOME:
-                m.f();
-                m.poly(50, 25, 76, 48, 68, 48, 68, 74, 32, 74, 32, 48,
-                        24, 48);
-                m.holeRr(44, 57, 56, 74, 4);
-                m.hole(50, 45, 3.6f);
+            case AppIcons.HOME: {
+                // casinha caricata/macica: telhado curvo com as
+                // pontas caindo, chamine com fumacinha, porta em
+                // arco vazada, janela redonda e arbustinhos —
+                // desenho artistico, nao geometria fria
+                Path house = new Path();
+                house.moveTo(50, 20);
+                house.cubicTo(61, 27, 74, 37, 81, 48);
+                house.cubicTo(76, 51, 71, 51, 67, 48);
+                house.lineTo(67, 71);
+                house.cubicTo(67, 76, 63, 78, 57, 78);
+                house.lineTo(43, 78);
+                house.cubicTo(37, 78, 33, 76, 33, 71);
+                house.lineTo(33, 48);
+                house.cubicTo(29, 51, 24, 51, 19, 48);
+                house.cubicTo(26, 37, 39, 27, 50, 20);
+                house.close();
+                m.f(); m.path(house);
+                m.rr(60, 24, 68, 38, 3);      // chamine
+                m.circ(66, 19, 4.2f);          // fumaca
+                m.circ(72, 13, 3.2f);
+                m.circ(28, 76, 6);             // arbustos
+                m.circ(73, 76, 6.5f);
+                Path door = new Path();
+                door.moveTo(44, 78); door.lineTo(44, 62);
+                door.cubicTo(44, 55, 56, 55, 56, 62);
+                door.lineTo(56, 78); door.close();
+                p.cut(); p.path(door);         // porta em arco
+                m.hole(50, 44, 4.2f);          // janela redonda
                 break;
+            }
             case AppIcons.ROTATE_PHONE:
                 m.s(5.5f); m.rr(40, 33, 60, 67, 7);
                 m.s(5f);

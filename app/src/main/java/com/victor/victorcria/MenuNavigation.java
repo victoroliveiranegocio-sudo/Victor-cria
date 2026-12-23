@@ -22,7 +22,7 @@ final class MenuNavigation {
     static final int LEVEL_MAIN = 1;
     static final int LEVEL_CHOICE = 2;
 
-    // durações-base das transições do menu (Motion aplica 0,80x):
+    // durações-base das transições do menu (Motion aplica 1x):
     // abrir/fechar/trocar de camada no mesmo ritmo suave nos dois
     // sentidos, sem o corte rápido que parecia duro
     // abrir, fechar e assentar a aba: um relogio so
