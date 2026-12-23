@@ -181,8 +181,8 @@ must "bind de imagem com guarda de índice" "guarda de índice/nulo" ImageGridAd
 must "miniatura sem bitmap reciclado" "isRecycled" GradientImageView.java
 must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayout.java
 # bloco negro/piscada/rolagem resetando ao voltar de pasta (3.4.6)
-must "cabeçalho sem bloco negro (base do fundo)" "blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f)" UiChrome.java
-must "esmaecimento real sob o cabeçalho mantido" "esmaece de verdade ao passar sob o cabeçalho" UiChrome.java
+must "cabeçalho sem bloco negro (cor do fundo)" "backgroundTint(host)" UiChrome.java
+must "esmaecimento real sob o cabeçalho mantido" "transparencia real sumindo" UiChrome.java
 check "respiro de barra fixa sem faixa vazia" "contentZonePx + fadePx - fadePx / 5" HeaderScreenLayout.java
 # telas vivas retidas: voltar revela a MESMA vista, sem reconstruir
 # nem restaurar rolagem (raiz do retorno bagunçado/tela vazia)
@@ -850,6 +850,20 @@ must "ultimos acessos reabre caminho" "static void open(MainActivity host, Recen
 must "pilha raiz tela inicial" "resetToHome" NavStack.java
 check "menu rodape sem borda desenhada" "setStroke" BottomNav.java
 if grep -q "RecentAccessTest" tools/testar.sh; then echo "ok: teste ultimos acessos ligado"; else echo "FALHOU: RecentAccessTest fora do testar.sh"; FAIL=1; fi
+# vidro fosco: cabecalho/abertura/menu na cor do fundo, desfoque real
+must "cabecalho faixa desfocada real" "captureBlurredTopStrip" HeaderScreenLayout.java
+must "cabecalho tinta da cor media do fundo" "FrostedGlass.tintFor" HeaderScreenLayout.java
+must "cabecalho vidro entre conteudo e titulo" "drawFrost" HeaderScreenLayout.java
+check "cabecalho sem fundo chapado opaco" "bar.setBackground(headerFadeBg" UiChrome.java
+must "tinta baseada na imagem de fundo" "backgroundTint" UiChrome.java
+must "menu inicial cartao translucido sobre desfoque" "MENU_CARD_ALPHA" UiChrome.java
+must "menu inicial fallback tingido pelo fundo" "UiChrome.backgroundTint(host)" MainMenuViews.java
+must "abertura veu tingido pelo fundo desfocado" "SPLASH_VEIL_ALPHA" SplashScreen.java
+must "iniciar sem moldura" "Iniciar sem moldura" SplashScreen.java
+must "foto abertura sem moldura" "foto sem moldura" SplashScreen.java
+check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
+check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
+if grep -q "FrostedGlassTest" tools/testar.sh; then echo "ok: teste vidro fosco ligado"; else echo "FALHOU: FrostedGlassTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

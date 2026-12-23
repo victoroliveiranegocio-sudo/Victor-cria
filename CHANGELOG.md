@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.33.2
+- Cabecalho, tela inicial e menu em vidro fosco tingido pela
+  imagem de fundo; foto e Iniciar sem moldura.
+
 ## 3.33.1
 - Dois iconpacks novos: Cartao vibrante e Neon macinho.
 

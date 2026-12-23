@@ -59,6 +59,78 @@ public final class BlurUtil {
         }
     }
 
+    /** Captura so a faixa do topo da raiz (atras do cabecalho) em
+     *  1/8 e desfoca: e o vidro fosco real do cabecalho, com o
+     *  conteudo rolando por baixo aparecendo borrado, nao uma cor
+     *  chapada simulando transparencia. A camada excluida (o
+     *  proprio cabecalho) some so durante o desenho sincrono. */
+    public static Bitmap captureBlurredTopStrip(View src, int stripPx,
+                                                int bgColor,
+                                                View excluded) {
+        int visibility = excluded == null ? View.VISIBLE
+                : excluded.getVisibility();
+        try {
+            if (src == null || src.getWidth() <= 0
+                    || src.getHeight() <= 0 || stripPx <= 0) {
+                return null;
+            }
+            if (excluded != null) excluded.setVisibility(View.INVISIBLE);
+            int w = Math.max(24, src.getWidth() / 8);
+            int h = Math.max(8, stripPx / 8);
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            canvas.drawColor(bgColor);
+            canvas.scale((float) w / src.getWidth(),
+                    (float) h / stripPx);
+            canvas.clipRect(0, 0, src.getWidth(), stripPx);
+            src.draw(canvas);
+            boxBlur(bmp, 3);
+            boxBlur(bmp, 2);
+            return bmp;
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (excluded != null) excluded.setVisibility(visibility);
+        }
+    }
+
+    /** Cor media de um bitmap (amostrado), para tingir o vidro
+     *  fosco com a cor da imagem de fundo atras dele. */
+    public static int averageColor(Bitmap bmp, int fallback) {
+        return averageColor(bmp, fallback, 1.0f);
+    }
+
+    /** Cor media so da faixa superior (topFraction da altura). */
+    public static int averageColor(Bitmap bmp, int fallback,
+                                   float topFraction) {
+        try {
+            if (bmp == null || bmp.isRecycled()
+                    || bmp.getWidth() <= 0 || bmp.getHeight() <= 0) {
+                return fallback;
+            }
+            int rows = Math.max(1, Math.round(bmp.getHeight()
+                    * Math.max(0.05f, Math.min(1f, topFraction))));
+            int stepX = Math.max(1, bmp.getWidth() / 48);
+            int stepY = Math.max(1, rows / 24);
+            int cols = (bmp.getWidth() + stepX - 1) / stepX;
+            int[] px = new int[cols * ((rows + stepY - 1) / stepY)];
+            int i = 0;
+            for (int y = 0; y < rows; y += stepY) {
+                for (int x = 0; x < bmp.getWidth(); x += stepX) {
+                    if (i < px.length) px[i++] = bmp.getPixel(x, y);
+                }
+            }
+            if (i < px.length) {
+                int[] trimmed = new int[i];
+                System.arraycopy(px, 0, trimmed, 0, i);
+                px = trimmed;
+            }
+            return FrostedGlass.averageColor(px, fallback);
+        } catch (Throwable t) {
+            return fallback;
+        }
+    }
+
     /** Box blur simples sobre bitmap pequeno (2 passadas = suave). */
     public static void boxBlur(Bitmap bmp, int radius) {
         int w = bmp.getWidth(), h = bmp.getHeight();

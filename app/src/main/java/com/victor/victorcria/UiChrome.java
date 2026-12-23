@@ -575,6 +575,35 @@ final class UiChrome {
         parent.addView(b, lp);
     }
 
+    // tinta do vidro fosco derivada da imagem de fundo vigente
+    // (foto do tema/geração IA/galeria), cacheada pelo carimbo dela
+    private static int frostTintCache;
+    private static long frostTintStamp = Long.MIN_VALUE;
+
+    /** Cor do vidro fosco baseada na imagem de fundo: média da
+     *  faixa superior da foto do tema puxada para a base do tema;
+     *  sem foto, a cor efetiva do fundo/estampa. Vale para
+     *  cabeçalho, menu inicial e cartões popup. */
+    static int backgroundTint(MainActivity host) {
+        long stamp = host.themePhotoStamp * 31L + host.themePhotoBlur;
+        stamp = stamp * 31L + Ui.BG;
+        stamp = stamp * 31L + (themePhotoOn(host) ? 1 : 0);
+        stamp = stamp * 31L + Appearance.backdrop;
+        if (stamp == frostTintStamp) return frostTintCache;
+        int avg;
+        if (themePhotoOn(host) && host.themePhotoBase != null) {
+            avg = BlurUtil.averageColor(host.themePhotoBase, Ui.BG, 0.22f);
+        } else if (themePhotoOn(host) && host.themePhotoDisplay != null) {
+            avg = BlurUtil.averageColor(host.themePhotoDisplay, Ui.BG, 0.22f);
+        } else {
+            avg = AppIcons.effectiveBg();
+        }
+        frostTintCache = FrostedGlass.tintFor(avg,
+                ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f));
+        frostTintStamp = stamp;
+        return frostTintCache;
+    }
+
     /** Gradiente de alpha real do cabeçalho sobreposto: opaco em
      *  toda a zona do título/avatar/ícones (conteúdo rolando por
      *  baixo não vaza atrás deles) e sumindo em curva suave até
@@ -582,28 +611,22 @@ final class UiChrome {
      *  que o conteúdo esmaece de verdade ao passar sob o
      *  cabeçalho, sem linha de corte em nenhum tema/fundo. */
     static GradientDrawable headerFadeBg(MainActivity host) {
-        // base na cor do fundo efetivo (não SURFACE quase preto):
-        // o bloco negro abaixo do título era a faixa opaca larga
-        // em cor diferente do fundo. O alpha continua real: opaco
-        // na zona do título, transparente total na borda, e o
-        // conteúdo esmaece de verdade ao passar sob o cabeçalho.
-        int base = themePhotoOn(host) ? Ui.BG
-                : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
+        // vidro fosco: o HeaderScreenLayout desenha a faixa de
+        // tras capturada e desfocada; este gradiente e so o veu
+        // tingido pela cor media da imagem de fundo, com
+        // transparencia real sumindo em curva suave ate
+        // totalmente transparente na borda inferior, sem linha
+        // de corte em nenhum tema/fundo
+        int base = backgroundTint(host);
         int stops = 25;
         int[] colors = new int[stops];
         float fadeStart = (float) HEADER_CONTENT_DP
                 / (HEADER_CONTENT_DP + HEADER_FADE_DP);
         for (int i = 0; i < stops; i++) {
             float t = i / (float) (stops - 1);
-            float alpha;
-            if (t <= fadeStart) {
-                alpha = 1.0f;
-            } else {
-                float u = (t - fadeStart) / (1.0f - fadeStart);
-                float smooth = u * u * (3.0f - 2.0f * u); // smoothstep
-                alpha = 1.0f - smooth;
-            }
-            colors[i] = ColorUtil.withAlpha(base, Math.round(alpha * 255.0f));
+            colors[i] = FrostedGlass.withAlpha(base,
+                    FrostedGlass.headerAlpha(t, fadeStart,
+                            FrostedGlass.HEADER_VEIL_ALPHA));
         }
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, colors);
@@ -666,8 +689,7 @@ final class UiChrome {
             compact.setOnTouchListener((v, e) -> false);
             View spacer = new View(host);
             compact.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
-            int compactBg = themePhotoOn(host) ? Ui.BG
-                    : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
+            int compactBg = backgroundTint(host);
             Button compactMenu = chip(host, "☰", false);
             refreshIconBg(host, compactMenu, compactBg);
             compactMenu.setTextSize(20.0f);
@@ -688,7 +710,10 @@ final class UiChrome {
         // passar sob a borda, sem corte seco nem sombra
         bar.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S),
                 host.dp(Design.PAGE_PAD_DP), host.dp(HEADER_FADE_DP));
-        bar.setBackground(headerFadeBg(host));
+        // sem fundo chapado: o vidro fosco (faixa desfocada +
+        // veu tingido, headerFadeBg) e desenhado pelo
+        // HeaderScreenLayout atras desta camada
+        bar.setBackground(null);
         bar.setElevation(0f);
         // toque na zona do título não vaza para o conteúdo de baixo;
         // na zona do gradiente (sem botão) o toque cai para o
@@ -719,8 +744,7 @@ final class UiChrome {
         subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(subView);
         bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        int headerBg = themePhotoOn(host) ? Ui.BG
-                : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
+        int headerBg = backgroundTint(host);
         titleView.setTextColor(ColorUtil.contrastText(headerBg));
         subView.setTextColor(ColorUtil.dimText(headerBg));
         // cabeçalho limpo, só avatar, título e ☰
@@ -812,7 +836,14 @@ final class UiChrome {
     /** Cor do cartao de menu/dialogo: acompanha a estetica do tema
      *  aplicado (superficie + fundo do preset), nunca creme fixo. */
     static int popupCardColor() {
-        return ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f);
+        // menu inicial/cartao popup na cor da imagem de fundo
+        // (tinta do vidro fosco), nunca creme nem cor fixa
+        return frostTintStamp != Long.MIN_VALUE ? frostTintCache
+                : ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f);
+    }
+
+    static int popupCardColor(MainActivity host) {
+        return backgroundTint(host);
     }
 
     /** Tinta principal legivel sobre o cartao do tema. */
@@ -876,8 +907,7 @@ final class UiChrome {
             overlay.addView(blurBg, new android.widget.FrameLayout.LayoutParams(-1, -1));
             View veil = new View(host);
             veil.setBackgroundColor(ColorUtil.withAlpha(
-                    ColorUtil.luminance(Ui.BG) > 0.5f
-                            ? 0xFFFFFFFF : 0xFF000000, 64));
+                    backgroundTint(host), 72));
             overlay.addView(veil, new android.widget.FrameLayout.LayoutParams(-1, -1));
             overlay.setClickable(false);
             host.root.addView(overlay,
@@ -924,12 +954,17 @@ final class UiChrome {
     static android.graphics.drawable.GradientDrawable popupBg(MainActivity host) {
         // cartao flutuante: cantos ~24dp, fosco translucido na cor
         // do tema para o desfoque de tras aparecer de leve
-        int base = popupCardColor();
+        int base = popupCardColor(host);
+        // transparencia real sobre o desfoque de tras: o menu
+        // inicial mostra o fundo borrado tingido, nao cartao opaco
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.018f), 238),
-                        ColorUtil.withAlpha(base, 232),
-                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.018f), 228)});
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, 0.018f),
+                                FrostedGlass.MENU_CARD_ALPHA + 12),
+                        ColorUtil.withAlpha(base,
+                                FrostedGlass.MENU_CARD_ALPHA),
+                        ColorUtil.withAlpha(ColorUtil.toneOf(base, -0.018f),
+                                FrostedGlass.MENU_CARD_ALPHA - 12)});
         gd.setCornerRadius(host.dp(Design.RADIUS_XL));
         // sem linha de borda: separa pelo tom fosco e pelo desfoque
         return gd;

@@ -875,7 +875,7 @@ final class MainMenuViews {
         bd.bmp = host.socialWebOpen ? null : host.captureBlurredBackdrop();
         if (bd.bmp != null) BlurUtil.boxBlur(bd.bmp, 4);
         host.mainMenuBlurBitmap = bd.bmp;
-        bd.fallback = ColorUtil.blend(Ui.BG, 0xFF000000, 0.55f);
+        bd.fallback = UiChrome.backgroundTint(host);
         return bd;
     }
 
@@ -885,7 +885,7 @@ final class MainMenuViews {
     private static MenuBackdrop reuseBackdrop(MainActivity host) {
         MenuBackdrop bd = new MenuBackdrop();
         bd.bmp = host.mainMenuBlurBitmap;
-        bd.fallback = ColorUtil.blend(Ui.BG, 0xFF000000, 0.55f);
+        bd.fallback = UiChrome.backgroundTint(host);
         return bd;
     }
 
@@ -901,7 +901,7 @@ final class MainMenuViews {
      *  destaque legível sobre o cartão. */
     private static void adaptMenuItems(MainActivity host,
             java.util.List<MenuRef> refs) {
-        int card = UiChrome.popupCardColor();
+        int card = UiChrome.popupCardColor(host);
         for (MenuRef ref : refs) {
             if (ref.view.getParent() == null) continue;
             if (ref.view instanceof Button) {

@@ -1,6 +1,15 @@
 package com.victor.victorcria;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -27,9 +36,13 @@ import android.widget.ScrollView;
  *  rolável abaixo ganha fading edge no topo, para o conteúdo
  *  também esmaecer ao passar sob a barra fixa, sem corte seco.
  *
- *  Sem custo por quadro: é só ordem de desenho + gradiente
- *  estático; nenhum desenho extra durante a rolagem (o fading
- *  edge das telas com barra fixa é o do próprio Android). */
+ *  Vidro fosco de verdade: atrás do título vai a faixa do topo
+ *  da tela capturada em 1/8 e desfocada (conteúdo rolando por
+ *  baixo aparece borrado), tingida pela cor média da imagem de
+ *  fundo atrás, com transparência real sumindo em gradiente até
+ *  totalmente transparente na borda. A captura só refaz quando a
+ *  rolagem/fundo muda (assinatura no pre-draw), nunca por quadro
+ *  parado. */
 final class HeaderScreenLayout extends LinearLayout {
     static final String HEADER_TAG = "vc-tabs-header";
     // cabeçalho enxuto fora do Perfil: só o ☰ flutuando sobre o
@@ -43,6 +56,16 @@ final class HeaderScreenLayout extends LinearLayout {
     private View header;
     private boolean headerEmpty;
     private boolean headerCompact;
+    // vidro fosco do cabeçalho completo (Perfil): faixa desfocada
+    // do que está atrás + tinta da cor média do fundo
+    private Bitmap frostBmp;
+    private int frostTint;
+    private long frostSignature = Long.MIN_VALUE;
+    private long frostCapturedAt;
+    private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint frostMaskPaint = new Paint();
+    private final Paint frostVeilPaint = new Paint();
+    private android.view.ViewTreeObserver.OnPreDrawListener frostListener;
 
     HeaderScreenLayout(Context context, int contentZonePx, int fadePx) {
         super(context);
@@ -196,13 +219,6 @@ final class HeaderScreenLayout extends LinearLayout {
         }
     }
 
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        // respiro/inset/fading edge já prontos antes do primeiro
-        // measure: nenhuma mutação com requestLayout durante ele
-        prepare();
-    }
 
     /** Respiro inicial dentro do rolável sobreposto: o primeiro
      *  item nasce logo abaixo da zona de esmaecimento. */
@@ -250,6 +266,135 @@ final class HeaderScreenLayout extends LinearLayout {
         }
         // BoardView/PerspectiveView: canvas ganha a faixa sob o
         // gradiente como área útil; nada a deslocar
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        // respiro/inset/fading edge já prontos antes do primeiro
+        // measure: nenhuma mutação com requestLayout durante ele
+        prepare();
+        if (frostListener == null) {
+            frostListener = () -> {
+                refreshFrostIfNeeded();
+                return true;
+            };
+        }
+        getViewTreeObserver().addOnPreDrawListener(frostListener);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (frostListener != null
+                && getViewTreeObserver().isAlive()) {
+            getViewTreeObserver().removeOnPreDrawListener(frostListener);
+        }
+        if (frostBmp != null && !frostBmp.isRecycled()) {
+            frostBmp.recycle();
+        }
+        frostBmp = null;
+        frostSignature = Long.MIN_VALUE;
+        super.onDetachedFromWindow();
+    }
+
+    /** Assinatura do que está atrás do cabeçalho: rolagem, largura,
+     *  cor do tema e camadas da raiz (menu/splash por cima). */
+    private long frostSignatureNow() {
+        long sig = getWidth() * 31L + Ui.BG;
+        View scrollable = anyScrollable();
+        if (scrollable instanceof GridView) {
+            GridView grid = (GridView) scrollable;
+            sig = sig * 31 + grid.getFirstVisiblePosition();
+            if (grid.getChildCount() > 0) {
+                sig = sig * 31 + grid.getChildAt(0).getTop();
+            }
+        } else if (scrollable != null) {
+            sig = sig * 31 + scrollable.getScrollY();
+        }
+        View root = getRootView();
+        if (root instanceof ViewGroup) {
+            sig = sig * 31 + ((ViewGroup) root).getChildCount();
+        }
+        return sig;
+    }
+
+    private void refreshFrostIfNeeded() {
+        if (header == null || headerEmpty || headerCompact
+                || getWidth() <= 0 || header.getMeasuredHeight() <= 0) {
+            return;
+        }
+        long sig = frostSignatureNow();
+        if (sig == frostSignature && frostBmp != null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (frostBmp != null && now - frostCapturedAt < 48L) {
+            // rolagem rápida: não captura a cada quadro, mas agenda
+            // o quadro final para o vidro assentar borrado certo
+            postDelayed(this::invalidate, 60L);
+            return;
+        }
+        View root = getRootView();
+        Bitmap bmp = BlurUtil.captureBlurredTopStrip(root,
+                header.getMeasuredHeight(), Ui.BG, header);
+        if (bmp == null) return;
+        if (frostBmp != null && !frostBmp.isRecycled()) {
+            frostBmp.recycle();
+        }
+        frostBmp = bmp;
+        int avg = BlurUtil.averageColor(bmp, Ui.BG);
+        frostTint = FrostedGlass.tintFor(avg, Ui.BG);
+        frostSignature = sig;
+        frostCapturedAt = now;
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        // pilha primeiro, vidro fosco sobre ela, cabeçalho por cima:
+        // ordem manual porque o vidro mora entre os dois
+        stack.draw(canvas);
+        if (header != null && header.getVisibility() != GONE) {
+            if (!headerCompact && !headerEmpty) drawFrost(canvas);
+            header.draw(canvas);
+        }
+    }
+
+    private void drawFrost(Canvas canvas) {
+        int w = getWidth();
+        int h = header.getMeasuredHeight();
+        if (w <= 0 || h <= 0) return;
+        float fadeStart = (float) contentZonePx
+                / Math.max(1, contentZonePx + fadePx);
+        if (frostBmp != null && !frostBmp.isRecycled()) {
+            int layer = canvas.saveLayer(0, 0, w, h, null);
+            canvas.drawBitmap(frostBmp,
+                    new Rect(0, 0, frostBmp.getWidth(),
+                            frostBmp.getHeight()),
+                    new RectF(0, 0, w, h), frostPaint);
+            frostMaskPaint.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x00000000},
+                    new float[]{0f, fadeStart, 1f},
+                    Shader.TileMode.CLAMP));
+            frostMaskPaint.setXfermode(new PorterDuffXfermode(
+                    PorterDuff.Mode.DST_IN));
+            canvas.drawRect(0, 0, w, h, frostMaskPaint);
+            frostMaskPaint.setXfermode(null);
+            frostMaskPaint.setShader(null);
+            canvas.restoreToCount(layer);
+        }
+        // véu tingido pela cor média da imagem de fundo, com
+        // transparência real sumindo até zero na borda inferior
+        int tint = frostBmp != null ? frostTint : Ui.BG;
+        int stops = 9;
+        int[] colors = new int[stops];
+        for (int i = 0; i < stops; i++) {
+            float t = i / (float) (stops - 1);
+            colors[i] = FrostedGlass.withAlpha(tint,
+                    FrostedGlass.headerAlpha(t, fadeStart,
+                            FrostedGlass.HEADER_VEIL_ALPHA));
+        }
+        frostVeilPaint.setShader(new LinearGradient(0, 0, 0, h,
+                colors, null, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, frostVeilPaint);
+        frostVeilPaint.setShader(null);
     }
 
     @Override

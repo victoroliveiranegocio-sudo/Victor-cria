@@ -77,7 +77,10 @@ final class SplashScreen {
             center.setOrientation(1);
             center.setGravity(17);
             FrameLayout photo = new FrameLayout(host);
-            photo.setBackground(host.roundedBg(Ui.SURFACE_ALT, 28));
+            photo.setTag("vc-splash-photo");
+            // foto sem moldura: nenhum fundo/caixa atras dela; sem
+            // foto, so a inicial sobre o vidro fosco tingido
+            photo.setBackground(null);
             photo.setClipToOutline(true);
             photo.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
@@ -134,6 +137,13 @@ final class SplashScreen {
             bottom.setOrientation(1);
             bottom.setGravity(17);
             Button startBtn = host.bigButton("Iniciar", true);
+            startBtn.setTag("vc-splash-start");
+            // Iniciar sem moldura: sem caixa/fundo de destaque, so
+            // o texto solto sobre o fundo desfocado (ripple ao tocar)
+            startBtn.setBackground(UiChrome.iconOnlyBg());
+            startBtn.setElevation(0f);
+            startBtn.setTextSize(20.0f);
+            startBtn.setTextColor(ColorUtil.contrastText(Ui.BG));
             LinearLayout.LayoutParams btnLp =
                     new LinearLayout.LayoutParams(host.dp(200), host.dp(56));
             btnLp.gravity = 17;
@@ -338,14 +348,34 @@ final class SplashScreen {
                 oldBmp.recycle();
             }
         }
+        // mesma coisa do cabecalho/menu: veu na cor media da
+        // imagem de fundo desfocada atras, transparencia real
+        int avg = BlurUtil.averageColor(backdrop, Ui.BG);
+        int tint = FrostedGlass.tintFor(avg, Ui.BG);
         View veil = host.splashVeil;
         if (veil == null || veil.getParent() != splash) {
             veil = new View(host);
-            veil.setBackgroundColor(0x59000000);
             veil.setAlpha(animateIn
                 && TransitionAnim.enabled(host) ? 0f : 1f);
             splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
             host.splashVeil = veil;
+        }
+        veil.setBackgroundColor(FrostedGlass.withAlpha(tint,
+                FrostedGlass.SPLASH_VEIL_ALPHA));
+        // texto legivel sobre o vidro tingido, sem moldura
+        View start = splash.findViewWithTag("vc-splash-start");
+        if (start instanceof Button) {
+            ((Button) start).setTextColor(
+                    ColorUtil.contrastText(tint));
+        }
+        View photoBox = splash.findViewWithTag("vc-splash-photo");
+        if (photoBox instanceof FrameLayout
+                && ((FrameLayout) photoBox).getChildCount() > 0) {
+            View initialView = ((FrameLayout) photoBox).getChildAt(0);
+            if (initialView instanceof TextView) {
+                ((TextView) initialView).setTextColor(
+                        ColorUtil.contrastText(tint));
+            }
         }
         if (animateIn && TransitionAnim.enabled(host)) {
             backdropView.animate().cancel();
