@@ -1,6 +1,7 @@
 package com.victor.victorcria;
 
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -12,6 +13,11 @@ import android.view.View;
  * Desenha um mascote de perfil (ver ProfileMascots) por código,
  * sobre fundo branco, animando o ciclo acolhedor: olha para os
  * lados, sorri, dá tchau e pisca um olho de forma sacana.
+ *
+ * Estética carneirinho: pelúcia macia e redondinha, silhueta
+ * de nuvenzinha de lã, tons pastel, bochechas rosadas, costura
+ * aparente e olhinhos grandes e brilhantes — cada personagem
+ * continua reconhecível pela orelha/focinho/marca própria.
  *
  * Cenas: no avatar, o ciclo acolhedor; na abertura, dando um
  * oi acenando com balãozinho; na saída, chorando dando tchau.
@@ -155,8 +161,13 @@ final class ProfileMascotView extends View {
         canvas.save();
         canvas.translate((w - s) / 2f, (h - s) / 2f);
         canvas.scale(s / 100f, s / 100f);
+        // halo pastel de pelúcia sobre o fundo branco
+        fill(haloColor());
+        circle(canvas, 50, 52, 43);
+        fill(0x66FFFFFF);
+        circle(canvas, 38, 34, 20);
         // sombra macia no chão, sem pesar
-        fill(0x14000000);
+        fill(0x1AE8A0B4);
         oval(canvas, 50, 90, 26, 4.5f);
         canvas.translate(0, pose[ProfileMascots.POSE_BOB] * 100f);
         canvas.rotate(pose[ProfileMascots.POSE_TILT], 50, 62);
@@ -173,6 +184,77 @@ final class ProfileMascotView extends View {
 
     // ---- desenho dos personagens (grade 0..100) ----
 
+    // ---- linguagem carneirinho (pelúcia pastel) ----
+
+    private int haloColor() {
+        switch (mascotId) {
+            case "cachorrinho": return 0xFFFFF1DE;
+            case "panda": return 0xFFF1F0FA;
+            case "capivara": return 0xFFFFF3E2;
+            case "gatinho": return 0xFFFFEFF3;
+            case "sapinho": return 0xFFEFF9E9;
+            case "corujinha": return 0xFFEAF6F4;
+            case "raposinha": return 0xFFFFF0E4;
+            case "fantasma":
+            default: return 0xFFF0F2FF;
+        }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (alpha << 24) | (color & 0x00FFFFFF);
+    }
+
+    /** Corpo de pelúcia: borda de nuvenzinha de lã (bolinhas ao
+     *  redor), volume com luz macia em cima, sombra pastel em
+     * baixo e costura aparente tracejada por dentro. */
+    private void plushBody(Canvas c, float cx, float cy,
+                           float rx, float ry, int base, int shade) {
+        float puff = Math.min(rx, ry) * 0.24f;
+        fill(base);
+        for (int i = 0; i < 20; i++) {
+            double a = i / 20.0 * Math.PI * 2.0;
+            circle(c, cx + (float) Math.cos(a) * (rx - puff * 0.35f),
+                    cy + (float) Math.sin(a) * (ry - puff * 0.35f),
+                    puff);
+        }
+        oval(c, cx, cy, rx, ry);
+        // sombra pastel na base do corpinho
+        fill(withAlpha(shade, 70));
+        oval(c, cx, cy + ry * 0.52f, rx * 0.78f, ry * 0.42f);
+        // luz macia no topo, como pelúcia fofinha
+        fill(0x59FFFFFF);
+        oval(c, cx - rx * 0.34f, cy - ry * 0.48f,
+                rx * 0.42f, ry * 0.30f);
+        // costura aparente, tracejadinha
+        stroke(withAlpha(shade, 150), 1.5f);
+        paint.setPathEffect(new DashPathEffect(
+                new float[]{3.2f, 2.6f}, 0f));
+        ovalStroke(c, cx, cy, rx - 3.4f, ry - 3.4f);
+        paint.setPathEffect(null);
+    }
+
+    /** Topete de lã do carneirinho: cachinhos redondinhos. */
+    private void woolTuft(Canvas c, float cx, float cy,
+                          float scale, int color) {
+        fill(color);
+        circle(c, cx - 7f * scale, cy + 1.5f * scale, 5.2f * scale);
+        circle(c, cx, cy - 2.5f * scale, 6.4f * scale);
+        circle(c, cx + 7f * scale, cy + 1.5f * scale, 5.2f * scale);
+        circle(c, cx - 3.5f * scale, cy + 3f * scale, 4.6f * scale);
+        circle(c, cx + 3.5f * scale, cy + 3f * scale, 4.6f * scale);
+        fill(0x4DFFFFFF);
+        circle(c, cx - 1.8f * scale, cy - 4.4f * scale, 2.2f * scale);
+    }
+
+    /** Olhinhos brilhantes: dois brilhos, como olho de pelúcia. */
+    private void shinyHighlights(Canvas c, float cx, float cy,
+                                 float r) {
+        fill(Color.WHITE);
+        circle(c, cx - r * 0.30f, cy - r * 0.38f, r * 0.34f);
+        circle(c, cx + r * 0.34f, cy + r * 0.30f, r * 0.17f);
+    }
+
+
     private void drawCharacter(Canvas c, float[] pose) {
         switch (mascotId) {
             case "cachorrinho": drawDog(c, pose); break;
@@ -188,201 +270,195 @@ final class ProfileMascotView extends View {
     }
 
     private void drawGhost(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFFDDE6FF, 0xFFB9C8F2);
-        path.reset();
-        path.moveTo(22, 86);
-        path.lineTo(22, 50);
-        path.cubicTo(22, 30, 34, 16, 50, 16);
-        path.cubicTo(66, 16, 78, 30, 78, 50);
-        path.lineTo(78, 86);
-        // barra ondulada do fantasminha
-        path.cubicTo(72, 79, 66, 79, 61, 86);
-        path.cubicTo(56, 79, 50, 79, 45, 86);
-        path.cubicTo(40, 79, 34, 79, 28, 86);
-        path.cubicTo(25, 82, 23, 84, 22, 86);
-        path.close();
-        fill(0xFFF2F6FF);
-        c.drawPath(path, paint);
-        stroke(0xFFB9C8F2, 2.2f);
-        c.drawPath(path, paint);
-        // bracinho esquerdo
-        stroke(0xFFDDE6FF, 7f);
-        line(c, 24, 62, 15, 70);
-        face(c, pose, 50, 46, 11, 3.4f, 60, 13, 0xFF33415E);
-        cheeks(c, 33, 57, 67, 57);
+        waveArm(c, pose, 0xFFE3E9FF, 0xFFC3CFF5);
+        // corpinho nuvem lavanda, barra de bolinhas de lã
+        plushBody(c, 50, 54, 28, 31, 0xFFF4F6FF, 0xFFB9C8F2);
+        fill(0xFFF4F6FF);
+        for (int i = 0; i < 5; i++) {
+            circle(c, 31 + i * 9.5f, 84, 5.6f);
+        }
+        woolTuft(c, 50, 22, 0.9f, 0xFFE3E9FF);
+        // bracinho esquerdo fofinho
+        stroke(0xFFE3E9FF, 8f);
+        line(c, 25, 62, 15, 70);
+        fill(0xFFC3CFF5);
+        circle(c, 15, 70, 4.6f);
+        face(c, pose, 50, 48, 11, 4.2f, 62, 12, 0xFF4A5578);
+        cheeks(c, 33, 59, 67, 59);
     }
 
     private void drawDog(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFFE8B06E, 0xFFC9853E);
-        // orelhas caídas
-        fill(0xFF9A5B2E);
-        rotatedOval(c, 24, 46, 9, 20, 14);
-        rotatedOval(c, 76, 46, 9, 20, -14);
-        fill(0xFFF0BE7E);
-        oval(c, 50, 52, 30, 29);
-        // focinho claro
-        fill(0xFFFFF3DC);
-        oval(c, 50, 66, 16, 12);
-        face(c, pose, 50, 46, 12, 3.6f, 70, 12, 0xFF3A2A1A);
-        // nariz + linguinha no sorrisão
-        fill(0xFF4A2E20);
-        oval(c, 50, 61, 5.5f, 4f);
+        waveArm(c, pose, 0xFFF6C98B, 0xFFE8A964);
+        // orelhas caídas de pelúcia, caramelo pastel
+        plushBody(c, 23, 50, 9, 19, 0xFFC98A5A, 0xFFA96F42);
+        plushBody(c, 77, 50, 9, 19, 0xFFC98A5A, 0xFFA96F42);
+        plushBody(c, 50, 54, 30, 29, 0xFFFFE3B8, 0xFFE8B06E);
+        woolTuft(c, 50, 25, 0.95f, 0xFFFFF3DC);
+        // manchinha pastel sobre um olho
+        fill(0x59E8A964);
+        oval(c, 64, 42, 9, 8);
+        // focinho creme
+        fill(0xFFFFFBF2);
+        oval(c, 50, 67, 16, 12);
+        face(c, pose, 50, 47, 12, 4.4f, 72, 11, 0xFF5A4030);
+        fill(0xFF7A5548);
+        oval(c, 50, 62, 5.5f, 4f);
+        fill(0x66FFFFFF);
+        circle(c, 48.2f, 60.6f, 1.5f);
         if (pose[ProfileMascots.POSE_SMILE] > 0.75f) {
-            fill(0xFFFF9DB0);
-            roundRect(c, 45.5f, 71, 54.5f, 80, 4.5f);
+            fill(0xFFFFB3C2);
+            roundRect(c, 45.5f, 72, 54.5f, 81, 4.5f);
         }
-        cheeks(c, 31, 60, 69, 60);
-        // manchinha na testa
-        fill(0x33FFFFFF);
-        oval(c, 50, 30, 8, 5);
-    }
-
-    private void drawPanda(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFF3A3A42, 0xFF23232A);
-        fill(0xFF2B2B33);
-        circle(c, 27, 27, 11);
-        circle(c, 73, 27, 11);
-        fill(0xFF55555F);
-        circle(c, 27, 27, 5.5f);
-        circle(c, 73, 27, 5.5f);
-        fill(0xFFFFFFFF);
-        oval(c, 50, 53, 31, 30);
-        stroke(0xFFE4E4EA, 2f);
-        ovalStroke(c, 50, 53, 31, 30);
-        // manchas dos olhos, inclinadas de leve
-        fill(0xFF2B2B33);
-        rotatedOval(c, 38, 47, 7.5f, 10, -18);
-        rotatedOval(c, 62, 47, 7.5f, 10, 18);
-        pandaEyes(c, pose);
-        fill(0xFF2B2B33);
-        oval(c, 50, 61, 4.5f, 3.2f);
-        mouth(c, pose, 50, 67, 11, 0xFF2B2B33);
         cheeks(c, 30, 61, 70, 61);
     }
 
+    private void drawPanda(Canvas c, float[] pose) {
+        waveArm(c, pose, 0xFF6B6B78, 0xFF4E4E5A);
+        // orelhinhas redondas cinza-lavanda
+        plushBody(c, 27, 28, 11, 11, 0xFF5C5C68, 0xFF43434E);
+        plushBody(c, 73, 28, 11, 11, 0xFF5C5C68, 0xFF43434E);
+        fill(0xFF9A9AA8);
+        circle(c, 27, 28, 5f);
+        circle(c, 73, 28, 5f);
+        plushBody(c, 50, 55, 31, 30, 0xFFFFFFFF, 0xFFD9D9E6);
+        woolTuft(c, 50, 25, 0.8f, 0xFFF4F4FA);
+        // manchas dos olhos macias e inclinadas
+        fill(0xFF5C5C68);
+        rotatedOval(c, 38, 49, 8, 10.5f, -18);
+        rotatedOval(c, 62, 49, 8, 10.5f, 18);
+        pandaEyes(c, pose);
+        fill(0xFF5C5C68);
+        oval(c, 50, 62, 4.5f, 3.2f);
+        mouth(c, pose, 50, 68, 10, 0xFF5C5C68);
+        cheeks(c, 29, 62, 71, 62);
+    }
+
     private void drawCapybara(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFFB07B4F, 0xFF8A5A34);
-        fill(0xFF8A5A34);
-        circle(c, 30, 26, 7);
-        circle(c, 70, 26, 7);
-        fill(0xFFD9A878);
-        circle(c, 30, 26, 3.5f);
-        circle(c, 70, 26, 3.5f);
-        // cabeça larga e tranquila
-        fill(0xFFC08A55);
-        roundRect(c, 18, 24, 82, 84, 24);
-        // focinho rombudo mais claro
-        fill(0xFFD9A878);
-        roundRect(c, 33, 56, 67, 82, 14);
-        face(c, pose, 50, 44, 13, 3.2f, 74, 10, 0xFF3A2818);
-        fill(0xFF6E4525);
-        oval(c, 43, 64, 2.6f, 3.4f);
-        oval(c, 57, 64, 2.6f, 3.4f);
-        // dentinhos discretos no sorriso
+        waveArm(c, pose, 0xFFD9A878, 0xFFBE8A58);
+        plushBody(c, 30, 27, 7.5f, 7.5f, 0xFFBE8A58, 0xFF9C6F42);
+        plushBody(c, 70, 27, 7.5f, 7.5f, 0xFFBE8A58, 0xFF9C6F42);
+        fill(0xFFFFD9B8);
+        circle(c, 30, 27, 3.4f);
+        circle(c, 70, 27, 3.4f);
+        // cabeça larga, tranquila e muito redondinha
+        plushBody(c, 50, 55, 32, 30, 0xFFE3B183, 0xFFC08A55);
+        woolTuft(c, 50, 26, 0.85f, 0xFFF0CDA3);
+        // focinho rombudo creme
+        fill(0xFFFFE8CC);
+        oval(c, 50, 69, 17, 13);
+        face(c, pose, 50, 45, 13, 4f, 75, 9, 0xFF5A4030);
+        fill(0xFF9C6F42);
+        oval(c, 43, 65, 2.6f, 3.4f);
+        oval(c, 57, 65, 2.6f, 3.4f);
         if (pose[ProfileMascots.POSE_SMILE] > 0.6f) {
             fill(0xFFFFFFFF);
-            roundRect(c, 47, 74, 53, 79, 1.5f);
+            roundRect(c, 47, 75, 53, 80, 1.5f);
         }
-        cheeks(c, 27, 58, 73, 58);
+        cheeks(c, 26, 59, 74, 59);
     }
 
     private void drawCat(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFFF2A65A, 0xFFD97F35);
-        // orelhas triangulares
-        fill(0xFFF2A65A);
-        triangle(c, 26, 34, 30, 12, 46, 26);
-        triangle(c, 74, 34, 70, 12, 54, 26);
-        fill(0xFFFFC7D1);
-        triangle(c, 31, 29, 33, 18, 42, 25);
-        triangle(c, 69, 29, 67, 18, 58, 25);
-        fill(0xFFF7B267);
-        oval(c, 50, 54, 30, 28);
-        // listrinhas da testa
-        stroke(0xFFD97F35, 2.6f);
-        line(c, 42, 30, 42, 36);
-        line(c, 50, 28, 50, 35);
-        line(c, 58, 30, 58, 36);
-        face(c, pose, 50, 50, 12, 3.6f, 68, 11, 0xFF3A2A1A);
-        fill(0xFFFF8FA3);
-        triangle(c, 46.5f, 60, 53.5f, 60, 50, 64);
-        // bigodes
-        stroke(0xFFB9A08C, 1.6f);
-        line(c, 18, 62, 32, 64);
-        line(c, 19, 69, 32, 68);
-        line(c, 82, 62, 68, 64);
-        line(c, 81, 69, 68, 68);
-        cheeks(c, 30, 63, 70, 63);
+        waveArm(c, pose, 0xFFFFC48F, 0xFFF2A65A);
+        // orelhas redondinhas com pontinha macia
+        fill(0xFFFFC48F);
+        triangle(c, 25, 36, 29, 13, 47, 27);
+        triangle(c, 75, 36, 71, 13, 53, 27);
+        circle(c, 29, 14, 4.5f);
+        circle(c, 71, 14, 4.5f);
+        fill(0xFFFFD1DC);
+        triangle(c, 31, 30, 33, 19, 42, 26);
+        triangle(c, 69, 30, 67, 19, 58, 26);
+        plushBody(c, 50, 56, 30, 28, 0xFFFFDDB3, 0xFFF2B879);
+        woolTuft(c, 50, 28, 0.8f, 0xFFFFEED6);
+        // listrinhas pastel da testa
+        stroke(0xFFF2A65A, 2.8f);
+        line(c, 42, 33, 42, 39);
+        line(c, 50, 31, 50, 38);
+        line(c, 58, 33, 58, 39);
+        face(c, pose, 50, 51, 12, 4.4f, 69, 10, 0xFF5A4030);
+        fill(0xFFFF9DB0);
+        triangle(c, 46.5f, 61, 53.5f, 61, 50, 65);
+        // bigodes fininhos
+        stroke(0xFFD8BFA8, 1.7f);
+        line(c, 17, 63, 31, 65);
+        line(c, 18, 70, 31, 69);
+        line(c, 83, 63, 69, 65);
+        line(c, 82, 70, 69, 69);
+        cheeks(c, 29, 64, 71, 64);
     }
 
     private void drawFrog(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFF7FC96B, 0xFF57A047);
-        fill(0xFF8FD67E);
-        oval(c, 50, 58, 32, 27);
-        // barriga clara
-        fill(0xFFEAF7D8);
-        oval(c, 50, 72, 18, 13);
-        // olhos em montinhos no topo
-        fill(0xFF8FD67E);
-        circle(c, 35, 34, 11);
-        circle(c, 65, 34, 11);
+        waveArm(c, pose, 0xFFA8E29A, 0xFF82C46E);
+        plushBody(c, 50, 59, 32, 27, 0xFFC4EFB4, 0xFF93D17E);
+        // barriga creme
+        fill(0xFFFFF8E1);
+        oval(c, 50, 73, 18, 13);
+        // olhinhos em bolinhas de pelúcia no topo
+        plushBody(c, 35, 35, 11, 11, 0xFFC4EFB4, 0xFF93D17E);
+        plushBody(c, 65, 35, 11, 11, 0xFFC4EFB4, 0xFF93D17E);
         frogEye(c, pose, 35, false);
         frogEye(c, pose, 65, true);
-        fill(0xFF57A047);
-        circle(c, 45, 52, 1.6f);
-        circle(c, 55, 52, 1.6f);
-        mouth(c, pose, 50, 58, 22, 0xFF2F5D28);
-        cheeks(c, 27, 60, 73, 60);
+        fill(0xFF82C46E);
+        circle(c, 45, 53, 1.6f);
+        circle(c, 55, 53, 1.6f);
+        mouth(c, pose, 50, 59, 21, 0xFF4A7040);
+        cheeks(c, 26, 61, 74, 61);
     }
 
     private void drawOwl(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFF4FA8A0, 0xFF357A74);
-        // tufos
-        fill(0xFF357A74);
-        triangle(c, 28, 30, 24, 12, 42, 22);
-        triangle(c, 72, 30, 76, 12, 58, 22);
-        fill(0xFF5FB8AF);
-        oval(c, 50, 54, 30, 34);
-        // barriga
-        fill(0xFFFFF3DC);
-        oval(c, 50, 70, 17, 16);
+        waveArm(c, pose, 0xFF8FD0C8, 0xFF63B3AA);
+        // tufinhos macios
+        fill(0xFF63B3AA);
+        triangle(c, 28, 32, 24, 13, 43, 23);
+        triangle(c, 72, 32, 76, 13, 57, 23);
+        circle(c, 24, 14, 4.2f);
+        circle(c, 76, 14, 4.2f);
+        plushBody(c, 50, 56, 30, 33, 0xFFA9DCD4, 0xFF7ABDB3);
+        woolTuft(c, 50, 24, 0.75f, 0xFFD2EFE9);
+        // barriga creme com peninhas costuradas
+        fill(0xFFFFF6E0);
+        oval(c, 50, 72, 17, 15);
         stroke(0xFFE8D3AC, 2f);
-        arc(c, 42, 64, 50, 72, 20, 140);
-        arc(c, 50, 64, 58, 72, 20, 140);
-        // discos dos olhos
+        arc(c, 42, 66, 50, 74, 20, 140);
+        arc(c, 50, 66, 58, 74, 20, 140);
+        // discos dos olhos bem redondos
         fill(0xFFFFFFFF);
-        circle(c, 38, 44, 11);
-        circle(c, 62, 44, 11);
+        circle(c, 38, 45, 11.5f);
+        circle(c, 62, 45, 11.5f);
         owlEye(c, pose, 38, false);
         owlEye(c, pose, 62, true);
-        // biquinho
-        fill(0xFFF2A65A);
-        triangle(c, 45, 54, 55, 54, 50, 61);
-        mouth(c, pose, 50, 64, 8, 0xFF8A5A34);
-        cheeks(c, 27, 56, 73, 56);
+        fill(0xFFFFB26B);
+        triangle(c, 45, 55, 55, 55, 50, 62);
+        mouth(c, pose, 50, 65, 7, 0xFF9C6F42);
+        cheeks(c, 26, 57, 74, 57);
     }
 
     private void drawFox(Canvas c, float[] pose) {
-        waveArm(c, pose, 0xFFF08A3C, 0xFFC96A24);
-        fill(0xFFF08A3C);
-        triangle(c, 24, 36, 26, 10, 46, 24);
-        triangle(c, 76, 36, 74, 10, 54, 24);
-        fill(0xFF5A3A28);
-        triangle(c, 26.5f, 24, 26, 10, 36, 17);
-        triangle(c, 73.5f, 24, 74, 10, 64, 17);
-        fill(0xFFFFC7D1);
-        triangle(c, 30, 29, 31, 18, 41, 24);
-        triangle(c, 70, 29, 69, 18, 59, 24);
-        fill(0xFFF59A4B);
-        oval(c, 50, 54, 30, 28);
-        // bochechas/focinho brancos
-        fill(0xFFFFFFFF);
-        oval(c, 36, 68, 13, 11);
-        oval(c, 64, 68, 13, 11);
-        oval(c, 50, 70, 12, 10);
-        face(c, pose, 50, 48, 12, 3.6f, 72, 11, 0xFF3A2415);
-        fill(0xFF3A2415);
-        oval(c, 50, 64, 5, 3.8f);
-        cheeks(c, 28, 60, 72, 60);
+        waveArm(c, pose, 0xFFFFB26B, 0xFFF08A3C);
+        fill(0xFFFFB26B);
+        triangle(c, 23, 37, 25, 11, 47, 25);
+        triangle(c, 77, 37, 75, 11, 53, 25);
+        circle(c, 25, 12, 4.5f);
+        circle(c, 75, 12, 4.5f);
+        fill(0xFF8A6552);
+        triangle(c, 25.5f, 24, 25, 11, 36, 17);
+        triangle(c, 74.5f, 24, 75, 11, 64, 17);
+        fill(0xFFFFD1DC);
+        triangle(c, 30, 30, 31, 19, 41, 25);
+        triangle(c, 70, 30, 69, 19, 59, 25);
+        plushBody(c, 50, 56, 30, 28, 0xFFFFC48F, 0xFFF59A4B);
+        woolTuft(c, 50, 28, 0.8f, 0xFFFFE3C2);
+        // bochechas/focinho creme de pelúcia
+        fill(0xFFFFFBF2);
+        oval(c, 36, 69, 13, 11);
+        oval(c, 64, 69, 13, 11);
+        oval(c, 50, 71, 12, 10);
+        face(c, pose, 50, 49, 12, 4.4f, 73, 10, 0xFF5A4030);
+        fill(0xFF6B4A3A);
+        oval(c, 50, 65, 5, 3.8f);
+        fill(0x66FFFFFF);
+        circle(c, 48.3f, 63.7f, 1.4f);
+        cheeks(c, 27, 61, 73, 61);
     }
 
     // ---- rosto compartilhado ----
@@ -415,14 +491,17 @@ final class ProfileMascotView extends View {
                     15, 150);
             return;
         }
-        float gx = pose[ProfileMascots.POSE_GAZE_X] * r * 0.55f;
-        float gy = pose[ProfileMascots.POSE_GAZE_Y] * r * 0.4f;
+        float gx = pose[ProfileMascots.POSE_GAZE_X] * r * 0.5f;
+        float gy = pose[ProfileMascots.POSE_GAZE_Y] * r * 0.38f;
         float squash = 1f - 0.75f * closed;
+        // cílios curtinhos do lado de fora, olho de pelúcia
+        stroke(dark, 1.9f);
+        float outer = right ? 1f : -1f;
+        line(c, cx + gx + outer * r * 0.72f, cy + gy - r * 0.72f,
+                cx + gx + outer * r * 1.08f, cy + gy - r * 1.02f);
         fill(dark);
-        oval(c, cx + gx, cy + gy, r * 0.78f, r * squash);
-        fill(Color.WHITE);
-        circle(c, cx + gx - r * 0.25f, cy + gy - r * 0.35f * squash,
-                r * 0.28f);
+        oval(c, cx + gx, cy + gy, r * 0.86f, r * 1.12f * squash);
+        shinyHighlights(c, cx + gx, cy + gy, r * squash);
     }
 
     private void pandaEyes(Canvas c, float[] pose) {
@@ -431,13 +510,23 @@ final class ProfileMascotView extends View {
         float blink = pose[ProfileMascots.POSE_BLINK];
         float wink = pose[ProfileMascots.POSE_WINK];
         fill(Color.WHITE);
-        if (blink <= 0.55f) circle(c, 38 + gx, 47 + gy, 2.6f);
+        if (blink <= 0.55f) circle(c, 38 + gx, 49 + gy, 3f);
         if (blink <= 0.55f && wink <= 0.55f) {
-            circle(c, 62 + gx, 47 + gy, 2.6f);
+            circle(c, 62 + gx, 49 + gy, 3f);
+        }
+        if (blink <= 0.55f) {
+            fill(0xFF5C5C68);
+            circle(c, 38 + gx, 49 + gy, 1.7f);
+            shinyHighlights(c, 38 + gx, 49 + gy, 1.9f);
+        }
+        if (blink <= 0.55f && wink <= 0.55f) {
+            fill(0xFF5C5C68);
+            circle(c, 62 + gx, 49 + gy, 1.7f);
+            shinyHighlights(c, 62 + gx, 49 + gy, 1.9f);
         }
         if (wink > 0.55f) {
             stroke(Color.WHITE, 2.2f);
-            arc(c, 58.5f, 45, 65.5f, 49.5f, 15, 150);
+            arc(c, 58.5f, 47, 65.5f, 51.5f, 15, 150);
         }
     }
 
@@ -446,18 +535,17 @@ final class ProfileMascotView extends View {
         float closed = Math.max(pose[ProfileMascots.POSE_BLINK],
                 right ? pose[ProfileMascots.POSE_WINK] : 0f);
         fill(Color.WHITE);
-        circle(c, cx, 34, 8);
+        circle(c, cx, 35, 8.4f);
         if (closed > 0.55f) {
             stroke(0xFF2F5D28, 2.6f);
-            arc(c, cx - 5, 31, cx + 5, 37, 15, 150);
+            arc(c, cx - 5, 32, cx + 5, 38, 15, 150);
             return;
         }
         float gx = pose[ProfileMascots.POSE_GAZE_X] * 2.4f;
         float gy = pose[ProfileMascots.POSE_GAZE_Y] * 1.6f;
-        fill(0xFF22331E);
-        circle(c, cx + gx, 34 + gy, 4.2f);
-        fill(Color.WHITE);
-        circle(c, cx + gx - 1.4f, 32.4f + gy, 1.5f);
+        fill(0xFF3A4A38);
+        oval(c, cx + gx, 35 + gy, 4.2f, 4.8f);
+        shinyHighlights(c, cx + gx, 35 + gy, 4.2f);
     }
 
     private void owlEye(Canvas c, float[] pose, float cx,
@@ -465,16 +553,15 @@ final class ProfileMascotView extends View {
         float closed = Math.max(pose[ProfileMascots.POSE_BLINK],
                 right ? pose[ProfileMascots.POSE_WINK] : 0f);
         if (closed > 0.55f) {
-            stroke(0xFF22333A, 2.8f);
-            arc(c, cx - 5.5f, 41, cx + 5.5f, 47.5f, 15, 150);
+            stroke(0xFF3A4A52, 2.8f);
+            arc(c, cx - 5.5f, 42, cx + 5.5f, 48.5f, 15, 150);
             return;
         }
         float gx = pose[ProfileMascots.POSE_GAZE_X] * 2.6f;
         float gy = pose[ProfileMascots.POSE_GAZE_Y] * 1.8f;
-        fill(0xFF22333A);
-        circle(c, cx + gx, 44 + gy, 5f);
-        fill(Color.WHITE);
-        circle(c, cx + gx - 1.7f, 42.2f + gy, 1.8f);
+        fill(0xFF3A4A52);
+        oval(c, cx + gx, 45 + gy, 5f, 5.8f);
+        shinyHighlights(c, cx + gx, 45 + gy, 5f);
     }
 
     private void mouth(Canvas c, float[] pose, float cx, float cy,
@@ -497,7 +584,7 @@ final class ProfileMascotView extends View {
         float depth = 2f + 5.5f * smile;
         // piscada sacana: boca puxa pro lado do olho piscado
         float shift = pose[ProfileMascots.POSE_WINK] * width * 0.22f;
-        stroke(dark, 2.6f);
+        stroke(dark, 3f);
         arc(c, cx - w / 2f + shift, cy - depth * 0.55f,
                 cx + w / 2f + shift, cy + depth,
                 25, 130);
@@ -505,9 +592,16 @@ final class ProfileMascotView extends View {
 
     private void cheeks(Canvas c, float x1, float y1,
                         float x2, float y2) {
-        fill(0x55FF9DB0);
-        oval(c, x1, y1, 5.5f, 3.4f);
-        oval(c, x2, y2, 5.5f, 3.4f);
+        // bochechas de pelúcia: rosadas, grandes e macias
+        fill(0x59FF9DB0);
+        oval(c, x1, y1, 7f, 4.4f);
+        oval(c, x2, y2, 7f, 4.4f);
+        fill(0x73FF8FA3);
+        oval(c, x1, y1, 4.6f, 2.9f);
+        oval(c, x2, y2, 4.6f, 2.9f);
+        stroke(0x8CFFFFFF, 1.4f);
+        line(c, x1 - 2.4f, y1 - 0.8f, x1 - 0.6f, y1 - 0.8f);
+        line(c, x2 + 0.6f, y2 - 0.8f, x2 + 2.4f, y2 - 0.8f);
     }
 
     /** Patinha do tchau: sobe do lado direito e balança. */
@@ -519,16 +613,23 @@ final class ProfileMascotView extends View {
         float shoulderY = 66f;
         float pawX = 82f + 7f * wave + swing * 7f;
         float pawY = 80f - 46f * wave;
-        stroke(color, 8.5f);
+        stroke(color, 10f);
         line(c, shoulderX, shoulderY, pawX, pawY);
         fill(pawColor);
-        circle(c, pawX, pawY, 6.5f);
+        circle(c, pawX, pawY, 7.4f);
+        fill(0x40FFFFFF);
+        circle(c, pawX - 2.2f, pawY - 2.6f, 2.6f);
         if (wave > 0.4f) {
-            // dedinhos da patinha acenando
+            // dedinhos e almofadinha rosa da patinha de pelúcia
             fill(pawColor);
-            circle(c, pawX - 4.5f, pawY - 5f, 2.6f);
-            circle(c, pawX, pawY - 6.5f, 2.6f);
-            circle(c, pawX + 4.5f, pawY - 5f, 2.6f);
+            circle(c, pawX - 5f, pawY - 5.4f, 2.9f);
+            circle(c, pawX, pawY - 7f, 2.9f);
+            circle(c, pawX + 5f, pawY - 5.4f, 2.9f);
+            fill(0xFFFFB3C2);
+            oval(c, pawX, pawY + 1.2f, 3.4f, 2.7f);
+            circle(c, pawX - 4.4f, pawY - 2.8f, 1.5f);
+            circle(c, pawX, pawY - 3.8f, 1.5f);
+            circle(c, pawX + 4.4f, pawY - 2.8f, 1.5f);
         }
     }
 
@@ -574,11 +675,11 @@ final class ProfileMascotView extends View {
         fill((alpha << 24) | 0xFFFFFF);
         triangle(c, 66, 24, 74, 25, 63, 33);
         roundRect(c, 58, 4, 96, 26, 9);
-        stroke((alpha << 24) | 0xD8DEE8, 1.6f);
+        stroke((alpha << 24) | 0xF2C9D4, 1.8f);
         rect.set(58, 4, 96, 26);
         c.drawRoundRect(rect, 9, 9, paint);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor((alpha << 24) | 0x33415E);
+        paint.setColor((alpha << 24) | 0x7A5568);
         paint.setTextSize(11.5f);
         paint.setFakeBoldText(true);
         paint.setTextAlign(Paint.Align.CENTER);

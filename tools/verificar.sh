@@ -702,6 +702,13 @@ must "tchau chorando na saida" "MODE_GOODBYE" ProfileTab.java
 must "cenas oi e tchau na logica" "goodbyePoseAt" ProfileMascots.java
 must "lagrimas desenhadas" "drawTears" ProfileMascotView.java
 must "balaozinho oi tchau" "drawBubble" ProfileMascotView.java
+# estetica carneirinho: pelucia pastel nos oito mascotes
+must "estilo carneirinho declarado" "carneirinho-pelucia-pastel" ProfileMascots.java
+must "corpo de pelucia nuvenzinha" "plushBody" ProfileMascotView.java
+must "topete de la do carneirinho" "woolTuft" ProfileMascotView.java
+must "olhinhos brilhantes" "shinyHighlights" ProfileMascotView.java
+must "costura aparente da pelucia" "DashPathEffect" ProfileMascotView.java
+must "halo pastel do mascote" "haloColor" ProfileMascotView.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -33,6 +33,18 @@ public final class ProfileMascotsTest {
                     ProfileMascots.IDS[i].equals(ProfileMascots
                             .normalize(ProfileMascots.IDS[i])));
         }
+        // estética carneirinho nos oito: pelúcia pastel
+        ok("estilo carneirinho",
+                "carneirinho-pelucia-pastel".equals(ProfileMascots.STYLE));
+        ok("pelúcia redondinha e pastel",
+                ProfileMascots.PLUSH_ROUND && ProfileMascots.PLUSH_PASTEL);
+        ok("bochechas e olhinhos brilhantes",
+                ProfileMascots.PLUSH_CHEEKS
+                        && ProfileMascots.PLUSH_SHINY_EYES);
+        for (int i = 0; i < ProfileMascots.count(); i++) {
+            ok("descrição de pelúcia " + ProfileMascots.IDS[i],
+                    ProfileMascots.DESCS[i].startsWith("pelúcia"));
+        }
         // id desconhecido/nulo volta pra minha foto, sem quebrar
         ok("desconhecido volta pra foto",
                 "".equals(ProfileMascots.normalize("dragao")));

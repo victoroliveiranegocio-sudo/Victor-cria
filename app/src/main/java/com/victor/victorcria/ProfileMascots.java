@@ -5,6 +5,9 @@ package com.victor.victorcria;
  * código (sem GIF nem arquivo), que moram na Loja de temas e,
  * escolhidos, viram o avatar do Perfil sobre fundo branco.
  *
+ * Estética carneirinho: pelúcia macia, redondinha, tons
+ * pastel, bochechas rosadas e olhinhos brilhantes nos oito.
+ *
  * Diferente do mascote de pausas (emoções de estudo, GIFs
  * instaláveis), o de perfil só acolhe: num ciclo calmo ele olha
  * para um lado, olha para o outro, sorri, dá tchau e pisca um
@@ -33,15 +36,22 @@ final class ProfileMascots {
         "Gatinho", "Sapinho", "Corujinha", "Raposinha",
     };
     static final String[] DESCS = {
-        "flutua e pisca sacana",
-        "abanando e dando tchau",
-        "calmo, sorri de leve",
-        "tranquila, olhar sereno",
-        "curioso, olha pros lados",
-        "sorriso largo e feliz",
-        "olhão atento e acolhedor",
-        "esperta, piscadinha sacana",
+        "pelúcia lavanda, pisca sacana",
+        "pelúcia caramelo, dá tchau",
+        "pelúcia calma, sorri de leve",
+        "pelúcia tranquila, olhar sereno",
+        "pelúcia curiosa, olha pros lados",
+        "pelúcia menta, sorriso largo",
+        "pelúcia olhuda e acolhedora",
+        "pelúcia esperta, piscadinha sacana",
     };
+
+    // linguagem visual única dos oito (quem desenha é a View)
+    static final String STYLE = "carneirinho-pelucia-pastel";
+    static final boolean PLUSH_ROUND = true;
+    static final boolean PLUSH_PASTEL = true;
+    static final boolean PLUSH_CHEEKS = true;
+    static final boolean PLUSH_SHINY_EYES = true;
 
     static int count() { return IDS.length; }
 

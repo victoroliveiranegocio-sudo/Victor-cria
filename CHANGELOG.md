@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.28.1
+- Mascotes de perfil na estetica carneirinho de pelucia pastel.
+
 ## 3.28.0
 - Mascotes de perfil na loja: oito personagens animados, oi ao
   abrir e tchau chorando ao sair.
