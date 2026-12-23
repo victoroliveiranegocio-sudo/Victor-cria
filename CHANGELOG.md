@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.37.2
+- Novo pacote Brilho vibrante: analogas de 3 cores e brilho.
+
 ## 3.37.1
 - Novo pacote Vidro colorido: cores analogas mesclando, vazados.
 

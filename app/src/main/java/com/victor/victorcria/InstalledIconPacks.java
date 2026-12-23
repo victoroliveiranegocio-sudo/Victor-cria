@@ -906,8 +906,8 @@ final class InstalledIconPacks {
 
     /**
      * Conjunto artístico predefinido (Samsung/Xiaomi/Apple/
-     * RedMagic/cartão vibrante/neon macinho/vidro colorido
-     * análogo como inspiração de
+     * RedMagic/cartão vibrante/neon macinho/vidro colorido/
+     * brilho vibrante análogos como inspiração de
      * estilo, sem material
      * proprietário): renderiza desenhos próprios de cada conjunto
      * por função (ArtisticGlyphs, não o glifo padrão com filtro),

@@ -576,13 +576,19 @@ must "vibrante motivo solto sem cartao" "sem cartão/moldura atrás dele" Artist
 must "vibrante brilhos de acento" "brilhos \"+\" e pontinhos de acento" ArtisticGlyphsD.java
 must "neon sombra macia sem squircle" "sombra macia deslocada atrás do motivo solto" ArtisticGlyphsD.java
 must "neon motivo solto sem moldura" "sem squircle/moldura em volta" ArtisticGlyphsD.java
-must "conjuntos novos na loja" "vidro colorido — inspiração" ThemeStore.java
+must "conjuntos novos na loja" "brilho vibrante — inspiração" ThemeStore.java
 must "artistico vidro colorido" "vidro-colorido-inspirado" ArtisticIconSets.java
 must "vidro cores analogas" "analogousColor" ArtisticIconSets.java
 must "vidro faixas translucidas mescladas" "faixas diagonais translúcidas de cores análogas" ArtisticGlyphsD.java
 must "vidro motivo rico grande" "motivo rico e grande, preenchendo a célula" ArtisticGlyphsD.java
 must "vidro sem caixa declarada" "sem caixa/moldura atrás" ArtisticGlyphsD.java
 must "vidro na ajuda" "vidro colorido de cores análogas" TabsController.java
+must "artistico brilho vibrante" "brilho-vibrante-inspirado" ArtisticIconSets.java
+must "brilho gradiente tres analogas" "gradiente vibrante de três cores análogas" ArtisticGlyphsD.java
+must "brilho colorido embaixo" "brilho colorido embaixo: poça de luz" ArtisticGlyphsD.java
+must "brilho motivo rico grande" "motivo rico e grande, preenchendo a célula, em" ArtisticGlyphsD.java
+must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" ArtisticGlyphsD.java
+must "brilho na ajuda" "brilho vibrante de três cores análogas" TabsController.java
 must "artistico versao do desenho" "VERSION = 3" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java

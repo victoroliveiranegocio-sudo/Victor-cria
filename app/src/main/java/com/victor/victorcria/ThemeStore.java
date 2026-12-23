@@ -1018,7 +1018,7 @@ final class ThemeStore {
                                 + "Fluent artístico)",
                         "Conjuntos artísticos predefinidos (Samsung, "
                                 + "Xiaomi, Apple, RedMagic, cartão "
-                                + "vibrante, neon macinho, vidro colorido — inspiração)",
+                                + "vibrante, neon macinho, vidro colorido, brilho vibrante — inspiração)",
                         "Buscar por função nos sites livres",
                         "Colar link de site de ícones 🔍",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG transparente)",
@@ -1222,7 +1222,7 @@ final class ThemeStore {
                                 + "Fluent artístico)",
                         "Conjuntos artísticos predefinidos (Samsung, "
                                 + "Xiaomi, Apple, RedMagic, cartão "
-                                + "vibrante, neon macinho, vidro colorido — inspiração)",
+                                + "vibrante, neon macinho, vidro colorido, brilho vibrante — inspiração)",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG transparente)",
                         "Instalar pasta de ícones",
                         "Buscar por função nos sites livres",
@@ -1333,8 +1333,8 @@ final class ThemeStore {
     }
 
     /** Conjuntos artísticos predefinidos inspirados em Samsung,
-     *  Xiaomi, Apple, RedMagic, cartão vibrante, neon macinho
-     * e vidro colorido análogo
+     *  Xiaomi, Apple, RedMagic, cartão vibrante, neon macinho,
+     * vidro colorido análogo e brilho vibrante análogo
      *  (estilo, sem material proprietário):
      *  um toque gera localmente o pacote PNG transparente no
      *  tamanho padrão, casado com as funções do app. */

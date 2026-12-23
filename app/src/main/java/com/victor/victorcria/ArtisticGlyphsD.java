@@ -19,6 +19,10 @@ import android.graphics.RectF;
  *    a célula, em faixas translúcidas de cores análogas que se
  *    mesclam onde se cruzam, com vazados de cor, brilho suave e
  *    gotas análogas — sem caixa/moldura atrás.
+ *  - Brilho vibrante inspirado: motivo rico e grande em
+ *    gradiente vibrante de três cores análogas, com brilho
+ *    colorido embaixo, luz macia por cima e detalhe de acento —
+ *    sem caixa, cartão ou squircle atrás.
  *
  * Fundo transparente de verdade, tamanho padrão e nenhum
  * contorno/moldura em volta do glifo em nenhum dos dois.
@@ -31,6 +35,7 @@ final class ArtisticGlyphsD {
         if (p.card()) card(p, glyph);
         else if (p.neon()) neon(p, glyph);
         else if (p.glass()) glass(p, glyph);
+        else if (p.glow()) glow(p, glyph);
         else return false;
         return true;
     }
@@ -125,6 +130,67 @@ final class ArtisticGlyphsD {
         sparkle(p, 17, 42, 3.6f, 200);
         p.fillAlpha(0xFFFFFFFF, 190);
         p.circle(80, 18, 1.6f);
+    }
+
+    // ---- composição: brilho vibrante análogo (sem caixa) -------
+
+    private static void glow(ArtisticGlyphs.Pen p, int glyph) {
+        // brilho colorido embaixo: poça de luz nas três cores
+        // análogas e a silhueta do motivo vazando luz para baixo,
+        // como o reflexo colorido da referência — sem caixa atrás
+        p.fillAlpha(p.analogMinus, 72);
+        p.oval(14, 72, 58, 98);
+        p.fillAlpha(p.main, 82);
+        p.oval(30, 76, 74, 100);
+        p.fillAlpha(p.analogPlus, 72);
+        p.oval(46, 72, 90, 98);
+        p.canvas.save();
+        p.canvas.translate(0, 6.5f);
+        p.canvas.scale(1.34f, 1.34f, 50, 50);
+        motif(p, glyph, p.analogPlus, 58);
+        p.canvas.restore();
+        p.canvas.save();
+        p.canvas.translate(0, 4.2f);
+        p.canvas.scale(1.30f, 1.30f, 50, 50);
+        motif(p, glyph, p.main, 52);
+        p.canvas.restore();
+        // motivo rico e grande, preenchendo a célula, em
+        // gradiente vibrante de três cores análogas (vizinha
+        // -38°, principal, vizinha +38°) em faixas horizontais
+        // que se sobrepõem e mesclam nas passagens
+        int[] bandColors = {p.analogMinus, p.main, p.analogPlus};
+        float[][] bands = {
+                {-6, -6, 106, 44},
+                {-6, 34, 106, 70},
+                {-6, 60, 106, 106}};
+        for (int i = 0; i < bands.length; i++) {
+            int save = p.canvas.save();
+            p.canvas.clipRect(bands[i][0], bands[i][1],
+                    bands[i][2], bands[i][3]);
+            p.canvas.scale(1.26f, 1.26f, 50, 50);
+            motif(p, glyph, bandColors[i], 238);
+            p.canvas.restoreToCount(save);
+        }
+        // luz macia por cima: o motivo em branco translúcido
+        // deslocado para o topo, recortado na metade de cima
+        int save = p.canvas.save();
+        p.canvas.clipPath(p.poly(-6, -6, 106, -6, 106, 30, -6, 52));
+        p.canvas.translate(-1.4f, -2.6f);
+        p.canvas.scale(1.26f, 1.26f, 50, 50);
+        motif(p, glyph, 0xFFFFFFFF, 62);
+        p.canvas.restoreToCount(save);
+        // detalhe de acento bem presente no canto, como as
+        // pecinhas coloridas da referência, e brilhos ao redor
+        p.fillAlpha(p.accent, 238);
+        p.path(p.star(82, 20, 8.5f, 3.2f, 4, -90));
+        p.fillAlpha(0xFFFFFFFF, 215);
+        p.circle(82, 20, 2.2f);
+        p.fillAlpha(p.analogMinus, 230);
+        p.circle(15, 24, 3.8f);
+        p.fillAlpha(p.analogPlus, 230);
+        p.circle(88, 80, 3.4f);
+        sparkle(p, 16, 72, 4.8f, 225);
+        sparkle(p, 86, 52, 3.8f, 205);
     }
 
     private static void sparkle(ArtisticGlyphs.Pen p, float x, float y,

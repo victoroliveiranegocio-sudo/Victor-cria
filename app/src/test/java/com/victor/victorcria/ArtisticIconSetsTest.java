@@ -14,11 +14,12 @@ public final class ArtisticIconSetsTest {
     }
 
     public static void main(String[] args) {
-        check(ArtisticIconSets.COUNT == 7, "sete conjuntos");
+        check(ArtisticIconSets.COUNT == 8, "oito conjuntos");
         check(ArtisticIconSets.VERSION >= 3,
                 "desenho novo substitui o pacote antigo");
         String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
-                "cartões gradiente", "squircle neon", "vidro colorido análogo"};
+                "cartões gradiente", "squircle neon", "vidro colorido análogo",
+                "gradiente vibrante com brilho"};
         java.util.Set<String> ids = new java.util.HashSet<>();
         java.util.Set<Integer> forms = new java.util.HashSet<>();
         java.util.Set<Integer> fills = new java.util.HashSet<>();
@@ -45,7 +46,7 @@ public final class ArtisticIconSetsTest {
                     "canto distinto: " + set.label);
         }
         check(ArtisticIconSets.set(-1) == null
-                && ArtisticIconSets.set(7) == null,
+                && ArtisticIconSets.set(8) == null,
                 "índice fora recusa");
         int[] bases = {0xFF1E88E5, 0xFFE53935, 0xFFFFB300, 0xFF43A047};
         for (int base : bases) {
@@ -62,9 +63,9 @@ public final class ArtisticIconSetsTest {
                 check(ArtisticIconSets.paleColor(i, base) != primary,
                         "tom claro distinto do principal");
             }
-            check(primaries.size() == 7,
-                    "sete cores principais distintas");
-            check(accents.size() == 7, "sete acentos distintos");
+            check(primaries.size() == 8,
+                    "oito cores principais distintas");
+            check(accents.size() == 8, "oito acentos distintos");
         }
         int apple = ArtisticIconSets.primaryColor(
                 ArtisticIconSets.APPLE, 0xFF1E88E5);
@@ -121,6 +122,28 @@ public final class ArtisticIconSetsTest {
         check(ArtisticIconSets.accentColor(
                 ArtisticIconSets.GLASS, glassBase) != glassMain,
                 "acento análogo distinto");
+        check("brilho-vibrante-inspirado".equals(
+                ArtisticIconSets.SETS[ArtisticIconSets.GLOW].id),
+                "id estável do brilho vibrante");
+        check(ArtisticIconSets.SETS[ArtisticIconSets.GLOW].description
+                .contains("três cores análogas")
+                && ArtisticIconSets.SETS[ArtisticIconSets.GLOW]
+                        .description.contains("brilho colorido")
+                && ArtisticIconSets.SETS[ArtisticIconSets.GLOW]
+                        .description.contains("sem caixa"),
+                "brilho vibrante análogo sem caixa declarado");
+        int glowMain = ArtisticIconSets.primaryColor(
+                ArtisticIconSets.GLOW, glassBase);
+        int glowMinus = ArtisticIconSets.analogousColor(
+                ArtisticIconSets.GLOW, glassBase, -38f);
+        int glowPlus = ArtisticIconSets.analogousColor(
+                ArtisticIconSets.GLOW, glassBase, 38f);
+        check(glowMinus != glowMain && glowPlus != glowMain
+                && glowMinus != glowPlus,
+                "três cores análogas do brilho distintas");
+        check(ArtisticIconSets.accentColor(
+                ArtisticIconSets.GLOW, glassBase) != glowMain,
+                "acento do brilho distinto");
         for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
             check(IconPack.glyphForKey(e.key) > 0,
                     "função casada: " + e.key);

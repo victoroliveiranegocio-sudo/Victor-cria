@@ -32,6 +32,9 @@ import android.graphics.Typeface;
  *  - Vidro colorido inspirado: motivo em faixas translúcidas
  *    de cores análogas mescladas, vazados e brilho suave, sem
  *    caixa atrás (ArtisticGlyphsD).
+ *  - Brilho vibrante inspirado: motivo rico e grande em
+ *    gradiente de três cores análogas, brilho colorido embaixo
+ *    e luz macia por cima, sem caixa atrás (ArtisticGlyphsD).
  *
  * Só inspiração de linguagem, sem copiar material proprietário.
  * Sem moldura/tile atrás do glifo, fundo transparente e tamanho
@@ -138,17 +141,20 @@ final class ArtisticGlyphs {
         boolean card() { return set == ArtisticIconSets.CARD; }
         boolean neon() { return set == ArtisticIconSets.NEON; }
         boolean glass() { return set == ArtisticIconSets.GLASS; }
+        boolean glow() { return set == ArtisticIconSets.GLOW; }
 
         /** Raio de canto da linguagem: redondo, vidro, calmo, cortado. */
         float corner() {
             return sam() ? 14f : xia() ? 11f : app() ? 7f
-                    : card() ? 13f : neon() ? 25f : glass() ? 18f : 2f;
+                    : card() ? 13f : neon() ? 25f : glass() ? 18f
+                    : glow() ? 22f : 2f;
         }
 
         /** Espessura de traço da linguagem. */
         float line() {
             return sam() ? 7f : xia() ? 6f : app() ? 4.2f
-                    : card() ? 6.6f : neon() ? 7.6f : glass() ? 5.8f : 8.5f;
+                    : card() ? 6.6f : neon() ? 7.6f : glass() ? 5.8f
+                    : glow() ? 7.2f : 8.5f;
         }
 
         private void prep(int color, Paint.Style style, float width) {
@@ -287,7 +293,8 @@ final class ArtisticGlyphs {
         /** Acento-assinatura da linguagem num ponto da composição:
          *  bolha (Samsung), faísca (Xiaomi), ponto calmo (Apple),
          *  cunha (RedMagic), brilho "+" (cartão), ponto de luz
-         *  macio (neon), gota análoga (vidro). Usar onde faz
+         *  macio (neon), gota análoga (vidro), estrela de
+         *  brilho análoga (brilho vibrante). Usar onde faz
          *  sentido na função. */
         void accentMark(float x, float y, float scale) {
             if (sam()) {
@@ -312,6 +319,11 @@ final class ArtisticGlyphs {
                 circle(x, y, 3.6f * scale);
                 fillAlpha(0xFFFFFFFF, 180);
                 circle(x - 1.2f * scale, y - 1.2f * scale, 1.5f * scale);
+            } else if (glow()) {
+                fillAlpha(analogPlus, 235);
+                path(star(x, y, 7f * scale, 2.4f * scale, 4, -90));
+                fillAlpha(0xFFFFFFFF, 200);
+                circle(x, y, 1.8f * scale);
             } else {
                 fillAccent();
                 polyFill(x - 7f * scale, y + 5f * scale,

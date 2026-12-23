@@ -3,7 +3,7 @@ package com.victor.victorcria;
 /**
  * Conjuntos artísticos predefinidos, inspirados no estilo visual
  * associado a Samsung, Xiaomi, Apple e RedMagic e nas referências
- * de cartão vibrante, squircle neon e vidro colorido com mescla
+ * de cartão vibrante, squircle neon, vidro colorido e brilho vibrante com mescla
  * de cores análogas que o usuário mandou — só
  * inspiração
  * de linguagem (cor, traço, brilho, clima gamer), sem copiar
@@ -26,7 +26,8 @@ final class ArtisticIconSets {
     static final int CARD = 4;
     static final int NEON = 5;
     static final int GLASS = 6;
-    static final int COUNT = 7;
+    static final int GLOW = 7;
+    static final int COUNT = 8;
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
     static final int VERSION = 3;
@@ -91,6 +92,15 @@ final class ArtisticIconSets {
                         + "sem caixa nem borda em volta do ícone, "
                         + "desenho próprio do app, distinto por "
                         + "função."),
+        new Set("brilho-vibrante-inspirado",
+                "Brilho vibrante inspirado (artístico)",
+                "gradiente vibrante com brilho",
+                "Motivo rico e grande em gradiente vibrante de "
+                        + "três cores análogas, com brilho colorido "
+                        + "embaixo, luz macia por cima e detalhe de "
+                        + "acento — sem caixa, cartão nem borda em "
+                        + "volta do ícone, desenho próprio do app, "
+                        + "distinto por função."),
     };
 
     static Set set(int index) {
@@ -102,12 +112,13 @@ final class ArtisticIconSets {
 
     /** Família de forma: 0 bolha redonda, 1 vidro, 2 traço calmo,
      *  3 angular cortada, 4 vibrante solto, 5 neon solto,
-     *  6 vidro análogo — nenhuma igual à outra. */
+     *  6 vidro análogo, 7 brilho vibrante — nenhuma igual. */
     static int formFamily(int set) { return set; }
     /** Modo de preenchimento: 0 cheio, 1 gradiente, 2 contorno,
      *  3 neon grosso, 4 gradiente vibrante com ilustração branca
      *  translúcida, 5 gradiente neon com glifo branco macio,
-     *  6 faixas translúcidas análogas sobrepostas. */
+     *  6 faixas translúcidas análogas sobrepostas,
+     *  7 gradiente vibrante de três análogas com brilho embaixo. */
     static int fillMode(int set) { return set; }
     /** Espessura de traço ×10 da linguagem. */
     static int lineWidthTenths(int set) {
@@ -119,6 +130,7 @@ final class ArtisticIconSets {
             case CARD: return 66;
             case NEON: return 76;
             case GLASS: return 58;
+            case GLOW: return 72;
             default: return 60;
         }
     }
@@ -132,6 +144,7 @@ final class ArtisticIconSets {
             case CARD: return 13;
             case NEON: return 25;
             case GLASS: return 18;
+            case GLOW: return 22;
             default: return 8;
         }
     }
@@ -185,6 +198,13 @@ final class ArtisticIconSets {
                 return argb(scale(c[0], 1.05f), scale(c[1], 1.07f),
                         scale(c[2], 1.03f));
             }
+            case GLOW: {
+                // brilho vibrante: saturação máxima e luz quente,
+                // centro do gradiente de três cores análogas
+                int[] c = saturate(r, g, b, 1.58f);
+                return argb(scale(c[0], 1.14f), scale(c[1], 1.00f),
+                        scale(c[2], 1.16f));
+            }
             default:
                 return base | 0xFF000000;
         }
@@ -192,7 +212,7 @@ final class ArtisticIconSets {
 
     /** Acento da linguagem: complementar, âmbar, azul calmo,
      *  laranja, vizinho quente do cartão, vizinho frio do neon,
-     *  vizinha análoga do vidro colorido. */
+     *  vizinha análoga do vidro e do brilho vibrante. */
     static int accentColor(int set, int base) {
         switch (set) {
             case SAMSUNG: return hueRotate(primaryColor(set, base), 150f);
@@ -202,13 +222,14 @@ final class ArtisticIconSets {
             case CARD: return hueRotate(primaryColor(set, base), 42f);
             case NEON: return hueRotate(primaryColor(set, base), -64f);
             case GLASS: return hueRotate(primaryColor(set, base), 36f);
+            case GLOW: return hueRotate(primaryColor(set, base), 52f);
             default: return base | 0xFF000000;
         }
     }
 
     /** Vizinha análoga da cor principal: gira só o matiz em
      *  graus vizinhos (teoria das cores análogas), mantendo
-     *  saturação e luminosidade — é a mescla do vidro colorido. */
+     *  saturação e luminosidade — mescla do vidro e do brilho vibrante. */
     static int analogousColor(int set, int base, float degrees) {
         return hueRotate(primaryColor(set, base), degrees);
     }
@@ -222,6 +243,7 @@ final class ArtisticIconSets {
             case CARD: return 0xFFFFFFFF;
             case NEON: return 0xFFFFFFFF;
             case GLASS: return 0xFFFFFFFF;
+            case GLOW: return 0xFFFFFFFF;
             default: return 0xFFFFFFFF;
         }
     }
@@ -232,7 +254,8 @@ final class ArtisticIconSets {
         int r = (main >> 16) & 0xFF, g = (main >> 8) & 0xFF;
         int b = main & 0xFF;
         float f = set == REDMAGIC ? 0.42f
-                : set == CARD || set == NEON || set == GLASS ? 0.66f : 0.58f;
+                : set == CARD || set == NEON || set == GLASS
+                        || set == GLOW ? 0.66f : 0.58f;
         return argb(scale(r, f), scale(g, f), scale(b, f));
     }
 
@@ -242,7 +265,8 @@ final class ArtisticIconSets {
         int r = (main >> 16) & 0xFF, g = (main >> 8) & 0xFF;
         int b = main & 0xFF;
         float t = set == APPLE ? 0.45f
-                : set == CARD || set == NEON || set == GLASS ? 0.30f : 0.38f;
+                : set == CARD || set == NEON || set == GLASS
+                        || set == GLOW ? 0.30f : 0.38f;
         return argb(blend(r, 255, t), blend(g, 255, t),
                 blend(b, 255, t));
     }
