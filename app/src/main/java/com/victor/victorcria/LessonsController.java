@@ -420,12 +420,10 @@ final class LessonsController {
 
     private void styleLessonChip(Button chip, String label, boolean selected) {
         if (chip == null) return; // chips recolhidos p/ submenu
-        host.applyAppIcon(chip, label, 24,
-                selected ? Ui.ACCENT : Ui.SURFACE_ALT);
-        chip.setTextColor(ColorUtil.contrastText(
-                selected ? Ui.ACCENT : Ui.SURFACE_ALT));
-        chip.setBackground(host.actionButtonBg(
-                selected ? Ui.ACCENT : Ui.SURFACE_ALT, 20, selected));
+        host.applyAppIcon(chip, label, 24, 0);
+        chip.setTextColor(UiChrome.looseInk(selected));
+        chip.setTypeface(Appearance.typeface(selected));
+        chip.setBackground(host.actionButtonBg(0, 20, selected));
     }
 
     private void fillLessonCards(LinearLayout box) {

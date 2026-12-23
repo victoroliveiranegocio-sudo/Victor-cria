@@ -324,12 +324,10 @@ final class ColorsController {
         for (int i = 0; i < cv.topicChips.size() && i < topics.length; i++) {
             Button chip = cv.topicChips.get(i);
             boolean sel = topic == i;
-            host.applyAppIcon(chip, topics[i], 24,
-                    sel ? Ui.ACCENT : Ui.SURFACE_ALT);
-            chip.setTextColor(ColorUtil.contrastText(
-                    sel ? Ui.ACCENT : Ui.SURFACE_ALT));
-            chip.setBackground(host.actionButtonBg(
-                    sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20, sel));
+            host.applyAppIcon(chip, topics[i], 24, 0);
+            chip.setTextColor(UiChrome.looseInk(sel));
+            chip.setTypeface(Appearance.typeface(sel));
+            chip.setBackground(host.actionButtonBg(0, 20, sel));
         }
         boolean wheel = topic == -1 || topic == 0;
         cv.wheelSection.setVisibility(wheel ? View.VISIBLE : View.GONE);
@@ -1789,8 +1787,9 @@ final class ColorsController {
         }
         for (int ci = 0; ci < this.harmonyChips.size(); ci++) {
             boolean sel = this.customColors == null && this.harmonyIndex == ci;
-            this.harmonyChips.get(ci).setBackground(host.actionButtonBg(sel ? Ui.ACCENT : Ui.SURFACE_ALT, 20, sel));
-            this.harmonyChips.get(ci).setTextColor(sel ? Ui.ACCENT_TEXT : Ui.TEXT);
+            this.harmonyChips.get(ci).setBackground(host.actionButtonBg(0, 20, sel));
+            this.harmonyChips.get(ci).setTextColor(UiChrome.looseInk(sel));
+            this.harmonyChips.get(ci).setTypeface(Appearance.typeface(sel));
         }
         // Mesclas da combinação acompanham roda, brilho e harmonia em tempo real:
         // 4 quadros com possibilidades diferentes. Monocromática não mostra

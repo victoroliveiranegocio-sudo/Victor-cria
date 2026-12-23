@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.35.2
+- Botoes sem caixa nem borda: so icone e nome resumido.
+
 ## 3.35.1
 - Painel sem aba cortada, sem contorno, capa mesclada em blur,
   rodape maior e layout novo sustentado.

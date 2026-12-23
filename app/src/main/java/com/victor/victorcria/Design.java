@@ -113,7 +113,7 @@ final class Design {
 
     /** Elevação máxima de cartão flutuante: sombra curta e macia,
      *  nunca o bloco flutuando alto sobre a tela. */
-    static final int FLOAT_ELEVATION_DP = 8;
+    static final int FLOAT_ELEVATION_DP = 0;
 
     // ---- bordas: nenhuma, em nenhum botão -------------------------
     /** Sem contorno em botão de ação, ícone, submenu ou diálogo:
@@ -127,6 +127,11 @@ final class Design {
         return 0;
     }
     /** Sem borda, sem alfa de borda: sempre zero. */
+    /** Botao de acao sem caixa/cartao: so icone solto e nome
+     *  resumido sobre o fundo/desfoque, em menu, painel,
+     *  submenu e dialogo. Selecao se le por icone maior,
+     *  negrito e cor de destaque legivel, nunca por caixa. */
+    static final boolean LOOSE_ACTION_BUTTON = true;
     static int actionBorderAlpha(boolean selected) {
         return 0;
     }

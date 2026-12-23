@@ -118,20 +118,29 @@ must "PDF avanço com deslocamento exato entre faixas" "pendingReaderOldOffset" 
 check "PDF sem shift pela página anterior (repetia página)" "readerPrevSize + (this.readerPrevSize" ReaderController.java
 must "ícone adaptativo à superfície real" "ensureContrast" AppIcons.java
 check "ícone sem sombra/halo em volta do glifo" "setShadowLayer" AppIcons.java
-must "botão passa a superfície ao ícone" "z ? Ui.ACCENT : Ui.SURFACE_ALT" UiChrome.java
+must "botao solto icone adapta ao fundo" "sem caixa: icone adapta ao fundo real" UiChrome.java
 must "botão só de ícone sem borda/caixa em volta do glifo" "iconOnlyBg" UiChrome.java
 check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" MiniPlayerViews.java
 check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
 # SEM contorno em nenhum botao/submenu/dialogo (nem a antiga
 # borda fina de acao): separacao so por tom, sombra e desfoque:
-must "botao de acao sem contorno" "SEM contorno" UiChrome.java
+must "botao de acao sem contorno" "SEM caixa, SEM cartão e SEM" UiChrome.java
 check "sem stroke de borda no botao" "setStroke" UiChrome.java
 must "politica borda icone zero" "ICON_BORDER_DP = 0" Design.java
 must "politica borda acao zero" "ACTION_BORDER_DP = 0" Design.java
-must "fabrica botao grande sem contorno" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z)" UiChrome.java
-must "fabrica chip sem contorno" "actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z)" UiChrome.java
-must "dialogo botao de acao sem contorno" "b.setBackground(actionButtonBg(host," UiChrome.java
+must "fabrica botao grande sem caixa" "actionButtonBg(host, 0, 18, z)" UiChrome.java
+must "fabrica chip sem caixa" "actionButtonBg(host, 0, 20, z)" UiChrome.java
+must "dialogo botao sem caixa" "b.setBackground(actionButtonBg(host, 0, 20, positive))" UiChrome.java
+must "botao de acao so icone e nome" "SEM caixa, SEM cartão e SEM" UiChrome.java
+must "politica botao solto" "LOOSE_ACTION_BUTTON = true" Design.java
+check "acao sem superficie atras" "return roundedBg(host, fill" UiChrome.java
+check "manual sem caixa de destaque" "actionButtonBg(z2 ? Ui.SELECT" BoardViews.java
+check "cores sem caixa de destaque" "actionButtonBg(sel ? Ui.ACCENT" ColorsController.java
+must "recentes sem caixa" "sem caixa/cartao: icone ou miniatura" HomeRecents.java
+check "recentes cartao sem superficie" "card.setBackground(host.roundedBg(Ui.SURFACE, 20))" HomeRecents.java
+check "loja opcao sem caixa" "card.setBackground(host.roundedBg(active" ThemeStore.java
+must "sem sombra desenhando borda" "FLOAT_ELEVATION_DP = 0" Design.java
 must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
 check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
 check "rodape sem pilula atras do icone ativo" "host.roundedBg(bg, 22)" BottomNav.java

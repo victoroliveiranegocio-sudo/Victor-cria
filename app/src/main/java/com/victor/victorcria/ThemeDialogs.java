@@ -328,10 +328,12 @@ final class ThemeDialogs {
         final Runnable[] refreshPreview = new Runnable[1];
         final Runnable[] pendingRefresh = new Runnable[1];
         refreshPreview[0] = () -> {
-            sharpBtn.setBackground(host.actionButtonBg(blur[0] <= 0 ? Ui.ACCENT : Ui.SURFACE_ALT, 20, blur[0] <= 0));
-            sharpBtn.setTextColor(blur[0] <= 0 ? Ui.ACCENT_TEXT : Ui.TEXT);
-            blurBtn.setBackground(host.actionButtonBg(blur[0] > 0 ? Ui.ACCENT : Ui.SURFACE_ALT, 20, blur[0] > 0));
-            blurBtn.setTextColor(blur[0] > 0 ? Ui.ACCENT_TEXT : Ui.TEXT);
+            sharpBtn.setBackground(host.actionButtonBg(0, 20, blur[0] <= 0));
+            sharpBtn.setTextColor(UiChrome.looseInk(blur[0] <= 0));
+            sharpBtn.setTypeface(Appearance.typeface(blur[0] <= 0));
+            blurBtn.setBackground(host.actionButtonBg(0, 20, blur[0] > 0));
+            blurBtn.setTextColor(UiChrome.looseInk(blur[0] > 0));
+            blurBtn.setTypeface(Appearance.typeface(blur[0] > 0));
             info.setText(!host.hasPendingThemePhoto() && !host.store.hasThemePhoto()
                     ? "Escolha uma foto: ela vira o fundo do app e as cores combinam com ela."
                     : blur[0] <= 0

@@ -564,7 +564,7 @@ final class ThemeStore {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(10));
-        card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+        card.setBackground(UiChrome.looseButtonBg(host.dp(18))); // sem caixa: mockup + nome soltos
         String profileName = host.store.profileName == null
                 || host.store.profileName.trim().isEmpty()
                 ? "Victor" : host.store.profileName.trim();
@@ -576,18 +576,18 @@ final class ThemeStore {
                 profileName, profileFocus, effectiveInstalledFontId);
         card.addView(preview, new LinearLayout.LayoutParams(-1, -2));
         TextView name = host.text(preset.name + (active ? "  ✓" : ""), 15.0f,
-                active ? Ui.ACCENT_TEXT : Ui.TEXT, true);
+                active ? UiChrome.looseInk(true) : Ui.TEXT, true);
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setPadding(0, host.dp(8), 0, 0);
         card.addView(name);
         TextView desc = host.text(preset.desc, 11.5f,
-                active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false);
+                active ? UiChrome.looseInk(true) : Ui.TEXT_DIM, false);
         desc.setMaxLines(3);
         desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(desc);
         if (active) {
-            TextView badge = host.text("Em uso", 11.0f, Ui.ACCENT_TEXT, true);
+            TextView badge = host.text("Em uso", 11.0f, UiChrome.looseInk(true), true);
             badge.setPadding(0, host.dp(4), 0, 0);
             card.addView(badge);
         }
@@ -664,7 +664,7 @@ final class ThemeStore {
                     Appearance.installedIconPackId = "";
                     chip.setCompoundDrawables(AppIcons.forGlyph(
                             AppIcons.PALETTE, host.dp(30),
-                            selected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                            0),
                             null, null, null);
                     chip.setCompoundDrawablePadding(host.dp(10));
                 } finally {
@@ -918,7 +918,7 @@ final class ThemeStore {
                     if (shown >= 4) break;
                     android.graphics.drawable.Drawable d = AppIcons.forGlyph(
                             IconPack.glyphForKey(key), host.dp(28),
-                            selected ? Ui.ACCENT : Ui.SURFACE_ALT);
+                            0);
                     android.widget.ImageView preview =
                             new android.widget.ImageView(host);
                     preview.setImageDrawable(d);
@@ -1105,10 +1105,9 @@ final class ThemeStore {
             LinearLayout card = new LinearLayout(host);
             card.setOrientation(1);
             card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
-            card.setBackground(host.roundedBg(
-                    selected ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+            card.setBackground(UiChrome.looseButtonBg(host.dp(18))); // sem caixa
             card.addView(host.text(pack.name + (selected ? "  ✓ em uso" : ""),
-                    15.0f, selected ? Ui.ACCENT_TEXT : Ui.TEXT, true));
+                    15.0f, selected ? UiChrome.looseInk(true) : Ui.TEXT, true));
             // amostra: até 8 glifos de verdade do pacote, sem aplicar
             LinearLayout sample = new LinearLayout(host);
             sample.setOrientation(0);
@@ -1122,7 +1121,7 @@ final class ThemeStore {
                             new android.widget.ImageView(host);
                     preview.setImageDrawable(AppIcons.forGlyph(
                             IconPack.glyphForKey(key), host.dp(30),
-                            selected ? Ui.ACCENT : Ui.SURFACE_ALT));
+                            0));
                     LinearLayout.LayoutParams pvLp =
                             new LinearLayout.LayoutParams(
                                     host.dp(30), host.dp(30));
@@ -1139,7 +1138,7 @@ final class ThemeStore {
                     + IconCatalog.ENTRIES.length + " funções do app"
                     + (pack.keys.size() < IconCatalog.ENTRIES.length
                             ? "; nas faltantes fica o desenho atual." : "."),
-                    12.0f, selected ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
+                    12.0f, selected ? UiChrome.looseInk(true) : Ui.TEXT_DIM, false));
             LinearLayout actions = new LinearLayout(host);
             actions.setOrientation(0);
             actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -1407,7 +1406,7 @@ final class ThemeStore {
             row.setOrientation(0);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             row.setPadding(host.dp(10), host.dp(8), host.dp(10), host.dp(8));
-            row.setBackground(host.roundedBg(Ui.SURFACE_ALT, 14));
+            row.setBackground(UiChrome.looseButtonBg(host.dp(14))); // sem caixa: icone + nome
             // glifo desenhado atual da função (identificação visual)
             String savedPack = Appearance.installedIconPackId;
             android.widget.ImageView preview = new android.widget.ImageView(host);
@@ -1415,7 +1414,7 @@ final class ThemeStore {
                 Appearance.installedIconPackId = "";
                 preview.setImageDrawable(AppIcons.forGlyph(
                         IconPack.glyphForKey(entry.key), host.dp(32),
-                        Ui.SURFACE_ALT));
+                        0));
             } finally {
                 Appearance.installedIconPackId = savedPack;
             }
@@ -1816,7 +1815,7 @@ final class ThemeStore {
         card.setOrientation(0);
         card.setGravity(android.view.Gravity.CENTER_VERTICAL);
         card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
-        card.setBackground(host.roundedBg(active ? Ui.SELECT : Ui.SURFACE_ALT, 18));
+        card.setBackground(UiChrome.looseButtonBg(host.dp(18))); // sem caixa: mockup + nome soltos
         android.widget.ImageView preview = new android.widget.ImageView(host);
         preview.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         LinearLayout.LayoutParams pvLp =
@@ -1860,11 +1859,11 @@ final class ThemeStore {
         LinearLayout texts = new LinearLayout(host);
         texts.setOrientation(1);
         texts.addView(host.text(item.name + (active ? "  ✓" : ""), 15.0f,
-                active ? Ui.ACCENT_TEXT : Ui.TEXT, true));
+                active ? UiChrome.looseInk(true) : Ui.TEXT, true));
         texts.addView(host.text(item.builtin
                         ? "Pré-instalado · " + item.prompt
                         : (item.prompt.isEmpty() ? "Guardado por você" : item.prompt),
-                12.0f, active ? Ui.ACCENT_TEXT : Ui.TEXT_DIM, false));
+                12.0f, active ? UiChrome.looseInk(true) : Ui.TEXT_DIM, false));
         card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
         if (!item.builtin) {
             Button remove = host.chip("Apagar", false);

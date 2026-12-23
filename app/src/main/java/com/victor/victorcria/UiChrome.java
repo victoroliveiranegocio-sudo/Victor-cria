@@ -88,12 +88,46 @@ final class UiChrome {
     }
 
     static Drawable iconOnlyBg() {
+        return looseButtonBg(Design.RADIUS_OVAL);
+    }
+
+    /** Fundo de botao de acao SEM caixa/cartao/contorno: so o
+     *  icone solto e o nome resumido sobre o fundo/desfoque.
+     *  A mascara invisivel so recorta o ripple do toque; em
+     *  repouso nao ha forma nenhuma em volta do glifo/rotulo. */
+    static Drawable looseButtonBg(int radiusDp) {
         GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.OVAL);
+        if (radiusDp >= Design.RADIUS_OVAL) {
+            mask.setShape(GradientDrawable.OVAL);
+        } else {
+            mask.setCornerRadius(radiusDp);
+        }
         mask.setColor(Color.WHITE);
         return new RippleDrawable(
                 ColorStateList.valueOf(ColorUtil.withAlpha(Ui.TEXT, 36)),
                 new ColorDrawable(Color.TRANSPARENT), mask);
+    }
+
+    /** Cor legivel derivada de uma cor de destaque/prioridade
+     *  sobre o fundo real, sem precisar de caixa colorida atras:
+     *  clareia/escurece o tom ate contrastar com o fundo. */
+    static int readableOn(int bg, int color) {
+        int out = color;
+        for (int i = 0; i < 12
+                && ColorUtil.contrastRatio(out, bg) < 4.5f; i++) {
+            out = ColorUtil.toneOf(out,
+                    ColorUtil.luminance(bg) > 0.55f ? -0.06f : 0.06f);
+        }
+        return ColorUtil.contrastRatio(out, bg) >= 3.0f ? out
+                : ColorUtil.contrastText(bg);
+    }
+
+    /** Tinta do botao solto: comum legivel sobre o fundo real;
+     *  selecionado na cor de destaque legivel + negrito. */
+    static int looseInk(boolean selected) {
+        int bg = AppIcons.effectiveBg();
+        return selected ? readableOn(bg, Ui.ACCENT)
+                : ColorUtil.contrastText(bg);
     }
 
     /** Botão da fábrica comum: ao entrar numa pilha/fileira ele
@@ -240,16 +274,14 @@ final class UiChrome {
         // ícone adaptativo à superfície real do botão (selecionado =
         // destaque, que pode ser claro: glifo branco sumiria nele);
         // só ícone não tem superfície: adapta ao fundo da tela
+        // sem caixa: icone adapta ao fundo real, nao a superficie
         applyAppIcon(host, button, str,
-                Design.iconBaseDp(true, iconOnly, z),
-                iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
+                Design.iconBaseDp(true, iconOnly, z), 0);
         button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
-        button.setTypeface(Appearance.typeface(false));
+        button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
-        button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
-                : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
-        button.setBackground(iconOnly ? iconOnlyBg()
-                : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 18, z));
+        button.setTextColor(looseInk(z));
+        button.setBackground(actionButtonBg(host, 0, 18, z));
         button.setElevation(0); // vidro fosco, sem contorno nenhum
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(Math.max(
@@ -390,15 +422,12 @@ final class UiChrome {
         button.selectedBtn = z;
         button.iconBaseDp = Design.iconBaseDp(false, iconOnly, z);
         applyAppIcon(host, button, str,
-                Design.iconBaseDp(false, iconOnly, z),
-                iconOnly ? 0 : (z ? Ui.ACCENT : Ui.SURFACE_ALT));
+                Design.iconBaseDp(false, iconOnly, z), 0);
         button.setTextSize(Design.TYPE_SECONDARY * Appearance.fontScaleFactor(false));
-        button.setTypeface(Appearance.typeface(false));
+        button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
-        button.setTextColor(iconOnly ? ColorUtil.contrastText(AppIcons.effectiveBg())
-                : ColorUtil.contrastText(z ? Ui.ACCENT : Ui.SURFACE_ALT));
-        button.setBackground(iconOnly ? iconOnlyBg()
-                : actionButtonBg(host, z ? Ui.ACCENT : Ui.SURFACE_ALT, 20, z));
+        button.setTextColor(looseInk(z));
+        button.setBackground(actionButtonBg(host, 0, 20, z));
         button.setElevation(0);
         button.setStateListAnimator(null);
         button.setMinHeight(host.touchDp(Math.max(
@@ -467,17 +496,15 @@ final class UiChrome {
         return host.monoGradient(Ui.BG, 0);
     }
 
-    /** Fundo do botão de ação (com texto): superfície do tema na
-     *  forma escolhida na loja (quadrada/arredondada/suave, via
-     *  Appearance.radiusFor dentro de roundedBg), SEM contorno:
-     *  a separação do fundo é só o degrau de tom do gradiente
-     *  (selecionado no tom de destaque, comum no tom da
-     *  superfície), a sombra macia e o desfoque. Nenhum botão,
-     *  submenu ou diálogo desenha linha de borda. */
-    static GradientDrawable actionButtonBg(MainActivity host, int fill,
-                                           int baseRadiusDp,
-                                           boolean selected) {
-        return roundedBg(host, fill, baseRadiusDp);
+    /** Fundo do botão de ação: SEM caixa, SEM cartão e SEM
+     *  contorno — só ícone solto e nome resumido sobre o
+     *  fundo/desfoque. O preenchimento antigo (superfície/
+     *  destaque) nao desenha mais forma nenhuma; selecao se
+     *  le por icone maior, negrito e tinta de destaque. */
+    static Drawable actionButtonBg(MainActivity host, int fill,
+                                   int baseRadiusDp,
+                                   boolean selected) {
+        return looseButtonBg(host.dp(Appearance.radiusFor(baseRadiusDp)));
     }
 
     static GradientDrawable roundedBg(MainActivity host, int i, int i2) {
@@ -1073,6 +1100,8 @@ final class UiChrome {
         if (v instanceof TextView) {
             TextView tv = (TextView) v;
             boolean plainButton = v instanceof Button
+                    && !(v instanceof VcButton
+                            && ((VcButton) v).selectedBtn)
                     && (v.getBackground() == null
                         || v.getBackground() instanceof RippleDrawable);
             if (!(v instanceof Button) || plainButton) {
@@ -1197,10 +1226,15 @@ final class UiChrome {
                 Button b = dialog.getButton(which);
                 if (b != null) {
                     b.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
-                    b.setTextColor(popupInk());
-                    b.setBackground(actionButtonBg(host,
-                            popupCardColor(host), 20,
-                            which == DialogInterface.BUTTON_POSITIVE));
+                    boolean positive =
+                            which == DialogInterface.BUTTON_POSITIVE;
+                    b.setTextColor(positive
+                            ? readableOn(popupCardColor(), Ui.ACCENT)
+                            : popupInk());
+                    b.setTypeface(Appearance.typeface(positive));
+                    b.setElevation(0);
+                    b.setStateListAnimator(null);
+                    b.setBackground(actionButtonBg(host, 0, 20, positive));
                     standardButtonText(host, b, false, false);
                 }
             }

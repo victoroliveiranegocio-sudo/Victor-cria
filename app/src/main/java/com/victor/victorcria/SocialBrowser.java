@@ -962,8 +962,9 @@ final class SocialBrowser {
             str = "▦  Grade 6×6";
         }
         button.setText(str);
-        host.socialDenseButton.setTextColor(denseColumnsFor > 2 ? Ui.ACCENT_TEXT : Ui.TEXT);
-        host.socialDenseButton.setBackground(host.actionButtonBg(denseColumnsFor > 2 ? Ui.ACCENT : Ui.SURFACE_ALT, 18, denseColumnsFor > 2));
+        host.socialDenseButton.setTextColor(UiChrome.looseInk(denseColumnsFor > 2));
+        host.socialDenseButton.setTypeface(Appearance.typeface(denseColumnsFor > 2));
+        host.socialDenseButton.setBackground(host.actionButtonBg(0, 18, denseColumnsFor > 2));
     }
 
     static void saveDenseColumns(MainActivity host, String str, int i) {

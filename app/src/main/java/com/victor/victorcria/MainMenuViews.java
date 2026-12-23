@@ -1009,12 +1009,11 @@ final class MainMenuViews {
         int listH = Math.max(58, Math.min(actions.size() * Math.max(84, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 40),
                 MenuNavigation.submenuMaxHeightDp(screenHDp) - 190));
         card.addView(listScroll, new LinearLayout.LayoutParams(-1, host.dp(listH)));
-        View divider = new View(host);
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
-        divLp.setMargins(0, host.dp(6), 0, host.dp(6));
-        divider.setLayoutParams(divLp);
-        card.addView(divider);
-        refs.add(new MenuRef(divider, false, false));
+        // separador e so respiro: nenhuma linha desenhada
+        View spacer = new View(host);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(12)));
+        card.addView(spacer);
+        refs.add(new MenuRef(spacer, false, false));
         LinearLayout foot = new LinearLayout(host);
         foot.setOrientation(0);
         Button toTabs = host.chip("🧭  Abas do app", false);
@@ -1589,10 +1588,8 @@ final class MainMenuViews {
                           "🔗  Histórico de links", "💾  Backup",
                           "🛍️  Loja de temas"};
         // sem linha separadora: só o respiro marca a seção
-        View divider = new View(host);
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, host.dp(1));
-        divLp.setMargins(0, host.dp(16), 0, host.dp(4));
-        box.addView(divider, divLp);
+        View spacer = new View(host);
+        box.addView(spacer, new LinearLayout.LayoutParams(-1, host.dp(20)));
         // secao reduzida por botao tambem nos dialogos: abas so
         // aparecem ao tocar, sem alongar a janela
         final LinearLayout tabsBox = new LinearLayout(host);

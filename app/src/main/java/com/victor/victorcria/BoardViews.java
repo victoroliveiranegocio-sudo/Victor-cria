@@ -122,9 +122,10 @@ final class BoardViews {
             return;
         }
         boolean z2 = boardView.connectMode;
-        host.applyAppIcon(boardConnectButton, z2 ? "🔗 Conectando…" : "🔗 Conectar", 20, z2 ? Ui.SELECT : Ui.SURFACE_ALT);
-        boardConnectButton.setBackground(host.actionButtonBg(z2 ? Ui.SELECT : Ui.SURFACE_ALT, 18, z2));
-        boardConnectButton.setTextColor(z2 ? Ui.ACCENT_TEXT : Ui.TEXT);
+        host.applyAppIcon(boardConnectButton, z2 ? "🔗 Conectando…" : "🔗 Conectar", 20, 0);
+        boardConnectButton.setBackground(host.actionButtonBg(0, 18, z2));
+        boardConnectButton.setTextColor(UiChrome.looseInk(z2));
+        boardConnectButton.setTypeface(Appearance.typeface(z2));
     }
 
     static void pickerDialog(MainActivity host, String str, final Consumer<Store.Board> consumer) {

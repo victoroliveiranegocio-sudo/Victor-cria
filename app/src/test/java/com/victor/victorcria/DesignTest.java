@@ -63,7 +63,8 @@ public final class DesignTest {
         ok("separacao por tom sem borda",
                 Design.surfaceDepth(false) > 0.03f
                 && Design.surfaceDepth(true) > 0.025f);
-        ok("sombra curta", Design.FLOAT_ELEVATION_DP <= 8);
+        ok("sem sombra-borda", Design.FLOAT_ELEVATION_DP == 0);
+        ok("botao de acao solto sem caixa", Design.LOOSE_ACTION_BUTTON);
         ok("ícone com respiro óptico", Design.ICON_OPTICAL_SCALE < 1.30f
                 && Design.ICON_OPTICAL_SCALE > 1.0f);
         // ícones grandes: mandam na célula, sem sobrar mais

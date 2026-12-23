@@ -310,8 +310,9 @@ final class HomeRecents {
         Resolved r = resolve(host, entry);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
-        // cartão fosco do tema, sem linha de borda
-        card.setBackground(host.roundedBg(Ui.SURFACE, 20));
+        // sem caixa/cartao: icone ou miniatura e nome soltos
+        // sobre o fundo, como os botoes de acao
+        card.setBackground(UiChrome.looseButtonBg(host.dp(20)));
         card.setPadding(host.dp(14), host.dp(14),
                 host.dp(14), host.dp(14));
         card.setClickable(true);
@@ -322,7 +323,7 @@ final class HomeRecents {
         // aba/caminho fica SOLTO no cartao: sem caixinha, sem
         // moldura, sem recorte e sem botao atras dele
         if (r.thumbImage != null || r.thumbBook != null) {
-            thumbFrame.setBackground(host.roundedBg(Ui.SURFACE_ALT, 16));
+            thumbFrame.setBackground(null); // midia solta, sem caixa
             thumbFrame.setClipToOutline(true);
             thumbFrame.setOutlineProvider(
                     new android.view.ViewOutlineProvider() {
@@ -378,7 +379,7 @@ final class HomeRecents {
             icon.setImageDrawable(AppIcons.forLabel(
                     r.emojiLabel.substring(
                             0, r.emojiLabel.indexOf(' ')),
-                    host.dp(recentShownDp), Ui.SURFACE));
+                    host.dp(recentShownDp), 0));
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             icon.setClickable(false);
             icon.setFocusable(false);

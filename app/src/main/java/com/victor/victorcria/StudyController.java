@@ -604,8 +604,12 @@ final class StudyController {
         int i = 0;
         while (i < 3) {
             boolean z = iArr[0] == i;
-            buttonArr[i].setBackground(host.actionButtonBg(z ? host.PRIORITY_COLORS[i] : Ui.SURFACE_ALT, 18, z));
-            buttonArr[i].setTextColor(z ? host.PRIORITY_TEXT_COLORS[i] : Ui.TEXT_DIM);
+            buttonArr[i].setBackground(host.actionButtonBg(0, 18, z));
+            buttonArr[i].setTextColor(z
+                    ? UiChrome.readableOn(AppIcons.effectiveBg(),
+                            host.PRIORITY_COLORS[i])
+                    : UiChrome.looseInk(false));
+            buttonArr[i].setTypeface(Appearance.typeface(z));
             Button button = buttonArr[i];
             StringBuilder sb = new StringBuilder();
             sb.append(z ? "● " : "○ ");
