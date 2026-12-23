@@ -38,7 +38,16 @@ must "busca de aulas com cache" "lessonCache" NetUtil.java
 must "backup sem recomprimir mídia" "zip.setLevel(0)" BackupUtil.java
 must "adblock presente" "shouldBlock" AdBlock.java
 must "tela de início presente" "showSplashScreen" MainActivity.java
-must "loja de temas presente" "ThemeStore.show" ThemeDialogs.java
+must "cores do app como secao da loja" "buildColorsSection" ThemeDialogs.java
+must "loja como aba propria" "TAB_THEME_STORE = 11" MainActivity.java
+must "loja despachada como aba" "ThemeStore.showTab(this)" MainActivity.java
+must "loja na grade do menu" "🛍️  Loja de temas" MainMenuViews.java
+must "ordem salva ganha a loja" "normalizeTabOrder" MainMenuViews.java
+must "submenu da loja com funcoes" "case 11: // Loja de temas" MainMenuViews.java
+check "loja fora do submenu das outras abas" "host::showThemePicker" MainMenuViews.java
+check "loja sem dialogo proprio" "setTitle(\"Loja de temas\")" ThemeStore.java
+must "voltar da secao da loja um nivel" "backToSectionList" MainActivity.java
+must "retorno de download nao arranca do site" "if (host.socialWebOpen) return;" ThemeStore.java
 must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
 must "presets inspirados nas referências" "Vidro preto" Appearance.java
 must "ícones vidro escuro/pastel/fosco" "ICON_GLASS_DARK" AppIcons.java
@@ -63,7 +72,7 @@ check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImag
 must "estilo de pasta reaplicado no bind" "applyStripStyle" FolderAdapter.java
 must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore.java
 must "menu ☰ no canto superior direito" "☰ no canto superior direito" UiChrome.java
-must "abas após a linha também nos diálogos" "addTabsSection" ThemeDialogs.java
+check "cores sem secao de abas duplicada" "addTabsSection" ThemeDialogs.java
 check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
 must "glifo legível por luminância do fundo" "darkBg" AppIcons.java
 must "capa de pasta proporcional sem margem negativa" "layoutCover" FolderAdapter.java

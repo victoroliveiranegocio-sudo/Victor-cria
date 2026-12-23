@@ -350,6 +350,7 @@ public class MainActivity extends Activity {
     private static final int TAB_INSPIRATION = 7;
     private static final int TAB_HISTORY = 9;
     static final int TAB_BACKUP = 10;
+    static final int TAB_THEME_STORE = 11; // Loja de temas: aba própria do menu
     static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};
     static final int[] PRIORITY_COLORS = {-1754827, -19712, -12345273};
     static final int[] PRIORITY_TEXT_COLORS = {-1, -16777216, -1};
@@ -2130,6 +2131,8 @@ public class MainActivity extends Activity {
             tabsController.showHelpTab();
         } else if (i == TAB_BACKUP) {
             showBackupTab();
+        } else if (i == TAB_THEME_STORE) {
+            ThemeStore.showTab(this);
         } else if (i == TAB_PROFILE) {
             showProfileTab();
         } else if (i == 5) {
@@ -2577,6 +2580,12 @@ public class MainActivity extends Activity {
         this.pendingScrollY = scrollView == null ? -1 : scrollView.getScrollY();
         render();
         if (this.currentScrollView == null) this.pendingScrollY = -1;
+    }
+
+    /** Descarta a rolagem pendente (seção da loja nasce no topo). */
+    void consumePendingScroll() {
+        this.pendingScrollY = -1;
+        this.scrollRestorePendingY = -1;
     }
 
     void applyPendingScroll(ScrollView scrollView) {
@@ -3383,6 +3392,12 @@ public class MainActivity extends Activity {
             render();
             return true;
         }
+        // seção aberta da Loja de temas: voltar retorna à lista
+        // de funções da aba (um nível), sem sair da loja
+        if (this.tab == TAB_THEME_STORE && ThemeStore.hasOpenSection()) {
+            ThemeStore.backToSectionList(this);
+            return true;
+        }
         // entre telas: voltar sempre ao acesso anterior da pilha
         // (aba anterior, pasta, prancheta, lixeira, tópico), um
         // nível por aperto — nunca pula direto nem fecha
@@ -3452,9 +3467,31 @@ public class MainActivity extends Activity {
         MainMenuViews.showMainMenu(this, true);
     }
 
-    /** 🎨 Paleta do app: cores de fundo, superfícies/abas e destaque. */
+    /** Loja de temas como aba própria: entra nela sem perder a
+     *  seção aberta (retorno de seletor/download) e sem tocar na
+     *  página do site — com site aberto, quem chamou só avisa e a
+     *  página continua congelada onde parou. */
+    void openThemeStoreTab() {
+        if (this.socialWebOpen) return;
+        if (this.viewerController.open) {
+            this.viewerController.dismissOverlay();
+        }
+        if (this.readerController.readerOpen) {
+            this.readerController.closeReaderForNavigation();
+        }
+        this.trashOpen = false;
+        this.exitSelection();
+        this.reorderImagesMode = false;
+        this.reorderFoldersMode = false;
+        this.openMenus.clear();
+        this.tab = TAB_THEME_STORE;
+        this.currentTopic = null;
+        render();
+    }
+
+    /** 🎨 Cores do app moram na aba Loja de temas, como seção. */
     void showThemePicker() {
-        ThemeDialogs.showThemePicker(this);
+        ThemeStore.openSection(this, "cores");
     }
 
     /** Cor personalizada: matiz, saturação e exposição, com prévia ao vivo. */

@@ -209,6 +209,29 @@ public final class MenuMotionUpdateTest {
         ok(!MenuNavigation.showProfileHeader(2, 6), "sem cabecalho na Prancheta");
         ok(!MenuNavigation.showProfileHeader(0, 6), "sem cabecalho em Imagens");
         ok(!MenuNavigation.showProfileHeader(10, 6), "sem cabecalho no Backup");
+        ok(!MenuNavigation.showProfileHeader(11, 6), "sem cabecalho na Loja de temas");
+        // Loja de temas virou aba (11): entra depois de Cores (5)
+        // preservando a ordem salva, sem duplicar nem perder aba
+        java.util.List<Integer> antiga = java.util.Arrays.asList(
+                6, 1, 0, 2, 3, 4, 5, 7, 8, 9, 10);
+        java.util.List<Integer> comLoja =
+                MenuNavigation.normalizeTabOrder(antiga, 12, 11, 5);
+        ok(comLoja.size() == 12, "doze abas com a loja");
+        ok(comLoja.indexOf(11) == comLoja.indexOf(5) + 1,
+                "loja logo depois de Cores");
+        ok(comLoja.indexOf(6) == 0 && comLoja.indexOf(10) == 11,
+                "ordem salva preservada nas pontas");
+        java.util.List<Integer> jaTem =
+                MenuNavigation.normalizeTabOrder(comLoja, 12, 11, 5);
+        ok(jaTem.equals(comLoja), "reordenada nao duplica a loja");
+        java.util.List<Integer> padrao =
+                MenuNavigation.normalizeTabOrder(null, 12, 11, 5);
+        ok(padrao.size() == 12 && padrao.indexOf(11) == 6,
+                "padrao nasce com a loja depois de Cores");
+        java.util.List<Integer> suja = MenuNavigation.normalizeTabOrder(
+                java.util.Arrays.asList(99, 5, 5, -1, 0), 12, 11, 5);
+        ok(suja.size() == 12 && suja.indexOf(11) == 1,
+                "ordem suja limpa sem perder aba");
         ok(MenuNavigation.SPLASH_ELEVATION_DP
                 > MenuNavigation.MENU_OVERLAY_ELEVATION_DP,
                 "elevacao da splash maior que a do menu");

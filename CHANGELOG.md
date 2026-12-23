@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.24.0
+- Loja de temas como aba do menu, funcoes em submenus.
+
 ## 3.23.0
 - Cabecalho completo so no Perfil; camadas na prancheta ao
   segurar numa imagem.

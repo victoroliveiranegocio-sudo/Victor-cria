@@ -26,12 +26,14 @@ final class MainMenuViews {
         } catch (ClassCastException e) { saved = ""; }
         if (saved != null && !saved.isEmpty()) {
             for (String part : saved.split(",")) {
-                try { int v = Integer.parseInt(part.trim()); if (v >= 0 && v < 11 && !order.contains(v)) order.add(v); }
+                try { int v = Integer.parseInt(part.trim()); if (v >= 0 && v < 12 && !order.contains(v)) order.add(v); }
                 catch (Exception ignored) {}
             }
         }
-        for (int i = 0; i < 11; i++) if (!order.contains(i)) order.add(i);
-        return order;
+        // Loja de temas virou aba: entra depois de Cores sem
+        // bagunçar a ordem que o usuário já tinha reordenado
+        return MenuNavigation.normalizeTabOrder(order, 12,
+                MainActivity.TAB_THEME_STORE, 5);
     }
 
     static void saveMenuOrder(MainActivity host, java.util.List<Integer> order) {
@@ -506,7 +508,8 @@ final class MainMenuViews {
             return host.currentBoard.name;
         }
         String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores",
-                "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup"};
+                "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup",
+                "Loja de temas"};
         return (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
     }
 
@@ -523,6 +526,9 @@ final class MainMenuViews {
         }
         if (host.readerController.readerOpen) {
             host.readerController.closeReaderForNavigation();
+        }
+        if (tabIndex == MainActivity.TAB_THEME_STORE) {
+            ThemeStore.resetSection();
         }
         host.trashOpen = false;
         host.exitSelection();
@@ -735,12 +741,10 @@ final class MainMenuViews {
                 a.add(new MenuAction("🌈  Todas as seções",
                         host.colorsController.colorsTopic == -1,
                         () -> { host.colorsController.colorsTopic = -1; host.render(); }));
-                a.add(MenuAction.stay("🛍️  Loja de temas", false, host::showThemePicker));
                 break;
             case 6: // Perfil
                 a.add(MenuAction.stay("🖼️  Foto de capa", false, host::askCoverSource));
                 a.add(MenuAction.stay("👤  Foto de perfil", false, host::pickProfilePhoto));
-                a.add(MenuAction.stay("🛍️  Loja de temas", false, host::showThemePicker));
                 a.add(new MenuAction("♿  Acessibilidade", host.accessibilityOn(),
                         () -> host.setAccessibilityOn(!host.accessibilityOn())));
                 a.add(new MenuAction("🗑️  Lixeira", false,
@@ -756,6 +760,28 @@ final class MainMenuViews {
                 a.add(new MenuAction("↻  Atualizar lista", false, host::render));
                 a.add(new MenuAction("🌐  Sites salvos no Perfil", false,
                         () -> goTab(host, MainActivity.TAB_PROFILE)));
+                break;
+            case 11: // Loja de temas: funções em submenus
+                a.add(new MenuAction("🎨  Temas prontos", false,
+                        () -> ThemeStore.openSection(host, "temas")));
+                a.add(new MenuAction("🎨  Cores do app", false,
+                        () -> ThemeStore.openSection(host, "cores")));
+                a.add(new MenuAction("Forma dos botões e cartões", false,
+                        () -> ThemeStore.openSection(host, "dim-0")));
+                a.add(new MenuAction("Estilo de ícones", false,
+                        () -> ThemeStore.openSection(host, "dim-1")));
+                a.add(new MenuAction("Fonte", false,
+                        () -> ThemeStore.openSection(host, "dim-2")));
+                a.add(new MenuAction("Pastas", false,
+                        () -> ThemeStore.openSection(host, "dim-3")));
+                a.add(new MenuAction("Transição de telas", false,
+                        () -> ThemeStore.openSection(host, "dim-4")));
+                a.add(new MenuAction("🖼️  Fundo da tela", false,
+                        () -> ThemeStore.openSection(host, "dim-5")));
+                a.add(new MenuAction("✨  Geração por IA", false,
+                        () -> ThemeStore.openSection(host, "geracao-ia")));
+                a.add(new MenuAction("Tela de início", false,
+                        () -> ThemeStore.openSection(host, "dim-6")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
@@ -783,13 +809,11 @@ final class MainMenuViews {
                         () -> UpdateUtil.checkMuseUpdate(host, true)));
                 a.add(MenuAction.stay("🧹  Limpar cache", false, () -> BackupViews.askClearCache(host)));
                 break;
-            default: // Ajuda e demais: loja/tela cheia vêm dos globais abaixo
+            default: // Ajuda e demais: tela cheia vem do global abaixo
                 break;
         }
-        // globais úteis em qualquer tela (sem duplicar onde já estão)
-        if (host.tab != 6 && host.tab != 5) {
-            a.add(MenuAction.stay("🛍️  Loja de temas", false, host::showThemePicker));
-        }
+        // global útil em qualquer tela (a Loja de temas é aba do
+        // menu agora, não função espalhada no submenu das outras)
         a.add(new MenuAction(host.appFullscreen ? "👁️  Sair da tela cheia" : "👁️  Tela cheia",
                 host.appFullscreen, host::toggleAppFullscreen));
         return a;
@@ -1027,7 +1051,7 @@ final class MainMenuViews {
         host.menuSettledOnce = false;
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
                           "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda", "🔗  Histórico de links",
-                          "💾  Backup"};
+                          "💾  Backup", "🛍️  Loja de temas"};
         // empilhado sobre o submenu, reaproveita o desfoque dele:
         // recapturar pegaria o submenu e reciclava o bitmap em uso
         final MenuBackdrop backdrop = stacked
@@ -1499,7 +1523,8 @@ final class MainMenuViews {
     static void addTabsSection(MainActivity host, LinearLayout box, Runnable beforeNavigate) {
         String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
                           "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda",
-                          "🔗  Histórico de links", "💾  Backup"};
+                          "🔗  Histórico de links", "💾  Backup",
+                          "🛍️  Loja de temas"};
         View divider = new View(host);
         divider.setBackgroundColor(
                 ColorUtil.withAlpha(UiChrome.popupInk(), 34));

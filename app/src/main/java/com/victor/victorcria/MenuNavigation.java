@@ -56,6 +56,38 @@ final class MenuNavigation {
         return tab == profileTab;
     }
 
+    /** Ordem das abas com aba nova: a ordem salva do usuário é
+     *  preservada e a aba que ainda não existia entra depois da
+     *  aba de referência (Loja de temas depois de Cores), sem
+     *  duplicar nem perder nenhuma; depois ela reordena como as
+     *  demais, segurando a alça. Lógica pura, testável. */
+    static List<Integer> normalizeTabOrder(List<Integer> saved,
+                                           int tabCount, int newTab,
+                                           int afterTab) {
+        List<Integer> order = new ArrayList<>();
+        if (saved != null) {
+            for (Integer v : saved) {
+                if (v != null && v >= 0 && v < tabCount
+                        && !order.contains(v)) order.add(v);
+            }
+        }
+        if (order.isEmpty()) {
+            for (int i = 0; i < tabCount; i++) {
+                if (i != newTab) order.add(i);
+            }
+        }
+        if (!order.contains(newTab) && newTab >= 0
+                && newTab < tabCount) {
+            int at = order.indexOf(afterTab);
+            if (at >= 0) order.add(at + 1, newTab);
+            else order.add(newTab);
+        }
+        for (int i = 0; i < tabCount; i++) {
+            if (!order.contains(i)) order.add(i);
+        }
+        return order;
+    }
+
     private final List<Integer> levels = new ArrayList<>();
 
     int levelDepth() { return levels.size(); }

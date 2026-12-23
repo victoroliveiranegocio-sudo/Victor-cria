@@ -712,7 +712,7 @@ final class UiChrome {
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         avatar.setOnClickListener(v -> { host.tab = MainActivity.TAB_PROFILE; host.currentTopic = null; host.render(); });
         bar.addView(avatar);
-        String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores", "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup"};
+        String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores", "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup", "Loja de temas"};
         String title = (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
         LinearLayout titleBox = new LinearLayout(host);
         titleBox.setOrientation(1);
@@ -730,8 +730,7 @@ final class UiChrome {
                 : ColorUtil.blend(AppIcons.effectiveBg(), Ui.SURFACE, 0.18f);
         titleView.setTextColor(ColorUtil.contrastText(headerBg));
         subView.setTextColor(ColorUtil.dimText(headerBg));
-        // loja de temas e tela cheia moram no submenu ☰: o
-        // cabeçalho fica limpo, só avatar, título e ☰
+        // cabeçalho limpo, só avatar, título e ☰
         // ☰ no canto superior direito: submenu da aba em pop-up de canto
         Button menu = chip(host, "☰", false);
         refreshIconBg(host, menu, headerBg);

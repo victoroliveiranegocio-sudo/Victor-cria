@@ -141,7 +141,12 @@ import java.util.function.ToLongFunction;
 final class ThemeDialogs {
     private ThemeDialogs() { }
 
-    static void showThemePicker(MainActivity host) {
+    /** Seção "Cores do app" da aba Loja de temas: cores rápidas,
+     *  tema por foto e cor personalizada, sem diálogo próprio —
+     *  a loja é a casa dela agora. */
+    static void buildColorsSection(MainActivity host, LinearLayout box,
+                                   Runnable refresh) {
+        box.addView(host.text("🎨 Cores do app", 17.0f, Ui.TEXT, true));
         String[][] themes = {
             {"⚫ Preto clássico", "#000000", "#161616", "#FFFFFF"},
             {"🟣 Roxo necromante", "#12081F", "#241040", "#B388FF"},
@@ -162,21 +167,6 @@ final class ThemeDialogs {
             {"🪻 Lavanda clara", "#EDE7F6", "#FFFFFF", "#5E35B1"},
             {"❄️ Branco gelo", "#ECEFF1", "#FFFFFF", "#0277BD"}
         };
-        LinearLayout box = new LinearLayout(host);
-        box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        final AlertDialog[] holder = new AlertDialog[1];
-        Button store = host.bigButton("Loja de temas", true);
-        store.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-        store.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        LinearLayout.LayoutParams storeLp = new LinearLayout.LayoutParams(-1, host.dp(56));
-        storeLp.bottomMargin = host.dp(10);
-        store.setLayoutParams(storeLp);
-        store.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            ThemeStore.show(host);
-        });
-        box.addView(store);
         // secao reduzida por botao: 18 cores so ao tocar
         final LinearLayout colorsBox = new LinearLayout(host);
         colorsBox.setOrientation(1);
@@ -210,7 +200,6 @@ final class ThemeDialogs {
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> {
                 host.saveTheme(t[1], t[2], t[3]);
-                if (holder[0] != null) holder[0].dismiss();
                 host.toast("Tema aplicado: " + t[0]);
                 host.render();
             });
@@ -221,30 +210,14 @@ final class ThemeDialogs {
         LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, host.dp(52));
         photoLp.bottomMargin = host.dp(6);
         photoTheme.setLayoutParams(photoLp);
-        photoTheme.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            showPhotoTheme(host);
-        });
+        photoTheme.setOnClickListener(v -> showPhotoTheme(host));
         box.addView(photoTheme);
         Button custom = host.bigButton("🎛️ Cor personalizada", true);
-        custom.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            showCustomTheme(host);
-        });
+        custom.setOnClickListener(v -> showCustomTheme(host));
         box.addView(custom);
         box.addView(host.text("Vale para o app inteiro e fica salvo.", 12.0f, Ui.TEXT_DIM, false));
-        // continuidade: depois da linha, as abas do app (como no menu ☰)
-        MainMenuViews.addTabsSection(host, box, () -> {
-            if (holder[0] != null) holder[0].dismiss();
-        });
-        ScrollView themeScroll = new ElasticScrollView(host);
-        themeScroll.addView(box);
-        holder[0] = NotesDialog.showSmooth(host.themedDialog()
-            .setTitle("🎨 Cores do app")
-            .setView(themeScroll)
-            .setNegativeButton("✕ Fechar", null)
-            .create(), themeScroll);
     }
+
 
     static void showCustomTheme(MainActivity host) {
         LinearLayout box = new LinearLayout(host);

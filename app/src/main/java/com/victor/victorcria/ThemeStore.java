@@ -53,33 +53,69 @@ final class ThemeStore {
     private static boolean storeFirstBuild = true;
     private static boolean storeScrollToTop = false;
 
+    /** Retorno de seletor/download/link: volta para a aba da
+     *  loja na mesma seção. Com site aberto não arranca o usuário
+     *  da página (congelada onde parou): o aviso já foi dado e a
+     *  loja espera na aba dela, no menu. */
     static void show(MainActivity host) {
+        if (host.socialWebOpen) return;
+        host.openThemeStoreTab();
+    }
+
+    static boolean hasOpenSection() { return openSection != null; }
+
+    /** Tocar na aba pelo menu nasce na lista de funções. */
+    static void resetSection() {
+        openSection = null;
+        shownSection = null;
+        storeScrollToTop = true;
+        savedStoreScrollY = 0;
+    }
+
+    /** Abre uma seção da loja (submenu ☰ da aba, Cores do app). */
+    static void openSection(MainActivity host, String section) {
+        openSection = section;
+        storeScrollToTop = true;
+        show(host);
+    }
+
+    /** Voltar de uma seção: desce um nível, para a lista. */
+    static void backToSectionList(MainActivity host) {
+        openSection = null;
+        storeScrollToTop = true;
+        host.render();
+    }
+
+    /** Aba Loja de temas: tela própria, funções em seções
+     *  reduzidas por botão; tocar abre só aquela seção e voltar
+     *  retorna à lista, um nível, a 0,80x. */
+    static void showTab(MainActivity host) {
         Appearance.load(host);
+        host.clearContentFrame();
+        LinearLayout screenLayout = host.screenLayout();
+        screenLayout.addView(host.tabsHeader());
         ScrollView scroll = new ElasticScrollView(host);
+        host.currentScrollView = scroll;
         scroll.setOnScrollChangeListener(
                 (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(32));
         scroll.addView(box);
-        final AlertDialog[] dialogHolder = new AlertDialog[1];
-        AlertDialog dialog = host.themedDialog()
-                .setTitle("Loja de temas")
-                .setView(scroll)
-                .setNegativeButton("✕ Fechar", null)
-                .show();
-        dialogHolder[0] = dialog;
+        screenLayout.addView(scroll,
+                new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        host.contentFrame.addView(screenLayout);
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
             int y = storeScrollToTop ? 0
                     : Math.max(scroll.getScrollY(), savedStoreScrollY);
             storeScrollToTop = false;
             if (y == 0) savedStoreScrollY = 0;
-            build(host, box, refresh[0], () -> {
-                if (dialogHolder[0] != null) dialogHolder[0].dismiss();
-            });
+            // sem diálogo para fechar: seletor/download/share abrem
+            // por cima da aba e cancelar retorna a ela, na seção
+            build(host, box, refresh[0], () -> { });
             // troca de seção desliza no sentido do caminho (ida
-            // entra da direita, volta da esquerda), a 0,75 e sem
+            // entra da direita, volta da esquerda), a 0,80x e sem
             // esconder a loja; aplicar dentro da seção não anima
             if (!storeFirstBuild && !host.animationsReduced()
                     && (openSection == null ? shownSection != null
@@ -100,8 +136,13 @@ final class ThemeStore {
             scroll.scrollTo(0, y);
             scroll.post(() -> scroll.scrollTo(0, y));
         };
+        boolean topped = storeScrollToTop;
         refresh[0].run();
-        scroll.post(() -> scroll.scrollTo(0, savedStoreScrollY));
+        if (topped) host.consumePendingScroll();
+        else host.applyPendingScroll(scroll);
+        if (savedStoreScrollY > 0) {
+            scroll.post(() -> scroll.scrollTo(0, savedStoreScrollY));
+        }
     }
 
     private static void build(MainActivity host, LinearLayout box, Runnable refresh, Runnable dismissDialog) {
@@ -134,8 +175,8 @@ final class ThemeStore {
                 addAiBackgroundSection(host, box, refresh, dismissDialog);
                 addBlurBar(host, box);
                 break;
-            case "abas":
-                MainMenuViews.addTabsSection(host, box, dismissDialog);
+            case "cores":
+                ThemeDialogs.buildColorsSection(host, box, refresh);
                 break;
             default:
                 if (openSection.startsWith("dim-")) {
@@ -196,7 +237,8 @@ final class ThemeStore {
             addSectionButton(host, box, refresh, DIMENSIONS[d][0], summary,
                     "dim-" + d);
         }
-        addSectionButton(host, box, refresh, "🧭 Abas do app", "", "abas");
+        addSectionButton(host, box, refresh, "🎨 Cores do app",
+                host.themePhotoActive ? "tema por foto" : "", "cores");
     }
 
     private static void addSectionButton(MainActivity host, LinearLayout box,
