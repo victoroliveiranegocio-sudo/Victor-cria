@@ -934,6 +934,16 @@ must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" Hom
 check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
 check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
 must "simulacao barra fixa" "NAV_BAR_HEIGHT_DP" VisualTuningPreview.java
+# rodape vidro fosco igual ao cabecalho, espelhado
+must "rodape vidro fosco faixa desfocada" "captureBlurredBottomStrip" BottomNav.java
+must "captura faixa de baixo existe" "captureBlurredBottomStrip" BlurUtil.java
+must "rodape gradiente ate transparente" "FrostedGlass.navAlpha" BottomNav.java
+must "rodape veu tingido pelo fundo" "NAV_VEIL_ALPHA" BottomNav.java
+must "rodape esmaecimento sobre conteudo" "NAV_FADE_DP = 28" BottomNav.java
+must "rodape toque do esmaecimento cai no conteudo" "e.getY() < host.dp(NAV_FADE_DP)" BottomNav.java
+check "rodape sem fundo chapado antigo" "barBg(host)" BottomNav.java
+check "rodape sem sombra de cartao" "bar.setElevation(host.dp" BottomNav.java
+must "simulacao rodape vidro fosco" "FrostedGlass.navAlpha" VisualTuningPreview.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -51,8 +51,18 @@ public final class FrostedGlassTest {
                 "alfa limitado a 255");
         ok(FrostedGlass.MENU_CARD_ALPHA < 255
                 && FrostedGlass.SPLASH_VEIL_ALPHA < 255
-                && FrostedGlass.HEADER_VEIL_ALPHA < 255,
-                "transparencia real em cabecalho, menu e abertura");
+                && FrostedGlass.HEADER_VEIL_ALPHA < 255
+                && FrostedGlass.NAV_VEIL_ALPHA < 255,
+                "transparencia real em cabecalho, menu, abertura e rodape");
+        float navFade = 28f / 88f;
+        ok(FrostedGlass.navAlpha(0f, navFade, 140) == 0,
+                "rodape transparente total na borda de cima");
+        int navMid = FrostedGlass.navAlpha(navFade / 2f, navFade, 140);
+        ok(navMid > 0 && navMid < 140,
+                "rodape alfa parcial no esmaecimento");
+        ok(FrostedGlass.navAlpha(navFade, navFade, 140) == 140
+                && FrostedGlass.navAlpha(1f, navFade, 140) == 140,
+                "rodape alfa cheio da barra ate embaixo");
         System.out.println("FrostedGlassTest: " + checks
                 + " checagens ok");
     }

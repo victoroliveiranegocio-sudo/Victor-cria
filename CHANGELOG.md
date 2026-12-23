@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.34.2
+- Barra do rodape em vidro fosco igual ao cabecalho.
+
 ## 3.34.1
 - Barra do rodape fixa e fina na cor do fundo; ultimos acessos
   sem moldura no icone.

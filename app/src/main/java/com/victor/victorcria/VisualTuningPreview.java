@@ -286,7 +286,18 @@ final class VisualTuningPreview extends View {
         int navSelDp = Design.navIconDp(true, navPercent);
         float barH = u(Design.NAV_BAR_HEIGHT_DP) * unit; // barra fixa e fina
         float barY = h - barH;
-        fill(0, barY, w, barH, 0, surface);
+        // vidro fosco igual ao app: esmaece em gradiente ate
+        // transparencia total na borda de cima, sem bloco chapado
+        float fadeH = u(BottomNav.NAV_FADE_DP) * unit;
+        int strips = 12;
+        for (int i = 0; i < strips; i++) {
+            float t = i / (float) strips;
+            int alpha = FrostedGlass.navAlpha(t,
+                    fadeH / (fadeH + barH), 235);
+            fill(0, barY - fadeH + (fadeH + barH) * t, w,
+                    (fadeH + barH) / strips + 1f, 0,
+                    ColorUtil.withAlpha(surface, alpha));
+        }
         int[] navGlyphs = {AppIcons.PROFILE, AppIcons.FOLDER,
                 AppIcons.BOARD, AppIcons.BOOK, AppIcons.PALETTE};
         float step = w / navGlyphs.length;
