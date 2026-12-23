@@ -7,6 +7,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
@@ -14,7 +15,8 @@ import android.graphics.drawable.Drawable;
 /**
  * Fundo procedural dos temas inspirados nas referências enviadas pelo
  * usuário (esferas pastel, gradiente de paisagem, formas geométricas,
- * ondas translúcidas): tudo desenhado a partir das cores do tema
+ * ondas translúcidas, brilho quente, editorial fosco e grade
+ * modular das referências dark premium): tudo desenhado a partir das cores do tema
  * atual, sem imagem externa, sem papel de parede copiado. Só aparece
  * quando a dimensão "fundo" da loja está numa estampa; imagem de
  * fundo da galeria é a outra opção do mesmo Fundo (uma ou outra).
@@ -121,10 +123,77 @@ final class ThemeBackdrop extends Drawable {
                 }
                 break;
             }
+            case Appearance.BACKDROP_WARM_GLOW: {
+                // halo quente das referências dark premium: brilho
+                // coral/âmbar no canto alto e eco baixo, centro
+                // calmo para texto e ícones continuarem legíveis
+                glow(canvas, w * 0.86f, h * 0.08f, w * 0.85f,
+                        accent, light ? 46 : 58);
+                glow(canvas, w * 0.05f, h * 0.96f, w * 0.70f,
+                        ColorUtil.blend(accent, Ui.SURFACE, 0.35f),
+                        light ? 30 : 38);
+                break;
+            }
+            case Appearance.BACKDROP_EDITORIAL: {
+                // faixa superior fosca + fios finos de destaque,
+                // hierarquia editorial sem bloco pesado
+                paint.setColor(ColorUtil.withAlpha(Ui.SURFACE,
+                        light ? 120 : 150));
+                paint.setAlpha(alpha);
+                canvas.drawRect(0, 0, w, h * 0.16f, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 120));
+                paint.setAlpha(alpha);
+                float rule = Math.max(1f, w * 0.003f);
+                canvas.drawRect(0, h * 0.16f, w, h * 0.16f + rule, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 54));
+                paint.setAlpha(alpha);
+                canvas.drawRect(0, h * 0.84f, w, h * 0.84f + rule, paint);
+                // anel fino deslocado, leitura de capa editorial
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(rule);
+                paint.setColor(ColorUtil.withAlpha(accent, 46));
+                paint.setAlpha(alpha);
+                canvas.drawCircle(w * 0.88f, h * 0.30f, w * 0.30f, paint);
+                paint.setStyle(Paint.Style.FILL);
+                break;
+            }
+            case Appearance.BACKDROP_GRID: {
+                // grade modular discreta do dashboard/split-hub:
+                // linhas finas bem translúcidas, sem competir com
+                // os cartões foscos por cima
+                paint.setColor(ColorUtil.withAlpha(
+                        light ? 0xFF000000 : 0xFFFFFFFF, 14));
+                paint.setAlpha(alpha);
+                float line = Math.max(1f, w * 0.0025f);
+                for (int gx = 1; gx < 4; gx++)
+                    canvas.drawRect(w * gx / 4f, 0,
+                            w * gx / 4f + line, h, paint);
+                for (int gy = 1; gy < 8; gy++)
+                    canvas.drawRect(0, h * gy / 8f, w,
+                            h * gy / 8f + line, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 30));
+                paint.setAlpha(alpha);
+                canvas.drawCircle(w * 0.75f, h * 0.125f,
+                        Math.max(2f, w * 0.008f), paint);
+                break;
+            }
             default:
                 break;
         }
         paint.setMaskFilter(null);
+    }
+
+    /** Brilho radial que nasce no acento e some no fundo. */
+    private void glow(Canvas canvas, float cx, float cy, float r,
+                      int color, int a) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new RadialGradient(cx, cy, Math.max(1f, r),
+                ColorUtil.withAlpha(color, a),
+                ColorUtil.withAlpha(color, 0),
+                Shader.TileMode.CLAMP));
+        paint.setAlpha(alpha);
+        canvas.drawCircle(cx, cy, r, paint);
+        paint.setShader(null);
     }
 
     private void sphere(Canvas canvas, float cx, float cy, float r, int color, int a) {

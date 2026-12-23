@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.30.0
+- Oito temas dark premium novos e tres estampas de fundo.
+
 ## 3.29.1
 - Transicoes mais suaves e um pouco mais lentas, troca de
   imagens mais calma.

@@ -100,8 +100,10 @@ if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name androi
   app/src/main/java/com/victor/victorcria/RetainedScreen.java \
   app/src/test/java/com/victor/victorcria/RetainedScreenTest.java \
   app/src/test/java/com/victor/victorcria/EmbeddedFontsTest.java \
-  app/src/test/java/com/victor/victorcria/IconStylesTest.java
+  app/src/test/java/com/victor/victorcria/IconStylesTest.java \
+  app/src/test/java/com/victor/victorcria/ThemePresetsTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.FileUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.RetainedScreenTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.EmbeddedFontsTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconStylesTest .
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ThemePresetsTest .

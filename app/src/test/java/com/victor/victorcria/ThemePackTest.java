@@ -33,6 +33,10 @@ public final class ThemePackTest {
                 == null, "forma fora da faixa recusada");
         check(ThemePack.parse(valid.replace("\"fonte\":6", "\"fonte\":99"))
                 == null, "fonte fora da faixa recusada");
+        check(ThemePack.parse(valid.replace("\"fundo\":2", "\"fundo\":7")) != null,
+                "fundo grade modular (7) aceito");
+        check(ThemePack.parse(valid.replace("\"fundo\":2", "\"fundo\":8")) == null,
+                "fundo fora da faixa recusado");
         check(ThemePack.parse(valid.replace("#101418", "vermelho"))
                 == null, "cor inválida recusada");
         check(ThemePack.parse(valid.replace("#101418", "#10141"))

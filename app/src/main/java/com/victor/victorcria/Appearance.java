@@ -110,6 +110,10 @@ final class Appearance {
     static final int BACKDROP_GRADIENT = 2;  // gradiente de paisagem
     static final int BACKDROP_GEOMETRIC = 3; // formas geométricas
     static final int BACKDROP_WAVES = 4;     // ondas translúcidas
+    static final int BACKDROP_WARM_GLOW = 5; // brilho quente coral/âmbar
+    static final int BACKDROP_EDITORIAL = 6; // faixa e fios editoriais
+    static final int BACKDROP_GRID = 7;      // grade modular discreta
+    static final int BACKDROP_MAX = BACKDROP_GRID;
     static int backdrop = BACKDROP_CURRENT;
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
@@ -159,7 +163,7 @@ final class Appearance {
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedPresetId = safeId(p.getString("preset_installed_id", ""));
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
-            backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, 4);
+            backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, BACKDROP_MAX);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
             // migração: quem tinha o liga/desliga da estampa ganha o
@@ -451,6 +455,36 @@ final class Appearance {
         new Preset("Grafite direto", "Grafite direto e diferente, sem distração.",
                 SHAPE_SOFT, ICON_CURRENT, FONT_CONDENSED, FOLDER_CURRENT, TRANS_FADE,
                 BACKDROP_CURRENT, false, "#101014", "#1E1E26", "#FFD54F"),
+        // Dark premium das referências de layout de 2026-12-23:
+        // só a estética entra (fundo escuro quente, cartão fosco
+        // com fio sutil, coral/âmbar, hierarquia editorial,
+        // respiro e curvas suaves); a separação/organização do
+        // app continua a atual, sem misturar funções como nas
+        // imagens. Mescláveis por peça como os demais.
+        new Preset("Vidro coral", "Glassmorphic escuro e quente: cartões foscos, brilho coral e pastas panorâmicas.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_PANORAMA, TRANS_CROSS,
+                BACKDROP_WARM_GLOW, true, "#14100E", "#251B16", "#FF6B4A"),
+        new Preset("Editorial grafite", "Minimalista editorial: grafite quente, âmbar contido, serifada e respiro.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_LORA, FOLDER_SQUARE, TRANS_FADE,
+                BACKDROP_EDITORIAL, false, "#111110", "#1E1D1B", "#E8B04B"),
+        new Preset("Dashboard modular", "Módulos escuros bem separados, grade discreta e acento coral direto.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_MANROPE, FOLDER_CURRENT, TRANS_SETTLE,
+                BACKDROP_GRID, false, "#121110", "#1E1B18", "#FF7A45"),
+        new Preset("Estúdio artístico", "Ateliê noturno: marrom quente, âmbar suave e capas panorâmicas.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_LORA, FOLDER_PANORAMA, TRANS_PAGE,
+                BACKDROP_WARM_GLOW, true, "#17120F", "#28201A", "#F2A65A"),
+        new Preset("Hub neomórfico", "Escuro macio de hub dividido: superfícies fundas, curvas amplas e coral vivo.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_ROUND, TRANS_EXPAND,
+                BACKDROP_CURRENT, false, "#121417", "#20242B", "#FF5C39"),
+        new Preset("Grade visual criativa", "Grade visual escura com violeta profundo e coral luminoso.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_PANORAMA, TRANS_DIAGONAL,
+                BACKDROP_WARM_GLOW, true, "#100E14", "#201B2A", "#FF8A5B"),
+        new Preset("Tinta e coral", "Preto de tinta, fio editorial fino e coral de destaque.",
+                SHAPE_SOFT, ICON_CURRENT, FONT_LORA, FOLDER_CURRENT, TRANS_FADE,
+                BACKDROP_EDITORIAL, false, "#0E0F11", "#1B1D20", "#FF7557"),
+        new Preset("Noite âmbar", "Escuro quente de fim de tarde: âmbar, vidro fosco e relógio grande.",
+                SHAPE_CURRENT, ICON_CURRENT, FONT_MANROPE, FOLDER_PANORAMA, TRANS_RISE,
+                BACKDROP_WARM_GLOW, true, "#120D08", "#241910", "#FFB03A"),
     };
 
     /** Aplica um preset inteiro (dimensões + paleta). A paleta passa
@@ -492,7 +526,7 @@ final class Appearance {
                 installedFontId = ""; break;
             case 3: folder = clamp(value, 0, 3); break;
             case 4: transition = clamp(value, 0, TRANS_MAX); break;
-            case 5: backdrop = clamp(value, 0, 4); break;
+            case 5: backdrop = clamp(value, 0, BACKDROP_MAX); break;
             case 6: splashClock = clamp(value, 0, 1); break;
             case 7: setBackdropBlurLevel(clamp(value, 0, 1) == 1 ? 60 : 0); break;
             default: return;

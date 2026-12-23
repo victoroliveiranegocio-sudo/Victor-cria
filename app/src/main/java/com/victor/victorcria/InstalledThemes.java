@@ -134,7 +134,7 @@ final class InstalledThemes {
                         || p.font < 0 || p.font > 9
                         || p.folder < 0 || p.folder > 3
                         || p.transition < 0 || p.transition > 12
-                        || p.backdrop < 0 || p.backdrop > 4
+                        || p.backdrop < 0 || p.backdrop > 7
                         || !ThemePack.isColor(p.bg)
                         || !ThemePack.isColor(p.surface)
                         || !ThemePack.isColor(p.accent)) continue;

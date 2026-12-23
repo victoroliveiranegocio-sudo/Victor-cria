@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  *
  * forma 0..2, icones 0..13, fonte 0..9 (sistema/embutidas; fonte do
  * pacote ZIP entra instalada e manda), pastas 0..3, transicao 0..4,
- * fundo 0..4. Cores só #RRGGBB. Qualquer desvio = pacote recusado
+ * fundo 0..7. Cores só #RRGGBB. Qualquer desvio = pacote recusado
  * inteiro, sem tocar aparência nem dados. Só forma/cor/fonte: tema
  * nunca carrega código, imagem externa nem material proprietário.
  */
@@ -66,7 +66,7 @@ final class ThemePack {
         Integer backdrop = intField(s, "fundo");
         if (!in(shape, 0, 2) || !in(icon, 0, 13) || !in(font, 0, 9)
                 || !in(folder, 0, 3) || !in(transition, 0, 12)
-                || !in(backdrop, 0, 4)) return null;
+                || !in(backdrop, 0, 7)) return null;
         p.shape = shape; p.icon = 0; // legado 1..13: um só estilo embutido
         p.font = font;
         p.folder = folder; p.transition = transition; p.backdrop = backdrop;

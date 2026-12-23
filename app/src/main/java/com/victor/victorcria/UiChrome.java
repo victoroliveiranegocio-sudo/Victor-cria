@@ -385,7 +385,8 @@ final class UiChrome {
         if (themePhotoOn(host)) {
             return host.glassGradient(Ui.BG, 0, host.themePhotoBlur <= 0 ? 180 : 150);
         }
-        // fundo procedural da loja (esferas/gradiente/geométrico/ondas),
+        // fundo procedural da loja (esferas/gradiente/geométrico/ondas/
+        // brilho quente/editorial/grade modular),
         // desenhado das cores do tema; padrão continua o gradiente atual
         if (Appearance.backdrop != Appearance.BACKDROP_CURRENT) {
             return new ThemeBackdrop();

@@ -50,6 +50,20 @@ must "voltar da secao da loja um nivel" "backToSectionList" MainActivity.java
 must "retorno de download nao arranca do site" "if (host.socialWebOpen) return;" ThemeStore.java
 must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
 must "presets inspirados nas referências" "Vidro preto" Appearance.java
+must "tema dark premium vidro coral" "Vidro coral" Appearance.java
+must "tema dark premium editorial grafite" "Editorial grafite" Appearance.java
+must "tema dark premium dashboard modular" "Dashboard modular" Appearance.java
+must "tema dark premium estudio artistico" "Estúdio artístico" Appearance.java
+must "tema dark premium hub neomorfico" "Hub neomórfico" Appearance.java
+must "tema dark premium grade criativa" "Grade visual criativa" Appearance.java
+must "tema dark premium tinta e coral" "Tinta e coral" Appearance.java
+must "tema dark premium noite ambar" "Noite âmbar" Appearance.java
+must "estampa brilho quente" "BACKDROP_WARM_GLOW = 5" Appearance.java
+must "estampa editorial fosco" "BACKDROP_EDITORIAL = 6" Appearance.java
+must "estampa grade modular" "BACKDROP_GRID = 7" Appearance.java
+must "fundo desenha brilho quente" "BACKDROP_WARM_GLOW" ThemeBackdrop.java
+must "loja oferece brilho quente" "Brilho quente" ThemeStore.java
+must "tema instalavel aceita fundo 7" "!in(backdrop, 0, 7)" ThemePack.java
 must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
 must "um so estilo pre-instalado" "ICON_MAX = ICON_CURRENT" Appearance.java
 must "legado de icone migra p/ o unico" "iconStyle = ICON_CURRENT; // legado" Appearance.java

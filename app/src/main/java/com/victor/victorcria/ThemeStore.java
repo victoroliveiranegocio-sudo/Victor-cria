@@ -34,7 +34,7 @@ final class ThemeStore {
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação",
                 "Subir suave", "Deslize vertical", "Expandir do centro", "Esmaecer cruzado",
                 "Deslize diagonal", "Virar página", "Assentar suave", "Íris"},
-        {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas"},
+        {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas", "Brilho quente", "Editorial fosco", "Grade modular"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
@@ -1865,6 +1865,23 @@ final class ThemeStore {
                 hill.lineTo(0, 100 * u);
                 hill.close();
                 canvas.drawPath(hill, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_WARM_GLOW) {
+                paint.setColor(ColorUtil.withAlpha(accent, 72));
+                canvas.drawCircle(84 * u, 14 * u, 42 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 38));
+                canvas.drawCircle(8 * u, 92 * u, 34 * u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_EDITORIAL) {
+                paint.setColor(ColorUtil.withAlpha(surface, 190));
+                canvas.drawRect(0, 0, w, 18 * u, paint);
+                paint.setColor(ColorUtil.withAlpha(accent, 150));
+                canvas.drawRect(0, 18 * u, w, 19.2f * u, paint);
+                canvas.drawRect(0, 82 * u, w, 83 * u, paint);
+            } else if (preset.backdrop == Appearance.BACKDROP_GRID) {
+                paint.setColor(ColorUtil.withAlpha(accent, 42));
+                for (int gx = 1; gx < 4; gx++)
+                    canvas.drawRect(gx * 25 * u, 0, gx * 25 * u + u, h, paint);
+                for (int gy = 1; gy < 4; gy++)
+                    canvas.drawRect(0, gy * 25 * u, w, gy * 25 * u + u, paint);
             } else if (preset.backdrop == Appearance.BACKDROP_GEOMETRIC) {
                 paint.setColor(ColorUtil.withAlpha(accent, 80));
                 android.graphics.Path tri = new android.graphics.Path();
