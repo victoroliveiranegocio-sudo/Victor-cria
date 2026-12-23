@@ -866,7 +866,8 @@ final class ThemeStore {
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
                         "Conjuntos artísticos predefinidos (Samsung, "
-                                + "Xiaomi, Apple, RedMagic — inspiração)",
+                                + "Xiaomi, Apple, RedMagic, cartão "
+                                + "vibrante, neon macinho — inspiração)",
                         "Buscar por função nos sites livres",
                         "Colar link de site de ícones 🔍",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG transparente)",
@@ -1070,7 +1071,8 @@ final class ThemeStore {
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
                         "Conjuntos artísticos predefinidos (Samsung, "
-                                + "Xiaomi, Apple, RedMagic — inspiração)",
+                                + "Xiaomi, Apple, RedMagic, cartão "
+                                + "vibrante, neon macinho — inspiração)",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG transparente)",
                         "Instalar pasta de ícones",
                         "Buscar por função nos sites livres",
@@ -1181,7 +1183,8 @@ final class ThemeStore {
     }
 
     /** Conjuntos artísticos predefinidos inspirados em Samsung,
-     *  Xiaomi, Apple e RedMagic (estilo, sem material proprietário):
+     *  Xiaomi, Apple, RedMagic, cartão vibrante e neon macinho
+     *  (estilo, sem material proprietário):
      *  um toque gera localmente o pacote PNG transparente no
      *  tamanho padrão, casado com as funções do app. */
     static void showArtisticSets(MainActivity host,

@@ -14,7 +14,7 @@ import android.graphics.Typeface;
  * Desenhista dos conjuntos artísticos predefinidos: cada conjunto
  * tem desenho PRÓPRIO por função (forma, preenchimento, cor e
  * caráter distintos), não o mesmo glifo padrão com filtro por
- * cima. As composições vivem em ArtisticGlyphsA/B/C; aqui ficam
+ * cima. As composições vivem em ArtisticGlyphsA/B/C/D; aqui ficam
  * a caneta, as paletas e as primitivas de cada linguagem:
  *
  *  - Samsung inspirado: silhueta cheia, cantos bem redondos,
@@ -25,6 +25,12 @@ import android.graphics.Typeface;
  *    geometria calma e muito ar (sem preenchimento pesado).
  *  - RedMagic inspirado: formas angulares cortadas, traço
  *    grosso neon vermelho/laranja e acento em cunha.
+ *  - Cartão vibrante inspirado: cartão paisagem em gradiente
+ *    vibrante, ondas translúcidas, brilhos e ilustração branca
+ *    translúcida sangrando na borda (ArtisticGlyphsD).
+ *  - Neon macinho inspirado: squircle em gradiente neon com
+ *    brilho interno, sombra macia e glifo branco 3D macio
+ *    (ArtisticGlyphsD).
  *
  * Só inspiração de linguagem, sem copiar material proprietário.
  * Sem moldura/tile atrás do glifo, fundo transparente e tamanho
@@ -58,7 +64,8 @@ final class ArtisticGlyphs {
         int base = AppIcons.colorFor(glyph);
         if (base == 0xFFFFFFFF) base = 0xFFE53935; // calendário/parar
         Pen pen = new Pen(set, base, canvas, surfaceBg);
-        boolean handled = ArtisticGlyphsA.draw(pen, glyph)
+        boolean handled = ArtisticGlyphsD.draw(pen, glyph)
+                || ArtisticGlyphsA.draw(pen, glyph)
                 || ArtisticGlyphsB.draw(pen, glyph)
                 || ArtisticGlyphsC.draw(pen, glyph);
         if (!handled) {
@@ -115,15 +122,19 @@ final class ArtisticGlyphs {
         boolean xia() { return set == ArtisticIconSets.XIAOMI; }
         boolean app() { return set == ArtisticIconSets.APPLE; }
         boolean red() { return set == ArtisticIconSets.REDMAGIC; }
+        boolean card() { return set == ArtisticIconSets.CARD; }
+        boolean neon() { return set == ArtisticIconSets.NEON; }
 
         /** Raio de canto da linguagem: redondo, vidro, calmo, cortado. */
         float corner() {
-            return sam() ? 14f : xia() ? 11f : app() ? 7f : 2f;
+            return sam() ? 14f : xia() ? 11f : app() ? 7f
+                    : card() ? 13f : neon() ? 25f : 2f;
         }
 
         /** Espessura de traço da linguagem. */
         float line() {
-            return sam() ? 7f : xia() ? 6f : app() ? 4.2f : 8.5f;
+            return sam() ? 7f : xia() ? 6f : app() ? 4.2f
+                    : card() ? 6.6f : neon() ? 7.6f : 8.5f;
         }
 
         private void prep(int color, Paint.Style style, float width) {
@@ -137,6 +148,14 @@ final class ArtisticGlyphs {
         }
 
         void fill(int color) { prep(color, Paint.Style.FILL, 0); }
+        void fillAlpha(int color, int alpha) {
+            prep(color, Paint.Style.FILL, 0);
+            paint.setAlpha(Math.max(0, Math.min(255, alpha)));
+        }
+        void strokeAlpha(int color, int alpha, float width) {
+            prep(color, Paint.Style.STROKE, width);
+            paint.setAlpha(Math.max(0, Math.min(255, alpha)));
+        }
         void fillMain() { fill(main); }
         void fillAccent() { fill(accent); }
         void fillDetail() { fill(detail); }
@@ -227,6 +246,17 @@ final class ArtisticGlyphs {
             paint.setShader(null);
         }
 
+        /** Gradiente diagonal de três paradas (cartão/neon):
+         *  claro no topo-esquerda, fundo embaixo-direita. */
+        void gradientDiag(Path p, int top, int mid, int bottom) {
+            prep(0xFFFFFFFF, Paint.Style.FILL, 0);
+            paint.setShader(new LinearGradient(8, 10, 94, 90,
+                    new int[]{top, mid, bottom},
+                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawPath(p, paint);
+            paint.setShader(null);
+        }
+
         /** Reflexo de vidro recortado pela forma (Xiaomi/Samsung). */
         void highlight(Path clip) {
             int save = canvas.save();
@@ -242,7 +272,8 @@ final class ArtisticGlyphs {
 
         /** Acento-assinatura da linguagem num ponto da composição:
          *  bolha (Samsung), faísca (Xiaomi), ponto calmo (Apple),
-         *  cunha (RedMagic). Usar onde faz sentido na função. */
+         *  cunha (RedMagic), brilho "+" (cartão), ponto de luz
+         *  macio (neon). Usar onde faz sentido na função. */
         void accentMark(float x, float y, float scale) {
             if (sam()) {
                 fillAccent();
@@ -255,6 +286,12 @@ final class ArtisticGlyphs {
             } else if (app()) {
                 fillAccent();
                 circle(x, y, 3.2f * scale);
+            } else if (card()) {
+                fillAlpha(0xFFFFFFFF, 235);
+                path(star(x, y, 6.5f * scale, 2f * scale, 4, -90));
+            } else if (neon()) {
+                fillAlpha(0xFFFFFFFF, 210);
+                circle(x, y, 3.4f * scale);
             } else {
                 fillAccent();
                 polyFill(x - 7f * scale, y + 5f * scale,

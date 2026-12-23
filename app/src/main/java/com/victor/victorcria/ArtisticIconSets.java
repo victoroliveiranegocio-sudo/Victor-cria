@@ -2,10 +2,12 @@ package com.victor.victorcria;
 
 /**
  * Conjuntos artísticos predefinidos, inspirados no estilo visual
- * associado a Samsung, Xiaomi, Apple e RedMagic — só inspiração
+ * associado a Samsung, Xiaomi, Apple e RedMagic e nas referências
+ * de cartão vibrante e squircle neon que o usuário mandou — só
+ * inspiração
  * de linguagem (cor, traço, brilho, clima gamer), sem copiar
  * material proprietário, ícone, logo ou marca de nenhuma delas.
- * Os desenhos são próprios de cada conjunto (ArtisticGlyphsA/B/C:
+ * Os desenhos são próprios de cada conjunto (ArtisticGlyphsA/B/C/D:
  * forma, preenchimento, cor e caráter distintos por função, não
  * o glifo padrão com filtro), casados com todas as funções do
  * catálogo e gravados como PNG de fundo
@@ -20,7 +22,9 @@ final class ArtisticIconSets {
     static final int XIAOMI = 1;
     static final int APPLE = 2;
     static final int REDMAGIC = 3;
-    static final int COUNT = 4;
+    static final int CARD = 4;
+    static final int NEON = 5;
+    static final int COUNT = 6;
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
     static final int VERSION = 2;
@@ -59,6 +63,21 @@ final class ArtisticIconSets {
                         + "laranja e cunha de acento, no espírito "
                         + "esportivo associado à RedMagic — desenho "
                         + "próprio do app, distinto por função."),
+        new Set("cartao-vibrante-inspirado",
+                "Cartão vibrante inspirado (artístico)",
+                "cartões gradiente",
+                "Cartão paisagem em gradiente vibrante com ondas "
+                        + "translúcidas, brilhos e ilustração branca "
+                        + "sangrando na borda, no clima das "
+                        + "referências de cartões coloridos — desenho "
+                        + "próprio do app, distinto por função."),
+        new Set("neon-macinho-inspirado",
+                "Neon macinho inspirado (artístico)",
+                "squircle neon",
+                "Squircle em gradiente neon com brilho interno, "
+                        + "sombra macia e glifo branco 3D macio, no "
+                        + "clima das referências de ícones neon — "
+                        + "desenho próprio do app, distinto por função."),
     };
 
     static Set set(int index) {
@@ -69,10 +88,12 @@ final class ArtisticIconSets {
     // ---- linguagem de cada conjunto (pura/testável) -------------
 
     /** Família de forma: 0 bolha redonda, 1 vidro, 2 traço calmo,
-     *  3 angular cortada — nenhuma igual à outra. */
+     *  3 angular cortada, 4 cartão paisagem, 5 squircle neon —
+     *  nenhuma igual à outra. */
     static int formFamily(int set) { return set; }
     /** Modo de preenchimento: 0 cheio, 1 gradiente, 2 contorno,
-     *  3 neon grosso. */
+     *  3 neon grosso, 4 gradiente vibrante com ilustração branca
+     *  translúcida, 5 gradiente neon com glifo branco macio. */
     static int fillMode(int set) { return set; }
     /** Espessura de traço ×10 da linguagem. */
     static int lineWidthTenths(int set) {
@@ -81,6 +102,8 @@ final class ArtisticIconSets {
             case XIAOMI: return 60;
             case APPLE: return 42;
             case REDMAGIC: return 85;
+            case CARD: return 66;
+            case NEON: return 76;
             default: return 60;
         }
     }
@@ -91,6 +114,8 @@ final class ArtisticIconSets {
             case XIAOMI: return 11;
             case APPLE: return 7;
             case REDMAGIC: return 2;
+            case CARD: return 13;
+            case NEON: return 25;
             default: return 8;
         }
     }
@@ -126,18 +151,32 @@ final class ArtisticIconSets {
                         Math.round(28 + lum * 0.22f),
                         Math.round(36 + lum * 0.16f));
             }
+            case CARD: {
+                int[] c = saturate(r, g, b, 1.55f);
+                return argb(scale(c[0], 1.08f), scale(c[1], 1.02f),
+                        scale(c[2], 1.10f));
+            }
+            case NEON: {
+                int[] c = saturate(r, g, b, 1.45f);
+                int vivid = argb(scale(c[0], 1.02f), scale(c[1], 0.98f),
+                        scale(c[2], 1.14f));
+                return hueRotate(vivid, -28f);
+            }
             default:
                 return base | 0xFF000000;
         }
     }
 
-    /** Acento da linguagem: complementar, âmbar, azul calmo, laranja. */
+    /** Acento da linguagem: complementar, âmbar, azul calmo,
+     *  laranja, vizinho quente do cartão, vizinho frio do neon. */
     static int accentColor(int set, int base) {
         switch (set) {
             case SAMSUNG: return hueRotate(primaryColor(set, base), 150f);
             case XIAOMI: return 0xFFFFB03A;
             case APPLE: return 0xFF4A90D9;
             case REDMAGIC: return 0xFFFF7A1A;
+            case CARD: return hueRotate(primaryColor(set, base), 42f);
+            case NEON: return hueRotate(primaryColor(set, base), -64f);
             default: return base | 0xFF000000;
         }
     }
@@ -148,6 +187,8 @@ final class ArtisticIconSets {
             case XIAOMI: return 0xFFFFF3E0;
             case APPLE: return 0xFF8FA6BC;
             case REDMAGIC: return 0xFFFFE9E4;
+            case CARD: return 0xFFFFFFFF;
+            case NEON: return 0xFFFFFFFF;
             default: return 0xFFFFFFFF;
         }
     }
@@ -157,7 +198,8 @@ final class ArtisticIconSets {
         int main = primaryColor(set, base);
         int r = (main >> 16) & 0xFF, g = (main >> 8) & 0xFF;
         int b = main & 0xFF;
-        float f = set == REDMAGIC ? 0.42f : 0.58f;
+        float f = set == REDMAGIC ? 0.42f
+                : set == CARD || set == NEON ? 0.66f : 0.58f;
         return argb(scale(r, f), scale(g, f), scale(b, f));
     }
 
@@ -166,7 +208,8 @@ final class ArtisticIconSets {
         int main = primaryColor(set, base);
         int r = (main >> 16) & 0xFF, g = (main >> 8) & 0xFF;
         int b = main & 0xFF;
-        float t = set == APPLE ? 0.45f : 0.38f;
+        float t = set == APPLE ? 0.45f
+                : set == CARD || set == NEON ? 0.30f : 0.38f;
         return argb(blend(r, 255, t), blend(g, 255, t),
                 blend(b, 255, t));
     }

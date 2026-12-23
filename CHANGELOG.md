@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.33.1
+- Dois iconpacks novos: Cartao vibrante e Neon macinho.
+
 ## 3.33.0
 - Menu de icones no rodape com rolagem e reordenacao; tela inicial
   com capa/foto e ultimos 4 acessos.

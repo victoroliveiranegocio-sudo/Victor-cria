@@ -542,6 +542,14 @@ must "desenho artistico proprio por funcao" "ArtisticGlyphs.draw" InstalledIconP
 must "artistico parte A" "ArtisticGlyphsA" ArtisticGlyphs.java
 must "artistico parte B" "ArtisticGlyphsB" ArtisticGlyphs.java
 must "artistico parte C" "ArtisticGlyphsC" ArtisticGlyphs.java
+must "artistico cartao vibrante" "cartao-vibrante-inspirado" ArtisticIconSets.java
+must "artistico neon macinho" "neon-macinho-inspirado" ArtisticIconSets.java
+must "artistico parte D" "ArtisticGlyphsD" ArtisticGlyphs.java
+must "cartao gradiente diagonal" "gradientDiag" ArtisticGlyphsD.java
+must "cartao ilustracao sangrando" "sangrando na" ArtisticGlyphsD.java
+must "neon squircle sombra macia" "sombra macia embaixo do squircle" ArtisticGlyphsD.java
+must "neon glifo branco macio" "glifo branco 3D macio" ArtisticGlyphsD.java
+must "conjuntos novos na loja" "neon macinho — inspiração" ThemeStore.java
 must "artistico versao do desenho" "VERSION = 2" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java

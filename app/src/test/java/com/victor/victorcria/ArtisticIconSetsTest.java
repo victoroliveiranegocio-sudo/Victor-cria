@@ -14,10 +14,11 @@ public final class ArtisticIconSetsTest {
     }
 
     public static void main(String[] args) {
-        check(ArtisticIconSets.COUNT == 4, "quatro conjuntos");
+        check(ArtisticIconSets.COUNT == 6, "seis conjuntos");
         check(ArtisticIconSets.VERSION >= 2,
                 "desenho novo substitui o pacote antigo");
-        String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic"};
+        String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
+                "cartões gradiente", "squircle neon"};
         java.util.Set<String> ids = new java.util.HashSet<>();
         java.util.Set<Integer> forms = new java.util.HashSet<>();
         java.util.Set<Integer> fills = new java.util.HashSet<>();
@@ -44,7 +45,7 @@ public final class ArtisticIconSetsTest {
                     "canto distinto: " + set.label);
         }
         check(ArtisticIconSets.set(-1) == null
-                && ArtisticIconSets.set(4) == null,
+                && ArtisticIconSets.set(6) == null,
                 "índice fora recusa");
         int[] bases = {0xFF1E88E5, 0xFFE53935, 0xFFFFB300, 0xFF43A047};
         for (int base : bases) {
@@ -61,9 +62,9 @@ public final class ArtisticIconSetsTest {
                 check(ArtisticIconSets.paleColor(i, base) != primary,
                         "tom claro distinto do principal");
             }
-            check(primaries.size() == 4,
-                    "quatro cores principais distintas");
-            check(accents.size() == 4, "quatro acentos distintos");
+            check(primaries.size() == 6,
+                    "seis cores principais distintas");
+            check(accents.size() == 6, "seis acentos distintos");
         }
         int apple = ArtisticIconSets.primaryColor(
                 ArtisticIconSets.APPLE, 0xFF1E88E5);
@@ -85,6 +86,20 @@ public final class ArtisticIconSetsTest {
         check(ArtisticIconSets.cornerRadius(ArtisticIconSets.SAMSUNG)
                 > ArtisticIconSets.cornerRadius(ArtisticIconSets.REDMAGIC),
                 "Samsung redondo, RedMagic cortado");
+        check(ArtisticIconSets.cornerRadius(ArtisticIconSets.NEON)
+                > ArtisticIconSets.cornerRadius(ArtisticIconSets.CARD),
+                "neon squircle bem redondo, cartão menos");
+        check("cartao-vibrante-inspirado".equals(
+                ArtisticIconSets.SETS[ArtisticIconSets.CARD].id)
+                && "neon-macinho-inspirado".equals(
+                ArtisticIconSets.SETS[ArtisticIconSets.NEON].id),
+                "ids estáveis dos conjuntos novos");
+        check(ArtisticIconSets.SETS[ArtisticIconSets.CARD].description
+                .contains("sangrando na borda"),
+                "cartão com ilustração sangrando declarada");
+        check(ArtisticIconSets.SETS[ArtisticIconSets.NEON].description
+                .contains("glifo branco 3D macio"),
+                "neon com glifo branco macio declarado");
         for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
             check(IconPack.glyphForKey(e.key) > 0,
                     "função casada: " + e.key);
