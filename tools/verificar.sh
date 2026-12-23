@@ -794,6 +794,28 @@ must "frame de aba removido no trim" "removeTabFrame" MainActivity.java
 check "sem staging fixo de fonte" "font.tmp-install" InstalledThemes.java
 check "sem staging fixo de download tema" "download.tmp-install" InstalledThemes.java
 if grep -q "AuditDataTest" tools/testar.sh && grep -q "AuditSitesThemesTest" tools/testar.sh && grep -q "AuditNavMediaTest" tools/testar.sh; then echo "ok: testes de auditoria ligados"; else echo "FALHOU: testes de auditoria fora do testar.sh"; FAIL=1; fi
+# mesclar completo: roda inteira + possibilidades da paleta
+must "mesclar fonte roda completa" "Roda completa" ColorsController.java
+must "mesclar roda todas as cores" "MixColors.wheelColors" ColorsController.java
+must "mesclar fonte tabela 800" "__800" ColorsController.java
+must "mesclar fonte kits de material" "__kits" ColorsController.java
+must "mesclar grade quadrados arredondados" "MixGridView" ColorsController.java
+must "grade mesclar cantos arredondados" "drawRoundRect" MixGridView.java
+must "mesclar camadas com intensidade" "mixWeights" ColorsController.java
+must "mesclar soma de pigmento" "MixColors.pigmentColor" ColorsController.java
+must "mesclar sobreposicao na ordem" "MixColors.overlayColor" ColorsController.java
+must "mesclar quatro possibilidades" "Quatro possibilidades desta mistura" ColorsController.java
+must "mesclar ajustes de previa" "applyMixAdjust" ColorsController.java
+must "mesclar salvar como paleta" "saveMixResult" ColorsController.java
+must "roda completa 72 matizes" "WHEEL_HUES = 72" MixColors.java
+check "mesclar sem teto de 240 cores" "allColors.size() >= 240" ColorsController.java
+check "mesclar sem excluir paletas do usuario" "senão viram centenas de botões" ColorsController.java
+if grep -q "MixColorsTest" tools/testar.sh; then echo "ok: teste do mesclar ligado"; else echo "FALHOU: MixColorsTest fora do testar.sh"; FAIL=1; fi
+# pdf abre direto no leitor Xiaomi, sem precisar voltar
+must "leitor externo no proximo quadro" "getDecorView().post" ReaderController.java
+must "leitor externo permissao explicita da uri" "grantUriPermission" ReaderController.java
+must "dialogo dispensado antes de abrir livro" "dialogInterface.dismiss" ReaderController.java
+check "sem lancar leitor dentro do clique" "host.startActivity(direct)" ReaderController.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

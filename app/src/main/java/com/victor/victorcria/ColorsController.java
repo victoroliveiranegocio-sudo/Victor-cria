@@ -79,6 +79,19 @@ final class ColorsController {
     int harmonyIndex = 2;
 
     final java.util.List<Integer> mixSelection = new java.util.ArrayList<>();
+    // Mesclar completo: camadas com intensidade, fonte escolhida
+    // (roda completa por padrão) e ajustes de prévia próprios
+    final java.util.List<Integer> mixWeights = new java.util.ArrayList<>();
+    String mixSourceId = "__wheel";
+    java.util.List<Integer> mixColors = new java.util.ArrayList<>();
+    MixGridView mixGridView;
+    LinearLayout mixLayersBox;
+    LinearLayout mixResultBox;
+    int mixGridScrollX = 0;
+    int mixContrast = 0;
+    int mixBrightness = 0;
+    int mixSaturation = 0;
+    int mixRebuildGen = 0; // zerar ajustes remonta os deslizadores
 
     int baseColor() {
         return Color.HSVToColor(new float[]{this.baseHue, this.baseSat, this.baseVal});
@@ -245,7 +258,10 @@ final class ColorsController {
     }
 
     private String mixStamp(String palettes) {
-        return RetainedScreen.stampOf(palettes, this.mixSelection.toString());
+        // seleção/intensidade/ajustes remendam no lugar (caixas
+        // próprias); remontar só quando fonte ou paletas mudam
+        return RetainedScreen.stampOf(palettes, this.mixSourceId,
+                String.valueOf(this.mixRebuildGen));
     }
 
     private void fillSavedBox(ColorsView cv) {
@@ -1286,39 +1302,413 @@ final class ColorsController {
         content.addView(brandResults);
     }
 
-    /** Mesclar: remontado pelo refresh quando paletas/seleção
-     *  mudam; seleção mora no controlador e sobrevive. */
+    /** Mesclar completo: todas as cores da roda (e das paletas,
+     *  tabela e kits) em quadrados arredondados, com as mesmas
+     *  possibilidades de mistura do simulador da paleta. */
     void addMixSection(LinearLayout content) {
-        // Mesclar: selecionar cores dos kits salvos e ver o resultado
         TextView mixTitle = host.text("🧪  Mesclar", 18.0f, Ui.TEXT, true);
         mixTitle.setPadding(0, host.dp(20), 0, host.dp(6));
         content.addView(mixTitle);
-        content.addView(host.text("Toque para selecionar; toque de novo para tirar.", 13.0f, Ui.TEXT_DIM, false));
-        final LinearLayout mixResult = new LinearLayout(host);
-        mixResult.setOrientation(1);
-        java.util.Set<Integer> seen = new java.util.HashSet<>();
-        java.util.List<String> allColors = new java.util.ArrayList<>();
+        content.addView(host.text("Toque para selecionar; toque de novo para tirar. A 1ª cor é a camada de baixo.", 13.0f, Ui.TEXT_DIM, false));
+        while (this.mixWeights.size() < this.mixSelection.size()) this.mixWeights.add(100);
+        while (this.mixWeights.size() > this.mixSelection.size()) {
+            this.mixWeights.remove(this.mixWeights.size() - 1);
+        }
+
+        // fonte das cores: roda completa, tabela, kits e paletas
+        HorizontalScrollView srcScroll = new ElasticHorizontalScrollView(host);
+        srcScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout srcRow = new LinearLayout(host);
+        srcRow.setOrientation(0);
+        srcRow.setPadding(0, host.dp(8), 0, host.dp(8));
+        addMixSourceChip(srcRow, "__wheel", "🎡 Roda completa");
+        addMixSourceChip(srcRow, "__800", "🔢 Tabela 800 cores");
+        addMixSourceChip(srcRow, "__kits", "✏️ Kits de material");
         synchronized (host.store) {
             for (Store.Palette pal : host.store.palettes) {
-                // paletas do usuário (tabela 800/foto/mistura) ficam no
-                // simulador; aqui só material, senão viram centenas de botões
-                if (pal.name != null && pal.name.startsWith("👤")) continue;
-                for (String c : pal.colors) {
-                    if (allColors.size() >= 240) break;
-                    try {
-                        int parsed = android.graphics.Color.parseColor(c);
-                        if (seen.add(parsed)) allColors.add(c);
-                    } catch (Exception ignored) { }
+                if (pal.id == null || pal.name == null) continue;
+                addMixSourceChip(srcRow, pal.id,
+                        pal.name + " (" + Math.min(800, pal.colors.size()) + ")");
+            }
+        }
+        srcScroll.addView(srcRow);
+        content.addView(srcScroll);
+
+        this.mixColors = mixSourceColors();
+        int count = this.mixColors.size();
+        boolean columnMajor = "__wheel".equals(this.mixSourceId)
+                || "__800".equals(this.mixSourceId);
+        int rows = "__wheel".equals(this.mixSourceId) ? MixColors.WHEEL_ROWS
+                : MixColors.rowsForCount(count);
+        int cols = Math.max(1, (count + rows - 1) / rows);
+        int cellDp = rows >= 20 ? 24 : rows >= 12 ? 36 : rows >= 8 ? 40 : 44;
+        int[] colorArr = new int[count];
+        for (int i = 0; i < count; i++) colorArr[i] = this.mixColors.get(i);
+        this.mixGridView = new MixGridView(host);
+        this.mixGridView.setGrid(colorArr, mixSelectedIndices(), cols, rows,
+                columnMajor, host.dp(cellDp), Ui.SELECT, Color.BLACK);
+        this.mixGridView.setListener(index -> toggleMixColor(this.mixColors.get(index)));
+        if (host.accessibilityOn()) {
+            this.mixGridView.setContentDescription("Grade de " + count
+                    + " cores em quadrados arredondados para mesclar");
+        }
+        final HorizontalScrollView gridScroll = new ElasticHorizontalScrollView(host);
+        gridScroll.setHorizontalScrollBarEnabled(false);
+        gridScroll.setBackground(host.roundedBg(Ui.SURFACE, 16));
+        gridScroll.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
+        gridScroll.addView(this.mixGridView, new FrameLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(-1, -2);
+        gridLp.topMargin = host.dp(6);
+        gridScroll.setLayoutParams(gridLp);
+        gridScroll.post(() -> gridScroll.scrollTo(this.mixGridScrollX, 0));
+        gridScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> this.mixGridScrollX = x);
+        content.addView(gridScroll);
+        content.addView(host.text(count + " cores · role para o lado. O selo mostra a ordem da camada.", 12.0f, Ui.TEXT_DIM, false));
+
+        TextView layersTitle = host.text("🎚️ Camadas da mistura (ordem de sobreposição)", 15.0f, Ui.TEXT, true);
+        layersTitle.setPadding(0, host.dp(14), 0, host.dp(4));
+        content.addView(layersTitle);
+        this.mixLayersBox = new LinearLayout(host);
+        this.mixLayersBox.setOrientation(1);
+        content.addView(this.mixLayersBox);
+
+        TextView adjTitle = host.text("🎛️ Ajustes da prévia", 15.0f, Ui.TEXT, true);
+        adjTitle.setPadding(0, host.dp(14), 0, host.dp(2));
+        content.addView(adjTitle);
+        content.addView(chartSliderRow("Contraste", -50, 50, this.mixContrast,
+                v -> { this.mixContrast = v; updateMixResult(); }));
+        content.addView(chartSliderRow("Brilho", -50, 50, this.mixBrightness,
+                v -> { this.mixBrightness = v; updateMixResult(); }));
+        content.addView(chartSliderRow("Saturação", -100, 100, this.mixSaturation,
+                v -> { this.mixSaturation = v; updateMixResult(); }));
+        Button resetAdj = host.chip("Zerar ajustes", false);
+        resetAdj.setOnClickListener(v -> {
+            this.mixContrast = 0;
+            this.mixBrightness = 0;
+            this.mixSaturation = 0;
+            this.mixRebuildGen++;
+            host.renderPreservingScroll();
+        });
+        content.addView(resetAdj);
+
+        TextView resultTitle = host.text("🧪 Resultado da mistura", 15.0f, Ui.TEXT, true);
+        resultTitle.setPadding(0, host.dp(14), 0, host.dp(4));
+        content.addView(resultTitle);
+        this.mixResultBox = new LinearLayout(host);
+        this.mixResultBox.setOrientation(1);
+        content.addView(this.mixResultBox);
+
+        updateMixLayers();
+        updateMixResult();
+    }
+
+    void addMixSourceChip(LinearLayout row, String sourceId, String label) {
+        boolean sel = sourceId.equals(this.mixSourceId);
+        Button chip = host.chip(label, sel);
+        chip.setOnClickListener(v -> {
+            if (sourceId.equals(this.mixSourceId)) return;
+            this.mixSourceId = sourceId;
+            this.mixGridScrollX = 0;
+            host.renderPreservingScroll();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+        lp.rightMargin = host.dp(6);
+        chip.setLayoutParams(lp);
+        row.addView(chip);
+    }
+
+    java.util.List<Integer> mixSourceColors() {
+        if ("__wheel".equals(this.mixSourceId)) {
+            java.util.List<Integer> out = new java.util.ArrayList<>(MixColors.WHEEL_COUNT);
+            for (int c : MixColors.wheelColors()) out.add(c);
+            return out;
+        }
+        if ("__800".equals(this.mixSourceId)) {
+            return new java.util.ArrayList<>(generatedChart800());
+        }
+        if ("__kits".equals(this.mixSourceId)) {
+            java.util.LinkedHashSet<Integer> seen = new java.util.LinkedHashSet<>();
+            for (String[] kit : BrandColors.KITS.values()) {
+                for (String c : kit) {
+                    try { seen.add(Color.parseColor(c)); } catch (Exception ignored) { }
+                }
+            }
+            return new java.util.ArrayList<>(seen);
+        }
+        synchronized (host.store) {
+            for (Store.Palette pal : host.store.palettes) {
+                if (pal.id != null && pal.id.equals(this.mixSourceId)) {
+                    java.util.List<Integer> out = new java.util.ArrayList<>();
+                    for (String c : pal.colors) {
+                        try { out.add(Color.parseColor(c)); } catch (Exception ignored) { }
+                        if (out.size() >= 800) break;
+                    }
+                    if (!out.isEmpty()) {
+                        // paleta do usuário lê por família, como na
+                        // tabela; paleta comum mantém a ordem dela
+                        return pal.name != null && pal.name.startsWith("👤")
+                                ? sortByToneFamily(out) : out;
+                    }
+                    break;
                 }
             }
         }
-        mixSelection.retainAll(seen);
-        if (allColors.isEmpty()) {
-            content.addView(host.text("Adicione um kit de marca acima para começar a mesclar.", 13.0f, Ui.TEXT_DIM, false));
-        } else {
-            content.addView(mixSwatches(allColors.toArray(new String[0]), mixResult));
+        // fonte sumiu (paleta excluída/restaurada sem ela): roda
+        this.mixSourceId = "__wheel";
+        return mixSourceColors();
+    }
+
+    java.util.List<Integer> mixSelectedIndices() {
+        java.util.List<Integer> indices = new java.util.ArrayList<>();
+        for (int color : this.mixSelection) {
+            int index = this.mixColors.indexOf(color);
+            if (index >= 0) indices.add(index);
         }
-        content.addView(mixResult);
+        return indices;
+    }
+
+    void toggleMixColor(int color) {
+        int pos = this.mixSelection.indexOf(color);
+        if (pos >= 0) {
+            this.mixSelection.remove(pos);
+            if (pos < this.mixWeights.size()) this.mixWeights.remove(pos);
+        } else {
+            this.mixSelection.add(color);
+            this.mixWeights.add(100);
+        }
+        if (this.mixGridView != null) {
+            this.mixGridView.refreshSelection(mixSelectedIndices());
+        }
+        updateMixLayers();
+        updateMixResult();
+    }
+
+    int[] mixSelectionColors() {
+        int[] cols = new int[this.mixSelection.size()];
+        for (int i = 0; i < cols.length; i++) cols[i] = this.mixSelection.get(i);
+        return cols;
+    }
+
+    float[] mixSelectionWeights() {
+        float[] weights = new float[this.mixSelection.size()];
+        for (int i = 0; i < weights.length; i++) {
+            weights[i] = (i < this.mixWeights.size() ? this.mixWeights.get(i) : 100) / 100f;
+        }
+        return weights;
+    }
+
+    void updateMixLayers() {
+        if (this.mixLayersBox == null) return;
+        this.mixLayersBox.removeAllViews();
+        if (this.mixSelection.isEmpty()) {
+            this.mixLayersBox.addView(host.text("Toque nas cores: a 1ª é a camada de baixo.", 13.0f, Ui.TEXT_DIM, false));
+            return;
+        }
+        LinearLayout actions = new LinearLayout(host);
+        actions.setOrientation(0);
+        Button invert = host.chip("⇅ Inverter ordem", false);
+        invert.setOnClickListener(v -> {
+            java.util.Collections.reverse(this.mixSelection);
+            java.util.Collections.reverse(this.mixWeights);
+            if (this.mixGridView != null) {
+                this.mixGridView.refreshSelection(mixSelectedIndices());
+            }
+            updateMixLayers();
+            updateMixResult();
+        });
+        actions.addView(invert);
+        Button clear = host.chip("Limpar seleção", false);
+        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+        clearLp.leftMargin = host.dp(6);
+        clear.setLayoutParams(clearLp);
+        clear.setOnClickListener(v -> {
+            this.mixSelection.clear();
+            this.mixWeights.clear();
+            if (this.mixGridView != null) {
+                this.mixGridView.refreshSelection(mixSelectedIndices());
+            }
+            updateMixLayers();
+            updateMixResult();
+        });
+        actions.addView(clear);
+        this.mixLayersBox.addView(actions);
+
+        for (int i = 0; i < this.mixSelection.size(); i++) {
+            final int layerPos = i;
+            int color = this.mixSelection.get(i);
+            LinearLayout card = new LinearLayout(host);
+            card.setOrientation(1);
+            card.setBackground(host.roundedBg(Ui.SURFACE, 14));
+            card.setPadding(host.dp(10), host.dp(8), host.dp(10), host.dp(8));
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+            cardLp.topMargin = host.dp(6);
+            card.setLayoutParams(cardLp);
+            LinearLayout head = new LinearLayout(host);
+            head.setOrientation(0);
+            head.setGravity(16);
+            View sw = new View(host);
+            sw.setBackground(host.roundedBg(color, 8));
+            LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(host.dp(34), host.dp(34));
+            swLp.rightMargin = host.dp(8);
+            sw.setLayoutParams(swLp);
+            head.addView(sw);
+            String layerLabel = (i + 1) + "ª camada · " + ColorUtil.hexOf(color)
+                    + (i == 0 ? " (embaixo)"
+                    : i == this.mixSelection.size() - 1 ? " (por cima)" : "");
+            head.addView(host.text(layerLabel, 13.0f, Ui.TEXT, true),
+                    new LinearLayout.LayoutParams(0, -2, 1.0f));
+            Button up = host.chip("↑", false);
+            up.setEnabled(i > 0);
+            up.setAlpha(i > 0 ? 1f : 0.4f);
+            up.setOnClickListener(v -> moveMixLayer(layerPos, -1));
+            head.addView(up);
+            Button down = host.chip("↓", false);
+            down.setEnabled(i < this.mixSelection.size() - 1);
+            down.setAlpha(i < this.mixSelection.size() - 1 ? 1f : 0.4f);
+            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+            downLp.leftMargin = host.dp(4);
+            down.setLayoutParams(downLp);
+            down.setOnClickListener(v -> moveMixLayer(layerPos, 1));
+            head.addView(down);
+            Button remove = host.chip("✕", false);
+            LinearLayout.LayoutParams remLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+            remLp.leftMargin = host.dp(4);
+            remove.setLayoutParams(remLp);
+            remove.setOnClickListener(v -> toggleMixColor(color));
+            head.addView(remove);
+            card.addView(head);
+            int weight = layerPos < this.mixWeights.size() ? this.mixWeights.get(layerPos) : 100;
+            card.addView(chartSliderRow("Intensidade", 10, 200, weight, v -> {
+                if (layerPos < this.mixWeights.size()) this.mixWeights.set(layerPos, v);
+                updateMixResult();
+            }));
+            this.mixLayersBox.addView(card);
+        }
+    }
+
+    void moveMixLayer(int pos, int delta) {
+        int target = pos + delta;
+        if (target < 0 || target >= this.mixSelection.size()) return;
+        java.util.Collections.swap(this.mixSelection, pos, target);
+        if (pos < this.mixWeights.size() && target < this.mixWeights.size()) {
+            java.util.Collections.swap(this.mixWeights, pos, target);
+        }
+        if (this.mixGridView != null) {
+            this.mixGridView.refreshSelection(mixSelectedIndices());
+        }
+        updateMixLayers();
+        updateMixResult();
+    }
+
+    int applyMixAdjust(int color) {
+        return MixColors.adjust(color, this.mixContrast,
+                this.mixBrightness, this.mixSaturation);
+    }
+
+    LinearLayout mixResultCard(String label, int rawColor) {
+        int adjusted = applyMixAdjust(rawColor);
+        final String hex = ColorUtil.hexOf(adjusted);
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(1);
+        card.setBackground(host.roundedBg(Ui.SURFACE, 14));
+        card.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        cardLp.setMargins(host.dp(4), host.dp(4), host.dp(4), host.dp(4));
+        card.setLayoutParams(cardLp);
+        View swatch = new View(host);
+        swatch.setBackground(host.roundedBg(adjusted, 10));
+        swatch.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(64)));
+        card.addView(swatch);
+        TextView hexView = host.text(hex, 15.0f, Ui.TEXT, true);
+        hexView.setPadding(0, host.dp(6), 0, 0);
+        card.addView(hexView);
+        card.addView(host.text(label, 12.0f, Ui.TEXT, true));
+        if (adjusted != rawColor) {
+            card.addView(host.text("sem ajustes: " + ColorUtil.hexOf(rawColor), 11.0f, Ui.TEXT_DIM, false));
+        }
+        card.setOnClickListener(v -> host.copyToClipboard("Cor", hex));
+        return card;
+    }
+
+    void updateMixResult() {
+        if (this.mixResultBox == null) return;
+        this.mixResultBox.removeAllViews();
+        if (this.mixSelection.isEmpty()) {
+            this.mixResultBox.addView(host.text("Selecione cores para simular a mistura.", 13.0f, Ui.TEXT_DIM, false));
+            return;
+        }
+        int[] cols = mixSelectionColors();
+        float[] weights = mixSelectionWeights();
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(0);
+        row.addView(mixResultCard("Soma de pigmento (mistura)",
+                MixColors.pigmentColor(cols, weights)));
+        row.addView(mixResultCard("Sobreposição na ordem (camadas no papel)",
+                MixColors.overlayColor(cols, weights)));
+        this.mixResultBox.addView(row);
+        if (cols.length >= 2) {
+            TextView mixCardsTitle = host.text("Quatro possibilidades desta mistura", 15.0f, Ui.TEXT, true);
+            mixCardsTitle.setPadding(0, host.dp(10), 0, host.dp(6));
+            this.mixResultBox.addView(mixCardsTitle);
+            LinearLayout mixRow1 = new LinearLayout(host);
+            mixRow1.setOrientation(0);
+            mixRow1.addView(mixResultCard("Todas · partes iguais",
+                    MixColors.pigmentColor(cols, MixColors.possibilityWeights(weights, 0))));
+            mixRow1.addView(mixResultCard("Primeira dobrada",
+                    MixColors.pigmentColor(cols, MixColors.possibilityWeights(weights, 1))));
+            this.mixResultBox.addView(mixRow1);
+            LinearLayout mixRow2 = new LinearLayout(host);
+            mixRow2.setOrientation(0);
+            mixRow2.addView(mixResultCard("Última dobrada",
+                    MixColors.pigmentColor(cols, MixColors.possibilityWeights(weights, 2))));
+            if (cols.length >= 3) {
+                mixRow2.addView(mixResultCard("Primeira + última",
+                        MixColors.pigmentColor(
+                                new int[]{cols[0], cols[cols.length - 1]},
+                                new float[]{weights[0], weights[weights.length - 1]})));
+            } else {
+                mixRow2.addView(mixResultCard("Primeira triplicada",
+                        MixColors.pigmentColor(cols, MixColors.possibilityWeights(weights, 3))));
+            }
+            this.mixResultBox.addView(mixRow2);
+        } else {
+            this.mixResultBox.addView(host.text("Selecione pelo menos mais uma cor para ver as quatro possibilidades.", 13.0f, Ui.TEXT_DIM, false));
+        }
+        StringBuilder recipe = new StringBuilder("Receita: ");
+        for (int i = 0; i < cols.length; i++) {
+            if (i > 0) recipe.append(" → ");
+            recipe.append(ColorUtil.hexOf(cols[i]));
+            int w = i < this.mixWeights.size() ? this.mixWeights.get(i) : 100;
+            if (w != 100) recipe.append(" (").append(w).append("%)");
+        }
+        recipe.append(". Toque num quadro para copiar o HEX já com os ajustes aplicados.");
+        this.mixResultBox.addView(host.text(recipe.toString(), 12.0f, Ui.TEXT_DIM, false));
+        Button save = host.chip("💾 Salvar como paleta", true);
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, host.touchDp(38));
+        saveLp.topMargin = host.dp(8);
+        save.setLayoutParams(saveLp);
+        save.setOnClickListener(v -> saveMixResult());
+        this.mixResultBox.addView(save);
+    }
+
+    void saveMixResult() {
+        if (this.mixSelection.isEmpty()) return;
+        int[] cols = mixSelectionColors();
+        float[] weights = mixSelectionWeights();
+        String overlayHex = ColorUtil.hexOf(applyMixAdjust(MixColors.overlayColor(cols, weights)));
+        String pigmentHex = ColorUtil.hexOf(applyMixAdjust(MixColors.pigmentColor(cols, weights)));
+        java.util.List<String> colors = new java.util.ArrayList<>();
+        colors.add(overlayHex);
+        if (!pigmentHex.equals(overlayHex)) colors.add(pigmentHex);
+        StringBuilder name = new StringBuilder("👤 Mistura ");
+        for (int i = 0; i < cols.length && i < 4; i++) {
+            if (i > 0) name.append("+");
+            name.append(ColorUtil.hexOf(cols[i]));
+        }
+        if (cols.length > 4) name.append("+…");
+        synchronized (host.store) { host.store.addPalette(name.toString(), colors); }
+        host.toast("Resultado salvo em Paletas do usuário! Offline e no backup.");
+        host.renderPreservingScroll();
     }
 
     LinearLayout colorSwatches(String[] colors) {
@@ -1334,85 +1724,6 @@ final class ColorsController {
             row.addView(sw);
         }
         return row;
-    }
-
-    LinearLayout mixSwatches(String[] colors, LinearLayout mixResult) {
-        LinearLayout wrap = new LinearLayout(host);
-        wrap.setOrientation(1);
-        LinearLayout row = null;
-        int availDp = (host.isWide() && this.colorsTopic == -1)
-                ? (host.screenWidthDp() - 60) / 2 : host.screenWidthDp() - 32;
-        int perRow = Math.max(4, Math.min(8, availDp / 42));
-        for (int i = 0; i < colors.length; i++) {
-            if (i % perRow == 0) { row = new LinearLayout(host); row.setOrientation(0); wrap.addView(row); }
-            final int colorInt;
-            try { colorInt = android.graphics.Color.parseColor(colors[i]); } catch (Exception e) { continue; }
-            // amostra de cor: grade apertada de propósito (fora do
-            // padrão de botões de ação), só sem corte do ✓
-            Button sw = new Button(host);
-            sw.setMinWidth(0);
-            sw.setMinimumWidth(0);
-            sw.setPadding(0, 0, 0, 0);
-            sw.setText(mixSelection.contains(colorInt) ? "✓" : "");
-            double lum = (0.299 * Color.red(colorInt) + 0.587 * Color.green(colorInt)
-                    + 0.114 * Color.blue(colorInt)) / 255.0;
-            sw.setTextColor(lum > 0.6 ? Color.BLACK : Color.WHITE);
-            sw.setBackgroundColor(colorInt);
-            sw.setContentDescription(host.accessibilityOn() ? "Cor " + colors[i]
-                    + (mixSelection.contains(colorInt) ? ", selecionada para mesclar" : "") : null);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.touchDp(38), host.touchDp(38));
-            lp.setMargins(host.dp(2), host.dp(2), host.dp(2), host.dp(2));
-            sw.setLayoutParams(lp);
-            sw.setOnClickListener(v -> {
-                if (mixSelection.contains(colorInt)) {
-                    mixSelection.remove((Integer) colorInt);
-                    sw.setText("");
-                } else {
-                    mixSelection.add(colorInt);
-                    sw.setText("✓");
-                    sw.setContentDescription(host.accessibilityOn() ? "Cor selecionada para mesclar" : null);
-                }
-                updateMixResult(mixResult);
-            });
-            row.addView(sw);
-        }
-        updateMixResult(mixResult);
-        return wrap;
-    }
-
-    void updateMixResult(LinearLayout mixResult) {
-        mixResult.removeAllViews();
-        if (mixSelection.size() >= 2) {
-            int[] cols = new int[mixSelection.size()];
-            for (int i = 0; i < cols.length; i++) cols[i] = mixSelection.get(i);
-            float[] heavyFirst = new float[cols.length];
-            float[] heavyLast = new float[cols.length];
-            for (int i = 0; i < cols.length; i++) { heavyFirst[i] = i == 0 ? 2f : 1f; heavyLast[i] = i == cols.length - 1 ? 2f : 1f; }
-            TextView mixCardsTitle = host.text("🧪 Quatro possibilidades desta mistura", 15.0f, Ui.TEXT, true);
-            mixCardsTitle.setPadding(0, host.dp(10), 0, host.dp(6));
-            mixResult.addView(mixCardsTitle);
-            LinearLayout mixRow1 = new LinearLayout(host);
-            mixRow1.setOrientation(0);
-            mixRow1.addView(harmonyMixCard("Todas · partes iguais", cols, null));
-            mixRow1.addView(harmonyMixCard("Primeira dobrada", cols, heavyFirst));
-            mixResult.addView(mixRow1);
-            LinearLayout mixRow2 = new LinearLayout(host);
-            mixRow2.setOrientation(0);
-            mixRow2.addView(harmonyMixCard("Última dobrada", cols, heavyLast));
-            if (cols.length >= 3) {
-                mixRow2.addView(harmonyMixCard("Primeira + última",
-                        new int[]{cols[0], cols[cols.length - 1]}, null));
-            } else {
-                mixRow2.addView(harmonyMixCard("Primeira triplicada", cols, new float[]{3f, 1f}));
-            }
-            mixResult.addView(mixRow2);
-            mixResult.addView(host.text("Toque num quadro para copiar o HEX.", 13.0f, Ui.TEXT_DIM, false));
-            Button clear = host.chip("Limpar seleção", false);
-            clear.setOnClickListener(v -> { mixSelection.clear(); host.renderPreservingScroll(); });
-            mixResult.addView(clear);
-        } else if (mixSelection.size() == 1) {
-            mixResult.addView(host.text("Selecione pelo menos mais uma cor para ver a mistura.", 13.0f, Ui.TEXT_DIM, false));
-        }
     }
 
     LinearLayout harmonyMixCard(String label, int[] cols, float[] weights) {

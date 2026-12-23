@@ -738,7 +738,13 @@ final class ReaderController {
                 .putString("pdf_externo", value).apply();
     }
 
-    private boolean openPdfExternally(Store.Book book) {
+    /** Abre no leitor do aparelho no próximo quadro: lançar ainda
+     *  dentro do clique (diálogo fechando, transição em curso)
+     *  deixava a janela atual por cima do leitor da Xiaomi, que
+     *  só aparecia depois de um voltar dispensar o que estava na
+     *  frente. Postar para o quadro seguinte abre direto. */
+    private void openPdfExternally(Store.Book book, Runnable onFail) {
+        final Intent launch;
         try {
             Uri uri = null;
             if (book.uri != null && book.uri.startsWith("content://")) {
@@ -748,7 +754,10 @@ final class ReaderController {
                 uri = Uri.parse("content://com.victor.victorcria.novo.pdf/"
                         + Uri.encode(book.fileName));
             }
-            if (uri == null) return false;
+            if (uri == null) {
+                if (onFail != null) onFail.run();
+                return;
+            }
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/pdf");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -761,6 +770,7 @@ final class ReaderController {
                     "cn.wps.xiaomi.abroad.lite",
                     "com.android.fileexplorer",
                     "com.mi.android.globalFileexplorer"};
+            Intent chosen = null;
             for (String pkg : xiaomiReaders) {
                 Intent direct = new Intent(intent);
                 direct.setPackage(pkg);
@@ -768,48 +778,63 @@ final class ReaderController {
                         == null) {
                     continue;
                 }
+                // permissão explícita para o pacote leitor ler a URI
                 try {
-                    host.startActivity(direct);
-                    return true;
-                } catch (Exception ignored) {
-                    // presente mas recusou: tenta o próximo/seletor.
+                    host.grantUriPermission(pkg, uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) { }
+                chosen = direct;
+                break;
+            }
+            if (chosen == null) {
+                if (intent.resolveActivity(host.getPackageManager())
+                        == null) {
+                    if (onFail != null) onFail.run();
+                    return;
                 }
+                chosen = Intent.createChooser(intent, "Abrir PDF com");
+                chosen.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
-            if (intent.resolveActivity(host.getPackageManager())
-                    == null) {
-                return false;
-            }
-            host.startActivity(Intent.createChooser(intent,
-                    "Abrir PDF com"));
-            return true;
+            launch = chosen;
         } catch (Exception e) {
-            return false;
+            if (onFail != null) onFail.run();
+            return;
         }
+        host.getWindow().getDecorView().post(() -> {
+            try {
+                host.startActivity(launch);
+            } catch (Exception e) {
+                if (onFail != null) onFail.run();
+            }
+        });
     }
 
     void openReader(Store.Book book) {
         String pref = pdfExternoPref();
         if ("sempre".equals(pref)) {
-            if (openPdfExternally(book)) return;
-            host.toast("Nenhum leitor de PDF encontrado; abrindo aqui.");
+            openPdfExternally(book, () -> {
+                host.toast("Nenhum leitor de PDF encontrado; abrindo aqui.");
+                openReaderInternal(book);
+            });
         } else if ("perguntar".equals(pref)) {
             host.themedDialog()
                     .setTitle(book.title)
                     .setMessage("Abrir com o leitor de PDF do aparelho "
                             + "ou com o leitor do Victor Cria?")
                     .setPositiveButton("Leitor do aparelho", (d, w) -> {
-                        if (!openPdfExternally(book)) {
+                        d.dismiss();
+                        openPdfExternally(book, () -> {
                             host.toast("Nenhum leitor de PDF encontrado; "
                                     + "abrindo aqui.");
                             openReaderInternal(book);
-                        }
+                        });
                     })
                     .setNegativeButton("Victor Cria",
                             (d, w) -> openReaderInternal(book))
                     .show();
-            return;
+        } else {
+            openReaderInternal(book);
         }
-        openReaderInternal(book);
     }
 
     void openReaderInternal(Store.Book book) {
@@ -1707,9 +1732,11 @@ final class ReaderController {
         externalBtn.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(52)));
         externalBtn.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
-            if (this.readerBook == null
-                    || !openPdfExternally(this.readerBook)) {
+            if (this.readerBook == null) {
                 host.toast("Nenhum leitor de PDF encontrado no aparelho.");
+            } else {
+                openPdfExternally(this.readerBook, () ->
+                        host.toast("Nenhum leitor de PDF encontrado no aparelho."));
             }
         });
         box.addView(externalBtn);
@@ -2146,6 +2173,8 @@ final class ReaderController {
         String str = (String) list.get(i);
 
         if (str.equals("Abrir livro")) {
+
+            dialogInterface.dismiss();
 
             openReader(book);
 

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.32.0
+- Mesclar com a roda completa em quadrados arredondados e todas
+  as misturas da paleta; PDF abre direto no leitor do aparelho.
+
 ## 3.31.0
 - Sem linhas de borda em botoes, menus, abas e submenus;
   varredura completa de erros, crashes e comunicacao entre funcoes.
