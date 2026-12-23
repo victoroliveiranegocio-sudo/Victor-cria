@@ -53,6 +53,11 @@ final class SplashScreen {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int tint = Ui.BG;
+        private LinearGradient shapeShader;
+        private long shapeKey = Long.MIN_VALUE;
+        private final RadialGradient[] peakShaders =
+                new RadialGradient[3];
+        private long peakKey = Long.MIN_VALUE;
 
         HeroView(MainActivity host) {
             super(host);
@@ -80,10 +85,16 @@ final class SplashScreen {
             shape.lineTo(w, h);
             shape.lineTo(0, h);
             shape.close();
-            paint.setShader(new LinearGradient(0, split, 0, h,
-                    FrostedGlass.withAlpha(
-                            FrostedGlass.blend(Ui.BG, tint, 0.35f), 242),
-                    Ui.BG, Shader.TileMode.CLAMP));
+            long sKey = tint * 1000003L + h * 31L + Ui.BG;
+            if (sKey != shapeKey || shapeShader == null) {
+                shapeShader = new LinearGradient(0, split, 0, h,
+                        FrostedGlass.withAlpha(
+                                FrostedGlass.blend(Ui.BG, tint, 0.35f),
+                                242),
+                        Ui.BG, Shader.TileMode.CLAMP);
+                shapeKey = sKey;
+            }
+            paint.setShader(shapeShader);
             canvas.drawPath(shape, paint);
             paint.setShader(null);
             // picos de luz em blur: reflexos da imagem de fundo
@@ -96,16 +107,23 @@ final class SplashScreen {
             // picos nas cores da tetrade do acento
             int[] colors = {Ui.ACCENT_COMP, Ui.ACCENT,
                     Ui.ACCENT_PARTNER_COMP};
+            long pKey = w * 1000003L + h;
+            for (int c : colors) pKey = pKey * 31L + c;
+            boolean rebuildPeaks = pKey != peakKey;
             for (int i = 0; i < peaks.length; i++) {
                 float cx = w * peaks[i][0];
                 float cy = h * peaks[i][1];
                 float r = Math.max(w, h) * peaks[i][2];
-                paint.setShader(new RadialGradient(cx, cy, r,
-                        FrostedGlass.withAlpha(colors[i], 72),
-                        FrostedGlass.withAlpha(colors[i], 0),
-                        Shader.TileMode.CLAMP));
+                if (rebuildPeaks || peakShaders[i] == null) {
+                    peakShaders[i] = new RadialGradient(cx, cy, r,
+                            FrostedGlass.withAlpha(colors[i], 72),
+                            FrostedGlass.withAlpha(colors[i], 0),
+                            Shader.TileMode.CLAMP);
+                }
+                paint.setShader(peakShaders[i]);
                 canvas.drawCircle(cx, cy, r, paint);
             }
+            peakKey = pKey;
             paint.setShader(null);
             canvas.restore();
         }
@@ -143,7 +161,13 @@ final class SplashScreen {
             if (isAttachedToWindow() && host.splashShowing
                     && !host.animationsReduced()
                     && getVisibility() == VISIBLE) {
-                postInvalidateOnAnimation();
+                // onda calma nao precisa de 60fps em tela
+                // cheia: ~30fps so na faixa da divisao
+                int split = StartScreenPolicy.splitYPx(h);
+                int band = Math.round(h * 0.16f);
+                postInvalidateDelayed(33L, 0,
+                        Math.max(0, split - band), w,
+                        Math.min(h, split + band));
             }
         }
 
@@ -223,6 +247,10 @@ final class SplashScreen {
         private Bitmap bitmap;
         private Bitmap blurred;
         private float imageFraction = 0.78f;
+        // capa mascarada pre-renderizada: onDraw vira um blit,
+        // sem saveLayer+gradientes a cada quadro da animacao
+        private Bitmap rendered;
+        private long renderedKey = Long.MIN_VALUE;
 
         CoverView(MainActivity host, Bitmap bitmap) {
             super(host);
@@ -314,6 +342,30 @@ final class SplashScreen {
             int w = getWidth();
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
+            long key = w * 1000003L + h * 31L
+                    + Math.round(imageFraction * 1000f) * 7L
+                    + System.identityHashCode(bitmap);
+            if (key != renderedKey || rendered == null
+                    || rendered.isRecycled()) {
+                int bw = Math.max(1, w / 2);
+                int bh = Math.max(1, h / 2);
+                Bitmap out = Bitmap.createBitmap(bw, bh,
+                        Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(out);
+                c.scale((float) bw / w, (float) bh / h);
+                drawCover(c, w, h);
+                if (rendered != null && !rendered.isRecycled()) {
+                    rendered.recycle();
+                }
+                rendered = out;
+                renderedKey = key;
+            }
+            paint.setAlpha(255);
+            canvas.drawBitmap(rendered, null,
+                    new RectF(0, 0, w, h), paint);
+        }
+
+        private void drawCover(Canvas canvas, int w, int h) {
             float imgH = h * imageFraction;
             // 1) copia desfocada expandida: preenche as bordas
             //    com a cor da propria capa borrada, sem degrau
@@ -346,6 +398,9 @@ final class SplashScreen {
     static final class PanelView extends FrameLayout {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int tint = Ui.SURFACE;
+        private Path shapeCache;
+        private LinearGradient shaderCache;
+        private long cacheKey = Long.MIN_VALUE;
 
         PanelView(MainActivity host) { super(host); }
 
@@ -358,6 +413,9 @@ final class SplashScreen {
             int w = getWidth();
             int h = getHeight();
             if (w > 0 && h > 0) {
+              long key = w * 1000003L + h * 31L + tint * 7L
+                      + Ui.SURFACE;
+              if (key != cacheKey || shapeCache == null) {
                 Path shape = new Path();
                 shape.moveTo(0, 0);
                 shape.lineTo(w, 0);
@@ -368,7 +426,7 @@ final class SplashScreen {
                         w * 0.12f, h * 0.950f, 0, h * 0.980f);
                 shape.close();
                 int top = FrostedGlass.blend(Ui.SURFACE, tint, 0.30f);
-                paint.setShader(new LinearGradient(0, 0, 0, h,
+                shaderCache = new LinearGradient(0, 0, 0, h,
                         new int[]{
                                 FrostedGlass.withAlpha(top,
                                         StartScreenPolicy.PANEL_TOP_ALPHA),
@@ -377,8 +435,12 @@ final class SplashScreen {
                                 FrostedGlass.withAlpha(top, 0)},
                         new float[]{0f,
                                 StartScreenPolicy.PANEL_FADE_START, 1f},
-                        Shader.TileMode.CLAMP));
-                canvas.drawPath(shape, paint);
+                        Shader.TileMode.CLAMP);
+                shapeCache = shape;
+                cacheKey = key;
+              }
+                paint.setShader(shaderCache);
+                canvas.drawPath(shapeCache, paint);
                 paint.setShader(null);
             }
             super.dispatchDraw(canvas);
@@ -1053,8 +1115,15 @@ final class SplashScreen {
                 }
             });
             footerBtn[1].setOnClickListener(v -> {
-                if (panelOpen[0]) dismiss.accept(selected[0], false);
-                else openPanel.accept(selected[0]);
+                // 1o toque abre as abas; 2o toque volta a tela
+                // inicial (fecha o painel) — nunca entra na
+                // aba selecionada (caia em Pastas sem pedir)
+                if (StartScreenPolicy.menuTapAction(panelOpen[0])
+                        == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO) {
+                    closePanel.run();
+                } else {
+                    openPanel.accept(selected[0]);
+                }
             });
             footerBtn[2].setOnClickListener(v -> {
                 if (panelOpen[0]) dismiss.accept(selected[0], true);
@@ -1080,11 +1149,6 @@ final class SplashScreen {
                     scheduleBackdrop(host, splash, dismissed, 0, false);
                 }
             }, Motion.delay(550L));
-            splash.postDelayed(() -> {
-                if (!dismissed[0]) {
-                    scheduleBackdrop(host, splash, dismissed, 0, false);
-                }
-            }, Motion.delay(1500L));
         } catch (Exception ignored) {
             // excecao no meio da montagem nao deixa a abertura
             // clicavel presa na tela nem a flag assentada vazando
@@ -1303,7 +1367,7 @@ final class SplashScreen {
             }
             return;
         }
-        BlurUtil.boxBlur(backdrop, 5);
+        BlurUtil.boxBlur(backdrop, 3);
         ImageView backdropView = host.splashBackdropView;
         if (backdropView == null || backdropView.getParent() != splash) {
             backdropView = new ImageView(host);

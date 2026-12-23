@@ -1051,7 +1051,22 @@ final class UiChrome {
     }
 
     static void attachDialogBackdrop(MainActivity host, AlertDialog dialog) {
+        // captura adiada: nao trava a abertura do dialogo;
+        // o veu da janela cobre ate o desfoque entrar
+        if (host.root != null) {
+            host.root.postDelayed(
+                    () -> attachDialogBackdropNow(host, dialog), 140L);
+            return;
+        }
+        attachDialogBackdropNow(host, dialog);
+    }
+
+    private static void attachDialogBackdropNow(
+            MainActivity host, AlertDialog dialog) {
         try {
+            if (dialog.getWindow() == null
+                    || dialog.getWindow().getDecorView()
+                            .getParent() == null) return;
             if (host.root == null || host.socialWebOpen) return;
             // fundo é o conteúdo, sem as camadas do menu por cima
             java.util.List<View> excluded = new java.util.ArrayList<>();
@@ -1062,7 +1077,7 @@ final class UiChrome {
                     BlurUtil.captureBlurredExcluding(host.root, Ui.BG,
                             excluded.toArray(new View[0]));
             if (bmp == null) return;
-            BlurUtil.boxBlur(bmp, 3);
+            BlurUtil.boxBlur(bmp, 2);
             android.widget.FrameLayout overlay =
                     new android.widget.FrameLayout(host);
             android.widget.ImageView blurBg = new android.widget.ImageView(host);
@@ -1230,7 +1245,7 @@ final class UiChrome {
                     @Override protected boolean removeEldestEntry(
                             java.util.Map.Entry<Long,
                                     android.graphics.Bitmap> e) {
-                        return size() > 40;
+                        return size() > 64;
                     }
                 };
         private final Paint blitPaint = new Paint(
@@ -1239,43 +1254,57 @@ final class UiChrome {
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
-            long pixels = (long) b.width() * b.height();
-            if (pixels <= 1400000L) {
-                long key = b.width() * 1000003L + b.height();
-                key = key * 1000003L + base;
-                key = key * 31L + alphaScale;
-                key = key * 31L + Math.round(intensity * 100f);
-                key = key * 31L + Math.round(radiusPx);
-                for (int c : blends) key = key * 1000003L + c;
-                key = key * 1000003L + Ui.ACCENT;
-                key = key * 1000003L + Ui.ACCENT_COMP;
-                android.graphics.Bitmap bmp;
-                synchronized (BG_CACHE) { bmp = BG_CACHE.get(key); }
-                if (bmp == null || bmp.isRecycled()) {
-                    bmp = android.graphics.Bitmap.createBitmap(
-                            b.width(), b.height(),
-                            android.graphics.Bitmap.Config.ARGB_8888);
-                    Canvas c = new Canvas(bmp);
-                    // assa em alfa cheio; o alfa da animacao
-                    // entra so no blit, sem poluir o cache
-                    drawContent(c, new Rect(0, 0,
-                            b.width(), b.height()), 255);
-                    synchronized (BG_CACHE) {
-                        BG_CACHE.put(key, bmp);
-                    }
+            // assa SEMPRE em tamanho limitado e quantizado e
+            // estica no blit: superficie grande (popup/painel/
+            // tela) nao redesenha gradientes em tela cheia a
+            // cada quadro, e tamanhos vizinhos reusam o cache
+            // em vez de estourar ele durante rolagem/transicao
+            int bakeW = bakeDim(b.width());
+            int bakeH = bakeDim(b.height());
+            long key = bakeW * 1000003L + bakeH;
+            key = key * 1000003L + base;
+            key = key * 31L + alphaScale;
+            key = key * 31L + Math.round(intensity * 100f);
+            key = key * 31L + Math.round(radiusPx
+                    * bakeW / Math.max(1, b.width()));
+            for (int c : blends) key = key * 1000003L + c;
+            key = key * 1000003L + Ui.ACCENT;
+            key = key * 1000003L + Ui.ACCENT_COMP;
+            key = key * 1000003L + Ui.ACCENT_PARTNER;
+            key = key * 1000003L + Ui.ACCENT_PARTNER_COMP;
+            android.graphics.Bitmap bmp;
+            synchronized (BG_CACHE) { bmp = BG_CACHE.get(key); }
+            if (bmp == null || bmp.isRecycled()) {
+                bmp = android.graphics.Bitmap.createBitmap(
+                        bakeW, bakeH,
+                        android.graphics.Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                // assa em alfa cheio; o alfa da animacao
+                // entra so no blit, sem poluir o cache
+                drawContent(c, new Rect(0, 0, bakeW, bakeH), 255,
+                        radiusPx * bakeW / Math.max(1, b.width()));
+                synchronized (BG_CACHE) {
+                    BG_CACHE.put(key, bmp);
                 }
-                blitPaint.setAlpha(alpha);
-                canvas.drawBitmap(bmp, b.left, b.top, blitPaint);
-                return;
             }
-            drawContent(canvas, b, alpha);
+            blitPaint.setAlpha(alpha);
+            canvas.drawBitmap(bmp, null, b, blitPaint);
+        }
+
+        /** Dimensao de assar: teto 384px, quantizada em
+         *  degraus de 32 — reflexo/gradiente estica sem
+         *  perda visivel e o cache acerta de verdade. */
+        static int bakeDim(int dim) {
+            int capped = Math.min(dim, 384);
+            return Math.max(32, ((capped + 31) / 32) * 32);
         }
 
         private void drawContent(Canvas canvas, Rect b,
-                                 int contentAlpha) {
+                                 int contentAlpha,
+                                 float bakeRadiusPx) {
             float w = b.width(), h = b.height();
             Path clip = new Path();
-            clip.addRoundRect(new RectF(b), radiusPx, radiusPx,
+            clip.addRoundRect(new RectF(b), bakeRadiusPx, bakeRadiusPx,
                     Path.Direction.CW);
             canvas.save();
             canvas.clipPath(clip);

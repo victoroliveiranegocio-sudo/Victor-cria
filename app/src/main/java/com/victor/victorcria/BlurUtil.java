@@ -36,10 +36,10 @@ public final class BlurUtil {
                     excluded[i].setVisibility(View.INVISIBLE);
                 }
             }
-            // 1/10 (antes 1/8): captura+blur mais baratos na UI,
-            // desfoque final igual de macio ao ampliar
-            int w = Math.max(24, src.getWidth() / 10);
-            int h = Math.max(24, src.getHeight() / 10);
+            // 1/16: captura+blur bem mais baratos na UI; ao
+            // ampliar, o desfoque continua macio igual
+            int w = Math.max(24, src.getWidth() / 16);
+            int h = Math.max(24, src.getHeight() / 16);
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bmp);
             canvas.drawColor(bgColor);
@@ -77,8 +77,8 @@ public final class BlurUtil {
                 return null;
             }
             if (excluded != null) excluded.setVisibility(View.INVISIBLE);
-            int w = Math.max(24, src.getWidth() / 8);
-            int h = Math.max(8, stripPx / 8);
+            int w = Math.max(24, src.getWidth() / 12);
+            int h = Math.max(8, stripPx / 12);
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bmp);
             canvas.drawColor(bgColor);

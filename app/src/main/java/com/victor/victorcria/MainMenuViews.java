@@ -871,6 +871,37 @@ final class MainMenuViews {
         return bd;
     }
 
+    /** Captura do fundo ADIADA para depois da transicao:
+     *  capturar+desfocar a tela inteira no clique travava a
+     *  abertura. O menu nasce com veu tingido e o desfoque
+     *  entra quando assenta; toques seguidos coalescem pelo
+     *  token (so a ultima captura vale). */
+    private static void scheduleMenuBackdrop(MainActivity host,
+            MenuFrame frame, ImageView blurBg, View scrim,
+            int[] token, long delayMs) {
+        final int my = ++token[0];
+        frame.overlay.postDelayed(() -> {
+            if (my != token[0] || blurBg == null
+                    || !host.menuFrames.contains(frame)) return;
+            MenuBackdrop bd = captureMenuBackdrop(host);
+            if (bd.bmp != null) {
+                blurBg.setImageBitmap(bd.bmp);
+                blurBg.setAlpha(1.0f);
+                scrim.setBackgroundColor(ColorUtil.withAlpha(
+                        UiChrome.backgroundTint(host), 64));
+            }
+        }, delayMs);
+    }
+
+    /** Backdrop inicial sem captura: so o veu tingido. */
+    private static MenuBackdrop deferredBackdrop(MainActivity host) {
+        MenuBackdrop bd = new MenuBackdrop();
+        host.recycleMenuBlur();
+        bd.bmp = null;
+        bd.fallback = UiChrome.backgroundTint(host);
+        return bd;
+    }
+
     /** Fundo da camada empilhada: o mesmo desfoque da camada de
      *  baixo, sem recapturar (pegaria o submenu) nem reciclar o
      *  bitmap que ela ainda usa ao ser revelada no retrocesso. */
@@ -952,7 +983,7 @@ final class MainMenuViews {
      *  nem bordas: só ícone e nome resumido. */
     static void showTabSubmenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
-        final MenuBackdrop backdrop = captureMenuBackdrop(host);
+        final MenuBackdrop backdrop = deferredBackdrop(host);
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
         int screenWDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
                 / host.getResources().getDisplayMetrics().density);
@@ -1045,9 +1076,8 @@ final class MainMenuViews {
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         final ImageView[] blurBgRef = {null};
-        if (host.mainMenuBlurBitmap != null) {
+        {
             ImageView blurBg = new ImageView(host);
-            blurBg.setImageBitmap(host.mainMenuBlurBitmap);
             blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
             blurBg.setAlpha(0.0f);
             overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
@@ -1138,16 +1168,9 @@ final class MainMenuViews {
                     // inteira na UI travava a troca. Agenda uma
                     // recaptura so, depois da transicao assentar;
                     // toques seguidos na cascata coalescem nela.
-                    final int token = ++backdropToken[0];
-                    overlay.postDelayed(() -> {
-                        if (token != backdropToken[0]
-                                || blurBgRef[0] == null
-                                || !host.menuFrames.contains(frame)) return;
-                        MenuBackdrop bd = captureMenuBackdrop(host);
-                        if (bd.bmp != null) {
-                            blurBgRef[0].setImageBitmap(bd.bmp);
-                        }
-                    }, Motion.duration(Motion.TAB_BASE_MS) + 90L);
+                    scheduleMenuBackdrop(host, frame, blurBgRef[0],
+                            scrim, backdropToken,
+                            Motion.duration(Motion.TAB_BASE_MS) + 90L);
                 });
                 cascade.addView(item);
                 refs.add(new MenuRef(item, active, false));
@@ -1175,6 +1198,9 @@ final class MainMenuViews {
         };
         refresh[0].run();
         pushFrame(host, frame, false);
+        scheduleMenuBackdrop(host, frame, blurBgRef[0], scrim,
+                backdropToken,
+                Motion.duration(Motion.TAB_BASE_MS) + 90L);
         overlay.post(() -> adaptMenuItems(host, refs));
     }
 
@@ -1207,7 +1233,7 @@ final class MainMenuViews {
         // empilhado sobre o submenu, reaproveita o desfoque dele:
         // recapturar pegaria o submenu e reciclava o bitmap em uso
         final MenuBackdrop backdrop = stacked
-                ? reuseBackdrop(host) : captureMenuBackdrop(host);
+                ? reuseBackdrop(host) : deferredBackdrop(host);
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
@@ -1624,14 +1650,15 @@ final class MainMenuViews {
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
-        // fundo desfocado (vidro fosco) já capturado/amostrado acima
+        // fundo desfocado entra depois da transicao (captura
+        // adiada); empilhado reusa o bitmap da camada de baixo
+        final ImageView blurBg = new ImageView(host);
         if (host.mainMenuBlurBitmap != null) {
-            ImageView blurBg = new ImageView(host);
             blurBg.setImageBitmap(host.mainMenuBlurBitmap);
-            blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-            blurBg.setAlpha(settled ? 1.0f : 0.0f);
-            overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
         }
+        blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
+        blurBg.setAlpha(settled ? 1.0f : 0.0f);
+        overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(host);
         // véu leve sobre o desfoque (o cartão já garante a leitura);
         // sem bitmap de desfoque, véu de fallback mais presente
@@ -1669,6 +1696,12 @@ final class MainMenuViews {
             frame.pageDirection[0] = pageDirection[0];
         };
         pushFrame(host, frame, settled);
+        if (!stacked) {
+            scheduleMenuBackdrop(host, frame, blurBg, scrim,
+                    new int[]{0}, settled ? 120L
+                            : Motion.duration(Motion.TAB_BASE_MS)
+                                    + 90L);
+        }
         // tinta do cartão em todos os itens ao abrir; assentado
         // atrás da splash, já vale para a captura do fundo
         adapt.run();

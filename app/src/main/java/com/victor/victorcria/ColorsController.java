@@ -54,6 +54,27 @@ final class ColorsController {
     LinearLayout colorSwatchRow;
     TextView harmonyMixTitle;
     LinearLayout harmonyMixRow;
+    // paletas automaticas em slots fixos reutilizados: arrastar
+    // na roda so troca cor/texto no lugar, sem recompor a tela
+    final java.util.List<LinearLayout> paletteSwatchCells =
+            new java.util.ArrayList<>();
+    final java.util.List<View> paletteSwatchViews =
+            new java.util.ArrayList<>();
+    final java.util.List<TextView> paletteSwatchHex =
+            new java.util.ArrayList<>();
+    final java.util.List<HarmonyMixCardViews> harmonyMixCards =
+            new java.util.ArrayList<>();
+    TextView harmonyMixHint;
+
+    static final class HarmonyMixCardViews {
+        LinearLayout card;
+        View swatch;
+        TextView hex;
+        TextView label;
+        TextView originHex;
+        final java.util.List<View> minis = new java.util.ArrayList<>();
+        String mixed = "";
+    }
     ColorWheelView colorWheel;
     int chartGridScrollX = 0;
     List<Integer> customColors;
@@ -500,6 +521,11 @@ final class ColorsController {
         this.colorInfo = text2;
         text2.setGravity(17);
         this.colorInfo.setPadding(0, host.dp(MainActivity.TAB_LESSONS), 0, host.dp(8));
+        // altura fixa: o texto da base nao empurra a paleta
+        this.colorInfo.setLines(2);
+        this.colorInfo.setEllipsize(TextUtils.TruncateAt.END);
+        this.colorInfo.setLayoutParams(new LinearLayout.LayoutParams(
+                -1, host.dp(PaletteLayoutPolicy.COLOR_INFO_HEIGHT_DP)));
         this.colorInfo.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda308
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -552,13 +578,20 @@ final class ColorsController {
         linearLayout5.addView(horizontalScrollView);
         TextView text3 = host.text("Paleta atual (toque numa harmonia para voltar à roda)", 12.0f, Ui.SELECT, true);
         text3.setPadding(0, host.dp(8), 0, 0);
-        text3.setVisibility(this.customColors != null ? 0 : 8);
+        text3.setSingleLine(true);
+        text3.setEllipsize(TextUtils.TruncateAt.END);
+        text3.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                host.dp(PaletteLayoutPolicy.PALETTE_LABEL_HEIGHT_DP)));
+        // reservado mesmo oculto: nao salta ao carregar paleta
+        text3.setVisibility(this.customColors != null ? 0 : 4);
         this.paletteLoadedLabel = text3;
         linearLayout5.addView(text3);
         LinearLayout linearLayout7 = new LinearLayout(host);
         this.colorSwatchRow = linearLayout7;
         linearLayout7.setOrientation(0);
         this.colorSwatchRow.setPadding(0, host.dp(12), 0, host.dp(MainActivity.TAB_LESSONS));
+        this.colorSwatchRow.setLayoutParams(new LinearLayout.LayoutParams(
+                -1, host.dp(PaletteLayoutPolicy.SWATCH_ROW_HEIGHT_DP)));
         linearLayout5.addView(this.colorSwatchRow);
         TextView text4 = host.text("Toque numa cor para copiar o HEX", 12.0f, Ui.TEXT_DIM, false);
         text4.setGravity(17);
@@ -570,6 +603,9 @@ final class ColorsController {
         this.harmonyMixRow = new LinearLayout(host);
         this.harmonyMixRow.setOrientation(1);
         this.harmonyMixRow.setPadding(0, host.dp(4), 0, host.dp(10));
+        // secao de mesclas com altura padrao reservada
+        this.harmonyMixRow.setLayoutParams(new LinearLayout.LayoutParams(
+                -1, host.dp(PaletteLayoutPolicy.MIX_SECTION_HEIGHT_DP)));
         linearLayout5.addView(this.harmonyMixRow);
         LinearLayout linearLayout8 = new LinearLayout(host);
         linearLayout8.setOrientation(0);
@@ -1724,50 +1760,186 @@ final class ColorsController {
         return row;
     }
 
-    LinearLayout harmonyMixCard(String label, int[] cols, float[] weights) {
-        final String mixed = BrandColors.mix(cols, weights);
-        LinearLayout card = new LinearLayout(host);
-        card.setOrientation(1);
-        card.setBackground(host.roundedBg(Ui.SURFACE, 14));
-        card.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        cardLp.setMargins(host.dp(4), host.dp(4), host.dp(4), host.dp(4));
-        card.setLayoutParams(cardLp);
-        View swatch = new View(host);
-        try { swatch.setBackground(host.roundedBg(Color.parseColor(mixed), 10)); } catch (Exception ignored) { }
-        swatch.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(44)));
-        card.addView(swatch);
-        TextView hex = host.text(mixed, 14.0f, Ui.TEXT, true);
-        hex.setPadding(0, host.dp(6), 0, 0);
-        card.addView(hex);
-        card.addView(host.text(label, 12.0f, Ui.TEXT, true));
-        LinearLayout originRow = new LinearLayout(host);
-        originRow.setOrientation(0);
-        originRow.setPadding(0, host.dp(6), 0, host.dp(4));
+    /** Monta (uma vez) os 4 quadros fixos de mescla; depois
+     *  so atualiza cor/texto no lugar. */
+    void ensureHarmonyMixCards() {
+        if (this.harmonyMixRow == null
+                || this.harmonyMixCards.size()
+                        == PaletteLayoutPolicy.MIX_CARDS
+                && this.harmonyMixRow.getChildCount() > 0) {
+            return;
+        }
+        this.harmonyMixCards.clear();
+        this.harmonyMixRow.removeAllViews();
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                    host.dp(PaletteLayoutPolicy.MIX_CARD_HEIGHT_DP + 8)));
+            for (int c = 0; c < 2; c++) {
+                HarmonyMixCardViews h = new HarmonyMixCardViews();
+                h.card = new LinearLayout(host);
+                h.card.setOrientation(1);
+                h.card.setBackground(host.roundedBg(Ui.SURFACE, 14));
+                h.card.setPadding(host.dp(10), host.dp(10),
+                        host.dp(10), host.dp(10));
+                LinearLayout.LayoutParams cardLp =
+                        new LinearLayout.LayoutParams(0,
+                                host.dp(PaletteLayoutPolicy
+                                        .MIX_CARD_HEIGHT_DP), 1.0f);
+                cardLp.setMargins(host.dp(4), host.dp(4),
+                        host.dp(4), host.dp(4));
+                h.card.setLayoutParams(cardLp);
+                h.swatch = new View(host);
+                h.swatch.setLayoutParams(new LinearLayout.LayoutParams(
+                        -1, host.dp(44)));
+                h.card.addView(h.swatch);
+                h.hex = host.text("", 14.0f, Ui.TEXT, true);
+                h.hex.setPadding(0, host.dp(6), 0, 0);
+                h.hex.setSingleLine(true);
+                h.hex.setEllipsize(TextUtils.TruncateAt.END);
+                h.hex.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                        host.dp(PaletteLayoutPolicy.MIX_HEX_HEIGHT_DP)));
+                h.card.addView(h.hex);
+                h.label = host.text("", 12.0f, Ui.TEXT, true);
+                h.label.setSingleLine(true);
+                h.label.setEllipsize(TextUtils.TruncateAt.END);
+                h.label.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                        host.dp(PaletteLayoutPolicy
+                                .MIX_LABEL_HEIGHT_DP)));
+                h.card.addView(h.label);
+                LinearLayout originRow = new LinearLayout(host);
+                originRow.setOrientation(0);
+                originRow.setPadding(0, host.dp(6), 0, host.dp(4));
+                originRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        -1, host.dp(PaletteLayoutPolicy.MIX_ORIGIN_DP + 10)));
+                for (int oi = 0;
+                        oi < PaletteLayoutPolicy.MIX_ORIGIN_SLOTS; oi++) {
+                    View mini = new View(host);
+                    LinearLayout.LayoutParams miniLp =
+                            new LinearLayout.LayoutParams(
+                                    host.dp(PaletteLayoutPolicy
+                                            .MIX_ORIGIN_DP),
+                                    host.dp(PaletteLayoutPolicy
+                                            .MIX_ORIGIN_DP));
+                    miniLp.rightMargin = host.dp(4);
+                    mini.setLayoutParams(miniLp);
+                    originRow.addView(mini);
+                    h.minis.add(mini);
+                }
+                h.card.addView(originRow);
+                h.originHex = host.text("", 10.0f, Ui.TEXT_DIM, false);
+                h.originHex.setLines(2);
+                h.originHex.setEllipsize(TextUtils.TruncateAt.END);
+                h.originHex.setLayoutParams(new LinearLayout.LayoutParams(
+                        -1, host.dp(PaletteLayoutPolicy
+                                .MIX_ORIGIN_HEX_HEIGHT_DP)));
+                h.card.addView(h.originHex);
+                final HarmonyMixCardViews holder = h;
+                h.card.setOnClickListener(v -> {
+                    if (!holder.mixed.isEmpty()) {
+                        host.copyToClipboard("Cor", holder.mixed);
+                    }
+                });
+                row.addView(h.card);
+                this.harmonyMixCards.add(h);
+            }
+            this.harmonyMixRow.addView(row);
+        }
+        this.harmonyMixHint = host.text("", 12.0f, Ui.TEXT_DIM, false);
+        this.harmonyMixHint.setPadding(0, host.dp(8), 0, 0);
+        this.harmonyMixHint.setSingleLine(true);
+        this.harmonyMixHint.setEllipsize(TextUtils.TruncateAt.END);
+        this.harmonyMixHint.setLayoutParams(new LinearLayout.LayoutParams(
+                -1, host.dp(28)));
+        this.harmonyMixRow.addView(this.harmonyMixHint);
+    }
+
+    void updateHarmonyMixCard(int index, String label,
+                              int[] cols, float[] weights) {
+        HarmonyMixCardViews h = this.harmonyMixCards.get(index);
+        h.card.setVisibility(0);
+        h.mixed = BrandColors.mix(cols, weights);
+        try {
+            h.swatch.setBackground(
+                    host.roundedBg(Color.parseColor(h.mixed), 10));
+        } catch (Exception ignored) { }
+        h.hex.setText(h.mixed);
+        h.label.setText(label);
         StringBuilder originHex = new StringBuilder();
-        int shownOrigins = Math.min(cols.length, 6);
-        for (int oi = 0; oi < shownOrigins; oi++) {
-            int i = (cols.length > 6 && oi == shownOrigins - 1) ? cols.length - 1 : oi;
-            View mini = new View(host);
+        int shownOrigins = Math.min(cols.length,
+                PaletteLayoutPolicy.MIX_ORIGIN_SLOTS);
+        for (int oi = 0; oi < h.minis.size(); oi++) {
+            View mini = h.minis.get(oi);
+            if (oi >= shownOrigins) {
+                mini.setVisibility(4);
+                continue;
+            }
+            int i = (cols.length > PaletteLayoutPolicy.MIX_ORIGIN_SLOTS
+                    && oi == shownOrigins - 1) ? cols.length - 1 : oi;
+            mini.setVisibility(0);
             mini.setBackground(host.roundedBg(cols[i], 5));
-            int miniDp = (host.isWide() && this.colorsTopic == -1 && shownOrigins > 4) ? 13 : 18;
-            LinearLayout.LayoutParams miniLp = new LinearLayout.LayoutParams(host.dp(miniDp), host.dp(miniDp));
-            miniLp.rightMargin = host.dp(4);
-            mini.setLayoutParams(miniLp);
-            originRow.addView(mini);
-            float w = weights != null && i < weights.length ? weights[i] : 1f;
+            float w = weights != null && i < weights.length
+                    ? weights[i] : 1f;
             if (i > 0) originHex.append(" + ");
             if (w != 1f) originHex.append(Math.round(w)).append("×");
             originHex.append(ColorUtil.hexOf(cols[i]));
         }
         if (cols.length > shownOrigins) {
             int rest = cols.length - shownOrigins;
-            originHex.append(" +").append(rest).append(rest == 1 ? " cor" : " cores");
+            originHex.append(" +").append(rest)
+                    .append(rest == 1 ? " cor" : " cores");
         }
-        card.addView(originRow);
-        card.addView(host.text(originHex.toString(), 10.0f, Ui.TEXT_DIM, false));
-        card.setOnClickListener(v -> host.copyToClipboard("Cor", mixed));
-        return card;
+        h.originHex.setText(originHex.toString());
+    }
+
+    /** Slots fixos da fileira de cores da harmonia: monta so
+     *  quando a quantidade de slots muda; no arrasto da roda
+     *  atualiza cor/HEX no lugar, sem recompor. */
+    void ensurePaletteSwatchSlots(int slots) {
+        if (this.colorSwatchRow == null) return;
+        if (this.paletteSwatchCells.size() == slots
+                && this.colorSwatchRow.getChildCount() == slots) {
+            return;
+        }
+        this.paletteSwatchCells.clear();
+        this.paletteSwatchViews.clear();
+        this.paletteSwatchHex.clear();
+        this.colorSwatchRow.removeAllViews();
+        for (int i = 0; i < slots; i++) {
+            LinearLayout cell = new LinearLayout(host);
+            cell.setOrientation(1);
+            cell.setGravity(1);
+            View view = new View(host);
+            view.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                    host.dp(PaletteLayoutPolicy.SWATCH_HEIGHT_DP)));
+            cell.addView(view);
+            TextView text = host.text("", 12.0f, Ui.TEXT, true);
+            text.setPadding(0, host.dp(5), 0, 0);
+            text.setGravity(17);
+            text.setSingleLine(true);
+            text.setEllipsize(TextUtils.TruncateAt.END);
+            text.setLayoutParams(new LinearLayout.LayoutParams(-1,
+                    host.dp(PaletteLayoutPolicy.SWATCH_HEX_HEIGHT_DP)));
+            cell.addView(text);
+            cell.setOnClickListener(v -> {
+                Object tag = v.getTag();
+                if (tag instanceof Integer) {
+                    host.copyToClipboard("Cor",
+                            ColorUtil.hexOf((Integer) tag));
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, host.dp(PaletteLayoutPolicy.SWATCH_HEIGHT_DP
+                            + PaletteLayoutPolicy.SWATCH_HEX_HEIGHT_DP),
+                    1.0f);
+            lp.rightMargin = host.dp(MainActivity.TAB_LESSONS);
+            cell.setLayoutParams(lp);
+            this.colorSwatchRow.addView(cell);
+            this.paletteSwatchCells.add(cell);
+            this.paletteSwatchViews.add(view);
+            this.paletteSwatchHex.add(text);
+        }
     }
 
     void updateColorUi() {
@@ -1783,7 +1955,7 @@ final class ColorsController {
             this.colorInfo.setText("Base " + ColorUtil.hexOf(baseColor) + " · RGB " + Color.red(baseColor) + ", " + Color.green(baseColor) + ", " + Color.blue(baseColor) + " · HSL " + Math.round(rgbToHsl[0]) + "°, " + Math.round(rgbToHsl[1] * 100.0f) + "%, " + Math.round(rgbToHsl[2] * 100.0f) + "%  (toque para copiar)");
         }
         if (this.paletteLoadedLabel != null) {
-            this.paletteLoadedLabel.setVisibility(this.customColors != null ? 0 : 8);
+            this.paletteLoadedLabel.setVisibility(this.customColors != null ? 0 : 4);
         }
         for (int ci = 0; ci < this.harmonyChips.size(); ci++) {
             boolean sel = this.customColors == null && this.harmonyIndex == ci;
@@ -1837,63 +2009,62 @@ final class ColorsController {
                     firstDouble[mi] = mi == 0 ? 2f : 1f;
                     lastDouble[mi] = mi == n - 1 ? 2f : 1f;
                 }
+                // quadros fixos reutilizados: so cor/texto muda
+                ensureHarmonyMixCards();
                 this.harmonyMixTitle.setVisibility(0);
                 this.harmonyMixRow.setVisibility(0);
                 this.harmonyMixTitle.setText("Mesclas desta combinação");
-                this.harmonyMixRow.removeAllViews();
-                LinearLayout mixRow1 = new LinearLayout(host);
-                mixRow1.setOrientation(0);
-                mixRow1.addView(harmonyMixCard("Todas · partes iguais", mixCols, null));
-                mixRow1.addView(harmonyMixCard("Primeira dobrada", mixCols, firstDouble));
-                this.harmonyMixRow.addView(mixRow1);
-                LinearLayout mixRow2 = new LinearLayout(host);
-                mixRow2.setOrientation(0);
-                mixRow2.addView(harmonyMixCard("Última dobrada", mixCols, lastDouble));
+                updateHarmonyMixCard(0, "Todas · partes iguais", mixCols, null);
+                updateHarmonyMixCard(1, "Primeira dobrada", mixCols, firstDouble);
+                updateHarmonyMixCard(2, "Última dobrada", mixCols, lastDouble);
                 if (n >= 3) {
-                    mixRow2.addView(harmonyMixCard("Primeira + última",
-                            new int[]{mixCols[0], mixCols[n - 1]}, null));
+                    updateHarmonyMixCard(3, "Primeira + última",
+                            new int[]{mixCols[0], mixCols[n - 1]}, null);
                 } else {
-                    mixRow2.addView(harmonyMixCard("Primeira triplicada", mixCols, new float[]{3f, 1f}));
+                    updateHarmonyMixCard(3, "Primeira triplicada",
+                            mixCols, new float[]{3f, 1f});
                 }
-                this.harmonyMixRow.addView(mixRow2);
-                TextView mixHint = host.text("Toque num quadro para copiar o HEX.", 12.0f, Ui.TEXT_DIM, false);
-                mixHint.setPadding(0, host.dp(8), 0, 0);
-                this.harmonyMixRow.addView(mixHint);
+                if (this.harmonyMixHint != null) {
+                    this.harmonyMixHint.setText(
+                            "Toque num quadro para copiar o HEX.");
+                }
             } else {
-                this.harmonyMixTitle.setVisibility(8);
-                this.harmonyMixRow.setVisibility(8);
+                // altura reservada mesmo sem mescla: sem salto
+                ensureHarmonyMixCards();
+                this.harmonyMixTitle.setVisibility(0);
+                this.harmonyMixRow.setVisibility(0);
+                this.harmonyMixTitle.setText("Mesclas desta combinação");
+                for (HarmonyMixCardViews h : this.harmonyMixCards) {
+                    h.card.setVisibility(4);
+                    h.mixed = "";
+                }
+                if (this.harmonyMixHint != null) {
+                    this.harmonyMixHint.setText(bigLoadedPalette
+                            ? "Paleta grande: mesclas no Mesclar."
+                            : "Sem mescla nesta combinação.");
+                }
             }
         }
-        LinearLayout linearLayout = this.colorSwatchRow;
-        if (linearLayout == null) {
+        if (this.colorSwatchRow == null) {
             return;
         }
-        linearLayout.removeAllViews();
-        Iterator<Integer> it = currentPaletteColors.iterator();
-        int shownWheelSwatches = 0;
-        while (it.hasNext() && shownWheelSwatches < 24) {
-            shownWheelSwatches++;
-            final int intValue = it.next().intValue();
-            LinearLayout linearLayout2 = new LinearLayout(host);
-            linearLayout2.setOrientation(1);
-            linearLayout2.setGravity(1);
-            View view = new View(host);
-            view.setBackground(host.roundedBg(intValue, 12));
-            view.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(72)));
-            linearLayout2.addView(view);
-            TextView text = host.text(ColorUtil.hexOf(intValue), 12.0f, Ui.TEXT, true);
-            text.setPadding(0, host.dp(5), 0, 0);
-            linearLayout2.addView(text);
-            linearLayout2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda229
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view2) {
-                    m276lambda$updateColorUi$188$comvictorvictorcriaMainActivity(intValue, view2);
-                }
-            });
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            layoutParams.rightMargin = host.dp(MainActivity.TAB_LESSONS);
-            linearLayout2.setLayoutParams(layoutParams);
-            this.colorSwatchRow.addView(linearLayout2);
+        int shown = Math.min(24, currentPaletteColors.size());
+        ensurePaletteSwatchSlots(
+                PaletteLayoutPolicy.swatchSlots(shown));
+        for (int i = 0; i < this.paletteSwatchCells.size(); i++) {
+            LinearLayout cell = this.paletteSwatchCells.get(i);
+            if (!PaletteLayoutPolicy.slotVisible(i, shown)) {
+                cell.setVisibility(4);
+                cell.setTag(null);
+                continue;
+            }
+            int color = currentPaletteColors.get(i);
+            cell.setVisibility(0);
+            cell.setTag(color);
+            this.paletteSwatchViews.get(i)
+                    .setBackground(host.roundedBg(color, 12));
+            this.paletteSwatchHex.get(i)
+                    .setText(ColorUtil.hexOf(color));
         }
     }
 

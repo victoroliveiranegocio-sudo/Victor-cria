@@ -185,6 +185,18 @@ final class StartScreenPolicy {
         return tappedTab >= 0;
     }
 
+    static final int MENU_TAP_OPEN_PANEL = 0;
+    static final int MENU_TAP_CLOSE_TO_HERO = 1;
+
+    /** Botao Menu da tela inicial: primeiro toque abre o
+     *  painel de abas; segundo toque FECHA o painel e volta
+     *  a tela inicial (hero) — nunca entra na aba selecionada
+     *  (era assim que caia em Pastas sem ele pedir). */
+    static int menuTapAction(boolean panelOpen) {
+        return panelOpen ? MENU_TAP_CLOSE_TO_HERO
+                : MENU_TAP_OPEN_PANEL;
+    }
+
     static int clampTab(int tab, int tabCount, int fallback) {
         return tab >= 0 && tab < tabCount ? tab : fallback;
     }

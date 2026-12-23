@@ -65,6 +65,9 @@ final class HeaderScreenLayout extends LinearLayout {
     private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint frostMaskPaint = new Paint();
     private final Paint frostVeilPaint = new Paint();
+    private boolean frostRefreshScheduled;
+    private LinearGradient frostVeilShader;
+    private long frostVeilKey = Long.MIN_VALUE;
     private android.view.ViewTreeObserver.OnPreDrawListener frostListener;
 
     HeaderScreenLayout(Context context, int contentZonePx, int fadePx) {
@@ -326,10 +329,17 @@ final class HeaderScreenLayout extends LinearLayout {
         long sig = frostSignatureNow();
         if (sig == frostSignature && frostBmp != null) return;
         long now = android.os.SystemClock.uptimeMillis();
-        if (frostBmp != null && now - frostCapturedAt < 48L) {
-            // rolagem rápida: não captura a cada quadro, mas agenda
-            // o quadro final para o vidro assentar borrado certo
-            postDelayed(this::invalidate, 60L);
+        if (frostBmp != null && now - frostCapturedAt < 140L) {
+            // rolagem/transicao: captura da faixa e trabalho
+            // pesado na UI — no maximo ~7x/s, coalescido num
+            // agendamento so, e o quadro final assenta certo
+            if (!frostRefreshScheduled) {
+                frostRefreshScheduled = true;
+                postDelayed(() -> {
+                    frostRefreshScheduled = false;
+                    invalidate();
+                }, 150L);
+            }
             return;
         }
         View root = getRootView();
@@ -339,11 +349,39 @@ final class HeaderScreenLayout extends LinearLayout {
         if (frostBmp != null && !frostBmp.isRecycled()) {
             frostBmp.recycle();
         }
+        // alfa do fade assado no bitmap pequeno: desenhar o
+        // vidro vira um blit so, sem saveLayer+mascara por quadro
+        bakeFrostAlpha(bmp, header.getMeasuredHeight());
         frostBmp = bmp;
         int avg = BlurUtil.averageColor(bmp, Ui.BG);
         frostTint = FrostedGlass.tintFor(avg, Ui.BG);
         frostSignature = sig;
         frostCapturedAt = now;
+    }
+
+    private void bakeFrostAlpha(Bitmap bmp, int headerPx) {
+        try {
+            float fadeStart = (float) contentZonePx
+                    / Math.max(1, contentZonePx + fadePx);
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            int[] px = new int[w * h];
+            bmp.getPixels(px, 0, w, 0, 0, w, h);
+            for (int y = 0; y < h; y++) {
+                float t = h <= 1 ? 0f : y / (float) (h - 1);
+                int a = t <= fadeStart ? 255
+                        : Math.round(255f * (1f
+                                - (t - fadeStart)
+                                        / Math.max(0.01f, 1f - fadeStart)));
+                if (a >= 255) continue;
+                for (int x = 0; x < w; x++) {
+                    int c = px[y * w + x];
+                    px[y * w + x] = (Math.min(
+                            android.graphics.Color.alpha(c), a) << 24)
+                            | (c & 0x00FFFFFF);
+                }
+            }
+            bmp.setPixels(px, 0, w, 0, 0, w, h);
+        } catch (Throwable ignored) { }
     }
 
     @Override
@@ -364,35 +402,30 @@ final class HeaderScreenLayout extends LinearLayout {
         float fadeStart = (float) contentZonePx
                 / Math.max(1, contentZonePx + fadePx);
         if (frostBmp != null && !frostBmp.isRecycled()) {
-            int layer = canvas.saveLayer(0, 0, w, h, null);
+            // alfa ja assado na captura: um blit, sem saveLayer
+            // nem mascara redesenhados a cada quadro da rolagem
             canvas.drawBitmap(frostBmp,
                     new Rect(0, 0, frostBmp.getWidth(),
                             frostBmp.getHeight()),
                     new RectF(0, 0, w, h), frostPaint);
-            frostMaskPaint.setShader(new LinearGradient(0, 0, 0, h,
-                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x00000000},
-                    new float[]{0f, fadeStart, 1f},
-                    Shader.TileMode.CLAMP));
-            frostMaskPaint.setXfermode(new PorterDuffXfermode(
-                    PorterDuff.Mode.DST_IN));
-            canvas.drawRect(0, 0, w, h, frostMaskPaint);
-            frostMaskPaint.setXfermode(null);
-            frostMaskPaint.setShader(null);
-            canvas.restoreToCount(layer);
         }
-        // véu tingido pela cor média da imagem de fundo, com
-        // transparência real sumindo até zero na borda inferior
+        // veu tingido, shader cacheado por tinta/altura
         int tint = frostBmp != null ? frostTint : Ui.BG;
-        int stops = 9;
-        int[] colors = new int[stops];
-        for (int i = 0; i < stops; i++) {
-            float t = i / (float) (stops - 1);
-            colors[i] = FrostedGlass.withAlpha(tint,
-                    FrostedGlass.headerAlpha(t, fadeStart,
-                            FrostedGlass.HEADER_VEIL_ALPHA));
+        long key = tint * 1000003L + h;
+        if (key != frostVeilKey || frostVeilShader == null) {
+            int stops = 9;
+            int[] colors = new int[stops];
+            for (int i = 0; i < stops; i++) {
+                float t = i / (float) (stops - 1);
+                colors[i] = FrostedGlass.withAlpha(tint,
+                        FrostedGlass.headerAlpha(t, fadeStart,
+                                FrostedGlass.HEADER_VEIL_ALPHA));
+            }
+            frostVeilShader = new LinearGradient(0, 0, 0, h,
+                    colors, null, Shader.TileMode.CLAMP);
+            frostVeilKey = key;
         }
-        frostVeilPaint.setShader(new LinearGradient(0, 0, 0, h,
-                colors, null, Shader.TileMode.CLAMP));
+        frostVeilPaint.setShader(frostVeilShader);
         canvas.drawRect(0, 0, w, h, frostVeilPaint);
         frostVeilPaint.setShader(null);
     }

@@ -65,6 +65,12 @@ public final class StartScreenPolicyTest {
                 "um toque entra direto na aba");
         ok(StartScreenPolicy.tapEntersTab(11, 11),
                 "toque na aba atual tambem entra direto");
+        ok(StartScreenPolicy.menuTapAction(false)
+                == StartScreenPolicy.MENU_TAP_OPEN_PANEL,
+                "menu 1o toque abre as abas");
+        ok(StartScreenPolicy.menuTapAction(true)
+                == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO,
+                "menu 2o toque volta a tela inicial, nao entra em aba");
         ok(StartScreenPolicy.clampTab(11, 12, 6) == 11, "aba valida");
         ok(StartScreenPolicy.clampTab(99, 12, 6) == 6, "aba invalida cai no perfil");
         // celula do painel cabe inteira: 6 fileiras + respiros

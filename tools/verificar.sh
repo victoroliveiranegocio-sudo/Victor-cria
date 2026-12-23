@@ -1069,6 +1069,28 @@ must "grading instalado tambem" "readyThemeGrading = true" InstalledThemes.java
 must "superficie reflexiva mesclada" "reflectiveSurfaceBg" UiChrome.java
 must "reflexo especular superficie" "reflexo especular diagonal" UiChrome.java
 must "mono reflexivo nada chapado" "superficie reflexiva, nada chapado" ThemeApplier.java
+# paletas automaticas fixas + menu 2o toque + desempenho
+must "paleta slots fixos" "SWATCH_SLOTS = 5" PaletteLayoutPolicy.java
+must "paleta quadros mescla fixos" "MIX_CARDS = 4" PaletteLayoutPolicy.java
+must "paleta slots reutilizados" "ensurePaletteSwatchSlots" ColorsController.java
+must "mescla quadros reutilizados" "ensureHarmonyMixCards" ColorsController.java
+must "mescla atualiza no lugar" "updateHarmonyMixCard" ColorsController.java
+check "paleta sem recompor no arrasto" "harmonyMixCard(" ColorsController.java
+must "menu segundo toque volta hero" "MENU_TAP_CLOSE_TO_HERO" StartScreenPolicy.java
+must "menu fecha painel no 2o toque" "closePanel.run()" SplashScreen.java
+check "menu nao entra aba selecionada" "dismiss.accept(selected[0], false)" SplashScreen.java
+must "superficie assa limitada" "bakeDim" UiChrome.java
+must "superficie teto assar" "Math.min(dim, 384)" UiChrome.java
+must "captura fundo barata" "src.getWidth() / 16" BlurUtil.java
+must "cabecalho captura coalescida" "frostRefreshScheduled" HeaderScreenLayout.java
+must "cabecalho alfa assado" "bakeFrostAlpha" HeaderScreenLayout.java
+check "cabecalho sem saveLayer por quadro" "canvas.saveLayer" HeaderScreenLayout.java
+must "transicao camada hardware" "LAYER_TYPE_HARDWARE" TransitionAnim.java
+must "menu fundo captura adiada" "scheduleMenuBackdrop" MainMenuViews.java
+must "menu nasce sem captura" "deferredBackdrop" MainMenuViews.java
+must "dialogo fundo captura adiada" "attachDialogBackdropNow" UiChrome.java
+must "capa pre-renderizada" "renderedKey" SplashScreen.java
+must "ondas faixa limitada" "postInvalidateDelayed(33L" SplashScreen.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

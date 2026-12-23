@@ -55,6 +55,7 @@ final class TransitionAnim {
     static void reset(View view) {
         if (view == null) return;
         nextGeneration(view);
+        view.setLayerType(View.LAYER_TYPE_NONE, null);
         view.setAlpha(1f);
         view.setTranslationX(0f);
         view.setTranslationY(0f);
@@ -88,6 +89,10 @@ final class TransitionAnim {
         view.setScaleY(pose[Motion.POSE_SCALE]);
         view.setCameraDistance(host.dp(900));
         view.setRotationY(pose[Motion.POSE_ROT_Y]);
+        // camada de hardware so durante a transicao: alfa/
+        // transform compoem na GPU sem redesenhar a hierarquia
+        // a cada quadro; reset() tira ao assentar
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         view.animate().alpha(1f).translationX(0f).translationY(0f)
                 .scaleX(1f).scaleY(1f).rotationY(0f)
                 .setDuration(Motion.duration(
@@ -120,6 +125,7 @@ final class TransitionAnim {
         float[] pose = Motion.pose(Appearance.transition,
                 direction, soft, false);
         view.setCameraDistance(host.dp(900));
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         view.animate().alpha(0f)
                 .translationX(host.dp(Math.round(pose[Motion.POSE_TX_DP])))
                 .translationY(host.dp(Math.round(pose[Motion.POSE_TY_DP])))
@@ -134,8 +140,9 @@ final class TransitionAnim {
                 .setInterpolator(MotionCurves.forKind(
                         Math.round(pose[Motion.POSE_CURVE])))
                 .withEndAction(() -> {
-                    if (isCurrent(view, gen) && endAction != null) {
-                        endAction.run();
+                    if (isCurrent(view, gen)) {
+                        view.setLayerType(View.LAYER_TYPE_NONE, null);
+                        if (endAction != null) endAction.run();
                     }
                 })
                 .start();

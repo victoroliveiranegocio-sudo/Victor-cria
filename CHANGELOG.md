@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.39.1
+- Paletas de mistura em tamanho fixo, menu segundo clique
+  volta a tela inicial e otimizacao das animacoes.
+
 ## 3.39.0
 - Casinha no canto inferior direito do popup, sem botoes de
   voltar (so gesto), um toque entra na aba, desempenho,
