@@ -66,13 +66,6 @@ final class InstalledThemes {
         return null;
     }
 
-    static synchronized InstalledPreset presetById(Context ctx, String id) {
-        if (id == null || id.isEmpty()) return null;
-        load(ctx);
-        for (InstalledPreset p : presets) if (id.equals(p.id)) return p;
-        return null;
-    }
-
     /** Força reler o registro (após restaurar backup). */
     static synchronized void invalidate() {
         fonts = null;

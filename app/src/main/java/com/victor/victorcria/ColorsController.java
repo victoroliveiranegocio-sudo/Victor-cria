@@ -1,43 +1,23 @@
 package com.victor.victorcria;
 
-import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.GridView;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -92,7 +72,6 @@ final class ColorsController {
     java.util.List<Integer> chartGenerated800;
     final java.util.List<Button> harmonyChips = new java.util.ArrayList<>();
     TextView paletteLoadedLabel;
-    int colorsChipsScrollX = 0;
     int harmonyChipsScrollX = 0;
     float baseHue = 40.0f;
     float baseSat = 0.85f;
@@ -146,7 +125,7 @@ final class ColorsController {
 
     void extractColors(final Uri uri) {
         host.toast("Extraindo cores da imagem…");
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda119
+        host.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m78lambda$extractColors$190$comvictorvictorcriaMainActivity(uri);
@@ -181,7 +160,7 @@ final class ColorsController {
         text.setEllipsize(TextUtils.TruncateAt.END);
         linearLayout2.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button chip = host.chip("Excluir", false);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda288
+        chip.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m128lambda$savedPaletteRow$186$comvictorvictorcriaMainActivity(palette, view);
@@ -222,7 +201,7 @@ final class ColorsController {
             sb.append("  +").append(palette.colors.size() - shownHex).append(" cores (toque para abrir na roda; a grade numerada fica em Paletas do usuário)");
         }
         linearLayout.addView(host.text(sb.toString(), 12.0f, Ui.TEXT_DIM, false));
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda289
+        linearLayout.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view2) {
                 host.m129lambda$savedPaletteRow$187$comvictorvictorcriaMainActivity(palette, view2);
@@ -466,7 +445,7 @@ final class ColorsController {
         ColorWheelView colorWheelView = new ColorWheelView(host);
         this.colorWheel = colorWheelView;
         colorWheelView.setBase(this.baseHue, this.baseSat, this.baseVal);
-        this.colorWheel.setListener(new ColorWheelView.Listener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda307
+        this.colorWheel.setListener(new ColorWheelView.Listener() {
             @Override // com.victor.victorcria.ColorWheelView.Listener
             public final void onBaseChanged(float f, float f2) {
                 m172lambda$showColorsTab$179$comvictorvictorcriaMainActivity(f, f2);
@@ -526,7 +505,7 @@ final class ColorsController {
         this.colorInfo.setEllipsize(TextUtils.TruncateAt.END);
         this.colorInfo.setLayoutParams(new LinearLayout.LayoutParams(
                 -1, host.dp(PaletteLayoutPolicy.COLOR_INFO_HEIGHT_DP)));
-        this.colorInfo.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda308
+        this.colorInfo.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m173lambda$showColorsTab$180$comvictorvictorcriaMainActivity(view);
@@ -561,7 +540,7 @@ final class ColorsController {
             layoutParams4.rightMargin = host.dp(8);
             chip.setLayoutParams(layoutParams4);
             final int fi2 = i2;
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda309
+            chip.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     m174lambda$showColorsTab$181$comvictorvictorcriaMainActivity(fi2, view);
@@ -611,7 +590,7 @@ final class ColorsController {
         linearLayout8.setOrientation(0);
         linearLayout8.setPadding(0, host.dp(14), 0, host.dp(MainActivity.TAB_PROFILE));
         Button bigButton = host.bigButton("Salvar paleta", true);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda310
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m176lambda$showColorsTab$183$comvictorvictorcriaMainActivity(view);
@@ -622,7 +601,7 @@ final class ColorsController {
         LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, host.dp(54), 1.0f);
         layoutParams5.leftMargin = host.dp(8);
         bigButton2.setLayoutParams(layoutParams5);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda311
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m177lambda$showColorsTab$184$comvictorvictorcriaMainActivity(view);
@@ -2102,7 +2081,7 @@ final class ColorsController {
         while (it.hasNext()) {
             arrayList.add(ColorUtil.hexOf(it.next().intValue()));
         }
-        host.promptName("Nome da paleta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda89
+        host.promptName("Nome da paleta", "", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 m175lambda$showColorsTab$182$comvictorvictorcriaMainActivity(arrayList, (String) obj);

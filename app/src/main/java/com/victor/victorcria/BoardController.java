@@ -38,14 +38,14 @@ final class BoardController {
         if (host.store.boards.size() == 1) {
             host.addImagesToBoardAndOpen(list, host.store.boards.get(0), true);
         } else if (host.store.boards.size() > 1) {
-            host.boardPickerDialog("Adicionar a qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda128
+            host.boardPickerDialog("Adicionar a qual prancheta?", new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m9xec34a6df(host, list, (Store.Board) obj);
                 }
             });
         } else {
-            host.promptName("Nova prancheta", topic.name, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda129
+            host.promptName("Nova prancheta", topic.name, new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m10x6073df3e(host, list, (String) obj);
@@ -58,7 +58,7 @@ final class BoardController {
         Iterator<Store.BoardItem> it = board.items.iterator();
         while (it.hasNext()) {
             if (it.next().imageId.equals(imageItem.id)) {
-                NotesDialog.showSmooth(host.themedDialog().setTitle("Já está lá").setMessage("Esta imagem já está na prancheta \"" + board.name + "\", então não dupliquei.").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda181
+                NotesDialog.showSmooth(host.themedDialog().setTitle("Já está lá").setMessage("Esta imagem já está na prancheta \"" + board.name + "\", então não dupliquei.").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() {
                     @Override // android.content.DialogInterface.OnClickListener
                     public final void onClick(DialogInterface dialogInterface, int i) {
                         m11lambda$addImageToBoard$60$comvictorvictorcriaMainActivity(host, board, dialogInterface, i);
@@ -71,7 +71,7 @@ final class BoardController {
         float[] freeBoardPosition = host.freeBoardPosition(board, 240.0f, aspectHeight);
         board.items.add(new Store.BoardItem(UUID.randomUUID().toString(), imageItem.id, freeBoardPosition[0], freeBoardPosition[1], 240.0f, aspectHeight));
         host.store.save();
-        NotesDialog.showSmooth(host.themedDialog().setTitle("Adicionada à prancheta").setMessage("Imagem adicionada à prancheta \"" + board.name + "\".").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda182
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Adicionada à prancheta").setMessage("Imagem adicionada à prancheta \"" + board.name + "\".").setPositiveButton("Abrir prancheta", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m12lambda$addImageToBoard$61$comvictorvictorcriaMainActivity(host, board, dialogInterface, i);
@@ -115,7 +115,7 @@ final class BoardController {
     }
 
     static void chooseBoardForImage(MainActivity host, final Store.ImageItem imageItem) {
-        host.boardPickerDialog("Adicionar a qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda111
+        host.boardPickerDialog("Adicionar a qual prancheta?", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 m44lambda$chooseBoardForImage$59$comvictorvictorcriaMainActivity(host, imageItem, (Store.Board) obj);
@@ -127,7 +127,7 @@ final class BoardController {
         if (host.selectedIds.isEmpty()) {
             return;
         }
-        host.boardPickerDialog("Enviar para qual prancheta?", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda180
+        host.boardPickerDialog("Enviar para qual prancheta?", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 m45x9c82491f(host, topic, (Store.Board) obj);
@@ -189,7 +189,7 @@ final class BoardController {
         final TextView text3 = host.text("0 selecionadas", 13.0f, Ui.TEXT_DIM, true);
         text3.setGravity(16);
         final Button bigButton = host.bigButton("OK", true);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda252
+        final Runnable runnable = new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 lambda$chooseFolderImagesForBoard$48(host, text3, hashSet, bigButton);
@@ -270,19 +270,19 @@ final class BoardController {
             }
         };
         gridView.setAdapter((ListAdapter) baseAdapter);
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda253
+        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override // android.widget.AdapterView.OnItemClickListener
             public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
                 lambda$chooseFolderImagesForBoard$49(host, arrayList, hashSet, baseAdapter, runnable, adapterView, view, i, j);
             }
         });
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda254
+        chip.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 lambda$chooseFolderImagesForBoard$50(host, arrayList, hashSet, baseAdapter, runnable, view);
             }
         });
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda255
+        chip2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 lambda$chooseFolderImagesForBoard$51(host, hashSet, baseAdapter, runnable, view);
@@ -305,13 +305,13 @@ final class BoardController {
         linearLayout.addView(linearLayout3);
         runnable.run();
         final AlertDialog create = host.themedDialog().setView(linearLayout).create();
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda256
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 create.dismiss();
             }
         });
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda257
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m48xf2727206(host, hashSet, arrayList, create, topic, view);
@@ -392,7 +392,7 @@ final class BoardController {
 
     static void m32lambda$boardOptions$178$comvictorvictorcriaMainActivity(MainActivity host, final Store.Board board, DialogInterface dialogInterface, int i) {
         if (i == 0) {
-            host.promptName("Renomear prancheta", board.name, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda96
+            host.promptName("Renomear prancheta", board.name, new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m29lambda$boardOptions$175$comvictorvictorcriaMainActivity(host, board, (String) obj);
@@ -404,12 +404,12 @@ final class BoardController {
             host.showBoardHelp();
             return;
         }
-        host.confirmDelete("Excluir prancheta?", "\"" + board.name + "\" sai do app. As imagens continuam nas pastas." + host.trashNote(), "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda97
+        host.confirmDelete("Excluir prancheta?", "\"" + board.name + "\" sai do app. As imagens continuam nas pastas." + host.trashNote(), "Excluir", new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m30lambda$boardOptions$176$comvictorvictorcriaMainActivity(host, board);
             }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda98
+        }, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m31lambda$boardOptions$177$comvictorvictorcriaMainActivity(host, board);
@@ -919,7 +919,7 @@ final class BoardController {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, host.dp(52), 1.0f);
         layoutParams.leftMargin = host.dp(8);
         bigButton2.setLayoutParams(layoutParams);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda200
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m142lambda$showBoardTab$166$comvictorvictorcriaMainActivity(host, view);
@@ -937,7 +937,7 @@ final class BoardController {
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
         layoutParams3.leftMargin = host.dp(8);
         bigButton4.setLayoutParams(layoutParams3);
-        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda202
+        bigButton4.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m145lambda$showBoardTab$169$comvictorvictorcriaMainActivity(host, board, view);
@@ -1007,7 +1007,7 @@ final class BoardController {
         Button bigButton5 = host.bigButton("✎ Notas", false);
         host.boardNotesButton = bigButton5;
         bigButton5.setTextSize(14.0f);
-        host.boardNotesButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda203
+        host.boardNotesButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m147lambda$showBoardTab$171$comvictorvictorcriaMainActivity(host, view);
@@ -1017,7 +1017,7 @@ final class BoardController {
         Button bigButton6 = host.bigButton("🔗 Conectar", false);
         host.boardConnectButton = bigButton6;
         bigButton6.setTextSize(14.0f);
-        host.boardConnectButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda204
+        host.boardConnectButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m148lambda$showBoardTab$172$comvictorvictorcriaMainActivity(host, view);
@@ -1037,7 +1037,7 @@ final class BoardController {
         Button bigButton7 = host.bigButton("Tirar", false);
         host.boardRemoveButton = bigButton7;
         bigButton7.setTextSize(14.0f);
-        host.boardRemoveButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda205
+        host.boardRemoveButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m149lambda$showBoardTab$173$comvictorvictorcriaMainActivity(host, board, view);
@@ -1052,7 +1052,7 @@ final class BoardController {
         LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(host.dp(64), host.dp(64));
         layoutParams7.leftMargin = host.dp(8);
         bigButton8.setLayoutParams(layoutParams7);
-        bigButton8.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda206
+        bigButton8.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m150lambda$showBoardTab$174$comvictorvictorcriaMainActivity(host, view);
@@ -1125,7 +1125,7 @@ final class BoardController {
     }
 
     static void m144lambda$showBoardTab$168$comvictorvictorcriaMainActivity(MainActivity host, View view) {
-        host.promptName("Nova prancheta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda148
+        host.promptName("Nova prancheta", "", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 m143lambda$showBoardTab$167$comvictorvictorcriaMainActivity(host, (String) obj);
@@ -1152,7 +1152,7 @@ final class BoardController {
         }
         Store.ImageItem imageItem = host.store.imageIndex().get(host.boardView.selected.imageId);
         if (imageItem != null) {
-            host.openNotes(imageItem, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda179
+            host.openNotes(imageItem, new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     m146lambda$showBoardTab$170$comvictorvictorcriaMainActivity(host);

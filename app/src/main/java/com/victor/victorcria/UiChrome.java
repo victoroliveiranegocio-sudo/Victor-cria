@@ -13,7 +13,6 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.Drawable;
@@ -510,7 +509,7 @@ final class UiChrome {
             layoutParams.rightMargin = host.dp(Design.ROW_GAP_DP);
             chip.setLayoutParams(layoutParams);
             final int fi2 = i2;
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda151
+            chip.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     consumer.accept(Integer.valueOf(fi2));

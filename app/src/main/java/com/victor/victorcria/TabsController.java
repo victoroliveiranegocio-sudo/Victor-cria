@@ -1,11 +1,6 @@
 package com.victor.victorcria;
 
-import android.app.AlertDialog;
 import android.content.DialogInterface;
-import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -14,23 +9,19 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.ToLongFunction;
 
 /** Abas Histórico, Perspectiva, Inspiração, Ajuda e Lixeira.
@@ -44,10 +35,6 @@ final class TabsController {
 
     PerspectiveView perspectiveView;
     android.widget.PopupWindow jointPopup;
-
-    void showAppHelp() {
-        host.themedDialog().setTitle("Como usar · offline").setMessage("Funciona 100% OFFLINE: Imagens, Pastas, Prancheta, Livros, Cores e Perfil. Suas imagens, notas, paletas, livros e perfil ficam salvos no celular.\n\nPrecisa de internet só para:\n• Aulas — pesquisar vídeos no YouTube (as aulas favoritas ficam listadas offline, mas assistir é no YouTube);\n• Trazer do Pinterest — baixar as imagens. Depois de baixadas, elas são imagens normais do app: offline, selecionáveis na pasta e enviáveis para a Prancheta;\n• Redes sociais (no Perfil) — abrir seu Pinterest/Instagram dentro do app, como um extensor, e baixar as imagens da tela para uma pasta do app (não para a galeria). Você pode logar aqui dentro, na página oficial da rede: a sessão fica salva pelos cookies, como num navegador, e cada rede reabre onde você estava — o app não guarda sua senha. Se o login com Google for bloqueado pelo próprio Google neste navegador embutido, entre com email e senha da rede aqui dentro.\n\nDownloads e importações não têm limite de quantidade: selecione uma, várias ou todas — a fila inteira baixa em paralelo, com progresso e sem duplicar. Na grade de seleção são 6 colunas em retrato e 8/10 em paisagem para caber mais por tela (botão \"Grade\" alterna para uma grade maior).\n\nMini player de música (no Perfil): com uma música tocando em outro app, um player discreto aparece aqui dentro para pausar e pular de faixa sem sair do VICTOR CRIA. Arraste pela capa/título para mover (ele lembra o lugar, inclusive ao girar a tela), ▾ recolhe numa pílula ♪ e ✕ fecha até a próxima faixa. Para ver título e capa, conceda o acesso que o Android pede em Perfil → Mini player — o app não lê suas notificações.\n\nO layout se adapta à orientação: girar o aparelho aproveita a tela larga (grades com mais colunas, Perfil e Cores em duas colunas) sem perder pasta, prancheta, página do livro nem login da rede social.\n\nMascote de pausas: ao abrir uma prancheta, a XEREKA anime pergunta em quanto tempo deve aparecer para lembrar da pausa (água, olhos, andar, alongar). Dá para adiar 5/10/20 min, aceitar a pausa de 5 min ou desativar em Prancheta → Mascote de pausas; em segundo plano ela avisa por notificação, se você permitir. O tempo com a prancheta aberta vira o gráfico em Prancheta → Tempo de estudo (hoje/7 dias/total), sem contar a pausa.\n\nLixeira de 30 dias (no Perfil): com ela ativada, excluir imagem, pasta, prancheta ou livro manda para a lixeira por 30 dias, com opção de excluir definitivamente na hora; dá para restaurar ou esvaziar em Perfil → Lixeira. Desativada, excluir apaga de vez na hora (o que já estava na lixeira continua lá até restaurar ou vencer o prazo).\n\nCompartilhar de outro app: envie uma imagem ou link para o VICTOR CRIA e ele pergunta em qual pasta guardar (dá para criar a pasta na hora).\n\nA aba Prancheta sempre pergunta qual prancheta abrir; dentro dela, o gesto de retorno volta para a lista (não há botões de voltar no app).\n\nAdicionar imagens abre a galeria padrão do seu aparelho. Se o seu Android mostrar o seletor de fotos do sistema, é o padrão dele; o botão \"Arquivos\" na pasta é a alternativa para selecionar várias de uma vez.\n\nVídeo gringo com áudio em português: abra o vídeo e toque na engrenagem ⚙ do YouTube → Faixa de áudio → Português, quando o vídeo tem a dublagem automática do YouTube. Nem todo vídeo tem; nesse caso, ative as legendas em português. O app já abre pedindo legenda em pt.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
-    }
 
     void showHistoryTab() {
         host.clearContentFrame();
@@ -530,7 +517,7 @@ final class TabsController {
         LinearLayout linearLayout3 = new LinearLayout(host);
         linearLayout3.setOrientation(0);
         Button chip = host.chip("↩ Restaurar", true);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda41
+        chip.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m265lambda$trashRowView$149$comvictorvictorcriaMainActivity(trashRow, view);
@@ -542,7 +529,7 @@ final class TabsController {
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams2.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams2);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda42
+        chip2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m267lambda$trashRowView$151$comvictorvictorcriaMainActivity(trashRow, view);
@@ -569,14 +556,14 @@ final class TabsController {
             trashRow.thumbImage = next.item;
             trashRow.title = next.item.hasTitle() ? next.item.title.trim() : next.item.hasNote() ? next.item.note.trim().split("\n")[0] : "Imagem";
             trashRow.subtitle = trashSubtitle("Imagem da pasta \"" + next.topicName + "\"", next.deletedAt);
-            trashRow.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda69
+            trashRow.restore = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m268lambda$trashRows$137$comvictorvictorcriaMainActivity(next);
                 }
             };
             trashRow.restoreToast = "Imagem restaurada para \"" + next.topicName + "\".";
-            trashRow.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda70
+            trashRow.deletePermanently = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m269lambda$trashRows$138$comvictorvictorcriaMainActivity(next);
@@ -605,14 +592,14 @@ final class TabsController {
             }
             sb.append(str);
             trashRow2.subtitle = trashSubtitle(sb.toString(), next2.deletedAt);
-            trashRow2.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda71
+            trashRow2.restore = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m270lambda$trashRows$139$comvictorvictorcriaMainActivity(next2);
                 }
             };
             trashRow2.restoreToast = "Pasta \"" + next2.topic.name + "\" restaurada.";
-            trashRow2.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda72
+            trashRow2.deletePermanently = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m271lambda$trashRows$140$comvictorvictorcriaMainActivity(next2);
@@ -640,14 +627,14 @@ final class TabsController {
             sb2.append(trashBoard.board.items.size());
             sb2.append(trashBoard.board.items.size() == 1 ? " imagem" : " imagens");
             trashRow3.subtitle = trashSubtitle(sb2.toString(), trashBoard.deletedAt);
-            trashRow3.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda73
+            trashRow3.restore = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m272lambda$trashRows$141$comvictorvictorcriaMainActivity(trashBoard);
                 }
             };
             trashRow3.restoreToast = "Prancheta \"" + trashBoard.board.name + "\" restaurada.";
-            trashRow3.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda74
+            trashRow3.deletePermanently = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m273lambda$trashRows$142$comvictorvictorcriaMainActivity(trashBoard);
@@ -662,14 +649,14 @@ final class TabsController {
             trashRow4.thumbBook = trashBook.book;
             trashRow4.title = trashBook.book.title;
             trashRow4.subtitle = trashSubtitle("Livro PDF", trashBook.deletedAt);
-            trashRow4.restore = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda75
+            trashRow4.restore = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m274lambda$trashRows$143$comvictorvictorcriaMainActivity(trashBook);
                 }
             };
             trashRow4.restoreToast = "Livro restaurado para a biblioteca.";
-            trashRow4.deletePermanently = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda76
+            trashRow4.deletePermanently = new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m275lambda$trashRows$144$comvictorvictorcriaMainActivity(trashBook);
@@ -677,7 +664,7 @@ final class TabsController {
             };
             arrayList.add(trashRow4);
         }
-        Collections.sort(arrayList, Comparator.comparingLong(new ToLongFunction() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda77
+        Collections.sort(arrayList, Comparator.comparingLong(new ToLongFunction() {
             @Override // java.util.function.ToLongFunction
             public final long applyAsLong(Object obj) {
                 long j;
@@ -710,7 +697,7 @@ final class TabsController {
     }
 
     void m240lambda$showTrashScreen$148$comvictorvictorcriaMainActivity(int i, View view) {
-        host.themedDialog().setTitle("Esvaziar a lixeira?").setMessage("Todos os " + i + " itens serão apagados definitivamente, sem volta.").setPositiveButton("Esvaziar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda54
+        host.themedDialog().setTitle("Esvaziar a lixeira?").setMessage("Todos os " + i + " itens serão apagados definitivamente, sem volta.").setPositiveButton("Esvaziar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 m239lambda$showTrashScreen$147$comvictorvictorcriaMainActivity(dialogInterface, i2);

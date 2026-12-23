@@ -85,7 +85,7 @@ final class MiniPlayerController {
             return;
         }
         if (frameLayout.getWidth() == 0 || host.root.getHeight() == 0) {
-            host.root.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda7
+            host.root.post(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     position(host);

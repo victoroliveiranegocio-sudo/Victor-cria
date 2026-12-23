@@ -11,12 +11,6 @@ import android.view.View;
 public final class BlurUtil {
     private BlurUtil() { }
 
-    /** Captura a view em 1/8 do tamanho e desfoca. Null se a view
-     *  ainda não tem tamanho (antes do layout). */
-    public static Bitmap captureBlurred(View src, int bgColor) {
-        return captureBlurredExcluding(src, bgColor);
-    }
-
     /** Captura a raiz atual (tema, foto de fundo e layout vigentes)
      *  sem as camadas excluídas — ex.: menu/splash fora do fundo do
      *  próprio menu; splash fora, mas menu atual dentro, no fundo

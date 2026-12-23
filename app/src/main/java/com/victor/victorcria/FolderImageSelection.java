@@ -139,7 +139,7 @@ final class FolderImageSelection {
                 arrayList.add(new ImageRef(topic, it.next()));
             }
         }
-        Collections.sort(arrayList, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda318
+        Collections.sort(arrayList, new Comparator() {
             @Override // java.util.Comparator
             public final int compare(Object obj, Object obj2) {
                 int compare;
@@ -188,7 +188,7 @@ final class FolderImageSelection {
         }
         int i = host.sortMode;
         if (i == 0) {
-            Collections.sort(host.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda159
+            Collections.sort(host.filteredTopics, new Comparator() {
                 @Override // java.util.Comparator
                 public final int compare(Object obj, Object obj2) {
                     int compare;
@@ -197,7 +197,7 @@ final class FolderImageSelection {
                 }
             });
         } else if (i == 1) {
-            Collections.sort(host.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda160
+            Collections.sort(host.filteredTopics, new Comparator() {
                 @Override // java.util.Comparator
                 public final int compare(Object obj, Object obj2) {
                     int compareToIgnoreCase;
@@ -206,7 +206,7 @@ final class FolderImageSelection {
                 }
             });
         } else if (i == 2) {
-            Collections.sort(host.filteredTopics, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda161
+            Collections.sort(host.filteredTopics, new Comparator() {
                 @Override // java.util.Comparator
                 public final int compare(Object obj, Object obj2) {
                     int compare;
@@ -242,7 +242,7 @@ final class FolderImageSelection {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.dp(48));
         layoutParams.leftMargin = host.dp(8);
         bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda149
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m124lambda$reorderBanner$6$comvictorvictorcriaMainActivity(host, view);
@@ -257,7 +257,7 @@ final class FolderImageSelection {
     }
 
     static View.OnDragListener reorderDragListener(MainActivity host, final GridView gridView, final BaseAdapter baseAdapter, final IntBinaryOperator intBinaryOperator) {
-        return new View.OnDragListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda237
+        return new View.OnDragListener() {
             @Override // android.view.View.OnDragListener
             public final boolean onDrag(View view, DragEvent dragEvent) {
                 return m125lambda$reorderDragListener$8$comvictorvictorcriaMainActivity(host, gridView, intBinaryOperator, baseAdapter, view, dragEvent);

@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 import java.util.function.IntBinaryOperator;
 
 /** Tela da pasta aberta: grade de imagens, ordenação, seleção
@@ -76,19 +75,19 @@ final class FolderDetailViews {
             imageGrid.setAdapter((ListAdapter) imageGridAdapter);
             host.registerGrid(imageGrid);
             host.trackGridTouch(imageGrid);
-            imageGrid.setOnDragListener(host.reorderDragListener(imageGrid, imageGridAdapter, new IntBinaryOperator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda103
+            imageGrid.setOnDragListener(host.reorderDragListener(imageGrid, imageGridAdapter, new IntBinaryOperator() {
                 @Override // java.util.function.IntBinaryOperator
                 public final int applyAsInt(int i, int i2) {
                     return m191lambda$showFolderDetail$37$comvictorvictorcriaMainActivity(host, topic, arrayList, i, i2);
                 }
             }));
-            imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda104
+            imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override // android.widget.AdapterView.OnItemClickListener
                 public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
                     m192lambda$showFolderDetail$38$comvictorvictorcriaMainActivity(host, arrayList, imageGridAdapter, adapterView, view, i, j);
                 }
             });
-            imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda105
+            imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                 @Override // android.widget.AdapterView.OnItemLongClickListener
                 public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
                     return m193lambda$showFolderDetail$39$comvictorvictorcriaMainActivity(host, imageGridAdapter, arrayList, adapterView, view, i, j);
@@ -108,7 +107,7 @@ final class FolderDetailViews {
                 host.selectionCounterView = text2;
                 linearLayout4.addView(text2, new LinearLayout.LayoutParams(0, -2, 1.0f));
                 Button chip = host.chip("Selecionar todas", false);
-                chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda106
+                chip.setOnClickListener(new View.OnClickListener() {
                     @Override // android.view.View.OnClickListener
                     public final void onClick(View view) {
                         m194lambda$showFolderDetail$40$comvictorvictorcriaMainActivity(host, topic, view);
@@ -119,7 +118,7 @@ final class FolderDetailViews {
                 LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
                 layoutParams2.leftMargin = host.dp(8);
                 chip2.setLayoutParams(layoutParams2);
-                chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda107
+                chip2.setOnClickListener(new View.OnClickListener() {
                     @Override // android.view.View.OnClickListener
                     public final void onClick(View view) {
                         m195lambda$showFolderDetail$41$comvictorvictorcriaMainActivity(host, view);
@@ -135,7 +134,7 @@ final class FolderDetailViews {
                 linearLayout5.setOrientation(0);
                 linearLayout5.setPadding(0, host.dp(8), 0, 0);
                 Button bigButton3 = host.bigButton("Cancelar", false);
-                bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda108
+                bigButton3.setOnClickListener(new View.OnClickListener() {
                     @Override // android.view.View.OnClickListener
                     public final void onClick(View view) {
                         m196lambda$showFolderDetail$42$comvictorvictorcriaMainActivity(host, view);
@@ -147,7 +146,7 @@ final class FolderDetailViews {
                 layoutParams3.leftMargin = host.dp(8);
                 host.sendToBoardButton.setLayoutParams(layoutParams3);
                 updateSendButton(host);
-                host.sendToBoardButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda109
+                host.sendToBoardButton.setOnClickListener(new View.OnClickListener() {
                     @Override // android.view.View.OnClickListener
                     public final void onClick(View view) {
                         m197lambda$showFolderDetail$43$comvictorvictorcriaMainActivity(host, topic, view);

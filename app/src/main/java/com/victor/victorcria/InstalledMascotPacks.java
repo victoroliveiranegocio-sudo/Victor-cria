@@ -32,7 +32,6 @@ final class InstalledMascotPacks {
     static final String DIR = "installed-mascots";
     /** Teto de mascotes criados/instalados na fileira do Perfil;
      *  embutidos fora da conta (MascotCreator.MAX_USER_MASCOTS). */
-    static final int MAX_PACKS = MascotCreator.MAX_USER_MASCOTS;
     /** Backup antigo (de antes do teto) restaura inteiro, sem
      *  perder mascote: acima de 4 só não entra novo até apagar. */
     static final int MAX_PACKS_RESTORE = 16;
@@ -54,16 +53,6 @@ final class InstalledMascotPacks {
     static synchronized List<Pack> packs(Context ctx) {
         load(ctx);
         return new ArrayList<>(packs);
-    }
-
-    /** Só os mascotes criados pelo usuário (apagáveis). */
-    static synchronized List<Pack> createdPacks(Context ctx) {
-        load(ctx);
-        List<Pack> out = new ArrayList<>();
-        for (Pack p : packs) {
-            if (MascotCreator.canDelete(p.id, p.created)) out.add(p);
-        }
-        return out;
     }
 
     /** Carimbo p/ o refresh do Perfil retido: lista de mascotes

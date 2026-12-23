@@ -173,6 +173,8 @@ find app/src/main/java -name '*.java' > "$OUT/audit-sources.txt"
 echo "$OUT/R.java" >> "$OUT/audit-sources.txt"
 echo "app/src/test/java/com/victor/victorcria/AuditDataTest.java" >> "$OUT/audit-sources.txt"
 echo "app/src/test/java/com/victor/victorcria/AuditSitesThemesTest.java" >> "$OUT/audit-sources.txt"
+echo "app/src/test/java/com/victor/victorcria/Frente3Test.java" >> "$OUT/audit-sources.txt"
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/javac" -encoding UTF-8 -cp "$AJAR" -d "$OUT" @"$OUT/audit-sources.txt"
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.AuditDataTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.AuditSitesThemesTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.Frente3Test

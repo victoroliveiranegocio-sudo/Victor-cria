@@ -75,9 +75,9 @@ must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
 must "um so estilo pre-instalado" "ICON_MAX = ICON_CURRENT" Appearance.java
 must "legado de icone migra p/ o unico" "iconStyle = ICON_CURRENT; // legado" Appearance.java
 check "clamp antigo do ícone 0..8" "clamp(value, 0, 8)" Appearance.java
-must "ícone vazado/contorno desenhado" "outlineStyle" AppIcons.java
-must "brilho interno só dentro do glifo" "PorterDuff.Mode.SRC_IN" AppIcons.java
-must "duplo tom com segundo tom" "secondaryColor" AppIcons.java
+must "icone embutido vidro colorido" "drawBuiltIn" AppIcons.java
+check "sem brilho interno do estilo antigo" "innerLight" AppIcons.java
+check "sem duplo tom do estilo antigo" "secondaryColor" AppIcons.java
 must "loja um so estilo embutido" "VICTOR CRIA (desenho próprio)" ThemeStore.java
 check "sem estilos padrao repetidos na loja" "Pontilhado" ThemeStore.java
 check "sem duplo tom na loja" "Duplo tom" ThemeStore.java
@@ -97,7 +97,7 @@ must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore
 must "menu ☰ no canto superior direito" "☰ no canto superior direito" UiChrome.java
 check "cores sem secao de abas duplicada" "addTabsSection" ThemeDialogs.java
 check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
-must "glifo legível por luminância do fundo" "darkBg" AppIcons.java
+must "glifo legivel pelo fundo real" "effectiveBg" AppIcons.java
 must "capa de pasta proporcional sem margem negativa" "layoutCover" FolderAdapter.java
 must "retorno de menu um nivel" "backMenuLevel" MainMenuViews.java
 must "desfoque da estampa de fundo" "backdropBlur" ThemeBackdrop.java
@@ -143,7 +143,6 @@ check "loja opcao sem caixa" "card.setBackground(host.roundedBg(active" ThemeSto
 must "sem sombra desenhando borda" "FLOAT_ELEVATION_DP = 0" Design.java
 must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
 check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
-check "rodape sem pilula atras do icone ativo" "host.roundedBg(bg, 22)" BottomNav.java
 must "cascata icone solto sem moldura" "só o ícone, sem caixa" MainMenuViews.java
 check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
 must "recentes icone solto no cartao" "sem caixinha, sem" HomeRecents.java
@@ -878,15 +877,13 @@ must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
 must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
-must "sem menu no rodape tela total" "Não há mais menu" BottomNav.java
-check "rodape sem barra rolavel" "HorizontalScrollView" BottomNav.java
+must "sem menu no rodape tela total" "Nao ha menu no rodape" TabLabels.java
+check "rotulos sem barra rolavel" "HorizontalScrollView" TabLabels.java
 must "menu rodape icone maior" "ICON_NAV_DP = 54" Design.java
-must "cascata sem texto nome falado" "BottomNav.tabName(tabIndex)" MainMenuViews.java
+must "cascata sem texto nome falado" "TabLabels.tabName(tabIndex)" MainMenuViews.java
 must "cascata ordem salva mesclavel" "for (int tabIndex : menuOrder(host))" MainMenuViews.java
 must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
 must "cascata salva ordem no painel" "saveMenuOrder" MainMenuViews.java
-must "tela total sem respiro de rodape" "setPadding(0, 0, 0, 0)" BottomNav.java
-must "menu rodape sincroniza no render" "BottomNav.sync(this)" MainActivity.java
 must "abertura cai na tela inicial" "goHome();" MainActivity.java
 must "inicio capa foto nome foco" "whoRow" ProfileTab.java
 must "ultimos acessos so no hero" "HomeRecents.fillHeroSection" SplashScreen.java
@@ -895,7 +892,7 @@ must "ultimos acessos limite 4" "MAX = 4" RecentAccess.java
 must "ultimos acessos registra no render" "HomeRecents.recordCurrent(this)" MainActivity.java
 must "ultimos acessos reabre caminho" "static void open(MainActivity host, RecentAccess.Entry e)" HomeRecents.java
 must "pilha raiz tela inicial" "resetToHome" NavStack.java
-check "menu rodape sem borda desenhada" "setStroke" BottomNav.java
+check "rotulos sem borda desenhada" "setStroke" TabLabels.java
 if grep -q "RecentAccessTest" tools/testar.sh; then echo "ok: teste ultimos acessos ligado"; else echo "FALHOU: RecentAccessTest fora do testar.sh"; FAIL=1; fi
 # vidro fosco: cabecalho/abertura/menu na cor do fundo, desfoque real
 must "cabecalho faixa desfocada real" "captureBlurredTopStrip" HeaderScreenLayout.java
@@ -940,7 +937,7 @@ must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChro
 must "cascata usa selecionada maior" "Design.navIconDp(active," MainMenuViews.java
 check "sem barra de rodape no design" "NAV_BAR_HEIGHT_DP" Design.java
 must "recentes icone grande" "Design.recentIconDp(" HomeRecents.java
-check "icone rodape pequeno antigo fora" "ICON_DP = 36" BottomNav.java
+check "icone rodape pequeno antigo fora" "ICON_DP = 36" TabLabels.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 # interface viva: saturacao sobe, midia fiel
 must "vivacidade pura existe" "class VividColor" VividColor.java
@@ -974,7 +971,6 @@ check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
 check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
 if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
 must "popup cascata vai direto sem fechar" "ainda com o menu" MainMenuViews.java
-check "rodape altura nao segue icone" "cellHeightDp() + 16" BottomNav.java
 must "popup fundo desfocado atras" "captureMenuBackdrop(host)" MainMenuViews.java
 must "popup so fecha voltar ou gesto" "tocar fora NÃO fecha" MainMenuViews.java
 must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" HomeRecents.java
@@ -1004,8 +1000,6 @@ must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
 must "cache bitmap superficies" "BG_CACHE" UiChrome.java
 check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
 must "recaptura fundo coalescida" "backdropToken" MainMenuViews.java
-check "rodape sem fundo chapado antigo" "barBg(host)" BottomNav.java
-check "rodape sem sombra de cartao" "bar.setElevation(host.dp" BottomNav.java
 must "simulacao cascata selecionada maior" "shownSel" VisualTuningPreview.java
 # icone da Loja de temas nao some: resgate de legibilidade de
 # pacote instalado preserva o motivo (matriz), nunca achata
@@ -1202,6 +1196,18 @@ must "prancheta import teto valida" "sem orfao parcial" BoardController.java
 must "favicon dimensao antes decode" "decodeCacheFile" SiteFavicons.java
 check "cores sem startActivity cru" "host.startActivity(new android.content.Intent" ColorsController.java
 check "sem permanentDeleteBook morto" "permanentDeleteBook" Store.java
+# limpeza de codigo morto (3.41.0+): so o novo/corrigido ligado
+for morto in EditEngine.java PhotoAdjust.java PhotoEditorController.java ToneCurveView.java WhiteBalancePadView.java XmpPreset.java UpdateBootReceiver.java UpdateCheckService.java BottomNav.java "MainActivity\$\$ExternalSyntheticLambda15.java" "MainActivity\$\$ExternalSyntheticLambda56.java" "MainActivity\$\$ExternalSyntheticLambda88.java" PoseMesh.class; do
+  if [ -e "$SRC/$morto" ]; then echo "FALHOU: codigo morto voltou ($morto)"; FAIL=1; else echo "ok: morto fora $morto"; fi
+done
+for gif in patoncio-bravo.gif patoncio-cafe.gif patoncio-impaciente.gif patoncio-sair.gif patoncio-timer.gif; do
+  if [ -e "app/src/main/assets/mascotes/$gif" ]; then echo "FALHOU: gif velho voltou ($gif)"; FAIL=1; else echo "ok: gif velho fora $gif"; fi
+done
+check "sem campo da barra do rodape" "bottomNavView" MainActivity.java
+check "sem sync da barra do rodape" "BottomNav" MainActivity.java
+check "glifo embutido so vidro colorido" "drawGlyph" AppIcons.java
+must "rotulos das abas na cascata" "TabLabels.tabName" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
+

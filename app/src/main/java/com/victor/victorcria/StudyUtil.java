@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/* loaded from: classes.dex */
 public final class StudyUtil {
     public static final int DEFAULT_INTERVAL_MINUTES = 25;
     public static final long MINUTE_MS = 60000;

@@ -72,7 +72,7 @@ final class MiniPlayerViews {
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button miniPlayerButton = button(host, "⏮");
         host.miniPlayerPrev = miniPlayerButton;
-        miniPlayerButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda302
+        miniPlayerButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m39lambda$buildMiniPlayer$285$comvictorvictorcriaMainActivity(view);
@@ -81,7 +81,7 @@ final class MiniPlayerViews {
         linearLayout2.addView(host.miniPlayerPrev, new LinearLayout.LayoutParams(host.touchDp(44), host.touchDp(44)));
         Button miniPlayerButton2 = button(host, "⏸");
         host.miniPlayerPlayPause = miniPlayerButton2;
-        miniPlayerButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda303
+        miniPlayerButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m40lambda$buildMiniPlayer$286$comvictorvictorcriaMainActivity(view);
@@ -92,7 +92,7 @@ final class MiniPlayerViews {
         linearLayout2.addView(host.miniPlayerPlayPause, layoutParams);
         Button miniPlayerButton3 = button(host, "⏭");
         host.miniPlayerNext = miniPlayerButton3;
-        miniPlayerButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda304
+        miniPlayerButton3.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m41lambda$buildMiniPlayer$287$comvictorvictorcriaMainActivity(view);
@@ -103,7 +103,7 @@ final class MiniPlayerViews {
         linearLayout2.addView(host.miniPlayerNext, layoutParams2);
         Button miniPlayerButton4 = button(host, "▾");
         miniPlayerButton4.setTextSize(14.0f);
-        miniPlayerButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda305
+        miniPlayerButton4.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m42lambda$buildMiniPlayer$288$comvictorvictorcriaMainActivity(view);
@@ -114,7 +114,7 @@ final class MiniPlayerViews {
         linearLayout2.addView(miniPlayerButton4, layoutParams3);
         Button miniPlayerButton5 = button(host, "✕");
         miniPlayerButton5.setTextSize(13.0f);
-        miniPlayerButton5.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda306
+        miniPlayerButton5.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m43lambda$buildMiniPlayer$289$comvictorvictorcriaMainActivity(view);
@@ -196,7 +196,7 @@ final class MiniPlayerViews {
         } else {
             host.mediaController.getTransportControls().play();
         }
-        host.mainHandler.postDelayed(new MainActivity$$ExternalSyntheticLambda88(host), 350L);
+        host.mainHandler.postDelayed(host::refreshMiniPlayer, 350L);
     }
 
     static void skip(MainActivity host, boolean z) {
@@ -210,7 +210,7 @@ final class MiniPlayerViews {
         } else {
             mediaController.getTransportControls().skipToPrevious();
         }
-        host.mainHandler.postDelayed(new MainActivity$$ExternalSyntheticLambda88(host), 450L);
+        host.mainHandler.postDelayed(host::refreshMiniPlayer, 450L);
     }
 
     static void dispatchMediaKey(MainActivity host, int i) {

@@ -1,6 +1,5 @@
 package com.victor.victorcria;
 
-import android.webkit.WebView;
 
 /** Referência a uma imagem dentro de uma pasta. */
 final class ImageRef {

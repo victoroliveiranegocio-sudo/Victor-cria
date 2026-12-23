@@ -1,75 +1,21 @@
 package com.victor.victorcria;
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.AnimatorSet;
-import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationManager;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.UriPermission;
-import android.content.pm.ShortcutInfo;
-import android.content.pm.ShortcutManager;
-import android.content.res.Configuration;
-import android.database.Cursor;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Outline;
-import android.graphics.Point;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.Icon;
-import android.media.AudioManager;
-import android.media.ExifInterface;
-import android.media.MediaMetadata;
-import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.net.http.SslError;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.Message;
-import android.os.ParcelFileDescriptor;
-import android.os.Parcelable;
-import android.os.SystemClock;
-import android.provider.DocumentsContract;
-import android.provider.MediaStore;
-import android.provider.Settings;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
-import android.util.LruCache;
-import android.view.DragEvent;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.PathInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
-import android.webkit.JavascriptInterface;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
-import android.webkit.MimeTypeMap;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -82,56 +28,30 @@ import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
-import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
-import com.victor.victorcria.BoardView;
-import com.victor.victorcria.ColorWheelView;
 import com.victor.victorcria.MainActivity;
 import com.victor.victorcria.NetUtil;
-import com.victor.victorcria.PdfUtil;
 import com.victor.victorcria.Store;
-import com.victor.victorcria.StudyUtil;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URL;
-import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-import java.util.function.IntBinaryOperator;
 import java.util.function.Supplier;
-import java.util.function.ToLongFunction;
 
 /** Núcleo do navegador de sites salvos: tela do navegador, janela
  *  (popup) aberta pelo site, criação/configuração das WebViews e
@@ -544,7 +464,6 @@ final class SocialBrowser {
         host.socialPopupOverlay = null;
         host.socialPopupWebView = null;
         host.socialPopupTitle = null;
-        String popupUrlFechada = host.socialPopupUrl == null ? "" : host.socialPopupUrl;
         host.socialPopupUrl = "";
         refreshDenseButton(host);
         try {
@@ -629,7 +548,7 @@ final class SocialBrowser {
                 host.socialWebProgress.setVisibility(0);
             }
             webView.reload();
-            host.socialWebView.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda120
+            host.socialWebView.post(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.socialWebView.requestFocus();
@@ -894,7 +813,7 @@ final class SocialBrowser {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.requestFocus();
-        webView.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda23
+        webView.post(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 webView.requestFocus(); webView.requestFocusFromTouch();
@@ -1055,12 +974,12 @@ final class SocialBrowser {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setDescendantFocusability(262144);
-        webView.setOnTouchListener(new DensePinchListener(host, new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda175
+        webView.setOnTouchListener(new DensePinchListener(host, new Supplier() {
             @Override // java.util.function.Supplier
             public final Object get() {
                 return denseColumnsFor(host, currentSocialUrl(host));
             }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda176
+        }, new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 setDenseColumns(host, ((Integer) obj).intValue(), true);
@@ -1101,13 +1020,13 @@ final class SocialBrowser {
         webView.addJavascriptInterface(new ImageCollectorBridge(host), "VictorCriaImages");
         webView.setWebViewClient(socialWebViewClient(host, z, tab));
         webView.setWebChromeClient(socialWebChromeClient(host, z, tab));
-        webView.setDownloadListener(new DownloadListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda177
+        webView.setDownloadListener(new DownloadListener() {
             @Override // android.webkit.DownloadListener
             public final void onDownloadStart(String str, String str2, String str3, String str4, long j) {
                 onSocialDownload(host, str, str2, str3, str4, j);
             }
         });
-        webView.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda178
+        webView.setOnLongClickListener(new View.OnLongClickListener() {
             @Override // android.view.View.OnLongClickListener
             public final boolean onLongClick(View view) {
                 return onSocialLongClick(host, webView, view);
@@ -1542,7 +1461,7 @@ final class SocialBrowser {
         if ((type != 5 && type != 8) || extra == null || !NetUtil.isHttpUrl(extra) || (webImageFromUrl = NetUtil.webImageFromUrl(extra)) == null) {
             return false;
         }
-        host.themedDialog().setTitle("Imagem da página").setItems(new String[]{"⬇  Baixar para uma pasta do app", "Copiar link da imagem"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda169
+        host.themedDialog().setTitle("Imagem da página").setItems(new String[]{"⬇  Baixar para uma pasta do app", "Copiar link da imagem"}, new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 onSocialImageChoice(host, webImageFromUrl, extra, dialogInterface, i);
@@ -1562,7 +1481,7 @@ final class SocialBrowser {
                 && str != null
                 && str.equals(UrlUtil.denseDomainKey(webView.getUrl()))
                 && denseColumnsFor(host, currentSocialUrl(host)) == i2) {
-            webView.evaluateJavascript("(function(){try{var cards=document.querySelectorAll('.vc-pin');var lefts={};var total=0;for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();if(r.width<10)continue;total++;if(r.top<window.innerHeight*2&&r.bottom>0)lefts[Math.round(r.left/12)]=1;}var large=0;var imgs=document.images;for(var j=0;j<imgs.length;j++){if(imgs[j].naturalWidth>=200&&imgs[j].clientWidth>=40)large++;}return Object.keys(lefts).length+','+total+','+large;}catch(e){return '0,0,0';}})();", new ValueCallback() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda0
+            webView.evaluateJavascript("(function(){try{var cards=document.querySelectorAll('.vc-pin');var lefts={};var total=0;for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();if(r.width<10)continue;total++;if(r.top<window.innerHeight*2&&r.bottom>0)lefts[Math.round(r.left/12)]=1;}var large=0;var imgs=document.images;for(var j=0;j<imgs.length;j++){if(imgs[j].naturalWidth>=200&&imgs[j].clientWidth>=40)large++;}return Object.keys(lefts).length+','+total+','+large;}catch(e){return '0,0,0';}})();", new ValueCallback() {
                 @Override // android.webkit.ValueCallback
                 public final void onReceiveValue(Object obj) {
                     denseVerifyResult(host, i2, i, str, (String) obj,
@@ -1962,7 +1881,7 @@ final class SocialBrowser {
             token = collectToken;
         }
         activeSocialWebView.evaluateJavascript(("(function(){try{var out=[];var cutY=1e9;var heads=document.querySelectorAll('h1,h2,h3,h4');for(var h=0;h<heads.length;h++){var t=(heads[h].textContent||'').trim().toLowerCase();if(t.length<60&&(/related|relacionad|you may also|more like|recomendad|suggested|sugerid/.test(t))){var r=heads[h].getBoundingClientRect();var yy=r.top+window.scrollY;if(yy>200&&yy<cutY)cutY=yy;}}function badEl(el,url){var rect=el.getBoundingClientRect();if(rect.top+window.scrollY>=cutY)return true;var blob=(url+' '+(el.alt||'')+' '+(el.className||'')).toLowerCase();if(/\\blive\\b|\\bads?\\b|advert|banner|promo|sponsored|patrocinad/.test(blob))return true;var a=el.closest?el.closest('a'):null;if(a&&a.href){try{var base=function(x){var q=x.split('.');return q.slice(-2).join('.');};if(base(new URL(a.href).hostname)!==base(location.hostname))return true;}catch(e){}}return false;}function abs(u){try{return new URL(u,document.baseURI).href}catch(e){return u||''}}function srcset(s){var r=[];if(!s)return r;var parts=s.split(',');for(var i=0;i<parts.length;i++){var bits=parts[i].trim().split(/\\s+/);if(bits[0]){var w=0;if(bits[1]&&bits[1].slice(-1)=='w')w=parseInt(bits[1])||0;else if(bits[1]&&bits[1].slice(-1)=='x')w=Math.round((parseFloat(bits[1])||0)*1000);r.push({u:abs(bits[0]),w:w});}}return r;}var imgs=document.images;for(var i=0;i<imgs.length;i++){var im=imgs[i];if(badEl(im,im.currentSrc||im.src||''))continue;var urls=[];if(im.currentSrc)urls.push({u:abs(im.currentSrc),w:im.naturalWidth||0});if(im.src)urls.push({u:abs(im.src),w:0});urls=urls.concat(srcset(im.getAttribute('srcset')));urls=urls.concat(srcset(im.getAttribute('data-srcset')));var full=['data-full','data-full-src','data-large','data-hires','data-zoom','data-zoom-src','data-original','data-image','data-big'];for(var j=0;j<full.length;j++){var fv=im.getAttribute(full[j]);if(fv)urls.push({u:abs(fv),w:90000});}var lazy=['data-src','data-lazy-src','data-thumb-src'];for(var j=0;j<lazy.length;j++){var v=im.getAttribute(lazy[j]);if(v)urls.push({u:abs(v),w:0});}var pic=im.closest?im.closest('picture'):null;if(pic){var sources=pic.querySelectorAll('source');for(var k=0;k<sources.length;k++)urls=urls.concat(srcset(sources[k].getAttribute('srcset')));}var anchor=im.closest?im.closest('a'):null;if(anchor&&/\\.(jpe?g|png|webp|gif|avif)(\\?|#|$)/i.test(anchor.href))urls.push({u:anchor.href,w:100000});out.push({urls:urls,w:im.naturalWidth||0,h:im.naturalHeight||0,dw:im.clientWidth||0,dh:im.clientHeight||0,alt:im.alt||'',href:anchor?anchor.href:''});}var videos=document.querySelectorAll('video[poster]');for(var i=0;i<videos.length;i++){var vd=videos[i];if(badEl(vd,vd.poster||''))continue;out.push({urls:[{u:abs(vd.poster),w:vd.videoWidth||0}],w:vd.videoWidth||0,h:vd.videoHeight||0,dw:vd.clientWidth||0,dh:vd.clientHeight||0,alt:''});}var els=document.querySelectorAll('div,a,span,section,article,li');var scanned=0;for(var i=0;i<els.length&&scanned<4000;i++){scanned++;var el=els[i];var rect=el.getBoundingClientRect();if(rect.width<80||rect.height<80)continue;var bg=getComputedStyle(el).backgroundImage;if(!bg||bg.indexOf('url(')<0)continue;if(badEl(el,bg))continue;var m=bg.match(/url\\([\"']?([^\"')]+)[\"']?\\)/);if(m)out.push({urls:[{u:abs(m[1]),w:0}],w:0,h:0,dw:Math.round(rect.width),dh:Math.round(rect.height),alt:'',href:el.tagName=='A'?el.href:''});}if(window.__vcSeen){for(var su in window.__vcSeen){out.push({urls:[{u:su,w:0}],w:0,h:0,dw:200,dh:200,alt:'',href:''});}}window.__vcSeen={};VictorCriaImages.onImages(JSON.stringify(out),'__VC_TOKEN__');}catch(e){window.__vcSeen={};VictorCriaImages.onImages('[]','__VC_TOKEN__');}})();").replace("__VC_TOKEN__", token), null);
-        activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda157
+        activeSocialWebView.postDelayed(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 collectTimeout(host, i2);
@@ -2072,7 +1991,7 @@ final class SocialBrowser {
         host.denseGridLoading = true;
         updateDenseLoadMoreButton(host);
         activeSocialWebView.evaluateJavascript("window.scrollBy(0,Math.round(window.innerHeight*2.2));'ok'", null);
-        activeSocialWebView.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda156
+        activeSocialWebView.postDelayed(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 loadMoreDenseGridCollect(host);
@@ -2118,7 +2037,7 @@ final class SocialBrowser {
         if (runnable != null) {
             host.mainHandler.removeCallbacks(runnable);
         }
-        Runnable runnable2 = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda271
+        Runnable runnable2 = new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 denseIndicatorFade(host);
@@ -2140,7 +2059,7 @@ final class SocialBrowser {
     static void denseIndicatorFade(MainActivity host) {
         TextView textView = host.denseIndicator;
         if (textView != null) {
-            textView.animate().alpha(0.0f).setDuration(Motion.duration(312L)).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda174
+            textView.animate().alpha(0.0f).setDuration(Motion.duration(312L)).withEndAction(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     denseIndicatorGone(host);
@@ -2214,18 +2133,18 @@ final class SocialBrowser {
         };
         host.denseGridAdapter = baseAdapter;
         host.denseGridView.setAdapter((ListAdapter) baseAdapter);
-        host.denseGridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda188
+        host.denseGridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override // android.widget.AdapterView.OnItemClickListener
             public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
                 onDenseGridItemClick(host, i);
             }
         });
-        host.denseGridView.setOnTouchListener(new DensePinchListener(host, new Supplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda189
+        host.denseGridView.setOnTouchListener(new DensePinchListener(host, new Supplier() {
             @Override // java.util.function.Supplier
             public final Object get() {
                 return Integer.valueOf(host.denseGridColumns);
             }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda190
+        }, new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 denseGridPinchColumns(host, (Integer) obj);
@@ -2250,25 +2169,25 @@ final class SocialBrowser {
         updateDenseHeader(host);
         updateDenseLoadMoreButton(host);
         host.denseGridDialog = host.themedDialog().setView(linearLayout).create();
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda191
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.denseGridDialog.dismiss();
             }
         });
-        host.denseLoadMoreButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda192
+        host.denseLoadMoreButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 loadMoreDenseGrid(host);
             }
         });
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda193
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 denseGridDownloadAll(host);
             }
         });
-        host.denseGridDialog.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda194
+        host.denseGridDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override // android.content.DialogInterface.OnDismissListener
             public final void onDismiss(DialogInterface dialogInterface) {
                 denseGridDismissed(host);
@@ -2332,20 +2251,20 @@ final class SocialBrowser {
         }
         linearLayout.addView(linearLayout2);
         final AlertDialog create = host.themedDialog().setView(linearLayout).create();
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda78
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 create.dismiss();
             }
         });
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda79
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 densePreviewDownload(host, create, webImage, view);
             }
         });
         if (button != null) {
-            button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda80
+            button.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     densePreviewOpenPin(host, create, webImage, view);
@@ -2586,14 +2505,14 @@ final class SocialBrowser {
         text2.setPadding(0, host.dp(8), 0, 0);
         linearLayout.addView(text2);
         final boolean z2 = z;
-        AlertDialog.Builder negativeButton = host.themedDialog().setTitle(z ? "Adicionar site / rede" : "Editar site / rede").setView(linearLayout).setPositiveButton(z ? "Salvar e abrir" : "Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda267
+        AlertDialog.Builder negativeButton = host.themedDialog().setTitle(z ? "Adicionar site / rede" : "Editar site / rede").setView(linearLayout).setPositiveButton(z ? "Salvar e abrir" : "Salvar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 editSocialLinkSave(host, profileInput, profileInput2, z2, socialLink, dialogInterface, i);
             }
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null);
         if (!z) {
-            negativeButton.setNeutralButton("Excluir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda268
+            negativeButton.setNeutralButton("Excluir", new DialogInterface.OnClickListener() {
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     editSocialLinkDelete(host, socialLink, dialogInterface, i);
@@ -2722,7 +2641,7 @@ final class SocialBrowser {
         gridView.setLayoutParams(layoutParams3);
         linearLayout.addView(gridView);
         final Button bigButton = host.bigButton("⬇  Baixar selecionadas", true);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda43
+        final Runnable runnable = new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 pickerUpdateCount(text2, hashSet, bigButton);
@@ -2785,25 +2704,25 @@ final class SocialBrowser {
             }
         };
         gridView.setAdapter((ListAdapter) baseAdapter);
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda44
+        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override // android.widget.AdapterView.OnItemClickListener
             public final void onItemClick(AdapterView adapterView, View view, int i3, long j) {
                 pickerToggle(hashSet, baseAdapter, runnable, adapterView, view, i3, j);
             }
         });
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda45
+        chip.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 pickerSelectAll(list, hashSet, baseAdapter, runnable, view);
             }
         });
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda46
+        chip2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 pickerClear(hashSet, baseAdapter, runnable, view);
             }
         });
-        chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda47
+        chip3.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 pickerToggleColumns(iArr, i, i2, chip3, gridView, baseAdapter, view);
@@ -2821,13 +2740,13 @@ final class SocialBrowser {
         linearLayout.addView(linearLayout3);
         runnable.run();
         final AlertDialog create = host.themedDialog().setView(linearLayout).create();
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda48
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 create.dismiss();
             }
         });
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda49
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 pickerDownload(host, hashSet, list, create, view);

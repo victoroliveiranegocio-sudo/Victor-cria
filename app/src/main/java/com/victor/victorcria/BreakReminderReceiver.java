@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/* loaded from: classes.dex */
 public class BreakReminderReceiver extends BroadcastReceiver {
     private static final String CHANNEL_ID = "pausas";
     public static final String EXTRA_BOARD_NAME = "break_board_name";
@@ -20,8 +19,6 @@ public class BreakReminderReceiver extends BroadcastReceiver {
     public static final String KIND_REMINDER = "reminder";
     public static final int NOTIFICATION_PAUSE_DONE = 1602;
     public static final int NOTIFICATION_REMINDER = 1601;
-    private static final int REQUEST_PAUSE_DONE = 1602;
-    private static final int REQUEST_REMINDER = 1601;
 
     public static void cancel(Context context) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService("alarm");

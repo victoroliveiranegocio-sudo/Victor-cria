@@ -13,7 +13,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -107,7 +106,7 @@ final class ImportController {
         if (list == null || list.isEmpty()) {
             return;
         }
-        host.chooseDestinationFolder((str == null || str.trim().isEmpty()) ? null : str.trim(), new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda158
+        host.chooseDestinationFolder((str == null || str.trim().isEmpty()) ? null : str.trim(), new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 host.m25x9459f12d((Store.Topic) obj, list, str);
@@ -118,7 +117,7 @@ final class ImportController {
     /* renamed from: downloadPinterestImages, reason: merged with bridge method [inline-methods] */
     static void m255xbdaf8d25(MainActivity host, final Store.Topic topic, final NetUtil.PinterestPage pinterestPage) {
         final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(host, "Baixando do Pinterest");
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda264
+        host.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m66xa062fcac(topic, pinterestPage, showImportProgress);
@@ -130,7 +129,7 @@ final class ImportController {
     static void m25x9459f12d(MainActivity host, final Store.Topic topic, final List<NetUtil.WebImage> list, final String str) {
         final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(host, "Baixando para \"" + topic.name + "\"");
         final String currentSocialUrl = host.currentSocialUrl();
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda290
+        host.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m69lambda$downloadWebImages$259$comvictorvictorcriaMainActivity(topic, list, showImportProgress, currentSocialUrl, str);
@@ -139,7 +138,7 @@ final class ImportController {
     }
 
     static void finishImport(MainActivity host, final ViewHolders.ImportProgress importProgress, final Store.Topic topic, final int i, final int i2, final int i3, final boolean z, final String str) {
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda187
+        host.runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m81lambda$finishImport$301$comvictorvictorcriaMainActivity(importProgress, z, i, topic, i2, i3, str);
@@ -158,7 +157,7 @@ final class ImportController {
         linearLayout.addView(text);
         final AlertDialog create = host.themedDialog().setView(linearLayout).setCancelable(false).create();
         create.show();
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda162
+        host.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m93lambda$importImages$74$comvictorvictorcriaMainActivity(list, topic, text, create);
@@ -173,7 +172,7 @@ final class ImportController {
         }
         final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(host, "Importando da pasta");
         ImportProgressViews.update(host, showImportProgress, "Procurando imagens na pasta e subpastas…", 0, 0);
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda168
+        host.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m96x24a9ecee(uri, showImportProgress, topic);
@@ -340,7 +339,7 @@ final class ImportController {
     }
 
     static void startFolderImagesImport(MainActivity host) {
-        host.chooseDestinationFolder(null, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda31
+        host.chooseDestinationFolder(null, new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 host.m253xaab118b3((Store.Topic) obj);
@@ -362,7 +361,7 @@ final class ImportController {
         }
         final ViewHolders.ImportProgress showImportProgress = ImportProgressViews.show(host, "Pinterest");
         ImportProgressViews.update(host, showImportProgress, "Abrindo a página pública e procurando as imagens…", 0, 0);
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda173
+        host.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m258x1a6d3642(normalizePinterestUrl, showImportProgress);
@@ -395,7 +394,7 @@ final class ImportController {
                         }
                         File newImageFile = host.store.newImageFile(UrlUtil.extensionOfUrl(str2));
                         try {
-                            NetUtil.downloadToFile(str2, newImageFile, new NetUtil.CancelFlag() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda150
+                            NetUtil.downloadToFile(str2, newImageFile, new NetUtil.CancelFlag() {
                                 @Override // com.victor.victorcria.NetUtil.CancelFlag
                                 public final boolean isCancelled() {
                                     return host.m64xb7e48bee(importProgress);
@@ -466,7 +465,7 @@ final class ImportController {
             Set set2 = synchronizedSet;
             ExecutorService executorService = newFixedThreadPool;
             int i = size;
-            executorService.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda6
+            executorService.execute(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m65x2c23c44d(pinImage, set, atomicInteger2, topic, atomicInteger, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch2);
@@ -535,7 +534,7 @@ final class ImportController {
                         }
                         try {
                             try {
-                                NetUtil.downloadToFile(str3, newImageFile, new NetUtil.CancelFlag() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda35
+                                NetUtil.downloadToFile(str3, newImageFile, new NetUtil.CancelFlag() {
                                     @Override // com.victor.victorcria.NetUtil.CancelFlag
                                     public final boolean isCancelled() {
                                         return host.m67lambda$downloadWebImages$257$comvictorvictorcriaMainActivity(importProgress);
@@ -610,7 +609,7 @@ final class ImportController {
             Set set2 = synchronizedSet;
             ExecutorService executorService = newFixedThreadPool;
             int i = size;
-            executorService.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda244
+            executorService.execute(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m68lambda$downloadWebImages$258$comvictorvictorcriaMainActivity(set, webImage, atomicInteger2, str, topic, atomicInteger, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch2);
@@ -708,12 +707,12 @@ final class ImportController {
                 return;
             }
         }
-        host.themedDialog().setTitle(str).setMessage(sb.toString()).setPositiveButton("Abrir a pasta", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda184
+        host.themedDialog().setTitle(str).setMessage(sb.toString()).setPositiveButton("Abrir a pasta", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i4) {
                 host.m79lambda$finishImport$299$comvictorvictorcriaMainActivity(topic, dialogInterface, i4);
             }
-        }).setNegativeButton("Agora não", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda185
+        }).setNegativeButton("Agora não", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i4) {
                 host.m80lambda$finishImport$300$comvictorvictorcriaMainActivity(dialogInterface, i4);
@@ -798,7 +797,7 @@ final class ImportController {
         while (it.hasNext()) {
             final Uri uri = (Uri) it.next();
             final AtomicInteger atomicInteger4 = atomicInteger3;
-            newFixedThreadPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda221
+            newFixedThreadPool.execute(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     try { host.m91lambda$importImages$72$comvictorvictorcriaMainActivity(uri, topic, atomicInteger, atomicInteger2, atomicInteger4, textView, size, countDownLatch); }
@@ -820,7 +819,7 @@ final class ImportController {
         }
         int i = atomicInteger.get();
         int i2 = atomicInteger2.get();
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda222
+        host.runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m92lambda$importImages$73$comvictorvictorcriaMainActivity(alertDialog, topic, i2, i);
@@ -878,7 +877,7 @@ final class ImportController {
         List<String[]> scanImageTree = scanImageTree(host, uri);
         if (scanImageTree == null) {
             host.releaseTreePermission(uri);
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda272
+            host.runOnUiThread(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m94x3c2b7c30(importProgress);
@@ -900,7 +899,7 @@ final class ImportController {
             final CountDownLatch countDownLatch2 = countDownLatch;
             ExecutorService executorService = newFixedThreadPool;
             int i = size;
-            executorService.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda273
+            executorService.execute(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m95xb06ab48f(strArr, synchronizedSet, atomicInteger2, topic, atomicInteger, atomicInteger3, atomicInteger4, importProgress, i, countDownLatch2);
@@ -953,7 +952,7 @@ final class ImportController {
 
     /* renamed from: lambda$startPinterestImport$304$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m256x31eec584(MainActivity host, String str, final NetUtil.PinterestPage pinterestPage, DialogInterface dialogInterface, int i) {
-        host.chooseDestinationFolder(str, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda121
+        host.chooseDestinationFolder(str, new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 host.m255xbdaf8d25((Store.Topic) obj, pinterestPage);
@@ -970,7 +969,7 @@ final class ImportController {
         }
         final String boardNameFromUrl = pinterestPage.title.isEmpty() ? NetUtil.boardNameFromUrl(pinterestPage.finalUrl) : pinterestPage.title;
         String str = pinterestPage.profileUrl ? "\n\n⚠ Esse é link de perfil: vêm as imagens visíveis nele. Para uma pasta inteira, cole o link da pasta (board)." : "";
-        host.themedDialog().setTitle("Baixar " + pinterestPage.images.size() + " imagens?").setMessage("As imagens serão BAIXADAS para dentro do app, na maior resolução que o link público permitir, e viram imagens normais da pasta escolhida — offline e usáveis na Prancheta.".concat(str)).setPositiveButton("Escolher pasta e baixar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda34
+        host.themedDialog().setTitle("Baixar " + pinterestPage.images.size() + " imagens?").setMessage("As imagens serão BAIXADAS para dentro do app, na maior resolução que o link público permitir, e viram imagens normais da pasta escolhida — offline e usáveis na Prancheta.".concat(str)).setPositiveButton("Escolher pasta e baixar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 host.m256x31eec584(boardNameFromUrl, pinterestPage, dialogInterface, i);
@@ -983,7 +982,7 @@ final class ImportController {
         try {
             final NetUtil.PinterestPage fetchPinterest = NetUtil.fetchPinterest(str);
             if (!importProgress.cancelled) {
-                host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda16
+                host.runOnUiThread(new Runnable() {
                     @Override // java.lang.Runnable
                     public final void run() {
                         host.m257xa62dfde3(importProgress, fetchPinterest);
@@ -993,9 +992,9 @@ final class ImportController {
             }
             AlertDialog alertDialog = importProgress.dialog;
             Objects.requireNonNull(alertDialog);
-            host.runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));
+            host.runOnUiThread(() -> alertDialog.dismiss());
         } catch (Exception unused) {
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda14
+            host.runOnUiThread(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m254x497054c6(importProgress);

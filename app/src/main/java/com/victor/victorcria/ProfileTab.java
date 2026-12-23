@@ -1,138 +1,44 @@
 package com.victor.victorcria;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.AnimatorSet;
-import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationManager;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.UriPermission;
-import android.content.pm.ShortcutInfo;
-import android.content.pm.ShortcutManager;
-import android.content.res.Configuration;
-import android.database.Cursor;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Outline;
-import android.graphics.Point;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.Icon;
-import android.media.AudioManager;
-import android.media.ExifInterface;
-import android.media.MediaMetadata;
-import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import android.net.Uri;
-import android.net.http.SslError;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
-import android.os.ParcelFileDescriptor;
-import android.os.Parcelable;
-import android.os.SystemClock;
-import android.provider.DocumentsContract;
 import android.provider.MediaStore;
-import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.LruCache;
-import android.view.DragEvent;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.PathInterpolator;
-import android.view.animation.OvershootInterpolator;
-import android.view.inputmethod.InputMethodManager;
-import android.webkit.CookieManager;
-import android.webkit.DownloadListener;
-import android.webkit.JavascriptInterface;
-import android.webkit.JsPromptResult;
-import android.webkit.JsResult;
-import android.webkit.MimeTypeMap;
-import android.webkit.SslErrorHandler;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.AbsListView;
-import android.widget.AdapterView;
-import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListAdapter;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
-import com.victor.victorcria.BoardView;
-import com.victor.victorcria.ColorWheelView;
 import com.victor.victorcria.MainActivity;
-import com.victor.victorcria.NetUtil;
-import com.victor.victorcria.PdfUtil;
 import com.victor.victorcria.Store;
 import com.victor.victorcria.StudyUtil;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URL;
-import java.text.SimpleDateFormat;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-import java.util.function.IntBinaryOperator;
-import java.util.function.Supplier;
-import java.util.function.ToLongFunction;
 
 /** Aba Perfil enxuta: identidade, mini player, sites salvos
  *  e lixeira (mascote e tempo de estudo moram na Prancheta), avatar,
@@ -390,14 +296,14 @@ final class ProfileTab {
         final TextView text2 = host.text("", 13.0f, Ui.TEXT_DIM, false);
         text2.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
         linearLayout.addView(text2);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda57
+        final Runnable runnable = new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m13x16901482(host, text2, hasNotificationListenerAccess);
             }
         };
         runnable.run();
-        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda58
+        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
                 m14x8acf4ce1(host, runnable, compoundButton, z);
@@ -415,7 +321,7 @@ final class ProfileTab {
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
             layoutParams.topMargin = host.dp(12);
             bigButton.setLayoutParams(layoutParams);
-            bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda59
+            bigButton.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     m15xff0e8540(host, view);
@@ -460,7 +366,7 @@ final class ProfileTab {
         linearLayout2.setPadding(0, host.dp(12), 0, 0);
         Button chip = host.chip("Pinterest", false);
         SiteFavicons.applyToButton(host, chip, "https://www.pinterest.com/", true);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda133
+        chip.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m16x93e2321f(host, view);
@@ -472,7 +378,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams.leftMargin = host.dp(8);
         chip2.setLayoutParams(layoutParams);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda134
+        chip2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m17x8216a7e(host, view);
@@ -483,7 +389,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams2.leftMargin = host.dp(8);
         chip3.setLayoutParams(layoutParams2);
-        chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda135
+        chip3.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m18x7c60a2dd(host, view);
@@ -570,7 +476,7 @@ final class ProfileTab {
             layoutParams.rightMargin = host.dp(8);
             chip.setLayoutParams(layoutParams);
             final int fi = i;
-            chip.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda319
+            chip.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     m19xc69325b6(host, fi, view);
@@ -636,7 +542,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
         layoutParams3.topMargin = host.dp(10);
         chip2.setLayoutParams(layoutParams3);
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda320
+        chip2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view2) {
                 m21xaf119674(host, view2);
@@ -651,7 +557,7 @@ final class ProfileTab {
     }
 
     static void m21xaf119674(MainActivity host, View view) {
-        host.themedDialog().setTitle("Zerar o tempo de estudo?").setMessage("Apaga todo o histórico do gráfico (hoje, 7 dias e total). Suas pranchetas e imagens não são tocadas.").setPositiveButton("Zerar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda140
+        host.themedDialog().setTitle("Zerar o tempo de estudo?").setMessage("Apaga todo o histórico do gráfico (hoje, 7 dias e total). Suas pranchetas e imagens não são tocadas.").setPositiveButton("Zerar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m20x3ad25e15(host, dialogInterface, i);
@@ -680,14 +586,14 @@ final class ProfileTab {
         final TextView text2 = host.text("", 13.0f, Ui.TEXT_DIM, false);
         text2.setPadding(0, host.dp(MainActivity.TAB_PROFILE), 0, 0);
         linearLayout.addView(text2);
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda81
+        final Runnable runnable = new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m22lambda$addTrashSection$134$comvictorvictorcriaMainActivity(host, text2);
             }
         };
         runnable.run();
-        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda82
+        r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
                 m23lambda$addTrashSection$135$comvictorvictorcriaMainActivity(host, runnable, compoundButton, z);
@@ -706,7 +612,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams.topMargin = host.dp(12);
         bigButton.setLayoutParams(layoutParams);
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda83
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m24lambda$addTrashSection$136$comvictorvictorcriaMainActivity(host, view);
@@ -1037,7 +943,7 @@ final class ProfileTab {
                 i2++;
             }
             Button chip3 = host.chip("Ordenar por prioridade", false);
-            chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda280
+            chip3.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(host, view);
@@ -1240,7 +1146,7 @@ final class ProfileTab {
         linearLayout6.addView(host.text("Estudando agora", 22.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button bigButton = host.bigButton("+  Adicionar", true);
         bigButton.setLayoutParams(new LinearLayout.LayoutParams(-2, host.touchDp(38)));
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda279
+        bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m225lambda$showProfileTab$128$comvictorvictorcriaMainActivity(host, view);
@@ -1296,7 +1202,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams5.topMargin = host.dp(8);
         bigButton2.setLayoutParams(layoutParams5);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda281
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m227lambda$showProfileTab$131$comvictorvictorcriaMainActivity(host, profileInput3, view);
@@ -1310,7 +1216,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams6.topMargin = host.dp(14);
         bigButton3.setLayoutParams(layoutParams6);
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda282
+        bigButton3.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m228lambda$showProfileTab$132$comvictorvictorcriaMainActivity(host, view);
@@ -1328,7 +1234,7 @@ final class ProfileTab {
         LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams7.topMargin = host.dp(22);
         bigButton4.setLayoutParams(layoutParams7);
-        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda283
+        bigButton4.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 m229lambda$showProfileTab$133$comvictorvictorcriaMainActivity(host, view);
@@ -1363,7 +1269,7 @@ final class ProfileTab {
     }
 
     static void m226lambda$showProfileTab$130$comvictorvictorcriaMainActivity(MainActivity host, View view) {
-        Collections.sort(host.store.studyItems, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda300
+        Collections.sort(host.store.studyItems, new Comparator() {
             @Override // java.util.Comparator
             public final int compare(Object obj, Object obj2) {
                 int compare;
@@ -1421,7 +1327,7 @@ final class ProfileTab {
         FrameLayout frameLayout = new FrameLayout(host);
         frameLayout.setPadding(host.dp(16), host.dp(8), host.dp(16), 0);
         frameLayout.addView(editText);
-        host.themedDialog().setTitle(str).setView(frameLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda8
+        host.themedDialog().setTitle(str).setView(frameLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m121lambda$promptName$27$comvictorvictorcriaMainActivity(host, editText, z, consumer, dialogInterface, i);

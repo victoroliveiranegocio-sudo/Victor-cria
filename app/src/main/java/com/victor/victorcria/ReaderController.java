@@ -181,7 +181,7 @@ final class ReaderController {
 
     public void bookAddOptions() {
 
-        host.themedDialog().setTitle("Adicionar livros").setItems(new String[]{"📁  Escolher pasta de PDFs", "+  Adicionar PDFs individuais"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda95
+        host.themedDialog().setTitle("Adicionar livros").setItems(new String[]{"📁  Escolher pasta de PDFs", "+  Adicionar PDFs individuais"}, new DialogInterface.OnClickListener() {
 
             @Override // android.content.DialogInterface.OnClickListener
 
@@ -205,7 +205,7 @@ final class ReaderController {
 
     PdfUtil.FdSupplier bookFdSupplier(final Store.Book book) {
 
-        return new PdfUtil.FdSupplier() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda247
+        return new PdfUtil.FdSupplier() {
 
             @Override // com.victor.victorcria.PdfUtil.FdSupplier
 
@@ -237,7 +237,7 @@ final class ReaderController {
 
         arrayList.add(z ? "Remover da biblioteca" : "Excluir livro");
 
-        host.themedDialog().setTitle(book.title).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda165
+        host.themedDialog().setTitle(book.title).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() {
 
             @Override // android.content.DialogInterface.OnClickListener
 
@@ -371,7 +371,7 @@ final class ReaderController {
 
         sb.append(str3);
 
-        host.confirmDelete(str2, sb.toString(), z ? "Remover" : "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda116
+        host.confirmDelete(str2, sb.toString(), z ? "Remover" : "Excluir", new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -381,7 +381,7 @@ final class ReaderController {
 
             }
 
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda117
+        }, new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -397,7 +397,7 @@ final class ReaderController {
 
     void confirmRemoveBookFolder() {
 
-        host.themedDialog().setTitle("Remover pasta escolhida?").setMessage("Os livros dessa pasta saem da biblioteca. Nenhum arquivo é apagado do celular, e você pode escolher a pasta de novo quando quiser.").setPositiveButton("Remover", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda196
+        host.themedDialog().setTitle("Remover pasta escolhida?").setMessage("Os livros dessa pasta saem da biblioteca. Nenhum arquivo é apagado do celular, e você pode escolher a pasta de novo quando quiser.").setPositiveButton("Remover", new DialogInterface.OnClickListener() {
 
             @Override // android.content.DialogInterface.OnClickListener
 
@@ -431,7 +431,7 @@ final class ReaderController {
 
                 if (i2 % 20 == 0) {
 
-                    host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda197
+                    host.runOnUiThread(new Runnable() {
 
                         @Override // java.lang.Runnable
 
@@ -457,7 +457,7 @@ final class ReaderController {
 
             }
 
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda198
+            host.runOnUiThread(new Runnable() {
 
                 @Override // java.lang.Runnable
 
@@ -553,7 +553,7 @@ final class ReaderController {
 
         create.show();
 
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda118
+        host.ioPool.execute(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -935,7 +935,7 @@ final class ReaderController {
 
         this.readerLoading.setVisibility(0);
 
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda40
+        host.ioPool.execute(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -1013,7 +1013,7 @@ final class ReaderController {
 
         frameLayout.addView(editText);
 
-        host.themedDialog().setTitle("Ir para a página").setView(frameLayout).setPositiveButton("Ir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda154
+        host.themedDialog().setTitle("Ir para a página").setView(frameLayout).setPositiveButton("Ir", new DialogInterface.OnClickListener() {
 
             @Override // android.content.DialogInterface.OnClickListener
 
@@ -1061,7 +1061,7 @@ final class ReaderController {
 
         if (i == 0) {
 
-            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda36
+            Collections.sort(this.filteredBooks, new Comparator() {
 
                 @Override // java.util.Comparator
 
@@ -1079,7 +1079,7 @@ final class ReaderController {
 
         } else if (i == 1) {
 
-            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda37
+            Collections.sort(this.filteredBooks, new Comparator() {
 
                 @Override // java.util.Comparator
 
@@ -1097,7 +1097,7 @@ final class ReaderController {
 
         } else {
 
-            Collections.sort(this.filteredBooks, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda38
+            Collections.sort(this.filteredBooks, new Comparator() {
 
                 @Override // java.util.Comparator
 
@@ -1391,7 +1391,7 @@ final class ReaderController {
 
         final int min = Math.min(840, Math.max(720, wp));
 
-        readerPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda238
+        readerPool.execute(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -1445,7 +1445,7 @@ final class ReaderController {
 
         linearLayout.addView(host.text("  Procurando PDFs na pasta…", 16.0f, Ui.TEXT, false));
 
-        final AlertDialog create = host.themedDialog().setView(linearLayout).setCancelable(false).setNegativeButton("Cancelar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda84
+        final AlertDialog create = host.themedDialog().setView(linearLayout).setCancelable(false).setNegativeButton("Cancelar", new DialogInterface.OnClickListener() {
 
             @Override // android.content.DialogInterface.OnClickListener
 
@@ -1459,7 +1459,7 @@ final class ReaderController {
 
         create.show();
 
-        host.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda85
+        host.ioPool.execute(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -1516,7 +1516,7 @@ final class ReaderController {
 
         final float[] fArr = new float[2];
 
-        this.readerZoom.setOnTouchListener(new View.OnTouchListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda230
+        this.readerZoom.setOnTouchListener(new View.OnTouchListener() {
 
             @Override // android.view.View.OnTouchListener
 
@@ -1566,7 +1566,7 @@ final class ReaderController {
 
         text2.setPadding(host.dp(10), host.dp(8), host.dp(host.TAB_LESSONS), host.dp(8));
 
-        this.readerPageLabel.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda232
+        this.readerPageLabel.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -1604,7 +1604,7 @@ final class ReaderController {
 
         this.readerPrevButton = bigButton2;
 
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda233
+        bigButton2.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -1626,7 +1626,7 @@ final class ReaderController {
 
         bigButton3.setLayoutParams(layoutParams5);
 
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda234
+        bigButton3.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -1644,7 +1644,7 @@ final class ReaderController {
 
         this.readerNextButton = bigButton4;
 
-        bigButton4.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda235
+        bigButton4.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -1871,7 +1871,7 @@ final class ReaderController {
 
         screenLayout.addView(host.tabsHeader());
 
-        if (host.openMenus.contains("livros") || !host.query.isEmpty()) screenLayout.addView(host.searchRow("Buscar nos seus livros", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda212
+        if (host.openMenus.contains("livros") || !host.query.isEmpty()) screenLayout.addView(host.searchRow("Buscar nos seus livros", new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -1881,7 +1881,7 @@ final class ReaderController {
 
             }
 
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda213
+        }, new Consumer() {
 
             @Override // java.util.function.Consumer
 
@@ -1962,7 +1962,7 @@ final class ReaderController {
 
         gridView.setAdapter((ListAdapter) bookGridAdapter);
 
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda219
+        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
 
             @Override // android.widget.AdapterView.OnItemClickListener
 
@@ -1974,7 +1974,7 @@ final class ReaderController {
 
         });
 
-        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda220
+        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
 
             @Override // android.widget.AdapterView.OnItemLongClickListener
 
@@ -2026,7 +2026,7 @@ final class ReaderController {
 
             Objects.requireNonNull(alertDialog);
 
-            host.runOnUiThread(new MainActivity$$ExternalSyntheticLambda15(alertDialog));
+            host.runOnUiThread(() -> alertDialog.dismiss());
 
             return;
 
@@ -2034,7 +2034,7 @@ final class ReaderController {
 
         if (scanTree == null) {
 
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda51
+            host.runOnUiThread(new Runnable() {
 
                 @Override // java.lang.Runnable
 
@@ -2136,7 +2136,7 @@ final class ReaderController {
 
         final int size = arrayList.size();
 
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda52
+        host.runOnUiThread(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -2242,7 +2242,7 @@ final class ReaderController {
 
         } else if (str.equals("Renomear")) {
 
-            host.promptName("Renomear livro", book.title, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda50
+            host.promptName("Renomear livro", book.title, new Consumer() {
 
                 @Override // java.util.function.Consumer
 
@@ -2403,7 +2403,7 @@ final class ReaderController {
 
         final int fi2b = i2; final int fib = i;
 
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda223
+        host.runOnUiThread(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -2431,7 +2431,7 @@ final class ReaderController {
 
         host.thumbCache.put(str, loadOrCreateThumb);
 
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda86
+        host.runOnUiThread(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -2513,7 +2513,7 @@ final class ReaderController {
 
             final PdfUtil.Session fSession = session;
 
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda166
+            host.runOnUiThread(new Runnable() {
 
                 @Override // java.lang.Runnable
 
@@ -2535,7 +2535,7 @@ final class ReaderController {
 
             }
 
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda167
+            host.runOnUiThread(new Runnable() {
 
                 @Override // java.lang.Runnable
 

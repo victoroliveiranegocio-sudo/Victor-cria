@@ -216,7 +216,7 @@ final class LessonsController {
 
         button.setLayoutParams(new LinearLayout.LayoutParams(host.dp(48), host.dp(52)));
 
-        button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda137
+        button.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -230,7 +230,7 @@ final class LessonsController {
 
         linearLayout.addView(button);
 
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda138
+        linearLayout.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -242,7 +242,7 @@ final class LessonsController {
 
         });
 
-        linearLayout.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda139
+        linearLayout.setOnLongClickListener(new View.OnLongClickListener() {
 
             @Override // android.view.View.OnLongClickListener
 
@@ -452,7 +452,7 @@ final class LessonsController {
                 LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, host.touchDp(38));
                 layoutParams3.bottomMargin = host.dp(8);
                 chip3.setLayoutParams(layoutParams3);
-                chip3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda126
+                chip3.setOnClickListener(new View.OnClickListener() {
                     @Override // android.view.View.OnClickListener
                     public final void onClick(View view) {
                         m217lambda$showLessonsTab$196$comvictorvictorcriaMainActivity(str, view);
@@ -573,7 +573,7 @@ final class LessonsController {
 
         bigButton.setAlpha(this.lessonSearching ? 0.6f : 1.0f);
 
-        bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda122
+        bigButton.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -587,7 +587,7 @@ final class LessonsController {
 
         linearLayout.addView(bigButton);
 
-        profileInput.setOnEditorActionListener(new TextView.OnEditorActionListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda123
+        profileInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
 
             @Override // android.widget.TextView.OnEditorActionListener
 
@@ -639,7 +639,7 @@ final class LessonsController {
         bigButton2.setVisibility(this.lessonQuery.trim().isEmpty()
                 ? View.GONE : View.VISIBLE);
 
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda127
+        bigButton2.setOnClickListener(new View.OnClickListener() {
 
             @Override // android.view.View.OnClickListener
 
@@ -731,7 +731,7 @@ final class LessonsController {
 
         strArr[2] = "Copiar link do vídeo";
 
-        title.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda130
+        title.setItems(strArr, new DialogInterface.OnClickListener() {
 
             @Override // android.content.DialogInterface.OnClickListener
 
@@ -785,7 +785,7 @@ final class LessonsController {
 
         final Bitmap fDecode = decodeSampled;
 
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda321
+        host.runOnUiThread(new Runnable() {
 
             @Override // java.lang.Runnable
 
@@ -861,7 +861,7 @@ final class LessonsController {
 
             final List<NetUtil.Video> searchLessons = NetUtil.searchLessons(str, z);
 
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda258
+            host.runOnUiThread(new Runnable() {
 
                 @Override // java.lang.Runnable
 
@@ -875,7 +875,7 @@ final class LessonsController {
 
         } catch (Exception unused) {
 
-            host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda259
+            host.runOnUiThread(new Runnable() {
 
                 @Override // java.lang.Runnable
 

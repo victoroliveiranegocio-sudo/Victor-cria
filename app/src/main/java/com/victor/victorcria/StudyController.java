@@ -161,7 +161,7 @@ final class StudyController {
         linearLayout2.setOrientation(0);
         int i = 3;
         final Button[] buttonArr = new Button[3];
-        final Runnable runnable = new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda91
+        final Runnable runnable = new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m72lambda$editStudyItem$155$comvictorvictorcriaMainActivity(iArr, buttonArr);
@@ -178,7 +178,7 @@ final class StudyController {
             }
             button.setLayoutParams(layoutParams);
             final int fi2 = i2;
-            button.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda92
+            button.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     MainActivity.lambda$editStudyItem$156(iArr, fi2, runnable, view);
@@ -193,14 +193,14 @@ final class StudyController {
         runnable.run();
         linearLayout.addView(linearLayout2);
         final boolean z2 = z;
-        AlertDialog.Builder negativeButton = host.themedDialog().setTitle(z ? "Novo estudo" : "Editar estudo").setView(linearLayout).setPositiveButton(z ? "Adicionar" : "Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda93
+        AlertDialog.Builder negativeButton = host.themedDialog().setTitle(z ? "Novo estudo" : "Editar estudo").setView(linearLayout).setPositiveButton(z ? "Adicionar" : "Salvar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i3) {
                 host.m73lambda$editStudyItem$157$comvictorvictorcriaMainActivity(profileInput, z2, iArr, studyItem, dialogInterface, i3);
             }
         }).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null);
         if (!z) {
-            negativeButton.setNeutralButton("Excluir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda94
+            negativeButton.setNeutralButton("Excluir", new DialogInterface.OnClickListener() {
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i3) {
                     host.m74lambda$editStudyItem$158$comvictorvictorcriaMainActivity(studyItem, dialogInterface, i3);
@@ -248,7 +248,7 @@ final class StudyController {
         } catch (Exception unused) {
         }
         final String fStringExtra = stringExtra;
-        host.mainHandler.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda4
+        host.mainHandler.postDelayed(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m84lambda$handleBreakIntent$275$comvictorvictorcriaMainActivity(fStringExtra);
@@ -263,7 +263,7 @@ final class StudyController {
     static void maybePromptBreakReminder(MainActivity host, final Store.Board board) {
         if (StudyUtil.shouldPrompt(host.store.breakRemindersEnabled, board.id, host.breakPromptedBoardIds, host.store.nextBreakReminderAt, host.store.breakBoardId, System.currentTimeMillis())) {
             host.breakPromptedBoardIds.add(board.id);
-            host.mainHandler.postDelayed(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda30
+            host.mainHandler.postDelayed(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m109x124a1b66(board);
@@ -290,7 +290,7 @@ final class StudyController {
         linearLayout.setOrientation(1);
         linearLayout.setPadding(host.dp(20), host.dp(8), host.dp(20), 0);
         linearLayout.addView(profileInput);
-        host.themedDialog().setTitle("Em quantos minutos eu apareço, safado?").setView(linearLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda298
+        host.themedDialog().setTitle("Em quantos minutos eu apareço, safado?").setView(linearLayout).setPositiveButton("Salvar", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 host.m119x20cb6f31(profileInput, board, dialogInterface, i);
@@ -327,7 +327,7 @@ final class StudyController {
         linearLayout.addView(linearLayout2);
         ScrollView scrollView = new ElasticScrollView(host);
         scrollView.addView(linearLayout);
-        final AlertDialog create = host.themedDialog().setView(scrollView).setNegativeButton("Agora não", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda294
+        final AlertDialog create = host.themedDialog().setView(scrollView).setNegativeButton("Agora não", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 host.m165lambda$showBreakPrompt$262$comvictorvictorcriaMainActivity(board, dialogInterface, i);
@@ -344,7 +344,7 @@ final class StudyController {
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(52));
             layoutParams.topMargin = host.dp(8);
             bigButton.setLayoutParams(layoutParams);
-            bigButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda295
+            bigButton.setOnClickListener(new View.OnClickListener() {
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
                     host.m166lambda$showBreakPrompt$263$comvictorvictorcriaMainActivity(create, board, i2, view);
@@ -356,7 +356,7 @@ final class StudyController {
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, host.dp(52));
         layoutParams2.topMargin = host.dp(8);
         bigButton2.setLayoutParams(layoutParams2);
-        bigButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda296
+        bigButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m167lambda$showBreakPrompt$264$comvictorvictorcriaMainActivity(create, board, view);
@@ -367,7 +367,7 @@ final class StudyController {
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, host.dp(52));
         layoutParams3.topMargin = host.dp(8);
         bigButton3.setLayoutParams(layoutParams3);
-        bigButton3.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda297
+        bigButton3.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 host.m168lambda$showBreakPrompt$265$comvictorvictorcriaMainActivity(create, board, view);
@@ -418,7 +418,7 @@ final class StudyController {
         host.mascotContent.removeAllViews();
         LinearLayout mascotCardHeader = host.mascotCardHeaderEmotion(StudyUtil.reminderTitle(host.store.breakSnoozeCount), StudyUtil.reminderOpening(host.store.breakSnoozeCount) + suggestion + str, emotion, stage);
         host.mascotContent.addView(mascotCardHeader);
-        Button mascotButton = host.mascotButton("Ok, pausar (5 min)", true, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda61
+        Button mascotButton = host.mascotButton("Ok, pausar (5 min)", true, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.acceptBreakPause();
@@ -434,7 +434,7 @@ final class StudyController {
         int[] iArr = {5, 10, 20};
         for (int i2 = 0; i2 < 3; i2++) {
             int i3 = iArr[i2];
-            Button mascotButton2 = host.mascotButton("Adiar " + i3 + " min", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda62
+            Button mascotButton2 = host.mascotButton("Adiar " + i3 + " min", false, new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     host.m169x123547fa(i3);
@@ -451,13 +451,13 @@ final class StudyController {
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
         linearLayout2.setPadding(0, host.dp(8), 0, 0);
-        linearLayout2.addView(host.mascotButton("Desativar lembretes", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda63
+        linearLayout2.addView(host.mascotButton("Desativar lembretes", false, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m170x86748059();
             }
         }), new LinearLayout.LayoutParams(0, host.dp(48), 1.4f));
-        Button mascotButton3 = host.mascotButton("✕ Fechar", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda64
+        Button mascotButton3 = host.mascotButton("✕ Fechar", false, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m171x83e35883();
@@ -483,7 +483,7 @@ final class StudyController {
         host.mascotContent.removeAllViews();
         LinearLayout mascotCardHeader = host.mascotCardHeaderEmotion("Pausa feita, safado 🎨", "Seus 5 min acabaram. Bora voltar pra prancheta? Eu te lembro de novo em " + host.store.breakIntervalMinutes + " min.", MascotEmotions.COMEMORANDO, 0);
         host.mascotContent.addView(mascotCardHeader);
-        Button mascotButton = host.mascotButton("Voltar ao estudo", true, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda249
+        Button mascotButton = host.mascotButton("Voltar ao estudo", true, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m219lambda$showPauseDoneCard$271$comvictorvictorcriaMainActivity();
@@ -496,13 +496,13 @@ final class StudyController {
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);
         linearLayout.setPadding(0, host.dp(8), 0, 0);
-        linearLayout.addView(host.mascotButton("+5 min de pausa", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda250
+        linearLayout.addView(host.mascotButton("+5 min de pausa", false, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m220lambda$showPauseDoneCard$272$comvictorvictorcriaMainActivity();
             }
         }), new LinearLayout.LayoutParams(0, host.dp(48), 1.0f));
-        Button mascotButton2 = host.mascotButton("Desativar lembretes", false, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda251
+        Button mascotButton2 = host.mascotButton("Desativar lembretes", false, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m221lambda$showPauseDoneCard$273$comvictorvictorcriaMainActivity();
@@ -547,7 +547,7 @@ final class StudyController {
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
         linearLayout.addView(host.priorityBadge(studyItem.priority, strArr[studyItem.priority]));
         Button smallIconButton = host.smallIconButton("↑", i > 0);
-        smallIconButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda261
+        smallIconButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view2) {
                 host.m259lambda$studyItemRow$152$comvictorvictorcriaMainActivity(i, view2);
@@ -555,14 +555,14 @@ final class StudyController {
         });
         linearLayout.addView(smallIconButton);
         Button smallIconButton2 = host.smallIconButton("↓", i < host.store.studyItems.size() - 1);
-        smallIconButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda262
+        smallIconButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view2) {
                 host.m260lambda$studyItemRow$153$comvictorvictorcriaMainActivity(i, view2);
             }
         });
         linearLayout.addView(smallIconButton2);
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda263
+        linearLayout.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view2) {
                 host.m261lambda$studyItemRow$154$comvictorvictorcriaMainActivity(studyItem, view2);
@@ -591,7 +591,7 @@ final class StudyController {
             str = "Beleza, volto em " + i + " min 😏";
         }
         final String fStr = str;
-        host.shakeMascotCard(moodForSnoozes, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda183
+        host.shakeMascotCard(moodForSnoozes, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.m248x16d140d8(fStr);

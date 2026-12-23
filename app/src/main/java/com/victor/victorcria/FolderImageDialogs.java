@@ -23,7 +23,7 @@ final class FolderImageDialogs {
             arrayList.add("＋ Nova pasta: " + str.trim());
         }
         arrayList.add("＋ Nova pasta com outro nome…");
-        NotesDialog.showSmooth(host.themedDialog().setTitle("Colocar as imagens em qual pasta?").setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda239
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Colocar as imagens em qual pasta?").setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m47x6b5f2e5e(host, size, consumer, z, str, dialogInterface, i);
@@ -41,7 +41,7 @@ final class FolderImageDialogs {
         } else if (z && i2 == i) {
             consumer.accept(host.store.addTopic(str.trim()));
         } else {
-            host.promptName("Nova pasta", z ? str.trim() : "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda39
+            host.promptName("Nova pasta", z ? str.trim() : "", new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m46xf71ff5ff(host, consumer, (String) obj);
@@ -51,12 +51,12 @@ final class FolderImageDialogs {
     }
 
     static void confirmDeleteFolder(MainActivity host, final Store.Topic topic) {
-        host.confirmDelete("Excluir pasta?", "\"" + topic.name + "\" e suas " + topic.images.size() + " imagens saem do app (inclusive da prancheta)." + host.trashNote() + " As fotos originais da galeria não são afetadas.", "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda131
+        host.confirmDelete("Excluir pasta?", "\"" + topic.name + "\" e suas " + topic.images.size() + " imagens saem do app (inclusive da prancheta)." + host.trashNote() + " As fotos originais da galeria não são afetadas.", "Excluir", new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m54lambda$confirmDeleteFolder$25$comvictorvictorcriaMainActivity(host, topic);
             }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda132
+        }, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m55lambda$confirmDeleteFolder$26$comvictorvictorcriaMainActivity(host, topic);
@@ -65,12 +65,12 @@ final class FolderImageDialogs {
     }
 
     static void confirmDeleteImage(MainActivity host, final Store.Topic topic, final Store.ImageItem imageItem) {
-        host.confirmDelete("Excluir imagem?", "Ela sai da pasta e da prancheta." + host.trashNote() + " A foto original da galeria não é afetada.", "Excluir", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda207
+        host.confirmDelete("Excluir imagem?", "Ela sai da pasta e da prancheta." + host.trashNote() + " A foto original da galeria não é afetada.", "Excluir", new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m56lambda$confirmDeleteImage$67$comvictorvictorcriaMainActivity(host, topic, imageItem);
             }
-        }, new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda208
+        }, new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 m57lambda$confirmDeleteImage$68$comvictorvictorcriaMainActivity(host, imageItem, topic);
@@ -112,7 +112,7 @@ final class FolderImageDialogs {
     }
 
     static void folderOptions(MainActivity host, final Store.Topic topic) {
-        NotesDialog.showSmooth(host.themedDialog().setTitle(topic.name).setItems(new String[]{"Abrir pasta", "Adicionar à prancheta", "Renomear", "Reorganizar", "Apagar"}, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda287
+        NotesDialog.showSmooth(host.themedDialog().setTitle(topic.name).setItems(new String[]{"Abrir pasta", "Adicionar à prancheta", "Renomear", "Reorganizar", "Apagar"}, new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m83lambda$folderOptions$20$comvictorvictorcriaMainActivity(host, topic, dialogInterface, i);
@@ -137,7 +137,7 @@ final class FolderImageDialogs {
                 return;
             }
             if (i == 2) {
-                host.promptName("Renomear pasta", topic.name, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda2
+                host.promptName("Renomear pasta", topic.name, new Consumer() {
                     @Override // java.util.function.Consumer
                     public final void accept(Object obj) {
                         m82lambda$folderOptions$19$comvictorvictorcriaMainActivity(host, topic, (String) obj);
@@ -161,7 +161,7 @@ final class FolderImageDialogs {
         strArr[MainActivity.TAB_LESSONS] = imageItem.hasNote() ? "Ver / editar notas ✎" : "Adicionar notas";
         strArr[5] = "Mover para outra pasta";
         strArr[MainActivity.TAB_PROFILE] = "Apagar";
-        NotesDialog.showSmooth(title.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda312
+        NotesDialog.showSmooth(title.setItems(strArr, new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 m88lambda$imageOptions$63$comvictorvictorcriaMainActivity(host, topic, imageItem, dialogInterface, i);
@@ -192,7 +192,7 @@ final class FolderImageDialogs {
             return;
         }
         if (i == 2) {
-            host.promptName("Renomear imagem", imageItem.title == null ? "" : imageItem.title, true, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda55
+            host.promptName("Renomear imagem", imageItem.title == null ? "" : imageItem.title, true, new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m87lambda$imageOptions$62$comvictorvictorcriaMainActivity(host, imageItem, (String) obj);
@@ -205,7 +205,7 @@ final class FolderImageDialogs {
             return;
         }
         if (i == MainActivity.TAB_LESSONS) {
-            host.openNotes(imageItem, new MainActivity$$ExternalSyntheticLambda56(host));
+            host.openNotes(imageItem, host::render);
         } else if (i == 5) {
             moveImage(host, topic, imageItem);
         } else {
@@ -228,7 +228,7 @@ final class FolderImageDialogs {
         for (int i = 0; i < arrayList.size(); i++) {
             strArr[i] = ((Store.Topic) arrayList.get(i)).name;
         }
-        NotesDialog.showSmooth(host.themedDialog().setTitle("Mover para…").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda1
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Mover para…").setItems(strArr, new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 m110lambda$moveImage$66$comvictorvictorcriaMainActivity(host, topic, imageItem, arrayList, dialogInterface, i2);
@@ -248,7 +248,7 @@ final class FolderImageDialogs {
 
     static void pickFolderThenImages(MainActivity host) {
         if (host.store.topics.isEmpty()) {
-            host.promptName("Nova pasta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda171
+            host.promptName("Nova pasta", "", new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m117xbf131f4b(host, (String) obj);
@@ -260,7 +260,7 @@ final class FolderImageDialogs {
         for (int i = 0; i < host.store.topics.size(); i++) {
             strArr[i] = host.store.topics.get(i).name;
         }
-        NotesDialog.showSmooth(host.themedDialog().setTitle("Adicionar em qual pasta?").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda172
+        NotesDialog.showSmooth(host.themedDialog().setTitle("Adicionar em qual pasta?").setItems(strArr, new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 m118xbc81f775(host, dialogInterface, i2);

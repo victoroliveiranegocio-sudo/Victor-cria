@@ -24,7 +24,6 @@ public final class FileUtil {
 
     // ---- tetos de importação (generosos p/ uso real, finitos p/ abuso) ----
     /** Imagem baixada da web (mesmo teto histórico do NetUtil). */
-    public static final long MAX_WEB_IMAGE_BYTES = 80L * 1024 * 1024;
     /** Imagem copiada do celular/backup: foto/scan grande cabe, infinito não. */
     public static final long MAX_IMAGE_BYTES = 256L * 1024 * 1024;
     /** Livro PDF dentro de backup. */
@@ -686,16 +685,6 @@ public final class FileUtil {
             }
         }
         return freed;
-    }
-
-    public static int imageMaxDimension(File file) {
-        if (file == null || !file.exists() || file.length() == 0) {
-            return 0;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(file.getAbsolutePath(), options);
-        return Math.max(options.outWidth, options.outHeight);
     }
 
     public static boolean isDecodableImage(File file) {

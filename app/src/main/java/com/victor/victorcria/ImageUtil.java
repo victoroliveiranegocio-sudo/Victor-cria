@@ -7,7 +7,6 @@ import android.media.ExifInterface;
 import java.io.File;
 import java.io.FileOutputStream;
 
-/* loaded from: classes.dex */
 public final class ImageUtil {
     private ImageUtil() {
     }

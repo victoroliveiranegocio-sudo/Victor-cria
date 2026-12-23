@@ -1,18 +1,12 @@
 package com.victor.victorcria;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
-import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.UriPermission;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
@@ -22,12 +16,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Outline;
-import android.graphics.Point;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
-import android.media.AudioManager;
 import android.media.ExifInterface;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -37,109 +26,65 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
-import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Message;
-import android.os.ParcelFileDescriptor;
-import android.os.Parcelable;
 import android.os.SystemClock;
-import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.util.LruCache;
-import android.view.DragEvent;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.PathInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
-import android.webkit.DownloadListener;
-import android.webkit.JavascriptInterface;
-import android.webkit.JsPromptResult;
-import android.webkit.JsResult;
-import android.webkit.MimeTypeMap;
-import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.AbsListView;
-import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListAdapter;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.victor.victorcria.BoardView;
 import com.victor.victorcria.ColorWheelView;
 import com.victor.victorcria.MainActivity;
 import com.victor.victorcria.NetUtil;
-import com.victor.victorcria.PdfUtil;
 import com.victor.victorcria.Store;
-import com.victor.victorcria.StudyUtil;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
-import java.text.SimpleDateFormat;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.IntBinaryOperator;
-import java.util.function.Supplier;
-import java.util.function.ToLongFunction;
 
-/* loaded from: classes.dex */
 public class MainActivity extends Activity {
-    private static final int COLLECT_DENSE = 1;
-    private static final int COLLECT_DENSE_MORE = 2;
-    private static final int COLLECT_PICKER = 0;
     static final int REQ_PICK_BOOKS = 1003;
     static final int REQ_PICK_BOOK_FOLDER = 1004;
     static final int REQ_PICK_COLOR_IMAGE = 1002;
@@ -175,11 +120,6 @@ public class MainActivity extends Activity {
     Button boardRemoveButton;
     BoardView boardView;
     FrameLayout contentFrame;
-    // sem menu no rodape: tela total, so o ☰ flutuante
-    FrameLayout bottomNavView;
-    android.widget.HorizontalScrollView bottomNavScroll;
-    LinearLayout bottomNavRow;
-    String bottomNavStamp;
     private int transitionSeq = 0;
     // retrato da tela anterior p/ crossfade sincronizado da troca
     // de aba: some no mesmo relógio em que a nova assenta
@@ -413,7 +353,7 @@ public class MainActivity extends Activity {
             MainActivity.this.mainHandler.postDelayed(this, MainActivity.this.miniPlayerPlaying ? 1000L : 12000L);
         }
     };
-    final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = new MediaSessionManager.OnActiveSessionsChangedListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda210
+    final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = new MediaSessionManager.OnActiveSessionsChangedListener() {
         @Override // android.media.session.MediaSessionManager.OnActiveSessionsChangedListener
         public final void onActiveSessionsChanged(List list) {
             MainActivity.this.m111lambda$new$0$comvictorvictorcriaMainActivity(list);
@@ -468,7 +408,6 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, int[]> gridScrollByKey = new java.util.LinkedHashMap<>();
     private final java.util.Map<String, Integer> scrollByKey = new java.util.LinkedHashMap<>();
     private boolean gridRestorePending = false;
-    private int gridRestoreTarget = -1;
     // Âncora por ITEM clicado (id da pasta/imagem/livro), por
     // contexto: ao voltar, a grade rola até o item de onde o
     // usuário saiu, resolvendo o índice DEPOIS do refresh/layout.
@@ -481,7 +420,6 @@ public class MainActivity extends Activity {
     // exato desloca junto (deslocamento em pixels não muda)
     private final java.util.Map<String, Integer> gridAnchorIndexByKey =
             new java.util.LinkedHashMap<>();
-    private int gridRestoreToken = 0;
     // Telas vivas retidas (Pastas, Imagens, pasta aberta, Livros,
     // Perfil, Aulas, Cores): abrir pasta/imagem/livro ou trocar de
     // aba NÃO destrói a tela anterior; voltar revela a mesma vista
@@ -1059,20 +997,20 @@ public class MainActivity extends Activity {
     void confirmDelete(String str, String str2, final String str3, final Runnable runnable, final Runnable runnable2) {
         AlertDialog.Builder negativeButton = themedDialog().setTitle(str).setMessage(str2).setNegativeButton("Cancelar", (DialogInterface.OnClickListener) null);
         if (this.store.trashEnabled) {
-            negativeButton.setPositiveButton("Mover para a lixeira", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda226
+            negativeButton.setPositiveButton("Mover para a lixeira", new DialogInterface.OnClickListener() {
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     runnable.run();
                 }
             });
-            negativeButton.setNeutralButton("Excluir definitivamente", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda227
+            negativeButton.setNeutralButton("Excluir definitivamente", new DialogInterface.OnClickListener() {
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     MainActivity.this.m51lambda$confirmDelete$23$comvictorvictorcriaMainActivity(str3, runnable2, dialogInterface, i);
                 }
             });
         } else {
-            negativeButton.setPositiveButton(str3, new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda228
+            negativeButton.setPositiveButton(str3, new DialogInterface.OnClickListener() {
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     runnable2.run();
@@ -1321,7 +1259,7 @@ public class MainActivity extends Activity {
         if ("android.intent.action.SEND".equals(action) || "android.intent.action.SEND_MULTIPLE".equals(action)) {
             final List<Uri> sharedImageUris = ShareUtil.sharedImageUris(intent);
             if (!sharedImageUris.isEmpty()) {
-                chooseDestinationFolder(null, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda17
+                chooseDestinationFolder(null, new Consumer() {
                     @Override // java.util.function.Consumer
                     public final void accept(Object obj) {
                         MainActivity.this.m85lambda$handleShareIntent$294$comvictorvictorcriaMainActivity((Store.Topic) obj, sharedImageUris);
@@ -1410,7 +1348,7 @@ public class MainActivity extends Activity {
 
 
     private void importProfilePhoto(final Uri uri) {
-        this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda164
+        this.ioPool.execute(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m98lambda$importProfilePhoto$124$comvictorvictorcriaMainActivity(uri);
@@ -1646,10 +1584,6 @@ public class MainActivity extends Activity {
 
     java.io.File themePhotoSourceFile() {
         return ThemePhotoFiles.sourceFile(this);
-    }
-
-    private boolean installThemePhoto(java.io.File tmp) {
-        return ThemePhotoFiles.install(this, tmp);
     }
 
     private boolean copyThemePhotoFromUri(Uri uri) {
@@ -2029,7 +1963,6 @@ public class MainActivity extends Activity {
         // últimos acessos da tela inicial acompanham toda
         // troca de tela/contexto; sem rodape, tela total
         HomeRecents.recordCurrent(this);
-        BottomNav.sync(this);
         // transição só com a tela nova já montada por baixo do
         // retrato da anterior: os dois lados andam juntos
         if (this.pendingTransition) {
@@ -2666,7 +2599,6 @@ public class MainActivity extends Activity {
         }
         this.pendingGridPos = -1;
         this.gridRestorePending = false;
-        this.gridRestoreTarget = -1;
         gridView.setAlpha(1.0f);
         gridView.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(AbsListView v, int state) { }
@@ -2751,20 +2683,14 @@ public class MainActivity extends Activity {
      *  vai revelar — assentado, sem animação de entrada e fora da
      *  acessibilidade até a splash sair. */
     void prepareHomeMenuBehindSplash() {
-        // a tela inicial atual (capa/perfil + últimos acessos +
-        // ícones no rodapé) já nasce montada atrás da splash
-        // opaca: o fundo desfocado captura ela de verdade, sem
-        // piscar a tela do app antes da escolha
+        // a tela inicial atual (capa/perfil + ultimos acessos)
+        // ja nasce montada atras da splash opaca: o fundo
+        // desfocado captura ela de verdade, sem piscar antes
         this.homeMenuShownOnOpen = false;
         openHomeMenuOnce();
         this.menuSettledOnce = false;
         if (this.contentFrame != null) {
             this.contentFrame.setPadding(0, 0, 0, 0);
-        }
-        if (this.bottomNavView != null) {
-            this.bottomNavView.setVisibility(View.GONE);
-            this.bottomNavView.setImportantForAccessibility(
-                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
     }
 
@@ -2865,7 +2791,7 @@ public class MainActivity extends Activity {
                 return;
             }
             this.savePending = true;
-            this.ioPool.execute(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda299
+            this.ioPool.execute(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     MainActivity.this.m126x12bb06b4();
@@ -3196,7 +3122,7 @@ public class MainActivity extends Activity {
         }
         this.miniPlayerView.animate().cancel();
         this.miniPlayerView.setTranslationX(0.0f);
-        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(225L)).withEndAction(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda155
+        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(225L)).withEndAction(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m247x783a4475(clampInt);
@@ -3235,7 +3161,7 @@ public class MainActivity extends Activity {
         linearLayout2.addView(text3);
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button smallIconButton = smallIconButton("↗", true);
-        smallIconButton.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda18
+        smallIconButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 MainActivity.this.m249lambda$socialLinkRow$210$comvictorvictorcriaMainActivity(socialLink, view);
@@ -3243,20 +3169,20 @@ public class MainActivity extends Activity {
         });
         linearLayout.addView(smallIconButton);
         Button smallIconButton2 = smallIconButton("✎", true);
-        smallIconButton2.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda19
+        smallIconButton2.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 MainActivity.this.m250lambda$socialLinkRow$211$comvictorvictorcriaMainActivity(socialLink, view);
             }
         });
         linearLayout.addView(smallIconButton2);
-        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda20
+        linearLayout.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 MainActivity.this.m251lambda$socialLinkRow$212$comvictorvictorcriaMainActivity(socialLink, view);
             }
         });
-        linearLayout.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda21
+        linearLayout.setOnLongClickListener(new View.OnLongClickListener() {
             @Override // android.view.View.OnLongClickListener
             public final boolean onLongClick(View view) {
                 return MainActivity.this.m252lambda$socialLinkRow$213$comvictorvictorcriaMainActivity(socialLink, view);
@@ -3720,13 +3646,6 @@ public class MainActivity extends Activity {
         MainMenuViews.showMainMenu(this);
     }
 
-    /** ☰ > Abas do app: painel da nova tela inicial sobre o
-     *  submenu; voltar desce painel -> hero -> submenu. */
-    void showStartHubLayer() {
-        SplashScreen.showHub(this, this.root, this.store,
-                StartScreenPolicy.MODE_HUB_LAYER, true);
-    }
-
     /** Voltar da raiz: hero da nova tela inicial como base;
      *  voltar dele pede a confirmacao de saida. */
     void showStartHubBase() {
@@ -3747,17 +3666,11 @@ public class MainActivity extends Activity {
 
     /** Ao abrir o app (depois da abertura), cai na tela inicial:
      *  capa e foto de perfil como no exemplo, últimos acessos
-     *  (limite de 4) e o menu de ícones no rodapé. Uma vez só
+     *  (limite de 4), sem menu no rodape. Uma vez so
      *  por abertura. */
     void openHomeMenuOnce() {
         if (this.homeMenuShownOnOpen) {
-            // já montada atrás da splash: só devolve a barra do
-            // rodapé à acessibilidade e ao respiro do conteúdo
-            if (this.bottomNavView != null) {
-                this.bottomNavView.setImportantForAccessibility(
-                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-            }
-            BottomNav.sync(this);
+            // ja montada atras da splash: nada a remontar
             return;
         }
         this.homeMenuShownOnOpen = true;
@@ -3776,11 +3689,6 @@ public class MainActivity extends Activity {
         } else {
             MainMenuViews.goTabFromBar(this, tabIndex);
         }
-        if (this.bottomNavView != null) {
-            this.bottomNavView.setImportantForAccessibility(
-                    View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        }
-        BottomNav.sync(this);
         if (expandSubmenu && this.root != null) {
             this.root.postDelayed(() -> {
                 if (!this.splashShowing) showTabSubmenu();
@@ -3898,7 +3806,7 @@ public class MainActivity extends Activity {
     }
 
     void trackGridTouch(GridView gridView) {
-        gridView.setOnTouchListener(new View.OnTouchListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda60
+        gridView.setOnTouchListener(new View.OnTouchListener() {
             @Override // android.view.View.OnTouchListener
             public final boolean onTouch(View view, MotionEvent motionEvent) {
                 return MainActivity.this.m264lambda$trackGridTouch$7$comvictorvictorcriaMainActivity(view, motionEvent);
@@ -3971,7 +3879,7 @@ public class MainActivity extends Activity {
         if (alertDialog != null) {
             alertDialog.dismiss();
         }
-        promptName("Nova prancheta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda53
+        promptName("Nova prancheta", "", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 MainActivity.this.m33lambda$boardPickerDialog$56$comvictorvictorcriaMainActivity(consumer, (String) obj);
@@ -4009,7 +3917,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$confirmDelete$23$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m51lambda$confirmDelete$23$comvictorvictorcriaMainActivity(String str, final Runnable runnable, DialogInterface dialogInterface, int i) {
-        themedDialog().setTitle("Excluir definitivamente?").setMessage("Sem volta: não vai para a lixeira e não dá para restaurar depois.").setPositiveButton("Remover".equals(str) ? "Remover de vez" : "Excluir definitivamente", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda285
+        themedDialog().setTitle("Excluir definitivamente?").setMessage("Sem volta: não vai para a lixeira e não dá para restaurar depois.").setPositiveButton("Remover".equals(str) ? "Remover de vez" : "Excluir definitivamente", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface2, int i2) {
                 runnable.run();
@@ -4106,7 +4014,7 @@ public class MainActivity extends Activity {
         } catch (Exception unused) {
         }
         final List fArrayList = arrayList;
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda211
+        runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m77lambda$extractColors$189$comvictorvictorcriaMainActivity(fArrayList);
@@ -4194,7 +4102,7 @@ public class MainActivity extends Activity {
             return;
         }
         this.thumbCache.put(str, decodeSampled);
-        runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda248
+        runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.lambda$loadProfilePhotoInto$121(str, imageView, decodeSampled, textView);
@@ -4257,7 +4165,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$savedPaletteRow$186$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m128lambda$savedPaletteRow$186$comvictorvictorcriaMainActivity(final Store.Palette palette, View view) {
-        themedDialog().setTitle("Excluir paleta?").setMessage("\"" + palette.name + "\" será apagada.").setPositiveButton("Excluir", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda67
+        themedDialog().setTitle("Excluir paleta?").setMessage("\"" + palette.name + "\" será apagada.").setPositiveButton("Excluir", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m127lambda$savedPaletteRow$185$comvictorvictorcriaMainActivity(palette, dialogInterface, i);
@@ -4297,7 +4205,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$showBoardChooser$160$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m140lambda$showBoardChooser$160$comvictorvictorcriaMainActivity(View view) {
-        promptName("Nova prancheta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda284
+        promptName("Nova prancheta", "", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 MainActivity.this.m139lambda$showBoardChooser$159$comvictorvictorcriaMainActivity((String) obj);
@@ -4481,7 +4389,7 @@ public class MainActivity extends Activity {
 
     /* renamed from: lambda$trashRowView$151$com-victor-victorcria-MainActivity, reason: not valid java name */
     /* synthetic */ void m267lambda$trashRowView$151$comvictorvictorcriaMainActivity(final ViewHolders.TrashRow trashRow, View view) {
-        themedDialog().setTitle("Excluir definitivamente?").setMessage("\"" + trashRow.title + "\" será apagado de vez, sem volta.").setPositiveButton("Excluir de vez", new DialogInterface.OnClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda236
+        themedDialog().setTitle("Excluir definitivamente?").setMessage("\"" + trashRow.title + "\" será apagado de vez, sem volta.").setPositiveButton("Excluir de vez", new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m266lambda$trashRowView$150$comvictorvictorcriaMainActivity(trashRow, dialogInterface, i);
@@ -4963,7 +4871,7 @@ public class MainActivity extends Activity {
         positionMascotCard();
         final ScrollView scrollView2 = this.currentScrollView;
         if (scrollView2 != null && (i = this.savedScrollY) > 0) {
-            scrollView2.post(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda68
+            scrollView2.post(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     scrollView2.scrollTo(0, i);

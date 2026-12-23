@@ -126,62 +126,6 @@ final class HomeRecents {
             "Roda", "Paletas salvas", "Paletas do usuário",
             "Meu material", "Mesclar"};
 
-    /** Preenche o container "Últimos acessos" (remontado no
-     *  lugar pelo refresh do Perfil quando a lista muda).
-     *  Entrada cujo dado sumiu é podada em silêncio. */
-    static void fillSection(MainActivity host, LinearLayout box) {
-        box.removeAllViews();
-        java.util.List<RecentAccess.Entry> list = load(host);
-        java.util.List<RecentAccess.Entry> valid =
-                new java.util.ArrayList<>();
-        for (RecentAccess.Entry e : list) {
-            if (resolve(host, e) != null) valid.add(e);
-        }
-        if (valid.size() != list.size()) save(host, valid);
-        TextView title = host.text("Últimos acessos", 20.0f,
-                Ui.TEXT, true);
-        title.setPadding(0, host.dp(22), 0, host.dp(10));
-        box.addView(title);
-        if (valid.isEmpty()) {
-            box.addView(host.emptyMessage(
-                    "Nada por aqui ainda.\n\n"
-                    + "Abra uma aba, pasta, imagem, PDF ou "
-                    + "prancheta e o caminho fica guardado aqui "
-                    + "para voltar num toque."));
-            return;
-        }
-        for (int i = 0; i < valid.size(); i += 2) {
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams rowLp =
-                    new LinearLayout.LayoutParams(-1, -2);
-            rowLp.bottomMargin = host.dp(
-                    ButtonLayoutStandard.STACK_GAP_DP);
-            row.setLayoutParams(rowLp);
-            for (int j = i; j < Math.min(i + 2, valid.size()); j++) {
-                View card = card(host, valid.get(j));
-                LinearLayout.LayoutParams cell =
-                        new LinearLayout.LayoutParams(0, -2, 1.0f);
-                if (j == i) {
-                    cell.rightMargin = host.dp(
-                            ButtonLayoutStandard.ROW_GAP_DP);
-                }
-                card.setLayoutParams(cell);
-                row.addView(card);
-            }
-            if (valid.size() - i == 1) {
-                View spacer = new View(host);
-                LinearLayout.LayoutParams cell =
-                        new LinearLayout.LayoutParams(0, 1, 1.0f);
-                cell.leftMargin = host.dp(
-                        ButtonLayoutStandard.ROW_GAP_DP);
-                spacer.setLayoutParams(cell);
-                row.addView(spacer);
-            }
-            box.addView(row);
-        }
-    }
-
     /** Título + subtítulo + miniatura/ícone resolvidos dos
      *  dados atuais; null quando o caminho não existe mais. */
     private static final class Resolved {
@@ -202,9 +146,9 @@ final class HomeRecents {
                         || tab == MainActivity.TAB_PROFILE) {
                     return null;
                 }
-                r.title = BottomNav.tabName(tab);
+                r.title = TabLabels.tabName(tab);
                 r.subtitle = "Aba do app";
-                r.emojiLabel = BottomNav.TAB_LABELS[tab];
+                r.emojiLabel = TabLabels.TAB_LABELS[tab];
                 return r;
             }
             case RecentAccess.FOLDER: {

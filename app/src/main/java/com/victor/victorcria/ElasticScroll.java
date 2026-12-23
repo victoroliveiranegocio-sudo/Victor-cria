@@ -5,7 +5,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.animation.OvershootInterpolator;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;

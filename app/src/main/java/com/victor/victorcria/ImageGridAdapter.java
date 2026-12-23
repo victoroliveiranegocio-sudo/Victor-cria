@@ -1,6 +1,5 @@
 package com.victor.victorcria;
 
-import android.graphics.Outline;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;

@@ -1,6 +1,5 @@
 package com.victor.victorcria;
 
-/* loaded from: classes.dex */
 public final class TrashUtil {
     public static final long DAY_MS = 86400000;
     public static final long RETENTION_MS = 2592000000L;

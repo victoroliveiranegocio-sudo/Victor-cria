@@ -17,7 +17,6 @@ import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/* loaded from: classes.dex */
 public final class Store {
     private final File baseDir;
     private final File bookThumbsDir;
@@ -1370,10 +1369,6 @@ public final class Store {
     private java.util.concurrent.ScheduledFuture<?> pendingRetry;
     private volatile boolean frozenForRestore = false;
 
-    public boolean isFrozenForRestore() {
-        return frozenForRestore;
-    }
-
     /** Congela gravações da Store antiga durante a restauração de backup:
      *  cancela save pendente E retry de save que falhou, e bloqueia
      *  save/flush/saveNowLocked até descongelar — nenhum caminho grava
@@ -1709,15 +1704,6 @@ public final class Store {
         this.favoriteLessons.add(0, favoriteLesson);
         save();
         return true;
-    }
-
-    public Topic topicOf(ImageItem imageItem) {
-        for (Topic topic : this.topics) {
-            if (topic.images.contains(imageItem)) {
-                return topic;
-            }
-        }
-        return null;
     }
 
     public void trashBoard(Board board) {

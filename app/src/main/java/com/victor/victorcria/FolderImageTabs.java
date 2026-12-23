@@ -27,12 +27,12 @@ final class FolderImageTabs {
         if (host.reorderFoldersMode) {
             screenLayout.addView(host.reorderBanner("Reorganizando pastas\nSegure e arraste para mover"));
         } else {
-            if (host.openMenus.contains("pastas")) screenLayout.addView(host.searchRow("Buscar nas suas pastas", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda24
+            if (host.openMenus.contains("pastas")) screenLayout.addView(host.searchRow("Buscar nas suas pastas", new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     m202lambda$showFoldersTab$13$comvictorvictorcriaMainActivity(host);
                 }
-            }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda25
+            }, new Consumer() {
                 @Override // java.util.function.Consumer
                 public final void accept(Object obj) {
                     m203lambda$showFoldersTab$14$comvictorvictorcriaMainActivity(host, (String) obj);
@@ -51,19 +51,19 @@ final class FolderImageTabs {
         gridView.setAdapter((ListAdapter) folderAdapter);
         host.registerGrid(gridView);
         host.trackGridTouch(gridView);
-        gridView.setOnDragListener(host.reorderDragListener(gridView, host.folderAdapter, new IntBinaryOperator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda27
+        gridView.setOnDragListener(host.reorderDragListener(gridView, host.folderAdapter, new IntBinaryOperator() {
             @Override // java.util.function.IntBinaryOperator
             public final int applyAsInt(int i, int i2) {
                 return m205lambda$showFoldersTab$16$comvictorvictorcriaMainActivity(host, i, i2);
             }
         }));
-        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda28
+        gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override // android.widget.AdapterView.OnItemClickListener
             public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
                 m206lambda$showFoldersTab$17$comvictorvictorcriaMainActivity(host, adapterView, view, i, j);
             }
         });
-        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda29
+        gridView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override // android.widget.AdapterView.OnItemLongClickListener
             public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
                 return m207lambda$showFoldersTab$18$comvictorvictorcriaMainActivity(host, adapterView, view, i, j);
@@ -89,12 +89,12 @@ final class FolderImageTabs {
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
-        if (host.openMenus.contains("imagens")) screenLayout.addView(host.searchRow("Buscar imagens ou notas", new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda9
+        if (host.openMenus.contains("imagens")) screenLayout.addView(host.searchRow("Buscar imagens ou notas", new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.pickFolderThenImages();
             }
-        }, new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda10
+        }, new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 m208lambda$showImagesTab$29$comvictorvictorcriaMainActivity(host, (String) obj);
@@ -106,13 +106,13 @@ final class FolderImageTabs {
         host.imageAdapter = imageGridAdapter;
         imageGrid.setAdapter((ListAdapter) imageGridAdapter);
         host.registerGrid(imageGrid);
-        imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda12
+        imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override // android.widget.AdapterView.OnItemClickListener
             public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
                 m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(host, adapterView, view, i, j);
             }
         });
-        imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda13
+        imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override // android.widget.AdapterView.OnItemLongClickListener
             public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
                 return m211lambda$showImagesTab$32$comvictorvictorcriaMainActivity(host, adapterView, view, i, j);
@@ -137,7 +137,7 @@ final class FolderImageTabs {
     }
 
     static void m202lambda$showFoldersTab$13$comvictorvictorcriaMainActivity(MainActivity host) {
-        host.promptName("Nova pasta", "", new Consumer() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda3
+        host.promptName("Nova pasta", "", new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
                 m201lambda$showFoldersTab$12$comvictorvictorcriaMainActivity(host, (String) obj);

@@ -1037,11 +1037,6 @@ final class SplashScreen {
                 host.suppressNavPush = true;
                 host.navStack.resetToHome(MainActivity.TAB_PROFILE);
                 HomeRecents.open(host, entry);
-                if (host.bottomNavView != null) {
-                    host.bottomNavView.setImportantForAccessibility(
-                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-                }
-                BottomNav.sync(host);
                 if (!hub && host.afterSplash != null) {
                     Runnable r = host.afterSplash;
                     host.afterSplash = null;

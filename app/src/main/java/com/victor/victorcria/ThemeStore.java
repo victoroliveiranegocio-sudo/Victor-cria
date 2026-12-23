@@ -433,7 +433,6 @@ final class ThemeStore {
             Appearance.setSaturationPercent(host, draft[3]);
             host.applySavedTheme();
             host.refreshFloatingThemeSurfaces();
-            BottomNav.sync(host);
         };
         addTuningSlider(host, box, "Ícones do menu cascata",
                 VisualTuning.ICON_MIN_PERCENT,
@@ -2170,19 +2169,6 @@ final class ThemeStore {
             });
         } catch (RuntimeException e) {
             endDownload("fundo-ia:" + src.getAbsolutePath());
-        }
-    }
-
-    private static void pickAiBackgroundImage(MainActivity host) {
-        android.content.Intent intent = new android.content.Intent(
-                android.content.Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
-        try {
-            host.startActivityForResult(intent, MainActivity.REQ_INSTALL_AI_BG);
-        } catch (Exception e) {
-            host.toast("Nenhum seletor de imagens encontrado no celular.");
-            show(host);
         }
     }
 

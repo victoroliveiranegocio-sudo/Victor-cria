@@ -74,7 +74,7 @@ public static List<Integer> dominantColors(Bitmap bitmap, int i) {
         i2 = 0;
     }
     ArrayList<long[]> arrayList = new ArrayList(hashMap.values());
-    Collections.sort(arrayList, new Comparator() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda274
+    Collections.sort(arrayList, new Comparator() {
         @Override // java.util.Comparator
         public final int compare(Object obj, Object obj2) {
             int compare;

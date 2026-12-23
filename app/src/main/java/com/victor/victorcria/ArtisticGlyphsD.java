@@ -1,7 +1,6 @@
 package com.victor.victorcria;
 
 import android.graphics.Path;
-import android.graphics.RectF;
 
 /**
  * Lote D: os conjuntos das referências que o usuário mandou

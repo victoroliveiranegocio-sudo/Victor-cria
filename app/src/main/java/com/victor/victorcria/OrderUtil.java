@@ -2,7 +2,6 @@ package com.victor.victorcria;
 
 import java.util.List;
 
-/* loaded from: classes.dex */
 public final class OrderUtil {
     public static final int SORT_AZ = 1;
     public static final int SORT_MANUAL = 3;

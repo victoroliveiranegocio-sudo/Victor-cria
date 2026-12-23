@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/* loaded from: classes.dex */
 public class ColorWheelView extends View {
     private final Paint bitmapPaint;
     private float hue;

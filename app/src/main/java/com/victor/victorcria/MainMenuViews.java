@@ -1173,7 +1173,7 @@ final class MainMenuViews {
                         // tocar em Prancheta volta a lista
                         && !(tabIndex == MainActivity.TAB_BOARD
                                 && host.boardOpen);
-                String label = BottomNav.TAB_LABELS[tabIndex];
+                String label = TabLabels.TAB_LABELS[tabIndex];
                 String emoji = label.substring(0, label.indexOf(' '));
                 Button item = host.chip(emoji, false);
                 menuItemStyle(host, item, active);
@@ -1190,7 +1190,7 @@ final class MainMenuViews {
                 item.setMinWidth(0);
                 item.setMinimumWidth(0);
                 item.setIncludeFontPadding(false);
-                item.setContentDescription(BottomNav.tabName(tabIndex)
+                item.setContentDescription(TabLabels.tabName(tabIndex)
                         + (active ? " (aba atual)" : ""));
                 item.setAlpha(active ? 1.0f : 0.88f);
                 int cellH = MenuNavigation.cascadeCellHeightDp(

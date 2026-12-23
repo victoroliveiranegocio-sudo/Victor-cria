@@ -2,7 +2,6 @@ package com.victor.victorcria;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -22,7 +21,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
-/* loaded from: classes.dex */
 public final class NetUtil {
     private static final long MAX_IMAGE_BYTES = 83886080;
     private static final int MAX_PAGE_BYTES = 8388608;
@@ -31,7 +29,6 @@ public final class NetUtil {
     private static final Pattern FALLBACK_TITLE = Pattern.compile("\"(?:title|headline)\"\\s*:\\s*\\{\\s*\"runs\"\\s*:\\s*\\[\\s*\\{\\s*\"text\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
     private static final String[] PT_WORDS = {" aula", " aulas", " desenho", " como ", " para ", " fundamentos", " aprenda", " curso", " completo", " iniciantes", " passo a passo", " pintura", " anatomia", " perspectiva", " você", " não", " são", "ção", "ões", "ã", "õ", "ç"};
     private static final String[] EN_WORDS = {" how to", " drawing", " tutorial", " for beginners", " lesson", " fundamentals", " learn", " complete guide", " step by step", " anatomy", " perspective", " painting", " the ", " and ", " with "};
-    private static final String[] LESSON_WORDS = {"aula", "tutorial", "curso", "completo", "complete", "fundamentos", "fundamentals", "aprenda", "learn", "lesson", "passo a passo", "step by step", "iniciantes", "beginner", "guia", "guide", "masterclass", "workshop", "lecture", "do zero", "from scratch"};
     private static final Pattern PIN_IMAGE = Pattern.compile("https?://i\\.pinimg\\.com/([A-Za-z0-9_\\-]+)/([0-9a-f]{2})/([0-9a-f]{2})/([0-9a-f]{2})/([0-9a-f]{16,})\\.(jpg|jpeg|png|webp|gif)", 2);
 
     public interface CancelFlag {
@@ -856,17 +853,6 @@ public final class NetUtil {
         return (i <= i2 || i < 1) ? (i2 <= i || i2 < 1) ? "" : "en" : "pt";
     }
 
-    private static boolean hasSignatureParams(String str) {
-        String str2 = "&" + str.toLowerCase(Locale.ROOT) + "&";
-        String[] strArr = {"&oh=", "&sig=", "&signature=", "&token=", "&expires=", "&policy=", "&key-pair-id=", "&x-amz-", "&auth=", "&hash="};
-        for (int i = 0; i < 10; i++) {
-            if (str2.contains(strArr[i])) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static String hostOf(String str) {
         try {
             return new URL(str).getHost();
@@ -1366,30 +1352,6 @@ public final class NetUtil {
         }
         webImage.candidateUrls.clear();
         webImage.candidateUrls.addAll(arrayList);
-    }
-
-    private static String stripResizeParams(String str) {
-        String[] strArr = {"w", "h", "width", "height", "quality", "q", "fit", "crop", "resize", "rs", "sz", "size", "imwidth", "imheight", "maxwidth", "maxheight", "thumb", "thumbnail"};
-        StringBuilder sb = new StringBuilder();
-        for (String str2 : str.split("&")) {
-            if (!str2.isEmpty()) {
-                int indexOf = str2.indexOf(61);
-                String substring = indexOf >= 0 ? str2.substring(0, indexOf) : str2;
-                boolean z = false;
-                for (int i = 0; i < 18; i++) {
-                    if (substring.equalsIgnoreCase(strArr[i])) {
-                        z = true;
-                    }
-                }
-                if (!z) {
-                    if (sb.length() > 0) {
-                        sb.append('&');
-                    }
-                    sb.append(str2);
-                }
-            }
-        }
-        return sb.toString();
     }
 
     static String textOf(Object obj) {

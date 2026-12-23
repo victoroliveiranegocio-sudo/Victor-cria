@@ -51,7 +51,7 @@ final class ImportProgressViews {
     }
 
     static void update(MainActivity host, final ViewHolders.ImportProgress importProgress, final String str, final int i, final int i2) {
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda5
+        host.runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 importProgress.label.setText(str); if (i2 > 0) { importProgress.bar.setIndeterminate(false); importProgress.bar.setMax(i2); importProgress.bar.setProgress(Math.min(i, i2)); }

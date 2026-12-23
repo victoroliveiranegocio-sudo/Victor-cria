@@ -3,7 +3,6 @@ package com.victor.victorcria;
 import android.graphics.Bitmap;
 import android.widget.ImageView;
 import java.io.File;
-import java.util.Locale;
 import android.webkit.CookieManager;
 
 /** Carregamento de miniaturas (cache, pool, dedupe). Extraído da
@@ -277,7 +276,7 @@ final class ThumbLoader {
         }
         host.thumbCache.put(key, loadOrCreateThumb);
         knownKeys.put(imageItem.id, key);
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda153
+        host.runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.lambda$loadThumbInto$33(imageItem, imageView, loadOrCreateThumb);
@@ -321,7 +320,7 @@ final class ThumbLoader {
         }
         host.thumbCache.put(str, decodeSampled);
         final Bitmap fDecode2 = decodeSampled;
-        host.runOnUiThread(new Runnable() { // from class: com.victor.victorcria.MainActivity$$ExternalSyntheticLambda32
+        host.runOnUiThread(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.lambda$loadWebThumbIntoTarget$254(str, imageView, fDecode2);
