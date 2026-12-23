@@ -3951,7 +3951,7 @@ public class MainActivity extends Activity {
                     String name = displayName(mascotUri);
                     String ext = FileUtil.extensionOf(
                             name == null ? "" : name);
-                    if ("gif".equals(ext)) {
+                    if ("gif".equals(ext) || "webp".equals(ext)) {
                         // GIF solto do celular: pergunta a emoção
                         byte[] data;
                         try (java.io.InputStream in =
@@ -3970,7 +3970,7 @@ public class MainActivity extends Activity {
                             }
                             data = out.toByteArray();
                         }
-                        if (!MascotPack.gifOk(data)) {
+                        if (!MascotPack.animationOk(data)) {
                             throw new java.io.IOException("GIF inválido "
                                     + "ou sem fundo transparente");
                         }

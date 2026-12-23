@@ -39,9 +39,17 @@ final class ThemeStore {
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
+    // última posição da loja: voltar de janela de download ou
+    // reabrir a loja retorna do ponto onde o usuário estava
+    private static int savedStoreScrollY = 0;
+    private static int savedMoreIconsScrollY = 0;
+    private static int savedFunctionScrollY = 0;
+
     static void show(MainActivity host) {
         Appearance.load(host);
         ScrollView scroll = new ElasticScrollView(host);
+        scroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -55,7 +63,7 @@ final class ThemeStore {
         dialogHolder[0] = dialog;
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
-            int y = scroll.getScrollY();
+            int y = Math.max(scroll.getScrollY(), savedStoreScrollY);
             build(host, box, refresh[0], () -> {
                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
             });
@@ -66,6 +74,7 @@ final class ThemeStore {
             scroll.post(() -> scroll.scrollTo(0, y));
         };
         refresh[0].run();
+        scroll.post(() -> scroll.scrollTo(0, savedStoreScrollY));
     }
 
     private static void build(MainActivity host, LinearLayout box, Runnable refresh, Runnable dismissDialog) {
@@ -201,25 +210,92 @@ final class ThemeStore {
                 ? "Adicionar temas e fontes: instalar do celular ou buscar online" : null);
         more.setOnClickListener(v -> host.themedDialog()
                 .setTitle("+ fontes")
-                .setMessage("Instale uma fonte (.ttf/.otf) ou um tema "
-                        + "(.vctema/.json/.zip) baixado no celular, ou busque "
-                        + "fontes livres online. O que você baixar online "
-                        + "é instalado aqui dentro, com validação.")
-                .setPositiveButton("Instalar do celular", (d, w) -> {
-                    dismissDialog.run();
-                    pickThemeFile(host);
-                })
-                .setNeutralButton("Buscar online", (d, w) -> {
-                    dismissDialog.run();
-                    SocialBrowser.openSocialUrl(host, "Google Fonts",
-                            InstalledThemes.GOOGLE_FONTS_URL);
-                })
+                .setItems(new String[]{
+                        "Colar link de site de fontes 🔍",
+                        "Instalar do celular (.ttf/.otf/.zip)",
+                        "Abrir Google Fonts"},
+                        (d, w) -> {
+                            if (w == 0) {
+                                showFontLinkSearch(host, dismissDialog);
+                            } else if (w == 1) {
+                                dismissDialog.run();
+                                pickThemeFile(host);
+                            } else {
+                                dismissDialog.run();
+                                SocialBrowser.openSocialUrl(host,
+                                        "Google Fonts",
+                                        InstalledThemes.GOOGLE_FONTS_URL);
+                            }
+                        })
                 .setNegativeButton("Cancelar", null)
                 .show());
         box.addView(more);
         box.addView(host.text("Fontes e temas instalados entram no backup "
                 + "completo e voltam na restauração. Use só material de "
                 + "licença livre.", 12.0f, Ui.TEXT_DIM, false));
+    }
+
+
+    /** Colar link de site de fontes + botão de pesquisa: baixa
+     *  e instala pelo próprio app, com validação. */
+    private static void showFontLinkSearch(MainActivity host,
+                                           Runnable dismissDialog) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.addView(host.text("Cole o link de um site de fontes, da "
+                + "página da fonte no Google Fonts ou direto do "
+                + "arquivo (.ttf/.otf/.zip). A busca baixa e instala "
+                + "aqui dentro, só fonte compatível e validada — e o "
+                + "tamanho dela é padronizado pelo da fonte original, "
+                + "para não mudar o layout.", 12.5f, Ui.TEXT_DIM, false));
+        android.widget.EditText input =
+                new android.widget.EditText(host);
+        input.setHint("https://…");
+        input.setSingleLine(true);
+        input.setTextSize(15f);
+        box.addView(input);
+        AlertDialog[] holder = new AlertDialog[1];
+        Button search = host.bigButton("🔍 Buscar fontes", true);
+        search.setOnClickListener(v -> {
+            String link = input.getText() == null ? ""
+                    : input.getText().toString().trim();
+            if (link.isEmpty()) {
+                host.toast("Cole um link primeiro.");
+                return;
+            }
+            if (holder[0] != null) holder[0].dismiss();
+            dismissDialog.run();
+            host.toast("Buscando fontes compatíveis…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledThemes
+                            .installFromLink(host, link);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "link inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    ThemeStore.show(host);
+                    host.themedDialog()
+                            .setTitle(done.startsWith("Não instalei")
+                                    ? "Fontes não instaladas"
+                                    : "Fontes do link")
+                            .setMessage(done)
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
+            });
+        });
+        box.addView(search);
+        holder[0] = host.themedDialog()
+                .setTitle("Colar link de fontes")
+                .setView(box)
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private static void pickThemeFile(MainActivity host) {
@@ -441,6 +517,7 @@ final class ThemeStore {
                                 + "Phosphor, Iconify, Solar, "
                                 + "Fluent artístico)",
                         "Buscar por função nos sites livres",
+                        "Colar link de site de ícones 🔍",
                         "Instalar do celular (.vcicones, ZIP, SVG/PNG)",
                         "Instalar pasta de ícones",
                         "Abrir sites livres de ícones"},
@@ -450,9 +527,11 @@ final class ThemeStore {
                             } else if (w == 1) {
                                 showFunctionCatalog(host, dismissDialog);
                             } else if (w == 2) {
+                                showIconLinkSearch(host, dismissDialog);
+                            } else if (w == 3) {
                                 dismissDialog.run();
                                 pickIconPackFile(host);
-                            } else if (w == 3) {
+                            } else if (w == 4) {
                                 dismissDialog.run();
                                 pickIconFolder(host);
                             } else {
@@ -475,6 +554,8 @@ final class ThemeStore {
     private static void showMoreIcons(MainActivity host, Runnable storeRefresh,
                                       Runnable dismissStore) {
         ScrollView scroll = new ElasticScrollView(host);
+        scroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> savedMoreIconsScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -482,7 +563,8 @@ final class ThemeStore {
         final AlertDialog[] holder = new AlertDialog[1];
         Runnable[] self = new Runnable[1];
         self[0] = () -> {
-            int y = scroll.getScrollY();
+            int y = Math.max(scroll.getScrollY(),
+                    savedMoreIconsScrollY);
             buildMoreIcons(host, box, self[0], storeRefresh, dismissStore,
                     () -> { if (holder[0] != null) holder[0].dismiss(); });
             scroll.scrollTo(0, y);
@@ -495,6 +577,7 @@ final class ThemeStore {
                 .show();
         holder[0] = dialog;
         self[0].run();
+        scroll.post(() -> scroll.scrollTo(0, savedMoreIconsScrollY));
     }
 
     private static void buildMoreIcons(MainActivity host, LinearLayout box,
@@ -700,6 +783,69 @@ final class ThemeStore {
                 .show();
     }
 
+
+    /** Colar link de site de ícones + botão de pesquisa: o
+     *  resultado só traz ícones compatíveis com as funções do
+     *  app, já instalados como pacote. */
+    private static void showIconLinkSearch(MainActivity host,
+                                           Runnable dismissDialog) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
+        box.addView(host.text("Cole o link de um site ou coleção de "
+                + "ícones (ex.: icon-sets.iconify.design, lucide.dev, "
+                + "tabler.io). A busca só traz ícones compatíveis com "
+                + "as funções do app, validados e instalados como "
+                + "pacote.", 12.5f, Ui.TEXT_DIM, false));
+        android.widget.EditText input =
+                new android.widget.EditText(host);
+        input.setHint("https://…");
+        input.setSingleLine(true);
+        input.setTextSize(15f);
+        box.addView(input);
+        AlertDialog[] holder = new AlertDialog[1];
+        Button search = host.bigButton("🔍 Buscar ícones", true);
+        search.setOnClickListener(v -> {
+            String link = input.getText() == null ? ""
+                    : input.getText().toString().trim();
+            if (link.isEmpty()) {
+                host.toast("Cole um link primeiro.");
+                return;
+            }
+            if (holder[0] != null) holder[0].dismiss();
+            dismissDialog.run();
+            host.toast("Buscando ícones compatíveis…");
+            host.ioPool.execute(() -> {
+                String message;
+                try {
+                    message = InstalledIconPacks
+                            .installFromLink(host, link);
+                } catch (Exception e) {
+                    message = "Não instalei: " + (e.getMessage() == null
+                            ? "link inválido" : e.getMessage())
+                            + ". Nada foi alterado.";
+                }
+                final String done = message;
+                host.runOnUiThread(() -> {
+                    ThemeStore.show(host);
+                    host.themedDialog()
+                            .setTitle(done.startsWith("Não instalei")
+                                    ? "Ícones não instalados"
+                                    : "Ícones do link")
+                            .setMessage(done)
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
+            });
+        });
+        box.addView(search);
+        holder[0] = host.themedDialog()
+                .setTitle("Colar link de ícones")
+                .setView(box)
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     /** Conjuntos livres pré-configurados: um toque baixa só os
      *  ícones relacionados às funções do app (catálogo), valida e
      *  instala como pacote — nada manual. */
@@ -755,6 +901,8 @@ final class ThemeStore {
     private static void showFunctionCatalog(MainActivity host,
                                             Runnable dismissDialog) {
         ScrollView scroll = new ElasticScrollView(host);
+        scroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> savedFunctionScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
         box.setPadding(host.dp(16), host.dp(8), host.dp(16), host.dp(16));
@@ -824,6 +972,7 @@ final class ThemeStore {
                 .setView(scroll)
                 .setNegativeButton("✕ Fechar", null)
                 .show();
+        scroll.post(() -> scroll.scrollTo(0, savedFunctionScrollY));
     }
 
     private static void pickIconFolder(MainActivity host) {

@@ -276,7 +276,7 @@ public final class FileUtil {
             String[] parts = rest.split("/", -1);
             if (parts.length == 2
                     && parts[0].matches("[a-z0-9][a-z0-9-]{0,48}")
-                    && parts[1].matches("[a-z-]+\\.gif")) {
+                    && parts[1].matches("[a-z-]+\\.(gif|webp)")) {
                 return ENTRY_MASCOT;
             }
             return ENTRY_INVALID;
@@ -316,7 +316,7 @@ public final class FileUtil {
             case ENTRY_THEME: return 12L * 1024 * 1024; // teto de fonte instalada
             case ENTRY_ICON_PACK: return 256L * 1024; // teto de ícone/registro
             case ENTRY_FAVICON: return 512L * 1024; // teto do favicon
-            case ENTRY_MASCOT: return 3L * 1024 * 1024; // teto do GIF de emoção
+            case ENTRY_MASCOT: return MascotPack.MAX_GIF_BYTES; // teto do GIF de emoção
             case ENTRY_AI_BG: return 16L * 1024 * 1024; // teto do fundo gerado
             default: return 0;
         }

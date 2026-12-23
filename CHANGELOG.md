@@ -1,10 +1,252 @@
 # Histórico de versões
 
-## 3.10.0
+## 3.15.0
 - Lojinha Geração por IA na loja de temas: pedir fundo sob medida
   ao Muse por prompt ou imagem de referência, pasta GERAÇÃO POR IA
   com pré-instalados e instalados, aplicar com a mesma barra de
   desfoque da galeria e entrar no backup.
+
+## 3.14.1
+- Todos os menus no cartao fosco, inclusive o menu principal.
+- Desfoque proprio atras dos dialogos e cor do cartao seguindo o tema.
+
+## 3.14.0
+- Menus e dialogos em cartao flutuante creme fosco, cantos
+  arredondados, sombra e fundo desfocado atras.
+
+## 3.13.1
+- Foto abre direto no Lightroom e PDF direto no leitor da
+  Xiaomi, sem seletor (seletor so como reserva).
+
+## 3.13.0
+- Editor interno de fotos removido; edicao pelo editor do
+  aparelho (botao Editar no Lightroom). Auditoria ponta a ponta:
+  chooser sem editor, queries do manifest, provedor com escrita,
+  travas de verificacao que nao rodavam agora rodam.
+
+## 3.12.2
+- Editor: protecoes anti-fechamento na previa/histograma e
+  trava de verificacao contra regressao do crash da curva.
+
+## 3.12.1
+- Editor: corrige fechamento ao usar a curva (previa leve era
+  reciclada por engano).
+
+## 3.12.0
+- Editor: previa temporaria leve (256px) em tempo real, imagem
+  cheia so ao salvar; aba Curva com grafico de curvas de tons
+  RGB/vermelho/verde/azul e pad de balanco de branco.
+
+## 3.11.7
+- Editor: caminho rapido exato para sliders simples
+  (exposicao/contraste/WB/curvas) e etapas zeradas puladas.
+
+## 3.11.6
+- Editor: previa leve enquanto arrasta o slider, cheia ao soltar.
+
+## 3.11.5
+- Editor em tempo real de verdade: LUT de contraste, contraste
+  local paralelo, pool fixo e HSL sem alocacao (motor ~3,5x).
+
+## 3.11.4
+- Editor em tempo real: motor processa em paralelo (bandas de
+  linhas) e previa menor; exportacao segue em resolucao cheia.
+
+## 3.11.2
+- Editor: previa responde ao arrastar os sliders (pedidos
+  agrupados, so o mais recente processa).
+
+## 3.11.1
+- Atalho para editar a foto no editor do aparelho, direto do
+  visualizador. Projeto sob licenca GPL-3.0 (LICENSE + README).
+
+## 3.11.0
+- Editor de imagens interno estilo Lightroom: luz, cor, HSL de
+  8 canais, curva de tons, divisao de tons, textura, clareza,
+  nevoa, vinheta e grao, antes/depois e salvar copia.
+- Presets .xmp do Lightroom: importar (varios de uma vez),
+  biblioteca agrupada no app e 6 presets embutidos.
+
+## 3.10.25
+- PDF: a escolha do leitor do aparelho (Sempre/Perguntar/Não)
+  é perguntada na primeira abertura da aba Livros.
+
+## 3.10.24
+- PDF: opção de abrir os livros no leitor nativo do aparelho
+  (Sempre / Perguntar antes / Não, perguntado na primeira
+  abertura e trocável nas opções do leitor). Leitor interno
+  continua disponível. Diagnóstico do rótulo removido.
+
+## 3.10.23
+- PDF: pagina pesada tenta render menor sem slot nulo.
+
+## 3.10.22
+- PDF: avanço na borda da faixa (da .21) + diagnóstico temporário
+  no rótulo do leitor (versão, faixa, slot, avanço, modo).
+
+## 3.10.21
+- PDF: avanço/recuo dispara ao chegar na borda da faixa de
+  páginas (o limiar pelo centro da tela era inalcançável na
+  última página da faixa e prendia a rolagem a cada ~2 páginas,
+  nos dois sentidos e em todos os modos).
+
+## 3.10.20
+- PDF: corrige loop avanço/recuo que prendia a página no lugar:
+  após instalar a faixa nova, o marcador fica na página visual,
+  não no centro alvo. Inclui cache maior e página leve da .19.
+
+## 3.10.19
+- PDF: cache de páginas maior (15 páginas/64 MB, sem despejar a
+  faixa ao pré-renderizar), página base mais leve para renderizar
+  rápido, duas threads no leitor e desenho sem retângulo gigante
+  por quadro.
+
+## 3.10.18
+- PDF: lote completo das correções de rolagem (parede no fim da
+  faixa, histerese, watchdog, inércia longa, faixa completa, fila
+  dedicada) com teste de física corrigido de verdade.
+
+## 3.10.17
+- PDF: mesmo lote da 3.10.16 (parede no fim da faixa, histerese,
+  watchdog, inércia longa) com o teste de física ajustado ao novo
+  alcance da rolagem rápida — a .16 não publicou por esse teste.
+
+## 3.10.16
+- PDF: corrige parede no fim da faixa de páginas (avanço não
+  disparava no último slot), histerese anti-oscilação na fronteira,
+  watchdog sem pular página, inércia com alcance de rolagem rápida
+  de verdade e textura preparada antes do fling.
+
+## 3.10.15
+- PDF: faixa de páginas instala completa de uma vez (sem parcial
+  + refill reinstalando no meio do gesto), fila de renderização
+  dedicada do leitor e pré-render das páginas da próxima faixa ao
+  aproximar da borda. Rolagem rápida sem trava, sem faixa preta e
+  sem página indo/voltando.
+
+## 3.10.14
+- PDF: liga o deslize dentro da faixa já renderizada (a função
+  existia sem chamador): atravessar página vizinha não reinstala
+  faixa nem renderiza de novo. Refill passa a respeitar o marcador
+  deslizado e o pré-render fica dentro do teto do cache. Corrige
+  travamento na rolagem rápida, páginas indo/voltando e faixas
+  pretas entre páginas.
+
+## 3.10.13
+- Desfaz camada deslizante que fazia páginas irem e voltarem
+  em loop; volta ao avanço da 3.10.7 mantendo pré-render
+  fundo (rolo entre polias).
+
+## 3.10.12
+- PDF como rolo entre polias: pré-render mais fundo nos dois
+  sentidos (i±5) — a página já está pronta antes de chegar,
+  a janela só desliza sobre o filme.
+
+## 3.10.11
+- Corrige camada única: depois de deslizar uma página a
+  rolagem morria (próxima/anterior zeradas bloqueavam o
+  avanço). Agora avança/recua sempre que há página.
+
+## 3.10.10
+- Corrige compilação que segurava as releases 3.10.8/3.10.9
+  (rolagem suave + camada única estilo Xodo).
+
+## 3.10.9
+- PDF como camada única (estilo Xodo): avançar/recuar dentro
+  da faixa instalada não renderiza nem reinstala nada, só
+  desliza o marcador — rolagem prolongada e fluida como um
+  arquivo só. Reinstala apenas perto da borda da faixa.
+
+## 3.10.8
+- Rolagem do PDF suave e uniforme: salvar página com atraso
+  (não a cada avanço), faixa completa só instala com a
+  rolagem assentada e renderização mais leve — fim das
+  microtravas a cada página.
+
+## 3.10.7
+- PDF abrangente para qualquer formato de página (deitada,
+  larga, estreita, mista): avanço/recuo da faixa quando o
+  centro da tela cruza a fronteira da página, em vez de
+  fração da página — que travava a rolagem na borda nos dois
+  sentidos em página baixa/larga.
+
+## 3.10.6
+- Rolagem do PDF sem travar ao subir: recorte de detalhe é
+  cancelado para dar prioridade ao avanço de faixa e trava de
+  segurança destrava avanço preso em vez de congelar a rolagem
+  na borda da página.
+
+## 3.10.5
+- Atualização volta a avisar só no pop-up ao abrir o app,
+  perguntando se quer baixar — sem balão de permissão de
+  notificação e sem notificação na barra (decisão do Victor).
+
+## 3.10.4
+- Loja de temas memoriza a última posição: voltar da janela
+  de download de ícones/fontes ou reabrir a loja retorna do
+  ponto onde estava, sem rolar até o início. Idem "mais
+  ícones" e catálogo de funções.
+
+## 3.10.3
+- Notificação de atualização na barra do celular, sem segundo
+  plano: ao abrir o app, se a checagem achar versão nova,
+  notifica na barra além da janela; tocar baixa o APK. Pede a
+  permissão de notificação na abertura. Antes nunca notificava.
+
+## 3.10.2
+- Ícones também em WebP e ICO (além de SVG/PNG), em arquivo
+  solto, ZIP, pasta, pasta de entrada e busca por link —
+  convertidos e validados como glifo transparente. JPG/BMP
+  ficam de fora (sem transparência) e EPS/AI/ICNS o Android
+  não abre.
+
+## 3.10.1
+- Pasta própria do app em Download/VICTOR CRIA (obb não serve:
+  expansão de jogo sem acesso do usuário): entrada/fontes e
+  entrada/icones para jogar .ttf/.otf/.zip/.svg/.png — pode
+  descompactar o ZIP na pasta — e o botão "Ler pasta de
+  entrada" na aba Backup instala o compatível, marcando o
+  arquivo com prefixo instalado-. Backup com paletas,
+  configurações e links salvos continua nessa pasta.
+
+## 3.10.0
+- Busca por link na loja: em "+ ícones" e "+ fontes", colar o
+  link de um site e tocar em Buscar. Ícones: só os compatíveis
+  com as funções do app (coleção Iconify/site conhecido baixa o
+  relacionado de cada função; página comum só aceita SVG/PNG
+  com nome de função), validados e instalados como pacote.
+  Fontes: arquivo direto, página do Google Fonts ou página com
+  .ttf/.otf/.zip ligados — baixa e instala pelo app, validado.
+- Fonte padronizada: qualquer fonte (sistema, embutida ou
+  instalada) é medida contra a original e o tamanho corrigido
+  em largura e altura, para trocar de fonte não mudar o layout
+  de pastas, botões e cartões.
+
+## 3.9.11
+- Mascote aceita WebP animado além de GIF, mesmas regras:
+  fundo transparente, 32–1024 px, 2–240 quadros, até 10 MB por
+  emoção. Vale no criador (galeria), pacote instalável, arquivo
+  solto, download de stickers e backup/restauração. Extensão
+  decidida pelo conteúdo; reprodução via AnimatedImageDrawable
+  (Android 9+), quadro parado sem crash antes disso.
+
+## 3.9.10
+- Conserta a compilação no GitHub, quebrada desde a 3.6.0: os
+  textos de licença OFL das fontes embutidas faltavam no
+  repositório e o teste parava o build antes do APK. Licenças
+  restauradas da origem (google/fonts) e teste do backup
+  compilando com o teto de 10 MB da fonte única.
+
+## 3.9.9
+- Correção da verificação de ponta a ponta: o teto do GIF de
+  mascote no backup também sobe para 10 MB (estava fixo em 3 MB
+  na restauração). Sem isso, GIF grande entrava no app mas o
+  backup dele seria recusado ao restaurar.
+
+## 3.9.8
+- GIF de mascote até 10 MB por emoção (antes 3 MB), na galeria,
+  no pacote instalável e no backup. Teto do pacote sobe para
+  96 MB para caber as 8 emoções no novo limite.
 
 ## 3.9.7
 - Favicon pelo site real: link encurtado (pin.it) segue o redirect
