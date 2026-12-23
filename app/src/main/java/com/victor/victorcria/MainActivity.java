@@ -262,6 +262,10 @@ public class MainActivity extends Activity {
     // vistas na tela; onPause para todos, sem consumo atrás
     final java.util.List<LivingDetailView> livingDetails =
             new java.util.ArrayList<>();
+    // mascotes de perfil na tela; onPause para todos, sem
+    // consumo em segundo plano (ver ProfileMascotView)
+    final java.util.List<ProfileMascotView> profileMascotViews =
+            new java.util.ArrayList<>();
     FrameLayout mascotView;
     MediaController mediaController;
     MediaSessionManager mediaSessionManager;
@@ -2290,6 +2294,12 @@ public class MainActivity extends Activity {
             if (!(child instanceof android.widget.FrameLayout)) continue;
             android.widget.FrameLayout avatar =
                     (android.widget.FrameLayout) child;
+            // mascote de perfil trocou: remonta o avatar no lugar
+            if (!ProfileMascots.normalize(this.store.profileMascotId)
+                    .equals(avatar.getTag())) {
+                ProfileTab.fillAvatar(this, avatar, 18.0f);
+                return;
+            }
             android.widget.TextView initial = null;
             android.widget.ImageView photo = null;
             for (int j = 0; j < avatar.getChildCount(); j++) {
@@ -4807,6 +4817,7 @@ public class MainActivity extends Activity {
         Store.Book book;
         stopMascotIdleAnimation();
         LivingDetailView.stopAll(this);
+        ProfileMascotView.stopAll(this);
         this.lastStudySaveElapsed = 0;
         // app em segundo plano: nenhuma aba roda JS/mídia/timers
         for (SocialTab t : this.socialTabs.values()) {
@@ -4887,6 +4898,7 @@ public class MainActivity extends Activity {
         this.appForeground = true;
         BreakReminderReceiver.cancel(this);
         LivingDetailView.resumeAll(this);
+        ProfileMascotView.resumeAll(this);
         this.lastStudyTickElapsed = SystemClock.elapsedRealtime();
         this.mainHandler.removeCallbacks(this.studyTicker);
         this.mainHandler.postDelayed(this.studyTicker, 15000L);

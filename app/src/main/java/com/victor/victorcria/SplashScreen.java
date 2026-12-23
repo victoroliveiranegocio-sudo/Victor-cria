@@ -96,9 +96,22 @@ final class SplashScreen {
             ImageView photoImg = new ImageView(host);
             photoImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
             photo.addView(photoImg, new FrameLayout.LayoutParams(-1, -1));
+            // mascote de perfil em uso é o de entrada: na
+            // abertura ele dá um oi acenando, depois assenta no
+            // ciclo calmo enquanto espera o Iniciar
+            String profileMascot = ProfileMascots.normalize(
+                    store.profileMascotId);
+            if (!profileMascot.isEmpty()) {
+                ProfileMascotView mascotView =
+                        new ProfileMascotView(host, profileMascot);
+                mascotView.setInSplash(true);
+                mascotView.setMode(ProfileMascots.MODE_GREET);
+                photo.addView(mascotView,
+                        new FrameLayout.LayoutParams(-1, -1));
+                initial.setVisibility(8);
+            } else if (store.hasProfilePhoto()) {
             // foto atual do perfil, lida na hora: trocou no perfil,
             // a tela de início acompanha na próxima abertura
-            if (store.hasProfilePhoto()) {
                 android.graphics.Bitmap bmp = ImageUtil.decodeSampled(
                         store.profilePhotoFile(), 384);
                 if (bmp != null) {

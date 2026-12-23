@@ -782,6 +782,9 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "geracao-ia")));
                 a.add(new MenuAction("Tela de início", false,
                         () -> ThemeStore.openSection(host, "dim-6")));
+                a.add(new MenuAction("🐾  Mascotes de perfil", false,
+                        () -> ThemeStore.openSection(host,
+                                "mascotes-perfil")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->

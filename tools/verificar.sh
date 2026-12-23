@@ -683,6 +683,25 @@ must "detalhe na espera importacao" "CONTEXT_WAITING" ImportProgressViews.java
 must "detalhe na espera download" "CONTEXT_WAITING" UpdateUtil.java
 must "acessibilidade desliga detalhe" "host.accessibilityOn(), host.animationsReduced()" LivingDetailView.java
 check "detalhe sem repeticao infinita" "setRepeatCount" LivingDetailView.java
+# mascotes de perfil: loja, avatar animado, backup, sem 2o plano
+must "catalogo mascotes de perfil" "capivara" ProfileMascots.java
+must "ciclo olhar sorrir tchau piscar" "POSE_WINK" ProfileMascots.java
+must "id desconhecido volta pra foto" "normalize" ProfileMascots.java
+must "mascote desenhado por codigo fundo branco" "drawColor(Color.WHITE)" ProfileMascotView.java
+must "mascote para em segundo plano" "ProfileMascotView.stopAll(this)" MainActivity.java
+must "mascote retoma em primeiro plano" "ProfileMascotView.resumeAll(this)" MainActivity.java
+must "acessibilidade para o mascote" "!host.accessibilityOn() && !host.animationsReduced()" ProfileMascotView.java
+must "escolha persiste no data.json backup" "profileMascotId" Store.java
+must "secao mascotes na loja" "mascotes-perfil" ThemeStore.java
+must "mascotes no submenu da loja" "Mascotes de perfil" MainMenuViews.java
+must "avatar usa mascote de perfil" "fillAvatar" ProfileTab.java
+must "abertura usa mascote de perfil" "setInSplash(true)" SplashScreen.java
+check "mascote perfil sem gif" "GifView" ProfileMascotView.java
+must "oi na entrada do app" "MODE_GREET" SplashScreen.java
+must "tchau chorando na saida" "MODE_GOODBYE" ProfileTab.java
+must "cenas oi e tchau na logica" "goodbyePoseAt" ProfileMascots.java
+must "lagrimas desenhadas" "drawTears" ProfileMascotView.java
+must "balaozinho oi tchau" "drawBubble" ProfileMascotView.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
