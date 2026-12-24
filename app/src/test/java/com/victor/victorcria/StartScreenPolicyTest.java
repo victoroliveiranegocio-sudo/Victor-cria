@@ -71,6 +71,15 @@ public final class StartScreenPolicyTest {
         ok(StartScreenPolicy.menuTapAction(true)
                 == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO,
                 "menu 2o toque volta a tela inicial, nao entra em aba");
+        // roteamento do rodape simulado: Backup no hero entra
+        // direto nas opcoes de backup (nunca abre o painel);
+        // com painel aberto o botao e Submenus; Menu abre/fecha
+        ok(StartScreenPolicy.backupTapAction(false)
+                == StartScreenPolicy.BACKUP_TAP_ENTER_BACKUP,
+                "backup no hero entra direto no backup, sem menu");
+        ok(StartScreenPolicy.backupTapAction(true)
+                == StartScreenPolicy.BACKUP_TAP_SUBMENUS,
+                "backup com painel aberto vira submenus");
         ok(StartScreenPolicy.clampTab(11, 12, 6) == 11, "aba valida");
         ok(StartScreenPolicy.clampTab(99, 12, 6) == 6, "aba invalida cai no perfil");
         // celula do painel cabe inteira: 6 fileiras + respiros

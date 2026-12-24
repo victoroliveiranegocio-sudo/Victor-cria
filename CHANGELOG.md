@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 3.42.1
+- Capas de pasta: transicao entre imagens com transparencia
+  real e continua (mascara de alfa em gradiente, mesma
+  largura em toda emenda), sem as bandas dos 5 degraus de
+  alfa e sem emenda seca, na faixa panoramica e na colagem.
+- Botao Backup da tela inicial entra direto nas opcoes de
+  backup, sem abrir o painel de abas; com o painel aberto
+  ele continua sendo Submenus, e Menu/Loja nao mudam.
+
 ## 3.42.0
 - Conjuntos cartoon padrão do app nas paletas Sky Gradients
   15 ultravioleta, 04 rosa incandescente, 03 coral ameixa e

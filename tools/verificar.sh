@@ -928,6 +928,7 @@ check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScree
 must "rodape inicial botoes grandes menu maior" "footerIconDp" SplashScreen.java
 must "politica rodape menu maior" "footerButtonHeightDp" StartScreenPolicy.java
 if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
+if grep -q "CoverFadePolicyTest" tools/testar.sh; then echo "ok: teste fade capa ligado"; else echo "FALHOU: CoverFadePolicyTest fora do testar.sh"; FAIL=1; fi
 must "foto abertura sem moldura" "canto sobre a capa, sem moldura nenhuma" SplashScreen.java
 check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
@@ -1187,7 +1188,11 @@ must "grade retida esconde teclado" "host::hideKeyboard" FolderImageTabs.java
 must "reader pool desliga" "readerController.shutdownPool()" MainActivity.java
 must "store executor desliga" "store.shutdown()" MainActivity.java
 must "onpause flush so se mudou" "flushAllPendingSaves(false)" MainActivity.java
-must "gradiente capas 5 passos" "STEPS = 5" GradientImageView.java
+must "gradiente capas alfa continuo DST_IN" "PorterDuff.Mode.DST_IN" GradientImageView.java
+check "gradiente capas sem bandas de alfa" "STEPS" GradientImageView.java
+must "fade capa largura unica" "CoverFadePolicy.FADE_DP" FolderAdapter.java
+must "backup hero entra direto" "BACKUP_TAP_ENTER_BACKUP" StartScreenPolicy.java
+check "backup hero sem abrir painel" "openPanel.accept(MainActivity.TAB_BACKUP)" SplashScreen.java
 must "onda tela inicial assenta" "45000L" SplashScreen.java
 must "cabecalho oculto sem captura" "tela retida oculta nao captura" HeaderScreenLayout.java
 must "polling download teto" "sem polling eterno" UpdateUtil.java
