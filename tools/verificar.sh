@@ -1211,9 +1211,10 @@ check "sem permanentDeleteBook morto" "permanentDeleteBook" Store.java
 for morto in EditEngine.java PhotoAdjust.java PhotoEditorController.java ToneCurveView.java WhiteBalancePadView.java XmpPreset.java UpdateBootReceiver.java UpdateCheckService.java BottomNav.java "MainActivity\$\$ExternalSyntheticLambda15.java" "MainActivity\$\$ExternalSyntheticLambda56.java" "MainActivity\$\$ExternalSyntheticLambda88.java" PoseMesh.class; do
   if [ -e "$SRC/$morto" ]; then echo "FALHOU: codigo morto voltou ($morto)"; FAIL=1; else echo "ok: morto fora $morto"; fi
 done
-for gif in patoncio-bravo.gif patoncio-cafe.gif patoncio-impaciente.gif patoncio-sair.gif patoncio-timer.gif; do
-  if [ -e "app/src/main/assets/mascotes/$gif" ]; then echo "FALHOU: gif velho voltou ($gif)"; FAIL=1; else echo "ok: gif velho fora $gif"; fi
-done
+# gif velho: o CI restaura as imagens do zip base (APP_VIC) antes
+# do verificar, entao os patoncio-*.gif sempre existem no runner;
+# a trava certa e nenhum codigo referenciar esses arquivos
+if grep -rn "patoncio-bravo\|patoncio-cafe\|patoncio-impaciente\|patoncio-sair\|patoncio-timer" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: codigo referencia gif velho"; FAIL=1; else echo "ok: nenhum codigo referencia gif velho"; fi
 check "sem campo da barra do rodape" "bottomNavView" MainActivity.java
 check "sem sync da barra do rodape" "BottomNav" MainActivity.java
 check "glifo embutido so vidro colorido" "drawGlyph" AppIcons.java
