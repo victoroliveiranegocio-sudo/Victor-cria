@@ -114,7 +114,7 @@ final class FolderAdapter extends BaseAdapter {
     /** Posições proporcionais da capa, iguais para toda pasta do mesmo
      *  estilo; a sobreposição é só a largura do gradiente. */
     private void layoutCover(ViewHolders.FolderHolder holder, int cellW, int frameH) {
-        int fade = host.dp(18);
+        int fade = host.dp(CoverFadePolicy.FADE_DP);
         if (Appearance.folderPanorama()) {
             GradientImageView[] strip = {holder.big, holder.top,
                     holder.bottom, holder.extra1};
@@ -278,7 +278,7 @@ final class FolderAdapter extends BaseAdapter {
         if (folderHolder.extra1 != null) loadCover(folderHolder.extra1, topic, 3);
         // gradiente só onde há imagem dos dois lados da junção; slot
         // vazio continua mostrando a superfície da faixa, sem vazar fundo
-        int fade = host.dp(18);
+        int fade = host.dp(CoverFadePolicy.FADE_DP);
         folderHolder.big.setFadeLeftPx(0);
         folderHolder.big.setFadeTopPx(0);
         folderHolder.top.setFadeLeftPx(size > 1 ? fade : 0);

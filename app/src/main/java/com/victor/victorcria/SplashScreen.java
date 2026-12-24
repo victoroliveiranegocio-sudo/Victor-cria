@@ -1137,8 +1137,14 @@ final class SplashScreen {
                 }
             });
             footerBtn[2].setOnClickListener(v -> {
-                if (panelOpen[0]) dismiss.accept(selected[0], true);
-                else openPanel.accept(MainActivity.TAB_BACKUP);
+                // Backup no hero entra direto nas opcoes de
+                // backup; com o painel aberto vira Submenus
+                if (StartScreenPolicy.backupTapAction(panelOpen[0])
+                        == StartScreenPolicy.BACKUP_TAP_SUBMENUS) {
+                    dismiss.accept(selected[0], true);
+                } else {
+                    dismiss.accept(MainActivity.TAB_BACKUP, false);
+                }
             });
 
             refreshFooter.run();

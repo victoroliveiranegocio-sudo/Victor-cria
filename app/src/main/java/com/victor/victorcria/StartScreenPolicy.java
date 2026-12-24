@@ -220,6 +220,19 @@ final class StartScreenPolicy {
                 : MENU_TAP_OPEN_PANEL;
     }
 
+    static final int BACKUP_TAP_ENTER_BACKUP = 0;
+    static final int BACKUP_TAP_SUBMENUS = 1;
+
+    /** Botao Backup da tela inicial: no hero entra DIRETO nas
+     *  opcoes de backup (aba Backup), sem passar pelo painel
+     *  de abas — era o painel que abria, com Backup so
+     *  selecionado. Com o painel aberto o mesmo botao vira
+     *  Submenus da aba selecionada, como ja era. */
+    static int backupTapAction(boolean panelOpen) {
+        return panelOpen ? BACKUP_TAP_SUBMENUS
+                : BACKUP_TAP_ENTER_BACKUP;
+    }
+
     static int clampTab(int tab, int tabCount, int fallback) {
         return tab >= 0 && tab < tabCount ? tab : fallback;
     }

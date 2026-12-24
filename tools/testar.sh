@@ -86,6 +86,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/FrostedGlass.java \
   app/src/main/java/com/victor/victorcria/StartScreenPolicy.java \
   app/src/test/java/com/victor/victorcria/StartScreenPolicyTest.java \
+  app/src/main/java/com/victor/victorcria/CoverFadePolicy.java \
+  app/src/test/java/com/victor/victorcria/CoverFadePolicyTest.java \
   app/src/test/java/com/victor/victorcria/FrostedGlassTest.java \
   app/src/test/java/com/victor/victorcria/AuditNavMediaTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
@@ -127,6 +129,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AuditNavMediaTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FrostedGlassTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.StartScreenPolicyTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.CoverFadePolicyTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""
