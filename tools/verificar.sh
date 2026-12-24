@@ -782,7 +782,8 @@ must "render anima toda troca de contexto" "currentTransitionKey" MainActivity.j
 must "render sem excluir menu da transicao" "com o menu fechando (mesmo relógio" MainActivity.java
 check "menu sem suprimir pose da aba" "suppressNextTransition = true" MainMenuViews.java
 must "heavy anima so o retrato" "heavy: só o retrato anima" MainActivity.java
-must "imagem que entra no estilo escolhido" "incomingSwipeStyle" ViewerViews.java
+must "previa colada borda com borda" "previewOffset(dx, direction, width)" ViewerViews.java
+check "previa sem fracao descolada" "style\[3\]" ViewerViews.java
 must "entrada de imagem no estilo escolhido" "applyIncomingStyle" ZoomImageView.java
 must "deslize sem transicao dupla no render" "passagem imagem→imagem já animou" ViewerController.java
 must "fechar visualizador sem vazar supressao" "sem suprimir a próxima transição" ViewerController.java
@@ -1142,7 +1143,10 @@ must "viewer fila propria decode" "viewerPool().execute" ViewerController.java
 check "viewer decode fora thumbPool" "host.thumbPool.execute" ViewerController.java
 must "previa miniatura segura lugar" "cachedThumb(ref.item)" ViewerController.java
 must "estilo deslize sem alocar quadro" "swipeStyleInto(" ZoomImageView.java
-must "previa estilo sem alocar quadro" "incomingSwipeStyleInto(" ViewerViews.java
+must "previa opaca em identidade" "preview.setAlpha(1f)" ViewerViews.java
+must "chrome some com deslize" "chromeAlpha(" ViewerController.java
+must "entrada progresso pela posicao" "enteringProgress(value, getWidth())" ZoomImageView.java
+must "saida sem encolher identidade" "out\[0\] = 1f; out\[1\] = 1f" Motion.java
 must "previa escondida nao invalida gesto" "shownPreview != preview" ViewerViews.java
 if grep -q "ViewerSwipePolicyTest" tools/testar.sh; then echo "ok: teste deslize ligado"; else echo "FALHOU: ViewerSwipePolicyTest fora do testar.sh"; FAIL=1; fi
 # varredura total 2026-12-23: seguranca/dados

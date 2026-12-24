@@ -238,7 +238,16 @@ public class ZoomImageView extends ImageView {
         swipeShownX = offset;
         swipeTargetX = offset;
         setTranslationX(offset);
-        applySwipeStyle(offset);
+        // pegou a imagem ainda entrando: o estilo de entrada
+        // segue a posicao real (arrastar de volta desfaz a
+        // entrada; chegar ao centro e identidade), sem salto
+        if (swipeGrabbedEntering != 0) {
+            applyIncomingStyle(ViewerSwipePolicy
+                    .enteringProgress(offset, getWidth()),
+                    swipeGrabbedEntering);
+        } else {
+            applySwipeStyle(offset);
+        }
         if (swipeListener != null) {
             swipeListener.onSwipeProgress(offset);
         }
@@ -263,7 +272,13 @@ public class ZoomImageView extends ImageView {
         swipeShownX = current;
         swipeTargetX = current;
         setTranslationX(current);
-        if (swipeGrabbedEntering == 0) applySwipeStyle(current);
+        if (swipeGrabbedEntering != 0) {
+            applyIncomingStyle(ViewerSwipePolicy
+                    .enteringProgress(current, getWidth()),
+                    swipeGrabbedEntering);
+        } else {
+            applySwipeStyle(current);
+        }
         if (swipeListener != null) {
             swipeListener.onSwipeProgress(current);
         }
@@ -333,10 +348,9 @@ public class ZoomImageView extends ImageView {
         return swipeListener != null && fitMode == 0 && !isZoomed();
     }
 
-    /** Estilo de transição da loja aplicado ao deslize entre imagens:
-     *  fade esmaece com deslocamento curto, zoom encolhe/amplia,
-     *  deslize/atual mantém a saída lateral, sem animação é direto.
-     *  O progresso continua avisando a prévia (sem vazamento). */
+    /** Saida do deslize em identidade (Motion.swipeStyleInto):
+     *  a atual nao encolhe nem esmaece sobre a vizinha colada;
+     *  so translada 1:1 com o dedo/assentamento. */
     private void applySwipeStyle(float dx) {
         float w = Math.max(1f, getWidth());
         float p = Math.min(1f, Math.abs(dx) / w);
@@ -396,14 +410,19 @@ public class ZoomImageView extends ImageView {
             swipeShownX = value;
             swipeTargetX = value;
             setTranslationX(value);
+            // um relogio so: atual, previa colada e chrome no
+            // mesmo valor/quadro; estilo de entrada pela
+            // posicao real, nao pela fracao do animador (pegar
+            // entrando e soltar saltava a pose inicial)
             if (enteringDirection != 0) {
-                applyIncomingStyle(animation.getAnimatedFraction(),
+                applyIncomingStyle(ViewerSwipePolicy
+                        .enteringProgress(value, getWidth()),
                         enteringDirection);
             } else {
                 applySwipeStyle(value);
-                if (swipeListener != null) {
-                    swipeListener.onSwipeProgress(value);
-                }
+            }
+            if (swipeListener != null) {
+                swipeListener.onSwipeProgress(value);
             }
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -416,16 +435,12 @@ public class ZoomImageView extends ImageView {
                 swipeShownX = target;
                 swipeTargetX = target;
                 setTranslationX(target);
-                if (target == 0f) clearSwipeStyle();
-                // sincroniza a prévia com a posição FINAL: sem isso,
-                // ao assentar em 0 (entrada deslizando ou deslize
-                // curto que volta), a prévia ficava visível no
-                // último dx do quadro anterior, vazando atrás da
-                // imagem em repouso — e só sumia ao deslizar de novo
-                if (enteringDirection != 0) {
-                    clearSwipeStyle();
-                    hideSwipePreviews();
-                } else if (swipeListener != null) {
+                clearSwipeStyle();
+                // sincroniza a prévia com a posição FINAL no
+                // mesmo quadro da troca: em 0 ela some (repouso),
+                // em +-largura ela esta exatamente no lugar da
+                // nova atual e o onSwipePage troca sem salto
+                if (swipeListener != null) {
                     swipeListener.onSwipeProgress(target);
                 }
                 if (endAction != null) endAction.run();
@@ -451,10 +466,12 @@ public class ZoomImageView extends ImageView {
         swipeDx = 0f;
         swipeOriginDx = 0f;
         swipeBaseX = 0f;
+        int grabbedEntering = swipeGrabbedEntering;
         swipeGrabbedEntering = 0;
         if (animateBack && getTranslationX() != 0f) {
             animateSwipeTo(0f, ViewerSwipePolicy.returnDurationMs(
-                    getTranslationX(), getWidth()), null);
+                    getTranslationX(), getWidth()), null,
+                    grabbedEntering);
         } else {
             swipeShownX = 0f;
             swipeTargetX = 0f;
@@ -469,14 +486,17 @@ public class ZoomImageView extends ImageView {
      *  mesmo relógio 1x do deslize. */
     public void animateEnterFrom(int direction) {
         if (direction == 0 || getWidth() == 0) return;
-        hideSwipePreviews();
-        float[] style = Motion.incomingSwipeStyleInto(
-                Appearance.transition, 0f, direction,
-                swipeStyleScratch);
-        setTranslationX(direction * getWidth() * style[3]);
+        // nasce colada fora da tela (largura inteira, como a
+        // previa do deslize) e entra no mesmo relogio 1x com
+        // a vizinha ao lado: antes nascia por fracao da
+        // largura sobre o fundo, descolada da paginacao
+        setTranslationX(direction * getWidth());
         swipeShownX = getTranslationX();
         swipeTargetX = getTranslationX();
         applyIncomingStyle(0f, direction);
+        if (swipeListener != null) {
+            swipeListener.onSwipeProgress(getTranslationX());
+        }
         animateSwipeTo(0f, Motion.IMAGE_BASE_MS, null, direction);
     }
 
@@ -986,12 +1006,15 @@ public class ZoomImageView extends ImageView {
                     swipeBaseX = 0f;
                     if (commit && swipeListener.canSwipe(direction)) {
                         // assenta saindo no tempo do que falta e
-                        // da velocidade, nao 660ms sempre
+                        // da velocidade, nao 660ms sempre; se
+                        // pegou entrando, o estilo de entrada
+                        // desfaz pela posicao, sem salto p/ opaco
                         final int dir = direction;
                         animateSwipeTo(-dir * getWidth(),
                                 ViewerSwipePolicy.exitDurationMs(
                                         effectiveDx, vx, getWidth()),
-                                () -> swipeListener.onSwipePage(dir));
+                                () -> swipeListener.onSwipePage(dir),
+                                grabbedEntering);
                     } else if (grabbedEntering != 0) {
                         // solta a entrada pegada: ela termina de
                         // entrar, no estilo de entrada

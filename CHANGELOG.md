@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.41.2
+- Paginacao de imagens colada e opaca, sem faixa fantasma,
+  sem encolher, chrome sincronizado no deslize.
+
 ## 3.41.1
 - Limpeza de codigo morto: arquivos, metodos, imports e
   recursos sem uso removidos; APK menor.

@@ -203,11 +203,15 @@ final class Motion {
         return p;
     }
 
-    /** Estilo do deslize entre imagens no visualizador, na mesma
-     *  transição escolhida na loja: devolve {alpha, escala, tyDp}
-     *  para o progresso p (0 repouso .. 1 fora) da imagem que SAI.
-     *  Toda transição (exceto Sem animação) muda alguma coisa:
-     *  antes Atual/Deslize saíam sem estilo nenhum. */
+    /** Estilo da imagem que SAI no deslize: identidade sempre
+     *  {alpha, escala, tyDp} = {1, 1, 0}. Encolher/esmaecer a
+     *  atual (zoom 0,90, iris 0,84, fade ate 0,15) fazia a
+     *  faixa da proxima vazar atraves dela e pelos cantos
+     *  sobre o fundo, de forma baguncada (video dele): a
+     *  troca imagem-imagem e paginacao limpa, opaca e colada
+     *  na vizinha. A transicao escolhida continua valendo em
+     *  telas/menus/dialogos e na entrada sozinha sem previa
+     *  pronta (incomingSwipeStyle). */
     static float[] swipeStyle(int transition, float p) {
         return swipeStyleInto(transition, p, new float[3]);
     }
@@ -216,31 +220,7 @@ final class Motion {
      *  evento do dedo/quadro e array novo por quadro virava
      *  coleta de lixo no meio do gesto. */
     static float[] swipeStyleInto(int transition, float p, float[] out) {
-        float q = Math.max(0f, Math.min(1f, p));
-        float alpha;
-        float scale = 1f;
-        float ty = 0f;
-        switch (transition) {
-            case 1: alpha = 1f - 0.85f * q; break;
-            case 3:
-            case 7: alpha = 1f - 0.45f * q; scale = 1f - 0.10f * q; break;
-            case 5: alpha = 1f - 0.35f * q; ty = -14f * q; break;
-            case 6: alpha = 1f - 0.35f * q; ty = -26f * q; break;
-            case 8: alpha = 1f - 0.9f * q; break;
-            case 9:
-                alpha = 1f - 0.5f * q; scale = 1f - 0.03f * q;
-                ty = 18f * q; break;
-            case 10: alpha = 1f - 0.45f * q; scale = 1f - 0.06f * q; break;
-            case 11:
-                alpha = 1f - 0.3f * q; scale = 1f - 0.02f * q;
-                ty = -8f * q; break;
-            case 12: alpha = 1f - 0.9f * q; scale = 1f - 0.16f * q; break;
-            case 4: alpha = 1f; break; // sem animação: direto
-            case 2: alpha = 1f - 0.12f * q; break;
-            default:
-                alpha = 1f - 0.25f * q; scale = 1f - 0.01f * q; break;
-        }
-        out[0] = alpha; out[1] = scale; out[2] = ty;
+        out[0] = 1f; out[1] = 1f; out[2] = 0f;
         return out;
     }
 

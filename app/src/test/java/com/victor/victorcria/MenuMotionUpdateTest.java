@@ -149,8 +149,8 @@ public final class MenuMotionUpdateTest {
             ok(rest[0] == 1f && rest[1] == 1f && rest[2] == 0f,
                     "deslize em repouso e identidade");
             float[] out = Motion.swipeStyle(trans, 1f);
-            ok(out[0] >= 0f && out[0] <= 1f && out[1] > 0.7f,
-                    "deslize fora sem sumir de repente");
+            ok(out[0] == 1f && out[1] == 1f && out[2] == 0f,
+                    "saida opaca sem encolher sobre a vizinha");
         }
         ok(Motion.pose(10, 1, false, false)[Motion.POSE_ROT_Y] != 0f,
                 "virar pagina gira");
@@ -360,16 +360,14 @@ public final class MenuMotionUpdateTest {
                         "alpha da entrada monotonico");
                 prevAlpha = in[0];
             }
-            // imagem que sai muda de estilo (exceto sem animacao)
+            // imagem que sai nunca encolhe/esmaece: paginacao
+            // limpa colada na vizinha, sem faixa fantasma
             float[] outEnd = Motion.swipeStyle(trans, 1f);
-            if (trans == 4) {
-                ok(outEnd[0] == 1f && outEnd[1] == 1f,
-                        "sem animacao sai direto");
-            } else {
-                ok(outEnd[0] < 1f || outEnd[1] < 1f
-                        || outEnd[2] != 0f,
-                        "saida no estilo da transicao");
-            }
+            ok(outEnd[0] == 1f && outEnd[1] == 1f && outEnd[2] == 0f,
+                    "saida identidade em toda transicao");
+            float[] outMid = Motion.swipeStyle(trans, 0.5f);
+            ok(outMid[0] == 1f && outMid[1] == 1f && outMid[2] == 0f,
+                    "meio do deslize sem encolher");
         }
         ok(MenuNavigation.OPEN_BASE_MS == Motion.TAB_BASE_MS
                 && MenuNavigation.CLOSE_BASE_MS == Motion.TAB_BASE_MS,

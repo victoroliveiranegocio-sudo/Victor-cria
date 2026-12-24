@@ -66,6 +66,38 @@ public final class ViewerSwipePolicyTest {
                 && !ViewerSwipePolicy.inPreloadWindow(13, 10),
                 "janela atual mais duas de cada lado");
 
+        // previa colada borda com borda, mesma velocidade:
+        // em repouso fora da tela, no meio encostada na atual,
+        // no fim exatamente no lugar da nova atual
+        ok(ViewerSwipePolicy.previewOffset(0f, 1, width) == width,
+                "previa proxima nasce fora da tela");
+        ok(ViewerSwipePolicy.previewOffset(-540f, 1, width) == 540f,
+                "previa colada na atual no meio do deslize");
+        ok(ViewerSwipePolicy.previewOffset(-1080f, 1, width) == 0f,
+                "previa assenta onde a nova atual nasce");
+        ok(ViewerSwipePolicy.previewOffset(540f, -1, width) == -540f,
+                "previa anterior colada voltando");
+        ok(ViewerSwipePolicy.previewOffset(1080f, -1, width) == 0f,
+                "anterior assenta sem salto");
+        // chrome some cedo e volta junto no retorno
+        ok(ViewerSwipePolicy.chromeAlpha(0f, width) == 1f,
+                "chrome visivel em repouso");
+        ok(ViewerSwipePolicy.chromeAlpha(-1080f, width) == 0f,
+                "chrome fora sobre a vizinha");
+        float chromeMid = ViewerSwipePolicy.chromeAlpha(-119f, width);
+        ok(chromeMid > 0.4f && chromeMid < 0.6f,
+                "chrome esmaece com o deslize");
+        ok(ViewerSwipePolicy.chromeAlpha(300f, width)
+                == ViewerSwipePolicy.chromeAlpha(-300f, width),
+                "chrome simetrico nos dois sentidos");
+        // entrada pela posicao real, sem salto ao pegar/soltar
+        ok(ViewerSwipePolicy.enteringProgress(1080f, width) == 0f,
+                "entrada fora da tela e progresso zero");
+        ok(ViewerSwipePolicy.enteringProgress(0f, width) == 1f,
+                "entrada assentada e identidade");
+        ok(ViewerSwipePolicy.enteringProgress(-270f, width) == 0.75f,
+                "entrada proporcional a posicao");
+
         System.out.println("ViewerSwipePolicyTest: " + checks
                 + " checagens ok");
     }

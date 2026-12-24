@@ -84,6 +84,39 @@ final class ViewerSwipePolicy {
                 Math.min(Motion.IMAGE_SOFT_BASE_MS, duration));
     }
 
+    /** Posicao da previa vizinha: COLADA na imagem atual,
+     *  borda com borda, andando na mesma velocidade 1:1.
+     *  Antes ela entrava por uma fracao da largura (0,7 no
+     *  padrao) atras da atual, que encolhia/esmaecia: a faixa
+     *  da proxima aparecia atraves dela e nos cantos, de
+     *  forma baguncada. Colada, as duas paginas tilejam a
+     *  tela e entre elas so aparece o fundo desfocado
+     *  continuo do letterbox, sem faixa fantasma. */
+    static float previewOffset(float dx, int direction, int widthPx) {
+        int dir = direction < 0 ? -1 : 1;
+        return dx + dir * Math.max(0, widthPx);
+    }
+
+    /** Titulo/dica/botoes acompanham o deslize: somem cedo
+     *  (antes ficavam vazando sobre a imagem vizinha e o
+     *  titulo trocava de corte seco no fim) e voltam junto
+     *  com a imagem no deslize curto que retorna. */
+    static float chromeAlpha(float dx, int widthPx) {
+        if (widthPx <= 0) return 1f;
+        float p = Math.abs(dx) / (widthPx * 0.22f);
+        return Math.max(0f, Math.min(1f, 1f - p));
+    }
+
+    /** Progresso da entrada pela POSICAO real (0 fora da
+     *  tela, 1 assentada): pegar a imagem entrando e soltar
+     *  nao salta o estilo de volta a pose inicial, como
+     *  acontecia usando a fracao do animador. */
+    static float enteringProgress(float offsetPx, int widthPx) {
+        if (widthPx <= 0) return 1f;
+        float p = 1f - Math.abs(offsetPx) / (float) widthPx;
+        return Math.max(0f, Math.min(1f, p));
+    }
+
     /** Ordem de pré-carga das vizinhas: imediatas primeiro (na
      *  direção do último deslize), depois as segundas, para a
      *  troca seguinte já nascer pronta mesmo em sequência. */

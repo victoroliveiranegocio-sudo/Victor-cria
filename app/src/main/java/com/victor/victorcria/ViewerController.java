@@ -278,6 +278,26 @@ final class ViewerController {
         // vizinhas primeiro (proxima troca pronta), hi-res depois
         loadPreviews(prevPreviewView, nextPreviewView);
         queueHiRes(progressView, zoom, image);
+        // titulo/dica novos entram esmaecendo no mesmo ritmo:
+        // durante o deslize eles somem com o chrome (sem vazar
+        // sobre a vizinha) e nao voltam de corte seco na troca
+        if (topBar != null) {
+            topBar.animate().cancel();
+            topBar.setAlpha(0f);
+            topBar.animate().alpha(1f)
+                    .setDuration(Motion.duration(
+                            Motion.TAB_SOFT_BASE_MS))
+                    .setInterpolator(MotionCurves.OUT).start();
+        }
+        if (hint != null) {
+            hint.animate().cancel();
+            hint.setAlpha(0f);
+            hint.animate().alpha(1f)
+                    .setDuration(Motion.duration(
+                            Motion.TAB_SOFT_BASE_MS))
+                    .setInterpolator(MotionCurves.OUT).start();
+        }
+        if (progressView != null) progressView.setAlpha(1f);
     }
 
     private Bitmap cachedThumb(Store.ImageItem item) {
@@ -493,7 +513,8 @@ final class ViewerController {
         zoom = zoomImageView;
         frameLayout.addView(zoomImageView,
                 new FrameLayout.LayoutParams(-1, -1));
-        zoomImageView.setOnSwipePageListener(ViewerViews.swipeListener(
+        final ZoomImageView.OnSwipePageListener pageListener =
+                ViewerViews.swipeListener(
                 zoomImageView, prevPreview, nextPreview,
                 new ViewerViews.SwipeHost() {
                     @Override public boolean canSwipe(int direction) {
@@ -503,7 +524,35 @@ final class ViewerController {
                     @Override public void onSwipePage(int direction) {
                         swipeTo(direction);
                     }
-                }));
+                });
+        zoomImageView.setOnSwipePageListener(
+                new ZoomImageView.OnSwipePageListener() {
+                    @Override public boolean canSwipe(int direction) {
+                        return pageListener.canSwipe(direction);
+                    }
+                    @Override public void onSwipeProgress(float dx) {
+                        pageListener.onSwipeProgress(dx);
+                        // chrome no mesmo quadro do deslize:
+                        // titulo/dica/progresso somem cedo em vez
+                        // de vazar sobre a imagem vizinha
+                        float alpha = ViewerSwipePolicy.chromeAlpha(
+                                dx, zoomImageView.getWidth());
+                        if (topBar != null) {
+                            if (dx != 0f) topBar.animate().cancel();
+                            topBar.setAlpha(alpha);
+                        }
+                        if (hint != null) {
+                            if (dx != 0f) hint.animate().cancel();
+                            hint.setAlpha(alpha);
+                        }
+                        if (progressView != null) {
+                            progressView.setAlpha(alpha);
+                        }
+                    }
+                    @Override public void onSwipePage(int direction) {
+                        pageListener.onSwipePage(direction);
+                    }
+                });
         final ProgressBar progressBar = new ProgressBar(host);
         progressView = progressBar;
         FrameLayout.LayoutParams layoutParams =

@@ -67,7 +67,6 @@ final class ViewerViews {
             final ZoomImageView zoom, final ImageView prevPreview,
             final ImageView nextPreview, final SwipeHost host) {
         return new ZoomImageView.OnSwipePageListener() {
-            private final float[] styleScratch = new float[5];
             private ImageView shownPreview = null;
             @Override public boolean canSwipe(int direction) {
                 return host.canSwipe(direction);
@@ -94,29 +93,26 @@ final class ViewerViews {
             }
             private void show(ImageView preview, float dx,
                               int direction) {
-                // a imagem que entra segue a transição escolhida
-                // (antes sempre deslizava a largura inteira):
-                // posição/alpha/escala/rotação pelo progresso,
-                // assentando em identidade exata ao trocar
+                // previa COLADA na atual (borda com borda, mesma
+                // velocidade 1:1), opaca e em identidade: antes
+                // ela entrava por fracao da largura com alpha/
+                // escala/rotação proprios atras da atual que
+                // encolhia, e a faixa dela vazava atraves da
+                // atual e pelos cantos (video dele). Colada, no
+                // fim do assentamento ela esta exatamente onde
+                // a nova atual nasce: troca sem salto nem faixa.
                 int width = Math.max(1, zoom.getWidth());
-                float progress = Math.min(1f, Math.abs(dx) / width);
-                float density = zoom.getResources()
-                        .getDisplayMetrics().density;
-                float[] style = Motion.incomingSwipeStyleInto(
-                        Appearance.transition, progress, direction,
-                        styleScratch);
-                preview.setTranslationX(direction * width * style[3]
-                        * (1f - progress));
-                preview.setTranslationY(style[2] * density);
-                preview.setAlpha(style[0]);
-                preview.setScaleX(style[1]);
-                preview.setScaleY(style[1]);
-                preview.setRotationY(style[4]);
+                preview.setTranslationX(ViewerSwipePolicy
+                        .previewOffset(dx, direction, width));
+                preview.setTranslationY(0f);
+                preview.setAlpha(1f);
+                preview.setScaleX(1f);
+                preview.setScaleY(1f);
+                preview.setRotationY(0f);
                 if (shownPreview != preview) {
-                    // camada/distancia so na virada para visivel,
-                    // nao a cada evento do dedo
+                    // camada so na virada para visivel, nao a
+                    // cada evento do dedo
                     shownPreview = preview;
-                    preview.setCameraDistance(900f * density);
                     preview.setLayerType(
                             View.LAYER_TYPE_HARDWARE, null);
                     preview.setVisibility(0);
