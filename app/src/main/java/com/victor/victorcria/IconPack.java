@@ -254,6 +254,37 @@ final class IconPack {
         return ring == 0 || (double) ringOpaque / ring <= 0.55;
     }
 
+    /**
+     * Icone do conjunto cartoon padrao do app (embutido, desenho
+     * proprio aprovado pelo usuario): o conjunto inteiro e o
+     * icone — squircle em gradiente com vazamento de luz no
+     * fundo transparente. Aceita a area opaca do squircle, mas
+     * exige cantos transparentes (o glow some nas bordas) e
+     * recusa imagem toda opaca ou invisivel. Pacote externo
+     * continua na regra do glifo solto (glyphPixelsOk), sem
+     * moldura/caixinha.
+     */
+    static boolean builtinCartoonPixelsOk(int[] argb, int w, int h) {
+        if (argb == null || w <= 0 || h <= 0 || argb.length < w * h) {
+            return false;
+        }
+        long visible = 0, opaque = 0;
+        for (int i = 0; i < w * h; i++) {
+            int alpha = (argb[i] >>> 24) & 0xFF;
+            if (alpha > 16) visible++;
+            if (alpha > 200) opaque++;
+        }
+        double total = (double) w * h;
+        if (visible / total < 0.005) return false;   // invisível
+        if (visible / total > 0.98) return false;    // sem fundo transparente
+        if (opaque / total > 0.92) return false;     // imagem toda opaca
+        int[] corners = {0, w - 1, (h - 1) * w, h * w - 1};
+        for (int c : corners) {
+            if (((argb[c] >>> 24) & 0xFF) > 16) return false;
+        }
+        return true;
+    }
+
     /** Cor média dos pixels bem visíveis (0 se não houver): base da
      *  legibilidade adaptativa na hora de desenhar. */
     static int averageColor(int[] argb) {

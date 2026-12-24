@@ -992,6 +992,188 @@ final class InstalledIconPacks {
         }
     }
 
+
+    /**
+     * Conjunto cartoon padrao do app (paletas Sky Gradients 15,
+     * 04, 03 e 10, desenho proprio aprovado pelo usuario):
+     * le o .vcicones embutido em assets (base64), valida cada
+     * PNG 192x192 pela regra do embutido (squircle + vazamento
+     * de luz com cantos transparentes; pacote externo continua
+     * sem moldura) e grava como pacote cobrindo todas as
+     * funcoes. Local, sem download; instalar nao aplica.
+     */
+    static String installCartoonSet(MainActivity host, int index)
+            throws Exception {
+        rememberContext(host);
+        CartoonIconSets.Set set = CartoonIconSets.set(index);
+        if (set == null) {
+            throw new java.io.IOException("conjunto cartoon desconhecido");
+        }
+        String name = set.label;
+        String desc = set.description
+                + " PNG de fundo transparente no tamanho padrao, "
+                + "casado com as funcoes do app.";
+        String id = ThemePack.makeId(name,
+                sha256Hex(set.id + "|v" + CartoonIconSets.VERSION));
+        byte[] zipBytes;
+        try (InputStream in = host.getAssets().open(set.asset)) {
+            String b64 = new String(readAll(in, 4 * 1024 * 1024),
+                    StandardCharsets.UTF_8);
+            zipBytes = android.util.Base64.decode(b64,
+                    android.util.Base64.DEFAULT);
+        }
+        if (zipBytes.length > IconPack.MAX_PACK_BYTES) {
+            throw new java.io.IOException("conjunto cartoon grande demais");
+        }
+        File staging = new File(dir(host),
+                "cartoon-" + uniqueSuffix() + ".tmp-install");
+        deleteRecursively(staging);
+        staging.mkdirs();
+        List<String> keys = new ArrayList<>();
+        try {
+            try (java.util.zip.ZipInputStream zip =
+                         new java.util.zip.ZipInputStream(
+                                 new java.io.ByteArrayInputStream(zipBytes))) {
+                ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null) {
+                    String entryName = entry.getName();
+                    if (entryName.equals("icones.json")) continue;
+                    if (!IconPack.isIconPackEntry(entryName)) {
+                        throw new java.io.IOException(
+                                "arquivo inesperado no conjunto cartoon: "
+                                        + entryName);
+                    }
+                    String key = entryName.substring(
+                            0, entryName.length() - 4);
+                    if (IconPack.glyphForKey(key) < 0
+                            || keys.contains(key)) {
+                        throw new java.io.IOException(
+                                "funcao inesperada no conjunto cartoon: "
+                                        + key);
+                    }
+                    byte[] png = readAll(zip, IconPack.MAX_ICON_BYTES);
+                    File dest = new File(staging, entryName);
+                    try (FileOutputStream out =
+                                 new FileOutputStream(dest)) {
+                        out.write(png);
+                        out.flush();
+                        out.getFD().sync();
+                    }
+                    String problem = validateBuiltinIconFile(dest);
+                    if (problem != null) {
+                        throw new java.io.IOException(problem
+                                + " (" + key + ")");
+                    }
+                    keys.add(key);
+                }
+            }
+            if (keys.size() != IconCatalog.ENTRIES.length) {
+                throw new java.io.IOException("conjunto cartoon "
+                        + set.label + " incompleto: " + keys.size()
+                        + " de " + IconCatalog.ENTRIES.length
+                        + " funcoes. Nada foi alterado.");
+            }
+            InstalledPack pack = registerStagedPack(host, id, name,
+                    desc, keys, staging);
+            replaceOlderCartoonPack(host, pack, set);
+            return "Icones instalados: " + pack.name + " ("
+                    + pack.keys.size() + " de "
+                    + IconCatalog.ENTRIES.length + " funcoes, PNG "
+                    + "transparente no tamanho padrao). Toque nele em "
+                    + "Icones da loja para usar com qualquer tema.";
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /** O desenho novo substitui o pacote antigo do mesmo conjunto
+     *  cartoon (mesmo nome, versao anterior), igual ao artistico:
+     *  quem estava em uso passa para o novo e pacotes baixados
+     *  nao sao tocados. */
+    private static synchronized void replaceOlderCartoonPack(
+            MainActivity host, InstalledPack fresh,
+            CartoonIconSets.Set set) {
+        String idPrefix = ThemePack.makeId(set.label, "00000000");
+        idPrefix = idPrefix.substring(0, idPrefix.length() - 8);
+        boolean wasActive = false;
+        boolean changed = false;
+        java.util.Iterator<InstalledPack> it = packs.iterator();
+        while (it.hasNext()) {
+            InstalledPack old = it.next();
+            if (old == fresh || old.id.equals(fresh.id)) continue;
+            boolean sameSet = old.id.startsWith(idPrefix)
+                    || old.name.equals(set.label)
+                    || old.name.matches(java.util.regex.Pattern.quote(set.label)
+                            + " \\d+");
+            if (!sameSet) continue;
+            if (old.id.equals(Appearance.installedIconPackId)) {
+                wasActive = true;
+            }
+            it.remove();
+            changed = true;
+            deleteRecursively(new File(dir(host), old.id));
+            clearPackCache(old.id);
+        }
+        if (wasActive) {
+            Appearance.installedIconPackId = fresh.id;
+            Appearance.save(host);
+        }
+        if (changed) {
+            try { saveRegistry(host); } catch (Exception ignored) { }
+        }
+    }
+
+    /** Le ate o teto; estourar o teto e erro, nao truncamento. */
+    private static byte[] readAll(InputStream in, long maxBytes)
+            throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            if (out.size() + n > maxBytes) {
+                throw new java.io.IOException("arquivo grande demais");
+            }
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    /** Valida um PNG do conjunto cartoon embutido: assinatura,
+     *  192x192 exato, decodificacao real e pixels do embutido
+     *  (squircle + glow, cantos transparentes). Null = valido. */
+    static String validateBuiltinIconFile(File file) {
+        if (file == null || !file.isFile() || file.length() == 0) {
+            return "arquivo vazio";
+        }
+        if (file.length() > IconPack.MAX_ICON_BYTES) {
+            return "grande demais (teto de 256 KB por icone)";
+        }
+        if (!IconPack.isPngMagic(readHead(file, 8))) {
+            return "nao e um PNG de verdade";
+        }
+        Bitmap bmp = null;
+        try {
+            bmp = BitmapFactory.decodeFile(file.getPath());
+            if (bmp == null) return "o Android nao conseguiu abrir a imagem";
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            if (w != IconPack.STANDARD_ICON_PX
+                    || h != IconPack.STANDARD_ICON_PX) {
+                return "precisa ser " + IconPack.STANDARD_ICON_PX
+                        + "x" + IconPack.STANDARD_ICON_PX + " px";
+            }
+            int[] pixels = new int[w * h];
+            bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+            if (!IconPack.builtinCartoonPixelsOk(pixels, w, h)) {
+                return "precisa de fundo transparente com cantos livres";
+            }
+            return null;
+        } catch (Exception | OutOfMemoryError e) {
+            return "o Android nao conseguiu abrir a imagem";
+        } finally {
+            if (bmp != null) bmp.recycle();
+        }
+    }
+
     /** O desenho novo substitui o pacote antigo do mesmo conjunto
      *  artístico (mesmo nome, versão anterior): some o repetido,
      *  quem estava em uso passa para o novo e pacotes baixados de
