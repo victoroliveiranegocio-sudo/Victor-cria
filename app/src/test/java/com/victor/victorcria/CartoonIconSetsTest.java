@@ -40,8 +40,8 @@ public final class CartoonIconSetsTest {
         int[] px = new int[n * n];
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
-                boolean inside = x >= 10 && x < n - 10
-                        && y >= 10 && y < n - 10;
+                boolean inside = x >= 6 && x < n - 6
+                        && y >= 6 && y < n - 6;
                 px[y * n + x] = inside ? 0xFF3366FF : 0x00000000;
             }
         }
