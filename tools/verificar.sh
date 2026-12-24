@@ -590,6 +590,13 @@ must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" Artist
 must "brilho na ajuda" "brilho vibrante de três cores análogas" TabsController.java
 must "artistico versao do desenho" "VERSION = 4" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
+must "cartoon padrao ultravioleta" "cartoon-ultravioleta" CartoonIconSets.java
+must "cartoon padrao rosa incandescente" "cartoon-rosa-incandescente" CartoonIconSets.java
+must "cartoon padrao coral ameixa" "cartoon-coral-ameixa" CartoonIconSets.java
+must "cartoon padrao sol laranja" "cartoon-sol-laranja" CartoonIconSets.java
+must "cartoon instala do asset embutido" "installCartoonSet" InstalledIconPacks.java
+must "cartoon validacao do embutido" "builtinCartoonPixelsOk" IconPack.java
+must "cartoon na loja" "CartoonIconSets" ThemeStore.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central

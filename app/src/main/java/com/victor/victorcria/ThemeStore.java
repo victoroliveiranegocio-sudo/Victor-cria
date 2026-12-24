@@ -1380,21 +1380,37 @@ final class ThemeStore {
      *  tamanho padrão, casado com as funções do app. */
     static void showArtisticSets(MainActivity host,
                                  Runnable dismissDialog) {
-        String[] items = new String[ArtisticIconSets.COUNT];
+        String[] items = new String[ArtisticIconSets.COUNT
+                + CartoonIconSets.COUNT];
         for (int i = 0; i < ArtisticIconSets.COUNT; i++) {
             ArtisticIconSets.Set set = ArtisticIconSets.SETS[i];
             items[i] = set.label + " — " + set.description;
         }
+        for (int i = 0; i < CartoonIconSets.COUNT; i++) {
+            CartoonIconSets.Set set = CartoonIconSets.SETS[i];
+            items[ArtisticIconSets.COUNT + i] =
+                    set.label + " — " + set.description;
+        }
         host.themedDialog()
-                .setTitle("Conjuntos artísticos predefinidos")
+                .setTitle("Conjuntos artísticos e cartoon predefinidos")
                 .setItems(items, (d, w) -> {
                     dismissDialog.run();
-                    runDownload(host, "artistico:" + w,
-                            "Gerando conjunto artístico…",
-                            () -> InstalledIconPacks
-                                    .installArtisticSet(host, w),
-                            "Ícones não instalados",
-                            "Conjunto artístico");
+                    if (w < ArtisticIconSets.COUNT) {
+                        runDownload(host, "artistico:" + w,
+                                "Gerando conjunto artístico…",
+                                () -> InstalledIconPacks
+                                        .installArtisticSet(host, w),
+                                "Ícones não instalados",
+                                "Conjunto artístico");
+                    } else {
+                        int cartoon = w - ArtisticIconSets.COUNT;
+                        runDownload(host, "cartoon:" + cartoon,
+                                "Instalando conjunto cartoon…",
+                                () -> InstalledIconPacks
+                                        .installCartoonSet(host, cartoon),
+                                "Ícones não instalados",
+                                "Conjunto cartoon");
+                    }
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();

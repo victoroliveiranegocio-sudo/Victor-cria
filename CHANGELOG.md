@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 3.42.0
+- Conjuntos cartoon padrão do app nas paletas Sky Gradients
+  15 ultravioleta, 04 rosa incandescente, 03 coral ameixa e
+  10 sol laranja: squircle em gradiente vivo, símbolo cartoon
+  redesenhado por função em vidro fosco branco, desenho
+  expandido e luz do gradiente vazando no fundo transparente,
+  cobrindo todas as funções (76), PNG 192x192 com o controle
+  de tamanho valendo sobre eles. Em "+ ícones" da loja,
+  junto aos conjuntos artísticos; instalar não aplica.
+
 ## 3.41.2
 - Paginacao de imagens colada e opaca, sem faixa fantasma,
   sem encolher, chrome sincronizado no deslize.

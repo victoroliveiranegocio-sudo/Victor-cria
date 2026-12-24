@@ -129,3 +129,27 @@ Na busca online (conjunto pronto, coleção ou link colado de site de ícones), 
 ## Conjuntos artísticos predefinidos
 
 Em "+ ícones" há conjuntos artísticos predefinidos inspirados no estilo associado a Samsung (silhueta cheia redonda e cor viva), Xiaomi (vidro quente em gradiente com reflexo), Apple (traço fino neutro, quase só contorno), RedMagic (angular cortado, neon vermelho/laranja), cartão vibrante (motivo solto na cor vibrante com brilhos), neon macinho (motivo solto na cor neon com sombra macia), vidro colorido (motivo rico e grande em faixas translúcidas de cores análogas que se mesclam onde se cruzam, com vazados de cor e brilho suave) e brilho vibrante (motivo rico e grande em gradiente vibrante de três cores análogas, com brilho colorido embaixo e luz macia por cima). Nenhum deles desenha caixa, cartão ou squircle em volta do ícone; o fundo continua transparente. É só inspiração de linguagem visual: cada conjunto tem desenho próprio por função — forma, preenchimento, cor e caráter distintos, não o mesmo glifo com filtro — sem ícone, logo, marca ou material proprietário de nenhuma delas. Reinstalar um conjunto substitui o pacote antigo dele; pacotes de sites de ícones ficam intactos. Um toque gera localmente (sem download) o pacote casado com todas as funções do app, como PNG de fundo transparente no tamanho padrão de 192×192, sem moldura atrás do glifo; aplicar continua sendo o toque no pacote na loja, combinando com qualquer tema.
+
+## Conjuntos cartoon padrão do app
+
+Em "+ ícones", junto aos conjuntos artísticos, há os conjuntos
+**cartoon padrão do app** nas paletas Sky Gradients escolhidas
+pelo usuário: **15 ultravioleta, 04 rosa incandescente, 03 coral
+ameixa e 10 sol laranja**. Desenho próprio por função (símbolo
+cartoon redesenhado em vidro fosco branco sobre squircle em
+gradiente vivo, sem símbolos por fora do desenho principal,
+desenho expandido e vazamento de luz nos tons do gradiente no
+fundo transparente), cobrindo todas as funções do catálogo
+(76, incluindo a casinha de início), em PNG 192×192 — o
+controle de aumento de tamanho dos ícones vale sobre eles como
+sobre os demais. Os pacotes viajam embutidos no app
+(`assets/icones-cartoon/*.b64`, o `.vcicones` em base64) e um
+toque instala localmente, sem download; aplicar continua sendo
+o toque no pacote na loja, combinando com qualquer tema.
+Reinstalar substitui o pacote antigo do mesmo conjunto.
+
+É a única exceção à regra do glifo solto: no conjunto embutido,
+o conjunto inteiro (squircle + brilho) é o ícone, validado pela
+regra própria do embutido (cantos transparentes, fundo
+transparente de verdade). Pacote externo continua recusado com
+moldura/caixinha atrás do glifo.
