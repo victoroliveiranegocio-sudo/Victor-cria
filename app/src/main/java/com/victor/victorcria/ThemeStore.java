@@ -300,6 +300,9 @@ final class ThemeStore {
             case "estilo-popup":
                 buildPopupStyle(host, box, refresh);
                 break;
+            case "estilo-menu":
+                buildMenuStyle(host, box, refresh);
+                break;
             case "cores":
                 ThemeDialogs.buildColorsSection(host, box, refresh);
                 break;
@@ -362,6 +365,11 @@ final class ThemeStore {
             addSectionButton(host, box, refresh, DIMENSIONS[d][0], summary,
                     "dim-" + d);
         }
+        addSectionButton(host, box, refresh,
+                "🌊 Estilo do menu",
+                MenuChromePolicy.menuStyleName(
+                        Appearance.menuStyle),
+                "estilo-menu");
         addSectionButton(host, box, refresh,
                 "🪟 Estilo do menu popup",
                 MenuChromePolicy.popupStyleName(
@@ -447,6 +455,58 @@ final class ThemeStore {
             chip.setOnClickListener(v -> {
                 if (Appearance.popupStyle == style) return;
                 Appearance.setPopupStyle(host, style);
+                if (livePreview != null) {
+                    livePreview.syncWithApplied();
+                }
+                host.render();
+                refresh.run();
+            });
+            box.addView(chip);
+        }
+    }
+
+    /** Estilo do menu: dimensao mesclavel — atual (tela
+     *  total + popup) ou VICTOR 001, rodape ondulado com
+     *  gradiente de transparencia real, abas lado a lado e
+     *  a selecionada subindo em bolha com o recorte
+     *  deslizando atras. Previa ao vivo a esquerda mostra
+     *  o rodape no estilo escolhido; vale na hora. */
+    private static void buildMenuStyle(MainActivity host,
+            LinearLayout box, Runnable refresh) {
+        Appearance.load(host);
+        box.addView(host.text("Estilo do menu",
+                17.0f, Ui.TEXT, true));
+        box.addView(host.text(
+                "Mescla com tema, cor, fonte e ícones atuais. "
+                        + "O padrão continua sendo o atual.",
+                12.5f, Ui.TEXT_DIM, false));
+        String[] names = {
+                MenuChromePolicy.menuStyleName(
+                        MenuChromePolicy.MENU_CURRENT),
+                MenuChromePolicy.menuStyleName(
+                        MenuChromePolicy.MENU_WAVE_FOOTER)};
+        String[] descs = {
+                "Tela total, submenus no popup",
+                "Rodapé ondulado: abas lado a lado, "
+                        + "selecionada sobe em bolha"};
+        for (int i = 0; i < names.length; i++) {
+            final int style = i;
+            boolean selected = Appearance.menuStyle == style;
+            Button chip = host.chip(
+                    (selected ? "✓ " : "") + names[i]
+                            + " · " + descs[i], selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10), host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10));
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = host.dp(8);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                if (Appearance.menuStyle == style) return;
+                Appearance.setMenuStyle(host, style);
                 if (livePreview != null) {
                     livePreview.syncWithApplied();
                 }

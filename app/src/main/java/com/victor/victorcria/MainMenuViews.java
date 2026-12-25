@@ -850,6 +850,9 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "geracao-ia")));
                 a.add(new MenuAction("Tela de início", false,
                         () -> ThemeStore.openSection(host, "dim-6")));
+                a.add(new MenuAction("🌊  Estilo do menu", false,
+                        () -> ThemeStore.openSection(host,
+                                "estilo-menu")));
                 a.add(new MenuAction("🪟  Estilo do menu popup", false,
                         () -> ThemeStore.openSection(host,
                                 "estilo-popup")));
@@ -885,6 +888,12 @@ final class MainMenuViews {
                 break;
             default: // Ajuda e demais: tela cheia vem do global abaixo
                 break;
+        }
+        // VICTOR 001: sem painel, reordenar as abas do rodape
+        // continua alcancavel pelo submenu (camada interna)
+        if (MenuChromePolicy.waveFooter(Appearance.menuStyle)) {
+            a.add(new MenuAction("≡  Reordenar abas", false,
+                    () -> showMainMenu(host)));
         }
         // global útil em qualquer tela (a Loja de temas é aba do
         // menu agora, não função espalhada no submenu das outras)
@@ -1024,7 +1033,10 @@ final class MainMenuViews {
         // popup estreito e longo, só submenus: largura da
         // regra pura, altura quase a tela toda
         int popupW = MenuNavigation.submenuWidthDp(screenWDp);
-        int popupH = MenuNavigation.submenuMaxHeightDp(screenHDp);
+        // enquadrado na tela: margens cabem dentro da
+        // altura, sem cortar em cima nem embaixo
+        int popupH = MenuChromePolicy.popupFrameHeightDp(
+                screenHDp, 10, 12);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),

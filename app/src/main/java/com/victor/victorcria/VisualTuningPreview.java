@@ -243,7 +243,7 @@ final class VisualTuningPreview extends View {
         // popup 7 + popup + transicao 9 + respiro final
         return 31f + 2.5f + recentArea + 11f + 4f + btnH + 4f
                 + rowH + 4f + 7f + 15f + 4f + 7f + popupH
-                + 4f + 9f + 5f;
+                + 4f + 7f + 13f + 4f + 9f + 5f;
     }
 
 
@@ -661,6 +661,66 @@ final class VisualTuningPreview extends View {
                 popupX + popupW - u(navDp) * unit / 2f - 2 * unit,
                 cy - u(navDp) * unit / 2f, navDp);
         y = cy + 4 * unit + gap;
+
+        // Estilo do menu: VICTOR 001 mostra o rodape
+        // ondulado (gradiente real, ondulacoes, bolha da
+        // selecionada); atual mostra a tela total com ☰.
+        text("Menu · " + MenuChromePolicy
+                        .menuStyleName(Appearance.menuStyle),
+                pad, y + 4 * unit, 4.2f * unit, textColor, true);
+        y += 7 * unit;
+        if (MenuChromePolicy.waveFooter(Appearance.menuStyle)) {
+            float barY = y;
+            float barH = 13 * unit;
+            int body = ColorUtil.blend(surface, accent, 0.16f);
+            for (int i = 0; i < 4; i++) {
+                float fy = i / 3f;
+                fill(pad, barY + barH * fy, 90 * unit,
+                        barH / 3f + unit, 0,
+                        ColorUtil.withAlpha(body,
+                                MenuChromePolicy
+                                        .footerGradientAlpha(fy)));
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = 0; i < 2; i++) {
+                paint.setStrokeWidth((1.6f - i * 0.5f) * unit);
+                paint.setColor(ColorUtil.withAlpha(
+                        i == 0 ? Ui.ACCENT_COMP
+                                : Ui.ACCENT_PARTNER_COMP,
+                        StartScreenPolicy.WAVE_ALPHAS[i]));
+                android.graphics.Path wave =
+                        new android.graphics.Path();
+                float wy = barY + (2.2f + i * 1.8f) * unit;
+                wave.moveTo(pad, wy);
+                wave.cubicTo(pad + 25 * unit, wy - 1.6f * unit,
+                        pad + 55 * unit, wy + 1.6f * unit,
+                        pad + 90 * unit, wy);
+                canvasRef.drawPath(wave, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            int[] waveGlyphs = {AppIcons.IMAGE, AppIcons.FOLDER,
+                    AppIcons.BOARD, AppIcons.PALETTE};
+            float stepW = 90 * unit / 4f;
+            for (int i = 0; i < waveGlyphs.length; i++) {
+                float cx = pad + stepW * i + stepW / 2f;
+                float waveCy = barY + barH - 4.6f * unit
+                        - (i == 1 ? 2.6f * unit : 0f);
+                if (i == 1) {
+                    paint.setColor(accent);
+                    canvasRef.drawCircle(cx, waveCy, 4.4f * unit,
+                            paint);
+                }
+                icon(waveGlyphs[i], cx, waveCy, 26);
+            }
+            y += barH + 4 * unit + gap;
+        } else {
+            icon(AppIcons.MENU, originX + 92 * unit,
+                    y + 5 * unit, 30);
+            text("Tela total, popup de submenus", pad,
+                    y + 6 * unit, 3.8f * unit, subColor, false);
+            y += 13 * unit + 4 * unit + gap;
+        }
 
         // Transicao escolhida: nome + pose de entrada da
         // regra real (deslocamento/escala/alfa) num mini

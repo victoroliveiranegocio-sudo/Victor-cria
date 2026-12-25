@@ -2053,6 +2053,10 @@ public class MainActivity extends Activity {
             animateContentTransition(this.pendingTransitionDirection,
                     this.pendingTransitionHeavy, this.pendingTransitionSoft);
         }
+        // VICTOR 001: rodape ondulado acompanha a tela
+        // (some em site/PDF/imagem/tela cheia/selecao e na
+        // tela inicial; no estilo atual nao existe)
+        WaveMenuBar.sync(this);
     }
 
     private void renderNow() {
@@ -2814,6 +2818,8 @@ public class MainActivity extends Activity {
 
     void refreshFloatingThemeSurfaces() {
         ThemeApplier.refreshFloating(this);
+        // VICTOR 001 acompanha tema/tamanho na hora
+        WaveMenuBar.sync(this);
     }
 
     void saveTheme(String bg, String surface, String accent) {

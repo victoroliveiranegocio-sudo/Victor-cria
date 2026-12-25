@@ -1267,6 +1267,21 @@ check "revista sem refill pdf morto" "refillReaderStrip" ReaderController.java
 check "revista sem veu rodape morto" "navAlpha" FrostedGlass.java
 check "revista sem dots por imagem" "h.dots" ImageFeedAdapter.java
 check "revista sem menu centro inferior" "bottomMenuButton" MainActivity.java
+# VICTOR 001: estilo de menu rodape ondulado (2026-12-25)
+# nomeacao dele: tema/estilo que ele pede para adicionar
+# chama VICTOR + numero em sequencia (001, 002...)
+must "VICTOR 001 nome do estilo" "VICTOR 001" MenuChromePolicy.java
+must "VICTOR 001 secao loja" "Estilo do menu" ThemeStore.java
+must "VICTOR 001 submenu loja" "estilo-menu" MainMenuViews.java
+must "VICTOR 001 persistido" "menu_style" Appearance.java
+must "VICTOR 001 backup" "menu_style" BackupUtil.java
+must "VICTOR 001 rodape gradiente real" "footerGradientAlpha" WaveMenuBar.java
+must "VICTOR 001 recorte desliza" "notchCenter" WaveMenuBar.java
+must "VICTOR 001 nome aba topo esquerdo" "vc-wave-title" WaveMenuBar.java
+must "VICTOR 001 sync render" "WaveMenuBar.sync(this)" MainActivity.java
+must "VICTOR 001 hero desce esmaecendo" "acima das ondulacoes" SplashScreen.java
+must "VICTOR 001 previa loja" "menuStyleName(Appearance.menuStyle)" VisualTuningPreview.java
+must "popup enquadrado sem corte" "popupFrameHeightDp" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

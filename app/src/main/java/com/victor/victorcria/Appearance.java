@@ -122,6 +122,9 @@ final class Appearance {
     // (0 atual mesclado, 1 vidro fosco translucido); trocar
     // nao desmonta tema, cor, fonte nem icones em uso
     static int popupStyle = MenuChromePolicy.POPUP_CURRENT;
+    // estilo do menu: dimensao mesclavel da loja (0 atual,
+    // 1 rodape ondulado); padrao atual preservado
+    static int menuStyle = MenuChromePolicy.MENU_CURRENT;
     // ajustes finos da loja: menu separado das abas/menus;
     // saturação só da interface (mídia continua fiel)
     static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
@@ -193,6 +196,9 @@ final class Appearance {
             popupStyle = MenuChromePolicy.clampPopupStyle(
                     p.getInt("popup_style",
                             MenuChromePolicy.POPUP_CURRENT));
+            menuStyle = MenuChromePolicy.clampMenuStyle(
+                    p.getInt("menu_style",
+                            MenuChromePolicy.MENU_CURRENT));
             navIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("nav_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
@@ -228,6 +234,7 @@ final class Appearance {
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
                     .putInt("popup_style", popupStyle)
+                    .putInt("menu_style", menuStyle)
                     .putInt("nav_icon_percent", navIconPercent)
                     .putInt("tab_icon_percent", tabIconPercent)
                     .putInt("recent_icon_percent", recentIconPercent)
@@ -613,6 +620,11 @@ final class Appearance {
     /** Estilo do popup nao desmonta o tema aplicado. */
     static void setPopupStyle(Context ctx, int style) {
         popupStyle = MenuChromePolicy.clampPopupStyle(style);
+        save(ctx);
+    }
+
+    static void setMenuStyle(Context ctx, int style) {
+        menuStyle = MenuChromePolicy.clampMenuStyle(style);
         save(ctx);
     }
 

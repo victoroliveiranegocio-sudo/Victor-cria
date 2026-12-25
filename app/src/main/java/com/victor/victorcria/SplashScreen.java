@@ -759,6 +759,9 @@ final class SplashScreen {
 
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
             splash.bringToFront();
+            // VICTOR 001: na tela inicial o rodape ondulado
+            // nao aparece; ele nasce ao entrar na aba
+            WaveMenuBar.sync(host);
 
             final boolean[] dismissed = {false};
             final boolean[] panelOpen = {false};
@@ -1003,7 +1006,7 @@ final class SplashScreen {
                     host.afterSplash = null;
                     host.mainHandler.postDelayed(r, Motion.delay(450L));
                 }
-                TransitionAnim.applyExit(host, splash, -1, false, () -> {
+                Runnable removeSplash = () -> {
                     if (splash.getParent() instanceof ViewGroup) {
                         ((ViewGroup) splash.getParent()).removeView(splash);
                     }
@@ -1012,7 +1015,39 @@ final class SplashScreen {
                         host.splashBackdropView = null;
                         host.splashVeil = null;
                     }
-                });
+                };
+                if (MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)
+                        && TransitionAnim.enabled(host)) {
+                    // VICTOR 001: o que ha acima das ondulacoes
+                    // desliza para baixo esmaecendo ate sumir,
+                    // dando lugar a aba com o rodape ondulado
+                    long dur = Motion.duration(Motion.TAB_BASE_MS);
+                    View[] aboveWaves = {cover, photo, who,
+                            heroRecents, appName, versionText,
+                            panel};
+                    for (View v : aboveWaves) {
+                        v.animate().cancel();
+                        v.animate().translationY(host.dp(140))
+                                .alpha(0f).setDuration(dur)
+                                .setInterpolator(MotionCurves.IN)
+                                .start();
+                    }
+                    hero.animate().alpha(0f).setDuration(dur)
+                            .setInterpolator(MotionCurves.IN).start();
+                    waves.animate().translationY(host.dp(60))
+                            .alpha(0f).setDuration(dur)
+                            .setInterpolator(MotionCurves.IN).start();
+                    footer.animate().translationY(host.dp(60))
+                            .alpha(0f).setDuration(dur)
+                            .setInterpolator(MotionCurves.IN).start();
+                    splash.animate().alpha(0f).setDuration(dur)
+                            .setInterpolator(MotionCurves.IN)
+                            .withEndAction(removeSplash).start();
+                } else {
+                    TransitionAnim.applyExit(host, splash, -1,
+                            false, removeSplash);
+                }
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
 
@@ -1121,7 +1156,12 @@ final class SplashScreen {
             }
 
             footerBtn[0].setOnClickListener(v -> {
-                if (!panelOpen[0]) {
+                if (MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)) {
+                    // VICTOR 001: sem painel; entra direto
+                    dismiss.accept(MainActivity.TAB_THEME_STORE,
+                            false);
+                } else if (!panelOpen[0]) {
                     openPanel.accept(MainActivity.TAB_THEME_STORE);
                 }
             });
@@ -1129,7 +1169,13 @@ final class SplashScreen {
                 // 1o toque abre as abas; 2o toque volta a tela
                 // inicial (fecha o painel) — nunca entra na
                 // aba selecionada (caia em Pastas sem pedir)
-                if (StartScreenPolicy.menuTapAction(panelOpen[0])
+                if (MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)) {
+                    // VICTOR 001: Menu desliza o hero para
+                    // baixo e revela a aba com o rodape
+                    dismiss.accept(selected[0], false);
+                } else if (StartScreenPolicy.menuTapAction(
+                        panelOpen[0])
                         == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO) {
                     closePanel.run();
                 } else {
@@ -1149,11 +1195,45 @@ final class SplashScreen {
 
             refreshFooter.run();
             if (hub) {
-                // hub entra na transicao escolhida sobre a tela
-                // atual, no mesmo relogio das abas
-                TransitionAnim.applyEnter(host, splash, 1, false);
-                if (startWithPanel) {
-                    splash.post(() -> openPanel.accept(selected[0]));
+                if (MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)
+                        && TransitionAnim.enabled(host)) {
+                    // VICTOR 001 reverso: o conteudo acima das
+                    // ondulacoes sobe esmaecendo de volta
+                    long dur = Motion.duration(Motion.TAB_BASE_MS);
+                    View[] aboveWaves = {cover, photo, who,
+                            heroRecents, appName, versionText};
+                    splash.setAlpha(0f);
+                    for (View v : aboveWaves) {
+                        v.setTranslationY(host.dp(140));
+                        v.setAlpha(0f);
+                        v.animate().translationY(0f).alpha(1f)
+                                .setDuration(dur)
+                                .setInterpolator(MotionCurves.OUT)
+                                .start();
+                    }
+                    waves.setTranslationY(host.dp(60));
+                    waves.setAlpha(0f);
+                    waves.animate().translationY(0f).alpha(1f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT).start();
+                    footer.setTranslationY(host.dp(60));
+                    footer.setAlpha(0f);
+                    footer.animate().translationY(0f).alpha(1f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT).start();
+                    splash.animate().alpha(1f).setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT).start();
+                } else {
+                    // hub entra na transicao escolhida sobre a
+                    // tela atual, no mesmo relogio das abas
+                    TransitionAnim.applyEnter(host, splash, 1, false);
+                    if (startWithPanel
+                            && !MenuChromePolicy.waveFooter(
+                                    Appearance.menuStyle)) {
+                        splash.post(() -> openPanel.accept(
+                                selected[0]));
+                    }
                 }
             }
 

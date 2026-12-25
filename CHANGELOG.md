@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.44.0
+- Estilo de menu VICTOR 001 na Loja: rodapé ondulado
+  com gradiente real e bolha; popup enquadrado.
+
 ## 3.43.2
 - Sem botão de menu no centro inferior; retorno pela
   casinha nos submenus. Auditoria de detalhes no lote.
