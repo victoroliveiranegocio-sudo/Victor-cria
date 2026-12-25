@@ -28,8 +28,16 @@ public final class MenuChromePolicyTest {
         ok(MenuChromePolicy.waveBarVisible(1, true, false,
                 false, false),
                 "rodape substitui botoes do hero");
-        ok(MenuChromePolicy.waveSelected(true, 3, -1) == -1,
-                "hero sem previa: capa normal");
+        ok(MenuChromePolicy.waveSelected(true, 3, -1)
+                == MenuChromePolicy.WAVE_HOME,
+                "hero sem previa: casinha selecionada");
+        ok(MenuChromePolicy.waveTapAction(true, 5,
+                MenuChromePolicy.WAVE_HOME)
+                == MenuChromePolicy.WAVE_TAP_HOME,
+                "casinha do rodape volta ao inicio");
+        ok(MenuChromePolicy.waveExpandFraction(0f) == 0f
+                && MenuChromePolicy.waveExpandFraction(1f) == 1f,
+                "expansao/reverso pontas suaves");
         ok(MenuChromePolicy.waveSelected(true, 3, 5) == 5,
                 "hero seleciona aba em previa");
         ok(MenuChromePolicy.waveSelected(false, 3, 5) == 3,

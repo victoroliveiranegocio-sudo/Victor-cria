@@ -38,22 +38,23 @@ final class MenuChromePolicy {
                 ? "VICTOR 001" : "Atual";
     }
 
-    // VICTOR 001 no hero: o rodape substitui os 3 botoes
-    // (Loja/Menu/Backup) e a casinha central saiu por
-    // redundancia — retorno a tela inicial e a casinha no
-    // canto inferior direito do popup de submenus, como ja
-    // era. No hero, tocar/deslizar ate uma aba so mostra a
-    // previa dela no espaco da capa; tocar de novo no mesmo
-    // icone entra, com a previa expandindo para a tela toda.
+    // VICTOR 001: rodape substitui os 3 botoes do hero e
+    // comeca pela casinha (inicio), como ele pediu de volta
+    // no video de 25/12: sem previa a casinha e a
+    // selecionada; tocar/deslizar ate uma aba mostra o
+    // conteudo real dela no espaco da capa; tocar de novo
+    // entra expandindo; casinha retorna a tela inicial com
+    // a animacao reversa (encolhe ate a previa).
+    static final int WAVE_HOME = -2;
     static final int WAVE_TAP_PREVIEW = 0;
     static final int WAVE_TAP_ENTER = 1;
     static final int WAVE_TAP_SWITCH = 2;
+    static final int WAVE_TAP_HOME = 3;
 
-    /** Selecionado do rodape: no hero e a aba em previa
-     *  (-1 = nenhuma, capa normal); fora dele, a aba em uso. */
     static int waveSelected(boolean splash, int tab,
             int previewTab) {
-        return splash ? previewTab : tab;
+        if (!splash) return tab;
+        return previewTab >= 0 ? previewTab : WAVE_HOME;
     }
 
     /** Toque no icone do rodape: hero sem previa daquela
@@ -61,9 +62,17 @@ final class MenuChromePolicy {
      *  (segundo toque); dentro de uma aba = trocar direto. */
     static int waveTapAction(boolean splash, int previewTab,
             int tab) {
+        if (tab == WAVE_HOME) return WAVE_TAP_HOME;
         if (!splash) return WAVE_TAP_SWITCH;
         return tab == previewTab
                 ? WAVE_TAP_ENTER : WAVE_TAP_PREVIEW;
+    }
+
+    /** Fracao da expansao/reverso da previa (suave nas
+     *  duas pontas, um relogio so a 1x). */
+    static float waveExpandFraction(float t) {
+        float u = Math.max(0f, Math.min(1f, t));
+        return u * u * (3f - 2f * u);
     }
 
     /** Escala vertical da expansao da previa da capa ate a

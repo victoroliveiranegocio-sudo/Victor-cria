@@ -172,6 +172,9 @@ public class MainActivity extends Activity {
     // previa da aba no espaco da capa; segundo toque no
     // mesmo icone entra nela expandindo a previa
     int wavePreviewTab = -1;
+    // aba de onde voltou a tela inicial: a previa dela
+    // nasce expandida e encolhe (reverso da expansao)
+    int waveReverseTab = -1;
     java.util.function.Consumer<Integer> wavePreviewAction = null;
     java.util.function.Consumer<Integer> waveEnterTab = null;
     // abertura rastreável ao app atual: menu em tela cheia já
@@ -3738,6 +3741,11 @@ public class MainActivity extends Activity {
     /** Voltar da raiz: hero da nova tela inicial como base;
      *  voltar dele pede a confirmacao de saida. */
     void showStartHubBase() {
+        if (!this.splashShowing
+                && MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)) {
+            this.waveReverseTab = this.tab;
+        }
         SplashScreen.showHub(this, this.root, this.store,
                 StartScreenPolicy.MODE_HUB_BASE, false);
     }

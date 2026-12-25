@@ -59,9 +59,54 @@ final class WaveMenuBar {
     private static int shownTab = -1;
     private static float notchX = -1f;
     private static ValueAnimator animator;
-    private static int bubbleTab = -1;
+    private static int bubbleTab = -999;
     private static boolean userSliding;
     private static int slideToken;
+    private static int prevTab = -999;
+    private static android.graphics.drawable.GradientDrawable
+            bubbleDrawable;
+    // retratos reais das abas visitadas: a previa no espaco
+    // da capa mostra o conteudo de verdade da aba, nao um
+    // resumo; capturados fora do caminho da animacao
+    private static final java.util.Map<Integer,
+            android.graphics.Bitmap> snapshots =
+            new java.util.HashMap<>();
+    private static int captureToken;
+
+    static android.graphics.Bitmap snapshotFor(int tab) {
+        return snapshots.get(tab);
+    }
+
+    private static void scheduleCapture(MainActivity host) {
+        if (host.splashShowing || host.contentFrame == null
+                || host.contentFrame.getWidth() <= 0) return;
+        final int tab = host.tab;
+        final int token = ++captureToken;
+        host.contentFrame.postDelayed(() -> {
+            if (token != captureToken || host.splashShowing
+                    || host.tab != tab
+                    || host.contentFrame.getWidth() <= 0) return;
+            try {
+                int w = 540;
+                int h = Math.max(1, Math.round(w
+                        * (float) host.contentFrame.getHeight()
+                        / host.contentFrame.getWidth()));
+                android.graphics.Bitmap bmp =
+                        android.graphics.Bitmap.createBitmap(
+                                w, h, android.graphics.Bitmap
+                                        .Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                c.scale((float) w
+                        / host.contentFrame.getWidth(),
+                        (float) h
+                        / host.contentFrame.getHeight());
+                host.contentFrame.draw(c);
+                android.graphics.Bitmap old =
+                        snapshots.put(tab, bmp);
+                if (old != null && old != bmp) old.recycle();
+            } catch (Exception ignored) { }
+        }, 700L);
+    }
 
     /** Fundo do rodapé: gradiente de transparência real
      *  (some no topo, corpo no fim), recorte ondulado que
@@ -242,6 +287,7 @@ final class WaveMenuBar {
             // por cima dele, previa da aba na capa
             bar.bringToFront();
         }
+        scheduleCapture(host);
         int sel = MenuChromePolicy.waveSelected(
                 host.splashShowing, host.tab,
                 host.wavePreviewTab);
@@ -255,7 +301,38 @@ final class WaveMenuBar {
         bar.setTag("vc-wave-menu");
         backdrop = new Backdrop(host);
         bar.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
-        scroll = new HorizontalScrollView(host);
+        scroll = new HorizontalScrollView(host) {
+            @Override protected void onScrollChanged(
+                    int l, int t, int oldl, int oldt) {
+                super.onScrollChanged(l, t, oldl, oldt);
+                if (userSliding && host.splashShowing) {
+                    // previa acompanha o dedo: aba mais perto
+                    // do centro vira a previa na hora, sem
+                    // esperar assentar
+                    int center = l + getWidth() / 2;
+                    int best = -999;
+                    int bestDist = Integer.MAX_VALUE;
+                    for (java.util.Map.Entry<Integer, Button> e
+                            : buttons.entrySet()) {
+                        View cell = (View) e.getValue()
+                                .getParent();
+                        if (cell == null) continue;
+                        int c = cell.getLeft()
+                                + cell.getWidth() / 2;
+                        int d = Math.abs(c - center);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = e.getKey();
+                        }
+                    }
+                    if (best != -999
+                            && best != host.wavePreviewTab
+                            && host.wavePreviewAction != null) {
+                        host.wavePreviewAction.accept(best);
+                    }
+                }
+            }
+        };
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         // deslizar a fileira no hero: ao assentar, a aba que
@@ -345,16 +422,21 @@ final class WaveMenuBar {
         row.removeAllViews();
         buttons.clear();
         labels.clear();
-        bubbleTab = -1;
+        bubbleTab = -999;
+        prevTab = -999;
         notchX = -1f;
         java.util.List<Integer> order =
-                MainMenuViews.menuOrder(host);
-        // sem casinha no rodape: retorno a tela inicial e a
-        // casinha no canto inferior direito dos submenus
+                new java.util.ArrayList<>();
+        // casinha no inicio do rodape, para selecionar a
+        // tela inicial (pedido dele no video de 25/12)
+        order.add(MenuChromePolicy.WAVE_HOME);
+        order.addAll(MainMenuViews.menuOrder(host));
         for (int tab : order) {
             final int t = tab;
-            String glyph = TabLabels.TAB_LABELS[t];
-            String name = TabLabels.tabName(t);
+            String glyph = t == MenuChromePolicy.WAVE_HOME
+                    ? "\uD83C\uDFE0" : TabLabels.TAB_LABELS[t];
+            String name = t == MenuChromePolicy.WAVE_HOME
+                    ? "In\u00EDcio" : TabLabels.tabName(t);
             LinearLayout cell = new LinearLayout(host);
             cell.setOrientation(1);
             cell.setGravity(Gravity.CENTER_HORIZONTAL
@@ -372,6 +454,17 @@ final class WaveMenuBar {
                             selectedReqDp()),
                     false);
             btn.setOnClickListener(v -> {
+                if (t == MenuChromePolicy.WAVE_HOME) {
+                    if (host.splashShowing) {
+                        if (host.wavePreviewAction != null) {
+                            host.wavePreviewAction.accept(
+                                    MenuChromePolicy.WAVE_HOME);
+                        }
+                    } else {
+                        host.showStartHubBase();
+                    }
+                    return;
+                }
                 if (host.splashShowing) {
                     // hero: 1o toque previa na capa, 2o toque
                     // no mesmo icone entra expandindo a previa
@@ -477,14 +570,6 @@ final class WaveMenuBar {
     private static void select(MainActivity host, int tab,
             boolean animate) {
         if (bar == null) return;
-        if (tab < 0) {
-            // hero sem previa: capa normal, nenhuma bolha
-            if (animator != null) animator.cancel();
-            applySelection(host, -1,
-                    notchX < 0 ? bar.getWidth() / 2f : notchX,
-                    0f);
-            return;
-        }
         Button target = buttons.get(tab);
         if (target == null) return;
         bar.post(() -> {
@@ -492,44 +577,61 @@ final class WaveMenuBar {
             View cell = (View) target.getParent();
             float cellCenter = cell.getLeft()
                     + cell.getWidth() / 2f;
-            // rola a fileira para a selecionada caber inteira
             int viewW = scroll.getWidth();
             int want = Math.round(cellCenter - viewW / 2f);
             int maxScroll = Math.max(0, row.getWidth() - viewW);
             want = Math.max(0, Math.min(maxScroll, want));
-            if (animate && TransitionAnim.enabled(host)) {
-                scroll.smoothScrollTo(want, 0);
-            } else {
-                scroll.scrollTo(want, 0);
+            // UM relogio so: rolagem da fileira, recorte,
+            // bolha e subida/descida dos icones andam juntos
+            // no mesmo quadro e na mesma curva suave (antes
+            // smoothScrollTo tinha relogio proprio, o post
+            // atrasava e a bolha trocava de corte seco no
+            // meio — era a falta de fluidez do video dele)
+            final int fromScroll = scroll.getScrollX();
+            final int toScroll = want;
+            final int fromTab = prevTab;
+            if (animator != null) animator.cancel();
+            if (!animate || !TransitionAnim.enabled(host)) {
+                scroll.scrollTo(toScroll, 0);
+                applySelection(host, tab,
+                        cellCenter - toScroll + scroll.getLeft(),
+                        1f, fromTab);
+                prevTab = tab;
+                return;
             }
-            final int scrollTo = want;
-            bar.post(() -> {
-                float center = cellCenter - scrollTo
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(
+                    Motion.duration(Motion.TAB_BASE_MS));
+            animator.setInterpolator(MotionCurves.OUT);
+            animator.addUpdateListener(a -> {
+                float t = (Float) a.getAnimatedValue();
+                float smooth = MenuChromePolicy
+                        .waveExpandFraction(t);
+                int sx = Math.round(fromScroll
+                        + (toScroll - fromScroll) * smooth);
+                scroll.scrollTo(sx, 0);
+                // recorte/bolha colados no centro real da
+                // celula durante toda a deslizada (1:1)
+                float center = cellCenter - sx
                         + scroll.getLeft();
+                // durante a viagem o recorte interpola entre
+                // a posicao anterior e a celula, sem salto
                 float from = notchX < 0 ? center : notchX;
-                if (animator != null) animator.cancel();
-                if (!animate || !TransitionAnim.enabled(host)) {
-                    applySelection(host, tab, center, 1f);
-                    return;
-                }
-                animator = ValueAnimator.ofFloat(0f, 1f);
-                animator.setDuration(
-                        Motion.duration(Motion.TAB_BASE_MS));
-                animator.setInterpolator(MotionCurves.OUT);
-                animator.addUpdateListener(a -> {
-                    float t = (Float) a.getAnimatedValue();
-                    applySelection(host, tab,
-                            MenuChromePolicy.notchCenter(
-                                    from, center, t),
-                            MenuChromePolicy.bubbleLift(t));
-                });
-                animator.start();
+                float shown = t >= 1f ? center
+                        : MenuChromePolicy.notchCenter(
+                                from, center,
+                                Math.min(1f, t * 1.6f));
+                applySelection(host, tab, shown,
+                        MenuChromePolicy.bubbleLift(t),
+                        fromTab);
+                if (t >= 1f) prevTab = tab;
             });
+            animator.start();
         });
     }
 
     private static void applySelection(MainActivity host,
-            int tab, float center, float lift) {
+            int tab, float center, float lift, int fromTab) {
         notchX = center;
         if (backdrop != null) {
             backdrop.notchCenterPx = center;
@@ -538,34 +640,39 @@ final class WaveMenuBar {
         for (java.util.Map.Entry<Integer, Button> e
                 : buttons.entrySet()) {
             boolean sel = e.getKey() == tab;
+            boolean was = e.getKey() == fromTab && !sel;
             Button btn = e.getValue();
-            float up = tab < 0 ? 0f : sel ? lift : 1f - lift;
+            // so a que entra sobe e a que sai desce, no
+            // mesmo relogio; as outras ficam assentadas
+            float up = sel ? lift : was ? 1f - lift : 0f;
             btn.setTranslationY(-host.dp(LIFT_DP) * up);
-            // sem escala por cima: ela vazava da celula e
-            // cortava o icone; a selecionada ja e maior
-            // pelo icone/bolha contidos da regra
-            // bolha do estilo: círculo na cor de destaque
-            // atrás do ícone que subiu; sem caixa nas outras
-            if (sel && lift > 0.5f && bubbleTab != tab) {
+            if (sel && bubbleTab != tab) {
                 bubbleTab = tab;
-                android.graphics.drawable.GradientDrawable d =
-                        new android.graphics.drawable
-                                .GradientDrawable();
-                d.setShape(android.graphics.drawable
-                        .GradientDrawable.OVAL);
-                d.setColor(Ui.ACCENT);
-                btn.setBackground(d);
+                bubbleDrawable = new android.graphics.drawable
+                        .GradientDrawable();
+                bubbleDrawable.setShape(android.graphics
+                        .drawable.GradientDrawable.OVAL);
+                bubbleDrawable.setColor(Ui.ACCENT);
+                btn.setBackground(bubbleDrawable);
                 applyWaveIcon(host, btn,
-                        TabLabels.TAB_LABELS[tab],
+                        tab == MenuChromePolicy.WAVE_HOME
+                                ? "\uD83C\uDFE0"
+                                : TabLabels.TAB_LABELS[tab],
                         MenuChromePolicy.waveIconDp(true,
                                 selectedReqDp(),
                                 selectedReqDp()),
                         true);
-            } else if (!sel && bubbleTab == e.getKey()) {
-                bubbleTab = -1;
+            }
+            if (sel && bubbleDrawable != null) {
+                bubbleDrawable.setAlpha(Math.round(
+                        255f * Math.max(0.25f, lift)));
+            }
+            if (was && lift >= 1f) {
                 btn.setBackground(UiChrome.iconOnlyBg());
                 applyWaveIcon(host, btn,
-                        TabLabels.TAB_LABELS[e.getKey()],
+                        e.getKey() == MenuChromePolicy.WAVE_HOME
+                                ? "\uD83C\uDFE0"
+                                : TabLabels.TAB_LABELS[e.getKey()],
                         MenuChromePolicy.waveIconDp(false,
                                 Design.navIconDp(false,
                                         Appearance.navIconPercent),
@@ -573,7 +680,9 @@ final class WaveMenuBar {
                         false);
             }
             btn.setContentDescription(
-                    TabLabels.tabName(e.getKey())
+                    (e.getKey() == MenuChromePolicy.WAVE_HOME
+                            ? "In\u00EDcio"
+                            : TabLabels.tabName(e.getKey()))
                     + (sel ? ", selecionada" : ""));
             TextView label = labels.get(e.getKey());
             if (label != null) {
@@ -584,4 +693,5 @@ final class WaveMenuBar {
             }
         }
     }
+
 }

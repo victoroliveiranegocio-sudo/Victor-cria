@@ -784,8 +784,7 @@ final class VisualTuningPreview extends View {
                 canvasRef.drawPath(wave, paint);
             }
             paint.setStyle(Paint.Style.FILL);
-            // sem casinha no rodape, como no real: retorno
-            // e a casinha no canto dos submenus
+            // casinha no inicio do rodape, como no real
             int[] waveGlyphs = {AppIcons.IMAGE, AppIcons.FOLDER,
                     AppIcons.BOOK, AppIcons.BOARD,
                     AppIcons.PALETTE};

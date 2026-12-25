@@ -1292,14 +1292,18 @@ must "VICTOR 001 icone linha/branco bolha" "applyWaveIcon" WaveMenuBar.java
 must "VICTOR 001 rodape visivel sobre hero" "SPLASH_ELEVATION_DP + 4" WaveMenuBar.java
 must "VICTOR 001 barra clara do video" "barra branca/clara como no video" WaveMenuBar.java
 must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
-check "VICTOR 001 sem casinha centro rodape" "WAVE_HOME" WaveMenuBar.java
-check "VICTOR 001 sem casinha centro politica" "waveHomeIndex" MenuChromePolicy.java
+must "VICTOR 001 casinha inicio rodape" "WAVE_HOME" WaveMenuBar.java
+must "VICTOR 001 casinha politica" "WAVE_TAP_HOME" MenuChromePolicy.java
+must "VICTOR 001 um relogio so rodape" "UM relogio so" WaveMenuBar.java
+must "VICTOR 001 previa conteudo real" "snapshotFor" SplashScreen.java
+must "VICTOR 001 expansao altura tela" "expansao de verdade" SplashScreen.java
+must "VICTOR 001 reverso encolhe previa" "reverso da expansao" SplashScreen.java
 must "VICTOR 001 substitui botoes hero" "substitui os 3 botoes do hero" SplashScreen.java
 must "VICTOR 001 previa no espaco da capa" "vc-wave-tab-preview" SplashScreen.java
 must "VICTOR 001 previa desfoque bordas" "TabPreviewView" SplashScreen.java
 must "VICTOR 001 1o toque previa 2o entra" "waveTapAction" WaveMenuBar.java
 must "VICTOR 001 deslize mostra previa" "scheduleSlidePreview" WaveMenuBar.java
-must "VICTOR 001 expansao tela inteira" "wavePreviewExpandScale" SplashScreen.java
+must "VICTOR 001 expansao tela inteira" "waveExpandFraction" SplashScreen.java
 must "temas prontos seguem VICTOR 001" "temas prontos acompanham a estetica VICTOR 001" Appearance.java
 must "temas instalados seguem VICTOR 001" "temas instalados acompanham a estetica VICTOR 001" InstalledThemes.java
 must "mockup tema rodape VICTOR 001" "rodape VICTOR 001 do tema" ThemeStore.java

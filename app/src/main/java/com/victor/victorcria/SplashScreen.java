@@ -601,6 +601,15 @@ final class SplashScreen {
                                     host.dp(28));
                         }
                     });
+            // conteudo real da aba (retrato da tela viva)
+            // preenchendo o espaco da capa, desfoque nas
+            // bordas pela mascara da TabPreviewView
+            ImageView previewShot = new ImageView(host);
+            previewShot.setScaleType(
+                    ImageView.ScaleType.CENTER_CROP);
+            previewShot.setVisibility(View.GONE);
+            tabPreview.addView(previewShot,
+                    new FrameLayout.LayoutParams(-1, -1));
             LinearLayout previewBox = new LinearLayout(host);
             previewBox.setOrientation(1);
             previewBox.setPadding(host.dp(28), host.dp(44),
@@ -1109,9 +1118,16 @@ final class SplashScreen {
             // da capa; foto/nome do app esmaecem para nao
             // duplicar nem cobrir a previa
             final int[] previewToken = {0};
+            final Runnable[] clearPreviewRef = {null};
             java.util.function.IntConsumer showPreview = tab -> {
                 if (dismissed[0] || !MenuChromePolicy.waveFooter(
                         Appearance.menuStyle)) return;
+                if (tab == MenuChromePolicy.WAVE_HOME) {
+                    if (clearPreviewRef[0] != null) {
+                        clearPreviewRef[0].run();
+                    }
+                    return;
+                }
                 boolean wasVisible = tabPreview.getVisibility()
                         == View.VISIBLE
                         && host.wavePreviewTab >= 0;
@@ -1198,6 +1214,16 @@ final class SplashScreen {
                             previewThumbs[i].setImageBitmap(null);
                             previewThumbs[i].setTag(null);
                         }
+                    }
+                    android.graphics.Bitmap shot =
+                            WaveMenuBar.snapshotFor(tab);
+                    if (shot != null && !shot.isRecycled()) {
+                        previewShot.setImageBitmap(shot);
+                        previewShot.setVisibility(View.VISIBLE);
+                        previewBox.setVisibility(View.GONE);
+                    } else {
+                        previewShot.setVisibility(View.GONE);
+                        previewBox.setVisibility(View.VISIBLE);
                     }
                     tabPreview.setContentDescription(
                             "Prévia de "
@@ -1310,6 +1336,7 @@ final class SplashScreen {
                 WaveMenuBar.sync(host);
             };
 
+            clearPreviewRef[0] = clearPreview;
             java.util.function.BiConsumer<Integer, Boolean> dismiss =
                     (tab, expand) -> {
                 if (dismissed[0]) return;
@@ -1361,12 +1388,14 @@ final class SplashScreen {
                     // esmaece no mesmo relogio 1x
                     long dur = Motion.duration(
                             Motion.TAB_BASE_MS);
-                    float fullScale = (float) splash.getHeight()
-                            / tabPreview.getHeight();
+                    // expansao de verdade: a previa CRESCE em
+                    // altura do espaco da capa ate preencher a
+                    // tela inteira (antes era so scaleY, que
+                    // esticava o desenho e nao ocupava a tela)
+                    final int fromH = tabPreview.getHeight();
+                    final int toH = splash.getHeight();
                     tabPreview.animate().cancel();
-                    tabPreview.setPivotX(
-                            tabPreview.getWidth() / 2f);
-                    tabPreview.setPivotY(0f);
+                    tabPreview.setScaleY(1f);
                     android.animation.ValueAnimator expandAnim =
                             android.animation.ValueAnimator
                                     .ofFloat(0f, 1f);
@@ -1375,11 +1404,13 @@ final class SplashScreen {
                     expandAnim.addUpdateListener(a -> {
                         float t = (Float) a
                                 .getAnimatedValue();
-                        tabPreview.setScaleY(MenuChromePolicy
-                                .wavePreviewExpandScale(t,
-                                        fullScale));
-                        tabPreview.setAlpha(t < 0.72f ? 1f
-                                : 1f - (t - 0.72f) / 0.28f);
+                        float f = MenuChromePolicy
+                                .waveExpandFraction(t);
+                        previewLp.height = Math.round(fromH
+                                + (toH - fromH) * f);
+                        tabPreview.setLayoutParams(previewLp);
+                        tabPreview.setAlpha(t < 0.85f ? 1f
+                                : 1f - (t - 0.85f) / 0.15f);
                     });
                     expandAnim.addListener(new android.animation
                             .AnimatorListenerAdapter() {
@@ -1437,6 +1468,45 @@ final class SplashScreen {
             // deslize previa na capa, 2o toque entra
             host.waveEnterTab = tab -> dismiss.accept(tab, false);
             host.wavePreviewAction = showPreview::accept;
+            // reverso da expansao: voltando de uma aba, a
+            // previa dela nasce ocupando a tela e ENCOLHE
+            // ate o espaco da capa, pronta para selecionar
+            // outra aba no rodape
+            if (host.waveReverseTab >= 0
+                    && MenuChromePolicy.waveFooter(
+                            Appearance.menuStyle)) {
+                final int reverseTab = host.waveReverseTab;
+                host.waveReverseTab = -1;
+                splash.post(() -> {
+                    if (dismissed[0]) return;
+                    showPreview.accept(reverseTab);
+                    int fullH = splash.getHeight();
+                    int coverH = Math.round(fullH
+                            * (splash.getWidth() > fullH
+                                    ? 0.80f : 0.60f));
+                    if (!TransitionAnim.enabled(host)
+                            || fullH <= 0) return;
+                    previewLp.height = fullH;
+                    tabPreview.setLayoutParams(previewLp);
+                    tabPreview.setAlpha(1f);
+                    android.animation.ValueAnimator shrink =
+                            android.animation.ValueAnimator
+                                    .ofFloat(0f, 1f);
+                    shrink.setDuration(Motion.duration(
+                            Motion.TAB_BASE_MS));
+                    shrink.setInterpolator(MotionCurves.OUT);
+                    shrink.addUpdateListener(an -> {
+                        float t = (Float) an
+                                .getAnimatedValue();
+                        float f = MenuChromePolicy
+                                .waveExpandFraction(t);
+                        previewLp.height = Math.round(fullH
+                                + (coverH - fullH) * f);
+                        tabPreview.setLayoutParams(previewLp);
+                    });
+                    shrink.start();
+                });
+            }
 
             // tocar num ultimo acesso: sai da tela inicial na
             // transicao escolhida e reabre o caminho, com a

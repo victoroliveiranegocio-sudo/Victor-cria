@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.1
+- Rodapé fluido num relógio só, prévia com conteúdo
+  real na capa, expansão e reverso, casinha no rodapé.
+
 ## 3.45.0
 - Revisão completa de 25/12: VICTOR 001 igual ao vídeo
   visível na tela inicial, prévia na capa, segundo
