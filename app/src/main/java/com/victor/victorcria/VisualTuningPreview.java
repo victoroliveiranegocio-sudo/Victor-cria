@@ -983,7 +983,7 @@ final class VisualTuningPreview extends View {
         y = cy + 4 * unit + gap;
 
         // Estilo do menu: VICTOR 001 mostra o rodape
-        // ondulado (gradiente real, ondulacoes, bolha da
+        // ondulado (gradiente real, bolha da
         // selecionada); atual mostra a tela total com ☰.
         text("Menu · " + MenuChromePolicy
                         .menuStyleName(Appearance.menuStyle),
@@ -1025,23 +1025,7 @@ final class VisualTuningPreview extends View {
                 canvasRef.drawRect(rect, paint);
                 paint.setShader(null);
             }
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; drawMode != 2 && i < 2; i++) {
-                paint.setStrokeWidth((1.6f - i * 0.5f) * unit);
-                paint.setColor(ColorUtil.withAlpha(
-                        i == 0 ? Ui.ACCENT_COMP
-                                : Ui.ACCENT_PARTNER_COMP,
-                        StartScreenPolicy.WAVE_ALPHAS[i]));
-                android.graphics.Path wave =
-                        new android.graphics.Path();
-                float wy = barY + (2.2f + i * 1.8f) * unit;
-                wave.moveTo(pad, wy);
-                wave.cubicTo(pad + 25 * unit, wy - 1.6f * unit,
-                        pad + 55 * unit, wy + 1.6f * unit,
-                        pad + 90 * unit, wy);
-                canvasRef.drawPath(wave, paint);
-            }
+            // sem linhas acima dos icones, igual ao rodape real
             paint.setStyle(Paint.Style.FILL);
             // casinha no inicio do rodape, como no real
             int[] waveGlyphs = {AppIcons.IMAGE, AppIcons.FOLDER,

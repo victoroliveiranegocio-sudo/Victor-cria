@@ -1328,8 +1328,35 @@ final class SplashScreen {
                     }
                     previewShot.setVisibility(View.VISIBLE);
                 };
-                // captura fora da animacao + segunda foto com
-                // as miniaturas assentadas; tudo em cache
+                // cadeia de recapturas ate assentar: capas de
+                // pasta/PDF e miniaturas carregam async e uma
+                // foto so aos 420ms pegava tudo vazio; o
+                // retrato so vira assentado na ultima foto e
+                // provisorio nunca encerra a captura
+                Runnable recaptureChain = () -> {
+                    long[] delays = {420L, 1200L, 2600L};
+                    for (int i = 0; i < delays.length; i++) {
+                        final boolean settled =
+                                i == delays.length - 1;
+                        tabPreview.postDelayed(() -> {
+                            if (token != previewToken[0]
+                                    || dismissed[0]
+                                    || !host.splashShowing
+                                    || host.wavePreviewTab
+                                            != tab) return;
+                            android.graphics.Bitmap again = host
+                                    .recaptureLiveTabPreview(tab);
+                            if (again == null
+                                    || again.isRecycled()) return;
+                            WaveMenuBar.cacheSnapshot(
+                                    tab, again, settled);
+                            setShot.accept(again);
+                            previewEdgeBlur.setSource(again);
+                        }, delays[i]);
+                    }
+                };
+                // captura fora da animacao + cadeia ate as
+                // miniaturas assentarem; tudo em cache
                 Runnable capture = () -> {
                     if (token != previewToken[0]
                             || dismissed[0]) return;
@@ -1352,53 +1379,67 @@ final class SplashScreen {
                             .setDuration(Motion.duration(140L))
                             .setInterpolator(MotionCurves.OUT)
                             .start();
-                    tabPreview.postDelayed(() -> {
-                        if (token != previewToken[0]
-                                || dismissed[0]) return;
-                        android.graphics.Bitmap again =
-                                host.recaptureLiveTabPreview(tab);
-                        if (again == null
-                                || again.isRecycled()) return;
-                        WaveMenuBar.cacheSnapshot(tab, again);
-                        setShot.accept(again);
-                        previewEdgeBlur.setSource(again);
-                    }, 420L);
+                    recaptureChain.run();
                 };
-                // vizinhas em repouso: a proxima deslizada
-                // encontra o retrato pronto, sem travar
+                // vizinhas em repouso, uma por vez e so
+                // assentadas no cache: fotografar a vizinha
+                // na hora da montagem guardava capas vazias
+                // para sempre (cache envenenado) e trocar a
+                // aba viva atras invalidava as miniaturas da
+                // previa em uso
                 Runnable prefetchNeighbors = () -> {
                     java.util.List<Integer> order =
                             MainMenuViews.menuOrder(host);
                     int idx = order.indexOf(tab);
                     if (idx < 0) return;
+                    java.util.List<Integer> queue =
+                            new java.util.ArrayList<>();
                     int[] near = {idx + 1, idx - 1,
                             idx + 2, idx - 2};
-                    long[] delay = {0L};
                     for (int ni : near) {
                         if (ni < 0 || ni >= order.size()) {
                             continue;
                         }
-                        final int nTab = order.get(ni);
-                        if (WaveMenuBar.snapshotFor(nTab)
-                                != null) continue;
-                        delay[0] += 170L;
+                        int nTab = order.get(ni);
+                        if (!WaveMenuBar.snapshotSettled(nTab)) {
+                            queue.add(nTab);
+                        }
+                    }
+                    Runnable[] step = {null};
+                    step[0] = () -> {
+                        if (queue.isEmpty()
+                                || token != previewToken[0]
+                                || dismissed[0]
+                                || !host.splashShowing
+                                || host.wavePreviewTab != tab) {
+                            return;
+                        }
+                        final int nTab = queue.remove(0);
+                        android.graphics.Bitmap shot = host
+                                .liveTabPreviewSnapshot(nTab);
+                        if (shot != null) {
+                            WaveMenuBar.cacheSnapshot(
+                                    nTab, shot, false);
+                        }
+                        // espera as miniaturas da vizinha e
+                        // fotografa assentada antes da proxima
                         tabPreview.postDelayed(() -> {
                             if (token != previewToken[0]
                                     || dismissed[0]
                                     || !host.splashShowing
                                     || host.wavePreviewTab
-                                            != tab
-                                    || WaveMenuBar
-                                            .snapshotFor(nTab)
-                                            != null) return;
-                            android.graphics.Bitmap shot = host
-                                    .liveTabPreviewSnapshot(nTab);
-                            if (shot != null) {
+                                            != tab) return;
+                            android.graphics.Bitmap again = host
+                                    .recaptureLiveTabPreview(nTab);
+                            if (again != null
+                                    && !again.isRecycled()) {
                                 WaveMenuBar.cacheSnapshot(
-                                        nTab, shot);
+                                        nTab, again, true);
                             }
-                        }, delay[0]);
-                    }
+                            step[0].run();
+                        }, 1000L);
+                    };
+                    step[0].run();
                 };
                 android.graphics.Bitmap cached =
                         WaveMenuBar.snapshotFor(tab);
@@ -1418,6 +1459,9 @@ final class SplashScreen {
                     if (haveShot) {
                         setShot.accept(cached);
                         previewEdgeBlur.setSource(cached);
+                        if (!WaveMenuBar.snapshotSettled(tab)) {
+                            recaptureChain.run();
+                        }
                     } else {
                         capture.run();
                     }
@@ -1435,7 +1479,7 @@ final class SplashScreen {
                     versionText.setAlpha(0f);
                     WaveMenuBar.sync(host);
                     tabPreview.postDelayed(prefetchNeighbors,
-                            60L);
+                            1500L);
                     return;
                 }
                 // rodape comeca junto, no mesmo quadro
@@ -1512,9 +1556,19 @@ final class SplashScreen {
                         tabPreview.setAlpha(1f);
                         tabPreview.setTranslationX(0f);
                         tabPreview.setTranslationY(0f);
-                        if (!haveShot) capture.run();
+                        if (!haveShot) {
+                            capture.run();
+                        } else if (!WaveMenuBar
+                                .snapshotSettled(tab)) {
+                            // retrato provisorio em cache nao
+                            // encerra: recaptura ate assentar
+                            recaptureChain.run();
+                        }
+                        // vizinhas so depois da cadeia da
+                        // previa em uso progredir, para nao
+                        // trocar a aba viva atras dela
                         tabPreview.postDelayed(
-                                prefetchNeighbors, 80L);
+                                prefetchNeighbors, 1500L);
                     }
                 });
                 anim.start();

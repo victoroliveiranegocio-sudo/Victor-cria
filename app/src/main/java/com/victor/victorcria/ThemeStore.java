@@ -2667,7 +2667,7 @@ final class ThemeStore {
             }
 
             // rodape VICTOR 001 do tema: gradiente de
-            // transparencia real, ondulacoes e bolha da
+            // transparencia real e bolha da
             // selecionada, nas cores do preset (sem casinha
             // no centro: retorno e a casinha dos submenus)
             float navTop = h - 17f * u;
@@ -2682,22 +2682,7 @@ final class ThemeStore {
                     android.graphics.Shader.TileMode.CLAMP));
             canvas.drawRect(0, navTop, w, h, paint);
             paint.setShader(null);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < 2; i++) {
-                paint.setStrokeWidth((1.1f - i * 0.3f) * u);
-                paint.setColor(ColorUtil.withAlpha(accent,
-                        StartScreenPolicy.WAVE_ALPHAS[i]));
-                android.graphics.Path wavePath =
-                        new android.graphics.Path();
-                float wy = navTop + (2f + i * 1.8f) * u;
-                wavePath.moveTo(4 * u, wy);
-                wavePath.cubicTo(28 * u, wy - 1.4f * u,
-                        52 * u, wy + 1.4f * u, 74 * u, wy);
-                wavePath.cubicTo(86 * u, wy - u,
-                        94 * u, wy + 0.6f * u, 98 * u, wy);
-                canvas.drawPath(wavePath, paint);
-            }
+            // sem linhas acima dos icones, igual ao rodape real
             paint.setStyle(Paint.Style.FILL);
             int[] navGlyphs = {AppIcons.BOARD, AppIcons.FOLDER,
                     AppIcons.BOOK, AppIcons.PALETTE,

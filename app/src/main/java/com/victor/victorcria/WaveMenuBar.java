@@ -80,6 +80,22 @@ final class WaveMenuBar {
             new java.util.HashMap<>();
     private static int captureToken;
     private static int captureScheduledTab = -999;
+    private static long lastCaptureScheduleMs;
+    // retrato ASSENTADO: fotografado depois que as
+    // miniaturas carregaram. Retrato provisório (tirado
+    // na hora da montagem, capas ainda vazias) pode ser
+    // mostrado, mas NUNCA encerra a captura: era ele que
+    // envenenava o cache e as prévias sumiam de novo
+    // (Pastas/Imagens/Livros só com textos e capas roxas
+    // vazias), porque com retrato em cache ninguém
+    // fotografava de novo.
+    private static final java.util.Set<Integer>
+            settledSnapshots = new java.util.HashSet<>();
+
+    static boolean snapshotSettled(int tab) {
+        return settledSnapshots.contains(tab)
+                && snapshots.containsKey(tab);
+    }
 
     static android.graphics.Bitmap snapshotFor(int tab) {
         return snapshots.get(tab);
@@ -91,10 +107,20 @@ final class WaveMenuBar {
      *  atraso a cada deslizada). */
     static void cacheSnapshot(int tab,
             android.graphics.Bitmap bmp) {
+        cacheSnapshot(tab, bmp, false);
+    }
+
+    static void cacheSnapshot(int tab,
+            android.graphics.Bitmap bmp, boolean settled) {
         if (bmp == null || bmp.isRecycled()) return;
-        android.graphics.Bitmap old = snapshots.put(tab, bmp);
-        if (old != null && old != bmp && !old.isRecycled()) {
-            old.recycle();
+        // sem recycle do retrato anterior: ele pode estar
+        // na tela como prévia neste instante, e reciclar
+        // apaga a prévia (bitmap reciclado desenha nada)
+        snapshots.put(tab, bmp);
+        if (settled) {
+            settledSnapshots.add(tab);
+        } else {
+            settledSnapshots.remove(tab);
         }
     }
 
@@ -105,40 +131,52 @@ final class WaveMenuBar {
         // nao reagendar/invalidar a cada sync: era por isso
         // que o retrato nunca assentava e a previa caia no
         // resumo vazio
+        // revisitar a aba renova o retrato assentado
+        // (conteudo novo nao fica preso no cache), mas
+        // sync repetido em rajada nao reagenda sem parar
+        long nowMs = android.os.SystemClock.uptimeMillis();
         if (captureScheduledTab == tab
-                && snapshots.containsKey(tab)) return;
+                && nowMs - lastCaptureScheduleMs < 2000L) {
+            return;
+        }
+        lastCaptureScheduleMs = nowMs;
         captureScheduledTab = tab;
         final int token = ++captureToken;
-        host.contentFrame.postDelayed(() -> {
-            if (token != captureToken || host.splashShowing
-                    || host.tab != tab
-                    || host.contentFrame.getWidth() <= 0) return;
-            try {
-                int w = 540;
-                int h = Math.max(1, Math.round(w
-                        * (float) host.contentFrame.getHeight()
-                        / host.contentFrame.getWidth()));
-                android.graphics.Bitmap bmp =
-                        android.graphics.Bitmap.createBitmap(
-                                w, h, android.graphics.Bitmap
-                                        .Config.ARGB_8888);
-                Canvas c = new Canvas(bmp);
-                c.scale((float) w
-                        / host.contentFrame.getWidth(),
-                        (float) h
-                        / host.contentFrame.getHeight());
-                host.contentFrame.draw(c);
-                android.graphics.Bitmap old =
-                        snapshots.put(tab, bmp);
-                if (old != null && old != bmp) old.recycle();
-            } catch (Exception ignored) { }
-        }, 160L);
+        // duas fotos: a primeira provisória e a segunda
+        // assentada, depois que as miniaturas da aba
+        // visitada carregaram; só a assentada encerra
+        long[] delays = {160L, 1100L};
+        for (int i = 0; i < delays.length; i++) {
+            final boolean settled = i == delays.length - 1;
+            host.contentFrame.postDelayed(() -> {
+                if (token != captureToken || host.splashShowing
+                        || host.tab != tab
+                        || host.contentFrame.getWidth() <= 0) return;
+                try {
+                    int w = 540;
+                    int h = Math.max(1, Math.round(w
+                            * (float) host.contentFrame.getHeight()
+                            / host.contentFrame.getWidth()));
+                    android.graphics.Bitmap bmp =
+                            android.graphics.Bitmap.createBitmap(
+                                    w, h, android.graphics.Bitmap
+                                            .Config.ARGB_8888);
+                    Canvas c = new Canvas(bmp);
+                    c.scale((float) w
+                            / host.contentFrame.getWidth(),
+                            (float) h
+                            / host.contentFrame.getHeight());
+                    host.contentFrame.draw(c);
+                    cacheSnapshot(tab, bmp, settled);
+                } catch (Exception ignored) { }
+            }, delays[i]);
+        }
     }
 
     /** Fundo do rodapé: gradiente de transparência real
-     *  (some no topo, corpo no fim), recorte ondulado que
-     *  acompanha a bolha e as duas ondulações da tela
-     *  inicial separando o conteúdo do gradiente. */
+     *  (some no topo, corpo no fim) e recorte ondulado
+     *  que acompanha a bolha, sem linhas acima dos
+     *  ícones. */
     private static final class Backdrop extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -222,28 +260,10 @@ final class WaveMenuBar {
             paint.setShader(cachedShader);
             canvas.drawPath(path, paint);
             paint.setShader(null);
-            // ondulações da tela inicial, nas cores
-            // complementares, separando conteúdo e rodapé
-            int[] waveColors = {Ui.ACCENT_COMP,
-                    Ui.ACCENT_PARTNER_COMP};
-            for (int i = 0; i < 2; i++) {
-                float baseY = (16f + i * 11f) * density;
-                float amp = (7f - i * 2f) * density;
-                path.reset();
-                path.moveTo(-w * 0.04f, baseY);
-                path.cubicTo(w * 0.22f, baseY - amp,
-                        w * 0.48f, baseY + amp,
-                        w * 0.74f, baseY - amp * 0.6f);
-                path.cubicTo(w * 0.90f, baseY - amp,
-                        w * 1.0f, baseY + amp * 0.4f,
-                        w * 1.04f, baseY);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth((5.5f - i * 1.5f) * density);
-                paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setColor(ColorUtil.withAlpha(waveColors[i],
-                        StartScreenPolicy.WAVE_ALPHAS[i]));
-                canvas.drawPath(path, paint);
-            }
+            // sem linhas/ondulações acima dos ícones do
+            // rodapé (pedido dele): só o gradiente real e
+            // o recorte da bolha; as ondulações ficam na
+            // tela inicial, atrás da capa/prévia
             paint.setStyle(Paint.Style.FILL);
         }
     }
@@ -328,11 +348,8 @@ final class WaveMenuBar {
             signature = sig;
             // tema/fonte/icones mudaram: retrato velho nao
             // pode voltar como previa da aba
-            for (android.graphics.Bitmap b
-                    : snapshots.values()) {
-                if (b != null && !b.isRecycled()) b.recycle();
-            }
             snapshots.clear();
+            settledSnapshots.clear();
             captureScheduledTab = -999;
             rebuild(host);
             shownTab = -1;

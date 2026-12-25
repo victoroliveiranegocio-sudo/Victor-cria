@@ -1323,11 +1323,11 @@ must "ondas atras da previa" "setPreviewWaves" SplashScreen.java
 must "desfoque borda atras das ondas" "vc-wave-preview-edge-blur" SplashScreen.java
 must "ondas acompanham borda expansao reverso" "trackPreviewBottom" SplashScreen.java
 must "previa sem retrato limpa desfoque anterior" "clearSource" SplashScreen.java
-must "troca aba reafirma ondas desfoque" "troca de aba: ondas/desfoque reafirmados" SplashScreen.java
+must "troca aba reafirma ondas desfoque" "setPreviewWaves(true, previewBottom" SplashScreen.java
 must "mascara previa vista inteira" "PREVIEW_FADE_BOTTOM_START" SplashScreen.java
 must "VICTOR 001 1o toque previa 2o entra" "waveTapAction" WaveMenuBar.java
 must "VICTOR 001 deslize mostra previa" "scheduleSlidePreview" WaveMenuBar.java
-must "VICTOR 001 expansao tela inteira" "waveExpandFraction" SplashScreen.java
+must "VICTOR 001 expansao tela inteira" "expansao ate a tela inteira" SplashScreen.java
 must "temas prontos seguem VICTOR 001" "temas prontos acompanham a estetica VICTOR 001" Appearance.java
 must "temas instalados seguem VICTOR 001" "temas instalados acompanham a estetica VICTOR 001" InstalledThemes.java
 must "mockup tema rodape VICTOR 001" "rodape VICTOR 001 do tema" ThemeStore.java
@@ -1341,7 +1341,7 @@ must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java
 must "previa viva transicao em laco" "transT" VisualTuningPreview.java
 must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.java
 must "rodape acompanha dedo na hora" "dedo deslizando" WaveMenuBar.java
-must "previa troca sem espera metade" "troca na hora, sem esperar metade" SplashScreen.java
+must "previa troca sem espera metade" "crossfade, sem corte seco" SplashScreen.java
 must "retrato nao invalida a cada sync" "captureScheduledTab" WaveMenuBar.java
 must "rodape oculta rolando para baixo" "WAVE_FOOTER_HIDE" WaveMenuBar.java
 must "rodape retorna pelo movimento" "WAVE_FOOTER_SHOW" WaveMenuBar.java
@@ -1399,6 +1399,14 @@ must "previa vizinhas pre-carregadas" "prefetchNeighbors" SplashScreen.java
 must "expansao por recorte" "clipHeightPx" SplashScreen.java
 check "sem easing duplo na previa" "waveExpandFraction(t)" SplashScreen.java
 check "sem captura sincrona na troca" "fill.run()" SplashScreen.java
+# previas vazias/cache envenenado + linhas do rodape (2026-12-25)
+must "retrato assentado separado do provisorio" "snapshotSettled" WaveMenuBar.java
+must "provisorio nao encerra captura" "recaptureChain" SplashScreen.java
+must "vizinhas so assentadas no cache" "nTab, again, true" SplashScreen.java
+check "sem recycle do retrato em tela" "old.recycle()" WaveMenuBar.java
+check "sem linhas acima dos icones do rodape" "WAVE_ALPHAS" WaveMenuBar.java
+check "mini rodape sem linhas" "WAVE_ALPHAS" VisualTuningPreview.java
+check "mockup rodape sem linhas" "WAVE_ALPHAS" ThemeStore.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

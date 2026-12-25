@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.16
+- Prévias assentadas com capas reais; linhas do rodapé
+  removidas.
+
 ## 3.45.15
 - Transição entre abas sincronizada num relógio só,
   prévia leve na hora.
