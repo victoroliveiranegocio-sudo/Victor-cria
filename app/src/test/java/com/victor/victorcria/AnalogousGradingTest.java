@@ -79,6 +79,25 @@ public final class AnalogousGradingTest {
         ok(AnalogousGrading.gradeColor(0xFF336699, 0xFF808080, 0.4f)
                 == 0xFF336699, "ponto sem matiz nao gira a cor");
 
+        // corpo do rodape nasce do inferior/superficie/
+        // acento da mescla: fundo escuro azul/verde nao
+        // vira lilas claro de branco+acento
+        int[] pal = AnalogousGrading.gradePaletteFromImage(
+                0xFF1A1033, 0xFF241447, 0xFFB388FF, image);
+        int body = AnalogousGrading.footerBody(pal[0], pal[1],
+                pal[2]);
+        int br = (body >> 16) & 0xFF, bgc = (body >> 8) & 0xFF,
+                bb = body & 0xFF;
+        ok(Math.max(br, Math.max(bgc, bb)) < 150,
+                "rodape escuro harmoniza com o inferior");
+        ok(bb >= br, "rodape no matiz azul da imagem, sem lilas");
+        ok(hueDist(TetradicColor.hue(body), imageHue) < 80f,
+                "rodape analogico a imagem");
+        int lightBody = AnalogousGrading.footerBody(
+                0xFFF5F1E8, 0xFFFFFFFF, 0xFF5D4037);
+        ok(((lightBody >> 16) & 0xFF) > 190,
+                "rodape de tema claro continua claro");
+
         System.out.println("AnalogousGradingTest: " + checks
                 + " checagens");
     }

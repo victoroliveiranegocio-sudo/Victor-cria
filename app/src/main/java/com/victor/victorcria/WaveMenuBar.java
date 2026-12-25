@@ -113,6 +113,10 @@ final class WaveMenuBar {
     static void cacheSnapshot(int tab,
             android.graphics.Bitmap bmp, boolean settled) {
         if (bmp == null || bmp.isRecycled()) return;
+        // assentado nunca e rebaixado por provisorio:
+        // rebaixar fazia a previa recarregar/recapturar
+        // muito depois da selecao, fora de sincronismo
+        if (!settled && snapshotSettled(tab)) return;
         // sem recycle do retrato anterior: ele pode estar
         // na tela como prévia neste instante, e reciclar
         // apaga a prévia (bitmap reciclado desenha nada)
@@ -217,19 +221,11 @@ final class WaveMenuBar {
             path.lineTo(w, h);
             path.lineTo(0, h);
             path.close();
-            // barra branca/clara como no video, tingida pela
-            // cor vigente; com papel de parede da galeria o
-            // corpo pega as cores da imagem (acento gerado
-            // dela + ponto de mescla do fundo), sem cinza
-            // chapado sobrando no rodape
-            int body = UiChrome.hasBackgroundImage(host)
-                    ? ColorUtil.blend(
-                            ColorUtil.blend(0xFFFFFFFF,
-                                    Ui.ACCENT, 0.30f),
-                            UiChrome.backgroundBlendColors(host)[4],
-                            0.18f)
-                    : ColorUtil.blend(0xFFFFFFFF,
-                            Ui.ACCENT, 0.08f);
+            // corpo pega as cores da imagem: fundo/inferior,
+            // superficie e acento ja sao a mescla analoga de
+            // 4 cores do papel de parede; sem branco+acento
+            // (lilas claro fora do app sobre fundo escuro)
+            int body = footerBodyColor();
             paint.setStyle(Paint.Style.FILL);
             // gradiente com transparencia real: alfa ZERO na
             // borda de cima do corpo (top) e fechando so no
@@ -266,6 +262,11 @@ final class WaveMenuBar {
             // tela inicial, atrás da capa/prévia
             paint.setStyle(Paint.Style.FILL);
         }
+    }
+
+    static int footerBodyColor() {
+        return AnalogousGrading.footerBody(Ui.BG, Ui.SURFACE,
+                Ui.ACCENT);
     }
 
     private static boolean visible(MainActivity host) {
@@ -732,8 +733,7 @@ final class WaveMenuBar {
                             host.dp(bubbleDp()));
             cell.addView(btn, btnLp);
             TextView label = host.text(name, 10.5f,
-                    ColorUtil.blend(0xFF3A3F4A,
-                            Ui.ACCENT, 0.55f), false);
+                    ColorUtil.dimText(footerBodyColor()), false);
             labels.put(t, label);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
@@ -765,7 +765,7 @@ final class WaveMenuBar {
             int x = scroll.getScrollX();
             if (x != lastX[0]) {
                 lastX[0] = x;
-                scroll.postDelayed(check[0], 140L);
+                scroll.postDelayed(check[0], 70L);
                 return;
             }
             int center = x + scroll.getWidth() / 2;
@@ -786,7 +786,7 @@ final class WaveMenuBar {
                 host.wavePreviewAction.accept(best);
             }
         };
-        if (scroll != null) scroll.postDelayed(check[0], 220L);
+        if (scroll != null) scroll.postDelayed(check[0], 90L);
     }
 
     private static void select(MainActivity host, int tab,
@@ -810,6 +810,7 @@ final class WaveMenuBar {
             // atrasava e a bolha trocava de corte seco no
             // meio — era a falta de fluidez do video dele)
             final int fromScroll = scroll.getScrollX();
+            final float fromNotch = notchX;
             final int toScroll = want;
             final int fromTab = prevTab;
             if (animator != null) animator.cancel();
@@ -851,9 +852,11 @@ final class WaveMenuBar {
                         + scroll.getLeft();
                 // durante a viagem o recorte interpola entre
                 // a posicao anterior e a celula, sem salto
-                float from = notchX < 0 ? center : notchX;
-                float shown = t >= 1f ? center
-                        : from + (center - from) * t;
+                // do ponto de partida ao centro no mesmo t
+                // do resto (interpolar sobre o quadro
+                // anterior atrasava e saltava no fim)
+                float from = fromNotch < 0 ? center : fromNotch;
+                float shown = from + (center - from) * t;
                 applySelection(host, tab, shown, t, fromTab);
                 if (t >= 1f) prevTab = tab;
             });
@@ -937,9 +940,10 @@ final class WaveMenuBar {
                     + (sel ? ", selecionada" : ""));
             TextView label = labels.get(e.getKey());
             if (label != null) {
-                label.setTextColor(sel ? Ui.ACCENT
-                        : ColorUtil.blend(0xFF3A3F4A,
-                                Ui.ACCENT, 0.55f));
+                label.setTextColor(sel
+                        ? UiChrome.readableOn(footerBodyColor(),
+                                Ui.ACCENT)
+                        : ColorUtil.dimText(footerBodyColor()));
                 label.setTypeface(Appearance.typeface(sel));
             }
         }

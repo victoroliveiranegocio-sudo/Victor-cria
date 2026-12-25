@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.17
+- Cor do rodapé da mescla do papel de parede; prévia
+  pronta na seleção e sincronizada.
+
 ## 3.45.16
 - Prévias assentadas com capas reais; linhas do rodapé
   removidas.

@@ -1334,7 +1334,7 @@ final class SplashScreen {
                 // retrato so vira assentado na ultima foto e
                 // provisorio nunca encerra a captura
                 Runnable recaptureChain = () -> {
-                    long[] delays = {420L, 1200L, 2600L};
+                    long[] delays = {300L, 800L, 1600L};
                     for (int i = 0; i < delays.length; i++) {
                         final boolean settled =
                                 i == delays.length - 1;
@@ -1394,8 +1394,14 @@ final class SplashScreen {
                     if (idx < 0) return;
                     java.util.List<Integer> queue =
                             new java.util.ArrayList<>();
-                    int[] near = {idx + 1, idx - 1,
-                            idx + 2, idx - 2};
+                    // todas as abas por distancia: previa
+                    // pronta na selecao, nao so vizinhas
+                    java.util.List<Integer> near =
+                            new java.util.ArrayList<>();
+                    for (int d = 1; d < order.size(); d++) {
+                        near.add(idx + d);
+                        near.add(idx - d);
+                    }
                     for (int ni : near) {
                         if (ni < 0 || ni >= order.size()) {
                             continue;
@@ -1437,7 +1443,7 @@ final class SplashScreen {
                                         nTab, again, true);
                             }
                             step[0].run();
-                        }, 1000L);
+                        }, 700L);
                     };
                     step[0].run();
                 };
@@ -1479,7 +1485,7 @@ final class SplashScreen {
                     versionText.setAlpha(0f);
                     WaveMenuBar.sync(host);
                     tabPreview.postDelayed(prefetchNeighbors,
-                            1500L);
+                            350L);
                     return;
                 }
                 // rodape comeca junto, no mesmo quadro
@@ -1568,7 +1574,7 @@ final class SplashScreen {
                         // previa em uso progredir, para nao
                         // trocar a aba viva atras dela
                         tabPreview.postDelayed(
-                                prefetchNeighbors, 1500L);
+                                prefetchNeighbors, 350L);
                     }
                 });
                 anim.start();
@@ -1810,6 +1816,50 @@ final class SplashScreen {
             // deslize previa na capa, 2o toque entra
             host.waveEnterTab = tab -> dismiss.accept(tab, false);
             host.wavePreviewAction = showPreview::accept;
+            // pre-carga assentada de todas as abas ja na
+            // abertura do hero, uma por vez em repouso:
+            // previa pronta na selecao, sem carregar muito
+            // depois nem envenenar o cache com capas vazias
+            if (MenuChromePolicy.waveFooter(
+                    Appearance.menuStyle)) {
+                java.util.List<Integer> queue =
+                        new java.util.ArrayList<>(
+                                MainMenuViews.menuOrder(host));
+                Runnable[] step = {null};
+                step[0] = () -> {
+                    if (dismissed[0] || !host.splashShowing
+                            || host.wavePreviewTab >= 0) return;
+                    while (!queue.isEmpty()
+                            && WaveMenuBar.snapshotSettled(
+                                    queue.get(0))) {
+                        queue.remove(0);
+                    }
+                    if (queue.isEmpty()) return;
+                    final int nTab = queue.remove(0);
+                    android.graphics.Bitmap shot = host
+                            .liveTabPreviewSnapshot(nTab);
+                    if (shot != null) {
+                        WaveMenuBar.cacheSnapshot(
+                                nTab, shot, false);
+                    }
+                    splash.postDelayed(() -> {
+                        if (dismissed[0]
+                                || !host.splashShowing
+                                || host.wavePreviewTab >= 0) {
+                            return;
+                        }
+                        android.graphics.Bitmap again = host
+                                .recaptureLiveTabPreview(nTab);
+                        if (again != null
+                                && !again.isRecycled()) {
+                            WaveMenuBar.cacheSnapshot(
+                                    nTab, again, true);
+                        }
+                        step[0].run();
+                    }, 700L);
+                };
+                splash.postDelayed(step[0], 400L);
+            }
             // reverso da expansao: voltando de uma aba, a
             // previa dela nasce ocupando a tela e ENCOLHE
             // ate o espaco da capa, pronta para selecionar

@@ -199,4 +199,28 @@ public final class AnalogousGrading {
                 gradedAccent,
                 points[0], points[1], points[2], points[3]};
     }
+    /** Corpo do rodape VICTOR 001: nasce do fundo/parte
+     *  inferior, da superficie e do acento — que, com papel
+     *  de parede, ja sao a mescla analoga de 4 cores da
+     *  imagem — harmonizando com inferior e ondas. Nunca
+     *  branco misturado com acento: isso gerava lilas claro
+     *  sobre fundo escuro azul/verde, fora do app. A
+     *  luminosidade acompanha a do fundo (escuro continua
+     *  escuro, claro continua claro) para o rotulo legivel. */
+    public static int footerBody(int bg, int surface,
+                                 int accent) {
+        int body = blend(blend(bg, surface, 0.45f), accent,
+                0.14f);
+        float[] b = hsl(body);
+        float bgLig = hsl(bg)[2];
+        float lig = b[2];
+        if (bgLig < 0.5f) {
+            lig = Math.min(lig, Math.max(0.10f, bgLig + 0.14f));
+        } else {
+            lig = Math.max(lig, Math.min(0.92f, bgLig - 0.10f));
+        }
+        float sat = b[0] < 0f ? 0f
+                : Math.max(0.18f, Math.min(0.72f, b[1]));
+        return fromHsl(b[0] < 0f ? 0f : b[0], sat, lig, 0xFF);
+    }
 }

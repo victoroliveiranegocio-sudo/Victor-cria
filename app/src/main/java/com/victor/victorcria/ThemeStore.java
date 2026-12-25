@@ -2671,8 +2671,8 @@ final class ThemeStore {
             // selecionada, nas cores do preset (sem casinha
             // no centro: retorno e a casinha dos submenus)
             float navTop = h - 17f * u;
-            int waveBody = ColorUtil.blend(0xFFFFFFFF,
-                    accent, 0.08f);
+            int waveBody = AnalogousGrading.footerBody(bg,
+                    surface, accent);
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(new android.graphics
                     .LinearGradient(0, navTop, 0, h,

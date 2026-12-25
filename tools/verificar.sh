@@ -1298,7 +1298,7 @@ must "VICTOR 001 icone contido na bolha" "waveIconDp" WaveMenuBar.java
 must "VICTOR 001 bolha acompanha ajuste" "waveBubbleDp" WaveMenuBar.java
 must "VICTOR 001 icone linha/branco bolha" "applyWaveIcon" WaveMenuBar.java
 must "VICTOR 001 rodape visivel sobre hero" "SPLASH_ELEVATION_DP + 4" WaveMenuBar.java
-must "VICTOR 001 barra clara do video" "barra branca/clara como no video" WaveMenuBar.java
+must "VICTOR 001 corpo harmoniza com inferior" "harmonizando com inferior e ondas" AnalogousGrading.java
 must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
 must "VICTOR 001 casinha inicio rodape" "WAVE_HOME" WaveMenuBar.java
 must "VICTOR 001 casinha politica" "WAVE_TAP_HOME" MenuChromePolicy.java
@@ -1407,6 +1407,15 @@ check "sem recycle do retrato em tela" "old.recycle()" WaveMenuBar.java
 check "sem linhas acima dos icones do rodape" "WAVE_ALPHAS" WaveMenuBar.java
 check "mini rodape sem linhas" "WAVE_ALPHAS" VisualTuningPreview.java
 check "mockup rodape sem linhas" "WAVE_ALPHAS" ThemeStore.java
+# cor do rodape da mescla analoga, sem lilas (2026-12-25)
+must "rodape nasce do inferior mescla analoga" "footerBody" AnalogousGrading.java
+must "rodape real usa corpo da mescla" "footerBodyColor" WaveMenuBar.java
+must "mini rodape corpo da mescla" "AnalogousGrading.footerBody" VisualTuningPreview.java
+must "mockup rodape corpo da mescla" "AnalogousGrading.footerBody" ThemeStore.java
+check "rodape sem branco mais acento" "blend(0xFFFFFFFF," WaveMenuBar.java
+must "previa pronta pre-carga hero" "pre-carga assentada de todas as abas" SplashScreen.java
+must "assentado nunca rebaixado" "nunca e rebaixado por provisorio" WaveMenuBar.java
+must "recorte sincronizado partida" "fromNotch" WaveMenuBar.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

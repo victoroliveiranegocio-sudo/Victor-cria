@@ -992,15 +992,10 @@ final class VisualTuningPreview extends View {
         if (MenuChromePolicy.waveFooter(Appearance.menuStyle)) {
             float barY = y;
             float barH = 13 * unit;
-            // mesmo corpo do rodape real: com papel de
-            // parede, tingido pelas cores da imagem
-            int body = UiChrome.hasBackgroundImage(host)
-                    ? ColorUtil.blend(
-                            ColorUtil.blend(0xFFFFFFFF,
-                                    accent, 0.30f),
-                            UiChrome.backgroundBlendColors(host)[4],
-                            0.18f)
-                    : ColorUtil.blend(0xFFFFFFFF, accent, 0.08f);
+            // mesmo corpo do rodape real: fundo/superficie/
+            // acento da mescla analoga, sem branco+acento
+            int body = AnalogousGrading.footerBody(bg, surface,
+                    accent);
             // gradiente real continuo (antes 4 faixas duras
             // empilhadas), alfa zero na borda de cima igual
             // ao rodape de verdade
