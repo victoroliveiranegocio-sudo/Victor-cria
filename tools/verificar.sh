@@ -1104,6 +1104,10 @@ must "previa pastas estilo" "FOLDER_PANORAMA" VisualTuningPreview.java
 must "previa relogio tela inicio" "splashClock == 1" VisualTuningPreview.java
 must "previa transicao nome pose" "transitionName(Appearance.transition)" VisualTuningPreview.java
 must "previa cor personalizada rascunho" "updateLivePreviewColors" ThemeDialogs.java
+must "mini tela cena assada" "cena parada assada" VisualTuningPreview.java
+must "mini tela so elemento animado" "drawMode = 2" VisualTuningPreview.java
+must "mini tela pula quadro parado" "animatedSegments(focus())" VisualTuningPreview.java
+must "mini tela foto uma vez" "previewPhotoStamp" ThemeStore.java
 check "loja sem simulacao embutida na secao" "host.dp(400)" ThemeStore.java
 if grep -q "StorePreviewLayoutTest" tools/testar.sh; then echo "ok: teste layout previa ligado"; else echo "FALHOU: StorePreviewLayoutTest fora do testar.sh"; FAIL=1; fi
 # desfoque sem atraso em todos os menus

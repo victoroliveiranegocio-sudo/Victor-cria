@@ -52,6 +52,23 @@ final class VisualTuningPreview extends View {
     private float camCenter = 0.5f;
     private float camZoom = 1f;
     private android.animation.ValueAnimator loop;
+    // cena parada assada: a tela simulada inteira (fundo,
+    // capa, foto, icones, textos) desenha UMA vez num bitmap
+    // e cada quadro do laco so cola esse bitmap com a camera
+    // e redesenha o elemento animado da secao por cima --
+    // antes a cena toda redesenhava a 60fps e a foto do
+    // perfil ainda decodificava do disco a cada quadro
+    private Bitmap sceneCache;
+    private long sceneCacheKey = Long.MIN_VALUE;
+    private int palBg, palSurface, palSurfaceAlt, palAccent;
+    private int palText, palSub;
+    private float palRadius;
+    // 0 = cena completa, 1 = assando a parada (sem o
+    // elemento animado), 2 = so o elemento animado
+    private int drawMode = 0;
+    private boolean inAnimated = false;
+    private int lastDrawnIndex = -1;
+    private long lastClockMinute = -1;
 
     /** Segue a secao em edicao: camera desliza para onde a
      *  mudanca se mostra (menu, transicao, icones...). */
@@ -74,7 +91,19 @@ final class VisualTuningPreview extends View {
 
     @Override protected void onDetachedFromWindow() {
         if (loop != null) { loop.cancel(); loop = null; }
+        if (sceneCache != null && !sceneCache.isRecycled()) {
+            sceneCache.recycle();
+        }
+        sceneCache = null;
+        sceneCacheKey = Long.MIN_VALUE;
         super.onDetachedFromWindow();
+    }
+
+    @Override protected void onWindowVisibilityChanged(
+            int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE) startLoop();
+        else if (loop != null) { loop.cancel(); loop = null; }
     }
 
     @Override protected void onVisibilityChanged(
@@ -100,6 +129,7 @@ final class VisualTuningPreview extends View {
             // redesenha: o quadro vai todo para a rolagem e a
             // previa retoma do ponto em que o laco estiver
             if (Elastic.scrollingRecently(140L)) return;
+            if (!isShown()) return;
             phase = (Float) a.getAnimatedValue();
             // camera desliza suave ate o foco da secao
             float targetC = StorePreviewLayout
@@ -108,6 +138,34 @@ final class VisualTuningPreview extends View {
                     .focusZoom(focus());
             camCenter += (targetC - camCenter) * 0.08f;
             camZoom += (targetZ - camZoom) * 0.08f;
+            boolean camSettled =
+                    Math.abs(targetC - camCenter) < 0.002f
+                    && Math.abs(targetZ - camZoom) < 0.002f;
+            if (camSettled) {
+                camCenter = targetC;
+                camZoom = targetZ;
+                // camera parada e elemento segurando a pose
+                // (segunda metade do trecho): o quadro seria
+                // identico ao anterior, nao redesenha
+                int segments = StorePreviewLayout
+                        .animatedSegments(focus());
+                if (segments == 0) {
+                    long minute = System.currentTimeMillis()
+                            / 60000L;
+                    if (Appearance.splashClock != 1
+                            || minute == lastClockMinute) {
+                        return;
+                    }
+                    lastClockMinute = minute;
+                }
+                int index = StorePreviewLayout
+                        .demoIndex(phase, segments);
+                if (StorePreviewLayout.demoT(phase, segments)
+                        >= 1f && index == lastDrawnIndex) {
+                    return;
+                }
+                lastDrawnIndex = index;
+            }
             invalidate();
         });
         loop.start();
@@ -180,8 +238,13 @@ final class VisualTuningPreview extends View {
         return appDp / 3.6f;
     }
 
+    private boolean skipDraw() {
+        return drawMode == 2 && !inAnimated;
+    }
+
     private void fill(float x, float y, float w, float h,
             float radius, int color) {
+        if (skipDraw()) return;
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(color);
         rect.set(x, y, x + w, y + h);
@@ -192,6 +255,7 @@ final class VisualTuningPreview extends View {
 
     private void text(String s, float x, float y, float size,
             int color, boolean bold) {
+        if (skipDraw()) return;
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(color);
         paint.setTextSize(size);
@@ -202,6 +266,7 @@ final class VisualTuningPreview extends View {
     }
 
     private void icon(int glyph, float cx, float cy, float appDp) {
+        if (skipDraw()) return;
         int px = Math.max(8, Math.round(appDp * getWidth() / 360f));
         Drawable d = AppIcons.forGlyph(glyph, px);
         if (d == null) return;
@@ -213,12 +278,121 @@ final class VisualTuningPreview extends View {
         d.draw(canvasRef);
     }
 
+    /** Chave da cena parada: qualquer mudanca que aparece
+     *  na simulacao (tamanho, rascunhos, tema, foto, secao)
+     *  muda a chave e a cena assa de novo; o laco em si
+     *  (fase/camera) nao entra. */
+    private long sceneKey(float w, float h) {
+        long k = 1125899906842597L;
+        k = mix(k, Math.round(w)); k = mix(k, Math.round(h));
+        k = mix(k, navPercent); k = mix(k, tabPercent);
+        k = mix(k, recentPercent);
+        k = mix(k, saturationPercent);
+        k = mix(k, blurDraft);
+        k = mix(k, draftBg); k = mix(k, draftSurface);
+        k = mix(k, draftAccent);
+        k = mix(k, focus());
+        k = mix(k, Appearance.shape);
+        k = mix(k, Appearance.iconStyle);
+        k = mix(k, Appearance.font);
+        k = mix(k, Appearance.folder);
+        k = mix(k, Appearance.transition);
+        k = mix(k, Appearance.backdrop);
+        k = mix(k, Appearance.splashClock);
+        k = mix(k, Appearance.backdropBlurLevel);
+        k = mix(k, Appearance.popupStyle);
+        k = mix(k, Appearance.menuStyle);
+        k = mix(k, Appearance.saturationPercent);
+        k = mix(k, Appearance.preset);
+        k = mix(k, Appearance.installedFontId.hashCode());
+        k = mix(k, Appearance.installedPresetId.hashCode());
+        k = mix(k, String.valueOf(
+                Appearance.installedIconPackId).hashCode());
+        k = mix(k, Ui.BG); k = mix(k, Ui.SURFACE);
+        k = mix(k, Ui.SURFACE_ALT); k = mix(k, Ui.ACCENT);
+        k = mix(k, Ui.ACCENT_COMP);
+        k = mix(k, Ui.ACCENT_PARTNER_COMP);
+        k = mix(k, (int) host.themePhotoStamp);
+        k = mix(k, host.themePhotoActive ? 1 : 0);
+        k = mix(k, host.store.profileName.hashCode());
+        k = mix(k, host.store.profileFocus.hashCode());
+        k = mix(k, fileStamp(host.store.profileCoverFile()));
+        k = mix(k, fileStamp(host.store.profilePhotoFile()));
+        if (Appearance.splashClock == 1) {
+            k = mix(k, (int) (System.currentTimeMillis()
+                    / 60000L));
+        }
+        return k;
+    }
+
+    private static long mix(long k, int v) {
+        return k * 31L + v;
+    }
+
+    private static int fileStamp(java.io.File f) {
+        return (int) (f.lastModified() ^ f.length() * 31L);
+    }
+
+    /** O foco tem elemento animado no laco? */
+    private boolean hasAnimated() {
+        int f = focus();
+        return f == StorePreviewLayout.FOCUS_ICONS
+                || f == StorePreviewLayout.FOCUS_POPUP
+                || f == StorePreviewLayout.FOCUS_TRANSITION
+                || (f == StorePreviewLayout.FOCUS_MENU
+                        && MenuChromePolicy.waveFooter(
+                                Appearance.menuStyle));
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        canvasRef = canvas;
         float w = getWidth();
         float h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        long key = sceneKey(w, h);
+        if (sceneCache == null || sceneCache.isRecycled()
+                || key != sceneCacheKey) {
+            bakeScene(w, h);
+            sceneCacheKey = key;
+        }
+        canvasRef = canvas;
+        // camera viva: zoom/deslize ate o foco da secao,
+        // contido nas bordas da previa (nada vaza); a cena
+        // assada cola num desenho so e o elemento animado
+        // redesenha por cima no mesmo transform
+        canvas.save();
+        canvas.clipRect(0, 0, w, h);
+        float ty = h / 2f - camZoom * camCenter * h;
+        ty = Math.max(h - camZoom * h, Math.min(0f, ty));
+        canvas.translate(w / 2f - camZoom * w / 2f, ty);
+        canvas.scale(camZoom, camZoom);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setAlpha(255);
+        paint.setFilterBitmap(true);
+        rect.set(0, 0, w, h);
+        canvas.drawBitmap(sceneCache, null, rect, paint);
+        if (hasAnimated()) {
+            int savedSaturation = Appearance.saturationPercent;
+            Appearance.saturationPercent = saturationPercent;
+            drawMode = 2;
+            try {
+                drawScreen(w, h, w / 100f, palBg, palSurface,
+                        palSurfaceAlt, palAccent, palText,
+                        palSub, palRadius);
+            } finally {
+                drawMode = 0;
+                inAnimated = false;
+                Appearance.saturationPercent = savedSaturation;
+            }
+        }
+        canvas.restore();
+    }
+
+    /** Assa a cena parada (sem o elemento animado) uma vez
+     *  por mudanca; resolucao um pouco acima da previa p/
+     *  o zoom da camera nao borrar. */
+    private void bakeScene(float w, float h) {
         float unit = w / 100f;
         // Cores originais salvas do tema; a paleta aplica a
         // saturação sendo arrastada, sem acumular efeito.
@@ -274,25 +448,36 @@ final class VisualTuningPreview extends View {
         float radius = Math.max(6f,
                 Appearance.radiusFor(Appearance.shape) * unit * 0.7f);
 
+        palBg = bg; palSurface = surface;
+        palSurfaceAlt = surfaceAlt; palAccent = accent;
+        palText = textColor; palSub = subColor;
+        palRadius = radius;
+        float scale = focus() == StorePreviewLayout.FOCUS_WHOLE
+                ? 1f : 1.25f;
+        Bitmap bmp = Bitmap.createBitmap(
+                Math.max(1, Math.round(w * scale)),
+                Math.max(1, Math.round(h * scale)),
+                Bitmap.Config.ARGB_8888);
+        Canvas baked = new Canvas(bmp);
+        baked.scale(scale, scale);
+        canvasRef = baked;
         // Ícones desenhados seguem a saturação do rascunho;
         // pacotes em bitmap e mídia não são filtrados.
         int savedSaturation = Appearance.saturationPercent;
         Appearance.saturationPercent = saturationPercent;
+        drawMode = 1;
         try {
-            // camera viva: zoom/deslize ate o foco da secao,
-            // contido nas bordas da previa (nada vaza)
-            canvas.save();
-            canvas.clipRect(0, 0, w, h);
-            float ty = h / 2f - camZoom * camCenter * h;
-            ty = Math.max(h - camZoom * h, Math.min(0f, ty));
-            canvas.translate(w / 2f - camZoom * w / 2f, ty);
-            canvas.scale(camZoom, camZoom);
-            drawScreen(w, h, unit, bg, surface, surfaceAlt, accent,
-                    textColor, subColor, radius);
-            canvas.restore();
+            drawScreen(w, h, unit, bg, surface, surfaceAlt,
+                    accent, textColor, subColor, radius);
         } finally {
+            drawMode = 0;
+            inAnimated = false;
             Appearance.saturationPercent = savedSaturation;
         }
+        if (sceneCache != null && !sceneCache.isRecycled()) {
+            sceneCache.recycle();
+        }
+        sceneCache = bmp;
     }
 
     /** Altura total da tela simulada em unidades (100 = largura
@@ -353,6 +538,7 @@ final class VisualTuningPreview extends View {
 
     private void drawBitmapCover(Bitmap bmp, RectF dst,
             int alpha) {
+        if (skipDraw()) return;
         if (bmp == null || bmp.isRecycled()) return;
         float scale = Math.max(dst.width() / bmp.getWidth(),
                 dst.height() / bmp.getHeight());
@@ -377,6 +563,7 @@ final class VisualTuningPreview extends View {
      */
     private void drawBackground(float x, float w, float h,
             float radius, int bg) {
+        if (drawMode == 2) return;
         RectF screen = new RectF(x, 0, x + w, h);
         canvasRef.save();
         android.graphics.Path clip = new android.graphics.Path();
@@ -468,7 +655,8 @@ final class VisualTuningPreview extends View {
 
         // Capa fiel (mídia não satura) ou faixa do tema.
         float coverH = 15 * unit;
-        Bitmap cover = ThemeStore.previewCover(host);
+        Bitmap cover = drawMode == 2 ? null
+                : ThemeStore.previewCover(host);
         if (cover != null && !cover.isRecycled()) {
             canvasRef.save();
             rect.set(pad, 5 * unit, originX + 95 * unit, 5 * unit + coverH);
@@ -491,7 +679,8 @@ final class VisualTuningPreview extends View {
             fill(pad, 5 * unit, 90 * unit, coverH, radius, surfaceAlt);
         }
         // Foto/inicial sobre a capa, nome e foco.
-        Bitmap photo = ThemeStore.previewPhoto(host);
+        Bitmap photo = drawMode == 2 ? null
+                : ThemeStore.previewPhoto(host);
         float avatar = 11 * unit;
         float avatarX = pad + 2 * unit;
         float avatarY = 5 * unit + coverH - avatar * 0.55f;
@@ -511,7 +700,8 @@ final class VisualTuningPreview extends View {
         } else {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(accent);
-            canvasRef.drawCircle(avatarX + avatar / 2f,
+            if (drawMode != 2) canvasRef.drawCircle(
+                    avatarX + avatar / 2f,
                     avatarY + avatar / 2f, avatar / 2f, paint);
             String initial = host.store.profileName.isEmpty()
                     ? "V" : host.store.profileName.substring(0, 1)
@@ -618,10 +808,16 @@ final class VisualTuningPreview extends View {
                 ? StorePreviewLayout.demoIndex(phase,
                         glyphs.length)
                 : 1;
-        for (int i = 0; i < glyphs.length; i++) {
+        boolean rowAnimated = focus()
+                == StorePreviewLayout.FOCUS_ICONS;
+        if (!(drawMode == 1 && rowAnimated)) {
+            inAnimated = rowAnimated;
+            for (int i = 0; i < glyphs.length; i++) {
             int dp = i == iconSel ? looseSelDp : looseDp;
             icon(glyphs[i], pad + step * i + step / 2f,
                     y + rowH / 2f, dp);
+            }
+            inAnimated = false;
         }
         y += rowH + 4 * unit + gap;
 
@@ -710,8 +906,13 @@ final class VisualTuningPreview extends View {
         boolean glass = MenuChromePolicy.glassPopup(
                 Appearance.popupStyle);
         // popup abrindo como no app quando e o foco
-        float popT = focus() == StorePreviewLayout.FOCUS_POPUP
+        boolean popupAnimated = focus()
+                == StorePreviewLayout.FOCUS_POPUP;
+        float popT = popupAnimated
                 ? StorePreviewLayout.demoT(phase, 1) : 1f;
+        float cy = y + popupH;
+        if (!(drawMode == 1 && popupAnimated)) {
+        inAnimated = popupAnimated;
         canvasRef.save();
         float popScale = 0.82f + 0.18f * popT;
         canvasRef.scale(popScale, popScale,
@@ -729,7 +930,7 @@ final class VisualTuningPreview extends View {
             canvasRef.drawRoundRect(rect, radius, radius, paint);
             paint.setStyle(Paint.Style.FILL);
         }
-        float cy = y;
+        cy = y;
         for (int i = 0; i < subNames.length; i++) {
             int subDp = IconFitPolicy.fitBesideLabelDp(
                     Design.iconDp(true, false, i == 0, tabPercent),
@@ -749,6 +950,8 @@ final class VisualTuningPreview extends View {
                 popupX + popupW - u(navDp) * unit / 2f - 2 * unit,
                 cy - u(navDp) * unit / 2f, navDp);
         canvasRef.restore();
+        inAnimated = false;
+        }
         y = cy + 4 * unit + gap;
 
         // Estilo do menu: VICTOR 001 mostra o rodape
@@ -772,7 +975,7 @@ final class VisualTuningPreview extends View {
             }
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; drawMode != 2 && i < 2; i++) {
                 paint.setStrokeWidth((1.6f - i * 0.5f) * unit);
                 paint.setColor(ColorUtil.withAlpha(
                         i == 0 ? Ui.ACCENT_COMP
@@ -828,6 +1031,8 @@ final class VisualTuningPreview extends View {
             // sem borda/circulo atras da selecionada: o
             // proprio icone cresce ate o tamanho de
             // selecao, como no rodape real
+            if (!(drawMode == 1 && menuFocus)) {
+            inAnimated = menuFocus;
             for (int i = 0; i < waveGlyphs.length; i++) {
                 float cx = pad + stepW * i + stepW / 2f;
                 float lift = i == waveSel ? waveT
@@ -845,6 +1050,8 @@ final class VisualTuningPreview extends View {
                 icon(waveGlyphs[i], cx, waveCy,
                         bubbleMini / unit * 3.6f
                                 * shown / bubble);
+            }
+            inAnimated = false;
             }
             y += barH + 4 * unit + gap;
         } else {
@@ -881,6 +1088,10 @@ final class VisualTuningPreview extends View {
                 - (1f - pose[Motion.POSE_SCALE]) * remain;
         pose[Motion.POSE_ALPHA] = 1f
                 - (1f - pose[Motion.POSE_ALPHA]) * remain;
+        boolean transAnimated = focus()
+                == StorePreviewLayout.FOCUS_TRANSITION;
+        if (!(drawMode == 1 && transAnimated)) {
+        inAnimated = transAnimated;
         canvasRef.save();
         canvasRef.scale(pose[Motion.POSE_SCALE],
                 pose[Motion.POSE_SCALE],
@@ -890,6 +1101,8 @@ final class VisualTuningPreview extends View {
                         Math.round(255f
                                 * pose[Motion.POSE_ALPHA])));
         canvasRef.restore();
+        inAnimated = false;
+        }
         canvasRef.restore();
     }
 }

@@ -106,6 +106,19 @@ final class StorePreviewLayout {
         return local * local * (3f - 2f * local);
     }
 
+    /** Trechos do laco com elemento animado no foco
+     *  (0 = nada anima, so a camera): a previa pula o
+     *  redesenho enquanto o elemento segura a pose. */
+    static int animatedSegments(int focus) {
+        switch (focus) {
+            case FOCUS_ICONS: return 20; // fileira 4 x rodape 5
+            case FOCUS_MENU: return 5;
+            case FOCUS_POPUP:
+            case FOCUS_TRANSITION: return 1;
+            default: return 0;
+        }
+    }
+
     static int blurOverlayAlpha(int level) {
         int clamped = Math.max(0, Math.min(100, level));
         return Math.round(255f

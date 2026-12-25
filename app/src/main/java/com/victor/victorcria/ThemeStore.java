@@ -769,20 +769,52 @@ final class ThemeStore {
         return previewImages(host)[1];
     }
 
+    // decodificadas uma vez por carimbo do arquivo: a
+    // previa viva redesenha em laco e nao pode reler a
+    // foto/capa do disco a cada quadro nem a cada arrasto
+    private static Bitmap previewCoverCache;
+    private static Bitmap previewPhotoCache;
+    private static long previewCoverStamp = Long.MIN_VALUE;
+    private static long previewPhotoStamp = Long.MIN_VALUE;
+
+    private static long previewStamp(java.io.File f) {
+        return f.lastModified() * 31L + f.length();
+    }
+
     private static Bitmap[] previewImages(MainActivity host) {
         Bitmap cover = host.coverCache;
         if (cover != null && cover.isRecycled()) cover = null;
         if (cover == null) {
-            try {
-                cover = ImageUtil.decodeSampled(
-                        host.store.profileCoverFile(), 480);
-            } catch (Exception ignored) { cover = null; }
+            long stamp = previewStamp(
+                    host.store.profileCoverFile());
+            if (previewCoverCache != null
+                    && !previewCoverCache.isRecycled()
+                    && stamp == previewCoverStamp) {
+                cover = previewCoverCache;
+            } else {
+                try {
+                    cover = ImageUtil.decodeSampled(
+                            host.store.profileCoverFile(), 480);
+                } catch (Exception ignored) { cover = null; }
+                previewCoverCache = cover;
+                previewCoverStamp = stamp;
+            }
         }
-        Bitmap photo = null;
-        try {
-            photo = ImageUtil.decodeSampled(
-                    host.store.profilePhotoFile(), 240);
-        } catch (Exception ignored) { photo = null; }
+        long photoStamp = previewStamp(
+                host.store.profilePhotoFile());
+        Bitmap photo;
+        if (previewPhotoCache != null
+                && !previewPhotoCache.isRecycled()
+                && photoStamp == previewPhotoStamp) {
+            photo = previewPhotoCache;
+        } else {
+            try {
+                photo = ImageUtil.decodeSampled(
+                        host.store.profilePhotoFile(), 240);
+            } catch (Exception ignored) { photo = null; }
+            previewPhotoCache = photo;
+            previewPhotoStamp = photoStamp;
+        }
         return new Bitmap[]{cover, photo};
     }
 

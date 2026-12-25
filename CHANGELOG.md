@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.45.9
+- Animação da mini tela da Loja otimizada.
+
 ## 3.45.8
 - Rodapé se oculta rolando para baixo e retorna por
   movimento ou botão no canto inferior esquerdo.

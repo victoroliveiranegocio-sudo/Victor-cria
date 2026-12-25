@@ -80,6 +80,17 @@ public final class StorePreviewLayoutTest {
                         StorePreviewLayout.FOCUS_MENU) > 1f);
         ok("demo anda pela fileira",
                 StorePreviewLayout.demoIndex(0.6f, 4) == 2);
+        ok("trechos animados por foco",
+                StorePreviewLayout.animatedSegments(
+                        StorePreviewLayout.FOCUS_ICONS) == 20
+                && StorePreviewLayout.animatedSegments(
+                        StorePreviewLayout.FOCUS_MENU) == 5
+                && StorePreviewLayout.animatedSegments(
+                        StorePreviewLayout.FOCUS_POPUP) == 1
+                && StorePreviewLayout.animatedSegments(
+                        StorePreviewLayout.FOCUS_WHOLE) == 0
+                && StorePreviewLayout.animatedSegments(
+                        StorePreviewLayout.FOCUS_HERO) == 0);
         ok("demo segura no fim do trecho",
                 StorePreviewLayout.demoT(0.24f, 4) == 1f);
         System.out.println("StorePreviewLayoutTest: "
