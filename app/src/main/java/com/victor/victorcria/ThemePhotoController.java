@@ -384,13 +384,15 @@ final class ThemePhotoController {
                 host.themePhotoBlurApplied = blur;
                 host.themePhotoView.setImageBitmap(display);
                 host.themePhotoView.setVisibility(android.view.View.VISIBLE);
-                // imagem de fundo chegou: grading do tema pronto
-                // e mesclas dos popups passam a partir dela
-                if (Appearance.readyThemeGrading) {
-                    host.applySavedTheme();
-                    host.refreshFloatingThemeSurfaces();
-                    host.render();
-                }
+                // imagem de fundo chegou: as cores da interface
+                // passam a ser geradas dela (ondas, inferior,
+                // rodape, vidro, textos) em qualquer tema —
+                // sem isto, na abertura e ao trocar o papel de
+                // parede a paleta ficava a do tema anterior,
+                // porque o bitmap ainda nao estava em memoria
+                host.applySavedTheme();
+                host.refreshFloatingThemeSurfaces();
+                host.render();
             });
         });
     }

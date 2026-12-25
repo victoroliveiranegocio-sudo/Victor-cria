@@ -44,6 +44,35 @@ public final class AnalogousGradingTest {
         ok(((dark[0] >> 16) & 0xFF) < 60, "tema escuro continua escuro");
         ok(dark[2] != 0xFFFFFFFF, "acento branco ganha tingimento");
 
+        // papel de parede da galeria gera as cores: tema
+        // mono cinza/branco + imagem azul/amarela nao sobra
+        // cinza chapado em fundo, superficie nem acento
+        int[] image = {0xFF1B3A8C, 0xFF2456C8, 0xFF3E7CB1,
+                0xFF16265E, 0xFFF2C14E}; // noite estrelada
+        int[] fromImage = AnalogousGrading.gradePaletteFromImage(
+                0xFF6E6E6E, 0xFF8A8A8A, 0xFFFFFFFF, image);
+        float imageHue = TetradicColor.hue(image[1]);
+        for (int i = 0; i < 3; i++) {
+            int c = fromImage[i];
+            int spread = Math.max((c >> 16) & 0xFF,
+                    Math.max((c >> 8) & 0xFF, c & 0xFF))
+                    - Math.min((c >> 16) & 0xFF,
+                            Math.min((c >> 8) & 0xFF, c & 0xFF));
+            ok(spread > 45,
+                    "cor " + i + " da imagem, sem cinza chapado");
+            ok(hueDist(TetradicColor.hue(c), imageHue) < 80f,
+                    "cor " + i + " no matiz da imagem");
+        }
+        // luminosidade do tema se mantem sob a imagem
+        int[] darkImage = AnalogousGrading.gradePaletteFromImage(
+                0xFF101010, 0xFF1C1C1C, 0xFFFFFFFF, image);
+        ok(((darkImage[0] >> 16) & 0xFF) < 70,
+                "fundo escuro continua escuro com a imagem");
+        int[] lightImage = AnalogousGrading.gradePaletteFromImage(
+                0xFFF2F2F2, 0xFFFFFFFF, 0xFF333333, image);
+        ok(((lightImage[0] >> 16) & 0xFF) > 170,
+                "fundo claro continua claro com a imagem");
+
         // sem cores de partida nao quebra
         ok(AnalogousGrading.fourPoints(null).length == 4,
                 "sem partida, quatro pontos");

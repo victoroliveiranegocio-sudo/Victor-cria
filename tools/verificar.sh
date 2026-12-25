@@ -1055,6 +1055,11 @@ must "grading analogico 4 pontos" "HUE_OFFSETS = {-45f, -15f, 15f, 45f}" Analogo
 must "grading tema pronto mescla tela inicial" "readyThemeGrading" ThemeApplier.java
 must "grading previa tema pronto" "AnalogousGrading.gradePalette" ThemeStore.java
 must "grading instalado tambem" "readyThemeGrading = true" InstalledThemes.java
+must "papel de parede gera cores" "gradePaletteFromImage" ThemeApplier.java
+must "papel de parede sem cinza chapado" "nada de cinza chapado" AnalogousGrading.java
+must "imagem chegou reaplica paleta" "as cores da interface" ThemePhotoController.java
+must "rodape pega cores da imagem" "corpo pega as cores da imagem" WaveMenuBar.java
+must "previa tema paleta da imagem" "gradePaletteFromImage" ThemeStore.java
 must "superficie reflexiva mesclada" "reflectiveSurfaceBg" UiChrome.java
 must "reflexo especular superficie" "reflexo especular diagonal" UiChrome.java
 must "mono reflexivo nada chapado" "superficie reflexiva, nada chapado" ThemeApplier.java

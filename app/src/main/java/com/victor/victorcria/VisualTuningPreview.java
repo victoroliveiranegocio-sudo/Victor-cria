@@ -964,7 +964,15 @@ final class VisualTuningPreview extends View {
         if (MenuChromePolicy.waveFooter(Appearance.menuStyle)) {
             float barY = y;
             float barH = 13 * unit;
-            int body = ColorUtil.blend(0xFFFFFFFF, accent, 0.08f);
+            // mesmo corpo do rodape real: com papel de
+            // parede, tingido pelas cores da imagem
+            int body = UiChrome.hasBackgroundImage(host)
+                    ? ColorUtil.blend(
+                            ColorUtil.blend(0xFFFFFFFF,
+                                    accent, 0.30f),
+                            UiChrome.backgroundBlendColors(host)[4],
+                            0.18f)
+                    : ColorUtil.blend(0xFFFFFFFF, accent, 0.08f);
             for (int i = 0; i < 4; i++) {
                 float fy = i / 3f;
                 fill(pad, barY + barH * fy, 90 * unit,

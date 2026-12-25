@@ -77,12 +77,31 @@ public final class AnalogousGrading {
     public static int[] fourPoints(int[] startColors) {
         int[] seeds = startColors == null || startColors.length == 0
                 ? new int[]{0xFF808080} : startColors;
-        int dominant = seeds[0];
+        // matiz dominante = centro do conjunto (media
+        // circular ponderada pela saturacao), nao a cor
+        // isolada mais saturada: numa imagem azul com um
+        // ponto amarelo vivo, quem manda e o azul
+        double sumX = 0, sumY = 0;
         float bestSat = -1f;
         for (int seed : seeds) {
-            float sat = hsl(seed)[1];
-            if (sat > bestSat) {
-                bestSat = sat;
+            float[] h = hsl(seed);
+            if (h[1] > bestSat) bestSat = h[1];
+            if (h[0] < 0f || h[1] < 0.04f) continue;
+            double rad = Math.toRadians(h[0]);
+            sumX += Math.cos(rad) * h[1];
+            sumY += Math.sin(rad) * h[1];
+        }
+        float meanHue = (float) Math.toDegrees(
+                Math.atan2(sumY, sumX));
+        int dominant = seeds[0];
+        float bestDist = Float.MAX_VALUE;
+        for (int seed : seeds) {
+            float[] h = hsl(seed);
+            if (h[0] < 0f || h[1] < 0.04f) continue;
+            float dist = Math.abs(
+                    ((h[0] - meanHue + 540f) % 360f) - 180f);
+            if (dist < bestDist) {
+                bestDist = dist;
                 dominant = seed;
             }
         }
@@ -109,6 +128,12 @@ public final class AnalogousGrading {
      *  luminosidade fica — nada chapado, nada ilegivel. */
     public static int gradeColor(int color, int point,
                                  float strength) {
+        return gradeColor(color, point, strength, 0.30f);
+    }
+
+    private static int gradeColor(int color, int point,
+                                  float strength,
+                                  float achromaticSatCap) {
         float k = Math.max(0f, Math.min(1f, strength));
         float[] c = hsl(color);
         float[] p = hsl(point);
@@ -119,7 +144,8 @@ public final class AnalogousGrading {
             // o tingimento analogico sem mudar o tom
             float lig = Math.max(0.08f, Math.min(0.92f, c[2]));
             return fromHsl(p[0],
-                    Math.min(0.30f, p[1] * k), lig, alpha);
+                    Math.min(achromaticSatCap, p[1] * k),
+                    lig, alpha);
         }
         float delta = ((p[0] - c[0] + 540f) % 360f) - 180f;
         float hue = c[0] + delta * k;
@@ -141,6 +167,36 @@ public final class AnalogousGrading {
                 gradeColor(bg, points[0], 0.42f),
                 gradeColor(surface, mid, 0.38f),
                 gradeColor(accent, points[3], 0.34f),
+                points[0], points[1], points[2], points[3]};
+    }
+
+    /** Paleta gerada do papel de parede da galeria: a imagem
+     *  manda nas cores da interface inteira (fundo/parte
+     *  inferior, superficie/vidro e acento — dele nascem as
+     *  ondas e o rodape), nao so um tingimento leve. Forca
+     *  maior que a do tema pronto e cor sem matiz (cinza/
+     *  branco/preto) ganha saturacao de verdade da imagem:
+     *  nada de cinza chapado sobrando. Luminosidade fica,
+     *  entao tema claro/escuro e legibilidade se mantem. */
+    public static int[] gradePaletteFromImage(int bg,
+                                              int surface,
+                                              int accent,
+                                              int[] imageColors) {
+        int[] points = fourPoints(imageColors);
+        int mid = blend(points[1], points[2], 0.5f);
+        int gradedAccent = gradeColor(accent, points[3],
+                0.62f, 0.52f);
+        float accentLig = hsl(accent)[2];
+        if (accentLig > 0.85f || accentLig < 0.15f) {
+            // destaque quase branco/preto: puxa para o ponto
+            // das luzes da imagem, senao ondas/destaques
+            // nascem lavados mesmo com a cor certa
+            gradedAccent = blend(gradedAccent, points[3], 0.5f);
+        }
+        return new int[]{
+                gradeColor(bg, points[0], 0.72f, 0.48f),
+                gradeColor(surface, mid, 0.66f, 0.44f),
+                gradedAccent,
                 points[0], points[1], points[2], points[3]};
     }
 }

@@ -127,6 +127,7 @@ final class WaveMenuBar {
      *  acompanha a bolha e as duas ondulações da tela
      *  inicial separando o conteúdo do gradiente. */
     private static final class Backdrop extends View {
+        private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         float notchCenterPx = -1f;
@@ -135,7 +136,10 @@ final class WaveMenuBar {
         private int cachedH = -1;
         private int cachedBody;
 
-        Backdrop(MainActivity host) { super(host); }
+        Backdrop(MainActivity host) {
+            super(host);
+            this.host = host;
+        }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
@@ -162,10 +166,19 @@ final class WaveMenuBar {
             path.lineTo(w, h);
             path.lineTo(0, h);
             path.close();
-            // barra branca/clara como no video, tingida
-            // de leve pela cor do tema vigente
-            int body = ColorUtil.blend(0xFFFFFFFF,
-                    Ui.ACCENT, 0.08f);
+            // barra branca/clara como no video, tingida pela
+            // cor vigente; com papel de parede da galeria o
+            // corpo pega as cores da imagem (acento gerado
+            // dela + ponto de mescla do fundo), sem cinza
+            // chapado sobrando no rodape
+            int body = UiChrome.hasBackgroundImage(host)
+                    ? ColorUtil.blend(
+                            ColorUtil.blend(0xFFFFFFFF,
+                                    Ui.ACCENT, 0.30f),
+                            UiChrome.backgroundBlendColors(host)[4],
+                            0.18f)
+                    : ColorUtil.blend(0xFFFFFFFF,
+                            Ui.ACCENT, 0.08f);
             paint.setStyle(Paint.Style.FILL);
             if (cachedShader == null || cachedH != h
                     || cachedBody != body) {
@@ -560,7 +573,7 @@ final class WaveMenuBar {
         icon.setBounds(0, 0, sizePx, sizePx);
         icon.draw(canvas);
         int tint = selected ? Ui.ACCENT
-                : ColorUtil.blend(0xFF3A3F4A, Ui.ACCENT, 0.35f);
+                : ColorUtil.blend(0xFF3A3F4A, Ui.ACCENT, 0.55f);
         android.graphics.Bitmap tinted = android.graphics
                 .Bitmap.createBitmap(sizePx, sizePx,
                         android.graphics.Bitmap.Config
@@ -669,7 +682,7 @@ final class WaveMenuBar {
             cell.addView(btn, btnLp);
             TextView label = host.text(name, 10.5f,
                     ColorUtil.blend(0xFF3A3F4A,
-                            Ui.ACCENT, 0.35f), false);
+                            Ui.ACCENT, 0.55f), false);
             labels.put(t, label);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
@@ -877,7 +890,7 @@ final class WaveMenuBar {
             if (label != null) {
                 label.setTextColor(sel ? Ui.ACCENT
                         : ColorUtil.blend(0xFF3A3F4A,
-                                Ui.ACCENT, 0.35f));
+                                Ui.ACCENT, 0.55f));
                 label.setTypeface(Appearance.typeface(sel));
             }
         }

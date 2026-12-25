@@ -65,17 +65,29 @@ final class ThemeApplier {
             Appearance.load(host);
             int rawBg = parsedBg, rawSurface = parsedSurface,
                     rawAccent = parsedAccent;
-            if (Appearance.readyThemeGrading) {
+            if (UiChrome.hasBackgroundImage(host)) {
+                // papel de parede da galeria GERA as cores da
+                // interface (ondas, parte inferior, rodape,
+                // vidro e textos nascem desta paleta), valendo
+                // em qualquer tema/mescla — nao so com tema
+                // pronto ativo: mescla manual nao pode deixar
+                // a imagem sem gerar cor nenhuma
+                int[] graded = AnalogousGrading
+                        .gradePaletteFromImage(rawBg, rawSurface,
+                                rawAccent,
+                                UiChrome.backgroundBlendColors(host));
+                rawBg = graded[0];
+                rawSurface = graded[1];
+                rawAccent = graded[2];
+            } else if (Appearance.readyThemeGrading) {
                 // todo tema pronto mescla com a tela inicial:
                 // color grading analogico de 4 pontos partindo
-                // das cores dela (pontos da imagem de fundo ou,
-                // sem imagem, as cores do hero do proprio tema),
-                // sempre das cores salvas originais, sem acumular
-                int[] startColors = UiChrome.hasBackgroundImage(host)
-                        ? UiChrome.backgroundBlendColors(host)
-                        : new int[]{rawBg, rawSurface, rawAccent,
-                                TetradicColor.rotateHue(rawAccent, 60f),
-                                TetradicColor.rotateHue(rawAccent, 180f)};
+                // das cores do hero do proprio tema, sempre
+                // das cores salvas originais, sem acumular
+                int[] startColors = new int[]{rawBg, rawSurface,
+                        rawAccent,
+                        TetradicColor.rotateHue(rawAccent, 60f),
+                        TetradicColor.rotateHue(rawAccent, 180f)};
                 int[] graded = AnalogousGrading.gradePalette(
                         rawBg, rawSurface, rawAccent, startColors);
                 rawBg = graded[0];

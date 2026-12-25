@@ -2463,13 +2463,19 @@ final class ThemeStore {
             // tema pronto mescla com as cores da tela inicial
             if (getContext() instanceof MainActivity) {
                 MainActivity host = (MainActivity) getContext();
-                int[] startColors = UiChrome.hasBackgroundImage(host)
-                        ? UiChrome.backgroundBlendColors(host)
-                        : new int[]{bg, surface, accent,
-                                TetradicColor.rotateHue(accent, 60f),
-                                TetradicColor.rotateHue(accent, 180f)};
-                int[] graded = AnalogousGrading.gradePalette(
-                        bg, surface, accent, startColors);
+                // com papel de parede, a previa mostra a
+                // paleta gerada da imagem, igual a real
+                int[] graded = UiChrome.hasBackgroundImage(host)
+                        ? AnalogousGrading.gradePaletteFromImage(
+                                bg, surface, accent,
+                                UiChrome.backgroundBlendColors(host))
+                        : AnalogousGrading.gradePalette(
+                                bg, surface, accent,
+                                new int[]{bg, surface, accent,
+                                        TetradicColor.rotateHue(
+                                                accent, 60f),
+                                        TetradicColor.rotateHue(
+                                                accent, 180f)});
                 bg = graded[0];
                 surface = graded[1];
                 accent = graded[2];
