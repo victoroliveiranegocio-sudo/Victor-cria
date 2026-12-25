@@ -624,6 +624,10 @@ must "teto de transicao 12" "TRANS_MAX = 12" Appearance.java
 must "tema instalavel aceita transicao 12" "in(transition, 0, 12)" ThemePack.java
 must "splash a 1x" "TransitionAnim.applyExit(host, splash" SplashScreen.java
 must "visualizador abre a 1x" "Motion.duration(Motion.TAB_BASE_MS)" ViewerAnimation.java
+must "retorno do visualizador revela o feed junto" "overlay.setBackgroundColor(0)" ViewerAnimation.java
+must "fundo do visualizador esmaece no fechamento" "child.animate().alpha(0f)" ViewerAnimation.java
+must "fechamento do visualizador nao reinicia" "if (closing) return" ViewerController.java
+check "sem fundo opaco segurando o retorno" "fundo NÃO esmaece" ViewerAnimation.java
 must "secao recolhivel anima" "animateSectionToggle" UiChrome.java
 must "loja troca de secao desliza" "shownSection" ThemeStore.java
 check "sem duracao crua no visualizador" "setDuration(340L)" ViewerAnimation.java

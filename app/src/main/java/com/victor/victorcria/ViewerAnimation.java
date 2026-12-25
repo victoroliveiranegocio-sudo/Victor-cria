@@ -3,13 +3,16 @@ package com.victor.victorcria;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
 /** Animações de abertura/fechamento do visualizador: zoom a partir
  *  da miniatura e encolhimento de volta, casando a escala com a
- *  miniatura (MathUtil.viewerThumbScale). Extraído da MainActivity
- *  sem mudar durações, interpoladores nem a regra de não esmaecer
- *  o fundo no fechamento (esmaecer revelava o preto e piscava). */
+ *  miniatura (MathUtil.viewerThumbScale). No fechamento o fundo
+ *  desfocado esmaece no MESMO relógio do encolhimento: a tela de
+ *  baixo já está viva e posicionada, então segurá-lo opaco até o
+ *  fim escondia o feed atrás de uma espera escura (retorno meio
+ *  atrasado do vídeo dele) e só no último quadro o feed surgia. */
 final class ViewerAnimation {
     private ViewerAnimation() { }
 
@@ -73,11 +76,13 @@ final class ViewerAnimation {
     }
 
     /** Fechamento: encolhe a miniatura leve de volta à origem.
-     *  Barras somem no início; fundo NÃO esmaece. Ao assentar
-     *  exatamente sobre a miniatura, chama onDone (remove a camada). */
+     *  Barras somem no início e fundo/véu/prévias esmaecem junto,
+     *  revelando o feed já posicionado desde o primeiro quadro —
+     *  sem tela escura/vazia no meio. Ao assentar exatamente sobre
+     *  a miniatura, chama onDone (remove a camada). */
     static void animateClose(ZoomImageView zv, Rect from,
                              Bitmap fromBitmap, View topBar, View hint,
-                             Runnable onDone) {
+                             ViewGroup overlay, Runnable onDone) {
         int w = zv.getWidth();
         int h = zv.getHeight();
         // encolhe a miniatura leve, não o bitmap em alta resolução:
@@ -93,13 +98,28 @@ final class ViewerAnimation {
         zv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (topBar != null) topBar.setVisibility(8);
         if (hint != null) hint.setVisibility(8);
+        long dur = Motion.duration(Motion.TAB_SOFT_BASE_MS);
+        if (overlay != null) {
+            // fundo preto da camada sai já: quem esmaece é o
+            // desfoque/véu por cima dele, revelando o feed vivo
+            overlay.setBackgroundColor(0);
+            for (int i = 0; i < overlay.getChildCount(); i++) {
+                View child = overlay.getChildAt(i);
+                if (child == zv || child == topBar
+                        || child == hint) continue;
+                child.animate().cancel();
+                child.animate().alpha(0f).setDuration(dur)
+                        .setInterpolator(MotionCurves.STANDARD)
+                        .start();
+            }
+        }
         float[] sc = MathUtil.viewerThumbScale(zv, from);
         zv.animate()
                 .scaleX(sc[0])
                 .scaleY(sc[1])
                 .translationX(from.centerX() - w / 2f)
                 .translationY(from.centerY() - h / 2f)
-                .setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS))
+                .setDuration(dur)
                 .setInterpolator(MotionCurves.STANDARD)
                 .withEndAction(onDone)
                 .start();

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.44.1
+- Retorno da imagem imediato: fundo esmaece junto com
+  o encolhimento, feed revelado desde o início.
+
 ## 3.44.0
 - Estilo de menu VICTOR 001 na Loja: rodapé ondulado
   com gradiente real e bolha; popup enquadrado.

@@ -72,6 +72,9 @@ final class ViewerController {
         previewLoading.clear();
     }
     boolean open = false;
+    // fechamento em curso: segundo voltar/gesto não reinicia a
+    // animação nem estica a espera do retorno
+    private boolean closing = false;
     Button boardButton;
     Button editButton;
     Button notesButton;
@@ -195,6 +198,7 @@ final class ViewerController {
         shownImageId = null;
         shownIndex = -1;
         open = true;
+        closing = false;
         // abertura é o zoom a partir da miniatura, não a pose
         // de troca de tela por cima dele
         host.suppressNextTransition = true;
@@ -776,6 +780,7 @@ final class ViewerController {
     void dismissOverlay() {
         generation++;
         open = false;
+        closing = false;
         shownImageId = null;
         shownIndex = -1;
         if (zoom != null) zoom.cancelAllAnimations();
@@ -812,6 +817,8 @@ final class ViewerController {
 
     /** Fecha encolhendo de volta para a miniatura de origem. */
     void closeAnimated() {
+        if (closing) return;
+        closing = true;
         final ZoomImageView zv = zoom;
         final Rect from = fromRect;
         // deslizou para outra imagem ou deu zoom: encolher trocaria a
@@ -825,6 +832,6 @@ final class ViewerController {
             return;
         }
         ViewerAnimation.animateClose(zv, from, fromBitmap,
-                topBar, hint, () -> dismissOverlay());
+                topBar, hint, overlay, () -> dismissOverlay());
     }
 }
