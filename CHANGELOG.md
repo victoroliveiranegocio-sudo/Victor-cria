@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.14
+- Rodapé com gradiente de transparência real; mini tela
+  fluida sem atraso.
+
 ## 3.45.13
 - Cabeçalhos com gradiente de transparência real, sem
   corte duro.

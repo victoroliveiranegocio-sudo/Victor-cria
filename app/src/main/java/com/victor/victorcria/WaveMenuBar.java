@@ -180,22 +180,30 @@ final class WaveMenuBar {
                     : ColorUtil.blend(0xFFFFFFFF,
                             Ui.ACCENT, 0.08f);
             paint.setStyle(Paint.Style.FILL);
+            // gradiente com transparencia real: alfa ZERO na
+            // borda de cima do corpo (top) e fechando so no
+            // fim da faixa de esmaecido, com o conteudo
+            // aparecendo atras; antes o shader comecava no
+            // topo da view e o corpo nascia ja com ~metade
+            // da opacidade na borda = corte duro de barra
+            float fadeEnd = Math.min(h, top + 46f * density);
             if (cachedShader == null || cachedH != h
                     || cachedBody != body) {
                 cachedH = h;
                 cachedBody = body;
-                cachedShader = new LinearGradient(0, 0, 0, h,
+                cachedShader = new LinearGradient(0, top, 0,
+                    fadeEnd,
                     new int[]{
                             ColorUtil.withAlpha(body,
                                     MenuChromePolicy
                                             .footerGradientAlpha(0f)),
                             ColorUtil.withAlpha(body,
                                     MenuChromePolicy
-                                            .footerGradientAlpha(0.45f)),
+                                            .footerGradientAlpha(0.5f)),
                             ColorUtil.withAlpha(body,
                                     MenuChromePolicy
                                             .footerGradientAlpha(1f))},
-                    new float[]{0f, 0.45f, 1f},
+                    new float[]{0f, 0.5f, 1f},
                     Shader.TileMode.CLAMP);
             }
             paint.setShader(cachedShader);
@@ -336,8 +344,12 @@ final class WaveMenuBar {
         title.setTypeface(Appearance.typeface(true));
         // oculto, o respiro sai junto: as funcoes que
         // ficavam atras do rodape aparecem por inteiro
+        // respiro menor que a barra: o conteudo passa
+        // atras da faixa transparente do gradiente (e so
+        // some sob o corpo fechado), sem funcao escondida
         int pad = host.splashShowing || footerHidden ? 0
-                : host.dp(barHeightDp());
+                : Math.max(0, host.dp(barHeightDp())
+                        - host.dp(52));
         FrameLayout.LayoutParams barLp =
                 (FrameLayout.LayoutParams) bar.getLayoutParams();
         int barH = host.dp(barHeightDp());
@@ -448,7 +460,8 @@ final class WaveMenuBar {
         scrollAccumPx = 0;
         returnBtn.setVisibility(View.GONE);
         if (!host.splashShowing) {
-            int pad = host.dp(barHeightDp());
+            int pad = Math.max(0, host.dp(barHeightDp())
+                    - host.dp(52));
             if (host.contentFrame.getPaddingBottom() != pad) {
                 host.contentFrame.setPadding(0, 0, 0, pad);
             }

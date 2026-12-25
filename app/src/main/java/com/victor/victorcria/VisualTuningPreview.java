@@ -51,6 +51,13 @@ final class VisualTuningPreview extends View {
     private float phase = 0.3f;
     private float camCenter = 0.5f;
     private float camZoom = 1f;
+    // fase e camera por TEMPO decorrido (nao pelo valor do
+    // animator): pausar rolando nao faz a fase saltar ao
+    // retomar, e a camera nao depende da taxa de quadros
+    private long lastFrameMs = 0L;
+    private float camFromC = 0.5f, camFromZ = 1f;
+    private float camToC = 0.5f, camToZ = 1f;
+    private long camStartMs = 0L;
     private android.animation.ValueAnimator loop;
     // cena parada assada: a tela simulada inteira (fundo,
     // capa, foto, icones, textos) desenha UMA vez num bitmap
@@ -76,7 +83,14 @@ final class VisualTuningPreview extends View {
         if (section == null ? focusSection == null
                 : section.equals(focusSection)) return;
         focusSection = section;
-        phase = 0f;
+        // sem resetar a fase (saltava o elemento animado):
+        // a camera desliza do ponto atual ao novo foco
+        camFromC = camCenter;
+        camFromZ = camZoom;
+        camToC = StorePreviewLayout.focusCenterFraction(focus());
+        camToZ = StorePreviewLayout.focusZoom(focus());
+        camStartMs = android.os.SystemClock.uptimeMillis();
+        lastDrawnIndex = -1;
         invalidate();
     }
 
@@ -125,28 +139,32 @@ final class VisualTuningPreview extends View {
         loop.setInterpolator(
                 new android.view.animation.LinearInterpolator());
         loop.addUpdateListener(a -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            long dt = lastFrameMs == 0L ? 16L
+                    : Math.min(64L, now - lastFrameMs);
+            lastFrameMs = now;
             // rolando as opcoes ao lado, a simulacao nao
-            // redesenha: o quadro vai todo para a rolagem e a
-            // previa retoma do ponto em que o laco estiver
-            if (Elastic.scrollingRecently(140L)) return;
+            // redesenha nem avanca: retoma do mesmo ponto,
+            // sem salto de fase/camera ao parar de rolar
+            if (Elastic.scrollingRecently(140L)) {
+                camStartMs += dt;
+                return;
+            }
             if (!isShown()) return;
-            phase = (Float) a.getAnimatedValue();
-            // camera desliza suave ate o foco da secao
-            float targetC = StorePreviewLayout
-                    .focusCenterFraction(focus());
-            float targetZ = StorePreviewLayout
-                    .focusZoom(focus());
-            camCenter += (targetC - camCenter) * 0.08f;
-            camZoom += (targetZ - camZoom) * 0.08f;
-            boolean camSettled =
-                    Math.abs(targetC - camCenter) < 0.002f
-                    && Math.abs(targetZ - camZoom) < 0.002f;
+            phase += dt / (float) Motion.duration(3600L);
+            if (phase >= 1f) phase -= (float) Math.floor(phase);
+            // camera por tempo, smoothstep de 450ms a 1x do
+            // ponto atual ao foco (antes: lerp 0.08/quadro,
+            // lento p/ assentar e dependente de fps)
+            float ct = Math.min(1f,
+                    (now - camStartMs) / (float) Motion.duration(450L));
+            float cs = ct * ct * (3f - 2f * ct);
+            camCenter = camFromC + (camToC - camFromC) * cs;
+            camZoom = camFromZ + (camToZ - camFromZ) * cs;
+            boolean camSettled = ct >= 1f;
             if (camSettled) {
-                camCenter = targetC;
-                camZoom = targetZ;
-                // camera parada e elemento segurando a pose
-                // (segunda metade do trecho): o quadro seria
-                // identico ao anterior, nao redesenha
+                camCenter = camToC;
+                camZoom = camToZ;
                 int segments = StorePreviewLayout
                         .animatedSegments(focus());
                 if (segments == 0) {
@@ -454,10 +472,19 @@ final class VisualTuningPreview extends View {
         palRadius = radius;
         float scale = focus() == StorePreviewLayout.FOCUS_WHOLE
                 ? 1f : 1.25f;
-        Bitmap bmp = Bitmap.createBitmap(
-                Math.max(1, Math.round(w * scale)),
-                Math.max(1, Math.round(h * scale)),
-                Bitmap.Config.ARGB_8888);
+        int bw = Math.max(1, Math.round(w * scale));
+        int bh = Math.max(1, Math.round(h * scale));
+        // arrasto reassando a cena a cada passo: reutiliza
+        // o bitmap do mesmo tamanho em vez de alocar/
+        // reciclar por quadro (peso na simulacao)
+        Bitmap bmp = sceneCache != null
+                && !sceneCache.isRecycled()
+                && sceneCache.getWidth() == bw
+                && sceneCache.getHeight() == bh
+                ? sceneCache
+                : Bitmap.createBitmap(bw, bh,
+                        Bitmap.Config.ARGB_8888);
+        bmp.eraseColor(0);
         Canvas baked = new Canvas(bmp);
         baked.scale(scale, scale);
         canvasRef = baked;
@@ -474,7 +501,8 @@ final class VisualTuningPreview extends View {
             inAnimated = false;
             Appearance.saturationPercent = savedSaturation;
         }
-        if (sceneCache != null && !sceneCache.isRecycled()) {
+        if (sceneCache != null && sceneCache != bmp
+                && !sceneCache.isRecycled()) {
             sceneCache.recycle();
         }
         sceneCache = bmp;
@@ -973,13 +1001,29 @@ final class VisualTuningPreview extends View {
                             UiChrome.backgroundBlendColors(host)[4],
                             0.18f)
                     : ColorUtil.blend(0xFFFFFFFF, accent, 0.08f);
-            for (int i = 0; i < 4; i++) {
-                float fy = i / 3f;
-                fill(pad, barY + barH * fy, 90 * unit,
-                        barH / 3f + unit, 0,
-                        ColorUtil.withAlpha(body,
+            // gradiente real continuo (antes 4 faixas duras
+            // empilhadas), alfa zero na borda de cima igual
+            // ao rodape de verdade
+            if (drawMode != 2) {
+                paint.setStyle(Paint.Style.FILL);
+                paint.setShader(new android.graphics
+                        .LinearGradient(0, barY, 0, barY + barH,
+                        new int[]{
+                            ColorUtil.withAlpha(body,
                                 MenuChromePolicy
-                                        .footerGradientAlpha(fy)));
+                                    .footerGradientAlpha(0f)),
+                            ColorUtil.withAlpha(body,
+                                MenuChromePolicy
+                                    .footerGradientAlpha(0.5f)),
+                            ColorUtil.withAlpha(body,
+                                MenuChromePolicy
+                                    .footerGradientAlpha(1f))},
+                        new float[]{0f, 0.5f, 1f},
+                        android.graphics.Shader.TileMode.CLAMP));
+                rect.set(pad, barY, pad + 90 * unit,
+                        barY + barH);
+                canvasRef.drawRect(rect, paint);
+                paint.setShader(null);
             }
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);

@@ -93,6 +93,9 @@ public final class StorePreviewLayoutTest {
                         StorePreviewLayout.FOCUS_HERO) == 0);
         ok("demo segura no fim do trecho",
                 StorePreviewLayout.demoT(0.24f, 4) == 1f);
+        ok("demo ainda anima em 5/8 do trecho",
+                StorePreviewLayout.demoT(0.15625f, 4) < 1f
+                && StorePreviewLayout.demoT(0.15625f, 4) > 0.5f);
         System.out.println("StorePreviewLayoutTest: "
                 + checks + " checagens ok");
     }

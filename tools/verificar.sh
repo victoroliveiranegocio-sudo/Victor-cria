@@ -1376,6 +1376,18 @@ must "curva esmaecimento conteudo" "contentFadeAlpha" FrostedGlass.java
 check "sem veu cor unica no rolavel" "FadeVeil" ElasticScroll.java
 must "rolavel aninhado alcancado" "findScrollable" HeaderScreenLayout.java
 must "fileira pastas borda esmaece" "rowScroll.setSideFadePx" FolderDetailViews.java
+# rodape/mini tela (2026-12-25): gradiente do rodape com alfa
+# zero na borda do corpo e conteudo atras da faixa transparente;
+# mini tela por tempo decorrido, sem salto ao pausar rolando,
+# camera smoothstep e cena reutilizada nos arrastos
+must "gradiente rodape alfa zero na borda" "LinearGradient(0, top, 0," WaveMenuBar.java
+must "conteudo atras faixa transparente" "barHeightDp())" WaveMenuBar.java
+check "sem sqrt no gradiente rodape" "Math.sqrt(smooth)" MenuChromePolicy.java
+must "mini tela fase por tempo" "phase += dt" VisualTuningPreview.java
+must "mini tela camera por tempo" "camStartMs" VisualTuningPreview.java
+check "mini tela sem lerp por quadro" "camCenter += (targetC" VisualTuningPreview.java
+must "mini tela cena reutilizada" "bmp.eraseColor(0)" VisualTuningPreview.java
+must "mini rodape gradiente continuo" "gradiente real continuo" VisualTuningPreview.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -124,9 +124,11 @@ final class MenuChromePolicy {
     static int footerGradientAlpha(float y) {
         float u = Math.max(0f, Math.min(1f, y));
         float smooth = u * u * (3f - 2f * u);
-        // barra clara do video: corpo ja presente no meio,
-        // transparencia real so na borda de cima
-        return Math.round(235f * (float) Math.sqrt(smooth));
+        // comeco lento (smoothstep puro): a borda de cima
+        // nasce em transparencia real e o corpo so fecha
+        // no fim da faixa -- sqrt subia rapido demais e a
+        // borda lia como corte duro de barra solida
+        return Math.round(235f * smooth);
     }
 
     /** Centro do recorte/bolha deslizando de uma aba a

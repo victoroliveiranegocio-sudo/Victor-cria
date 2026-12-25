@@ -97,12 +97,13 @@ final class StorePreviewLayout {
     }
 
     /** Progresso suave dentro do trecho atual do laco:
-     *  anima na primeira metade, segura na segunda. */
+     *  anima em 3/4 do trecho e segura so 1/4 -- metade
+     *  parado lia como animacao dura/atrasada. */
     static float demoT(float phase, int count) {
         if (count <= 0) return 1f;
         float u = (phase - (float) Math.floor(phase)) * count;
         float local = Math.min(1f, (u - (float) Math.floor(u))
-                * 2f);
+                * (4f / 3f));
         return local * local * (3f - 2f * local);
     }
 

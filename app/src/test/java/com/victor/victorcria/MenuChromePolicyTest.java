@@ -93,6 +93,11 @@ public final class MenuChromePolicyTest {
                 "gradiente transparente no topo");
         ok(MenuChromePolicy.footerGradientAlpha(1f) == 235,
                 "gradiente corpo no fim");
+        ok(MenuChromePolicy.footerGradientAlpha(0.25f) < 60,
+                "gradiente comeco lento sem corte duro");
+        ok(MenuChromePolicy.footerGradientAlpha(0.5f) > 100
+                && MenuChromePolicy.footerGradientAlpha(0.5f) < 140,
+                "gradiente meio suave");
         ok(MenuChromePolicy.notchCenter(10f, 110f, 0f) == 10f,
                 "recorte inicio");
         ok(MenuChromePolicy.notchCenter(10f, 110f, 1f) == 110f,
