@@ -1345,6 +1345,8 @@ must "rodape ocultavel regra pura" "waveFooterScrollAction" MenuChromePolicy.jav
 must "botao retorno canto inferior esquerdo" "vc-wave-return" WaveMenuBar.java
 must "rolagem conteudo avisa rodape" "onContentScroll" ElasticScroll.java
 must "rodape oculto libera respiro" "footerHidden ? 0" WaveMenuBar.java
+must "hero sempre com rodape voltando dos links" "aparece SEMPRE" MenuChromePolicy.java
+must "hero cancela ocultar preso" "cancela ocultar em" WaveMenuBar.java
 # rolagem otimizada em todo o app (2026-12-25): sem saveLayer
 # de fading edge, sem clipPath por celula, fundos assados,
 # previa viva pausada durante a rolagem, sem overdraw na raiz

@@ -63,6 +63,14 @@ public final class MenuChromePolicyTest {
         ok(mid > 1f && mid < 2.2f, "expansao suave no meio");
         ok(!MenuChromePolicy.waveBarVisible(1, false, true,
                 false, false), "rodape some em site/PDF/imagem");
+        ok(MenuChromePolicy.waveBarVisible(1, true, true,
+                false, false),
+                "hero com site atras mantem rodape");
+        ok(MenuChromePolicy.waveBarVisible(1, true, true,
+                true, true),
+                "hero sempre com rodape ao voltar dos links");
+        ok(!MenuChromePolicy.waveBarVisible(0, true, true,
+                false, false), "estilo atual sem rodape no hero");
         ok(!MenuChromePolicy.waveBarVisible(0, false, false,
                 false, false), "estilo atual sem rodape");
         ok(MenuChromePolicy.waveFooterScrollAction(

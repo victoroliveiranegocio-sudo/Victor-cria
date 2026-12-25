@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.11
+- Rodapé sempre presente na tela inicial ao voltar
+  dos links.
+
 ## 3.45.10
 - Papel de parede gera mescla análoga de 4 cores para
   ondas, inferior, rodapé e destaques, sem cinza.

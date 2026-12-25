@@ -107,12 +107,16 @@ final class MenuChromePolicy {
     }
 
     /** Rodape ondulado nas abas E na tela inicial (no lugar
-     *  dos 3 botoes do hero): some so em superficie pesada
-     *  (site/PDF/imagem), tela cheia e selecao/reorganizacao. */
+     *  dos 3 botoes do hero): na tela inicial ele e a
+     *  navegacao e aparece SEMPRE, mesmo com site/PDF/
+     *  imagem/tela cheia/selecao abertos atras do hub
+     *  (voltar dos links pela casinha deixava o hero sem
+     *  botoes do rodape). Fora do hero some so em
+     *  superficie pesada, tela cheia e selecao. */
     static boolean waveBarVisible(int style, boolean splash,
             boolean heavy, boolean fullscreen, boolean mode) {
-        return waveFooter(style) && !heavy
-                && !fullscreen && !mode;
+        return waveFooter(style) && (splash
+                || (!heavy && !fullscreen && !mode));
     }
 
     /** Alfa do gradiente do rodape em y (0 topo, 1 fim):

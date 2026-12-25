@@ -251,6 +251,7 @@ final class WaveMenuBar {
         boolean show = visible(host);
         if (!show) {
             footerHidden = false;
+            footerAnimating = false;
             scrollAccumPx = 0;
             lastContentTab = -999;
             if (bar != null) {
@@ -273,11 +274,22 @@ final class WaveMenuBar {
         // hero e troca de aba: rodape sempre de volta
         // (ocultar so vale dentro da aba em uso)
         if (host.splashShowing) {
+            // hero sempre com rodape: cancela ocultar em
+            // andamento (voltar de site/link nao pode deixar
+            // alpha 0/deslocado preso) e restaura na hora
             footerHidden = false;
+            footerAnimating = false;
+            bar.animate().cancel();
+            bar.setTranslationY(0f);
+            bar.setAlpha(1f);
             scrollAccumPx = 0;
             lastContentTab = -999;
         } else if (lastContentTab != host.tab) {
             footerHidden = false;
+            footerAnimating = false;
+            bar.animate().cancel();
+            bar.setTranslationY(0f);
+            bar.setAlpha(1f);
             scrollAccumPx = 0;
             lastContentTab = host.tab;
         }
