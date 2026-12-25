@@ -112,7 +112,6 @@ final class MainMenuViews {
                                   boolean settled) {
         MenuFrame below = topFrame(host);
         host.menuFrames.add(frame);
-        host.syncBottomMenuButton();
         host.menuLevels.pushLevel(frame.level);
         syncMenuTop(host);
         host.mainMenuClosing = false;
@@ -246,8 +245,7 @@ final class MainMenuViews {
                 }
             }
             syncMenuTop(host);
-            host.syncBottomMenuButton();
-            host.mainMenuClosing = false;
+                host.mainMenuClosing = false;
             Runnable chained = pendingCloseAfter;
             pendingCloseAfter = null;
             if (chained != null) chained.run();
@@ -363,7 +361,6 @@ final class MainMenuViews {
         promoteCloseAll = false;
         pendingCloseAfter = null;
         host.recycleMenuBlur();
-        host.syncBottomMenuButton();
     }
 
     /** Fechamento explícito da pilha inteira (Fechar, escolher
@@ -1007,8 +1004,8 @@ final class MainMenuViews {
      *  desfocado atrás e SÓ os submenus da tela em uso —
      *  sem cascata de ícones das outras abas (removida a
      *  pedido dele: trocar de aba é pela tela inicial, e o
-     *  retorno a ela é o botão de menu no centro inferior
-     *  de cada aba, mais a casinha no fim deste popup).
+     *  retorno a ela é a casinha no fim deste popup ou o
+     *  gesto/botão nativo de retorno).
      *  O popup só fecha pelo gesto/botão nativo de retorno
      *  (Xiaomi/POCO/Redmi), um nível por vez — tocar fora não
      *  fecha e não há botão de voltar. Sem caixas

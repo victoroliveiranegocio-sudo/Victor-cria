@@ -2,7 +2,7 @@ package com.victor.victorcria;
 
 /** Regra pura do menu atual: sem cascata de abas no popup
  *  (so submenus da tela + casinha), retorno a tela inicial
- *  pelo botao de menu no centro inferior de cada aba e um
+ *  pela casinha nos submenus ou pelo gesto nativo e um
  *  so botao de tres pontos no canto inferior direito, cuja
  *  funcao muda com a tela (aba sem imagem aberta, imagem
  *  com o visualizador aberto). Estilo do popup e dimensao
@@ -36,18 +36,5 @@ final class MenuChromePolicy {
      *  opcoes da aba/pasta em uso. */
     static int dotsAction(boolean viewerOpen) {
         return viewerOpen ? DOTS_IMAGE : DOTS_TAB;
-    }
-
-    /** Botao de menu no centro inferior: presente nas abas,
-     *  fora das superficies imersivas e dos modos com barra
-     *  propria embaixo (selecao/reorganizacao), e nunca
-     *  sobre a tela inicial nem com popup aberto. */
-    static boolean bottomMenuVisible(boolean splashShowing,
-            boolean viewerOpen, boolean siteOpen,
-            boolean readerOpen, boolean fullscreen,
-            boolean selectionOrReorder, boolean menuOpen) {
-        return !splashShowing && !viewerOpen && !siteOpen
-                && !readerOpen && !fullscreen
-                && !selectionOrReorder && !menuOpen;
     }
 }

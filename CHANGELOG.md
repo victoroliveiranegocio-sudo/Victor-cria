@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.43.2
+- Sem botão de menu no centro inferior; retorno pela
+  casinha nos submenus. Auditoria de detalhes no lote.
+
 ## 3.43.1
 - Sem cascata; menu no centro inferior volta ao início;
   um só ⋮ que muda com a tela; estilo vidro fosco do

@@ -880,7 +880,7 @@ must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
 must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
-must "menu centro inferior tela total" "centro inferior de cada aba" TabLabels.java
+must "tela total sem menu centro inferior" "sem botao de menu no centro inferior" TabLabels.java
 check "rotulos sem barra rolavel" "HorizontalScrollView" TabLabels.java
 must "menu rodape icone maior" "ICON_NAV_DP = 54" Design.java
 must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
@@ -1228,9 +1228,11 @@ if grep -q "FeedPolicyTest" tools/testar.sh; then echo "ok: teste feed ligado"; 
 check "sem cascata no popup" "cascade.removeAllViews" MainMenuViews.java
 check "sem coluna cascata" "cascadeWidthDp" MenuNavigation.java
 must "popup so submenus" "submenus da tela em uso (sem cascata)" MainMenuViews.java
-must "menu centro inferior cada aba" "buildBottomMenuButton" MainActivity.java
-must "menu inferior retorna hero" "Menu: voltar à tela inicial" MainActivity.java
-must "menu inferior regra pura" "bottomMenuVisible(" MainActivity.java
+check "sem botao menu centro inferior" "buildBottomMenuButton" MainActivity.java
+check "sem sync menu centro inferior" "syncBottomMenuButton" MainActivity.java
+check "sem regra menu centro inferior" "bottomMenuVisible" MenuChromePolicy.java
+check "previa sem menu centro inferior" "AppIcons.MENU, pad" VisualTuningPreview.java
+must "retorno inicio casinha submenus" "casinha no fim deste popup" MainMenuViews.java
 must "dots unico feed opcoes aba" "Opções da aba" FolderDetailViews.java
 must "dots visualizador opcoes imagem" "Opções da imagem" ViewerController.java
 must "dots muda funcao com tela" "dotsAction(open)" ViewerController.java
@@ -1243,6 +1245,12 @@ must "popup estilo backup" "popup_style" BackupUtil.java
 must "previa popup estilo" "popupStyleName(Appearance.popupStyle)" VisualTuningPreview.java
 check "slider sem nome cascata" "Ícones do menu cascata" ThemeStore.java
 if grep -q "MenuChromePolicyTest" tools/testar.sh; then echo "ok: teste menu chrome ligado"; else echo "FALHOU: MenuChromePolicyTest fora do testar.sh"; FAIL=1; fi
+# auditoria de detalhes antes de fechar lote (regra
+# permanente, 2026-12-25): conferir cada tela contra os
+# pedidos — botao duplicado, funcao ja coberta por outro
+# caminho, elemento flutuando sem sumir, dots duplicado —
+# e so entregar depois dessa passada, para nao acumular
+# versoes por coisinha
 # revista geral de caminhos fechados (regra permanente,
 # 2026-12-25): toda analise futura repete esta limpeza —
 # estilo/funcao descartada sai do codigo (cascata, rodape,
@@ -1258,6 +1266,7 @@ check "revista sem secao abas dialogo" "addTabsSection" MainMenuViews.java
 check "revista sem refill pdf morto" "refillReaderStrip" ReaderController.java
 check "revista sem veu rodape morto" "navAlpha" FrostedGlass.java
 check "revista sem dots por imagem" "h.dots" ImageFeedAdapter.java
+check "revista sem menu centro inferior" "bottomMenuButton" MainActivity.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

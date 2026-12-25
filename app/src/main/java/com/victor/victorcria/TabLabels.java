@@ -1,8 +1,9 @@
 package com.victor.victorcria;
 
 /** Rotulos das abas para o painel e os ultimos acessos.
- *  Tela total: botao de menu no centro inferior de cada aba
- *  retorna a tela inicial; o popup traz so os submenus. */
+ *  Tela total, sem botao de menu no centro inferior: o
+ *  retorno a tela inicial e a casinha nos submenus/gesto;
+ *  o popup traz so os submenus da tela em uso. */
 final class TabLabels {
     private TabLabels() { }
 

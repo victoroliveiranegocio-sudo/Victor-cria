@@ -610,8 +610,7 @@ final class VisualTuningPreview extends View {
         // Popup de submenus como no real, sem cascata de
         // abas: cartao a direita no estilo escolhido na loja
         // (atual mesclado ou vidro fosco translucido com fio
-        // de luz), linhas de submenu e casinha no fim; a
-        // esquerda, o botao de menu do centro inferior.
+        // de luz), linhas de submenu e casinha no fim.
         text("Menu popup · " + MenuChromePolicy
                         .popupStyleName(Appearance.popupStyle),
                 pad, y + 4 * unit, 4.2f * unit, textColor, true);
@@ -656,14 +655,11 @@ final class VisualTuningPreview extends View {
                     i == 0);
             cy += rowPx;
         }
-        // casinha no canto inferior direito do popup e menu
-        // do centro inferior a esquerda da secao, contidos
+        // casinha no canto inferior direito do popup, contida
         int navDp = Design.navIconDp(false, navPercent);
         icon(AppIcons.HOME,
                 popupX + popupW - u(navDp) * unit / 2f - 2 * unit,
                 cy - u(navDp) * unit / 2f, navDp);
-        icon(AppIcons.MENU, pad + u(navDp) * unit / 2f,
-                y + popupH - u(navDp) * unit / 2f, navDp);
         y = cy + 4 * unit + gap;
 
         // Transicao escolhida: nome + pose de entrada da

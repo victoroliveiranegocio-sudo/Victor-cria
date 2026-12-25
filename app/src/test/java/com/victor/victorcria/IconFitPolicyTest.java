@@ -19,7 +19,7 @@ public final class IconFitPolicyTest {
 
     public static void main(String[] args) {
         // teto do slider (220%): icone do menu 158dp, contido
-        // no botao do centro inferior/casinha sem vazar
+        // na casinha do popup sem vazar
         int sel220 = Design.navIconDp(true, 220);
         eq("menu selecionado 220", 158, sel220);
         ok("popup sem cascata nao passa da tela",

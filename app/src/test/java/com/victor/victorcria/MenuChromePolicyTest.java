@@ -17,22 +17,6 @@ public final class MenuChromePolicyTest {
                 == MenuChromePolicy.DOTS_TAB, "sem imagem: aba");
         ok(MenuChromePolicy.dotsAction(true)
                 == MenuChromePolicy.DOTS_IMAGE, "com imagem: imagem");
-        ok(MenuChromePolicy.bottomMenuVisible(false, false,
-                false, false, false, false, false), "aba: visivel");
-        ok(!MenuChromePolicy.bottomMenuVisible(true, false,
-                false, false, false, false, false), "hero: fora");
-        ok(!MenuChromePolicy.bottomMenuVisible(false, true,
-                false, false, false, false, false), "viewer: fora");
-        ok(!MenuChromePolicy.bottomMenuVisible(false, false,
-                true, false, false, false, false), "site: fora");
-        ok(!MenuChromePolicy.bottomMenuVisible(false, false,
-                false, true, false, false, false), "leitor: fora");
-        ok(!MenuChromePolicy.bottomMenuVisible(false, false,
-                false, false, true, false, false), "cheia: fora");
-        ok(!MenuChromePolicy.bottomMenuVisible(false, false,
-                false, false, false, true, false), "selecao: fora");
-        ok(!MenuChromePolicy.bottomMenuVisible(false, false,
-                false, false, false, false, true), "popup: fora");
         System.out.println("MenuChromePolicyTest: " + checks
                 + " checagens ok");
     }

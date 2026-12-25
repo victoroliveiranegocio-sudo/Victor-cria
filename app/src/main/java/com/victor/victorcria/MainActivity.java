@@ -131,9 +131,6 @@ public class MainActivity extends Activity {
     private int lastNavDepth = 0;
     private int lastColorsTopic = 0;
     FrameLayout mainMenuOverlay;
-    // botao de menu no centro inferior de cada aba:
-    // fechar a aba e retornar a tela inicial (hero)
-    Button bottomMenuButton;
     // um único voltar por aperto (tecla + callback + onBackPressed
     // podem disparar juntos no mesmo aperto; ver BackGuard)
     final BackGuard backGuard = new BackGuard();
@@ -2046,7 +2043,6 @@ public class MainActivity extends Activity {
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
         renderNow();
-        syncBottomMenuButton();
         // últimos acessos da tela inicial acompanham toda
         // troca de tela/contexto; sem rodape, tela total
         HomeRecents.recordCurrent(this);
@@ -3738,48 +3734,6 @@ public class MainActivity extends Activity {
         MainMenuViews.onMenuStayDialogClosed(this);
     }
 
-    /** Botão de menu no centro inferior de cada aba:
-     *  fechar/retornar à tela inicial. Sem cascata: trocar
-     *  de aba é pelo painel da tela inicial. */
-    void buildBottomMenuButton() {
-        if (this.root == null || this.bottomMenuButton != null) {
-            return;
-        }
-        Button menu = bigButton("☰", false);
-        menu.setTextSize(22.0f);
-        menu.setContentDescription(
-                "Menu: voltar à tela inicial");
-        menu.setElevation(dp(12));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                dp(64), dp(64),
-                android.view.Gravity.BOTTOM
-                        | android.view.Gravity.CENTER_HORIZONTAL);
-        lp.setMargins(0, 0, 0, dp(14));
-        menu.setLayoutParams(lp);
-        menu.setOnClickListener(v -> showStartHubBase());
-        this.bottomMenuButton = menu;
-        this.root.addView(menu);
-        syncBottomMenuButton();
-    }
-
-    void syncBottomMenuButton() {
-        if (this.bottomMenuButton == null) return;
-        boolean visible = MenuChromePolicy.bottomMenuVisible(
-                this.splashShowing,
-                this.viewerController != null
-                        && this.viewerController.open,
-                this.socialWebOpen,
-                this.readerController != null
-                        && this.readerController.readerOpen,
-                this.appFullscreen || this.boardFullscreen,
-                this.selectionMode || this.reorderImagesMode
-                        || this.reorderFoldersMode,
-                !this.menuFrames.isEmpty());
-        this.bottomMenuButton.setVisibility(
-                visible ? View.VISIBLE : View.GONE);
-        if (visible) this.bottomMenuButton.bringToFront();
-    }
-
     /** ☰/⋮ da aba: pop-up só com as funções da tela em uso
      *  (sem cascata de abas; casinha no fim do popup). */
     void showTabSubmenu() {
@@ -5041,7 +4995,6 @@ public class MainActivity extends Activity {
         applyThemePhotoBackground();
         MiniPlayerViews.build(this);
         buildMascotCard();
-        buildBottomMenuButton();
         setContentView(this.root);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             // gesto/predictive back: mesmo caminho da tecla voltar,

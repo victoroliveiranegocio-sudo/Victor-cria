@@ -195,7 +195,6 @@ final class ViewerController {
         shownImageId = null;
         shownIndex = -1;
         open = true;
-        host.syncBottomMenuButton();
         // abertura é o zoom a partir da miniatura, não a pose
         // de troca de tela por cima dele
         host.suppressNextTransition = true;
@@ -777,7 +776,6 @@ final class ViewerController {
     void dismissOverlay() {
         generation++;
         open = false;
-        host.syncBottomMenuButton();
         shownImageId = null;
         shownIndex = -1;
         if (zoom != null) zoom.cancelAllAnimations();
