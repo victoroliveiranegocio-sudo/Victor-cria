@@ -1288,11 +1288,21 @@ must "VICTOR 001 previa loja" "menuStyleName(Appearance.menuStyle)" VisualTuning
 must "popup enquadrado sem corte" "popupFrameHeightDp" MainMenuViews.java
 must "VICTOR 001 icone contido na bolha" "waveIconDp" WaveMenuBar.java
 must "VICTOR 001 bolha acompanha ajuste" "waveBubbleDp" WaveMenuBar.java
-must "VICTOR 001 so icone no botao" "applyAppIconOnlyRaw" WaveMenuBar.java
+must "VICTOR 001 icone linha/branco bolha" "applyWaveIcon" WaveMenuBar.java
+must "VICTOR 001 rodape visivel sobre hero" "SPLASH_ELEVATION_DP + 4" WaveMenuBar.java
+must "VICTOR 001 barra clara do video" "barra branca/clara como no video" WaveMenuBar.java
 must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
-must "VICTOR 001 casinha centro rodape" "waveHomeIndex" WaveMenuBar.java
+check "VICTOR 001 sem casinha centro rodape" "WAVE_HOME" WaveMenuBar.java
+check "VICTOR 001 sem casinha centro politica" "waveHomeIndex" MenuChromePolicy.java
 must "VICTOR 001 substitui botoes hero" "substitui os 3 botoes do hero" SplashScreen.java
-must "VICTOR 001 hero seleciona casinha" "waveSelected" WaveMenuBar.java
+must "VICTOR 001 previa no espaco da capa" "vc-wave-tab-preview" SplashScreen.java
+must "VICTOR 001 previa desfoque bordas" "TabPreviewView" SplashScreen.java
+must "VICTOR 001 1o toque previa 2o entra" "waveTapAction" WaveMenuBar.java
+must "VICTOR 001 deslize mostra previa" "scheduleSlidePreview" WaveMenuBar.java
+must "VICTOR 001 expansao tela inteira" "wavePreviewExpandScale" SplashScreen.java
+must "temas prontos seguem VICTOR 001" "temas prontos acompanham a estetica VICTOR 001" Appearance.java
+must "temas instalados seguem VICTOR 001" "temas instalados acompanham a estetica VICTOR 001" InstalledThemes.java
+must "mockup tema rodape VICTOR 001" "rodape VICTOR 001 do tema" ThemeStore.java
 check "VICTOR 001 sem escala vazando da celula" "setScaleX" WaveMenuBar.java
 must "previa viva segue secao" "setFocusSection" ThemeStore.java
 must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java

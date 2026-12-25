@@ -479,8 +479,10 @@ final class ThemeStore {
         box.addView(host.text("Estilo do menu",
                 17.0f, Ui.TEXT, true));
         box.addView(host.text(
-                "Mescla com tema, cor, fonte e ícones atuais. "
-                        + "O padrão continua sendo o atual.",
+                "Temas prontos e instalados acompanham a "
+                        + "estética VICTOR 001 nas cores e "
+                        + "fonte de cada um; aqui dá para "
+                        + "voltar ao atual sem desmontar o tema.",
                 12.5f, Ui.TEXT_DIM, false));
         String[] names = {
                 MenuChromePolicy.menuStyleName(
@@ -489,8 +491,8 @@ final class ThemeStore {
                         MenuChromePolicy.MENU_WAVE_FOOTER)};
         String[] descs = {
                 "Tela total, submenus no popup",
-                "Rodapé ondulado: abas lado a lado, "
-                        + "selecionada sobe em bolha"};
+                "Rodapé ondulado: prévia da aba na "
+                        + "capa, toque de novo expande"};
         for (int i = 0; i < names.length; i++) {
             final int style = i;
             boolean selected = Appearance.menuStyle == style;
@@ -2626,21 +2628,53 @@ final class ThemeStore {
                 }
             }
 
-            // navegação inferior com a aba ativa no acento
-            float navTop = h - 15.5f * u;
-            RectF nav = new RectF(8 * u, navTop, 92 * u, h - 7 * u);
-            drawFrostedCard(canvas, nav, cardR, surface, ink);
+            // rodape VICTOR 001 do tema: gradiente de
+            // transparencia real, ondulacoes e bolha da
+            // selecionada, nas cores do preset (sem casinha
+            // no centro: retorno e a casinha dos submenus)
+            float navTop = h - 17f * u;
+            int waveBody = ColorUtil.blend(0xFFFFFFFF,
+                    accent, 0.08f);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new android.graphics
+                    .LinearGradient(0, navTop, 0, h,
+                    new int[]{ColorUtil.withAlpha(waveBody, 0),
+                            ColorUtil.withAlpha(waveBody, 235)},
+                    new float[]{0f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, navTop, w, h, paint);
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = 0; i < 2; i++) {
+                paint.setStrokeWidth((1.1f - i * 0.3f) * u);
+                paint.setColor(ColorUtil.withAlpha(accent,
+                        StartScreenPolicy.WAVE_ALPHAS[i]));
+                android.graphics.Path wavePath =
+                        new android.graphics.Path();
+                float wy = navTop + (2f + i * 1.8f) * u;
+                wavePath.moveTo(4 * u, wy);
+                wavePath.cubicTo(28 * u, wy - 1.4f * u,
+                        52 * u, wy + 1.4f * u, 74 * u, wy);
+                wavePath.cubicTo(86 * u, wy - u,
+                        94 * u, wy + 0.6f * u, 98 * u, wy);
+                canvas.drawPath(wavePath, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
             int[] navGlyphs = {AppIcons.BOARD, AppIcons.FOLDER,
-                    AppIcons.BOOK, AppIcons.PALETTE, AppIcons.PROFILE};
+                    AppIcons.BOOK, AppIcons.PALETTE,
+                    AppIcons.PROFILE};
             for (int i = 0; i < navGlyphs.length; i++) {
                 float cx = (17.5f + i * 16.25f) * u;
-                drawIcon(canvas, cx, navTop + 4.2f * u, 3.6f * u,
-                        navGlyphs[i], surface);
+                float cy = navTop + 9.5f * u
+                        - (i == 0 ? 2.6f * u : 0f);
                 if (i == 0) {
                     paint.setColor(accent);
-                    canvas.drawRoundRect(new RectF(cx - 4 * u, h - 8.6f * u,
-                            cx + 4 * u, h - 7.7f * u), u, u, paint);
+                    canvas.drawCircle(cx, cy, 5.6f * u, paint);
                 }
+                drawIcon(canvas, cx, cy, 3.6f * u,
+                        navGlyphs[i],
+                        i == 0 ? accent : surface);
             }
             canvas.restore();
         }

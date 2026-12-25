@@ -521,6 +521,10 @@ final class InstalledThemes {
         Appearance.splashClock = p.clock ? 1 : 0;
         Appearance.preset = -1;
         Appearance.readyThemeGrading = true;
+        // temas instalados acompanham a estetica VICTOR 001
+        // nas cores/fonte deles, sem quebrar a mesclagem
+        Appearance.menuStyle =
+                MenuChromePolicy.MENU_WAVE_FOOTER;
         Appearance.installedPresetId = p.id;
         // installedIconPackId fica: pacote de ícones é dimensão
         // independente e combina com o tema que acabou de aplicar

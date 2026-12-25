@@ -240,6 +240,45 @@ final class SplashScreen {
         }
     }
 
+    /** Previa da aba no espaco da capa (VICTOR 001): mesma
+     *  estetica da capa — cantos arredondados e desfoque/
+     *  esmaecido nas bordas (mascara de alfa nas quatro
+     *  bordas sobre o conteudo), sem caixa nem contorno. */
+    static final class TabPreviewView extends FrameLayout {
+        private final Paint maskPaint = new Paint(
+                Paint.ANTI_ALIAS_FLAG);
+
+        TabPreviewView(MainActivity host) { super(host); }
+
+        @Override protected void dispatchDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) {
+                super.dispatchDraw(canvas);
+                return;
+            }
+            int layer = canvas.saveLayer(0, 0, w, h, null);
+            super.dispatchDraw(canvas);
+            maskPaint.setXfermode(new PorterDuffXfermode(
+                    PorterDuff.Mode.DST_IN));
+            maskPaint.setShader(new LinearGradient(0, 0, w, 0,
+                    new int[]{0x00000000, 0xFF000000,
+                            0xFF000000, 0x00000000},
+                    new float[]{0f, 0.10f, 0.90f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, maskPaint);
+            maskPaint.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{0x00000000, 0xFF000000,
+                            0xFF000000, 0x00000000},
+                    new float[]{0f, 0.08f, 0.82f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, maskPaint);
+            maskPaint.setShader(null);
+            maskPaint.setXfermode(null);
+            canvas.restoreToCount(layer);
+        }
+    }
+
     /** Capa maior de ponta a ponta, mescla melhorada: copia
      *  desfocada da propria capa por baixo (expandida, alfa
      *  menor) + capa nitida por cima, as duas com fades longos
@@ -542,6 +581,84 @@ final class SplashScreen {
             coverLp.setMargins(0, 0, 0, 0);
             splash.addView(cover, coverLp);
 
+            // previa da aba ocupando o espaco da capa
+            // (VICTOR 001): nasce escondida; tocar/deslizar
+            // no rodape mostra, tocar de novo expande
+            TabPreviewView tabPreview = new TabPreviewView(host);
+            tabPreview.setTag("vc-wave-tab-preview");
+            tabPreview.setVisibility(View.GONE);
+            tabPreview.setAlpha(0f);
+            tabPreview.setBackground(UiChrome
+                    .reflectiveSurfaceBg(host, Ui.SURFACE, 0f, 255));
+            tabPreview.setClipToOutline(true);
+            tabPreview.setOutlineProvider(
+                    new ViewOutlineProvider() {
+                        @Override public void getOutline(
+                                View view, Outline outline) {
+                            outline.setRoundRect(0, 0,
+                                    view.getWidth(),
+                                    view.getHeight(),
+                                    host.dp(28));
+                        }
+                    });
+            LinearLayout previewBox = new LinearLayout(host);
+            previewBox.setOrientation(1);
+            previewBox.setPadding(host.dp(28), host.dp(44),
+                    host.dp(28), host.dp(28));
+            Button previewIcon = host.bigButton(
+                    TAB_NAMES[MainActivity.TAB_PROFILE], false);
+            previewIcon.setBackground(UiChrome.iconOnlyBg());
+            previewIcon.setElevation(0f);
+            previewIcon.setClickable(false);
+            previewIcon.setFocusable(false);
+            previewBox.addView(previewIcon,
+                    new LinearLayout.LayoutParams(
+                            host.dp(92), host.dp(92)));
+            TextView previewName = host.text("", 28.0f,
+                    Ui.TEXT, true);
+            previewName.setPadding(0, host.dp(8), 0, 0);
+            previewBox.addView(previewName);
+            TextView previewSub = host.text("", 14.0f,
+                    Ui.TEXT_DIM, false);
+            previewSub.setPadding(0, host.dp(4), 0, 0);
+            previewBox.addView(previewSub);
+            LinearLayout previewStrip = new LinearLayout(host);
+            previewStrip.setOrientation(0);
+            previewStrip.setPadding(0, host.dp(16), 0, 0);
+            ImageView[] previewThumbs = new ImageView[4];
+            for (int i = 0; i < previewThumbs.length; i++) {
+                ImageView thumb = new ImageView(host);
+                thumb.setScaleType(
+                        ImageView.ScaleType.CENTER_CROP);
+                thumb.setClipToOutline(true);
+                thumb.setOutlineProvider(
+                        new ViewOutlineProvider() {
+                            @Override public void getOutline(
+                                    View view, Outline outline) {
+                                outline.setRoundRect(0, 0,
+                                        view.getWidth(),
+                                        view.getHeight(),
+                                        host.dp(16));
+                            }
+                        });
+                LinearLayout.LayoutParams thumbLp =
+                        new LinearLayout.LayoutParams(0,
+                                host.dp(84), 1f);
+                if (i > 0) thumbLp.leftMargin = host.dp(10);
+                previewStrip.addView(thumb, thumbLp);
+                previewThumbs[i] = thumb;
+            }
+            previewBox.addView(previewStrip,
+                    new LinearLayout.LayoutParams(-1, -2));
+            tabPreview.addView(previewBox,
+                    new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams previewLp =
+                    new FrameLayout.LayoutParams(-1, host.dp(340));
+            previewLp.gravity = Gravity.TOP;
+            splash.addView(tabPreview, previewLp);
+            host.wavePreviewTab = -1;
+            host.wavePreviewAction = null;
+
             // ondas acima da capa e atras da foto/textos: sobem
             // por tras da foto de perfil e cobrem o recorte da
             // capa; nome/foco/data/recentes ficam por cima
@@ -760,8 +877,8 @@ final class SplashScreen {
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
             splash.bringToFront();
             // VICTOR 001 substitui os 3 botoes do hero
-            // (Loja/Menu/Backup) pelo rodape ondulado com a
-            // casinha no centro; no estilo atual eles ficam
+            // (Loja/Menu/Backup) pelo rodape ondulado com
+            // previa na capa; no estilo atual eles ficam
             if (MenuChromePolicy.waveFooter(
                     Appearance.menuStyle)) {
                 footer.setVisibility(View.GONE);
@@ -788,6 +905,8 @@ final class SplashScreen {
                         h * (landscape ? 0.80f : 0.60f));
                 coverLp.height = coverViewH;
                 cover.setLayoutParams(coverLp);
+                previewLp.height = coverViewH;
+                tabPreview.setLayoutParams(previewLp);
                 cover.setImageFraction(
                         (float) coverH / coverViewH);
                 int photoSize = host.dp(landscape ? 84 : 112);
@@ -985,6 +1104,212 @@ final class SplashScreen {
                 }
             };
 
+            // previa da aba no espaco da capa: conteudo real
+            // resumido (contagens/miniaturas), mesma estetica
+            // da capa; foto/nome do app esmaecem para nao
+            // duplicar nem cobrir a previa
+            final int[] previewToken = {0};
+            java.util.function.IntConsumer showPreview = tab -> {
+                if (dismissed[0] || !MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)) return;
+                boolean wasVisible = tabPreview.getVisibility()
+                        == View.VISIBLE
+                        && host.wavePreviewTab >= 0;
+                int dir = tab >= host.wavePreviewTab ? 1 : -1;
+                host.wavePreviewTab = tab;
+                final int token = ++previewToken[0];
+                Runnable fill = () -> {
+                    if (token != previewToken[0]) return;
+                    previewName.setText(TabLabels.tabName(tab));
+                    previewName.setTypeface(
+                            Appearance.typeface(true));
+                    previewSub.setTypeface(
+                            Appearance.typeface(false));
+                    UiChrome.applyAppIconOnlyRaw(host,
+                            previewIcon, TAB_NAMES[tab], 76,
+                            Ui.SURFACE);
+                    previewIcon.setContentDescription(
+                            TabLabels.tabName(tab));
+                    int images = 0;
+                    java.util.List<Store.ImageItem> first =
+                            new java.util.ArrayList<>();
+                    for (Store.Topic topic : store.topics) {
+                        images += topic.images.size();
+                        for (Store.ImageItem item
+                                : topic.images) {
+                            if (first.size() < 4) first.add(item);
+                        }
+                    }
+                    String sub;
+                    switch (tab) {
+                        case MainActivity.TAB_IMAGES:
+                            sub = images + " imagens"; break;
+                        case MainActivity.TAB_FOLDERS:
+                            sub = store.topics.size()
+                                    + " pastas · " + images
+                                    + " imagens"; break;
+                        case MainActivity.TAB_BOARD:
+                            sub = store.boards.size()
+                                    + " pranchetas"; break;
+                        case MainActivity.TAB_BOOKS:
+                            sub = store.books.size()
+                                    + " livros"; break;
+                        case MainActivity.TAB_LESSONS:
+                            sub = store.favoriteLessons.size()
+                                    + " aulas favoritas"; break;
+                        case MainActivity.TAB_COLORS:
+                            sub = store.palettes.size()
+                                    + " paletas salvas"; break;
+                        case MainActivity.TAB_PROFILE:
+                            sub = nome.isEmpty()
+                                    ? "Seu perfil" : nome; break;
+                        case MainActivity.TAB_HISTORY:
+                            sub = store.socialLinks.size()
+                                    + " sites salvos"; break;
+                        case MainActivity.TAB_THEME_STORE:
+                            sub = "Temas, ícones, fontes e "
+                                    + MenuChromePolicy
+                                            .menuStyleName(
+                                                    Appearance
+                                                            .menuStyle);
+                            break;
+                        default:
+                            sub = "Toque de novo no ícone "
+                                    + "para entrar"; break;
+                    }
+                    previewSub.setText(sub);
+                    boolean showStrip = tab
+                                    == MainActivity.TAB_IMAGES
+                            || tab == MainActivity.TAB_FOLDERS;
+                    previewStrip.setVisibility(showStrip
+                            && !first.isEmpty()
+                            ? View.VISIBLE : View.GONE);
+                    for (int i = 0; i < previewThumbs.length;
+                            i++) {
+                        if (showStrip && i < first.size()) {
+                            previewThumbs[i].setVisibility(
+                                    View.VISIBLE);
+                            host.thumbLoader.loadThumbInto(
+                                    previewThumbs[i],
+                                    first.get(i));
+                        } else {
+                            previewThumbs[i].setVisibility(
+                                    View.GONE);
+                            previewThumbs[i].setImageBitmap(null);
+                            previewThumbs[i].setTag(null);
+                        }
+                    }
+                    tabPreview.setContentDescription(
+                            "Prévia de "
+                            + TabLabels.tabName(tab)
+                            + ". Toque de novo no ícone "
+                            + "para entrar.");
+                };
+                long dur = Motion.duration(Motion.TAB_BASE_MS);
+                if (!TransitionAnim.enabled(host)) {
+                    fill.run();
+                    tabPreview.setVisibility(View.VISIBLE);
+                    tabPreview.setAlpha(1f);
+                    tabPreview.setTranslationX(0f);
+                    cover.setAlpha(0.12f);
+                    photo.setAlpha(0f);
+                    appName.setAlpha(0f);
+                    versionText.setAlpha(0f);
+                    WaveMenuBar.sync(host);
+                    return;
+                }
+                if (wasVisible) {
+                    // troca de previa deslizando na direcao
+                    // do deslize do rodape, esmaecendo junto
+                    tabPreview.animate().cancel();
+                    tabPreview.animate()
+                            .translationX(-dir * host.dp(36))
+                            .alpha(0.35f)
+                            .setDuration(dur / 2)
+                            .setInterpolator(MotionCurves.IN)
+                            .withEndAction(() -> {
+                                if (token != previewToken[0]) {
+                                    return;
+                                }
+                                fill.run();
+                                tabPreview.setTranslationX(
+                                        dir * host.dp(36));
+                                tabPreview.animate()
+                                        .translationX(0f)
+                                        .alpha(1f)
+                                        .setDuration(dur / 2)
+                                        .setInterpolator(
+                                                MotionCurves.OUT)
+                                        .start();
+                            }).start();
+                } else {
+                    fill.run();
+                    tabPreview.setVisibility(View.VISIBLE);
+                    tabPreview.setAlpha(0f);
+                    tabPreview.setTranslationY(host.dp(28));
+                    tabPreview.animate().cancel();
+                    tabPreview.animate().alpha(1f)
+                            .translationY(0f).setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    cover.animate().alpha(0.12f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    photo.animate().alpha(0f).setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    appName.animate().alpha(0f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    versionText.animate().alpha(0f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                }
+                WaveMenuBar.sync(host);
+            };
+
+            Runnable clearPreview = () -> {
+                if (host.wavePreviewTab < 0) return;
+                host.wavePreviewTab = -1;
+                previewToken[0]++;
+                long dur = Motion.duration(Motion.TAB_BASE_MS);
+                if (TransitionAnim.enabled(host)) {
+                    tabPreview.animate().cancel();
+                    tabPreview.animate().alpha(0f)
+                            .translationY(host.dp(28))
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.IN)
+                            .withEndAction(() -> tabPreview
+                                    .setVisibility(View.GONE))
+                            .start();
+                    cover.animate().alpha(1f).setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    photo.animate().alpha(1f).setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    appName.animate().alpha(1f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    versionText.animate().alpha(1f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                } else {
+                    tabPreview.setVisibility(View.GONE);
+                    tabPreview.setAlpha(0f);
+                    cover.setAlpha(1f);
+                    photo.setAlpha(1f);
+                    appName.setAlpha(1f);
+                    versionText.setAlpha(1f);
+                }
+                WaveMenuBar.sync(host);
+            };
+
             java.util.function.BiConsumer<Integer, Boolean> dismiss =
                     (tab, expand) -> {
                 if (dismissed[0]) return;
@@ -993,6 +1318,8 @@ final class SplashScreen {
                 host.startPanelOpen = false;
                 host.startBackAction = null;
                 host.waveEnterTab = null;
+                host.wavePreviewAction = null;
+                host.wavePreviewTab = -1;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
@@ -1023,6 +1350,56 @@ final class SplashScreen {
                     }
                 };
                 if (MenuChromePolicy.waveFooter(
+                        Appearance.menuStyle)
+                        && TransitionAnim.enabled(host)
+                        && tabPreview.getVisibility()
+                                == View.VISIBLE
+                        && tabPreview.getHeight() > 0) {
+                    // VICTOR 001: a previa da capa EXPANDE
+                    // para ocupar a tela inteira, revelando a
+                    // aba ja montada atras; o resto do hero
+                    // esmaece no mesmo relogio 1x
+                    long dur = Motion.duration(
+                            Motion.TAB_BASE_MS);
+                    float fullScale = (float) splash.getHeight()
+                            / tabPreview.getHeight();
+                    tabPreview.animate().cancel();
+                    tabPreview.setPivotX(
+                            tabPreview.getWidth() / 2f);
+                    tabPreview.setPivotY(0f);
+                    android.animation.ValueAnimator expandAnim =
+                            android.animation.ValueAnimator
+                                    .ofFloat(0f, 1f);
+                    expandAnim.setDuration(dur);
+                    expandAnim.setInterpolator(MotionCurves.OUT);
+                    expandAnim.addUpdateListener(a -> {
+                        float t = (Float) a
+                                .getAnimatedValue();
+                        tabPreview.setScaleY(MenuChromePolicy
+                                .wavePreviewExpandScale(t,
+                                        fullScale));
+                        tabPreview.setAlpha(t < 0.72f ? 1f
+                                : 1f - (t - 0.72f) / 0.28f);
+                    });
+                    expandAnim.addListener(new android.animation
+                            .AnimatorListenerAdapter() {
+                        @Override public void onAnimationEnd(
+                                android.animation.Animator a) {
+                            removeSplash.run();
+                        }
+                    });
+                    expandAnim.start();
+                    View[] rest = {cover, photo, who,
+                            heroRecents, appName, versionText,
+                            panel, hero, waves, footer};
+                    for (View v : rest) {
+                        v.animate().cancel();
+                        v.animate().alpha(0f).setDuration(dur)
+                                .setInterpolator(
+                                        MotionCurves.IN)
+                                .start();
+                    }
+                } else if (MenuChromePolicy.waveFooter(
                         Appearance.menuStyle)
                         && TransitionAnim.enabled(host)) {
                     // VICTOR 001: o que ha acima das ondulacoes
@@ -1056,9 +1433,10 @@ final class SplashScreen {
                 }
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
-            // rodape VICTOR 001 sobre o hero: tocar numa aba
-            // entra nela com a descida esmaecendo do hero
+            // rodape VICTOR 001 sobre o hero: 1o toque/
+            // deslize previa na capa, 2o toque entra
             host.waveEnterTab = tab -> dismiss.accept(tab, false);
+            host.wavePreviewAction = showPreview::accept;
 
             // tocar num ultimo acesso: sai da tela inicial na
             // transicao escolhida e reabre o caminho, com a
@@ -1071,6 +1449,8 @@ final class SplashScreen {
                 host.startPanelOpen = false;
                 host.startBackAction = null;
                 host.waveEnterTab = null;
+                host.wavePreviewAction = null;
+                host.wavePreviewTab = -1;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 for (Button b : footerBtn) b.setClickable(false);
@@ -1112,6 +1492,8 @@ final class SplashScreen {
                 host.startPanelOpen = false;
                 host.startBackAction = null;
                 host.waveEnterTab = null;
+                host.wavePreviewAction = null;
+                host.wavePreviewTab = -1;
                 splash.setClickable(false);
                 for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);
@@ -1131,6 +1513,11 @@ final class SplashScreen {
             // hero; no hero vale o modo (abertura nao age atras
             // dela, camada retorna, base confirma a saida)
             host.startBackAction = () -> {
+                if (host.wavePreviewTab >= 0) {
+                    // voltar um nivel: previa sai, capa volta
+                    clearPreview.run();
+                    return;
+                }
                 if (panelOpen[0]) {
                     closePanel.run();
                     return;

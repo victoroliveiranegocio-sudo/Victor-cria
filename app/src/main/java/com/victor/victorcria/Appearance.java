@@ -566,6 +566,11 @@ final class Appearance {
         splashClock = p.clock ? 1 : 0;
         preset = index;
         readyThemeGrading = true;
+        // temas prontos acompanham a estetica VICTOR 001
+        // (rodape ondulado/previa na capa/expansao) nas
+        // cores e fonte do tema; mesclagem intacta: trocar
+        // o estilo do menu depois nao desmonta o tema
+        menuStyle = MenuChromePolicy.MENU_WAVE_FOOTER;
         installedFontId = "";
         installedPresetId = "";
         // installedIconPackId fica: ícones são dimensão independente,

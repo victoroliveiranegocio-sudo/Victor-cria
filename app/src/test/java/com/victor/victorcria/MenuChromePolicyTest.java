@@ -28,15 +28,31 @@ public final class MenuChromePolicyTest {
         ok(MenuChromePolicy.waveBarVisible(1, true, false,
                 false, false),
                 "rodape substitui botoes do hero");
-        ok(MenuChromePolicy.waveHomeIndex(12) == 6,
-                "casinha no centro da fileira");
-        ok(MenuChromePolicy.waveHomeIndex(0) == 0,
-                "casinha sem abas");
-        ok(MenuChromePolicy.waveSelected(true, 3)
-                == MenuChromePolicy.WAVE_HOME,
-                "hero seleciona casinha");
-        ok(MenuChromePolicy.waveSelected(false, 3) == 3,
-                "aba seleciona aba");
+        ok(MenuChromePolicy.waveSelected(true, 3, -1) == -1,
+                "hero sem previa: capa normal");
+        ok(MenuChromePolicy.waveSelected(true, 3, 5) == 5,
+                "hero seleciona aba em previa");
+        ok(MenuChromePolicy.waveSelected(false, 3, 5) == 3,
+                "aba seleciona aba em uso");
+        ok(MenuChromePolicy.waveTapAction(true, -1, 5)
+                == MenuChromePolicy.WAVE_TAP_PREVIEW,
+                "1o toque no hero mostra previa");
+        ok(MenuChromePolicy.waveTapAction(true, 2, 5)
+                == MenuChromePolicy.WAVE_TAP_PREVIEW,
+                "outra aba troca a previa");
+        ok(MenuChromePolicy.waveTapAction(true, 5, 5)
+                == MenuChromePolicy.WAVE_TAP_ENTER,
+                "2o toque no mesmo icone entra");
+        ok(MenuChromePolicy.waveTapAction(false, 5, 5)
+                == MenuChromePolicy.WAVE_TAP_SWITCH,
+                "dentro da aba troca direto");
+        ok(MenuChromePolicy.wavePreviewExpandScale(0f, 2.2f)
+                == 1f, "expansao comeca na capa");
+        ok(MenuChromePolicy.wavePreviewExpandScale(1f, 2.2f)
+                == 2.2f, "expansao ocupa tela inteira");
+        float mid = MenuChromePolicy
+                .wavePreviewExpandScale(0.5f, 2.2f);
+        ok(mid > 1f && mid < 2.2f, "expansao suave no meio");
         ok(!MenuChromePolicy.waveBarVisible(1, false, true,
                 false, false), "rodape some em site/PDF/imagem");
         ok(!MenuChromePolicy.waveBarVisible(0, false, false,

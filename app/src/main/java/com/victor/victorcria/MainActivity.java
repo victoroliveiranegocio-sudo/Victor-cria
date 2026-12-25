@@ -168,7 +168,11 @@ public class MainActivity extends Activity {
     int startScreenMode = StartScreenPolicy.MODE_OPEN;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
-    // VICTOR 001: tocar aba no rodape sobre o hero entra nela
+    // VICTOR 001 no hero: primeiro toque/deslize mostra a
+    // previa da aba no espaco da capa; segundo toque no
+    // mesmo icone entra nela expandindo a previa
+    int wavePreviewTab = -1;
+    java.util.function.Consumer<Integer> wavePreviewAction = null;
     java.util.function.Consumer<Integer> waveEnterTab = null;
     // abertura rastreável ao app atual: menu em tela cheia já
     // montado (assentado, sem animação de entrada) atrás da splash
@@ -310,7 +314,7 @@ public class MainActivity extends Activity {
     static final int TAB_HELP = 8;
     private static final int TAB_PERSPECTIVE = 99; // Perspectiva pausada (2026-12-14): código guardado, fora do menu
     private static final int TAB_INSPIRATION = 7;
-    private static final int TAB_HISTORY = 9;
+    static final int TAB_HISTORY = 9;
     static final int TAB_BACKUP = 10;
     static final int TAB_THEME_STORE = 11; // Loja de temas: aba própria do menu
     static final String[] PRIORITY_LABELS = {"Alta", "Média", "Baixa"};

@@ -757,7 +757,7 @@ final class VisualTuningPreview extends View {
         if (MenuChromePolicy.waveFooter(Appearance.menuStyle)) {
             float barY = y;
             float barH = 13 * unit;
-            int body = ColorUtil.blend(surface, accent, 0.16f);
+            int body = ColorUtil.blend(0xFFFFFFFF, accent, 0.08f);
             for (int i = 0; i < 4; i++) {
                 float fy = i / 3f;
                 fill(pad, barY + barH * fy, 90 * unit,
@@ -784,9 +784,10 @@ final class VisualTuningPreview extends View {
                 canvasRef.drawPath(wave, paint);
             }
             paint.setStyle(Paint.Style.FILL);
-            // casinha no centro, como no rodape real
+            // sem casinha no rodape, como no real: retorno
+            // e a casinha no canto dos submenus
             int[] waveGlyphs = {AppIcons.IMAGE, AppIcons.FOLDER,
-                    AppIcons.HOME, AppIcons.BOARD,
+                    AppIcons.BOOK, AppIcons.BOARD,
                     AppIcons.PALETTE};
             float stepW = 90 * unit / waveGlyphs.length;
             // previa contida igual ao rodape real: bolha

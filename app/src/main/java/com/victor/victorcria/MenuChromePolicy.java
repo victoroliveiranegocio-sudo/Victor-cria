@@ -38,19 +38,42 @@ final class MenuChromePolicy {
                 ? "VICTOR 001" : "Atual";
     }
 
-    // casinha no centro do rodape VICTOR 001: ela substitui
-    // os 3 botoes do hero (Loja/Menu/Backup) na tela inicial
-    static final int WAVE_HOME = -2;
+    // VICTOR 001 no hero: o rodape substitui os 3 botoes
+    // (Loja/Menu/Backup) e a casinha central saiu por
+    // redundancia — retorno a tela inicial e a casinha no
+    // canto inferior direito do popup de submenus, como ja
+    // era. No hero, tocar/deslizar ate uma aba so mostra a
+    // previa dela no espaco da capa; tocar de novo no mesmo
+    // icone entra, com a previa expandindo para a tela toda.
+    static final int WAVE_TAP_PREVIEW = 0;
+    static final int WAVE_TAP_ENTER = 1;
+    static final int WAVE_TAP_SWITCH = 2;
 
-    /** Posicao da casinha: centro da fileira de abas. */
-    static int waveHomeIndex(int tabCount) {
-        return Math.max(0, tabCount) / 2;
+    /** Selecionado do rodape: no hero e a aba em previa
+     *  (-1 = nenhuma, capa normal); fora dele, a aba em uso. */
+    static int waveSelected(boolean splash, int tab,
+            int previewTab) {
+        return splash ? previewTab : tab;
     }
 
-    /** Selecionado do rodape: na tela inicial e a casinha
-     *  do centro; fora dela, a aba em uso. */
-    static int waveSelected(boolean splash, int tab) {
-        return splash ? WAVE_HOME : tab;
+    /** Toque no icone do rodape: hero sem previa daquela
+     *  aba = mostrar previa; hero com a previa dela = entrar
+     *  (segundo toque); dentro de uma aba = trocar direto. */
+    static int waveTapAction(boolean splash, int previewTab,
+            int tab) {
+        if (!splash) return WAVE_TAP_SWITCH;
+        return tab == previewTab
+                ? WAVE_TAP_ENTER : WAVE_TAP_PREVIEW;
+    }
+
+    /** Escala vertical da expansao da previa da capa ate a
+     *  tela inteira, suave nas duas pontas (1x). */
+    static float wavePreviewExpandScale(float t,
+            float fullScale) {
+        float u = Math.max(0f, Math.min(1f, t));
+        float smooth = u * u * (3f - 2f * u);
+        float full = Math.max(1f, fullScale);
+        return 1f + (full - 1f) * smooth;
     }
 
     /** Rodape ondulado nas abas E na tela inicial (no lugar
@@ -67,7 +90,9 @@ final class MenuChromePolicy {
     static int footerGradientAlpha(float y) {
         float u = Math.max(0f, Math.min(1f, y));
         float smooth = u * u * (3f - 2f * u);
-        return Math.round(235f * smooth);
+        // barra clara do video: corpo ja presente no meio,
+        // transparencia real so na borda de cima
+        return Math.round(235f * (float) Math.sqrt(smooth));
     }
 
     /** Centro do recorte/bolha deslizando de uma aba a

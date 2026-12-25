@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.45.0
+- Revisão completa de 25/12: VICTOR 001 igual ao vídeo
+  visível na tela inicial, prévia na capa, segundo
+  clique expande, temas acompanham a estética.
+
 ## 3.44.3
 - VICTOR 001 substitui os 3 botões da tela inicial;
   casinha no centro do rodapé.

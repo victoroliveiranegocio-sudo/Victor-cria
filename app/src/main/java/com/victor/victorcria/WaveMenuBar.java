@@ -21,7 +21,9 @@ import android.widget.TextView;
  *  atrás dela (animação do vídeo de referência), separado
  *  do conteúdo pelas ondulações da tela inicial. Acima do
  *  rodapé fica o conteúdo da aba, com o nome dela no canto
- *  superior esquerdo na fonte do app. Trocar de aba
+ *  superior esquerdo na fonte do app. No hero, tocar ou
+ *  deslizar ate uma aba mostra a previa dela no espaco da
+ *  capa e tocar de novo entra expandindo a previa. Trocar
  *  esmaece o conteúdo; voltar a uma aba revela a tela viva
  *  exatamente onde parou. Sem caixas nem bordas: a bolha é
  *  o próprio estilo escolhido. */
@@ -51,11 +53,15 @@ final class WaveMenuBar {
     private static Backdrop backdrop;
     private static final java.util.Map<Integer, Button> buttons =
             new java.util.HashMap<>();
+    private static final java.util.Map<Integer, TextView> labels =
+            new java.util.HashMap<>();
     private static String signature = "";
     private static int shownTab = -1;
     private static float notchX = -1f;
     private static ValueAnimator animator;
     private static int bubbleTab = -1;
+    private static boolean userSliding;
+    private static int slideToken;
 
     /** Fundo do rodapé: gradiente de transparência real
      *  (some no topo, corpo no fim), recorte ondulado que
@@ -94,7 +100,10 @@ final class WaveMenuBar {
             path.lineTo(w, h);
             path.lineTo(0, h);
             path.close();
-            int body = ColorUtil.blend(Ui.SURFACE, Ui.ACCENT, 0.16f);
+            // barra branca/clara como no video, tingida
+            // de leve pela cor do tema vigente
+            int body = ColorUtil.blend(0xFFFFFFFF,
+                    Ui.ACCENT, 0.08f);
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(new LinearGradient(0, 0, 0, h,
                     new int[]{
@@ -180,10 +189,18 @@ final class WaveMenuBar {
             shownTab = -1;
         }
         bar.setVisibility(View.VISIBLE);
-        // Perfil ja traz o nome no cabecalho e o hero ja e a
-        // tela inicial: nao duplicar o titulo (auditoria)
+        // tela inicial tem elevacao 32: sem passar dela o
+        // rodape nascia atras do hero e sumia na abertura;
+        // dentro da aba fica abaixo do popup de submenus
+        bar.setElevation(host.dp(host.splashShowing
+                ? MenuNavigation.SPLASH_ELEVATION_DP + 4 : 12));
+        title.setElevation(host.dp(12));
+        // Perfil/pasta aberta ja trazem o nome no cabecalho
+        // e o hero ja e a tela inicial: nao duplicar o
+        // titulo (auditoria de redundancia)
         title.setVisibility(host.splashShowing
                 || host.tab == MainActivity.TAB_PROFILE
+                || host.currentTopic != null
                 ? View.GONE : View.VISIBLE);
         title.setText(TabLabels.tabName(host.tab));
         title.setTextColor(UiChrome.adaptiveInk(host, false));
@@ -222,11 +239,12 @@ final class WaveMenuBar {
                 && host.splashView.getParent() == host.root) {
             host.splashView.bringToFront();
             // rodape substitui os 3 botoes do hero: fica
-            // por cima dele, casinha selecionada no centro
+            // por cima dele, previa da aba na capa
             bar.bringToFront();
         }
         int sel = MenuChromePolicy.waveSelected(
-                host.splashShowing, host.tab);
+                host.splashShowing, host.tab,
+                host.wavePreviewTab);
         select(host, sel, shownTab != -1 && shownTab != sel);
         shownTab = sel;
     }
@@ -240,6 +258,20 @@ final class WaveMenuBar {
         scroll = new HorizontalScrollView(host);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // deslizar a fileira no hero: ao assentar, a aba que
+        // ficou no centro ganha a previa no espaco da capa
+        scroll.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_MOVE) {
+                userSliding = true;
+            } else if (a == android.view.MotionEvent.ACTION_UP
+                    || a == android.view.MotionEvent
+                            .ACTION_CANCEL) {
+                if (userSliding) scheduleSlidePreview(host);
+                userSliding = false;
+            }
+            return false;
+        });
         row = new LinearLayout(host);
         row.setOrientation(0);
         row.setGravity(Gravity.BOTTOM);
@@ -262,23 +294,67 @@ final class WaveMenuBar {
         signature = "";
     }
 
+    /** Icone do rodape como no video: selecionada branca
+     *  dentro da bolha colorida; as outras em linha/tinta
+     *  escura sobre a barra clara (monocromatico que
+     *  preserva o desenho, pacote instalado incluso). */
+    private static void applyWaveIcon(MainActivity host,
+            Button btn, String glyph, int iconDp,
+            boolean selected) {
+        int sizePx = Math.max(1, host.dp(iconDp));
+        android.graphics.drawable.Drawable icon =
+                AppIcons.forLabel(glyph, sizePx,
+                        selected ? Ui.ACCENT : 0xFFFFFFFF);
+        if (icon == null) {
+            btn.setText(AppIcons.clean(glyph));
+            return;
+        }
+        android.graphics.Bitmap bmp = android.graphics.Bitmap
+                .createBitmap(sizePx, sizePx,
+                        android.graphics.Bitmap.Config
+                                .ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        icon.setBounds(0, 0, sizePx, sizePx);
+        icon.draw(canvas);
+        int tint = selected ? 0xFFFFFFFF
+                : ColorUtil.blend(0xFF3A3F4A, Ui.ACCENT, 0.35f);
+        android.graphics.Bitmap tinted = android.graphics
+                .Bitmap.createBitmap(sizePx, sizePx,
+                        android.graphics.Bitmap.Config
+                                .ARGB_8888);
+        Canvas tintCanvas = new Canvas(tinted);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
+                | Paint.FILTER_BITMAP_FLAG);
+        paint.setColorFilter(new android.graphics
+                .ColorMatrixColorFilter(
+                        IconPack.monoMatrix(tint)));
+        tintCanvas.drawBitmap(bmp, 0, 0, paint);
+        bmp.recycle();
+        android.graphics.drawable.BitmapDrawable drawable =
+                new android.graphics.drawable.BitmapDrawable(
+                        host.getResources(), tinted);
+        drawable.setBounds(0, 0, sizePx, sizePx);
+        android.text.SpannableString ss =
+                new android.text.SpannableString("\uFFFC");
+        ss.setSpan(new IconSpan(drawable, 0), 0, 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        btn.setText(ss);
+    }
+
     private static void rebuild(MainActivity host) {
         row.removeAllViews();
         buttons.clear();
+        labels.clear();
         bubbleTab = -1;
         notchX = -1f;
         java.util.List<Integer> order =
-                new java.util.ArrayList<>(
-                        MainMenuViews.menuOrder(host));
-        // casinha no centro da fileira (tela inicial)
-        order.add(MenuChromePolicy.waveHomeIndex(order.size()),
-                MenuChromePolicy.WAVE_HOME);
+                MainMenuViews.menuOrder(host);
+        // sem casinha no rodape: retorno a tela inicial e a
+        // casinha no canto inferior direito dos submenus
         for (int tab : order) {
             final int t = tab;
-            boolean home = t == MenuChromePolicy.WAVE_HOME;
-            String glyph = home ? "🏠" : TabLabels.TAB_LABELS[t];
-            String name = home ? "Início"
-                    : TabLabels.tabName(t);
+            String glyph = TabLabels.TAB_LABELS[t];
+            String name = TabLabels.tabName(t);
             LinearLayout cell = new LinearLayout(host);
             cell.setOrientation(1);
             cell.setGravity(Gravity.CENTER_HORIZONTAL
@@ -289,24 +365,25 @@ final class WaveMenuBar {
             btn.setContentDescription(name);
             // so o icone no botao (nome embaixo, fora dele)
             // e contido na bolha/celula em qualquer tamanho
-            UiChrome.applyAppIconOnlyRaw(host, btn, glyph,
+            applyWaveIcon(host, btn, glyph,
                     MenuChromePolicy.waveIconDp(false,
                             Design.navIconDp(false,
                                     Appearance.navIconPercent),
                             selectedReqDp()),
-                    Ui.SURFACE);
+                    false);
             btn.setOnClickListener(v -> {
-                if (home) {
-                    // casinha do centro: tela inicial (no hero
-                    // ja esta nela, nada a fazer)
-                    if (!host.splashShowing) {
-                        host.showStartHubBase();
+                if (host.splashShowing) {
+                    // hero: 1o toque previa na capa, 2o toque
+                    // no mesmo icone entra expandindo a previa
+                    int action = MenuChromePolicy.waveTapAction(
+                            true, host.wavePreviewTab, t);
+                    if (action == MenuChromePolicy
+                                    .WAVE_TAP_ENTER
+                            && host.waveEnterTab != null) {
+                        host.waveEnterTab.accept(t);
+                    } else if (host.wavePreviewAction != null) {
+                        host.wavePreviewAction.accept(t);
                     }
-                    return;
-                }
-                if (host.splashShowing
-                        && host.waveEnterTab != null) {
-                    host.waveEnterTab.accept(t);
                     return;
                 }
                 if (host.tab == t && host.currentTopic == null
@@ -339,8 +416,10 @@ final class WaveMenuBar {
                             host.dp(bubbleDp()),
                             host.dp(bubbleDp()));
             cell.addView(btn, btnLp);
-            TextView label = host.text(name,
-                    10.5f, Ui.TEXT_DIM, false);
+            TextView label = host.text(name, 10.5f,
+                    ColorUtil.blend(0xFF3A3F4A,
+                            Ui.ACCENT, 0.35f), false);
+            labels.put(t, label);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils
@@ -357,10 +436,57 @@ final class WaveMenuBar {
 
     /** Bolha/recorte deslizam até a aba e ela sobe; as
      *  outras descem. Sem animação na primeira montagem. */
+    /** Deslize assentou no hero: previa da aba centrada. */
+    private static void scheduleSlidePreview(
+            MainActivity host) {
+        final int token = ++slideToken;
+        final int[] lastX = {scroll == null ? 0
+                : scroll.getScrollX()};
+        Runnable[] check = new Runnable[1];
+        check[0] = () -> {
+            if (token != slideToken || scroll == null
+                    || row == null || !host.splashShowing
+                    || host.wavePreviewAction == null) return;
+            int x = scroll.getScrollX();
+            if (x != lastX[0]) {
+                lastX[0] = x;
+                scroll.postDelayed(check[0], 140L);
+                return;
+            }
+            int center = x + scroll.getWidth() / 2;
+            int best = -1;
+            int bestDist = Integer.MAX_VALUE;
+            for (java.util.Map.Entry<Integer, Button> e
+                    : buttons.entrySet()) {
+                View cell = (View) e.getValue().getParent();
+                if (cell == null) continue;
+                int c = cell.getLeft() + cell.getWidth() / 2;
+                int d = Math.abs(c - center);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = e.getKey();
+                }
+            }
+            if (best >= 0 && best != host.wavePreviewTab) {
+                host.wavePreviewAction.accept(best);
+            }
+        };
+        if (scroll != null) scroll.postDelayed(check[0], 220L);
+    }
+
     private static void select(MainActivity host, int tab,
             boolean animate) {
+        if (bar == null) return;
+        if (tab < 0) {
+            // hero sem previa: capa normal, nenhuma bolha
+            if (animator != null) animator.cancel();
+            applySelection(host, -1,
+                    notchX < 0 ? bar.getWidth() / 2f : notchX,
+                    0f);
+            return;
+        }
         Button target = buttons.get(tab);
-        if (target == null || bar == null) return;
+        if (target == null) return;
         bar.post(() -> {
             if (bar == null || target.getParent() == null) return;
             View cell = (View) target.getParent();
@@ -413,7 +539,7 @@ final class WaveMenuBar {
                 : buttons.entrySet()) {
             boolean sel = e.getKey() == tab;
             Button btn = e.getValue();
-            float up = sel ? lift : 1f - lift;
+            float up = tab < 0 ? 0f : sel ? lift : 1f - lift;
             btn.setTranslationY(-host.dp(LIFT_DP) * up);
             // sem escala por cima: ela vazava da celula e
             // cortava o icone; a selecionada ja e maior
@@ -429,31 +555,33 @@ final class WaveMenuBar {
                         .GradientDrawable.OVAL);
                 d.setColor(Ui.ACCENT);
                 btn.setBackground(d);
-                UiChrome.applyAppIconOnlyRaw(host, btn,
-                        tab == MenuChromePolicy.WAVE_HOME
-                                ? "🏠"
-                                : TabLabels.TAB_LABELS[tab],
+                applyWaveIcon(host, btn,
+                        TabLabels.TAB_LABELS[tab],
                         MenuChromePolicy.waveIconDp(true,
                                 selectedReqDp(),
                                 selectedReqDp()),
-                        Ui.ACCENT);
+                        true);
             } else if (!sel && bubbleTab == e.getKey()) {
                 bubbleTab = -1;
                 btn.setBackground(UiChrome.iconOnlyBg());
-                UiChrome.applyAppIconOnlyRaw(host, btn,
-                        e.getKey() == MenuChromePolicy.WAVE_HOME
-                                ? "🏠" : TabLabels.TAB_LABELS[
-                                        e.getKey()],
+                applyWaveIcon(host, btn,
+                        TabLabels.TAB_LABELS[e.getKey()],
                         MenuChromePolicy.waveIconDp(false,
                                 Design.navIconDp(false,
                                         Appearance.navIconPercent),
                                 selectedReqDp()),
-                        Ui.SURFACE);
+                        false);
             }
-            btn.setContentDescription((e.getKey()
-                    == MenuChromePolicy.WAVE_HOME ? "Início"
-                    : TabLabels.tabName(e.getKey()))
+            btn.setContentDescription(
+                    TabLabels.tabName(e.getKey())
                     + (sel ? ", selecionada" : ""));
+            TextView label = labels.get(e.getKey());
+            if (label != null) {
+                label.setTextColor(sel ? Ui.ACCENT
+                        : ColorUtil.blend(0xFF3A3F4A,
+                                Ui.ACCENT, 0.35f));
+                label.setTypeface(Appearance.typeface(sel));
+            }
         }
     }
 }
