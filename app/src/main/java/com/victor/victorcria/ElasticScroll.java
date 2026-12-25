@@ -3,7 +3,10 @@ package com.victor.victorcria;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
@@ -43,54 +46,68 @@ final class Elastic {
                 - lastScrollAt < windowMs;
     }
 
-    /** Veu de esmaecimento no topo/lados do rolavel: gradiente
-     *  da cor do ambiente ate transparente, desenhado num blit
-     *  so. Substitui o fading edge nativo, que forca saveLayer
-     *  com mascara alfa da tela inteira a cada quadro da
-     *  rolagem (o maior custo isolado do deslize nas grades e
-     *  listas sob barra fixa). Visual equivalente: o conteudo
-     *  some na borda sob a barra, sem corte seco. */
-    static final class FadeVeil {
+    /** Esmaecimento em transparencia REAL do conteudo sob barra
+     *  fixa (cabecalho da pasta aberta, busca, titulo do feed):
+     *  a faixa do topo e redesenhada numa camada so dela e
+     *  apagada com gradiente DST_OUT, revelando o fundo da tela
+     *  atras. O veu de cor unica anterior nao casava com o
+     *  gradiente/foto do fundo e virava faixa escura com emenda
+     *  dura logo abaixo do cabecalho (video da pasta aberta).
+     *  So a faixa entra em camada (nunca a tela inteira, que era
+     *  o custo do fading edge nativo), e o resto do conteudo
+     *  desenha uma vez so, recortado abaixo da faixa. */
+    static final class AlphaFade {
         private final Paint paint = new Paint();
+        private final Matrix matrix = new Matrix();
         private LinearGradient shader;
         private long key = Long.MIN_VALUE;
 
-        void drawVertical(Canvas canvas, android.content.Context ctx,
-                int width, int fadePx) {
-            if (width <= 0 || fadePx <= 0) return;
-            int color = ctx instanceof MainActivity
-                    ? UiChrome.environmentBg((MainActivity) ctx)
-                    : Ui.BG;
-            long k = color * 1000003L + fadePx;
+        AlphaFade() {
+            paint.setXfermode(
+                    new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+        }
+
+        private LinearGradient gradient(int fadePx, boolean horizontal,
+                boolean reverse) {
+            long k = fadePx * 4L + (horizontal ? 2 : 0)
+                    + (reverse ? 1 : 0);
             if (k != key || shader == null) {
                 key = k;
-                shader = new LinearGradient(0, 0, 0, fadePx,
-                        ColorUtil.withAlpha(color, 255),
-                        ColorUtil.withAlpha(color, 0),
-                        Shader.TileMode.CLAMP);
+                int stops = 9;
+                int[] colors = new int[stops];
+                for (int i = 0; i < stops; i++) {
+                    float t = i / (float) (stops - 1);
+                    int a = FrostedGlass.contentFadeAlpha(
+                            reverse ? 1f - t : t);
+                    colors[i] = a << 24;
+                }
+                shader = horizontal
+                        ? new LinearGradient(0, 0, fadePx, 0,
+                                colors, null, Shader.TileMode.CLAMP)
+                        : new LinearGradient(0, 0, 0, fadePx,
+                                colors, null, Shader.TileMode.CLAMP);
             }
-            paint.setShader(shader);
-            canvas.drawRect(0, 0, width, fadePx, paint);
+            return shader;
+        }
+
+        /** Apaga a faixa [top, top+fadePx) da camada atual. */
+        void eraseTop(Canvas canvas, int width, int top, int fadePx) {
+            LinearGradient g = gradient(fadePx, false, false);
+            matrix.setTranslate(0, top);
+            g.setLocalMatrix(matrix);
+            paint.setShader(g);
+            canvas.drawRect(0, top, width, top + fadePx, paint);
             paint.setShader(null);
         }
 
-        void drawHorizontal(Canvas canvas,
-                android.content.Context ctx, int height,
-                int fadePx, boolean left) {
-            if (height <= 0 || fadePx <= 0) return;
-            int color = ctx instanceof MainActivity
-                    ? UiChrome.environmentBg((MainActivity) ctx)
-                    : Ui.BG;
-            long k = color * 1000003L + fadePx * 2L + (left ? 1 : 0);
-            if (k != key || shader == null) {
-                key = k;
-                shader = new LinearGradient(0, 0, fadePx, 0,
-                        ColorUtil.withAlpha(color, left ? 255 : 0),
-                        ColorUtil.withAlpha(color, left ? 0 : 255),
-                        Shader.TileMode.CLAMP);
-            }
-            paint.setShader(shader);
-            canvas.drawRect(0, 0, fadePx, height, paint);
+        /** Apaga a faixa lateral [left, left+fadePx). */
+        void eraseSide(Canvas canvas, int height, int left,
+                int fadePx, boolean leftSide) {
+            LinearGradient g = gradient(fadePx, true, !leftSide);
+            matrix.setTranslate(left, 0);
+            g.setLocalMatrix(matrix);
+            paint.setShader(g);
+            canvas.drawRect(left, 0, left + fadePx, height, paint);
             paint.setShader(null);
         }
     }
@@ -361,7 +378,7 @@ class ElasticScrollView extends ScrollView {
     private boolean contentTouching;
     private long lastContentTouchMs;
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_VERTICAL_CHILD);
-    private final Elastic.FadeVeil topVeil = new Elastic.FadeVeil();
+    private final Elastic.AlphaFade topFade = new Elastic.AlphaFade();
     private int topFadePx;
 
     /** Esmaecimento do topo sob barra fixa, sem fading edge. */
@@ -384,16 +401,28 @@ class ElasticScrollView extends ScrollView {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        super.dispatchDraw(canvas);
-        if (topFadePx > 0 && getScrollY() > 0) {
-            int save = canvas.save();
-            // canvas ja vem transladado por -scrollY: o topo da
-            // viewport mora em y=scrollY nas coordenadas daqui
-            canvas.translate(0, getScrollY());
-            topVeil.drawVertical(canvas, getContext(),
-                    getWidth(), topFadePx);
-            canvas.restoreToCount(save);
+        int fadePx = Math.min(topFadePx, getHeight());
+        if (fadePx <= 0 || getScrollY() <= 0) {
+            super.dispatchDraw(canvas);
+            return;
         }
+        // canvas ja vem transladado por -scrollY: o topo da
+        // viewport mora em y=scrollY nas coordenadas daqui.
+        // Abaixo da faixa desenha uma vez; a faixa vai numa
+        // camada so dela e some em transparencia real sob a
+        // barra fixa, sem emenda dura.
+        int top = getScrollY();
+        int save = canvas.save();
+        canvas.clipRect(0, top + fadePx, getWidth(),
+                top + getHeight());
+        super.dispatchDraw(canvas);
+        canvas.restoreToCount(save);
+        save = canvas.saveLayer(0, top, getWidth(), top + fadePx,
+                null);
+        canvas.clipRect(0, top, getWidth(), top + fadePx);
+        super.dispatchDraw(canvas);
+        topFade.eraseTop(canvas, getWidth(), top, fadePx);
+        canvas.restoreToCount(save);
     }
 
     ElasticScrollView(Context context) {
@@ -463,8 +492,7 @@ class ElasticScrollView extends ScrollView {
 
 class ElasticHorizontalScrollView extends HorizontalScrollView {
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_HORIZONTAL_CHILD);
-    private final Elastic.FadeVeil leftVeil = new Elastic.FadeVeil();
-    private final Elastic.FadeVeil rightVeil = new Elastic.FadeVeil();
+    private final Elastic.AlphaFade sideFade = new Elastic.AlphaFade();
     private int sideFadePx;
 
     /** Esmaecimento das bordas laterais, sem fading edge. */
@@ -478,20 +506,39 @@ class ElasticHorizontalScrollView extends HorizontalScrollView {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        super.dispatchDraw(canvas);
-        if (sideFadePx <= 0) return;
+        int fadePx = Math.min(sideFadePx, getWidth() / 2);
+        boolean left = fadePx > 0 && getScrollX() > 0;
+        boolean right = fadePx > 0 && canScrollHorizontally(1);
+        if (!left && !right) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+        // canvas transladado por -scrollX: a viewport mora em
+        // x=scrollX; bordas somem em transparencia real
+        int x0 = getScrollX();
         int save = canvas.save();
-        canvas.translate(getScrollX(), 0);
-        if (getScrollX() > 0) {
-            leftVeil.drawHorizontal(canvas, getContext(),
-                    getHeight(), sideFadePx, true);
-        }
-        if (canScrollHorizontally(1)) {
-            canvas.translate(getWidth() - sideFadePx, 0);
-            rightVeil.drawHorizontal(canvas, getContext(),
-                    getHeight(), sideFadePx, false);
-        }
+        canvas.clipRect(x0 + (left ? fadePx : 0), 0,
+                x0 + getWidth() - (right ? fadePx : 0), getHeight());
+        super.dispatchDraw(canvas);
         canvas.restoreToCount(save);
+        if (left) {
+            save = canvas.saveLayer(x0, 0, x0 + fadePx, getHeight(),
+                    null);
+            canvas.clipRect(x0, 0, x0 + fadePx, getHeight());
+            super.dispatchDraw(canvas);
+            sideFade.eraseSide(canvas, getHeight(), x0, fadePx, true);
+            canvas.restoreToCount(save);
+        }
+        if (right) {
+            int rx = x0 + getWidth() - fadePx;
+            save = canvas.saveLayer(rx, 0, rx + fadePx, getHeight(),
+                    null);
+            canvas.clipRect(rx, 0, rx + fadePx, getHeight());
+            super.dispatchDraw(canvas);
+            sideFade.eraseSide(canvas, getHeight(), rx, fadePx,
+                    false);
+            canvas.restoreToCount(save);
+        }
     }
 
     ElasticHorizontalScrollView(Context context) {
@@ -521,7 +568,7 @@ class ElasticGridView extends GridView {
     private boolean contentTouching;
     private long lastContentTouchMs;
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_VERTICAL_GRID);
-    private final Elastic.FadeVeil topVeil = new Elastic.FadeVeil();
+    private final Elastic.AlphaFade topFade = new Elastic.AlphaFade();
     private int topFadePx;
     private long lastGridPos = Long.MIN_VALUE;
     private int lastGridScrollPx = Integer.MIN_VALUE;
@@ -531,7 +578,26 @@ class ElasticGridView extends GridView {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        super.dispatchDraw(canvas);
+        int fadePx = Math.min(topFadePx, getHeight());
+        boolean scrolled = fadePx > 0 && getChildCount() > 0
+                && (getFirstVisiblePosition() > 0
+                        || getChildAt(0).getTop() < getPaddingTop());
+        if (!scrolled) {
+            super.dispatchDraw(canvas);
+        } else {
+            // abaixo da faixa uma vez; a faixa numa camada so
+            // dela, sumindo em transparencia real sob o
+            // cabecalho/barra fixa, sem corte duro
+            int save = canvas.save();
+            canvas.clipRect(0, fadePx, getWidth(), getHeight());
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(save);
+            save = canvas.saveLayer(0, 0, getWidth(), fadePx, null);
+            canvas.clipRect(0, 0, getWidth(), fadePx);
+            super.dispatchDraw(canvas);
+            topFade.eraseTop(canvas, getWidth(), 0, fadePx);
+            canvas.restoreToCount(save);
+        }
         // grade nao muda scrollY: posicao da primeira celula e
         // o sinal de rolagem para pausar animacao decorativa
         if (getChildCount() > 0) {
@@ -558,13 +624,6 @@ class ElasticGridView extends GridView {
                 }
                 lastGridScrollPx = scrollPx;
             }
-        }
-        if (topFadePx <= 0 || getChildCount() == 0) return;
-        boolean scrolled = getFirstVisiblePosition() > 0
-                || getChildAt(0).getTop() < getPaddingTop();
-        if (scrolled) {
-            topVeil.drawVertical(canvas, getContext(),
-                    getWidth(), topFadePx);
         }
     }
 

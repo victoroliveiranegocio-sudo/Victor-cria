@@ -1356,8 +1356,8 @@ must "hero cancela ocultar preso" "cancela ocultar em" WaveMenuBar.java
 # previa viva pausada durante a rolagem, sem overdraw na raiz
 check "sem fading edge cabecalho" "FadingEdgeEnabled" HeaderScreenLayout.java
 check "sem fading edge perfil" "FadingEdgeEnabled" ProfileTab.java
-must "veu topo rolavel barato" "setTopFadePx" ElasticScroll.java
-must "veu lateral rolavel barato" "setSideFadePx" ElasticScroll.java
+must "topo rolavel esmaece" "setTopFadePx" ElasticScroll.java
+must "lateral rolavel esmaece" "setSideFadePx" ElasticScroll.java
 must "rolagem marca atividade" "markScrolling" ElasticScroll.java
 must "previa viva pausa rolando" "scrollingRecently" VisualTuningPreview.java
 check "miniatura sem clipPath por quadro" "canvas.clipPath" GradientImageView.java
@@ -1368,6 +1368,14 @@ must "estampa fundo assada cache" "BAKE_CACHE" ThemeBackdrop.java
 must "vidro popup assado cache" "GLASS_CACHE" UiChrome.java
 must "cache miniaturas folgado" "heapMb / 6" MainActivity.java
 must "raiz solida sem overdraw" "raiz so cor solida" MainActivity.java
+# cabecalho sem corte duro (2026-12-25): conteudo sob barra
+# fixa some em gradiente de transparencia real (DST_OUT so na
+# faixa), nunca veu de cor unica que nao casa com o fundo
+must "transparencia real sob cabecalho" "DST_OUT" ElasticScroll.java
+must "curva esmaecimento conteudo" "contentFadeAlpha" FrostedGlass.java
+check "sem veu cor unica no rolavel" "FadeVeil" ElasticScroll.java
+must "rolavel aninhado alcancado" "findScrollable" HeaderScreenLayout.java
+must "fileira pastas borda esmaece" "rowScroll.setSideFadePx" FolderDetailViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.13
+- Cabeçalhos com gradiente de transparência real, sem
+  corte duro.
+
 ## 3.45.12
 - Prévias de todas as abas voltando dos links; ícones
   do rodapé com cores próprias.

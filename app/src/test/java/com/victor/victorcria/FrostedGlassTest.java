@@ -53,6 +53,24 @@ public final class FrostedGlassTest {
                 && FrostedGlass.SPLASH_VEIL_ALPHA < 255
                 && FrostedGlass.HEADER_VEIL_ALPHA < 255,
                 "transparencia real em cabecalho, menu e abertura");
+        // conteudo sob barra fixa: apagamento cheio na borda,
+        // zero no fim da faixa e monotono suave no meio, para
+        // esmaecer em transparencia real sem emenda dura
+        ok(FrostedGlass.contentFadeAlpha(0f) == 255,
+                "conteudo some sob o cabecalho");
+        ok(FrostedGlass.contentFadeAlpha(1f) == 0,
+                "conteudo inteiro apos a faixa");
+        int prev = 256;
+        boolean monotonic = true;
+        for (int i = 0; i <= 10; i++) {
+            int a = FrostedGlass.contentFadeAlpha(i / 10f);
+            if (a > prev) monotonic = false;
+            prev = a;
+        }
+        ok(monotonic, "esmaecimento monotono sem degrau");
+        ok(FrostedGlass.contentFadeAlpha(0.5f) > 90
+                && FrostedGlass.contentFadeAlpha(0.5f) < 165,
+                "meio da faixa meio transparente");
         System.out.println("FrostedGlassTest: " + checks
                 + " checagens ok");
     }

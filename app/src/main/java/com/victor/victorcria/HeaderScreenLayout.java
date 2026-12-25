@@ -31,7 +31,8 @@ import android.widget.ScrollView;
  *
  *  Telas com barra fixa logo abaixo do cabeçalho (busca, chips,
  *  barra da prancheta): o respiro cobre o cabeçalho inteiro e o
- *  rolável abaixo ganha fading edge no topo, para o conteúdo
+ *  rolável abaixo ganha gradiente de transparência real no
+ *  topo, para o conteúdo
  *  também esmaecer ao passar sob a barra fixa, sem corte seco.
  *
  *  Vidro fosco de verdade: atrás do título vai a faixa do topo
@@ -131,17 +132,30 @@ final class HeaderScreenLayout extends LinearLayout {
         return null;
     }
 
-    /** Rolável em qualquer posição da pilha (telas com barra fixa). */
+    /** Rolável sob a barra fixa, em qualquer posição da pilha
+     *  (busca/título do feed, pasta aberta, lixeira e também o
+     *  rolável aninhado no corpo da Loja de temas): busca em
+     *  profundidade devolvendo o primeiro rolável vertical —
+     *  o de fora antes dos de dentro, para a fileira horizontal
+     *  dentro da página não roubar o esmaecimento da página. */
     private View anyScrollable() {
         for (int i = 1; i < stack.getChildCount(); i++) {
-            View c = stack.getChildAt(i);
-            if (c instanceof ScrollView || c instanceof GridView) return c;
-            if (c instanceof FrameLayout) {
-                FrameLayout frame = (FrameLayout) c;
-                for (int j = 0; j < frame.getChildCount(); j++) {
-                    View inner = frame.getChildAt(j);
-                    if (inner instanceof GridView) return inner;
-                }
+            View found = findScrollable(stack.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private View findScrollable(View view) {
+        if (view == null || view.getVisibility() == GONE) return null;
+        if (view instanceof ScrollView || view instanceof GridView) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findScrollable(group.getChildAt(i));
+                if (found != null) return found;
             }
         }
         return null;
@@ -208,15 +222,18 @@ final class HeaderScreenLayout extends LinearLayout {
     }
 
 
-    /** Esmaecimento do topo do rolavel sob barra fixa: veu em
-     *  gradiente desenhado pelo proprio rolavel (Elastic), sem
-     *  o fading edge nativo que forcava saveLayer de tela
-     *  cheia a cada quadro da rolagem. */
+    /** Esmaecimento do topo do rolavel sob barra fixa: gradiente
+     *  de transparencia real do proprio conteudo (Elastic), sem
+     *  o fading edge nativo que forcava saveLayer de tela cheia
+     *  a cada quadro. Faixa mais longa que a do cabecalho do
+     *  Perfil: curta demais lia como sombra/corte duro logo
+     *  abaixo do cabecalho da pasta aberta. */
     private void applyTopFade(View any) {
+        int topFadePx = fadePx + fadePx * 2 / 3;
         if (any instanceof ElasticScrollView) {
-            ((ElasticScrollView) any).setTopFadePx(fadePx);
+            ((ElasticScrollView) any).setTopFadePx(topFadePx);
         } else if (any instanceof ElasticGridView) {
-            ((ElasticGridView) any).setTopFadePx(fadePx);
+            ((ElasticGridView) any).setTopFadePx(topFadePx);
         }
     }
 

@@ -8,7 +8,6 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.GridView;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
@@ -71,8 +70,12 @@ final class FolderDetailViews {
         folderRow.setGravity(Gravity.CENTER_VERTICAL);
         folderRow.setPadding(host.dp(16), host.dp(6), host.dp(16), host.dp(10));
         if (feedMode) {
-            HorizontalScrollView rowScroll = new HorizontalScrollView(host);
+            ElasticHorizontalScrollView rowScroll =
+                    new ElasticHorizontalScrollView(host);
             rowScroll.setHorizontalScrollBarEnabled(false);
+            // bordas da fileira somem em transparencia real,
+            // sem corte duro da miniatura na lateral
+            rowScroll.setSideFadePx(host.dp(28));
             rowScroll.addView(folderRow);
             screenLayout.addView(rowScroll);
             fillFolderRow(host, topic, folderRow);
