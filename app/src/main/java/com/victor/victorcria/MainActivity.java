@@ -710,6 +710,9 @@ public class MainActivity extends Activity {
     int popupKeepScrollY = 0;
     String popupKeepUrl = null;
     volatile int collectGeneration = 0;
+    // baixar imagens pedido no compartilhamento: coleta so
+    // quando a pagina compartilhada termina de carregar
+    volatile String pendingShareCollectUrl = "";
     volatile boolean collectPending = false;
     volatile int collectMode = 0;
     volatile boolean scrollCollectActive = false;
@@ -1247,6 +1250,57 @@ public class MainActivity extends Activity {
     void handleBreakIntent(Intent intent) { StudyController.handleBreakIntent(this, intent); }
 
 
+    /** Acao do compartilhamento escolhida: sai da tela
+     *  inicial (se ela estiver por cima) para o destino
+     *  aparecer, e roda o pos-abertura uma vez so. */
+    void dismissStartForShare() {
+        // submenu/cascata aberto nao fica por cima do destino
+        MainMenuViews.closeMainMenuImmediately(this);
+        if (this.splashShowing) {
+            this.splashShowing = false;
+            this.startPanelOpen = false;
+            this.startBackAction = null;
+            this.homeMenuShownOnOpen = true;
+            if (this.splashView != null
+                    && this.splashView.getParent()
+                            instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup)
+                        this.splashView.getParent())
+                        .removeView(this.splashView);
+            }
+            this.splashView = null;
+            this.splashBackdropView = null;
+            this.splashVeil = null;
+        }
+        if (this.afterSplash != null) {
+            Runnable r = this.afterSplash;
+            this.afterSplash = null;
+            this.mainHandler.postDelayed(r, Motion.delay(450L));
+        }
+    }
+
+    /** Salvar nos sites direto do compartilhamento, sem
+     *  duplicar link ja salvo; fica onde esta. */
+    void saveSharedSite(String normalized, String domain) {
+        if (normalized == null || normalized.isEmpty()) {
+            toast("Nao consegui ler esse link.");
+            return;
+        }
+        for (Store.SocialLink link : this.store.socialLinks) {
+            if (ShareOptions.sameSiteUrl(link.url, normalized)) {
+                toast("Esse link ja esta salvo nos sites.");
+                return;
+            }
+        }
+        String name = domain == null || domain.isEmpty()
+                ? "Site compartilhado" : domain;
+        this.store.socialLinks.add(new Store.SocialLink(
+                java.util.UUID.randomUUID().toString(),
+                name, normalized));
+        this.store.save();
+        toast("Salvo nos sites: " + name);
+    }
+
     private void handleShareIntent(Intent intent) {
         if (intent == null || intent.getAction() == null) {
             return;
@@ -1279,27 +1333,64 @@ public class MainActivity extends Activity {
                 }
                 return;
             }
-            // link vindo de outro app: confirma mostrando o
-            // dominio antes de abrir na sessao logada/importar
-            // (intent forjado nao navega sozinho)
+            // link vindo de outro app: opcoes diretas sobre
+            // qualquer tela (inclusive a tela inicial), sem
+            // exigir navegar antes; o dominio no titulo e a
+            // confirmacao (intent forjado nao navega sozinho)
             final String sharedUrl = extractFirstUrl;
             String domain = UrlUtil.domainOf(sharedUrl);
-            themedDialog().setTitle("Link compartilhado")
-                    .setMessage("Abrir " + (domain.isEmpty()
-                            ? "este link" : domain)
-                            + " dentro do VICTOR CRIA?")
-                    .setPositiveButton("Abrir", (d, w) -> {
-                        if (NetUtil.isPinterestUrl(sharedUrl)) {
+            themedDialog().setTitle("Link compartilhado"
+                            + (domain.isEmpty() ? ""
+                                    : " \u00b7 " + domain))
+                    .setItems(ShareOptions.LABELS, (d, which) -> {
+                        String normalized =
+                                NetUtil.normalizeSocialUrl(sharedUrl);
+                        if (which == ShareOptions.SAVE_SITE) {
+                            saveSharedSite(normalized, domain);
+                            return;
+                        }
+                        dismissStartForShare();
+                        if (which
+                                == ShareOptions.DOWNLOAD_IMAGES
+                                && NetUtil.isPinterestUrl(sharedUrl)) {
                             this.tab = TAB_PROFILE;
                             render();
                             startPinterestImport(sharedUrl);
                             return;
                         }
-                        String normalized =
-                                NetUtil.normalizeSocialUrl(sharedUrl);
                         if (!normalized.isEmpty()) {
+                            if (which
+                                    == ShareOptions
+                                            .DOWNLOAD_IMAGES) {
+                                this.pendingShareCollectUrl =
+                                        normalized;
+                            }
                             openSocialUrl("Link compartilhado",
                                     normalized);
+                            // aba ja viva nao recarrega: se a
+                            // pagina compartilhada ja esta
+                            // assentada, coleta sem esperar um
+                            // onPageFinished que nao vem
+                            if (which
+                                            == ShareOptions
+                                                    .DOWNLOAD_IMAGES
+                                    && this.root != null) {
+                                this.root.postDelayed(() -> {
+                                    if (ShareOptions
+                                                    .pendingCollectMatches(
+                                                            this.pendingShareCollectUrl,
+                                                            this.socialWebView
+                                                                    == null
+                                                                    ? ""
+                                                                    : this.socialWebView
+                                                                            .getUrl())
+                                            && !this.socialMainLoading) {
+                                        this.pendingShareCollectUrl
+                                                = "";
+                                        collectImagesFromPage();
+                                    }
+                                }, 900L);
+                            }
                         }
                     })
                     .setNegativeButton("Cancelar", null)
@@ -4966,11 +5057,24 @@ public class MainActivity extends Activity {
             UpdateUtil.checkForUpdate(this, false);
             UpdateUtil.checkMuseUpdate(this, false);
             startUpdateTicker();
-            if (!DriveViews.handleRedirect(this, getIntent())) handleShareIntent(getIntent());
+            if (!DriveViews.handleRedirect(this, getIntent())) {
+                // compartilhamento ja foi tratado direto na
+                // abertura, sobre a tela inicial
+            }
             handleBreakIntent(getIntent());
         };
         if (!this.splashShowing) {
             Runnable r = this.afterSplash; this.afterSplash = null; r.run();
+        }
+        // link/imagem compartilhados: opcoes direto, sobre a
+        // tela inicial, sem esperar o usuario navegar (antes
+        // so apareciam ao abrir Perfil/Pastas)
+        if (ShareOptions.isShareAction(
+                getIntent() == null ? null
+                        : getIntent().getAction())
+                && this.root != null) {
+            final Intent shareIntent = getIntent();
+            this.root.post(() -> handleShareIntent(shareIntent));
         }
     }
 

@@ -1,23 +1,8 @@
 # Histórico de versões
 
-## 3.42.1
-- Capas de pasta: transicao entre imagens com transparencia
-  real e continua (mascara de alfa em gradiente, mesma
-  largura em toda emenda), sem as bandas dos 5 degraus de
-  alfa e sem emenda seca, na faixa panoramica e na colagem.
-- Botao Backup da tela inicial entra direto nas opcoes de
-  backup, sem abrir o painel de abas; com o painel aberto
-  ele continua sendo Submenus, e Menu/Loja nao mudam.
-
-## 3.42.0
-- Conjuntos cartoon padrão do app nas paletas Sky Gradients
-  15 ultravioleta, 04 rosa incandescente, 03 coral ameixa e
-  10 sol laranja: squircle em gradiente vivo, símbolo cartoon
-  redesenhado por função em vidro fosco branco, desenho
-  expandido e luz do gradiente vazando no fundo transparente,
-  cobrindo todas as funções (76), PNG 192x192 com o controle
-  de tamanho valendo sobre eles. Em "+ ícones" da loja,
-  junto aos conjuntos artísticos; instalar não aplica.
+## 3.41.3
+- Compartilhar link mostra direto baixar imagens, salvar
+  nos sites e abrir, sobre qualquer tela.
 
 ## 3.41.2
 - Paginacao de imagens colada e opaca, sem faixa fantasma,

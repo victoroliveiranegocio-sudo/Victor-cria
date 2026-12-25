@@ -1163,6 +1163,17 @@ final class SocialBrowser {
                     } else {
                         clearTabLoading(host, tab, webView);
                     }
+                    // baixar imagens pedido ao compartilhar o
+                    // link: coleta quando a pagina dele assenta
+                    // (login espera: nao coleta no formulario)
+                    if (ShareOptions.pendingCollectMatches(
+                                    host.pendingShareCollectUrl, str)
+                            && !isAuthOrPasswordPage(webView, str)) {
+                        host.pendingShareCollectUrl = "";
+                        webView.postDelayed(
+                                () -> collectImagesFromPage(host),
+                                1200L);
+                    }
                 }
                 try {
                     CookieManager.getInstance().flush();
