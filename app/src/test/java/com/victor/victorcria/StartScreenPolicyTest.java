@@ -139,6 +139,27 @@ public final class StartScreenPolicyTest {
                 "onda de cima passa por tras da foto");
         ok(StartScreenPolicy.waveBandBottomFraction(1) <= 0.535f,
                 "ondas nao descem sobre nome/foco/data");
+        // previa aberta: ondas descem para a borda inferior
+        // da previa (0.60 no retrato), emoldurando essa borda
+        // em vez de atravessarem o meio da previa; sem previa
+        // o deslocamento e zero (posicao da capa)
+        ok(StartScreenPolicy.wavePreviewOffsetFraction(0.60f)
+                > 0.08f,
+                "ondas descem com a previa aberta");
+        ok(StartScreenPolicy.wavePreviewBandTopFraction(0, 0.60f)
+                > 0.52f,
+                "onda de cima sai do meio da previa");
+        ok(StartScreenPolicy.wavePreviewBandBottomFraction(0, 0.60f)
+                < 0.60f
+                && StartScreenPolicy
+                        .wavePreviewBandTopFraction(1, 0.60f) < 0.60f
+                && StartScreenPolicy
+                        .wavePreviewBandBottomFraction(1, 0.60f)
+                        > 0.60f,
+                "ondas emolduram a borda inferior da previa");
+        ok(StartScreenPolicy.PREVIEW_FADE_BOTTOM_START < 0.85f
+                && StartScreenPolicy.PREVIEW_EDGE_BLUR_EXTRA_DP > 0,
+                "borda da previa esmaece com desfoque atras");
         // painel no teto do slider: celula cresce com o icone,
         // sem cortar; no padrao cabe inteiro sem rolar
         int cellMax = StartScreenPolicy.panelCellHeightDp(

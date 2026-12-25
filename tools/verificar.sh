@@ -1301,6 +1301,10 @@ must "VICTOR 001 reverso encolhe previa" "reverso da expansao" SplashScreen.java
 must "VICTOR 001 substitui botoes hero" "substitui os 3 botoes do hero" SplashScreen.java
 must "VICTOR 001 previa no espaco da capa" "vc-wave-tab-preview" SplashScreen.java
 must "VICTOR 001 previa desfoque bordas" "TabPreviewView" SplashScreen.java
+must "ondas descem borda previa" "wavePreviewOffsetFraction" StartScreenPolicy.java
+must "ondas atras da previa" "setPreviewWaves" SplashScreen.java
+must "desfoque borda atras das ondas" "vc-wave-preview-edge-blur" SplashScreen.java
+must "mascara previa vista inteira" "PREVIEW_FADE_BOTTOM_START" SplashScreen.java
 must "VICTOR 001 1o toque previa 2o entra" "waveTapAction" WaveMenuBar.java
 must "VICTOR 001 deslize mostra previa" "scheduleSlidePreview" WaveMenuBar.java
 must "VICTOR 001 expansao tela inteira" "waveExpandFraction" SplashScreen.java

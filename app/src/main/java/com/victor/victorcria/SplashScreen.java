@@ -138,13 +138,20 @@ final class SplashScreen {
      *  nao cobriam recorte nenhum. Duas ondas paralelas
      *  animadas em fase calma, nas variacoes complementares da
      *  tetrade do acento, com borda macia (camadas de traco) e
-     *  alfa presente ate as pontas, sem linha dura nem borda. */
+     *  alfa presente ate as pontas, sem linha dura nem borda.
+     *  Com a previa da aba aberta, as ondas DESCEM para tras
+     *  da borda inferior da previa, emoldurando/cobrindo essa
+     *  borda (regra pura wavePreviewOffsetFraction), com o
+     *  desfoque das bordas da previa atras delas ocultando o
+     *  corte; sem previa, voltam a posicao da capa. */
     static final class WaveView extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path wavePath = new Path();
         private final long shownAt =
                 android.os.SystemClock.uptimeMillis();
+        private float previewOffsetFraction = 0f;
+        private android.animation.ValueAnimator offsetAnim;
 
         WaveView(MainActivity host) {
             super(host);
@@ -153,12 +160,44 @@ final class SplashScreen {
             setFocusable(false);
         }
 
+        /** Desce/sobe as ondas entre a posicao da capa e a
+         *  borda inferior da previa, no mesmo relogio da
+         *  entrada/saida da previa. */
+        void setPreviewWaves(boolean previewOpen,
+                float previewBottomFraction, boolean animate,
+                long durationMs) {
+            float target = previewOpen
+                    ? StartScreenPolicy.wavePreviewOffsetFraction(
+                            previewBottomFraction)
+                    : 0f;
+            if (offsetAnim != null) offsetAnim.cancel();
+            if (!animate || durationMs <= 0
+                    || Math.abs(target - previewOffsetFraction)
+                            < 0.001f) {
+                previewOffsetFraction = target;
+                invalidate();
+                return;
+            }
+            final float from = previewOffsetFraction;
+            offsetAnim = android.animation.ValueAnimator
+                    .ofFloat(0f, 1f);
+            offsetAnim.setDuration(durationMs);
+            offsetAnim.setInterpolator(MotionCurves.OUT);
+            offsetAnim.addUpdateListener(a -> {
+                float t = (Float) a.getAnimatedValue();
+                previewOffsetFraction = from + (target - from) * t;
+                invalidate();
+            });
+            offsetAnim.start();
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
             drawParallelWaves(canvas, w, h,
-                    StartScreenPolicy.splitYPx(h));
+                    StartScreenPolicy.splitYPx(h)
+                            + h * previewOffsetFraction);
             // animacao calma das ondas so com a tela inicial na
             // tela e sem animacoes reduzidas; fora dela, parada
             // onda nao anima para sempre: 45s sem sair da tela
@@ -170,7 +209,9 @@ final class SplashScreen {
                     && getVisibility() == VISIBLE) {
                 // onda calma nao precisa de 60fps em tela
                 // cheia: ~30fps so na faixa da divisao
-                int split = StartScreenPolicy.splitYPx(h);
+                int split = Math.round(
+                        StartScreenPolicy.splitYPx(h)
+                                + h * previewOffsetFraction);
                 int band = Math.round(h * 0.16f);
                 postInvalidateDelayed(33L, 0,
                         Math.max(0, split - band), w,
@@ -241,36 +282,112 @@ final class SplashScreen {
     }
 
     /** Previa da aba no espaco da capa (VICTOR 001): mesma
-     *  estetica da capa — cantos arredondados e desfoque/
-     *  esmaecido nas bordas (mascara de alfa nas quatro
-     *  bordas sobre o conteudo), sem caixa nem contorno. */
+     *  estetica da capa — esmaecido ate transparencia real
+     *  nas bordas, sem caixa nem contorno. A mascara vale
+     *  para a vista INTEIRA (fundo + conteudo): antes era so
+     *  no dispatchDraw e o fundo opaco desenhava o corte
+     *  arredondado embaixo. Com o fundo mascarado, a borda
+     *  inferior some dentro das ondulacoes e do desfoque
+     *  atras delas, sem corte visivel. */
     static final class TabPreviewView extends FrameLayout {
         private final Paint maskPaint = new Paint(
                 Paint.ANTI_ALIAS_FLAG);
 
         TabPreviewView(MainActivity host) { super(host); }
 
-        @Override protected void dispatchDraw(Canvas canvas) {
+        @Override public void draw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
             if (w <= 0 || h <= 0) {
-                super.dispatchDraw(canvas);
+                super.draw(canvas);
                 return;
             }
             int layer = canvas.saveLayer(0, 0, w, h, null);
-            super.dispatchDraw(canvas);
+            super.draw(canvas);
             maskPaint.setXfermode(new PorterDuffXfermode(
                     PorterDuff.Mode.DST_IN));
             maskPaint.setShader(new LinearGradient(0, 0, w, 0,
                     new int[]{0x00000000, 0xFF000000,
                             0xFF000000, 0x00000000},
-                    new float[]{0f, 0.10f, 0.90f, 1f},
+                    new float[]{0f, 0.06f, 0.94f, 1f},
                     Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, maskPaint);
             maskPaint.setShader(new LinearGradient(0, 0, 0, h,
                     new int[]{0x00000000, 0xFF000000,
                             0xFF000000, 0x00000000},
-                    new float[]{0f, 0.08f, 0.82f, 1f},
+                    new float[]{0f, 0.05f,
+                            StartScreenPolicy
+                                    .PREVIEW_FADE_BOTTOM_START,
+                            1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, maskPaint);
+            maskPaint.setShader(null);
+            maskPaint.setXfermode(null);
+            canvas.restoreToCount(layer);
+        }
+    }
+
+    /** Desfoque das bordas da previa, ATRAS das ondulacoes:
+     *  copia desfocada da propria previa, maior que ela
+     *  (passa para baixo e para os lados) e esmaecendo ate
+     *  sumir, para o corte da borda inferior se dissolver
+     *  dentro dele em vez de aparecer como linha. Sem copia
+     *  ainda, um brilho suave nas cores do tema segura o
+     *  lugar sem piscar. */
+    static final class PreviewEdgeBlurView extends View {
+        private final Paint paint = new Paint(
+                Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint maskPaint = new Paint(
+                Paint.ANTI_ALIAS_FLAG);
+        private Bitmap blurred;
+
+        PreviewEdgeBlurView(MainActivity host) {
+            super(host);
+            setClickable(false);
+            setFocusable(false);
+        }
+
+        void setSource(Bitmap src) {
+            Bitmap next = CoverView.makeBlurred(src);
+            if (next != null) {
+                blurred = next;
+                invalidate();
+            }
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            int layer = canvas.saveLayer(0, 0, w, h, null);
+            if (blurred != null && !blurred.isRecycled()) {
+                // expandida: a copia passa das bordas da
+                // previa e o esmaecido a dissolve no fundo
+                RectF dst = new RectF(-w * 0.06f, -h * 0.03f,
+                        w * 1.06f, h * 1.02f);
+                paint.setAlpha(215);
+                canvas.drawBitmap(blurred, null, dst, paint);
+                paint.setAlpha(255);
+            } else {
+                paint.setShader(new LinearGradient(0, 0, 0, h,
+                        FrostedGlass.withAlpha(Ui.SURFACE, 200),
+                        FrostedGlass.withAlpha(Ui.BG, 200),
+                        Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, w, h, paint);
+                paint.setShader(null);
+            }
+            maskPaint.setXfermode(new PorterDuffXfermode(
+                    PorterDuff.Mode.DST_IN));
+            maskPaint.setShader(new LinearGradient(0, 0, w, 0,
+                    new int[]{0x00000000, 0xFF000000,
+                            0xFF000000, 0x00000000},
+                    new float[]{0f, 0.14f, 0.86f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, maskPaint);
+            maskPaint.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{0x00000000, 0xFF000000,
+                            0xFF000000, 0x00000000},
+                    new float[]{0f, 0.10f, 0.72f, 1f},
                     Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, maskPaint);
             maskPaint.setShader(null);
@@ -311,7 +428,7 @@ final class SplashScreen {
             invalidate();
         }
 
-        private static Bitmap makeBlurred(Bitmap src) {
+        static Bitmap makeBlurred(Bitmap src) {
             if (src == null || src.isRecycled()) return null;
             try {
                 int maxDim = 72;
@@ -581,6 +698,28 @@ final class SplashScreen {
             coverLp.setMargins(0, 0, 0, 0);
             splash.addView(cover, coverLp);
 
+            // desfoque das bordas da previa ATRAS das
+            // ondulacoes, e as ondas ATRAS da previa: com a
+            // previa aberta elas descem para a borda inferior
+            // dela, visiveis pelo esmaecido dessa borda e
+            // cobrindo o corte; sem previa, cobrem o recorte
+            // da capa atras da foto/textos (ondas acima da capa e atras da foto/textos)
+            PreviewEdgeBlurView previewEdgeBlur =
+                    new PreviewEdgeBlurView(host);
+            previewEdgeBlur.setTag("vc-wave-preview-edge-blur");
+            previewEdgeBlur.setVisibility(View.GONE);
+            previewEdgeBlur.setAlpha(0f);
+            FrameLayout.LayoutParams edgeBlurLp =
+                    new FrameLayout.LayoutParams(-1,
+                            host.dp(340 + StartScreenPolicy
+                                    .PREVIEW_EDGE_BLUR_EXTRA_DP));
+            edgeBlurLp.gravity = Gravity.TOP;
+            splash.addView(previewEdgeBlur, edgeBlurLp);
+            WaveView waves = new WaveView(host);
+            waves.setTag("vc-start-waves");
+            splash.addView(waves,
+                    new FrameLayout.LayoutParams(-1, -1));
+
             // previa da aba ocupando o espaco da capa
             // (VICTOR 001): nasce escondida; tocar/deslizar
             // no rodape mostra, tocar de novo expande
@@ -590,17 +729,9 @@ final class SplashScreen {
             tabPreview.setAlpha(0f);
             tabPreview.setBackground(UiChrome
                     .reflectiveSurfaceBg(host, Ui.SURFACE, 0f, 255));
-            tabPreview.setClipToOutline(true);
-            tabPreview.setOutlineProvider(
-                    new ViewOutlineProvider() {
-                        @Override public void getOutline(
-                                View view, Outline outline) {
-                            outline.setRoundRect(0, 0,
-                                    view.getWidth(),
-                                    view.getHeight(),
-                                    host.dp(28));
-                        }
-                    });
+            // sem recorte arredondado: e o esmaecido da
+            // mascara que dissolve as bordas nas ondas e
+            // no desfoque atras delas, sem corte desenhado
             // conteudo real da aba (retrato da tela viva)
             // preenchendo o espaco da capa, desfoque nas
             // bordas pela mascara da TabPreviewView
@@ -620,14 +751,6 @@ final class SplashScreen {
             splash.addView(tabPreview, previewLp);
             host.wavePreviewTab = -1;
             host.wavePreviewAction = null;
-
-            // ondas acima da capa e atras da foto/textos: sobem
-            // por tras da foto de perfil e cobrem o recorte da
-            // capa; nome/foco/data/recentes ficam por cima
-            WaveView waves = new WaveView(host);
-            waves.setTag("vc-start-waves");
-            splash.addView(waves,
-                    new FrameLayout.LayoutParams(-1, -1));
 
             String versao = "";
             try {
@@ -869,6 +992,17 @@ final class SplashScreen {
                 cover.setLayoutParams(coverLp);
                 previewLp.height = coverViewH;
                 tabPreview.setLayoutParams(previewLp);
+                edgeBlurLp.height = coverViewH + host.dp(
+                        StartScreenPolicy
+                                .PREVIEW_EDGE_BLUR_EXTRA_DP);
+                previewEdgeBlur.setLayoutParams(edgeBlurLp);
+                // girar/redimensionar com a previa aberta: as
+                // ondas acompanham a nova borda inferior dela
+                if (tabPreview.getVisibility() == View.VISIBLE
+                        && host.wavePreviewTab >= 0) {
+                    waves.setPreviewWaves(true,
+                            (float) coverViewH / h, false, 0L);
+                }
                 cover.setImageFraction(
                         (float) coverH / coverViewH);
                 int photoSize = host.dp(landscape ? 84 : 112);
@@ -1099,6 +1233,7 @@ final class SplashScreen {
                         previewShot.setImageBitmap(shot);
                         previewShot.setVisibility(View.VISIBLE);
                         previewContent.setVisibility(View.GONE);
+                        previewEdgeBlur.setSource(shot);
                     } else {
                         previewShot.setVisibility(View.GONE);
                         previewContent.removeAllViews();
@@ -1106,6 +1241,35 @@ final class SplashScreen {
                                 TabPreviewContent.build(host, tab),
                                 new FrameLayout.LayoutParams(-1, -1));
                         previewContent.setVisibility(View.VISIBLE);
+                        // desfoque da borda a partir da propria
+                        // previa montada, fora do caminho da
+                        // animacao (copia pequena, uma vez)
+                        tabPreview.post(() -> {
+                            if (token != previewToken[0]
+                                    || tabPreview.getWidth() <= 0
+                                    || tabPreview.getHeight() <= 0) {
+                                return;
+                            }
+                            try {
+                                int bw = 216;
+                                int bh = Math.max(1, Math.round(bw
+                                        * (float) tabPreview
+                                                .getHeight()
+                                        / tabPreview.getWidth()));
+                                Bitmap copy = Bitmap.createBitmap(
+                                        bw, bh,
+                                        Bitmap.Config.ARGB_8888);
+                                Canvas c = new Canvas(copy);
+                                c.scale((float) bw
+                                                / tabPreview.getWidth(),
+                                        (float) bh
+                                                / tabPreview
+                                                        .getHeight());
+                                tabPreview.draw(c);
+                                previewEdgeBlur.setSource(copy);
+                                copy.recycle();
+                            } catch (Exception ignored) { }
+                        });
                     }
                     tabPreview.setContentDescription(
                             "Prévia de "
@@ -1114,11 +1278,19 @@ final class SplashScreen {
                             + "para entrar.");
                 };
                 long dur = Motion.duration(Motion.TAB_BASE_MS);
+                float previewBottom = splash.getHeight() > 0
+                        ? (float) previewLp.height
+                                / splash.getHeight()
+                        : 0.60f;
                 if (!TransitionAnim.enabled(host)) {
                     fill.run();
                     tabPreview.setVisibility(View.VISIBLE);
                     tabPreview.setAlpha(1f);
                     tabPreview.setTranslationX(0f);
+                    previewEdgeBlur.setVisibility(View.VISIBLE);
+                    previewEdgeBlur.setAlpha(1f);
+                    waves.setPreviewWaves(true, previewBottom,
+                            false, 0L);
                     cover.setAlpha(0.12f);
                     photo.setAlpha(0f);
                     appName.setAlpha(0f);
@@ -1146,6 +1318,15 @@ final class SplashScreen {
                     tabPreview.setVisibility(View.VISIBLE);
                     tabPreview.setAlpha(0f);
                     tabPreview.setTranslationY(host.dp(28));
+                    previewEdgeBlur.setVisibility(View.VISIBLE);
+                    previewEdgeBlur.setAlpha(0f);
+                    previewEdgeBlur.animate().cancel();
+                    previewEdgeBlur.animate().alpha(1f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    waves.setPreviewWaves(true, previewBottom,
+                            true, dur);
                     tabPreview.animate().cancel();
                     tabPreview.animate().alpha(1f)
                             .translationY(0f).setDuration(dur)
@@ -1184,6 +1365,14 @@ final class SplashScreen {
                             .withEndAction(() -> tabPreview
                                     .setVisibility(View.GONE))
                             .start();
+                    previewEdgeBlur.animate().cancel();
+                    previewEdgeBlur.animate().alpha(0f)
+                            .setDuration(dur)
+                            .setInterpolator(MotionCurves.IN)
+                            .withEndAction(() -> previewEdgeBlur
+                                    .setVisibility(View.GONE))
+                            .start();
+                    waves.setPreviewWaves(false, 0f, true, dur);
                     cover.animate().alpha(1f).setDuration(dur)
                             .setInterpolator(MotionCurves.OUT)
                             .start();
@@ -1201,6 +1390,9 @@ final class SplashScreen {
                 } else {
                     tabPreview.setVisibility(View.GONE);
                     tabPreview.setAlpha(0f);
+                    previewEdgeBlur.setVisibility(View.GONE);
+                    previewEdgeBlur.setAlpha(0f);
+                    waves.setPreviewWaves(false, 0f, false, 0L);
                     cover.setAlpha(1f);
                     photo.setAlpha(1f);
                     appName.setAlpha(1f);
@@ -1295,7 +1487,8 @@ final class SplashScreen {
                     expandAnim.start();
                     View[] rest = {cover, photo, who,
                             heroRecents, appName, versionText,
-                            panel, hero, waves, footer};
+                            panel, hero, waves, footer,
+                            previewEdgeBlur};
                     for (View v : rest) {
                         v.animate().cancel();
                         v.animate().alpha(0f).setDuration(dur)
@@ -1312,7 +1505,7 @@ final class SplashScreen {
                     long dur = Motion.duration(Motion.TAB_BASE_MS);
                     View[] aboveWaves = {cover, photo, who,
                             heroRecents, appName, versionText,
-                            panel};
+                            panel, previewEdgeBlur};
                     for (View v : aboveWaves) {
                         v.animate().cancel();
                         v.animate().translationY(host.dp(140))

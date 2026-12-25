@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.4
+- Ondulações atrás da borda da prévia com desfoque
+  ocultando o corte.
+
 ## 3.45.3
 - Ícone selecionado cresce sem borda; prévia de Livros
   com capas reais dos PDFs e miniaturas nas outras abas.
