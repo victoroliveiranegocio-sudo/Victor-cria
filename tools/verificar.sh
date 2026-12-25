@@ -1290,6 +1290,9 @@ must "VICTOR 001 icone contido na bolha" "waveIconDp" WaveMenuBar.java
 must "VICTOR 001 bolha acompanha ajuste" "waveBubbleDp" WaveMenuBar.java
 must "VICTOR 001 so icone no botao" "applyAppIconOnlyRaw" WaveMenuBar.java
 must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
+must "VICTOR 001 casinha centro rodape" "waveHomeIndex" WaveMenuBar.java
+must "VICTOR 001 substitui botoes hero" "substitui os 3 botoes do hero" SplashScreen.java
+must "VICTOR 001 hero seleciona casinha" "waveSelected" WaveMenuBar.java
 check "VICTOR 001 sem escala vazando da celula" "setScaleX" WaveMenuBar.java
 must "previa viva segue secao" "setFocusSection" ThemeStore.java
 must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java

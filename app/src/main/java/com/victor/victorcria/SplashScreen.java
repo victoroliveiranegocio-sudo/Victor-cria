@@ -759,8 +759,13 @@ final class SplashScreen {
 
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
             splash.bringToFront();
-            // VICTOR 001: na tela inicial o rodape ondulado
-            // nao aparece; ele nasce ao entrar na aba
+            // VICTOR 001 substitui os 3 botoes do hero
+            // (Loja/Menu/Backup) pelo rodape ondulado com a
+            // casinha no centro; no estilo atual eles ficam
+            if (MenuChromePolicy.waveFooter(
+                    Appearance.menuStyle)) {
+                footer.setVisibility(View.GONE);
+            }
             WaveMenuBar.sync(host);
 
             final boolean[] dismissed = {false};
@@ -987,6 +992,7 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
+                host.waveEnterTab = null;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
@@ -1050,6 +1056,9 @@ final class SplashScreen {
                 }
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
+            // rodape VICTOR 001 sobre o hero: tocar numa aba
+            // entra nela com a descida esmaecendo do hero
+            host.waveEnterTab = tab -> dismiss.accept(tab, false);
 
             // tocar num ultimo acesso: sai da tela inicial na
             // transicao escolhida e reabre o caminho, com a
@@ -1061,6 +1070,7 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
+                host.waveEnterTab = null;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 for (Button b : footerBtn) b.setClickable(false);
@@ -1101,6 +1111,7 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
+                host.waveEnterTab = null;
                 splash.setClickable(false);
                 for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);

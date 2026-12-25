@@ -168,6 +168,8 @@ public class MainActivity extends Activity {
     int startScreenMode = StartScreenPolicy.MODE_OPEN;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
+    // VICTOR 001: tocar aba no rodape sobre o hero entra nela
+    java.util.function.Consumer<Integer> waveEnterTab = null;
     // abertura rastreável ao app atual: menu em tela cheia já
     // montado (assentado, sem animação de entrada) atrás da splash
     // opaca; o fundo desfocado captura esse menu vigente

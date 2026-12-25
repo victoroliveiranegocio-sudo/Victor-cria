@@ -25,8 +25,18 @@ public final class MenuChromePolicyTest {
                 "nomeacao VICTOR 001");
         ok(MenuChromePolicy.waveBarVisible(1, false, false,
                 false, false), "rodape visivel na aba");
-        ok(!MenuChromePolicy.waveBarVisible(1, true, false,
-                false, false), "rodape some na tela inicial");
+        ok(MenuChromePolicy.waveBarVisible(1, true, false,
+                false, false),
+                "rodape substitui botoes do hero");
+        ok(MenuChromePolicy.waveHomeIndex(12) == 6,
+                "casinha no centro da fileira");
+        ok(MenuChromePolicy.waveHomeIndex(0) == 0,
+                "casinha sem abas");
+        ok(MenuChromePolicy.waveSelected(true, 3)
+                == MenuChromePolicy.WAVE_HOME,
+                "hero seleciona casinha");
+        ok(MenuChromePolicy.waveSelected(false, 3) == 3,
+                "aba seleciona aba");
         ok(!MenuChromePolicy.waveBarVisible(1, false, true,
                 false, false), "rodape some em site/PDF/imagem");
         ok(!MenuChromePolicy.waveBarVisible(0, false, false,

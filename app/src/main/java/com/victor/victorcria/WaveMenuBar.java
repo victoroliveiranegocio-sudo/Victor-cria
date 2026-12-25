@@ -180,18 +180,21 @@ final class WaveMenuBar {
             shownTab = -1;
         }
         bar.setVisibility(View.VISIBLE);
-        // Perfil ja traz o nome da aba no cabecalho completo:
-        // nao duplicar o titulo no canto (auditoria)
-        title.setVisibility(host.tab == MainActivity.TAB_PROFILE
+        // Perfil ja traz o nome no cabecalho e o hero ja e a
+        // tela inicial: nao duplicar o titulo (auditoria)
+        title.setVisibility(host.splashShowing
+                || host.tab == MainActivity.TAB_PROFILE
                 ? View.GONE : View.VISIBLE);
         title.setText(TabLabels.tabName(host.tab));
         title.setTextColor(UiChrome.adaptiveInk(host, false));
         title.setTypeface(Appearance.typeface(true));
-        int pad = host.dp(barHeightDp());
+        int pad = host.splashShowing ? 0
+                : host.dp(barHeightDp());
         FrameLayout.LayoutParams barLp =
                 (FrameLayout.LayoutParams) bar.getLayoutParams();
-        if (barLp.height != pad) {
-            barLp.height = pad;
+        int barH = host.dp(barHeightDp());
+        if (barLp.height != barH) {
+            barLp.height = barH;
             bar.setLayoutParams(barLp);
         }
         if (backdrop != null) backdrop.bubbleDp = bubbleDp();
@@ -218,10 +221,14 @@ final class WaveMenuBar {
         if (host.splashView != null
                 && host.splashView.getParent() == host.root) {
             host.splashView.bringToFront();
+            // rodape substitui os 3 botoes do hero: fica
+            // por cima dele, casinha selecionada no centro
+            bar.bringToFront();
         }
-        select(host, host.tab, shownTab != -1
-                && shownTab != host.tab);
-        shownTab = host.tab;
+        int sel = MenuChromePolicy.waveSelected(
+                host.splashShowing, host.tab);
+        select(host, sel, shownTab != -1 && shownTab != sel);
+        shownTab = sel;
     }
 
     private static void ensureBuilt(MainActivity host) {
@@ -260,27 +267,48 @@ final class WaveMenuBar {
         buttons.clear();
         bubbleTab = -1;
         notchX = -1f;
-        for (int tab : MainMenuViews.menuOrder(host)) {
+        java.util.List<Integer> order =
+                new java.util.ArrayList<>(
+                        MainMenuViews.menuOrder(host));
+        // casinha no centro da fileira (tela inicial)
+        order.add(MenuChromePolicy.waveHomeIndex(order.size()),
+                MenuChromePolicy.WAVE_HOME);
+        for (int tab : order) {
             final int t = tab;
+            boolean home = t == MenuChromePolicy.WAVE_HOME;
+            String glyph = home ? "🏠" : TabLabels.TAB_LABELS[t];
+            String name = home ? "Início"
+                    : TabLabels.tabName(t);
             LinearLayout cell = new LinearLayout(host);
             cell.setOrientation(1);
             cell.setGravity(Gravity.CENTER_HORIZONTAL
                     | Gravity.BOTTOM);
-            Button btn = host.bigButton(TabLabels.TAB_LABELS[t],
-                    false);
+            Button btn = host.bigButton(glyph, false);
             btn.setBackground(UiChrome.iconOnlyBg());
             btn.setElevation(0f);
-            btn.setContentDescription(TabLabels.tabName(t));
+            btn.setContentDescription(name);
             // so o icone no botao (nome embaixo, fora dele)
             // e contido na bolha/celula em qualquer tamanho
-            UiChrome.applyAppIconOnlyRaw(host, btn,
-                    TabLabels.TAB_LABELS[t],
+            UiChrome.applyAppIconOnlyRaw(host, btn, glyph,
                     MenuChromePolicy.waveIconDp(false,
                             Design.navIconDp(false,
                                     Appearance.navIconPercent),
                             selectedReqDp()),
                     Ui.SURFACE);
             btn.setOnClickListener(v -> {
+                if (home) {
+                    // casinha do centro: tela inicial (no hero
+                    // ja esta nela, nada a fazer)
+                    if (!host.splashShowing) {
+                        host.showStartHubBase();
+                    }
+                    return;
+                }
+                if (host.splashShowing
+                        && host.waveEnterTab != null) {
+                    host.waveEnterTab.accept(t);
+                    return;
+                }
                 if (host.tab == t && host.currentTopic == null
                         && !host.trashOpen) return;
                 // troca esmaecendo, no relógio 1x; a tela
@@ -311,7 +339,7 @@ final class WaveMenuBar {
                             host.dp(bubbleDp()),
                             host.dp(bubbleDp()));
             cell.addView(btn, btnLp);
-            TextView label = host.text(TabLabels.tabName(t),
+            TextView label = host.text(name,
                     10.5f, Ui.TEXT_DIM, false);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
@@ -402,7 +430,9 @@ final class WaveMenuBar {
                 d.setColor(Ui.ACCENT);
                 btn.setBackground(d);
                 UiChrome.applyAppIconOnlyRaw(host, btn,
-                        TabLabels.TAB_LABELS[tab],
+                        tab == MenuChromePolicy.WAVE_HOME
+                                ? "🏠"
+                                : TabLabels.TAB_LABELS[tab],
                         MenuChromePolicy.waveIconDp(true,
                                 selectedReqDp(),
                                 selectedReqDp()),
@@ -411,14 +441,18 @@ final class WaveMenuBar {
                 bubbleTab = -1;
                 btn.setBackground(UiChrome.iconOnlyBg());
                 UiChrome.applyAppIconOnlyRaw(host, btn,
-                        TabLabels.TAB_LABELS[e.getKey()],
+                        e.getKey() == MenuChromePolicy.WAVE_HOME
+                                ? "🏠" : TabLabels.TAB_LABELS[
+                                        e.getKey()],
                         MenuChromePolicy.waveIconDp(false,
                                 Design.navIconDp(false,
                                         Appearance.navIconPercent),
                                 selectedReqDp()),
                         Ui.SURFACE);
             }
-            btn.setContentDescription(TabLabels.tabName(e.getKey())
+            btn.setContentDescription((e.getKey()
+                    == MenuChromePolicy.WAVE_HOME ? "Início"
+                    : TabLabels.tabName(e.getKey()))
                     + (sel ? ", selecionada" : ""));
         }
     }

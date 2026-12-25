@@ -784,9 +784,11 @@ final class VisualTuningPreview extends View {
                 canvasRef.drawPath(wave, paint);
             }
             paint.setStyle(Paint.Style.FILL);
+            // casinha no centro, como no rodape real
             int[] waveGlyphs = {AppIcons.IMAGE, AppIcons.FOLDER,
-                    AppIcons.BOARD, AppIcons.PALETTE};
-            float stepW = 90 * unit / 4f;
+                    AppIcons.HOME, AppIcons.BOARD,
+                    AppIcons.PALETTE};
+            float stepW = 90 * unit / waveGlyphs.length;
             // previa contida igual ao rodape real: bolha
             // cresce com o ajuste ate o teto e o icone e
             // proporcional dentro dela, sem vazar da faixa

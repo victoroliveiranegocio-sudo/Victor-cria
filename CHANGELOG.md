@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.44.3
+- VICTOR 001 substitui os 3 botões da tela inicial;
+  casinha no centro do rodapé.
+
 ## 3.44.2
 - Ícones do rodapé VICTOR 001 inteiros em qualquer
   tamanho; prévia viva animada seguindo a seção.

@@ -38,12 +38,27 @@ final class MenuChromePolicy {
                 ? "VICTOR 001" : "Atual";
     }
 
-    /** Rodape ondulado so nas telas de aba: some na tela
-     *  inicial, em superficie pesada (site/PDF/imagem),
-     *  tela cheia e modos de selecao/reorganizacao. */
+    // casinha no centro do rodape VICTOR 001: ela substitui
+    // os 3 botoes do hero (Loja/Menu/Backup) na tela inicial
+    static final int WAVE_HOME = -2;
+
+    /** Posicao da casinha: centro da fileira de abas. */
+    static int waveHomeIndex(int tabCount) {
+        return Math.max(0, tabCount) / 2;
+    }
+
+    /** Selecionado do rodape: na tela inicial e a casinha
+     *  do centro; fora dela, a aba em uso. */
+    static int waveSelected(boolean splash, int tab) {
+        return splash ? WAVE_HOME : tab;
+    }
+
+    /** Rodape ondulado nas abas E na tela inicial (no lugar
+     *  dos 3 botoes do hero): some so em superficie pesada
+     *  (site/PDF/imagem), tela cheia e selecao/reorganizacao. */
     static boolean waveBarVisible(int style, boolean splash,
             boolean heavy, boolean fullscreen, boolean mode) {
-        return waveFooter(style) && !splash && !heavy
+        return waveFooter(style) && !heavy
                 && !fullscreen && !mode;
     }
 
