@@ -590,6 +590,13 @@ must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" Artist
 must "brilho na ajuda" "brilho vibrante de três cores análogas" TabsController.java
 must "artistico versao do desenho" "VERSION = 4" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
+must "cartoon padrao ultravioleta" "cartoon-ultravioleta" CartoonIconSets.java
+must "cartoon padrao rosa incandescente" "cartoon-rosa-incandescente" CartoonIconSets.java
+must "cartoon padrao coral ameixa" "cartoon-coral-ameixa" CartoonIconSets.java
+must "cartoon padrao sol laranja" "cartoon-sol-laranja" CartoonIconSets.java
+must "cartoon instala do asset embutido" "installCartoonSet" InstalledIconPacks.java
+must "cartoon validacao do embutido" "builtinCartoonPixelsOk" IconPack.java
+must "cartoon na loja" "CartoonIconSets" ThemeStore.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central
@@ -921,6 +928,7 @@ check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScree
 must "rodape inicial botoes grandes menu maior" "footerIconDp" SplashScreen.java
 must "politica rodape menu maior" "footerButtonHeightDp" StartScreenPolicy.java
 if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
+if grep -q "CoverFadePolicyTest" tools/testar.sh; then echo "ok: teste fade capa ligado"; else echo "FALHOU: CoverFadePolicyTest fora do testar.sh"; FAIL=1; fi
 must "foto abertura sem moldura" "canto sobre a capa, sem moldura nenhuma" SplashScreen.java
 check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
 check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
@@ -1180,7 +1188,11 @@ must "grade retida esconde teclado" "host::hideKeyboard" FolderImageTabs.java
 must "reader pool desliga" "readerController.shutdownPool()" MainActivity.java
 must "store executor desliga" "store.shutdown()" MainActivity.java
 must "onpause flush so se mudou" "flushAllPendingSaves(false)" MainActivity.java
-must "gradiente capas 5 passos" "STEPS = 5" GradientImageView.java
+must "gradiente capas alfa continuo DST_IN" "PorterDuff.Mode.DST_IN" GradientImageView.java
+check "gradiente capas sem bandas de alfa" "STEPS" GradientImageView.java
+must "fade capa largura unica" "CoverFadePolicy.FADE_DP" FolderAdapter.java
+must "backup hero entra direto" "BACKUP_TAP_ENTER_BACKUP" StartScreenPolicy.java
+check "backup hero sem abrir painel" "openPanel.accept(MainActivity.TAB_BACKUP)" SplashScreen.java
 must "onda tela inicial assenta" "45000L" SplashScreen.java
 must "cabecalho oculto sem captura" "tela retida oculta nao captura" HeaderScreenLayout.java
 must "polling download teto" "sem polling eterno" UpdateUtil.java
@@ -1204,9 +1216,10 @@ check "sem permanentDeleteBook morto" "permanentDeleteBook" Store.java
 for morto in EditEngine.java PhotoAdjust.java PhotoEditorController.java ToneCurveView.java WhiteBalancePadView.java XmpPreset.java UpdateBootReceiver.java UpdateCheckService.java BottomNav.java "MainActivity\$\$ExternalSyntheticLambda15.java" "MainActivity\$\$ExternalSyntheticLambda56.java" "MainActivity\$\$ExternalSyntheticLambda88.java" PoseMesh.class; do
   if [ -e "$SRC/$morto" ]; then echo "FALHOU: codigo morto voltou ($morto)"; FAIL=1; else echo "ok: morto fora $morto"; fi
 done
-for gif in patoncio-bravo.gif patoncio-cafe.gif patoncio-impaciente.gif patoncio-sair.gif patoncio-timer.gif; do
-  if [ -e "app/src/main/assets/mascotes/$gif" ]; then echo "FALHOU: gif velho voltou ($gif)"; FAIL=1; else echo "ok: gif velho fora $gif"; fi
-done
+# gif velho: o CI restaura as imagens do zip base (APP_VIC) antes
+# do verificar, entao os patoncio-*.gif sempre existem no runner;
+# a trava certa e nenhum codigo referenciar esses arquivos
+if grep -rn "patoncio-bravo\|patoncio-cafe\|patoncio-impaciente\|patoncio-sair\|patoncio-timer" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: codigo referencia gif velho"; FAIL=1; else echo "ok: nenhum codigo referencia gif velho"; fi
 check "sem campo da barra do rodape" "bottomNavView" MainActivity.java
 check "sem sync da barra do rodape" "BottomNav" MainActivity.java
 check "glifo embutido so vidro colorido" "drawGlyph" AppIcons.java
