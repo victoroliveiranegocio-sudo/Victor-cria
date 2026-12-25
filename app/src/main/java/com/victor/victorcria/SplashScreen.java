@@ -191,6 +191,17 @@ final class SplashScreen {
             offsetAnim.start();
         }
 
+        /** Acompanha a borda inferior da previa quadro a
+         *  quadro (expansao/reverso): mesmo comportamento em
+         *  todas as abas, sem relogio proprio brigando. */
+        void trackPreviewBottom(float previewBottomFraction) {
+            if (offsetAnim != null) offsetAnim.cancel();
+            previewOffsetFraction = StartScreenPolicy
+                    .wavePreviewOffsetFraction(
+                            previewBottomFraction);
+            invalidate();
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
@@ -353,6 +364,13 @@ final class SplashScreen {
                 blurred = next;
                 invalidate();
             }
+        }
+
+        /** Aba sem retrato nao herda o desfoque da anterior:
+         *  volta ao brilho do tema, igual em todas as abas. */
+        void clearSource() {
+            blurred = null;
+            invalidate();
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -970,6 +988,7 @@ final class SplashScreen {
             WaveMenuBar.sync(host);
 
             final boolean[] dismissed = {false};
+            final boolean[] previewHeightAnim = {false};
             final boolean[] panelOpen = {false};
             final int[] selected = {StartScreenPolicy.clampTab(
                     host.tab, TAB_NAMES.length,
@@ -989,15 +1008,19 @@ final class SplashScreen {
                         h * (landscape ? 0.80f : 0.60f));
                 coverLp.height = coverViewH;
                 cover.setLayoutParams(coverLp);
-                previewLp.height = coverViewH;
-                tabPreview.setLayoutParams(previewLp);
-                edgeBlurLp.height = coverViewH + host.dp(
-                        StartScreenPolicy
-                                .PREVIEW_EDGE_BLUR_EXTRA_DP);
-                previewEdgeBlur.setLayoutParams(edgeBlurLp);
+                if (!previewHeightAnim[0]) {
+                    previewLp.height = coverViewH;
+                    tabPreview.setLayoutParams(previewLp);
+                    edgeBlurLp.height = coverViewH + host.dp(
+                            StartScreenPolicy
+                                    .PREVIEW_EDGE_BLUR_EXTRA_DP);
+                    previewEdgeBlur.setLayoutParams(edgeBlurLp);
+                }
                 // girar/redimensionar com a previa aberta: as
                 // ondas acompanham a nova borda inferior dela
-                if (tabPreview.getVisibility() == View.VISIBLE
+                if (!previewHeightAnim[0]
+                        && tabPreview.getVisibility()
+                                == View.VISIBLE
                         && host.wavePreviewTab >= 0) {
                     waves.setPreviewWaves(true,
                             (float) coverViewH / h, false, 0L);
@@ -1254,6 +1277,8 @@ final class SplashScreen {
                         previewEdgeBlur.setSource(shot);
                     } else {
                         previewShot.setVisibility(View.GONE);
+                        previewShot.setImageBitmap(null);
+                        previewEdgeBlur.clearSource();
                     }
                     // segunda foto depois que as miniaturas
                     // da tela viva carregaram, sem remontar
@@ -1300,6 +1325,14 @@ final class SplashScreen {
                     // (era o atraso sentido no rodape/previa):
                     // conteudo novo entra deslizando ja
                     fill.run();
+                    // troca de aba: ondas/desfoque reafirmados
+                    // na borda inferior, igual em todas as
+                    // abas, mesmo se uma saida foi interrompida
+                    previewEdgeBlur.animate().cancel();
+                    previewEdgeBlur.setVisibility(View.VISIBLE);
+                    previewEdgeBlur.setAlpha(1f);
+                    waves.setPreviewWaves(true, previewBottom,
+                            true, Motion.duration(300L));
                     tabPreview.animate().cancel();
                     tabPreview.setTranslationX(dir * host.dp(36));
                     tabPreview.setAlpha(0.55f);
@@ -1354,7 +1387,7 @@ final class SplashScreen {
                 // tela inicial: cancelar volta o Perfil
                 // para tras dela, como antes da previa
                 host.restoreHomeBehindPreview();
-                previewToken[0]++;
+                final int clearToken = ++previewToken[0];
                 long dur = Motion.duration(Motion.TAB_BASE_MS);
                 if (TransitionAnim.enabled(host)) {
                     tabPreview.animate().cancel();
@@ -1362,15 +1395,26 @@ final class SplashScreen {
                             .translationY(host.dp(28))
                             .setDuration(dur)
                             .setInterpolator(MotionCurves.IN)
-                            .withEndAction(() -> tabPreview
-                                    .setVisibility(View.GONE))
+                            .withEndAction(() -> {
+                                if (clearToken
+                                        == previewToken[0]) {
+                                    tabPreview.setVisibility(
+                                            View.GONE);
+                                }
+                            })
                             .start();
                     previewEdgeBlur.animate().cancel();
                     previewEdgeBlur.animate().alpha(0f)
                             .setDuration(dur)
                             .setInterpolator(MotionCurves.IN)
-                            .withEndAction(() -> previewEdgeBlur
-                                    .setVisibility(View.GONE))
+                            .withEndAction(() -> {
+                                if (clearToken
+                                        == previewToken[0]) {
+                                    previewEdgeBlur
+                                            .setVisibility(
+                                                    View.GONE);
+                                }
+                            })
                             .start();
                     waves.setPreviewWaves(false, 0f, true, dur);
                     cover.animate().alpha(1f).setDuration(dur)
@@ -1457,6 +1501,7 @@ final class SplashScreen {
                     // altura do espaco da capa ate preencher a
                     // tela inteira (antes era so scaleY, que
                     // esticava o desenho e nao ocupava a tela)
+                    previewHeightAnim[0] = true;
                     final int fromH = tabPreview.getHeight();
                     final int toH = splash.getHeight();
                     tabPreview.animate().cancel();
@@ -1474,21 +1519,36 @@ final class SplashScreen {
                         previewLp.height = Math.round(fromH
                                 + (toH - fromH) * f);
                         tabPreview.setLayoutParams(previewLp);
-                        tabPreview.setAlpha(t < 0.85f ? 1f
-                                : 1f - (t - 0.85f) / 0.15f);
+                        float fade = t < 0.85f ? 1f
+                                : 1f - (t - 0.85f) / 0.15f;
+                        tabPreview.setAlpha(fade);
+                        // ondas atras da borda inferior e
+                        // desfoque atras delas acompanham a
+                        // expansao ate a tela inteira, em
+                        // todas as abas, esmaecendo juntos
+                        waves.trackPreviewBottom(toH > 0
+                                ? (float) previewLp.height / toH
+                                : 1f);
+                        waves.setAlpha(fade);
+                        edgeBlurLp.height = previewLp.height
+                                + host.dp(StartScreenPolicy
+                                        .PREVIEW_EDGE_BLUR_EXTRA_DP);
+                        previewEdgeBlur.setLayoutParams(
+                                edgeBlurLp);
+                        previewEdgeBlur.setAlpha(fade);
                     });
                     expandAnim.addListener(new android.animation
                             .AnimatorListenerAdapter() {
                         @Override public void onAnimationEnd(
                                 android.animation.Animator a) {
+                            previewHeightAnim[0] = false;
                             removeSplash.run();
                         }
                     });
                     expandAnim.start();
                     View[] rest = {cover, photo, who,
                             heroRecents, appName, versionText,
-                            panel, hero, waves, footer,
-                            previewEdgeBlur};
+                            panel, hero, footer};
                     for (View v : rest) {
                         v.animate().cancel();
                         v.animate().alpha(0f).setDuration(dur)
@@ -1554,10 +1614,26 @@ final class SplashScreen {
                             || fullH <= 0) return;
                     previewLp.height = fullH;
                     tabPreview.setLayoutParams(previewLp);
+                    tabPreview.animate().cancel();
+                    tabPreview.setTranslationY(0f);
                     tabPreview.setAlpha(1f);
+                    // reverso: ondas nascem atras da borda
+                    // inferior ocupando a tela e SOBEM com
+                    // ela ate a capa, desfoque atras delas —
+                    // mesmo comportamento em todas as abas
+                    waves.trackPreviewBottom(1f);
+                    waves.setAlpha(1f);
+                    previewEdgeBlur.animate().cancel();
+                    previewEdgeBlur.setVisibility(View.VISIBLE);
+                    previewEdgeBlur.setAlpha(1f);
+                    edgeBlurLp.height = fullH + host.dp(
+                            StartScreenPolicy
+                                    .PREVIEW_EDGE_BLUR_EXTRA_DP);
+                    previewEdgeBlur.setLayoutParams(edgeBlurLp);
                     android.animation.ValueAnimator shrink =
                             android.animation.ValueAnimator
                                     .ofFloat(0f, 1f);
+                    previewHeightAnim[0] = true;
                     shrink.setDuration(Motion.duration(
                             Motion.TAB_BASE_MS));
                     shrink.setInterpolator(MotionCurves.OUT);
@@ -1569,6 +1645,21 @@ final class SplashScreen {
                         previewLp.height = Math.round(fullH
                                 + (coverH - fullH) * f);
                         tabPreview.setLayoutParams(previewLp);
+                        waves.trackPreviewBottom(
+                                (float) previewLp.height
+                                        / fullH);
+                        edgeBlurLp.height = previewLp.height
+                                + host.dp(StartScreenPolicy
+                                        .PREVIEW_EDGE_BLUR_EXTRA_DP);
+                        previewEdgeBlur.setLayoutParams(
+                                edgeBlurLp);
+                    });
+                    shrink.addListener(new android.animation
+                            .AnimatorListenerAdapter() {
+                        @Override public void onAnimationEnd(
+                                android.animation.Animator a) {
+                            previewHeightAnim[0] = false;
+                        }
                     });
                     shrink.start();
                 });

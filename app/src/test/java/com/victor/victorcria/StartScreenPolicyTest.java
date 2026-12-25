@@ -157,6 +157,23 @@ public final class StartScreenPolicyTest {
                         .wavePreviewBandBottomFraction(1, 0.60f)
                         > 0.60f,
                 "ondas emolduram a borda inferior da previa");
+        // mesmo comportamento em TODAS as abas e caminhos:
+        // retrato (0.60), paisagem (0.80) e expansao/reverso
+        // (borda descendo/subindo ate 1.00) — as faixas sempre
+        // emolduram a borda inferior, nunca o meio da previa
+        for (float bottom : new float[]{0.60f, 0.70f, 0.80f,
+                0.90f, 1.00f}) {
+            ok(StartScreenPolicy
+                    .wavePreviewBandBottomFraction(0, bottom)
+                    < bottom
+                    && StartScreenPolicy
+                            .wavePreviewBandTopFraction(1, bottom)
+                            < bottom
+                    && StartScreenPolicy
+                            .wavePreviewBandBottomFraction(1,
+                                    bottom) > bottom - 0.03f,
+                    "ondas emolduram borda em " + bottom);
+        }
         ok(StartScreenPolicy.PREVIEW_FADE_BOTTOM_START < 0.85f
                 && StartScreenPolicy.PREVIEW_EDGE_BLUR_EXTRA_DP > 0,
                 "borda da previa esmaece com desfoque atras");

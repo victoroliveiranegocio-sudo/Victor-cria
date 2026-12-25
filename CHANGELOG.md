@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.6
+- Ondulações atrás da borda da prévia em todas as abas,
+  acompanhando expansão e reverso.
+
 ## 3.45.5
 - Prévia é a própria aba aberta, mesmo layout e
   conteúdo; resumo montado removido.

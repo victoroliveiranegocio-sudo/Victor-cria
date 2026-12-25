@@ -1309,6 +1309,9 @@ must "VICTOR 001 previa desfoque bordas" "TabPreviewView" SplashScreen.java
 must "ondas descem borda previa" "wavePreviewOffsetFraction" StartScreenPolicy.java
 must "ondas atras da previa" "setPreviewWaves" SplashScreen.java
 must "desfoque borda atras das ondas" "vc-wave-preview-edge-blur" SplashScreen.java
+must "ondas acompanham borda expansao reverso" "trackPreviewBottom" SplashScreen.java
+must "previa sem retrato limpa desfoque anterior" "clearSource" SplashScreen.java
+must "troca aba reafirma ondas desfoque" "troca de aba: ondas/desfoque reafirmados" SplashScreen.java
 must "mascara previa vista inteira" "PREVIEW_FADE_BOTTOM_START" SplashScreen.java
 must "VICTOR 001 1o toque previa 2o entra" "waveTapAction" WaveMenuBar.java
 must "VICTOR 001 deslize mostra previa" "scheduleSlidePreview" WaveMenuBar.java
