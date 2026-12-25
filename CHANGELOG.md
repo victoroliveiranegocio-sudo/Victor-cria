@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.43.0
+- Pasta aberta e aba Imagens em feed: fileira de pastas
+  rolando, imagens grandes com nota, toque expande, ⋮.
+
 ## 3.42.2
 - Sincronizacao com a 3.42.1 do aparelho: conjuntos cartoon,
   fade continuo nas capas e Backup direto preservados, junto

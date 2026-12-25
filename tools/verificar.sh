@@ -1234,6 +1234,19 @@ must "share sai do hero na acao" "dismissStartForShare()" MainActivity.java
 must "share coleta ao assentar" "pendingCollectMatches(" SocialBrowser.java
 check "share nao espera pos-abertura" "handleShareIntent(getIntent())" MainActivity.java
 if grep -q "ShareOptionsTest" tools/testar.sh; then echo "ok: teste share ligado"; else echo "FALHOU: ShareOptionsTest fora do testar.sh"; FAIL=1; fi
+# feed pasta/imagens (2026-12-25): fileira horizontal de pastas
+# so para trocar sem retornar; layouts existentes mantidos
+must "feed fileira pastas horizontal" "HorizontalScrollView" FolderDetailViews.java
+must "feed fileira primeira imagem" "t.images.get(0)" FolderDetailViews.java
+must "feed atual maior negrito" "folderThumbDp(isCurrent)" FolderDetailViews.java
+must "feed troca pasta um nivel" "switchesFolder(" FolderDetailViews.java
+must "feed imagens grandes" "ImageFeedAdapter" FolderDetailViews.java
+must "feed aba imagens sem fileira" "imagens-feed1" FolderImageTabs.java
+must "feed nota abaixo imagem" "noteVisible(ref.item.note)" ImageFeedAdapter.java
+must "feed dots opcoes imagem" "Opções da imagem" ImageFeedAdapter.java
+must "feed submenus dots inferior" "dotsButton(host)" FolderDetailViews.java
+must "feed carga tamanho grande" "loadFeedInto" ThumbLoader.java
+if grep -q "FeedPolicyTest" tools/testar.sh; then echo "ok: teste feed ligado"; else echo "FALHOU: FeedPolicyTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

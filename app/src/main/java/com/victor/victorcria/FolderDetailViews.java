@@ -4,8 +4,12 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.view.Gravity;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.GridView;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
 import android.widget.TextView;
@@ -23,7 +27,7 @@ final class FolderDetailViews {
 
     static void showFolderDetail(MainActivity host) {
         final Store.Topic topic = host.currentTopic;
-        String sig = host.retainedSignatureCore("pasta|" + host.imageSortMode
+        String sig = host.retainedSignatureCore("pasta-feed1|" + host.imageSortMode
                 + "|" + host.selectionMode + "|" + host.reorderImagesMode
                 + "|" + topic.images.isEmpty());
         if (host.revealRetained("pasta:" + topic.id, sig)) return;
@@ -48,28 +52,52 @@ final class FolderDetailViews {
         final TextView subtitle = host.text(sb.toString(), 13.0f, Ui.TEXT_DIM, false);
         linearLayout2.addView(subtitle);
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        // ☰ no canto superior direito: funções desta pasta + abas do app
-        Button bigButton2 = host.bigButton("☰", false);
-        bigButton2.setTextSize(20.0f);
-        bigButton2.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
-        bigButton2.setOnClickListener(v -> host.showTabSubmenu());
-        linearLayout.addView(bigButton2);
+        boolean feedMode = !host.selectionMode && !host.reorderImagesMode;
+        if (!feedMode) {
+            // seleção/reorganização: ☰ continua no topo; no feed
+            // os submenus moram no ⋮ do canto inferior direito
+            Button bigButton2 = host.bigButton("☰", false);
+            bigButton2.setTextSize(20.0f);
+            bigButton2.setLayoutParams(new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
+            bigButton2.setOnClickListener(v -> host.showTabSubmenu());
+            linearLayout.addView(bigButton2);
+        }
         screenLayout.addView(linearLayout);
+        // fileira das pastas: miniatura da primeira imagem +
+        // nome embaixo, a atual maior e em negrito; tocar em
+        // outra troca de pasta um nível (voltar retorna)
+        final LinearLayout folderRow = new LinearLayout(host);
+        folderRow.setOrientation(0);
+        folderRow.setGravity(Gravity.CENTER_VERTICAL);
+        folderRow.setPadding(host.dp(16), host.dp(6), host.dp(16), host.dp(10));
+        if (feedMode) {
+            HorizontalScrollView rowScroll = new HorizontalScrollView(host);
+            rowScroll.setHorizontalScrollBarEnabled(false);
+            rowScroll.addView(folderRow);
+            screenLayout.addView(rowScroll);
+            fillFolderRow(host, topic, folderRow);
+        }
         if (host.reorderImagesMode) {
             screenLayout.addView(host.reorderBanner("Reorganizando imagens\nSegure e arraste para mover"));
         }
         final ArrayList arrayList = host.folderImageRefs(topic);
         final GridView[] detailGrid = new GridView[1];
-        final ImageGridAdapter[] detailAdapter = new ImageGridAdapter[1];
+        final BaseAdapter[] detailAdapter = new BaseAdapter[1];
         if (arrayList.isEmpty()) {
-            screenLayout.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque no ☰ e em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            FrameLayout emptyBox = new FrameLayout(host);
+            emptyBox.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque no ⋮ e em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new FrameLayout.LayoutParams(-1, -1));
+            if (feedMode) emptyBox.addView(dotsButton(host));
+            screenLayout.addView(emptyBox, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         } else {
-            GridView imageGrid = host.imageGrid();
+            GridView imageGrid = feedMode
+                    ? feedGrid(host) : host.imageGrid();
             detailGrid[0] = imageGrid;
             if (host.selectionMode) {
                 imageGrid.setNumColumns(MainActivity.TAB_LESSONS);
             }
-            final ImageGridAdapter imageGridAdapter = new ImageGridAdapter(host, arrayList, true);
+            final BaseAdapter imageGridAdapter = feedMode
+                    ? new ImageFeedAdapter(host, arrayList, true)
+                    : new ImageGridAdapter(host, arrayList, true);
             detailAdapter[0] = imageGridAdapter;
             host.folderDetailAdapter = imageGridAdapter;
             imageGrid.setAdapter((ListAdapter) imageGridAdapter);
@@ -93,7 +121,16 @@ final class FolderDetailViews {
                     return m193lambda$showFolderDetail$39$comvictorvictorcriaMainActivity(host, imageGridAdapter, arrayList, adapterView, view, i, j);
                 }
             });
-            screenLayout.addView(imageGrid, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            if (feedMode) {
+                FrameLayout feedBox = new FrameLayout(host);
+                feedBox.addView(imageGrid,
+                        new FrameLayout.LayoutParams(-1, -1));
+                feedBox.addView(dotsButton(host));
+                screenLayout.addView(feedBox,
+                        new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            } else {
+                screenLayout.addView(imageGrid, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            }
         }
         if (!host.reorderImagesMode) {
             if (host.selectionMode) {
@@ -172,8 +209,108 @@ final class FolderDetailViews {
                             + (host.reorderImagesMode
                                     ? " \u00b7 reorganizando" : ""));
                     text.setText(topic.name.toUpperCase(Locale.ROOT));
+                    if (!host.selectionMode && !host.reorderImagesMode) {
+                        fillFolderRow(host, topic, folderRow);
+                    }
                     updateSendButton(host);
                 });
+    }
+
+    /** Grade de uma coluna só: o feed grande rola na vertical
+     *  reaproveitando rolagem/posição/tela viva da grade. */
+    static GridView feedGrid(MainActivity host) {
+        GridView grid = new ElasticGridView(host);
+        grid.setNumColumns(1);
+        grid.setHorizontalSpacing(0);
+        grid.setVerticalSpacing(0);
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setPadding(0, host.dp(4), 0, host.dp(84));
+        grid.setClipToPadding(false);
+        grid.setVerticalScrollBarEnabled(true);
+        grid.setScrollbarFadingEnabled(false);
+        grid.setSmoothScrollbarEnabled(true);
+        grid.setFastScrollEnabled(true);
+        grid.setOverScrollMode(0);
+        grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        return grid;
+    }
+
+    /** ⋮ flutuante no canto inferior direito: submenus da tela
+     *  (funções da pasta/aba + cascata de abas), sem caixa. */
+    static Button dotsButton(MainActivity host) {
+        Button dots = host.bigButton("⋮", false);
+        dots.setTextSize(26.0f);
+        dots.setContentDescription("Submenus");
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                host.dp(60), host.dp(60),
+                Gravity.BOTTOM | Gravity.END);
+        lp.setMargins(0, 0, host.dp(14), host.dp(14));
+        dots.setLayoutParams(lp);
+        dots.setOnClickListener(v -> host.showTabSubmenu());
+        return dots;
+    }
+
+    /** Fileira de pastas do feed: primeira imagem de cada
+     *  pasta em círculo, nome embaixo; a atual maior, em
+     *  negrito e na cor de destaque, sem moldura nem caixa. */
+    static void fillFolderRow(MainActivity host, Store.Topic current,
+            LinearLayout row) {
+        row.removeAllViews();
+        for (Store.Topic t : host.store.topics) {
+            if (t == null) continue;
+            boolean isCurrent = current != null
+                    && FeedPolicy.switchesFolder(t.id, current.id)
+                            == false;
+            int sizeDp = FeedPolicy.folderThumbDp(isCurrent);
+            LinearLayout cell = new LinearLayout(host);
+            cell.setOrientation(1);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(host.dp(7), 0, host.dp(7), 0);
+            FrameLayout thumbBox = new FrameLayout(host);
+            if (t.images != null && !t.images.isEmpty()) {
+                GradientImageView thumb = new GradientImageView(host);
+                thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                thumb.setBackground(host.roundedBg(Ui.SURFACE_ALT, 999));
+                thumb.setCornerRadiusPx(host.dp(sizeDp) / 2.0f);
+                host.loadThumbInto(thumb, t.images.get(0));
+                thumbBox.addView(thumb,
+                        new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                TextView letter = host.text(
+                        t.name == null || t.name.isEmpty() ? "?"
+                                : t.name.substring(0, 1)
+                                        .toUpperCase(Locale.ROOT),
+                        20.0f, Ui.TEXT, true);
+                letter.setGravity(Gravity.CENTER);
+                letter.setBackground(host.roundedBg(Ui.SURFACE_ALT, 999));
+                thumbBox.addView(letter,
+                        new FrameLayout.LayoutParams(-1, -1));
+            }
+            cell.addView(thumbBox, new LinearLayout.LayoutParams(
+                    host.dp(sizeDp), host.dp(sizeDp)));
+            TextView name = host.text(t.name == null ? "" : t.name,
+                    12.0f, isCurrent ? Ui.ACCENT : Ui.TEXT, isCurrent);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxWidth(host.dp(sizeDp + 14));
+            name.setPadding(0, host.dp(5), 0, 0);
+            cell.addView(name);
+            cell.setContentDescription("Pasta " + t.name);
+            final Store.Topic tapped = t;
+            cell.setOnClickListener(v -> {
+                if (!FeedPolicy.switchesFolder(
+                        host.currentTopic == null ? null
+                                : host.currentTopic.id, tapped.id)) {
+                    return;
+                }
+                host.captureCurrentGridScroll();
+                host.currentTopic = tapped;
+                host.exitSelection();
+                host.render();
+            });
+            row.addView(cell);
+        }
     }
 
     static void updateSendButton(MainActivity host) {
@@ -218,7 +355,7 @@ final class FolderDetailViews {
         return moveImage;
     }
 
-    static void m192lambda$showFolderDetail$38$comvictorvictorcriaMainActivity(MainActivity host, List list, ImageGridAdapter imageGridAdapter, AdapterView adapterView, View view, int i, long j) {
+    static void m192lambda$showFolderDetail$38$comvictorvictorcriaMainActivity(MainActivity host, List list, BaseAdapter imageGridAdapter, AdapterView adapterView, View view, int i, long j) {
         if (host.reorderImagesMode) {
             return;
         }
@@ -237,7 +374,7 @@ final class FolderDetailViews {
         updateSendButton(host);
     }
 
-    static boolean m193lambda$showFolderDetail$39$comvictorvictorcriaMainActivity(MainActivity host, ImageGridAdapter imageGridAdapter, List list, AdapterView adapterView, View view, int i, long j) {
+    static boolean m193lambda$showFolderDetail$39$comvictorvictorcriaMainActivity(MainActivity host, BaseAdapter imageGridAdapter, List list, AdapterView adapterView, View view, int i, long j) {
         if (host.reorderImagesMode) {
             host.startReorderDrag(view, i, imageGridAdapter);
         } else if (!host.selectionMode) {
