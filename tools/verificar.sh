@@ -1286,6 +1286,16 @@ must "VICTOR 001 sync render" "WaveMenuBar.sync(this)" MainActivity.java
 must "VICTOR 001 hero desce esmaecendo" "acima das ondulacoes" SplashScreen.java
 must "VICTOR 001 previa loja" "menuStyleName(Appearance.menuStyle)" VisualTuningPreview.java
 must "popup enquadrado sem corte" "popupFrameHeightDp" MainMenuViews.java
+must "VICTOR 001 icone contido na bolha" "waveIconDp" WaveMenuBar.java
+must "VICTOR 001 bolha acompanha ajuste" "waveBubbleDp" WaveMenuBar.java
+must "VICTOR 001 so icone no botao" "applyAppIconOnlyRaw" WaveMenuBar.java
+must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
+check "VICTOR 001 sem escala vazando da celula" "setScaleX" WaveMenuBar.java
+must "previa viva segue secao" "setFocusSection" ThemeStore.java
+must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java
+must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java
+must "previa viva transicao em laco" "transT" VisualTuningPreview.java
+must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

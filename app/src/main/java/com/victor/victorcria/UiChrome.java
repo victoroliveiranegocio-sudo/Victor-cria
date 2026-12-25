@@ -401,6 +401,39 @@ final class UiChrome {
         }
     }
 
+    /** So o icone desenhado no botao, sem o nome ao lado:
+     *  celula estreita (rodape VICTOR 001) com icone+nome
+     *  estourava a largura e o desenho nascia cortado em
+     *  fatia. O rotulo mora fora do botao, embaixo dele. */
+    static void applyAppIconOnlyRaw(MainActivity host,
+            Button button, String label, int iconDp, int bg) {
+        button.setCompoundDrawables(null, null, null, null);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setPadding(0, 0, 0, 0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setTag(R.id.vc_icon_label, label);
+        button.setTag(R.id.vc_icon_dp, iconDp);
+        button.setTag(R.id.vc_icon_raw, Boolean.TRUE);
+        if (button instanceof VcButton) {
+            ((VcButton) button).iconBaseDp = 0;
+            ((VcButton) button).iconOnlyBtn = true;
+        }
+        android.graphics.drawable.Drawable icon =
+                AppIcons.forLabel(label, host.dp(iconDp), bg);
+        if (icon == null) {
+            button.setText(AppIcons.clean(label));
+            return;
+        }
+        android.text.SpannableString ss =
+                new android.text.SpannableString("\uFFFC");
+        ss.setSpan(new IconSpan(icon, 0), 0, 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        button.setText(ss);
+    }
+
     /** Reaplica o ícone adaptando a cor a uma nova superfície
      *  (ex.: item de menu translúcido sobre o desfoque). */
     static void refreshIconBg(MainActivity host, Button button, int bg) {

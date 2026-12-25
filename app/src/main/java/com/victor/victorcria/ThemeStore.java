@@ -247,6 +247,8 @@ final class ThemeStore {
             // por cima da aba e cancelar retorna a ela, na seção
             if (livePreview != null) {
                 livePreview.syncWithApplied();
+                // previa viva segue a secao em edicao
+                livePreview.setFocusSection(openSection);
             }
             build(host, box, refresh[0], () -> { });
             // troca de seção DENTRO da aba anima na transição

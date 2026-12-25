@@ -28,10 +28,21 @@ import android.widget.TextView;
 final class WaveMenuBar {
     private WaveMenuBar() { }
 
-    static final int BAR_HEIGHT_DP = 118;
-    private static final int CELL_W_DP = 76;
-    private static final int BUBBLE_DP = 58;
-    private static final int LIFT_DP = 20;
+    private static final int LIFT_DP = 18;
+
+    private static int selectedReqDp() {
+        return Design.navIconDp(true,
+                Appearance.navIconPercent);
+    }
+
+    private static int bubbleDp() {
+        return MenuChromePolicy.waveBubbleDp(selectedReqDp());
+    }
+
+    private static int barHeightDp() {
+        return MenuChromePolicy.waveBarHeightDp(
+                selectedReqDp());
+    }
 
     private static FrameLayout bar;
     private static TextView title;
@@ -54,6 +65,7 @@ final class WaveMenuBar {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         float notchCenterPx = -1f;
+        int bubbleDp = 58;
 
         Backdrop(MainActivity host) { super(host); }
 
@@ -65,7 +77,8 @@ final class WaveMenuBar {
             float density = getResources().getDisplayMetrics().density;
             float top = 34f * density;
             float cx = notchCenterPx < 0 ? w / 2f : notchCenterPx;
-            float notchR = 40f * density;
+            // recorte acompanha a bolha, sem comer o icone
+            float notchR = (bubbleDp / 2f + 10f) * density;
             float notchDepth = 26f * density;
             // corpo do rodapé com recorte côncavo na bolha
             path.reset();
@@ -174,7 +187,14 @@ final class WaveMenuBar {
         title.setText(TabLabels.tabName(host.tab));
         title.setTextColor(UiChrome.adaptiveInk(host, false));
         title.setTypeface(Appearance.typeface(true));
-        int pad = host.dp(BAR_HEIGHT_DP);
+        int pad = host.dp(barHeightDp());
+        FrameLayout.LayoutParams barLp =
+                (FrameLayout.LayoutParams) bar.getLayoutParams();
+        if (barLp.height != pad) {
+            barLp.height = pad;
+            bar.setLayoutParams(barLp);
+        }
+        if (backdrop != null) backdrop.bubbleDp = bubbleDp();
         if (host.contentFrame.getPaddingBottom() != pad) {
             host.contentFrame.setPadding(0, 0, 0, pad);
         }
@@ -220,10 +240,10 @@ final class WaveMenuBar {
         scroll.addView(row, new FrameLayout.LayoutParams(-2, -1));
         FrameLayout.LayoutParams scrollLp =
                 new FrameLayout.LayoutParams(-1, -1);
-        scrollLp.topMargin = host.dp(26);
+        scrollLp.topMargin = host.dp(22);
         bar.addView(scroll, scrollLp);
         FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
-                -1, host.dp(BAR_HEIGHT_DP), Gravity.BOTTOM);
+                -1, host.dp(barHeightDp()), Gravity.BOTTOM);
         host.root.addView(bar, barLp);
         title = host.text("", 19.0f, Ui.TEXT, true);
         title.setTag("vc-wave-title");
@@ -251,10 +271,14 @@ final class WaveMenuBar {
             btn.setBackground(UiChrome.iconOnlyBg());
             btn.setElevation(0f);
             btn.setContentDescription(TabLabels.tabName(t));
-            UiChrome.applyAppIconRaw(host, btn,
+            // so o icone no botao (nome embaixo, fora dele)
+            // e contido na bolha/celula em qualquer tamanho
+            UiChrome.applyAppIconOnlyRaw(host, btn,
                     TabLabels.TAB_LABELS[t],
-                    Design.navIconDp(false,
-                            Appearance.navIconPercent),
+                    MenuChromePolicy.waveIconDp(false,
+                            Design.navIconDp(false,
+                                    Appearance.navIconPercent),
+                            selectedReqDp()),
                     Ui.SURFACE);
             btn.setOnClickListener(v -> {
                 if (host.tab == t && host.currentTopic == null
@@ -284,7 +308,8 @@ final class WaveMenuBar {
             });
             LinearLayout.LayoutParams btnLp =
                     new LinearLayout.LayoutParams(
-                            host.dp(BUBBLE_DP), host.dp(BUBBLE_DP));
+                            host.dp(bubbleDp()),
+                            host.dp(bubbleDp()));
             cell.addView(btn, btnLp);
             TextView label = host.text(TabLabels.tabName(t),
                     10.5f, Ui.TEXT_DIM, false);
@@ -292,10 +317,12 @@ final class WaveMenuBar {
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils
                     .TruncateAt.END);
+            int cellDp = MenuChromePolicy.waveCellDp(
+                    selectedReqDp());
             cell.addView(label, new LinearLayout.LayoutParams(
-                    host.dp(CELL_W_DP), -2));
+                    host.dp(cellDp), -2));
             row.addView(cell, new LinearLayout.LayoutParams(
-                    host.dp(CELL_W_DP), -1));
+                    host.dp(cellDp), -1));
             buttons.put(t, btn);
         }
     }
@@ -360,9 +387,9 @@ final class WaveMenuBar {
             Button btn = e.getValue();
             float up = sel ? lift : 1f - lift;
             btn.setTranslationY(-host.dp(LIFT_DP) * up);
-            float scale = 1f + 0.16f * up;
-            btn.setScaleX(scale);
-            btn.setScaleY(scale);
+            // sem escala por cima: ela vazava da celula e
+            // cortava o icone; a selecionada ja e maior
+            // pelo icone/bolha contidos da regra
             // bolha do estilo: círculo na cor de destaque
             // atrás do ícone que subiu; sem caixa nas outras
             if (sel && lift > 0.5f && bubbleTab != tab) {
@@ -374,18 +401,21 @@ final class WaveMenuBar {
                         .GradientDrawable.OVAL);
                 d.setColor(Ui.ACCENT);
                 btn.setBackground(d);
-                UiChrome.applyAppIconRaw(host, btn,
+                UiChrome.applyAppIconOnlyRaw(host, btn,
                         TabLabels.TAB_LABELS[tab],
-                        Design.navIconDp(true,
-                                Appearance.navIconPercent),
+                        MenuChromePolicy.waveIconDp(true,
+                                selectedReqDp(),
+                                selectedReqDp()),
                         Ui.ACCENT);
             } else if (!sel && bubbleTab == e.getKey()) {
                 bubbleTab = -1;
                 btn.setBackground(UiChrome.iconOnlyBg());
-                UiChrome.applyAppIconRaw(host, btn,
+                UiChrome.applyAppIconOnlyRaw(host, btn,
                         TabLabels.TAB_LABELS[e.getKey()],
-                        Design.navIconDp(false,
-                                Appearance.navIconPercent),
+                        MenuChromePolicy.waveIconDp(false,
+                                Design.navIconDp(false,
+                                        Appearance.navIconPercent),
+                                selectedReqDp()),
                         Ui.SURFACE);
             }
             btn.setContentDescription(TabLabels.tabName(e.getKey())

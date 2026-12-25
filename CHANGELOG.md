@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.44.2
+- Ícones do rodapé VICTOR 001 inteiros em qualquer
+  tamanho; prévia viva animada seguindo a seção.
+
 ## 3.44.1
 - Retorno da imagem imediato: fundo esmaece junto com
   o encolhimento, feed revelado desde o início.

@@ -43,6 +43,69 @@ final class StorePreviewLayout {
      * de desfoque: 0 = foto nitida, 100 = desfoque cheio.
      * Curva suave no comeco (o olho percebe cedo) sem salto.
      */
+    // Previa VIVA: a camera desliza/da zoom para onde a
+    // mudanca da secao em edicao se mostra e o elemento
+    // anima como no app (bolha trocando de aba, transicao
+    // acontecendo, popup abrindo), em laco a 1x.
+    static final int FOCUS_WHOLE = 0;
+    static final int FOCUS_HERO = 1;
+    static final int FOCUS_ICONS = 2;
+    static final int FOCUS_FOLDERS = 3;
+    static final int FOCUS_POPUP = 4;
+    static final int FOCUS_MENU = 5;
+    static final int FOCUS_TRANSITION = 6;
+
+    static int focusForSection(String section) {
+        if (section == null) return FOCUS_WHOLE;
+        switch (section) {
+            case "estilo-menu": return FOCUS_MENU;
+            case "estilo-popup": return FOCUS_POPUP;
+            case "dim-4": return FOCUS_TRANSITION;
+            case "dim-1": case "tamanho-saturacao":
+                return FOCUS_ICONS;
+            case "dim-3": return FOCUS_FOLDERS;
+            case "dim-5": case "dim-6": case "dim-2":
+            case "geracao-ia": return FOCUS_HERO;
+            case "dim-0": return FOCUS_ICONS;
+            default: return FOCUS_WHOLE; // temas/cores: tela toda
+        }
+    }
+
+    /** Centro vertical do foco (fracao da altura simulada). */
+    static float focusCenterFraction(int focus) {
+        switch (focus) {
+            case FOCUS_HERO: return 0.14f;
+            case FOCUS_ICONS: return 0.50f;
+            case FOCUS_FOLDERS: return 0.62f;
+            case FOCUS_POPUP: return 0.76f;
+            case FOCUS_MENU: return 0.90f;
+            case FOCUS_TRANSITION: return 0.95f;
+            default: return 0.5f;
+        }
+    }
+
+    static float focusZoom(int focus) {
+        return focus == FOCUS_WHOLE ? 1f : 1.5f;
+    }
+
+    /** Indice demonstrado no laco (aba/icone selecionado
+     *  andando pela fileira, um passo por trecho). */
+    static int demoIndex(float phase, int count) {
+        if (count <= 0) return 0;
+        float u = phase - (float) Math.floor(phase);
+        return Math.min(count - 1, (int) (u * count));
+    }
+
+    /** Progresso suave dentro do trecho atual do laco:
+     *  anima na primeira metade, segura na segunda. */
+    static float demoT(float phase, int count) {
+        if (count <= 0) return 1f;
+        float u = (phase - (float) Math.floor(phase)) * count;
+        float local = Math.min(1f, (u - (float) Math.floor(u))
+                * 2f);
+        return local * local * (3f - 2f * local);
+    }
+
     static int blurOverlayAlpha(int level) {
         int clamped = Math.max(0, Math.min(100, level));
         return Math.round(255f

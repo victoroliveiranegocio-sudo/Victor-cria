@@ -45,6 +45,70 @@ final class VisualTuningPreview extends View {
     // miniatura bem pequena da foto de fundo: ampliada com
     // filtro ela e o desfoque da previa, sem boxBlur por
     // quadro do arrasto (cache por carimbo da foto)
+    // previa viva: secao em edicao manda no foco da camera
+    // e no elemento animado, em laco enquanto visivel
+    private String focusSection = null;
+    private float phase = 0.3f;
+    private float camCenter = 0.5f;
+    private float camZoom = 1f;
+    private android.animation.ValueAnimator loop;
+
+    /** Segue a secao em edicao: camera desliza para onde a
+     *  mudanca se mostra (menu, transicao, icones...). */
+    void setFocusSection(String section) {
+        if (section == null ? focusSection == null
+                : section.equals(focusSection)) return;
+        focusSection = section;
+        phase = 0f;
+        invalidate();
+    }
+
+    private int focus() {
+        return StorePreviewLayout.focusForSection(focusSection);
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        startLoop();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (loop != null) { loop.cancel(); loop = null; }
+        super.onDetachedFromWindow();
+    }
+
+    @Override protected void onVisibilityChanged(
+            View changed, int visibility) {
+        super.onVisibilityChanged(changed, visibility);
+        if (visibility == VISIBLE) startLoop();
+        else if (loop != null) { loop.cancel(); loop = null; }
+    }
+
+    private void startLoop() {
+        if (loop != null || !TransitionAnim.enabled(host)) {
+            return;
+        }
+        loop = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        // laco calmo a 1x: demonstra, segura, repete
+        loop.setDuration(Motion.duration(3600L));
+        loop.setRepeatCount(
+                android.animation.ValueAnimator.INFINITE);
+        loop.setInterpolator(
+                new android.view.animation.LinearInterpolator());
+        loop.addUpdateListener(a -> {
+            phase = (Float) a.getAnimatedValue();
+            // camera desliza suave ate o foco da secao
+            float targetC = StorePreviewLayout
+                    .focusCenterFraction(focus());
+            float targetZ = StorePreviewLayout
+                    .focusZoom(focus());
+            camCenter += (targetC - camCenter) * 0.08f;
+            camZoom += (targetZ - camZoom) * 0.08f;
+            invalidate();
+        });
+        loop.start();
+    }
+
     private Bitmap tinyBlur;
     private long tinyBlurStamp = Long.MIN_VALUE;
 
@@ -211,8 +275,17 @@ final class VisualTuningPreview extends View {
         int savedSaturation = Appearance.saturationPercent;
         Appearance.saturationPercent = saturationPercent;
         try {
+            // camera viva: zoom/deslize ate o foco da secao,
+            // contido nas bordas da previa (nada vaza)
+            canvas.save();
+            canvas.clipRect(0, 0, w, h);
+            float ty = h / 2f - camZoom * camCenter * h;
+            ty = Math.max(h - camZoom * h, Math.min(0f, ty));
+            canvas.translate(w / 2f - camZoom * w / 2f, ty);
+            canvas.scale(camZoom, camZoom);
             drawScreen(w, h, unit, bg, surface, surfaceAlt, accent,
                     textColor, subColor, radius);
+            canvas.restore();
         } finally {
             Appearance.saturationPercent = savedSaturation;
         }
@@ -537,8 +610,12 @@ final class VisualTuningPreview extends View {
         float rowH = (u(looseSelDp) + 4) * unit;
         int[] glyphs = {AppIcons.IMAGE, AppIcons.PALETTE,
                 AppIcons.PLAY, AppIcons.SEARCH};
+        int iconSel = focus() == StorePreviewLayout.FOCUS_ICONS
+                ? StorePreviewLayout.demoIndex(phase,
+                        glyphs.length)
+                : 1;
         for (int i = 0; i < glyphs.length; i++) {
-            int dp = i == 1 ? looseSelDp : looseDp;
+            int dp = i == iconSel ? looseSelDp : looseDp;
             icon(glyphs[i], pad + step * i + step / 2f,
                     y + rowH / 2f, dp);
         }
@@ -628,6 +705,13 @@ final class VisualTuningPreview extends View {
         float popupH = rowPx * subNames.length;
         boolean glass = MenuChromePolicy.glassPopup(
                 Appearance.popupStyle);
+        // popup abrindo como no app quando e o foco
+        float popT = focus() == StorePreviewLayout.FOCUS_POPUP
+                ? StorePreviewLayout.demoT(phase, 1) : 1f;
+        canvasRef.save();
+        float popScale = 0.82f + 0.18f * popT;
+        canvasRef.scale(popScale, popScale,
+                popupX + popupW, y);
         fill(popupX, y, popupW, popupH, radius,
                 glass ? ColorUtil.withAlpha(surface, 150)
                         : cardColor);
@@ -660,6 +744,7 @@ final class VisualTuningPreview extends View {
         icon(AppIcons.HOME,
                 popupX + popupW - u(navDp) * unit / 2f - 2 * unit,
                 cy - u(navDp) * unit / 2f, navDp);
+        canvasRef.restore();
         y = cy + 4 * unit + gap;
 
         // Estilo do menu: VICTOR 001 mostra o rodape
@@ -702,16 +787,56 @@ final class VisualTuningPreview extends View {
             int[] waveGlyphs = {AppIcons.IMAGE, AppIcons.FOLDER,
                     AppIcons.BOARD, AppIcons.PALETTE};
             float stepW = 90 * unit / 4f;
+            // previa contida igual ao rodape real: bolha
+            // cresce com o ajuste ate o teto e o icone e
+            // proporcional dentro dela, sem vazar da faixa
+            int selReq = Design.navIconDp(true, navPercent);
+            int bubble = MenuChromePolicy.waveBubbleDp(selReq);
+            float bubbleMini = (6.5f + (bubble - 56) / 32f
+                    * 3.1f) * unit;
+            // bolha desliza trocando de aba como no rodape
+            // real quando o menu e o foco da previa
+            boolean menuFocus = focus()
+                    == StorePreviewLayout.FOCUS_MENU
+                    || focus() == StorePreviewLayout.FOCUS_ICONS;
+            int waveSel = menuFocus
+                    ? StorePreviewLayout.demoIndex(phase,
+                            waveGlyphs.length)
+                    : 1;
+            int wavePrev = (waveSel + waveGlyphs.length - 1)
+                    % waveGlyphs.length;
+            float waveT = menuFocus
+                    ? StorePreviewLayout.demoT(phase,
+                            waveGlyphs.length)
+                    : 1f;
+            float bubbleCx = pad + stepW * (wavePrev
+                    + (waveSel - wavePrev == 1
+                            || wavePrev == waveGlyphs.length - 1
+                                    && waveSel == 0
+                            ? waveT : 0f)) + stepW / 2f;
+            if (wavePrev == waveGlyphs.length - 1
+                    && waveSel == 0) {
+                bubbleCx = pad + stepW * (wavePrev
+                        - wavePrev * waveT) + stepW / 2f;
+            }
+            float bubbleCy = barY + barH - 7.2f * unit;
+            paint.setColor(accent);
+            canvasRef.drawCircle(bubbleCx, bubbleCy,
+                    bubbleMini / 2f, paint);
             for (int i = 0; i < waveGlyphs.length; i++) {
                 float cx = pad + stepW * i + stepW / 2f;
+                float lift = i == waveSel ? waveT
+                        : i == wavePrev ? 1f - waveT : 0f;
                 float waveCy = barY + barH - 4.6f * unit
-                        - (i == 1 ? 2.6f * unit : 0f);
-                if (i == 1) {
-                    paint.setColor(accent);
-                    canvasRef.drawCircle(cx, waveCy, 4.4f * unit,
-                            paint);
-                }
-                icon(waveGlyphs[i], cx, waveCy, 26);
+                        - 2.6f * unit * lift;
+                int shown = MenuChromePolicy.waveIconDp(
+                        i == waveSel,
+                        Design.navIconDp(i == waveSel,
+                                navPercent),
+                        selReq);
+                icon(waveGlyphs[i], cx, waveCy,
+                        bubbleMini / unit * 3.6f
+                                * shown / bubble);
             }
             y += barH + 4 * unit + gap;
         } else {
@@ -730,12 +855,24 @@ final class VisualTuningPreview extends View {
                 pad, y + 4 * unit, 3.8f * unit, textColor, true);
         float[] pose = Motion.pose(Appearance.transition, 1,
                 false, false);
+        // transicao acontecendo em laco: da pose de entrada
+        // ate assentada, na curva escolhida, como no app
+        float transT = focus()
+                == StorePreviewLayout.FOCUS_TRANSITION
+                ? StorePreviewLayout.demoT(phase, 1) : 1f;
+        float remain = 1f - transT;
         float miniW = 26 * unit;
         float miniH = 7 * unit;
         float miniX = originX + 95 * unit - miniW
-                + pose[Motion.POSE_TX_DP] * unit * 0.35f;
+                + pose[Motion.POSE_TX_DP] * unit * 0.35f
+                        * remain;
         float miniY = y + 5 * unit
-                + pose[Motion.POSE_TY_DP] * unit * 0.2f;
+                + pose[Motion.POSE_TY_DP] * unit * 0.2f
+                        * remain;
+        pose[Motion.POSE_SCALE] = 1f
+                - (1f - pose[Motion.POSE_SCALE]) * remain;
+        pose[Motion.POSE_ALPHA] = 1f
+                - (1f - pose[Motion.POSE_ALPHA]) * remain;
         canvasRef.save();
         canvasRef.scale(pose[Motion.POSE_SCALE],
                 pose[Motion.POSE_SCALE],

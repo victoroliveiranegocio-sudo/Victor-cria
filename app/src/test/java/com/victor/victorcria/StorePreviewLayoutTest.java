@@ -55,6 +55,33 @@ public final class StorePreviewLayoutTest {
             ok("blur monotono " + level, alpha >= last);
             last = alpha;
         }
+        // previa viva segue a secao em edicao
+        ok("menu foca rodape",
+                StorePreviewLayout.focusForSection("estilo-menu")
+                        == StorePreviewLayout.FOCUS_MENU);
+        ok("transicao foca transicao",
+                StorePreviewLayout.focusForSection("dim-4")
+                        == StorePreviewLayout.FOCUS_TRANSITION);
+        ok("icones focam icones",
+                StorePreviewLayout.focusForSection("dim-1")
+                        == StorePreviewLayout.FOCUS_ICONS);
+        ok("tamanho foca icones",
+                StorePreviewLayout.focusForSection(
+                        "tamanho-saturacao")
+                        == StorePreviewLayout.FOCUS_ICONS);
+        ok("popup foca popup",
+                StorePreviewLayout.focusForSection("estilo-popup")
+                        == StorePreviewLayout.FOCUS_POPUP);
+        ok("lista tela toda",
+                StorePreviewLayout.focusForSection(null)
+                        == StorePreviewLayout.FOCUS_WHOLE);
+        ok("foco com zoom",
+                StorePreviewLayout.focusZoom(
+                        StorePreviewLayout.FOCUS_MENU) > 1f);
+        ok("demo anda pela fileira",
+                StorePreviewLayout.demoIndex(0.6f, 4) == 2);
+        ok("demo segura no fim do trecho",
+                StorePreviewLayout.demoT(0.24f, 4) == 1f);
         System.out.println("StorePreviewLayoutTest: "
                 + checks + " checagens ok");
     }

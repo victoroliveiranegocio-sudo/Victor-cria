@@ -50,6 +50,35 @@ public final class MenuChromePolicyTest {
             ok(ph + 10 + 12 <= h, "popup cabe em " + h);
             ok(ph >= 240, "popup legivel em " + h);
         }
+        // rodape contido em qualquer tamanho do ajuste
+        // (133% do print incl.): icone + respiro cabe na
+        // bolha, celula e barra acompanham, nada cortado
+        int[] percents = {70, 100, 115, 133, 220};
+        for (int pct : percents) {
+            int selReq = Design.navIconDp(true, pct);
+            int unselReq = Design.navIconDp(false, pct);
+            int bubble = MenuChromePolicy.waveBubbleDp(selReq);
+            int sel = MenuChromePolicy.waveIconDp(true,
+                    selReq, selReq);
+            int unsel = MenuChromePolicy.waveIconDp(false,
+                    unselReq, selReq);
+            ok(sel + MenuChromePolicy.WAVE_BUBBLE_PAD_DP
+                    <= bubble, "icone cabe na bolha " + pct);
+            ok(unsel < sel, "selecionada maior " + pct);
+            ok(unsel + MenuChromePolicy.WAVE_BUBBLE_PAD_DP
+                    <= bubble, "outras cabem " + pct);
+            ok(MenuChromePolicy.waveCellDp(selReq)
+                    >= bubble + 12, "celula contem " + pct);
+            ok(MenuChromePolicy.waveBarHeightDp(selReq)
+                    >= bubble + 46, "barra contem " + pct);
+            ok(bubble <= MenuChromePolicy.WAVE_BUBBLE_MAX_DP,
+                    "bolha com teto " + pct);
+        }
+        ok(MenuChromePolicy.waveBubbleDp(
+                Design.navIconDp(true, 133))
+                > MenuChromePolicy.waveBubbleDp(
+                        Design.navIconDp(true, 70)),
+                "bolha acompanha o ajuste");
         System.out.println("MenuChromePolicyTest: " + checks
                 + " checagens ok");
     }

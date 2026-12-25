@@ -83,6 +83,44 @@ final class MenuChromePolicy {
                 Math.min(wanted, fit)));
     }
 
+    // Geometria contida do rodape VICTOR 001: a bolha
+    // cresce com o ajuste de tamanho do menu ate um teto
+    // que cabe na barra, o icone mostrado e proporcional
+    // dentro dela (respiro dos dois lados) e a celula/
+    // altura da barra acompanham. Sem isso, a 133% o icone
+    // pedido (72/96dp) estourava a celula fixa de 58dp e
+    // nascia cortado em fatias, bolha inclusa.
+    static final int WAVE_BUBBLE_PAD_DP = 12;
+    static final int WAVE_BUBBLE_MAX_DP = 88;
+
+    static int waveBubbleDp(int selectedIconReqDp) {
+        return Math.max(56, Math.min(WAVE_BUBBLE_MAX_DP,
+                selectedIconReqDp + WAVE_BUBBLE_PAD_DP));
+    }
+
+    /** Icone inteiro dentro da bolha/celula, em qualquer
+     *  tamanho do ajuste: selecionada limitada pela bolha,
+     *  as outras na mesma proporcao (nunca cortadas). */
+    static int waveIconDp(boolean selected, int iconReqDp,
+            int selectedIconReqDp) {
+        int bubble = waveBubbleDp(selectedIconReqDp);
+        int selShown = bubble - WAVE_BUBBLE_PAD_DP;
+        if (selected || selectedIconReqDp <= 0) return selShown;
+        return Math.max(1, Math.round(iconReqDp
+                * (float) selShown / selectedIconReqDp));
+    }
+
+    static int waveCellDp(int selectedIconReqDp) {
+        return Math.max(76,
+                waveBubbleDp(selectedIconReqDp) + 12);
+    }
+
+    /** Altura da barra: margem do salto + bolha + rotulo
+     *  + respiro de baixo, sem cortar nada. */
+    static int waveBarHeightDp(int selectedIconReqDp) {
+        return waveBubbleDp(selectedIconReqDp) + 46;
+    }
+
     static final int DOTS_TAB = 0;
     static final int DOTS_IMAGE = 1;
 
