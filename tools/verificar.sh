@@ -1313,6 +1313,11 @@ must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java
 must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java
 must "previa viva transicao em laco" "transT" VisualTuningPreview.java
 must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.java
+must "previa conteudo real toda aba" "TabPreviewContent.build" SplashScreen.java
+must "previa preenche sem vazio" "preenchendo todo o espaco" TabPreviewContent.java
+must "rodape acompanha dedo na hora" "dedo deslizando" WaveMenuBar.java
+must "previa troca sem espera metade" "troca na hora, sem esperar metade" SplashScreen.java
+must "retrato nao invalida a cada sync" "captureScheduledTab" WaveMenuBar.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

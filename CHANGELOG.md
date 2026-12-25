@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.2
+- Rodapé responde na hora; prévia mostra conteúdo real
+  de cada aba preenchendo a capa.
+
 ## 3.45.1
 - Rodapé fluido num relógio só, prévia com conteúdo
   real na capa, expansão e reverso, casinha no rodapé.

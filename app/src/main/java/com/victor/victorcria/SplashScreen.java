@@ -610,56 +610,9 @@ final class SplashScreen {
             previewShot.setVisibility(View.GONE);
             tabPreview.addView(previewShot,
                     new FrameLayout.LayoutParams(-1, -1));
-            LinearLayout previewBox = new LinearLayout(host);
-            previewBox.setOrientation(1);
-            previewBox.setPadding(host.dp(28), host.dp(44),
-                    host.dp(28), host.dp(28));
-            Button previewIcon = host.bigButton(
-                    TAB_NAMES[MainActivity.TAB_PROFILE], false);
-            previewIcon.setBackground(UiChrome.iconOnlyBg());
-            previewIcon.setElevation(0f);
-            previewIcon.setClickable(false);
-            previewIcon.setFocusable(false);
-            previewBox.addView(previewIcon,
-                    new LinearLayout.LayoutParams(
-                            host.dp(92), host.dp(92)));
-            TextView previewName = host.text("", 28.0f,
-                    Ui.TEXT, true);
-            previewName.setPadding(0, host.dp(8), 0, 0);
-            previewBox.addView(previewName);
-            TextView previewSub = host.text("", 14.0f,
-                    Ui.TEXT_DIM, false);
-            previewSub.setPadding(0, host.dp(4), 0, 0);
-            previewBox.addView(previewSub);
-            LinearLayout previewStrip = new LinearLayout(host);
-            previewStrip.setOrientation(0);
-            previewStrip.setPadding(0, host.dp(16), 0, 0);
-            ImageView[] previewThumbs = new ImageView[4];
-            for (int i = 0; i < previewThumbs.length; i++) {
-                ImageView thumb = new ImageView(host);
-                thumb.setScaleType(
-                        ImageView.ScaleType.CENTER_CROP);
-                thumb.setClipToOutline(true);
-                thumb.setOutlineProvider(
-                        new ViewOutlineProvider() {
-                            @Override public void getOutline(
-                                    View view, Outline outline) {
-                                outline.setRoundRect(0, 0,
-                                        view.getWidth(),
-                                        view.getHeight(),
-                                        host.dp(16));
-                            }
-                        });
-                LinearLayout.LayoutParams thumbLp =
-                        new LinearLayout.LayoutParams(0,
-                                host.dp(84), 1f);
-                if (i > 0) thumbLp.leftMargin = host.dp(10);
-                previewStrip.addView(thumb, thumbLp);
-                previewThumbs[i] = thumb;
-            }
-            previewBox.addView(previewStrip,
-                    new LinearLayout.LayoutParams(-1, -2));
-            tabPreview.addView(previewBox,
+            FrameLayout previewContent = new FrameLayout(host);
+            previewContent.setVisibility(View.GONE);
+            tabPreview.addView(previewContent,
                     new FrameLayout.LayoutParams(-1, -1));
             FrameLayout.LayoutParams previewLp =
                     new FrameLayout.LayoutParams(-1, host.dp(340));
@@ -1136,94 +1089,23 @@ final class SplashScreen {
                 final int token = ++previewToken[0];
                 Runnable fill = () -> {
                     if (token != previewToken[0]) return;
-                    previewName.setText(TabLabels.tabName(tab));
-                    previewName.setTypeface(
-                            Appearance.typeface(true));
-                    previewSub.setTypeface(
-                            Appearance.typeface(false));
-                    UiChrome.applyAppIconOnlyRaw(host,
-                            previewIcon, TAB_NAMES[tab], 76,
-                            Ui.SURFACE);
-                    previewIcon.setContentDescription(
-                            TabLabels.tabName(tab));
-                    int images = 0;
-                    java.util.List<Store.ImageItem> first =
-                            new java.util.ArrayList<>();
-                    for (Store.Topic topic : store.topics) {
-                        images += topic.images.size();
-                        for (Store.ImageItem item
-                                : topic.images) {
-                            if (first.size() < 4) first.add(item);
-                        }
-                    }
-                    String sub;
-                    switch (tab) {
-                        case MainActivity.TAB_IMAGES:
-                            sub = images + " imagens"; break;
-                        case MainActivity.TAB_FOLDERS:
-                            sub = store.topics.size()
-                                    + " pastas · " + images
-                                    + " imagens"; break;
-                        case MainActivity.TAB_BOARD:
-                            sub = store.boards.size()
-                                    + " pranchetas"; break;
-                        case MainActivity.TAB_BOOKS:
-                            sub = store.books.size()
-                                    + " livros"; break;
-                        case MainActivity.TAB_LESSONS:
-                            sub = store.favoriteLessons.size()
-                                    + " aulas favoritas"; break;
-                        case MainActivity.TAB_COLORS:
-                            sub = store.palettes.size()
-                                    + " paletas salvas"; break;
-                        case MainActivity.TAB_PROFILE:
-                            sub = nome.isEmpty()
-                                    ? "Seu perfil" : nome; break;
-                        case MainActivity.TAB_HISTORY:
-                            sub = store.socialLinks.size()
-                                    + " sites salvos"; break;
-                        case MainActivity.TAB_THEME_STORE:
-                            sub = "Temas, ícones, fontes e "
-                                    + MenuChromePolicy
-                                            .menuStyleName(
-                                                    Appearance
-                                                            .menuStyle);
-                            break;
-                        default:
-                            sub = "Toque de novo no ícone "
-                                    + "para entrar"; break;
-                    }
-                    previewSub.setText(sub);
-                    boolean showStrip = tab
-                                    == MainActivity.TAB_IMAGES
-                            || tab == MainActivity.TAB_FOLDERS;
-                    previewStrip.setVisibility(showStrip
-                            && !first.isEmpty()
-                            ? View.VISIBLE : View.GONE);
-                    for (int i = 0; i < previewThumbs.length;
-                            i++) {
-                        if (showStrip && i < first.size()) {
-                            previewThumbs[i].setVisibility(
-                                    View.VISIBLE);
-                            host.thumbLoader.loadThumbInto(
-                                    previewThumbs[i],
-                                    first.get(i));
-                        } else {
-                            previewThumbs[i].setVisibility(
-                                    View.GONE);
-                            previewThumbs[i].setImageBitmap(null);
-                            previewThumbs[i].setTag(null);
-                        }
-                    }
+                    // conteudo real da aba preenchendo a
+                    // previa na hora: retrato da tela viva
+                    // quando existe; senao a tela montada
+                    // dos dados vivos (nunca icone + vazio)
                     android.graphics.Bitmap shot =
                             WaveMenuBar.snapshotFor(tab);
                     if (shot != null && !shot.isRecycled()) {
                         previewShot.setImageBitmap(shot);
                         previewShot.setVisibility(View.VISIBLE);
-                        previewBox.setVisibility(View.GONE);
+                        previewContent.setVisibility(View.GONE);
                     } else {
                         previewShot.setVisibility(View.GONE);
-                        previewBox.setVisibility(View.VISIBLE);
+                        previewContent.removeAllViews();
+                        previewContent.addView(
+                                TabPreviewContent.build(host, tab),
+                                new FrameLayout.LayoutParams(-1, -1));
+                        previewContent.setVisibility(View.VISIBLE);
                     }
                     tabPreview.setContentDescription(
                             "Prévia de "
@@ -1245,29 +1127,20 @@ final class SplashScreen {
                     return;
                 }
                 if (wasVisible) {
-                    // troca de previa deslizando na direcao
-                    // do deslize do rodape, esmaecendo junto
+                    // troca na hora, sem esperar metade da
+                    // animacao para mostrar o conteudo novo
+                    // (era o atraso sentido no rodape/previa):
+                    // conteudo novo entra deslizando ja
+                    fill.run();
                     tabPreview.animate().cancel();
+                    tabPreview.setTranslationX(dir * host.dp(36));
+                    tabPreview.setAlpha(0.55f);
                     tabPreview.animate()
-                            .translationX(-dir * host.dp(36))
-                            .alpha(0.35f)
-                            .setDuration(dur / 2)
-                            .setInterpolator(MotionCurves.IN)
-                            .withEndAction(() -> {
-                                if (token != previewToken[0]) {
-                                    return;
-                                }
-                                fill.run();
-                                tabPreview.setTranslationX(
-                                        dir * host.dp(36));
-                                tabPreview.animate()
-                                        .translationX(0f)
-                                        .alpha(1f)
-                                        .setDuration(dur / 2)
-                                        .setInterpolator(
-                                                MotionCurves.OUT)
-                                        .start();
-                            }).start();
+                            .translationX(0f)
+                            .alpha(1f)
+                            .setDuration(Motion.duration(300L))
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
                 } else {
                     fill.run();
                     tabPreview.setVisibility(View.VISIBLE);

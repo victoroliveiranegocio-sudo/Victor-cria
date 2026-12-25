@@ -63,6 +63,7 @@ final class WaveMenuBar {
     private static boolean userSliding;
     private static int slideToken;
     private static int prevTab = -999;
+    private static int lastLabelTab = -999;
     private static android.graphics.drawable.GradientDrawable
             bubbleDrawable;
     // retratos reais das abas visitadas: a previa no espaco
@@ -72,6 +73,7 @@ final class WaveMenuBar {
             android.graphics.Bitmap> snapshots =
             new java.util.HashMap<>();
     private static int captureToken;
+    private static int captureScheduledTab = -999;
 
     static android.graphics.Bitmap snapshotFor(int tab) {
         return snapshots.get(tab);
@@ -81,6 +83,12 @@ final class WaveMenuBar {
         if (host.splashShowing || host.contentFrame == null
                 || host.contentFrame.getWidth() <= 0) return;
         final int tab = host.tab;
+        // nao reagendar/invalidar a cada sync: era por isso
+        // que o retrato nunca assentava e a previa caia no
+        // resumo vazio
+        if (captureScheduledTab == tab
+                && snapshots.containsKey(tab)) return;
+        captureScheduledTab = tab;
         final int token = ++captureToken;
         host.contentFrame.postDelayed(() -> {
             if (token != captureToken || host.splashShowing
@@ -105,7 +113,7 @@ final class WaveMenuBar {
                         snapshots.put(tab, bmp);
                 if (old != null && old != bmp) old.recycle();
             } catch (Exception ignored) { }
-        }, 700L);
+        }, 160L);
     }
 
     /** Fundo do rodapé: gradiente de transparência real
@@ -117,6 +125,9 @@ final class WaveMenuBar {
         private final Path path = new Path();
         float notchCenterPx = -1f;
         int bubbleDp = 58;
+        private LinearGradient cachedShader;
+        private int cachedH = -1;
+        private int cachedBody;
 
         Backdrop(MainActivity host) { super(host); }
 
@@ -150,7 +161,11 @@ final class WaveMenuBar {
             int body = ColorUtil.blend(0xFFFFFFFF,
                     Ui.ACCENT, 0.08f);
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, 0, h,
+            if (cachedShader == null || cachedH != h
+                    || cachedBody != body) {
+                cachedH = h;
+                cachedBody = body;
+                cachedShader = new LinearGradient(0, 0, 0, h,
                     new int[]{
                             ColorUtil.withAlpha(body,
                                     MenuChromePolicy
@@ -162,7 +177,9 @@ final class WaveMenuBar {
                                     MenuChromePolicy
                                             .footerGradientAlpha(1f))},
                     new float[]{0f, 0.45f, 1f},
-                    Shader.TileMode.CLAMP));
+                    Shader.TileMode.CLAMP);
+            }
+            paint.setShader(cachedShader);
             canvas.drawPath(path, paint);
             paint.setShader(null);
             // ondulações da tela inicial, nas cores
@@ -481,27 +498,18 @@ final class WaveMenuBar {
                 }
                 if (host.tab == t && host.currentTopic == null
                         && !host.trashOpen) return;
-                // troca esmaecendo, no relógio 1x; a tela
-                // viva da aba de destino volta onde parou
+                // troca na hora: aba nova ja entra, so o
+                // esmaecer de chegada (antes esperava o
+                // fade-out inteiro — atraso no rodape)
                 host.suppressNextTransition = true;
+                MainMenuViews.goTabFromBar(host, t);
                 if (TransitionAnim.enabled(host)) {
                     host.contentFrame.animate().cancel();
-                    host.contentFrame.animate().alpha(0.25f)
-                            .setDuration(Motion.duration(180L))
-                            .setInterpolator(MotionCurves.IN)
-                            .withEndAction(() -> {
-                                MainMenuViews.goTabFromBar(host, t);
-                                host.contentFrame.animate()
-                                        .alpha(1f)
-                                        .setDuration(Motion.duration(
-                                                Motion.TAB_BASE_MS
-                                                        - 180L))
-                                        .setInterpolator(
-                                                MotionCurves.OUT)
-                                        .start();
-                            }).start();
-                } else {
-                    MainMenuViews.goTabFromBar(host, t);
+                    host.contentFrame.setAlpha(0.35f);
+                    host.contentFrame.animate().alpha(1f)
+                            .setDuration(Motion.duration(260L))
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
                 }
             });
             LinearLayout.LayoutParams btnLp =
@@ -572,7 +580,7 @@ final class WaveMenuBar {
         if (bar == null) return;
         Button target = buttons.get(tab);
         if (target == null) return;
-        bar.post(() -> {
+        Runnable run = () -> {
             if (bar == null || target.getParent() == null) return;
             View cell = (View) target.getParent();
             float cellCenter = cell.getLeft()
@@ -591,6 +599,17 @@ final class WaveMenuBar {
             final int toScroll = want;
             final int fromTab = prevTab;
             if (animator != null) animator.cancel();
+            if (userSliding) {
+                // dedo deslizando: bolha/recorte acompanham
+                // na hora, sem animacao brigando com a
+                // rolagem (era o atraso atras do dedo)
+                applySelection(host, tab,
+                        cellCenter - scroll.getScrollX()
+                                + scroll.getLeft(),
+                        1f, fromTab);
+                prevTab = tab;
+                return;
+            }
             if (!animate || !TransitionAnim.enabled(host)) {
                 scroll.scrollTo(toScroll, 0);
                 applySelection(host, tab,
@@ -601,7 +620,7 @@ final class WaveMenuBar {
             }
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(
-                    Motion.duration(Motion.TAB_BASE_MS));
+                    Motion.duration(320L));
             animator.setInterpolator(MotionCurves.OUT);
             animator.addUpdateListener(a -> {
                 float t = (Float) a.getAnimatedValue();
@@ -627,7 +646,12 @@ final class WaveMenuBar {
                 if (t >= 1f) prevTab = tab;
             });
             animator.start();
-        });
+        };
+        if (scroll.getWidth() > 0 && row.getWidth() > 0) {
+            run.run();
+        } else {
+            bar.post(run);
+        }
     }
 
     private static void applySelection(MainActivity host,
@@ -679,6 +703,7 @@ final class WaveMenuBar {
                                 selectedReqDp()),
                         false);
             }
+            if (lastLabelTab == tab && lift < 1f) continue;
             btn.setContentDescription(
                     (e.getKey() == MenuChromePolicy.WAVE_HOME
                             ? "In\u00EDcio"
@@ -692,6 +717,7 @@ final class WaveMenuBar {
                 label.setTypeface(Appearance.typeface(sel));
             }
         }
+        lastLabelTab = tab;
     }
 
 }
