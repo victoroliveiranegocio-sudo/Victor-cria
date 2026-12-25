@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.12
+- Prévias de todas as abas voltando dos links; ícones
+  do rodapé com cores próprias.
+
 ## 3.45.11
 - Rodapé sempre presente na tela inicial ao voltar
   dos links.

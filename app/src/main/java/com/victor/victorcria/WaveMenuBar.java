@@ -560,19 +560,21 @@ final class WaveMenuBar {
         signature = "";
     }
 
-    /** Icone do rodape: selecionada na cor de destaque e
-     *  crescendo ate o tamanho de selecao, sem borda nem
-     *  circulo atras; as outras em linha/tinta escura
-     *  sobre a barra clara (monocromatico que preserva o
-     *  desenho, pacote instalado incluso). O bitmap e o
-     *  mesmo tamanho normal — quem cresce e a view. */
+    /** Icone do rodape com as CORES PROPRIAS do desenho
+     *  (padrao embutido ou pacote instalado), sem tingir
+     *  pela cor de destaque/paleta gerada do papel de
+     *  parede — era o que virava tudo silhueta roxa quando
+     *  a imagem de fundo gerava as cores. Selecionada se
+     *  le por icone maior crescendo, rotulo em negrito e
+     *  cor de destaque no rotulo, sem borda nem circulo. */
     private static void applyWaveIcon(MainActivity host,
             Button btn, String glyph, int iconDp,
             boolean selected) {
         int sizePx = Math.max(1, host.dp(iconDp));
+        // fundo claro da barra: desenho proprio legivel,
+        // igual selecionada ou nao (quem muda e o tamanho)
         android.graphics.drawable.Drawable icon =
-                AppIcons.forLabel(glyph, sizePx,
-                        selected ? Ui.ACCENT : 0xFFFFFFFF);
+                AppIcons.forLabel(glyph, sizePx, 0xFFFFFFFF);
         if (icon == null) {
             btn.setText(AppIcons.clean(glyph));
             return;
@@ -584,23 +586,9 @@ final class WaveMenuBar {
         Canvas canvas = new Canvas(bmp);
         icon.setBounds(0, 0, sizePx, sizePx);
         icon.draw(canvas);
-        int tint = selected ? Ui.ACCENT
-                : ColorUtil.blend(0xFF3A3F4A, Ui.ACCENT, 0.55f);
-        android.graphics.Bitmap tinted = android.graphics
-                .Bitmap.createBitmap(sizePx, sizePx,
-                        android.graphics.Bitmap.Config
-                                .ARGB_8888);
-        Canvas tintCanvas = new Canvas(tinted);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
-                | Paint.FILTER_BITMAP_FLAG);
-        paint.setColorFilter(new android.graphics
-                .ColorMatrixColorFilter(
-                        IconPack.monoMatrix(tint)));
-        tintCanvas.drawBitmap(bmp, 0, 0, paint);
-        bmp.recycle();
         android.graphics.drawable.BitmapDrawable drawable =
                 new android.graphics.drawable.BitmapDrawable(
-                        host.getResources(), tinted);
+                        host.getResources(), bmp);
         drawable.setBounds(0, 0, sizePx, sizePx);
         android.text.SpannableString ss =
                 new android.text.SpannableString("\uFFFC");

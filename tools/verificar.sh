@@ -1306,6 +1306,10 @@ must "VICTOR 001 um relogio so rodape" "UM relogio so" WaveMenuBar.java
 must "VICTOR 001 previa mesma tela da aba" "liveTabPreviewSnapshot" SplashScreen.java
 must "previa monta tela real atras hero" "liveTabPreviewSnapshot" MainActivity.java
 must "previa segunda foto miniaturas" "recaptureLiveTabPreview" SplashScreen.java
+must "previa estaciona site pdf tras hub" "parkHeavyForPreview" MainActivity.java
+must "previa restaura site pdf tras hub" "restoreParkedHeavy" MainActivity.java
+must "icones rodape cores proprias" "CORES PROPRIAS do desenho" WaveMenuBar.java
+check "icones rodape sem tingir paleta" "monoMatrix(tint)" WaveMenuBar.java
 must "previa topo mesma escala expansao revela" "ScaleType.MATRIX" SplashScreen.java
 must "previa cancelar volta perfil tras hero" "restoreHomeBehindPreview" SplashScreen.java
 check "previa sem resumo montado" "TabPreviewContent" SplashScreen.java

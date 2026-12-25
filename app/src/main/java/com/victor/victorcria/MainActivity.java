@@ -3786,51 +3786,134 @@ public class MainActivity extends Activity {
      *  espaço da capa. Nada de resumo montado. Recentes e
      *  pilha não registram com a tela inicial aberta, e
      *  confirmar a aba revela esta mesma tela viva. Com
-     *  site/PDF/imagem/seleção abertos atrás do hub não
-     *  mexe na superfície viva: devolve null e a prévia
-     *  usa o último retrato da aba. */
+     *  site/PDF abertos atrás do hub, estaciona a
+     *  superfície viva retida só para a foto e restaura
+     *  em seguida (página/rolagem/página do PDF intactas);
+     *  só imagem/seleção abertas caem no último retrato. */
+    /** Estaciona site/PDF abertos atrás do hub só para
+     *  fotografar a prévia: a superfície viva fica retida e
+     *  oculta (WebView não desanexa, página/rolagem intactas;
+     *  PDF reabre na mesma página) e é restaurada logo depois
+     *  da foto. Era por isso que, voltando dos links, as
+     *  prévias sumiam e só a dos sites salvos aparecia: com o
+     *  site aberto atrás, a prévia devolvia null para todas
+     *  as abas sem retrato guardado. */
+    private static final class ParkedHeavy {
+        boolean social;
+        boolean reader;
+        int tab;
+        Store.Topic topic;
+        boolean trash;
+        boolean boardOpen;
+    }
+
+    private ParkedHeavy parkHeavyForPreview() {
+        ParkedHeavy parked = new ParkedHeavy();
+        parked.social = this.socialWebOpen;
+        parked.reader = this.readerController.readerOpen;
+        parked.tab = this.tab;
+        parked.topic = this.currentTopic;
+        parked.trash = this.trashOpen;
+        parked.boardOpen = this.boardOpen;
+        if (parked.social) {
+            SocialBrowser.rememberSocialPage(this);
+            this.socialWebOpen = false;
+        }
+        if (parked.reader) {
+            this.readerController.readerOpen = false;
+        }
+        return parked;
+    }
+
+    private void restoreParkedHeavy(ParkedHeavy parked) {
+        if (parked == null || (!parked.social && !parked.reader)) {
+            return;
+        }
+        this.tab = parked.tab;
+        this.currentTopic = parked.topic;
+        this.trashOpen = parked.trash;
+        this.boardOpen = parked.boardOpen;
+        this.socialWebOpen = parked.social;
+        if (parked.reader) {
+            this.readerController.readerOpen = true;
+            // força remontar o leitor na mesma página atrás
+            // do hub (readerBuilt=true faria o render sair
+            // sem revelar o leitor de volta)
+            this.readerController.readerBuilt = false;
+        }
+        this.suppressNextTransition = true;
+        render();
+    }
+
     Bitmap liveTabPreviewSnapshot(int tabIndex) {
         if (!this.splashShowing || this.contentFrame == null
                 || this.contentFrame.getWidth() <= 0
                 || this.contentFrame.getHeight() <= 0
-                || this.socialWebOpen
-                || this.readerController.readerOpen
                 || this.viewerController.open
                 || this.selectionMode
                 || this.reorderImagesMode
                 || this.reorderFoldersMode) {
             return null;
         }
-        if (this.tab != tabIndex || this.currentTopic != null
-                || this.trashOpen) {
-            this.suppressNextTransition = true;
-            this.clearSearchState();
-            this.trashOpen = false;
-            this.exitSelection();
-            this.reorderImagesMode = false;
-            this.reorderFoldersMode = false;
-            if (tabIndex == TAB_THEME_STORE) {
-                ThemeStore.resetSection();
+        ParkedHeavy parked = parkHeavyForPreview();
+        try {
+            if (parked.social || parked.reader
+                    || this.tab != tabIndex
+                    || this.currentTopic != null
+                    || this.trashOpen) {
+                this.suppressNextTransition = true;
+                this.clearSearchState();
+                this.trashOpen = false;
+                this.exitSelection();
+                this.reorderImagesMode = false;
+                this.reorderFoldersMode = false;
+                if (tabIndex == TAB_THEME_STORE) {
+                    ThemeStore.resetSection();
+                }
+                this.tab = tabIndex;
+                this.currentTopic = null;
+                if (tabIndex == TAB_BOARD) {
+                    this.boardOpen = false;
+                }
+                render();
             }
-            this.tab = tabIndex;
-            this.currentTopic = null;
-            if (tabIndex == TAB_BOARD) this.boardOpen = false;
-            render();
+            return drawContentFrameSnapshot();
+        } finally {
+            restoreParkedHeavy(parked);
         }
-        return drawContentFrameSnapshot();
     }
 
     /** Segunda foto da mesma tela viva, depois que as
      *  miniaturas carregaram: a prévia troca o retrato
-     *  sem remontar nada. */
+     *  sem remontar nada. Com site/PDF atrás do hub,
+     *  estaciona de novo só para a foto. */
     Bitmap recaptureLiveTabPreview(int tabIndex) {
-        if (!this.splashShowing || this.tab != tabIndex
-                || this.currentTopic != null || this.trashOpen
+        if (!this.splashShowing
+                || this.viewerController.open
+                || this.selectionMode
                 || this.contentFrame == null
                 || this.contentFrame.getWidth() <= 0) {
             return null;
         }
-        return drawContentFrameSnapshot();
+        ParkedHeavy parked = parkHeavyForPreview();
+        try {
+            if (parked.social || parked.reader
+                    || this.tab != tabIndex
+                    || this.currentTopic != null
+                    || this.trashOpen) {
+                this.suppressNextTransition = true;
+                this.trashOpen = false;
+                this.tab = tabIndex;
+                this.currentTopic = null;
+                if (tabIndex == TAB_BOARD) {
+                    this.boardOpen = false;
+                }
+                render();
+            }
+            return drawContentFrameSnapshot();
+        } finally {
+            restoreParkedHeavy(parked);
+        }
     }
 
     private Bitmap drawContentFrameSnapshot() {
