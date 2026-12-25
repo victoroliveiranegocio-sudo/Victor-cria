@@ -18,7 +18,7 @@ final class MenuChromePolicy {
     // (tela total + popup) ou rodape ondulado do video —
     // VICTOR 001 (nomeacao dele: tema/estilo que ele pede
     // para adicionar chama VICTOR + numero, em sequencia):
-    // abas lado a lado, selecionada sobe em bolha e o
+    // abas lado a lado, selecionada sobe crescendo e o
     // recorte ondulado desliza atras dela
     static final int MENU_CURRENT = 0;
     static final int MENU_WAVE_FOOTER = 1;
@@ -116,6 +116,21 @@ final class MenuChromePolicy {
     static float bubbleLift(float t) {
         float u = Math.max(0f, Math.min(1f, t));
         return u * u * (3f - 2f * u);
+    }
+
+    /** Crescimento do icone selecionado do rodape: sem
+     *  borda/circulo atras, o proprio icone cresce do
+     *  tamanho normal ate o de selecao na mesma curva
+     *  suave da subida/recorte (um relogio so). Escala
+     *  da view (GPU), sem recriar bitmap por quadro. */
+    static float waveIconGrowScale(int normalDp,
+            int selectedDp, float t) {
+        if (normalDp <= 0 || selectedDp <= normalDp) {
+            return 1f;
+        }
+        float ratio = Math.min(1.45f,
+                (float) selectedDp / normalDp);
+        return 1f + (ratio - 1f) * bubbleLift(t);
     }
 
     /** Altura do popup enquadrada na tela: margens de cima

@@ -1307,7 +1307,13 @@ must "VICTOR 001 expansao tela inteira" "waveExpandFraction" SplashScreen.java
 must "temas prontos seguem VICTOR 001" "temas prontos acompanham a estetica VICTOR 001" Appearance.java
 must "temas instalados seguem VICTOR 001" "temas instalados acompanham a estetica VICTOR 001" InstalledThemes.java
 must "mockup tema rodape VICTOR 001" "rodape VICTOR 001 do tema" ThemeStore.java
-check "VICTOR 001 sem escala vazando da celula" "setScaleX" WaveMenuBar.java
+must "VICTOR 001 icone cresce sem borda" "waveIconGrowScale" WaveMenuBar.java
+must "VICTOR 001 crescimento regra pura" "waveIconGrowScale" MenuChromePolicy.java
+check "VICTOR 001 sem circulo atras selecionada" "bubbleDrawable" WaveMenuBar.java
+check "previa loja sem circulo selecionada" "drawCircle(bubbleCx" VisualTuningPreview.java
+must "previa livros capas PDF reais" "loadBookThumbInto" TabPreviewContent.java
+must "previa aulas miniaturas reais" "loadLessonThumbInto" TabPreviewContent.java
+must "previa sites favicon real" "SiteFavicons.badgeView" TabPreviewContent.java
 must "previa viva segue secao" "setFocusSection" ThemeStore.java
 must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java
 must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java

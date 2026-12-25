@@ -113,6 +113,22 @@ public final class MenuChromePolicyTest {
                 > MenuChromePolicy.waveBubbleDp(
                         Design.navIconDp(true, 70)),
                 "bolha acompanha o ajuste");
+        // icone selecionado cresce sem borda/circulo:
+        // comeca no tamanho normal, termina maior, meio
+        // do caminho entre os dois, sem salto
+        ok(MenuChromePolicy.waveIconGrowScale(40, 56, 0f)
+                == 1f, "crescimento comeca normal");
+        ok(MenuChromePolicy.waveIconGrowScale(40, 56, 1f)
+                > 1.3f, "crescimento termina maior");
+        float growMid = MenuChromePolicy
+                .waveIconGrowScale(40, 56, 0.5f);
+        ok(growMid > 1f && growMid
+                < MenuChromePolicy.waveIconGrowScale(
+                        40, 56, 1f), "crescimento suave meio");
+        ok(MenuChromePolicy.waveIconGrowScale(56, 40, 1f)
+                == 1f, "sem crescimento invertido");
+        ok(MenuChromePolicy.waveIconGrowScale(10, 100, 1f)
+                <= 1.45f, "crescimento com teto contido");
         System.out.println("MenuChromePolicyTest: " + checks
                 + " checagens ok");
     }

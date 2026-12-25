@@ -17,7 +17,8 @@ import android.widget.TextView;
 /** Estilo de menu VICTOR 001 (rodapé ondulado) (opção da Loja de temas,
  *  padrão atual preservado): rodapé com gradiente de
  *  transparência real, abas lado a lado rolando, a
- *  selecionada sobe em bolha e o recorte ondulado desliza
+ *  selecionada sobe crescendo (sem borda/circulo atras)
+ *  e o recorte ondulado desliza
  *  atrás dela (animação do vídeo de referência), separado
  *  do conteúdo pelas ondulações da tela inicial. Acima do
  *  rodapé fica o conteúdo da aba, com o nome dela no canto
@@ -25,8 +26,8 @@ import android.widget.TextView;
  *  deslizar ate uma aba mostra a previa dela no espaco da
  *  capa e tocar de novo entra expandindo a previa. Trocar
  *  esmaece o conteúdo; voltar a uma aba revela a tela viva
- *  exatamente onde parou. Sem caixas nem bordas: a bolha é
- *  o próprio estilo escolhido. */
+ *  exatamente onde parou. Sem caixas nem bordas: a
+ *  selecao se le pelo icone maior, negrito e destaque. */
 final class WaveMenuBar {
     private WaveMenuBar() { }
 
@@ -59,13 +60,13 @@ final class WaveMenuBar {
     private static int shownTab = -1;
     private static float notchX = -1f;
     private static ValueAnimator animator;
-    private static int bubbleTab = -999;
+    private static int iconTab = -999;
+    private static final java.util.Set<Integer> tintedTabs =
+            new java.util.HashSet<>();
     private static boolean userSliding;
     private static int slideToken;
     private static int prevTab = -999;
     private static int lastLabelTab = -999;
-    private static android.graphics.drawable.GradientDrawable
-            bubbleDrawable;
     // retratos reais das abas visitadas: a previa no espaco
     // da capa mostra o conteudo de verdade da aba, nao um
     // resumo; capturados fora do caminho da animacao
@@ -388,10 +389,12 @@ final class WaveMenuBar {
         signature = "";
     }
 
-    /** Icone do rodape como no video: selecionada branca
-     *  dentro da bolha colorida; as outras em linha/tinta
-     *  escura sobre a barra clara (monocromatico que
-     *  preserva o desenho, pacote instalado incluso). */
+    /** Icone do rodape: selecionada na cor de destaque e
+     *  crescendo ate o tamanho de selecao, sem borda nem
+     *  circulo atras; as outras em linha/tinta escura
+     *  sobre a barra clara (monocromatico que preserva o
+     *  desenho, pacote instalado incluso). O bitmap e o
+     *  mesmo tamanho normal — quem cresce e a view. */
     private static void applyWaveIcon(MainActivity host,
             Button btn, String glyph, int iconDp,
             boolean selected) {
@@ -410,7 +413,7 @@ final class WaveMenuBar {
         Canvas canvas = new Canvas(bmp);
         icon.setBounds(0, 0, sizePx, sizePx);
         icon.draw(canvas);
-        int tint = selected ? 0xFFFFFFFF
+        int tint = selected ? Ui.ACCENT
                 : ColorUtil.blend(0xFF3A3F4A, Ui.ACCENT, 0.35f);
         android.graphics.Bitmap tinted = android.graphics
                 .Bitmap.createBitmap(sizePx, sizePx,
@@ -439,7 +442,8 @@ final class WaveMenuBar {
         row.removeAllViews();
         buttons.clear();
         labels.clear();
-        bubbleTab = -999;
+        iconTab = -999;
+        tintedTabs.clear();
         prevTab = -999;
         notchX = -1f;
         java.util.List<Integer> order =
@@ -668,40 +672,54 @@ final class WaveMenuBar {
             Button btn = e.getValue();
             // so a que entra sobe e a que sai desce, no
             // mesmo relogio; as outras ficam assentadas
-            float up = sel ? lift : was ? 1f - lift : 0f;
+            // quem estava crescida e nao e mais a selecao
+            // encolhe junto, mesmo se a troca anterior foi
+            // interrompida no meio
+            boolean shrinking = was
+                    || (!sel && tintedTabs.contains(
+                            e.getKey()));
+            float up = sel ? lift
+                    : shrinking ? 1f - lift : 0f;
             btn.setTranslationY(-host.dp(LIFT_DP) * up);
-            if (sel && bubbleTab != tab) {
-                bubbleTab = tab;
-                bubbleDrawable = new android.graphics.drawable
-                        .GradientDrawable();
-                bubbleDrawable.setShape(android.graphics
-                        .drawable.GradientDrawable.OVAL);
-                bubbleDrawable.setColor(Ui.ACCENT);
-                btn.setBackground(bubbleDrawable);
+            // crescimento sincronizado no mesmo relogio da
+            // subida/recorte: escala da view (GPU), sem
+            // borda/circulo atras e sem trocar o bitmap
+            // por um maior de corte seco (era a troca sem
+            // animacao que ele apontou)
+            int normalDp = MenuChromePolicy.waveIconDp(
+                    false, Design.navIconDp(false,
+                            Appearance.navIconPercent),
+                    selectedReqDp());
+            int selDp = MenuChromePolicy.waveIconDp(true,
+                    selectedReqDp(), selectedReqDp());
+            float grow = MenuChromePolicy
+                    .waveIconGrowScale(normalDp, selDp, up);
+            btn.setScaleX(grow);
+            btn.setScaleY(grow);
+            if (sel && iconTab != tab) {
+                iconTab = tab;
+                tintedTabs.add(tab);
+                btn.setBackground(UiChrome.iconOnlyBg());
                 applyWaveIcon(host, btn,
                         tab == MenuChromePolicy.WAVE_HOME
                                 ? "\uD83C\uDFE0"
                                 : TabLabels.TAB_LABELS[tab],
-                        MenuChromePolicy.waveIconDp(true,
-                                selectedReqDp(),
-                                selectedReqDp()),
-                        true);
+                        normalDp, true);
             }
-            if (sel && bubbleDrawable != null) {
-                bubbleDrawable.setAlpha(Math.round(
-                        255f * Math.max(0.25f, lift)));
+            if (!sel && e.getKey() == iconTab && lift >= 1f) {
+                iconTab = tab;
             }
-            if (was && lift >= 1f) {
+            if (shrinking && lift >= 1f) {
+                tintedTabs.remove(e.getKey());
+                btn.setScaleX(1f);
+                btn.setScaleY(1f);
+                btn.setTranslationY(0f);
                 btn.setBackground(UiChrome.iconOnlyBg());
                 applyWaveIcon(host, btn,
                         e.getKey() == MenuChromePolicy.WAVE_HOME
                                 ? "\uD83C\uDFE0"
                                 : TabLabels.TAB_LABELS[e.getKey()],
-                        MenuChromePolicy.waveIconDp(false,
-                                Design.navIconDp(false,
-                                        Appearance.navIconPercent),
-                                selectedReqDp()),
-                        false);
+                        normalDp, false);
             }
             if (lastLabelTab == tab && lift < 1f) continue;
             btn.setContentDescription(

@@ -821,21 +821,23 @@ final class VisualTuningPreview extends View {
                 bubbleCx = pad + stepW * (wavePrev
                         - wavePrev * waveT) + stepW / 2f;
             }
-            float bubbleCy = barY + barH - 7.2f * unit;
-            paint.setColor(accent);
-            canvasRef.drawCircle(bubbleCx, bubbleCy,
-                    bubbleMini / 2f, paint);
+            // sem borda/circulo atras da selecionada: o
+            // proprio icone cresce ate o tamanho de
+            // selecao, como no rodape real
             for (int i = 0; i < waveGlyphs.length; i++) {
                 float cx = pad + stepW * i + stepW / 2f;
                 float lift = i == waveSel ? waveT
                         : i == wavePrev ? 1f - waveT : 0f;
                 float waveCy = barY + barH - 4.6f * unit
                         - 2.6f * unit * lift;
-                int shown = MenuChromePolicy.waveIconDp(
-                        i == waveSel,
-                        Design.navIconDp(i == waveSel,
-                                navPercent),
-                        selReq);
+                int normalShown = MenuChromePolicy.waveIconDp(
+                        false, Design.navIconDp(false,
+                                navPercent), selReq);
+                int selShown = MenuChromePolicy.waveIconDp(
+                        true, selReq, selReq);
+                float shown = normalShown
+                        + (selShown - normalShown)
+                        * MenuChromePolicy.bubbleLift(lift);
                 icon(waveGlyphs[i], cx, waveCy,
                         bubbleMini / unit * 3.6f
                                 * shown / bubble);

@@ -470,7 +470,7 @@ final class ThemeStore {
     /** Estilo do menu: dimensao mesclavel — atual (tela
      *  total + popup) ou VICTOR 001, rodape ondulado com
      *  gradiente de transparencia real, abas lado a lado e
-     *  a selecionada subindo em bolha com o recorte
+     *  a selecionada subindo e crescendo sem borda, com o recorte
      *  deslizando atras. Previa ao vivo a esquerda mostra
      *  o rodape no estilo escolhido; vale na hora. */
     private static void buildMenuStyle(MainActivity host,

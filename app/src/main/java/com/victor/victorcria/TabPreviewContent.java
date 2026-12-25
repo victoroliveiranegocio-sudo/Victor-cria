@@ -140,6 +140,148 @@ final class TabPreviewContent {
         return grid;
     }
 
+    /** Celula de miniatura real (capa de PDF, aula,
+     *  imagem) com cantos arredondados, preenchendo a
+     *  grade — previa nunca e so pontinho colorido. */
+    private static FrameLayout thumbCell(MainActivity host) {
+        FrameLayout cell = new FrameLayout(host);
+        cell.setBackgroundColor(Ui.SURFACE_ALT);
+        cell.setClipToOutline(true);
+        cell.setOutlineProvider(
+                new android.view.ViewOutlineProvider() {
+                    @Override public void getOutline(View v,
+                            android.graphics.Outline o) {
+                        o.setRoundRect(0, 0, v.getWidth(),
+                                v.getHeight(), host.dp(14));
+                    }
+                });
+        return cell;
+    }
+
+    private static View cellGrid(MainActivity host,
+            java.util.List<View> cells, int cols, int rows) {
+        LinearLayout grid = new LinearLayout(host);
+        grid.setOrientation(1);
+        for (int r = 0; r < rows; r++) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            for (int c = 0; c < cols; c++) {
+                int idx = r * cols + c;
+                View cell = cells.isEmpty()
+                        ? thumbCell(host)
+                        : cells.get(idx % cells.size());
+                // celula repetida nao pode ter dois pais:
+                // nas repeticoes entra uma copia vazia com
+                // a mesma superficie
+                if (cell.getParent() != null) {
+                    cell = thumbCell(host);
+                }
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(0, -1, 1f);
+                if (c > 0) lp.leftMargin = host.dp(8);
+                row.addView(cell, lp);
+            }
+            LinearLayout.LayoutParams rlp =
+                    new LinearLayout.LayoutParams(-1, 0, 1f);
+            if (r > 0) rlp.topMargin = host.dp(8);
+            grid.addView(row, rlp);
+        }
+        return grid;
+    }
+
+    /** Capas reais dos PDFs (primeira pagina), pelo
+     *  mesmo carregador da grade de Livros. */
+    private static View bookGrid(MainActivity host,
+            Store s) {
+        java.util.List<View> cells =
+                new java.util.ArrayList<>();
+        for (int i = 0; i < 6 && !s.books.isEmpty(); i++) {
+            Store.Book b = s.books.get(i % s.books.size());
+            FrameLayout cell = thumbCell(host);
+            ImageView iv = new ImageView(host);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cell.addView(iv, new FrameLayout.LayoutParams(
+                    -1, -1));
+            TextView ph = host.text(
+                    b.title == null ? "PDF" : b.title,
+                    13f, Ui.TEXT_DIM, true);
+            ph.setGravity(Gravity.CENTER);
+            ph.setPadding(host.dp(8), host.dp(8),
+                    host.dp(8), host.dp(8));
+            cell.addView(ph, new FrameLayout.LayoutParams(
+                    -1, -1));
+            host.loadBookThumbInto(iv, ph, b);
+            cells.add(cell);
+        }
+        return cellGrid(host, cells, 3, 2);
+    }
+
+    /** Miniaturas reais das aulas favoritas (YouTube),
+     *  pelo mesmo carregador da aba Aulas. */
+    private static View lessonGrid(MainActivity host,
+            Store s) {
+        java.util.List<View> cells =
+                new java.util.ArrayList<>();
+        for (int i = 0; i < 6
+                && !s.favoriteLessons.isEmpty(); i++) {
+            Store.FavoriteLesson f = s.favoriteLessons
+                    .get(i % s.favoriteLessons.size());
+            FrameLayout cell = thumbCell(host);
+            ImageView iv = new ImageView(host);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cell.addView(iv, new FrameLayout.LayoutParams(
+                    -1, -1));
+            host.lessonsController.loadLessonThumbInto(iv,
+                    LessonConvert.videoFromFavorite(f));
+            cells.add(cell);
+        }
+        return cellGrid(host, cells, 3, 2);
+    }
+
+    /** Linhas de sites com o favicon real de cada um. */
+    private static View siteRows(MainActivity host,
+            Store s) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(1);
+        int n = Math.max(1,
+                Math.min(5, s.socialLinks.size()));
+        for (int i = 0; i < n; i++) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            if (s.socialLinks.isEmpty()) {
+                row.addView(host.text(
+                        "Ainda nada aqui", 16f,
+                        Ui.TEXT, true));
+            } else {
+                Store.SocialLink l = s.socialLinks.get(i);
+                row.addView(SiteFavicons.badgeView(
+                        host, l.url, l.name, 44));
+                LinearLayout texts = new LinearLayout(host);
+                texts.setOrientation(1);
+                texts.setPadding(host.dp(12), 0, 0, 0);
+                TextView t = host.text(l.name, 16f,
+                        Ui.TEXT, true);
+                t.setMaxLines(1);
+                t.setEllipsize(android.text.TextUtils
+                        .TruncateAt.END);
+                texts.addView(t);
+                TextView u = host.text(l.url, 12.5f,
+                        Ui.TEXT_DIM, false);
+                u.setMaxLines(1);
+                u.setEllipsize(android.text.TextUtils
+                        .TruncateAt.END);
+                texts.addView(u);
+                row.addView(texts,
+                        new LinearLayout.LayoutParams(
+                                0, -2, 1f));
+            }
+            box.addView(row,
+                    new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
+        return box;
+    }
+
     private static View row(MainActivity host, String title,
             String sub, int dot) {
         LinearLayout row = new LinearLayout(host);
@@ -247,6 +389,9 @@ final class TabPreviewContent {
                 return box;
             }
             case MainActivity.TAB_BOOKS: {
+                // capas reais dos PDFs preenchendo a
+                // previa, titulos embaixo (antes era so
+                // pontinho + titulo, sem conteudo)
                 java.util.List<String[]> items =
                         new java.util.ArrayList<>();
                 for (Store.Book b : s.books) {
@@ -255,7 +400,15 @@ final class TabPreviewContent {
                                     ? b.pageCount + " páginas"
                                     : "PDF"});
                 }
-                return rows(host, items);
+                LinearLayout box = new LinearLayout(host);
+                box.setOrientation(1);
+                box.addView(bookGrid(host, s),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 2.2f));
+                box.addView(rows(host, items),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 1.3f));
+                return box;
             }
             case MainActivity.TAB_LESSONS: {
                 java.util.List<String[]> items =
@@ -268,7 +421,17 @@ final class TabPreviewContent {
                     items.add(new String[]{it.title,
                             "Estudando"});
                 }
-                return rows(host, items);
+                LinearLayout box = new LinearLayout(host);
+                box.setOrientation(1);
+                if (!s.favoriteLessons.isEmpty()) {
+                    box.addView(lessonGrid(host, s),
+                            new LinearLayout.LayoutParams(
+                                    -1, 0, 2.2f));
+                }
+                box.addView(rows(host, items),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 1.3f));
+                return box;
             }
             case MainActivity.TAB_COLORS: {
                 LinearLayout box = new LinearLayout(host);
@@ -323,14 +486,8 @@ final class TabPreviewContent {
                         new LinearLayout.LayoutParams(-1, 0, 2f));
                 return box;
             }
-            case MainActivity.TAB_HISTORY: {
-                java.util.List<String[]> items =
-                        new java.util.ArrayList<>();
-                for (Store.SocialLink l : s.socialLinks) {
-                    items.add(new String[]{l.name, l.url});
-                }
-                return rows(host, items);
-            }
+            case MainActivity.TAB_HISTORY:
+                return siteRows(host, s);
             case MainActivity.TAB_THEME_STORE: {
                 LinearLayout box = new LinearLayout(host);
                 box.setOrientation(1);
@@ -369,7 +526,16 @@ final class TabPreviewContent {
                         "Cópia na nuvem"});
                 items.add(new String[]{"Restaurar",
                         "Importar backup salvo"});
-                return rows(host, items);
+                LinearLayout box = new LinearLayout(host);
+                box.setOrientation(1);
+                box.addView(imageGrid(host, allImages(s),
+                        4, 1),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 1f));
+                box.addView(rows(host, items),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 2f));
+                return box;
             }
             default: {
                 java.util.List<String[]> items =
@@ -377,7 +543,16 @@ final class TabPreviewContent {
                 items.add(new String[]{
                         TabLabels.tabName(tab),
                         "Toque de novo no ícone para entrar"});
-                return rows(host, items);
+                LinearLayout box = new LinearLayout(host);
+                box.setOrientation(1);
+                box.addView(imageGrid(host, allImages(s),
+                        3, 2),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 2.2f));
+                box.addView(rows(host, items),
+                        new LinearLayout.LayoutParams(
+                                -1, 0, 1.3f));
+                return box;
             }
         }
     }

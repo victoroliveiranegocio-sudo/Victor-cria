@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.3
+- Ícone selecionado cresce sem borda; prévia de Livros
+  com capas reais dos PDFs e miniaturas nas outras abas.
+
 ## 3.45.2
 - Rodapé responde na hora; prévia mostra conteúdo real
   de cada aba preenchendo a capa.
