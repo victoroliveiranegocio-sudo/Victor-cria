@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.8
+- Rodapé se oculta rolando para baixo e retorna por
+  movimento ou botão no canto inferior esquerdo.
+
 ## 3.45.7
 - Rolagens otimizadas em todo o app sem mudar o visual.
 

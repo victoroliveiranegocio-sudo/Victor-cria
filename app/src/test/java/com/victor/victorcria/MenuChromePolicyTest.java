@@ -65,6 +65,22 @@ public final class MenuChromePolicyTest {
                 false, false), "rodape some em site/PDF/imagem");
         ok(!MenuChromePolicy.waveBarVisible(0, false, false,
                 false, false), "estilo atual sem rodape");
+        ok(MenuChromePolicy.waveFooterScrollAction(
+                false, 40, 28)
+                == MenuChromePolicy.WAVE_FOOTER_HIDE,
+                "rolar para baixo oculta rodape");
+        ok(MenuChromePolicy.waveFooterScrollAction(
+                false, 10, 28)
+                == MenuChromePolicy.WAVE_FOOTER_KEEP,
+                "rolagem curta mantem rodape");
+        ok(MenuChromePolicy.waveFooterScrollAction(
+                true, -40, 28)
+                == MenuChromePolicy.WAVE_FOOTER_SHOW,
+                "rolar para cima retorna rodape");
+        ok(MenuChromePolicy.waveFooterScrollAction(
+                true, 40, 28)
+                == MenuChromePolicy.WAVE_FOOTER_KEEP,
+                "oculto segue oculto descendo");
         ok(MenuChromePolicy.footerGradientAlpha(0f) == 0,
                 "gradiente transparente no topo");
         ok(MenuChromePolicy.footerGradientAlpha(1f) == 235,

@@ -51,6 +51,27 @@ final class MenuChromePolicy {
     static final int WAVE_TAP_SWITCH = 2;
     static final int WAVE_TAP_HOME = 3;
 
+    // Rodape ocultavel (pedido dele 25/12): rolando o
+    // conteudo para baixo, o rodape se oculta para nao
+    // esconder funcoes atras dele; retorna rolando para
+    // cima (movimento) ou pelo botao de retorno no canto
+    // inferior esquerdo. dy > 0 = conteudo subindo.
+    static final int WAVE_FOOTER_KEEP = 0;
+    static final int WAVE_FOOTER_HIDE = 1;
+    static final int WAVE_FOOTER_SHOW = 2;
+
+    static int waveFooterScrollAction(boolean hidden,
+            int accumulatedDyPx, int thresholdPx) {
+        int limit = Math.max(1, thresholdPx);
+        if (!hidden && accumulatedDyPx >= limit) {
+            return WAVE_FOOTER_HIDE;
+        }
+        if (hidden && accumulatedDyPx <= -limit) {
+            return WAVE_FOOTER_SHOW;
+        }
+        return WAVE_FOOTER_KEEP;
+    }
+
     static int waveSelected(boolean splash, int tab,
             int previewTab) {
         if (!splash) return tab;

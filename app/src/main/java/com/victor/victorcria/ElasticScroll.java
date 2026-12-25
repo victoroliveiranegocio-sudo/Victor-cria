@@ -358,6 +358,8 @@ final class ElasticTracker {
 }
 
 class ElasticScrollView extends ScrollView {
+    private boolean contentTouching;
+    private long lastContentTouchMs;
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_VERTICAL_CHILD);
     private final Elastic.FadeVeil topVeil = new Elastic.FadeVeil();
     private int topFadePx;
@@ -369,6 +371,15 @@ class ElasticScrollView extends ScrollView {
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
         super.onScrollChanged(l, t, oldl, oldt);
         Elastic.markScrolling();
+        // rodape VICTOR 001 oculta/retorna pela rolagem:
+        // so pelo movimento do dedo/embalo, nunca pela
+        // restauracao de posicao ao voltar a aba
+        if ((contentTouching || System.currentTimeMillis()
+                        - lastContentTouchMs < 1200L)
+                && getContext() instanceof MainActivity) {
+            WaveMenuBar.onContentScroll(
+                    (MainActivity) getContext(), t - oldt);
+        }
     }
 
     @Override
@@ -402,6 +413,10 @@ class ElasticScrollView extends ScrollView {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        int act = event.getActionMasked();
+        contentTouching = act != MotionEvent.ACTION_UP
+                && act != MotionEvent.ACTION_CANCEL;
+        lastContentTouchMs = System.currentTimeMillis();
         if (restoreGateCallback != null) {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 Runnable cb = restoreGateCallback;
@@ -503,10 +518,13 @@ class ElasticHorizontalScrollView extends HorizontalScrollView {
 }
 
 class ElasticGridView extends GridView {
+    private boolean contentTouching;
+    private long lastContentTouchMs;
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_VERTICAL_GRID);
     private final Elastic.FadeVeil topVeil = new Elastic.FadeVeil();
     private int topFadePx;
     private long lastGridPos = Long.MIN_VALUE;
+    private int lastGridScrollPx = Integer.MIN_VALUE;
 
     /** Esmaecimento do topo sob barra fixa, sem fading edge. */
     void setTopFadePx(int px) { topFadePx = Math.max(0, px); }
@@ -522,6 +540,23 @@ class ElasticGridView extends GridView {
             if (pos != lastGridPos) {
                 lastGridPos = pos;
                 Elastic.markScrolling();
+                // grade tambem oculta/retorna o rodape
+                int cellH = Math.max(1,
+                        getChildAt(0).getHeight());
+                int scrollPx = getFirstVisiblePosition()
+                        * cellH - getChildAt(0).getTop();
+                if (lastGridScrollPx != Integer.MIN_VALUE
+                        && (contentTouching
+                                || System.currentTimeMillis()
+                                        - lastContentTouchMs
+                                                < 1200L)
+                        && getContext()
+                                instanceof MainActivity) {
+                    WaveMenuBar.onContentScroll(
+                            (MainActivity) getContext(),
+                            scrollPx - lastGridScrollPx);
+                }
+                lastGridScrollPx = scrollPx;
             }
         }
         if (topFadePx <= 0 || getChildCount() == 0) return;
@@ -550,6 +585,10 @@ class ElasticGridView extends GridView {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        int act = event.getActionMasked();
+        contentTouching = act != MotionEvent.ACTION_UP
+                && act != MotionEvent.ACTION_CANCEL;
+        lastContentTouchMs = System.currentTimeMillis();
         if (restoreGateCallback != null) {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 Runnable cb = restoreGateCallback;

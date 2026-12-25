@@ -48,6 +48,11 @@ final class WaveMenuBar {
     }
 
     private static FrameLayout bar;
+    private static Button returnBtn;
+    private static boolean footerHidden;
+    private static boolean footerAnimating;
+    private static int scrollAccumPx;
+    private static int lastContentTab = -999;
     private static TextView title;
     private static HorizontalScrollView scroll;
     private static LinearLayout row;
@@ -232,7 +237,18 @@ final class WaveMenuBar {
         Appearance.load(host);
         boolean show = visible(host);
         if (!show) {
-            if (bar != null) bar.setVisibility(View.GONE);
+            footerHidden = false;
+            scrollAccumPx = 0;
+            lastContentTab = -999;
+            if (bar != null) {
+                bar.animate().cancel();
+                bar.setTranslationY(0f);
+                bar.setAlpha(1f);
+                bar.setVisibility(View.GONE);
+            }
+            if (returnBtn != null) {
+                returnBtn.setVisibility(View.GONE);
+            }
             if (title != null) title.setVisibility(View.GONE);
             if (host.contentFrame.getPaddingBottom() != 0) {
                 host.contentFrame.setPadding(0, 0, 0, 0);
@@ -241,6 +257,22 @@ final class WaveMenuBar {
             return;
         }
         ensureBuilt(host);
+        // hero e troca de aba: rodape sempre de volta
+        // (ocultar so vale dentro da aba em uso)
+        if (host.splashShowing) {
+            footerHidden = false;
+            scrollAccumPx = 0;
+            lastContentTab = -999;
+        } else if (lastContentTab != host.tab) {
+            footerHidden = false;
+            scrollAccumPx = 0;
+            lastContentTab = host.tab;
+        }
+        if (!footerAnimating) {
+            bar.setTranslationY(footerHidden
+                    ? host.dp(barHeightDp()) : 0f);
+            bar.setAlpha(footerHidden ? 0f : 1f);
+        }
         String sig = MainMenuViews.menuOrder(host).toString()
                 + "|" + Appearance.navIconPercent
                 + "|" + Ui.BG + "|" + Ui.SURFACE + "|" + Ui.ACCENT
@@ -251,7 +283,16 @@ final class WaveMenuBar {
             rebuild(host);
             shownTab = -1;
         }
-        bar.setVisibility(View.VISIBLE);
+        bar.setVisibility(footerHidden && !footerAnimating
+                ? View.INVISIBLE : View.VISIBLE);
+        // botao de retorno no canto inferior esquerdo:
+        // so aparece com o rodape oculto, sem duplicar
+        // funcao (some assim que o rodape volta)
+        returnBtn.setVisibility(footerHidden
+                && !host.splashShowing
+                ? View.VISIBLE : View.GONE);
+        returnBtn.setTextColor(Ui.ACCENT);
+        returnBtn.setElevation(host.dp(13));
         // tela inicial tem elevacao 32: sem passar dela o
         // rodape nascia atras do hero e sumia na abertura;
         // dentro da aba fica abaixo do popup de submenus
@@ -268,7 +309,9 @@ final class WaveMenuBar {
         title.setText(TabLabels.tabName(host.tab));
         title.setTextColor(UiChrome.adaptiveInk(host, false));
         title.setTypeface(Appearance.typeface(true));
-        int pad = host.splashShowing ? 0
+        // oculto, o respiro sai junto: as funcoes que
+        // ficavam atras do rodape aparecem por inteiro
+        int pad = host.splashShowing || footerHidden ? 0
                 : host.dp(barHeightDp());
         FrameLayout.LayoutParams barLp =
                 (FrameLayout.LayoutParams) bar.getLayoutParams();
@@ -282,6 +325,7 @@ final class WaveMenuBar {
             host.contentFrame.setPadding(0, 0, 0, pad);
         }
         bar.bringToFront();
+        returnBtn.bringToFront();
         title.bringToFront();
         // mini player/mascote continuam acima do rodape
         if (host.miniPlayerView != null
@@ -311,6 +355,94 @@ final class WaveMenuBar {
                 host.wavePreviewTab);
         select(host, sel, shownTab != -1 && shownTab != sel);
         shownTab = sel;
+    }
+
+    /** Rolagem vertical do conteudo (ElasticScroll):
+     *  para baixo oculta o rodape que escondia funcoes,
+     *  para cima ele retorna pelo movimento. */
+    static void onContentScroll(MainActivity host, int dy) {
+        if (host == null || bar == null || dy == 0
+                || host.splashShowing || !visible(host)) {
+            return;
+        }
+        if ((scrollAccumPx > 0) != (dy > 0)) {
+            scrollAccumPx = dy;
+        } else {
+            scrollAccumPx += dy;
+        }
+        int action = MenuChromePolicy
+                .waveFooterScrollAction(footerHidden,
+                        scrollAccumPx, host.dp(28));
+        if (action == MenuChromePolicy.WAVE_FOOTER_HIDE) {
+            scrollAccumPx = 0;
+            hideFooter(host);
+        } else if (action
+                == MenuChromePolicy.WAVE_FOOTER_SHOW) {
+            scrollAccumPx = 0;
+            showFooter(host);
+        }
+    }
+
+    private static void hideFooter(MainActivity host) {
+        if (footerHidden || bar == null) return;
+        footerHidden = true;
+        if (host.contentFrame.getPaddingBottom() != 0) {
+            host.contentFrame.setPadding(0, 0, 0, 0);
+        }
+        returnBtn.setVisibility(View.VISIBLE);
+        returnBtn.bringToFront();
+        if (host.mainMenuOverlay != null) {
+            host.mainMenuOverlay.bringToFront();
+        }
+        bar.animate().cancel();
+        if (!TransitionAnim.enabled(host)) {
+            bar.setTranslationY(host.dp(barHeightDp()));
+            bar.setAlpha(0f);
+            bar.setVisibility(View.INVISIBLE);
+            return;
+        }
+        footerAnimating = true;
+        bar.setVisibility(View.VISIBLE);
+        bar.animate()
+                .translationY(host.dp(barHeightDp()))
+                .alpha(0f)
+                .setDuration(Motion.duration(260L))
+                .setInterpolator(MotionCurves.OUT)
+                .withEndAction(() -> {
+                    footerAnimating = false;
+                    if (footerHidden) {
+                        bar.setVisibility(View.INVISIBLE);
+                    }
+                })
+                .start();
+    }
+
+    private static void showFooter(MainActivity host) {
+        if (!footerHidden || bar == null) return;
+        footerHidden = false;
+        scrollAccumPx = 0;
+        returnBtn.setVisibility(View.GONE);
+        if (!host.splashShowing) {
+            int pad = host.dp(barHeightDp());
+            if (host.contentFrame.getPaddingBottom() != pad) {
+                host.contentFrame.setPadding(0, 0, 0, pad);
+            }
+        }
+        bar.animate().cancel();
+        bar.setVisibility(View.VISIBLE);
+        if (!TransitionAnim.enabled(host)) {
+            bar.setTranslationY(0f);
+            bar.setAlpha(1f);
+            return;
+        }
+        footerAnimating = true;
+        bar.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(Motion.duration(260L))
+                .setInterpolator(MotionCurves.OUT)
+                .withEndAction(() -> footerAnimating = false)
+                .start();
     }
 
     private static void ensureBuilt(MainActivity host) {
@@ -379,6 +511,20 @@ final class WaveMenuBar {
         FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
                 -1, host.dp(barHeightDp()), Gravity.BOTTOM);
         host.root.addView(bar, barLp);
+        // retorno do rodape oculto: canto inferior
+        // esquerdo, so icone solto (sem caixa/borda)
+        returnBtn = host.bigButton("\u2303", false);
+        returnBtn.setTag("vc-wave-return");
+        returnBtn.setBackground(UiChrome.iconOnlyBg());
+        returnBtn.setContentDescription("Mostrar rodap\u00E9");
+        returnBtn.setVisibility(View.GONE);
+        returnBtn.setOnClickListener(v -> showFooter(host));
+        FrameLayout.LayoutParams returnLp =
+                new FrameLayout.LayoutParams(
+                        host.dp(52), host.dp(52),
+                        Gravity.BOTTOM | Gravity.START);
+        returnLp.setMargins(host.dp(14), 0, 0, host.dp(14));
+        host.root.addView(returnBtn, returnLp);
         title = host.text("", 19.0f, Ui.TEXT, true);
         title.setTag("vc-wave-title");
         FrameLayout.LayoutParams titleLp =
