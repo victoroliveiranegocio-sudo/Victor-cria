@@ -110,7 +110,8 @@ final class ThemeApplier {
     }
 
     static void refreshFloating(MainActivity host) {
-        if (host.root != null) host.root.setBackground(host.screenBg());
+        // raiz solida (overdraw): fundo real e o da tela
+        if (host.root != null) host.root.setBackgroundColor(Ui.BG);
         if (host.miniPlayerExpanded != null)
             host.miniPlayerExpanded.setBackground(glassGradient(host, Ui.SURFACE, 24, 242));
         if (host.miniPlayerPill != null)

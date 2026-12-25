@@ -15,7 +15,7 @@ package com.victor.victorcria;
  */
 final class CacheLimits {
     static final int MB = 1024 * 1024;
-    static final int THUMB_BYTES = 27 * MB;
+    static final int THUMB_BYTES = 64 * MB;
     static final int PDF_BYTES = 64 * MB;
     static final int BOARD_BYTES = 28 * MB;
     static final int COVER_BYTES = 4 * MB;

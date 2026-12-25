@@ -14,8 +14,8 @@ android {
         applicationId 'com.victor.victorcria.novo'
         minSdk 26
         targetSdk 34
-        versionCode 318
-        versionName '3.45.6'
+        versionCode 319
+        versionName '3.45.7'
     }
     signingConfigs {
         release {

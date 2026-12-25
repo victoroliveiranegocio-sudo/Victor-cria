@@ -112,7 +112,6 @@ check "trocar tema não perde imagem de fundo" 'putBoolean("theme_photo", false)
 must "PDF em faixa de páginas sem composto" "setPageStrip" ReaderController.java
 must "PDF sem encaixe ao soltar zoom" "fitMatrixPreservingCenter" ZoomImageView.java
 must "capa de pasta recortada no desenho" "CoverStripLayout" FolderAdapter.java
-check "capa de pasta sem clipToOutline" "setClipToOutline" FolderAdapter.java
 check "miniatura sem clipToOutline" "setClipToOutline" ImageGridAdapter.java
 must "PDF avanço com deslocamento exato entre faixas" "pendingReaderOldOffset" ReaderController.java
 check "PDF sem shift pela página anterior (repetia página)" "readerPrevSize + (this.readerPrevSize" ReaderController.java
@@ -1331,6 +1330,23 @@ must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.
 must "rodape acompanha dedo na hora" "dedo deslizando" WaveMenuBar.java
 must "previa troca sem espera metade" "troca na hora, sem esperar metade" SplashScreen.java
 must "retrato nao invalida a cada sync" "captureScheduledTab" WaveMenuBar.java
+# rolagem otimizada em todo o app (2026-12-25): sem saveLayer
+# de fading edge, sem clipPath por celula, fundos assados,
+# previa viva pausada durante a rolagem, sem overdraw na raiz
+check "sem fading edge cabecalho" "FadingEdgeEnabled" HeaderScreenLayout.java
+check "sem fading edge perfil" "FadingEdgeEnabled" ProfileTab.java
+must "veu topo rolavel barato" "setTopFadePx" ElasticScroll.java
+must "veu lateral rolavel barato" "setSideFadePx" ElasticScroll.java
+must "rolagem marca atividade" "markScrolling" ElasticScroll.java
+must "previa viva pausa rolando" "scrollingRecently" VisualTuningPreview.java
+check "miniatura sem clipPath por quadro" "canvas.clipPath" GradientImageView.java
+must "miniatura cantos assados" "cantos arredondados assados" GradientImageView.java
+check "capa pasta sem clipPath por quadro" "canvas.clipPath" FolderAdapter.java
+must "capa pasta recorte outline" "setClipToOutline" FolderAdapter.java
+must "estampa fundo assada cache" "BAKE_CACHE" ThemeBackdrop.java
+must "vidro popup assado cache" "GLASS_CACHE" UiChrome.java
+must "cache miniaturas folgado" "heapMb / 6" MainActivity.java
+must "raiz solida sem overdraw" "raiz so cor solida" MainActivity.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

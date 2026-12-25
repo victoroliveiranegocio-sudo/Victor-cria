@@ -1329,7 +1329,23 @@ final class UiChrome {
         private final int[] blends;
         private final float strokePx;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint blitPaint = new Paint(
+                Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private int alpha = 255;
+
+        /** Vidro assado em bitmap (mesma tecnica da superficie
+         *  reflexiva): rolar a lista dentro do popup nao
+         *  redesenha gradiente + brilho + clip a cada quadro. */
+        private static final java.util.LinkedHashMap<Long,
+                android.graphics.Bitmap> GLASS_CACHE =
+                new java.util.LinkedHashMap<Long,
+                        android.graphics.Bitmap>(16, 0.75f, true) {
+                    @Override protected boolean removeEldestEntry(
+                            java.util.Map.Entry<Long,
+                                    android.graphics.Bitmap> e) {
+                        return size() > 32;
+                    }
+                };
 
         GlassPopupDrawable(float radiusPx, int base,
                 int[] blends, float strokePx) {
@@ -1347,10 +1363,45 @@ final class UiChrome {
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
+            int bakeW = BlendedPopupDrawable.bakeDim(b.width());
+            int bakeH = BlendedPopupDrawable.bakeDim(b.height());
+            long key = bakeW * 1000003L + bakeH;
+            key = key * 1000003L + base;
+            key = key * 31L + Math.round(radiusPx
+                    * bakeW / Math.max(1, b.width()));
+            key = key * 31L + Math.round(strokePx);
+            for (int c : blends) key = key * 1000003L + c;
+            key = key * 1000003L + Ui.ACCENT;
+            android.graphics.Bitmap bmp;
+            synchronized (GLASS_CACHE) { bmp = GLASS_CACHE.get(key); }
+            if (bmp == null || bmp.isRecycled()) {
+                bmp = android.graphics.Bitmap.createBitmap(
+                        bakeW, bakeH,
+                        android.graphics.Bitmap.Config.ARGB_8888);
+                int saved = alpha;
+                alpha = 255;
+                try {
+                    drawContent(new Canvas(bmp),
+                            new Rect(0, 0, bakeW, bakeH),
+                            radiusPx * bakeW
+                                    / Math.max(1, b.width()));
+                } finally {
+                    alpha = saved;
+                }
+                synchronized (GLASS_CACHE) {
+                    GLASS_CACHE.put(key, bmp);
+                }
+            }
+            blitPaint.setAlpha(alpha);
+            canvas.drawBitmap(bmp, null, b, blitPaint);
+        }
+
+        private void drawContent(Canvas canvas, Rect b,
+                float bakeRadiusPx) {
             float w = b.width(), h = b.height();
             RectF rect = new RectF(b);
             Path clip = new Path();
-            clip.addRoundRect(rect, radiusPx, radiusPx,
+            clip.addRoundRect(rect, bakeRadiusPx, bakeRadiusPx,
                     Path.Direction.CW);
             canvas.save();
             canvas.clipPath(clip);
@@ -1388,8 +1439,8 @@ final class UiChrome {
                     Ui.ACCENT, 0.18f));
             paint.setAlpha(Math.round(alpha * 0.62f));
             canvas.drawRoundRect(edge,
-                    Math.max(0f, radiusPx - inset),
-                    Math.max(0f, radiusPx - inset), paint);
+                    Math.max(0f, bakeRadiusPx - inset),
+                    Math.max(0f, bakeRadiusPx - inset), paint);
             paint.setAlpha(255);
         }
 

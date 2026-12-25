@@ -1,6 +1,10 @@
 package com.victor.victorcria;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -22,6 +26,73 @@ import android.widget.ScrollView;
  */
 final class Elastic {
     private Elastic() {
+    }
+
+    /** Ultimo instante em que alguma rolagem do app se moveu.
+     *  Animacoes decorativas (previa viva da Loja) pausam o
+     *  redesenho enquanto o dedo/fling rola: o quadro vai todo
+     *  para a rolagem, sem disputar com a simulacao ao lado. */
+    static volatile long lastScrollAt;
+
+    static void markScrolling() {
+        lastScrollAt = android.os.SystemClock.uptimeMillis();
+    }
+
+    static boolean scrollingRecently(long windowMs) {
+        return android.os.SystemClock.uptimeMillis()
+                - lastScrollAt < windowMs;
+    }
+
+    /** Veu de esmaecimento no topo/lados do rolavel: gradiente
+     *  da cor do ambiente ate transparente, desenhado num blit
+     *  so. Substitui o fading edge nativo, que forca saveLayer
+     *  com mascara alfa da tela inteira a cada quadro da
+     *  rolagem (o maior custo isolado do deslize nas grades e
+     *  listas sob barra fixa). Visual equivalente: o conteudo
+     *  some na borda sob a barra, sem corte seco. */
+    static final class FadeVeil {
+        private final Paint paint = new Paint();
+        private LinearGradient shader;
+        private long key = Long.MIN_VALUE;
+
+        void drawVertical(Canvas canvas, android.content.Context ctx,
+                int width, int fadePx) {
+            if (width <= 0 || fadePx <= 0) return;
+            int color = ctx instanceof MainActivity
+                    ? UiChrome.environmentBg((MainActivity) ctx)
+                    : Ui.BG;
+            long k = color * 1000003L + fadePx;
+            if (k != key || shader == null) {
+                key = k;
+                shader = new LinearGradient(0, 0, 0, fadePx,
+                        ColorUtil.withAlpha(color, 255),
+                        ColorUtil.withAlpha(color, 0),
+                        Shader.TileMode.CLAMP);
+            }
+            paint.setShader(shader);
+            canvas.drawRect(0, 0, width, fadePx, paint);
+            paint.setShader(null);
+        }
+
+        void drawHorizontal(Canvas canvas,
+                android.content.Context ctx, int height,
+                int fadePx, boolean left) {
+            if (height <= 0 || fadePx <= 0) return;
+            int color = ctx instanceof MainActivity
+                    ? UiChrome.environmentBg((MainActivity) ctx)
+                    : Ui.BG;
+            long k = color * 1000003L + fadePx * 2L + (left ? 1 : 0);
+            if (k != key || shader == null) {
+                key = k;
+                shader = new LinearGradient(0, 0, fadePx, 0,
+                        ColorUtil.withAlpha(color, left ? 255 : 0),
+                        ColorUtil.withAlpha(color, left ? 0 : 255),
+                        Shader.TileMode.CLAMP);
+            }
+            paint.setShader(shader);
+            canvas.drawRect(0, 0, fadePx, height, paint);
+            paint.setShader(null);
+        }
     }
 
     /** Puxão máximo visual (px): sutil, nunca passa disso por mais que puxe. */
@@ -288,6 +359,31 @@ final class ElasticTracker {
 
 class ElasticScrollView extends ScrollView {
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_VERTICAL_CHILD);
+    private final Elastic.FadeVeil topVeil = new Elastic.FadeVeil();
+    private int topFadePx;
+
+    /** Esmaecimento do topo sob barra fixa, sem fading edge. */
+    void setTopFadePx(int px) { topFadePx = Math.max(0, px); }
+
+    @Override
+    protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+        super.onScrollChanged(l, t, oldl, oldt);
+        Elastic.markScrolling();
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (topFadePx > 0 && getScrollY() > 0) {
+            int save = canvas.save();
+            // canvas ja vem transladado por -scrollY: o topo da
+            // viewport mora em y=scrollY nas coordenadas daqui
+            canvas.translate(0, getScrollY());
+            topVeil.drawVertical(canvas, getContext(),
+                    getWidth(), topFadePx);
+            canvas.restoreToCount(save);
+        }
+    }
 
     ElasticScrollView(Context context) {
         super(context);
@@ -352,6 +448,36 @@ class ElasticScrollView extends ScrollView {
 
 class ElasticHorizontalScrollView extends HorizontalScrollView {
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_HORIZONTAL_CHILD);
+    private final Elastic.FadeVeil leftVeil = new Elastic.FadeVeil();
+    private final Elastic.FadeVeil rightVeil = new Elastic.FadeVeil();
+    private int sideFadePx;
+
+    /** Esmaecimento das bordas laterais, sem fading edge. */
+    void setSideFadePx(int px) { sideFadePx = Math.max(0, px); }
+
+    @Override
+    protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+        super.onScrollChanged(l, t, oldl, oldt);
+        Elastic.markScrolling();
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (sideFadePx <= 0) return;
+        int save = canvas.save();
+        canvas.translate(getScrollX(), 0);
+        if (getScrollX() > 0) {
+            leftVeil.drawHorizontal(canvas, getContext(),
+                    getHeight(), sideFadePx, true);
+        }
+        if (canScrollHorizontally(1)) {
+            canvas.translate(getWidth() - sideFadePx, 0);
+            rightVeil.drawHorizontal(canvas, getContext(),
+                    getHeight(), sideFadePx, false);
+        }
+        canvas.restoreToCount(save);
+    }
 
     ElasticHorizontalScrollView(Context context) {
         super(context);
@@ -378,6 +504,34 @@ class ElasticHorizontalScrollView extends HorizontalScrollView {
 
 class ElasticGridView extends GridView {
     private final ElasticTracker tracker = new ElasticTracker(ElasticTracker.MODE_VERTICAL_GRID);
+    private final Elastic.FadeVeil topVeil = new Elastic.FadeVeil();
+    private int topFadePx;
+    private long lastGridPos = Long.MIN_VALUE;
+
+    /** Esmaecimento do topo sob barra fixa, sem fading edge. */
+    void setTopFadePx(int px) { topFadePx = Math.max(0, px); }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        // grade nao muda scrollY: posicao da primeira celula e
+        // o sinal de rolagem para pausar animacao decorativa
+        if (getChildCount() > 0) {
+            long pos = getFirstVisiblePosition() * 1000003L
+                    + getChildAt(0).getTop();
+            if (pos != lastGridPos) {
+                lastGridPos = pos;
+                Elastic.markScrolling();
+            }
+        }
+        if (topFadePx <= 0 || getChildCount() == 0) return;
+        boolean scrolled = getFirstVisiblePosition() > 0
+                || getChildAt(0).getTop() < getPaddingTop();
+        if (scrolled) {
+            topVeil.drawVertical(canvas, getContext(),
+                    getWidth(), topFadePx);
+        }
+    }
 
     ElasticGridView(Context context) {
         super(context);

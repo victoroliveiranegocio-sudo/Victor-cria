@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.45.7
+- Rolagens otimizadas em todo o app sem mudar o visual.
+
 ## 3.45.6
 - Ondulações atrás da borda da prévia em todas as abas,
   acompanhando expansão e reverso.

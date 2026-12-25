@@ -33,15 +33,14 @@ final class GradientImageView extends ImageView {
     private int fadeLeftPx;
     private int fadeTopPx;
     private float cornerRadiusPx;
-    private final android.graphics.Path cornerPath =
-            new android.graphics.Path();
-    private int cornerPathW, cornerPathH;
-    private float cornerPathR = -1f;
+    private final Paint blitPaint = new Paint(
+            Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
-    // copia com o fade ja aplicado e a chave que a gerou
+    // copia com fade + cantos ja aplicados e a chave que a gerou
     private Bitmap fadedCache;
     private Drawable fadedSource;
     private int fadedW, fadedH, fadedLeft, fadedTop;
+    private float fadedRadius = -1f;
 
     GradientImageView(Context context) {
         super(context);
@@ -90,6 +89,7 @@ final class GradientImageView extends ImageView {
         fadedCache = null;
         fadedSource = null;
         fadedW = fadedH = fadedLeft = fadedTop = 0;
+        fadedRadius = -1f;
     }
 
     /** Mascara de alfa continua sobre a faixa do fade: DST_IN
@@ -109,16 +109,34 @@ final class GradientImageView extends ImageView {
         return paint;
     }
 
-    /** Copia da miniatura com o fade aplicado, em cache. */
+    @Override
+    public void setScaleType(ScaleType scaleType) {
+        super.setScaleType(scaleType);
+        dropFadedCache();
+    }
+
+    /** Copia da miniatura com fade e cantos aplicados, em
+     *  cache: desenhar na rolagem vira um drawBitmap so, sem
+     *  clipPath por celula a cada quadro (clip de caminho na
+     *  grade quebrava o lote da GPU e pesava o deslize). */
     private Bitmap fadedBitmap(Drawable d, int w, int h,
-                               int fadeL, int fadeT) {
+                               int fadeL, int fadeT, float radius) {
         if (fadedCache != null && !fadedCache.isRecycled()
                 && fadedSource == d && fadedW == w && fadedH == h
-                && fadedLeft == fadeL && fadedTop == fadeT) {
+                && fadedLeft == fadeL && fadedTop == fadeT
+                && fadedRadius == radius) {
             return fadedCache;
         }
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        // copia em resolucao limitada: feed em largura total
+        // nao assa bitmap de tela cheia por celula; estica no
+        // blit com filtro, sem perda visivel na rolagem
+        float bakeScale = Math.min(1f, 720f / Math.max(w, h));
+        int bakeW = Math.max(1, Math.round(w * bakeScale));
+        int bakeH = Math.max(1, Math.round(h * bakeScale));
+        Bitmap bmp = Bitmap.createBitmap(bakeW, bakeH,
+                Bitmap.Config.ARGB_8888);
         Canvas off = new Canvas(bmp);
+        off.scale(bakeScale, bakeScale);
         // mesmo desenho da ImageView (CENTER_CROP incluso), fora
         // da tela uma unica vez; a mascara entra por cima
         super.onDraw(off);
@@ -130,6 +148,15 @@ final class GradientImageView extends ImageView {
             // multiplicam, sem emenda no encontro dos fades
             off.drawRect(0, 0, w, fadeT, fadeMaskPaint(0, 0, 0, fadeT));
         }
+        if (radius > 0f) {
+            // cantos arredondados assados na copia (DST_IN):
+            // mesmo recorte de antes, sem clipPath por quadro
+            Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
+            mask.setXfermode(new PorterDuffXfermode(
+                    PorterDuff.Mode.DST_IN));
+            off.drawRoundRect(new android.graphics.RectF(0, 0, w, h),
+                    radius, radius, mask);
+        }
         dropFadedCache();
         fadedCache = bmp;
         fadedSource = d;
@@ -137,6 +164,7 @@ final class GradientImageView extends ImageView {
         fadedH = h;
         fadedLeft = fadeL;
         fadedTop = fadeT;
+        fadedRadius = radius;
         return bmp;
     }
 
@@ -144,18 +172,6 @@ final class GradientImageView extends ImageView {
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
-        if (cornerRadiusPx > 0f && w > 0 && h > 0) {
-            float r = Math.min(cornerRadiusPx, Math.min(w, h) / 2f);
-            if (cornerPathW != w || cornerPathH != h
-                    || cornerPathR != r) {
-                cornerPath.reset();
-                cornerPath.addRoundRect(
-                        new android.graphics.RectF(0, 0, w, h),
-                        r, r, android.graphics.Path.Direction.CW);
-                cornerPathW = w; cornerPathH = h; cornerPathR = r;
-            }
-            canvas.clipPath(cornerPath);
-        }
         Drawable d = getDrawable();
         // bitmap reciclado ainda referenciado: desenhar derruba o
         // app (Canvas: trying to use a recycled bitmap)
@@ -169,15 +185,20 @@ final class GradientImageView extends ImageView {
         }
         int fadeL = Math.min(fadeLeftPx, w);
         int fadeT = Math.min(fadeTopPx, h);
-        if ((fadeL <= 0 && fadeT <= 0) || w <= 0 || h <= 0
-                || d == null) {
+        float radius = Math.min(cornerRadiusPx,
+                Math.min(w, h) / 2f);
+        if ((fadeL <= 0 && fadeT <= 0 && radius <= 0f)
+                || w <= 0 || h <= 0 || d == null) {
             dropFadedCache();
             super.onDraw(canvas);
             return;
         }
         try {
-            canvas.drawBitmap(fadedBitmap(d, w, h, fadeL, fadeT),
-                    0, 0, null);
+            blitPaint.setFilterBitmap(true);
+            canvas.drawBitmap(
+                    fadedBitmap(d, w, h, fadeL, fadeT, radius),
+                    null, new android.graphics.Rect(0, 0, w, h),
+                    blitPaint);
         } catch (OutOfMemoryError e) {
             // sem memoria para a copia: desenha sem fade em vez
             // de derrubar a grade de pastas

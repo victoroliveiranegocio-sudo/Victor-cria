@@ -40,10 +40,9 @@ final class FolderAdapter extends BaseAdapter {
     }
 
     /** Fundo da faixa lendo o estilo ATUAL. O recorte arredondado
-     *  é feito no desenho (CoverStripLayout.draw), não por
-     *  clipToOutline: o outline era calculado fora do bind/layout
-     *  e em holders reciclados algumas pastas ficavam quadradas
-     *  enquanto as vizinhas arredondavam, em qualquer tema. */
+     *  é por outline que lê tamanho/raio atuais e é invalidado
+     *  aqui no bind: holder reciclado nunca fica quadrado nem
+     *  com raio do tema anterior, em qualquer tema. */
     private void applyStripStyle(final FrameLayout strip, final int frameH) {
         String sig = Ui.SURFACE_ALT + ":" + Appearance.folderRadiusDp()
                 + ":" + Appearance.folder;
@@ -51,45 +50,45 @@ final class FolderAdapter extends BaseAdapter {
         styleSigs.put(strip, sig);
         strip.setBackground(host.monoGradientExact(Ui.SURFACE_ALT,
                 Appearance.folderRadiusDp()));
+        // raio do estilo atual entra no outline na hora, sem
+        // depender do proximo layout da celula reciclada
+        strip.invalidateOutline();
         strip.invalidate();
     }
 
     /** Faixa da capa: recorta fundo + colagem nos cantos do estilo
-     *  de pasta ATUAL a cada desenho, em toda pasta, rolando ou
-     *  trocando de tema — sem depender de outline/reciclagem. */
+     *  de pasta ATUAL, em toda pasta, rolando ou trocando de tema. */
     static final class CoverStripLayout extends FrameLayout {
-        private final android.graphics.Path clipPath = new android.graphics.Path();
-        private int pathW, pathH;
-        private float pathR = -1f;
-
         CoverStripLayout(android.content.Context ctx) {
             super(ctx);
+            // recorte arredondado por outline (clip retangular
+            // arredondado da GPU, barato e em lote) no lugar do
+            // clipPath por celula a cada quadro da rolagem.
+            // O provedor le tamanho/raio atuais a cada pedido e
+            // o bind chama invalidateOutline: celula reciclada
+            // nunca fica quadrada nem com raio do tema anterior.
+            setClipToOutline(true);
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view,
+                        android.graphics.Outline outline) {
+                    float density = view.getResources()
+                            .getDisplayMetrics().density;
+                    float r = Math.min(
+                            Appearance.folderRadiusDp() * density,
+                            Math.min(view.getWidth(),
+                                    view.getHeight()) / 2f);
+                    outline.setRoundRect(0, 0, view.getWidth(),
+                            view.getHeight(), Math.max(0f, r));
+                }
+            });
         }
 
         @Override
-        public void draw(android.graphics.Canvas canvas) {
-            int w = getWidth(), h = getHeight();
-            if (w <= 0 || h <= 0) {
-                super.draw(canvas);
-                return;
-            }
-            float density = getResources().getDisplayMetrics().density;
-            float r = Math.min(Appearance.folderRadiusDp() * density,
-                    Math.min(w, h) / 2f);
-            if (r <= 0f) {
-                super.draw(canvas);
-                return;
-            }
-            if (pathW != w || pathH != h || pathR != r) {
-                clipPath.reset();
-                clipPath.addRoundRect(new android.graphics.RectF(0, 0, w, h),
-                        r, r, android.graphics.Path.Direction.CW);
-                pathW = w; pathH = h; pathR = r;
-            }
-            int save = canvas.save();
-            canvas.clipPath(clipPath);
-            super.draw(canvas);
-            canvas.restoreToCount(save);
+        protected void onSizeChanged(int w, int h,
+                int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            invalidateOutline();
         }
     }
 

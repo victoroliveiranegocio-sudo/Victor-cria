@@ -1,5 +1,6 @@
 package com.victor.victorcria;
 
+import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -23,7 +24,35 @@ import android.graphics.drawable.Drawable;
  */
 final class ThemeBackdrop extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint blitPaint = new Paint(
+            Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private int alpha = 255;
+
+    /** Estampa assada em bitmap: desenhar a estampa (gradiente
+     *  + formas com BlurMaskFilter de raio enorme) a cada
+     *  redesenho da regiao rolada era custo de tela cheia por
+     *  quadro em toda aba. Assa uma vez por tamanho/cores em
+     *  resolucao reduzida (formas suaves esticam sem perda) e
+     *  desenhar vira um blit. */
+    private static final java.util.LinkedHashMap<Long, Bitmap>
+            BAKE_CACHE = new java.util.LinkedHashMap<Long, Bitmap>(
+                    8, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(
+                        java.util.Map.Entry<Long, Bitmap> e) {
+                    return size() > 8;
+                }
+            };
+
+    private long bakeKey(int bakeW, int bakeH) {
+        long key = bakeW * 1000003L + bakeH;
+        key = key * 1000003L + Ui.BG;
+        key = key * 1000003L + Ui.ACCENT;
+        key = key * 1000003L + Ui.SURFACE;
+        key = key * 31L + Appearance.backdrop;
+        key = key * 31L + Appearance.backdropBlur;
+        key = key * 31L + Appearance.backdropBlurLevel;
+        return key;
+    }
 
     /** Alfa efetivo: translucidez da forma × alfa do drawable.
      *  paint.setAlpha() sobrescrevia o alfa da cor e a estampa
@@ -41,8 +70,32 @@ final class ThemeBackdrop extends Drawable {
     @Override
     public void draw(Canvas canvas) {
         Rect b = getBounds();
-        float w = b.width(), h = b.height();
-        if (w <= 0 || h <= 0) return;
+        if (b.width() <= 0 || b.height() <= 0) return;
+        float scale = Math.min(1f, 640f
+                / Math.max(b.width(), b.height()));
+        int bakeW = Math.max(32, Math.round(b.width() * scale));
+        int bakeH = Math.max(32, Math.round(b.height() * scale));
+        long key = bakeKey(bakeW, bakeH);
+        Bitmap bmp;
+        synchronized (BAKE_CACHE) { bmp = BAKE_CACHE.get(key); }
+        if (bmp == null || bmp.isRecycled()) {
+            bmp = Bitmap.createBitmap(bakeW, bakeH,
+                    Bitmap.Config.ARGB_8888);
+            int savedAlpha = alpha;
+            alpha = 255; // alfa entra so no blit, fora do cache
+            try {
+                drawContent(new Canvas(bmp), bakeW, bakeH);
+            } finally {
+                alpha = savedAlpha;
+            }
+            synchronized (BAKE_CACHE) { BAKE_CACHE.put(key, bmp); }
+        }
+        blitPaint.setAlpha(alpha);
+        canvas.drawBitmap(bmp, null, b, blitPaint);
+    }
+
+    private void drawContent(Canvas canvas, float w, float h) {
+        Rect b = new Rect(0, 0, Math.round(w), Math.round(h));
         int bg = Ui.BG;
         int accent = Ui.ACCENT;
         boolean light = ColorUtil.luminance(bg) > 0.55f;

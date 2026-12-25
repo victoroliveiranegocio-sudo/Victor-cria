@@ -96,6 +96,10 @@ final class VisualTuningPreview extends View {
         loop.setInterpolator(
                 new android.view.animation.LinearInterpolator());
         loop.addUpdateListener(a -> {
+            // rolando as opcoes ao lado, a simulacao nao
+            // redesenha: o quadro vai todo para a rolagem e a
+            // previa retoma do ponto em que o laco estiver
+            if (Elastic.scrollingRecently(140L)) return;
             phase = (Float) a.getAnimatedValue();
             // camera desliza suave ate o foco da secao
             float targetC = StorePreviewLayout

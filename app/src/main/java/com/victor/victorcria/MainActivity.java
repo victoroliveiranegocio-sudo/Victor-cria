@@ -5102,7 +5102,9 @@ public class MainActivity extends Activity {
             android.app.ActivityManager am = (android.app.ActivityManager)
                     getSystemService(ACTIVITY_SERVICE);
             int heapMb = am == null ? 256 : am.getMemoryClass();
-            int thumbMb = Math.max(12, Math.min(27, heapMb / 10));
+            // cache de miniaturas folgado: 27MB despejava a
+            // grade no meio da rolagem e redecodificava tudo
+            int thumbMb = Math.max(16, Math.min(64, heapMb / 6));
             this.thumbCache.resize(thumbMb * 1024 * 1024);
         } catch (Exception ignored) { }
         Store store = new Store(this);
@@ -5117,7 +5119,10 @@ public class MainActivity extends Activity {
         }
         FrameLayout frameLayout = new FrameLayout(this);
         this.root = frameLayout;
-        frameLayout.setBackground(screenBg());
+        // raiz so cor solida: o fundo de verdade mora na tela
+        // (screenLayout) sobre ela; camada reflexiva de tela
+        // cheia atras era overdraw a cada quadro da rolagem
+        frameLayout.setBackgroundColor(Ui.BG);
         // foto do tema atrás de tudo; o conteúdo entra por cima com véu
         ImageView themePhoto = new ImageView(this);
         themePhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -5147,7 +5152,7 @@ public class MainActivity extends Activity {
         }
         applySystemBars();
         this.root.setPadding(0, 0, 0, 0);
-        this.root.setBackground(screenBg());
+        this.root.setBackgroundColor(Ui.BG);
         showSplashScreen();
         render();
         if (this.store.lastPurgedTrashCount > 0) {

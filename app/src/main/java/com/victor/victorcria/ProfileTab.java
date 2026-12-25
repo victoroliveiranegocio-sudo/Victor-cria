@@ -133,10 +133,11 @@ final class ProfileTab {
             mascotRow.addView(packBtn);
             if (active) activeMascotBtn = packBtn;
         }
-        HorizontalScrollView mascotScroll = new HorizontalScrollView(host);
+        ElasticHorizontalScrollView mascotScroll =
+                new ElasticHorizontalScrollView(host);
         mascotScroll.setHorizontalScrollBarEnabled(false);
-        mascotScroll.setHorizontalFadingEdgeEnabled(true);
-        mascotScroll.setFadingEdgeLength(host.dp(24));
+        // veu lateral barato no lugar do fading edge nativo
+        mascotScroll.setSideFadePx(host.dp(24));
         mascotScroll.addView(mascotRow);
         linearLayout.addView(mascotScroll);
         // o mascote em uso nunca fica escondido fora da rolagem:

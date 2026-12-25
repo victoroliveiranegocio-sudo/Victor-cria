@@ -163,11 +163,7 @@ final class HeaderScreenLayout extends LinearLayout {
             // tela com cabeçalho próprio no fluxo (pasta aberta,
             // lixeira): sem camada, mas o rolável ainda esmaece
             // no topo em vez de cortar seco sob a barra dela
-            View any = anyScrollable();
-            if (any != null && !any.isVerticalFadingEdgeEnabled()) {
-                any.setVerticalFadingEdgeEnabled(true);
-                any.setFadingEdgeLength(fadePx);
-            }
+            applyTopFade(anyScrollable());
         }
         if (header != null && !headerEmpty) {
             View first = firstContent();
@@ -184,11 +180,7 @@ final class HeaderScreenLayout extends LinearLayout {
                 // barra fixa logo abaixo (busca/banner): respiro só
                 // até abaixo do ☰, para ela não nascer sob o botão
                 spacerH = contentZonePx;
-                View any = fromMeasure ? null : anyScrollable();
-                if (any != null && !any.isVerticalFadingEdgeEnabled()) {
-                    any.setVerticalFadingEdgeEnabled(true);
-                    any.setFadingEdgeLength(fadePx);
-                }
+                if (!fromMeasure) applyTopFade(anyScrollable());
             } else if (scrollable != null) {
                 // viewport sobe até a zona do título; o conteúdo
                 // nasce abaixo da zona de esmaecimento (inset) e,
@@ -203,11 +195,7 @@ final class HeaderScreenLayout extends LinearLayout {
                 // a faixa vazia escura abaixo do título (bloco
                 // negro do vídeo). O rolável esmaece no topo.
                 spacerH = contentZonePx + fadePx / 4;
-                View any = fromMeasure ? null : anyScrollable();
-                if (any != null && !any.isVerticalFadingEdgeEnabled()) {
-                    any.setVerticalFadingEdgeEnabled(true);
-                    any.setFadingEdgeLength(fadePx);
-                }
+                if (!fromMeasure) applyTopFade(anyScrollable());
             }
         }
         LayoutParams lp = (LayoutParams) spacer.getLayoutParams();
@@ -219,6 +207,18 @@ final class HeaderScreenLayout extends LinearLayout {
         }
     }
 
+
+    /** Esmaecimento do topo do rolavel sob barra fixa: veu em
+     *  gradiente desenhado pelo proprio rolavel (Elastic), sem
+     *  o fading edge nativo que forcava saveLayer de tela
+     *  cheia a cada quadro da rolagem. */
+    private void applyTopFade(View any) {
+        if (any instanceof ElasticScrollView) {
+            ((ElasticScrollView) any).setTopFadePx(fadePx);
+        } else if (any instanceof ElasticGridView) {
+            ((ElasticGridView) any).setTopFadePx(fadePx);
+        }
+    }
 
     /** Respiro inicial dentro do rolável sobreposto: o primeiro
      *  item nasce logo abaixo da zona de esmaecimento. */
