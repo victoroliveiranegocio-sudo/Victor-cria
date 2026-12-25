@@ -1388,6 +1388,17 @@ must "mini tela camera por tempo" "camStartMs" VisualTuningPreview.java
 check "mini tela sem lerp por quadro" "camCenter += (targetC" VisualTuningPreview.java
 must "mini tela cena reutilizada" "bmp.eraseColor(0)" VisualTuningPreview.java
 must "mini rodape gradiente continuo" "gradiente real continuo" VisualTuningPreview.java
+# transicao previa+rodape sincronizada (2026-12-25): um relogio
+# so, captura fora da animacao, cache+vizinhas, expansao por
+# recorte sem layout por quadro, easing unico
+must "relogio unico previa rodape" "WAVE_SWITCH_MS" Motion.java
+must "previa no relogio unico" "Motion.WAVE_SWITCH_MS" SplashScreen.java
+must "rodape no relogio unico" "Motion.WAVE_SWITCH_MS" WaveMenuBar.java
+must "previa cache retrato" "cacheSnapshot" WaveMenuBar.java
+must "previa vizinhas pre-carregadas" "prefetchNeighbors" SplashScreen.java
+must "expansao por recorte" "clipHeightPx" SplashScreen.java
+check "sem easing duplo na previa" "waveExpandFraction(t)" SplashScreen.java
+check "sem captura sincrona na troca" "fill.run()" SplashScreen.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -85,6 +85,19 @@ final class WaveMenuBar {
         return snapshots.get(tab);
     }
 
+    /** Guarda o retrato real da aba: transitar de volta a
+     *  ela mostra a previa na hora, sem remontar/fotografar
+     *  a tela no caminho da animacao (era o travamento e o
+     *  atraso a cada deslizada). */
+    static void cacheSnapshot(int tab,
+            android.graphics.Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled()) return;
+        android.graphics.Bitmap old = snapshots.put(tab, bmp);
+        if (old != null && old != bmp && !old.isRecycled()) {
+            old.recycle();
+        }
+    }
+
     private static void scheduleCapture(MainActivity host) {
         if (host.splashShowing || host.contentFrame == null
                 || host.contentFrame.getWidth() <= 0) return;
@@ -313,6 +326,14 @@ final class WaveMenuBar {
                 + "|" + Appearance.installedIconPackId;
         if (!sig.equals(signature)) {
             signature = sig;
+            // tema/fonte/icones mudaram: retrato velho nao
+            // pode voltar como previa da aba
+            for (android.graphics.Bitmap b
+                    : snapshots.values()) {
+                if (b != null && !b.isRecycled()) b.recycle();
+            }
+            snapshots.clear();
+            captureScheduledTab = -999;
             rebuild(host);
             shownTab = -1;
         }
@@ -795,13 +816,15 @@ final class WaveMenuBar {
                 return;
             }
             animator = ValueAnimator.ofFloat(0f, 1f);
+            // mesmo relogio da previa/ondas/desfoque, easing
+            // unico: antes OUT + smoothstep por cima (duplo)
+            // e o recorte em t*1.6 dessincronizavam do resto
             animator.setDuration(
-                    Motion.duration(320L));
+                    Motion.duration(Motion.WAVE_SWITCH_MS));
             animator.setInterpolator(MotionCurves.OUT);
             animator.addUpdateListener(a -> {
                 float t = (Float) a.getAnimatedValue();
-                float smooth = MenuChromePolicy
-                        .waveExpandFraction(t);
+                float smooth = t;
                 int sx = Math.round(fromScroll
                         + (toScroll - fromScroll) * smooth);
                 scroll.scrollTo(sx, 0);
@@ -813,12 +836,8 @@ final class WaveMenuBar {
                 // a posicao anterior e a celula, sem salto
                 float from = notchX < 0 ? center : notchX;
                 float shown = t >= 1f ? center
-                        : MenuChromePolicy.notchCenter(
-                                from, center,
-                                Math.min(1f, t * 1.6f));
-                applySelection(host, tab, shown,
-                        MenuChromePolicy.bubbleLift(t),
-                        fromTab);
+                        : from + (center - from) * t;
+                applySelection(host, tab, shown, t, fromTab);
                 if (t >= 1f) prevTab = tab;
             });
             animator.start();

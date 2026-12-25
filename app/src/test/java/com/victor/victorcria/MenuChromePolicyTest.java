@@ -106,6 +106,10 @@ public final class MenuChromePolicyTest {
                 "recorte meio suave");
         ok(MenuChromePolicy.bubbleLift(0f) == 0f, "bolha embaixo");
         ok(MenuChromePolicy.bubbleLift(1f) == 1f, "bolha sobe");
+        ok(Motion.WAVE_SWITCH_MS == 320L
+                && Motion.duration(Motion.WAVE_SWITCH_MS)
+                        == 320L,
+                "relogio unico previa+rodape 1x");
         // popup enquadrado: altura + margens cabem na tela
         int[] heights = {420, 640, 800, 960, 1200};
         for (int h : heights) {

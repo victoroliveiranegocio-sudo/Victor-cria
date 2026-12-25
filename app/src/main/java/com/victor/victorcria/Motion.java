@@ -26,6 +26,14 @@ final class Motion {
      *  aba→aba): o mesmo relógio nos dois lados da transição,
      *  para nada trocar no meio do movimento nem piscar. */
     static final long TAB_BASE_MS = 560L;
+    /** Relogio unico da transicao do VICTOR 001 no hero:
+     *  previa na capa, ondas, desfoque e rodape (rolagem,
+     *  recorte, subida e crescimento do icone) andam na
+     *  MESMA duracao e curva, comecando no mesmo quadro —
+     *  antes previa 300ms, rodape 320ms e capa 560ms, cada
+     *  um com easing proprio (e easing duplo no rodape),
+     *  lendo duro e fora de sincronismo. */
+    static final long WAVE_SWITCH_MS = 320L;
     static final long TAB_SOFT_BASE_MS = 430L;
     /** Troca de imagem um pouco mais lenta que a de tela
      *  (pedido dele: mais suave e um pouco mais lenta, sem

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.15
+- Transição entre abas sincronizada num relógio só,
+  prévia leve na hora.
+
 ## 3.45.14
 - Rodapé com gradiente de transparência real; mini tela
   fluida sem atraso.
