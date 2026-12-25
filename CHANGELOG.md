@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.5
+- Prévia é a própria aba aberta, mesmo layout e
+  conteúdo; resumo montado removido.
+
 ## 3.45.4
 - Ondulações atrás da borda da prévia com desfoque
   ocultando o corte.

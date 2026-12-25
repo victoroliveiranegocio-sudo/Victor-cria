@@ -736,14 +736,13 @@ final class SplashScreen {
             // preenchendo o espaco da capa, desfoque nas
             // bordas pela mascara da TabPreviewView
             ImageView previewShot = new ImageView(host);
+            // matriz pelo topo: mesma escala da tela aberta,
+            // a altura da previa recorta e a expansao revela
+            // o resto da tela sem esticar nem saltar
             previewShot.setScaleType(
-                    ImageView.ScaleType.CENTER_CROP);
+                    ImageView.ScaleType.MATRIX);
             previewShot.setVisibility(View.GONE);
             tabPreview.addView(previewShot,
-                    new FrameLayout.LayoutParams(-1, -1));
-            FrameLayout previewContent = new FrameLayout(host);
-            previewContent.setVisibility(View.GONE);
-            tabPreview.addView(previewContent,
                     new FrameLayout.LayoutParams(-1, -1));
             FrameLayout.LayoutParams previewLp =
                     new FrameLayout.LayoutParams(-1, host.dp(340));
@@ -1221,56 +1220,53 @@ final class SplashScreen {
                 int dir = tab >= host.wavePreviewTab ? 1 : -1;
                 host.wavePreviewTab = tab;
                 final int token = ++previewToken[0];
+                java.util.function.Consumer<
+                        android.graphics.Bitmap> setShot = bmp -> {
+                    previewShot.setImageBitmap(bmp);
+                    int vw = tabPreview.getWidth() > 0
+                            ? tabPreview.getWidth()
+                            : splash.getWidth();
+                    if (vw > 0 && bmp.getWidth() > 0) {
+                        android.graphics.Matrix m =
+                                new android.graphics.Matrix();
+                        float sc = (float) vw / bmp.getWidth();
+                        m.setScale(sc, sc);
+                        previewShot.setImageMatrix(m);
+                    }
+                    previewShot.setVisibility(View.VISIBLE);
+                };
                 Runnable fill = () -> {
                     if (token != previewToken[0]) return;
-                    // conteudo real da aba preenchendo a
-                    // previa na hora: retrato da tela viva
-                    // quando existe; senao a tela montada
-                    // dos dados vivos (nunca icone + vazio)
+                    // previa do mesmo jeito que abrir a aba:
+                    // a propria tela da aba montada atras da
+                    // tela inicial e fotografada inteira,
+                    // recortada no topo na mesma escala —
+                    // nenhum resumo montado. So com site/PDF/
+                    // imagem/selecao atras do hub (superficie
+                    // viva intocavel) cai no ultimo retrato.
                     android.graphics.Bitmap shot =
-                            WaveMenuBar.snapshotFor(tab);
+                            host.liveTabPreviewSnapshot(tab);
+                    if (shot == null) {
+                        shot = WaveMenuBar.snapshotFor(tab);
+                    }
                     if (shot != null && !shot.isRecycled()) {
-                        previewShot.setImageBitmap(shot);
-                        previewShot.setVisibility(View.VISIBLE);
-                        previewContent.setVisibility(View.GONE);
+                        setShot.accept(shot);
                         previewEdgeBlur.setSource(shot);
                     } else {
                         previewShot.setVisibility(View.GONE);
-                        previewContent.removeAllViews();
-                        previewContent.addView(
-                                TabPreviewContent.build(host, tab),
-                                new FrameLayout.LayoutParams(-1, -1));
-                        previewContent.setVisibility(View.VISIBLE);
-                        // desfoque da borda a partir da propria
-                        // previa montada, fora do caminho da
-                        // animacao (copia pequena, uma vez)
-                        tabPreview.post(() -> {
-                            if (token != previewToken[0]
-                                    || tabPreview.getWidth() <= 0
-                                    || tabPreview.getHeight() <= 0) {
-                                return;
-                            }
-                            try {
-                                int bw = 216;
-                                int bh = Math.max(1, Math.round(bw
-                                        * (float) tabPreview
-                                                .getHeight()
-                                        / tabPreview.getWidth()));
-                                Bitmap copy = Bitmap.createBitmap(
-                                        bw, bh,
-                                        Bitmap.Config.ARGB_8888);
-                                Canvas c = new Canvas(copy);
-                                c.scale((float) bw
-                                                / tabPreview.getWidth(),
-                                        (float) bh
-                                                / tabPreview
-                                                        .getHeight());
-                                tabPreview.draw(c);
-                                previewEdgeBlur.setSource(copy);
-                                copy.recycle();
-                            } catch (Exception ignored) { }
-                        });
                     }
+                    // segunda foto depois que as miniaturas
+                    // da tela viva carregaram, sem remontar
+                    tabPreview.postDelayed(() -> {
+                        if (token != previewToken[0]
+                                || dismissed[0]) return;
+                        android.graphics.Bitmap again =
+                                host.recaptureLiveTabPreview(tab);
+                        if (again == null
+                                || again.isRecycled()) return;
+                        setShot.accept(again);
+                        previewEdgeBlur.setSource(again);
+                    }, 420L);
                     tabPreview.setContentDescription(
                             "Prévia de "
                             + TabLabels.tabName(tab)
@@ -1354,6 +1350,10 @@ final class SplashScreen {
             Runnable clearPreview = () -> {
                 if (host.wavePreviewTab < 0) return;
                 host.wavePreviewTab = -1;
+                // a aba da previa estava montada atras da
+                // tela inicial: cancelar volta o Perfil
+                // para tras dela, como antes da previa
+                host.restoreHomeBehindPreview();
                 previewToken[0]++;
                 long dur = Motion.duration(Motion.TAB_BASE_MS);
                 if (TransitionAnim.enabled(host)) {

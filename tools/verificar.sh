@@ -1295,7 +1295,12 @@ must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
 must "VICTOR 001 casinha inicio rodape" "WAVE_HOME" WaveMenuBar.java
 must "VICTOR 001 casinha politica" "WAVE_TAP_HOME" MenuChromePolicy.java
 must "VICTOR 001 um relogio so rodape" "UM relogio so" WaveMenuBar.java
-must "VICTOR 001 previa conteudo real" "snapshotFor" SplashScreen.java
+must "VICTOR 001 previa mesma tela da aba" "liveTabPreviewSnapshot" SplashScreen.java
+must "previa monta tela real atras hero" "liveTabPreviewSnapshot" MainActivity.java
+must "previa segunda foto miniaturas" "recaptureLiveTabPreview" SplashScreen.java
+must "previa topo mesma escala expansao revela" "ScaleType.MATRIX" SplashScreen.java
+must "previa cancelar volta perfil tras hero" "restoreHomeBehindPreview" SplashScreen.java
+check "previa sem resumo montado" "TabPreviewContent" SplashScreen.java
 must "VICTOR 001 expansao altura tela" "expansao de verdade" SplashScreen.java
 must "VICTOR 001 reverso encolhe previa" "reverso da expansao" SplashScreen.java
 must "VICTOR 001 substitui botoes hero" "substitui os 3 botoes do hero" SplashScreen.java
@@ -1315,16 +1320,11 @@ must "VICTOR 001 icone cresce sem borda" "waveIconGrowScale" WaveMenuBar.java
 must "VICTOR 001 crescimento regra pura" "waveIconGrowScale" MenuChromePolicy.java
 check "VICTOR 001 sem circulo atras selecionada" "bubbleDrawable" WaveMenuBar.java
 check "previa loja sem circulo selecionada" "drawCircle(bubbleCx" VisualTuningPreview.java
-must "previa livros capas PDF reais" "loadBookThumbInto" TabPreviewContent.java
-must "previa aulas miniaturas reais" "loadLessonThumbInto" TabPreviewContent.java
-must "previa sites favicon real" "SiteFavicons.badgeView" TabPreviewContent.java
 must "previa viva segue secao" "setFocusSection" ThemeStore.java
 must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java
 must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java
 must "previa viva transicao em laco" "transT" VisualTuningPreview.java
 must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.java
-must "previa conteudo real toda aba" "TabPreviewContent.build" SplashScreen.java
-must "previa preenche sem vazio" "preenchendo todo o espaco" TabPreviewContent.java
 must "rodape acompanha dedo na hora" "dedo deslizando" WaveMenuBar.java
 must "previa troca sem espera metade" "troca na hora, sem esperar metade" SplashScreen.java
 must "retrato nao invalida a cada sync" "captureScheduledTab" WaveMenuBar.java

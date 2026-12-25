@@ -3778,6 +3778,121 @@ public class MainActivity extends Activity {
      *  piscar), com a home como raiz da pilha — voltar da aba
      *  retorna a ela, um nivel. expandSubmenu abre o submenu da
      *  aba selecionada logo depois da saida da abertura. */
+    /** Prévia VICTOR 001 do mesmo jeito que abrir a aba:
+     *  monta a PRÓPRIA tela da aba atrás da tela inicial
+     *  (mesmo caminho de abertura: busca limpa, sem pasta,
+     *  prancheta na lista, loja na lista de seções) e
+     *  fotografa a tela inteira para recortar/escalar no
+     *  espaço da capa. Nada de resumo montado. Recentes e
+     *  pilha não registram com a tela inicial aberta, e
+     *  confirmar a aba revela esta mesma tela viva. Com
+     *  site/PDF/imagem/seleção abertos atrás do hub não
+     *  mexe na superfície viva: devolve null e a prévia
+     *  usa o último retrato da aba. */
+    Bitmap liveTabPreviewSnapshot(int tabIndex) {
+        if (!this.splashShowing || this.contentFrame == null
+                || this.contentFrame.getWidth() <= 0
+                || this.contentFrame.getHeight() <= 0
+                || this.socialWebOpen
+                || this.readerController.readerOpen
+                || this.viewerController.open
+                || this.selectionMode
+                || this.reorderImagesMode
+                || this.reorderFoldersMode) {
+            return null;
+        }
+        if (this.tab != tabIndex || this.currentTopic != null
+                || this.trashOpen) {
+            this.suppressNextTransition = true;
+            this.clearSearchState();
+            this.trashOpen = false;
+            this.exitSelection();
+            this.reorderImagesMode = false;
+            this.reorderFoldersMode = false;
+            if (tabIndex == TAB_THEME_STORE) {
+                ThemeStore.resetSection();
+            }
+            this.tab = tabIndex;
+            this.currentTopic = null;
+            if (tabIndex == TAB_BOARD) this.boardOpen = false;
+            render();
+        }
+        return drawContentFrameSnapshot();
+    }
+
+    /** Segunda foto da mesma tela viva, depois que as
+     *  miniaturas carregaram: a prévia troca o retrato
+     *  sem remontar nada. */
+    Bitmap recaptureLiveTabPreview(int tabIndex) {
+        if (!this.splashShowing || this.tab != tabIndex
+                || this.currentTopic != null || this.trashOpen
+                || this.contentFrame == null
+                || this.contentFrame.getWidth() <= 0) {
+            return null;
+        }
+        return drawContentFrameSnapshot();
+    }
+
+    private Bitmap drawContentFrameSnapshot() {
+        try {
+            int w = this.contentFrame.getWidth();
+            int h = this.contentFrame.getHeight();
+            // mesmo respiro do rodapé de quando a aba abre,
+            // para o retrato ser a tela como ela fica aberta
+            int pad = this.contentFrame.getPaddingBottom();
+            int wantPad = MenuChromePolicy.waveFooter(
+                    Appearance.menuStyle)
+                    ? dp(MenuChromePolicy.waveBarHeightDp(
+                            Design.navIconDp(true,
+                                    Appearance.navIconPercent)))
+                    : pad;
+            if (pad != wantPad) {
+                this.contentFrame.setPadding(0, 0, 0, wantPad);
+            }
+            this.contentFrame.measure(
+                    View.MeasureSpec.makeMeasureSpec(w,
+                            View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h,
+                            View.MeasureSpec.EXACTLY));
+            this.contentFrame.layout(
+                    this.contentFrame.getLeft(),
+                    this.contentFrame.getTop(),
+                    this.contentFrame.getLeft() + w,
+                    this.contentFrame.getTop() + h);
+            int bw = 720;
+            int bh = Math.max(1, Math.round(bw * (float) h / w));
+            Bitmap bmp = Bitmap.createBitmap(bw, bh,
+                    Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            c.scale((float) bw / w, (float) bh / h);
+            this.contentFrame.draw(c);
+            if (pad != wantPad) {
+                this.contentFrame.setPadding(0, 0, 0, pad);
+                this.contentFrame.requestLayout();
+            }
+            return bmp;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /** Cancelar a prévia (casinha): a tela atrás da tela
+     *  inicial volta a ser o Perfil, como antes de
+     *  pré-visualizar qualquer aba. */
+    void restoreHomeBehindPreview() {
+        if (!this.splashShowing || this.socialWebOpen
+                || this.readerController.readerOpen
+                || this.viewerController.open) return;
+        if (this.tab == TAB_PROFILE && this.currentTopic == null
+                && !this.trashOpen) return;
+        this.suppressNextTransition = true;
+        this.clearSearchState();
+        this.trashOpen = false;
+        this.tab = TAB_PROFILE;
+        this.currentTopic = null;
+        render();
+    }
+
     void enterFromStartScreen(int tabIndex, boolean expandSubmenu) {
         this.homeMenuShownOnOpen = true;
         if (tabIndex == TAB_PROFILE) {
