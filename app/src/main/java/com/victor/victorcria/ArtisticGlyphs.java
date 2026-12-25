@@ -307,17 +307,6 @@ final class ArtisticGlyphs {
             paint.setShader(null);
         }
 
-        /** Gradiente diagonal de três paradas (cartão/neon):
-         *  claro no topo-esquerda, fundo embaixo-direita. */
-        void gradientDiag(Path p, int top, int mid, int bottom) {
-            prep(0xFFFFFFFF, Paint.Style.FILL, 0);
-            paint.setShader(new LinearGradient(8, 10, 94, 90,
-                    new int[]{top, mid, bottom},
-                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawPath(p, paint);
-            paint.setShader(null);
-        }
-
         /** Reflexo de vidro recortado pela forma (Xiaomi/Samsung). */
         void highlight(Path clip) {
             int save = canvas.save();

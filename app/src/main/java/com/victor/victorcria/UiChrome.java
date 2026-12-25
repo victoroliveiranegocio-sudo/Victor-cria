@@ -1270,9 +1270,110 @@ final class UiChrome {
      *  suaves, sobre o desfoque de tras — sem base de cor
      *  chapada, sem caixa nem borda. */
     static Drawable popupBg(MainActivity host) {
+        // estilo escolhido na loja: vidro fosco translucido
+        // (cartao arredondado sobre o desfoque de tras, fio
+        // de luz sutil no contorno — excecao a extincao de
+        // bordas so neste estilo), tingido pela cor/fundo e
+        // tema atuais; fonte e icones seguem os em uso
+        if (MenuChromePolicy.glassPopup(Appearance.popupStyle)) {
+            return new GlassPopupDrawable(
+                    host.dp(Design.RADIUS_XL),
+                    popupCardColor(host),
+                    backgroundBlendColors(host), host.dp(1));
+        }
         return new BlendedPopupDrawable(host.dp(Design.RADIUS_XL),
                 popupCardColor(host), backgroundBlendColors(host),
                 255, 1.0f);
+    }
+
+    /** Cartao de vidro fosco: veu translucido tingido pelos
+     *  pontos da imagem de fundo/tema, brilho macio no topo
+     *  e fio de luz no contorno, como a referencia. O
+     *  desfoque de verdade vem da camada atras do popup. */
+    static final class GlassPopupDrawable extends Drawable {
+        private final float radiusPx;
+        private final int base;
+        private final int[] blends;
+        private final float strokePx;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int alpha = 255;
+
+        GlassPopupDrawable(float radiusPx, int base,
+                int[] blends, float strokePx) {
+            this.radiusPx = radiusPx;
+            this.base = base;
+            this.blends = blends == null || blends.length == 0
+                    ? new int[]{base} : blends;
+            this.strokePx = Math.max(1f, strokePx);
+        }
+
+        private int blendAt(int i) {
+            return blends[Math.min(i, blends.length - 1)];
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float w = b.width(), h = b.height();
+            RectF rect = new RectF(b);
+            Path clip = new Path();
+            clip.addRoundRect(rect, radiusPx, radiusPx,
+                    Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clip);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, blendAt(0), 0.35f), 168),
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, blendAt(2), 0.28f), 148),
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, blendAt(4), 0.35f), 172)},
+                    new float[]{0f, 0.52f, 1f},
+                    Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+            canvas.drawRect(b, paint);
+            // brilho do vidro: luz macia descendo do topo
+            paint.setShader(new RadialGradient(w * 0.5f,
+                    -h * 0.12f, Math.max(w, h) * 0.75f,
+                    ColorUtil.withAlpha(0xFFFFFFFF, 72),
+                    ColorUtil.withAlpha(0xFFFFFFFF, 0),
+                    Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+            canvas.drawRect(b, paint);
+            paint.setShader(null);
+            canvas.restore();
+            // fio de luz sutil no contorno do cartao
+            float inset = strokePx / 2f;
+            RectF edge = new RectF(b.left + inset,
+                    b.top + inset, b.right - inset,
+                    b.bottom - inset);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(strokePx);
+            paint.setColor(ColorUtil.blend(0xFFFFFFFF,
+                    Ui.ACCENT, 0.18f));
+            paint.setAlpha(Math.round(alpha * 0.62f));
+            canvas.drawRoundRect(edge,
+                    Math.max(0f, radiusPx - inset),
+                    Math.max(0f, radiusPx - inset), paint);
+            paint.setAlpha(255);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            this.alpha = Math.max(0, Math.min(255, alpha));
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(
+                android.graphics.ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Superficie reflexiva do tema: mesma mescla dos popups

@@ -297,6 +297,9 @@ final class ThemeStore {
             case "tamanho-saturacao":
                 buildVisualTuning(host, box, refresh);
                 break;
+            case "estilo-popup":
+                buildPopupStyle(host, box, refresh);
+                break;
             case "cores":
                 ThemeDialogs.buildColorsSection(host, box, refresh);
                 break;
@@ -360,8 +363,13 @@ final class ThemeStore {
                     "dim-" + d);
         }
         addSectionButton(host, box, refresh,
+                "🪟 Estilo do menu popup",
+                MenuChromePolicy.popupStyleName(
+                        Appearance.popupStyle),
+                "estilo-popup");
+        addSectionButton(host, box, refresh,
                 "🎚️ Tamanho e saturação",
-                "menu cascata " + Appearance.navIconPercent
+                "menu " + Appearance.navIconPercent
                         + "% · abas " + Appearance.tabIconPercent
                         + "% · últimos acessos "
                         + Appearance.recentIconPercent
@@ -398,9 +406,60 @@ final class ThemeStore {
     }
 
 
+    /** Estilo do menu popup: dimensao mesclavel — atual
+     *  mesclado reflexivo ou vidro fosco translucido (cartao
+     *  arredondado sobre o desfoque, fio de luz no contorno),
+     *  sempre na cor/fonte/tema atuais. Previa ao vivo a
+     *  esquerda mostra o popup no estilo escolhido. */
+    private static void buildPopupStyle(MainActivity host,
+            LinearLayout box, Runnable refresh) {
+        Appearance.load(host);
+        box.addView(host.text("Estilo do menu popup",
+                17.0f, Ui.TEXT, true));
+        box.addView(host.text(
+                "Vale para submenus e diálogos, na cor, fonte "
+                        + "e tema atuais. Mescla com o resto.",
+                12.5f, Ui.TEXT_DIM, false));
+        String[] names = {
+                MenuChromePolicy.popupStyleName(
+                        MenuChromePolicy.POPUP_CURRENT),
+                MenuChromePolicy.popupStyleName(
+                        MenuChromePolicy.POPUP_GLASS)};
+        String[] descs = {
+                "Mescla reflexiva das cores do fundo",
+                "Cartão translúcido sobre o desfoque, "
+                        + "com fio de luz no contorno"};
+        for (int i = 0; i < names.length; i++) {
+            final int style = i;
+            boolean selected = Appearance.popupStyle == style;
+            Button chip = host.chip(
+                    (selected ? "✓ " : "") + names[i]
+                            + " · " + descs[i], selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10), host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10));
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = host.dp(8);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                if (Appearance.popupStyle == style) return;
+                Appearance.setPopupStyle(host, style);
+                if (livePreview != null) {
+                    livePreview.syncWithApplied();
+                }
+                host.render();
+                refresh.run();
+            });
+            box.addView(chip);
+        }
+    }
+
     /**
      * Tamanho e saturação: quatro ajustes separados — ícones do
-     * menu cascata, ícones das abas/menus, ícones dos últimos acessos
+     * menu, ícones das abas/menus, ícones dos últimos acessos
      * e saturação da interface — com simulação da tela do app
      * em tempo real. Mexer num não mistura nos outros; mídia
      * continua fiel, sem filtro.
@@ -434,7 +493,7 @@ final class ThemeStore {
             host.applySavedTheme();
             host.refreshFloatingThemeSurfaces();
         };
-        addTuningSlider(host, box, "Ícones do menu cascata",
+        addTuningSlider(host, box, "Ícones do menu",
                 VisualTuning.ICON_MIN_PERCENT,
                 VisualTuning.ICON_MAX_PERCENT, 0, draft, preview,
                 applyLive[0], refresh);

@@ -502,6 +502,7 @@ final class SplashScreen {
         final boolean hub = mode != StartScreenPolicy.MODE_OPEN;
         host.startScreenMode = mode;
         host.splashShowing = true;
+        host.syncBottomMenuButton();
         host.startPanelOpen = false;
         host.startBackAction = null;
         try {

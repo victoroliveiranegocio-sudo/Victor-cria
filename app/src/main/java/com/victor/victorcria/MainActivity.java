@@ -131,6 +131,9 @@ public class MainActivity extends Activity {
     private int lastNavDepth = 0;
     private int lastColorsTopic = 0;
     FrameLayout mainMenuOverlay;
+    // botao de menu no centro inferior de cada aba:
+    // fechar a aba e retornar a tela inicial (hero)
+    Button bottomMenuButton;
     // um único voltar por aperto (tecla + callback + onBackPressed
     // podem disparar juntos no mesmo aperto; ver BackGuard)
     final BackGuard backGuard = new BackGuard();
@@ -460,14 +463,6 @@ public class MainActivity extends Activity {
 
     // Linguagem única de movimento: curvas e poses vêm de
     // Motion/MotionCurves (1x), iguais em ida e retorno
-    android.view.animation.Interpolator motionDecelerate() {
-        return MotionCurves.OUT;
-    }
-
-    android.view.animation.Interpolator motionAccelerate() {
-        return MotionCurves.IN;
-    }
-
     private int navigationDepth() {
         int depth = 0;
         if (this.currentTopic != null || this.boardOpen) depth = Math.max(depth, 1);
@@ -1254,7 +1249,7 @@ public class MainActivity extends Activity {
      *  inicial (se ela estiver por cima) para o destino
      *  aparecer, e roda o pos-abertura uma vez so. */
     void dismissStartForShare() {
-        // submenu/cascata aberto nao fica por cima do destino
+        // submenu aberto nao fica por cima do destino
         MainMenuViews.closeMainMenuImmediately(this);
         if (this.splashShowing) {
             this.splashShowing = false;
@@ -2051,6 +2046,7 @@ public class MainActivity extends Activity {
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
         renderNow();
+        syncBottomMenuButton();
         // últimos acessos da tela inicial acompanham toda
         // troca de tela/contexto; sem rodape, tela total
         HomeRecents.recordCurrent(this);
@@ -2390,12 +2386,6 @@ public class MainActivity extends Activity {
      *  Pastas/Imagens/pasta/Livros reconstruem se ela mudar.
      *  Perfil/Aulas/Cores usam a core e remendam o avatar do
      *  cabeçalho no refresh, sem reconstruir por digitar o nome. */
-    String retainedSignature(String extra) {
-        return retainedSignatureCore(extra)
-                + "|" + (this.store == null ? "" : this.store.profileName)
-                + "," + profilePhotoStamp();
-    }
-
     /** Remenda o avatar do cabeçalho (inicial + foto) de uma tela
      *  retida revelada, sem reconstruir a tela. */
     void refreshRetainedHeaderAvatar(android.view.View root) {
@@ -3748,9 +3738,50 @@ public class MainActivity extends Activity {
         MainMenuViews.onMenuStayDialogClosed(this);
     }
 
-    /** ☰ da aba: pop-up de canto no superior direito com as
-     *  funções da tela em uso ("Abas do app" abre o painel da
-     *  nova tela inicial, o mesmo da abertura e do voltar). */
+    /** Botão de menu no centro inferior de cada aba:
+     *  fechar/retornar à tela inicial. Sem cascata: trocar
+     *  de aba é pelo painel da tela inicial. */
+    void buildBottomMenuButton() {
+        if (this.root == null || this.bottomMenuButton != null) {
+            return;
+        }
+        Button menu = bigButton("☰", false);
+        menu.setTextSize(22.0f);
+        menu.setContentDescription(
+                "Menu: voltar à tela inicial");
+        menu.setElevation(dp(12));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                dp(64), dp(64),
+                android.view.Gravity.BOTTOM
+                        | android.view.Gravity.CENTER_HORIZONTAL);
+        lp.setMargins(0, 0, 0, dp(14));
+        menu.setLayoutParams(lp);
+        menu.setOnClickListener(v -> showStartHubBase());
+        this.bottomMenuButton = menu;
+        this.root.addView(menu);
+        syncBottomMenuButton();
+    }
+
+    void syncBottomMenuButton() {
+        if (this.bottomMenuButton == null) return;
+        boolean visible = MenuChromePolicy.bottomMenuVisible(
+                this.splashShowing,
+                this.viewerController != null
+                        && this.viewerController.open,
+                this.socialWebOpen,
+                this.readerController != null
+                        && this.readerController.readerOpen,
+                this.appFullscreen || this.boardFullscreen,
+                this.selectionMode || this.reorderImagesMode
+                        || this.reorderFoldersMode,
+                !this.menuFrames.isEmpty());
+        this.bottomMenuButton.setVisibility(
+                visible ? View.VISIBLE : View.GONE);
+        if (visible) this.bottomMenuButton.bringToFront();
+    }
+
+    /** ☰/⋮ da aba: pop-up só com as funções da tela em uso
+     *  (sem cascata de abas; casinha no fim do popup). */
     void showTabSubmenu() {
         MainMenuViews.showTabSubmenu(this);
     }
@@ -3840,11 +3871,6 @@ public class MainActivity extends Activity {
         this.tab = TAB_THEME_STORE;
         this.currentTopic = null;
         render();
-    }
-
-    /** 🎨 Cores do app moram na aba Loja de temas, como seção. */
-    void showThemePicker() {
-        ThemeStore.openSection(this, "cores");
     }
 
     /** Cor personalizada: matiz, saturação e exposição, com prévia ao vivo. */
@@ -5015,6 +5041,7 @@ public class MainActivity extends Activity {
         applyThemePhotoBackground();
         MiniPlayerViews.build(this);
         buildMascotCard();
+        buildBottomMenuButton();
         setContentView(this.root);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             // gesto/predictive back: mesmo caminho da tecla voltar,

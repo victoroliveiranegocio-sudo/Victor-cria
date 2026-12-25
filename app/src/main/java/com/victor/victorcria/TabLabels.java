@@ -1,9 +1,8 @@
 package com.victor.victorcria;
 
-/** Rotulos das abas para a cascata do menu e os ultimos acessos.
- *  Nao ha menu no rodape: a tela e total, so com o icone de menu
- *  flutuando no canto superior direito; as abas moram na cascata
- *  do popup (MainMenuViews), em paralelo aos submenus. */
+/** Rotulos das abas para o painel e os ultimos acessos.
+ *  Tela total: botao de menu no centro inferior de cada aba
+ *  retorna a tela inicial; o popup traz so os submenus. */
 final class TabLabels {
     private TabLabels() { }
 

@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -15,8 +14,10 @@ import java.util.List;
 
 /** Feed de imagens grandes (pasta aberta e aba Imagens):
  *  uma imagem por linha, rolando na vertical como no print,
- *  nota do usuário abaixo quando houver e ⋮ no canto inferior
- *  direito da imagem com as opções dela. Sem caixa nem borda:
+ *  nota do usuário abaixo quando houver. Sem ⋮ por imagem:
+ *  o único ⋮ é o do canto inferior direito da tela (opções
+ *  da aba) e, com a imagem aberta, o mesmo botão vira as
+ *  opções da imagem. Sem caixa nem borda:
  *  só a imagem de cantos arredondados e o texto solto embaixo.
  *  Tocar na imagem abre o visualizador existente (tela cheia,
  *  fundo desfocado, paginação colada) pelo clique do item. */
@@ -30,7 +31,6 @@ final class ImageFeedAdapter extends BaseAdapter {
         TextView folder;
         TextView title;
         TextView note;
-        Button dots;
         FrameLayout imageBox;
     }
 
@@ -70,21 +70,6 @@ final class ImageFeedAdapter extends BaseAdapter {
             h.image.setCornerRadiusPx(host.dp(24));
             h.imageBox.addView(h.image,
                     new FrameLayout.LayoutParams(-1, -1));
-            // ⋮ solto no canto inferior direito da imagem, sem
-            // caixa: só o glifo com sombra para ler sobre a foto
-            h.dots = host.chip("⋮", false);
-            h.dots.setTextSize(24.0f);
-            h.dots.setTextColor(0xFFFFFFFF);
-            h.dots.setShadowLayer(host.dp(3), 0, host.dp(1),
-                    0xCC000000);
-            h.dots.setContentDescription("Opções da imagem");
-            FrameLayout.LayoutParams dotsLp =
-                    new FrameLayout.LayoutParams(
-                            host.dp(52), host.dp(52),
-                            Gravity.BOTTOM | Gravity.END);
-            dotsLp.setMargins(0, 0, host.dp(4), host.dp(4));
-            h.dots.setLayoutParams(dotsLp);
-            h.imageBox.addView(h.dots);
             root.addView(h.imageBox,
                     new LinearLayout.LayoutParams(-1, -2));
             h.folder = host.text("", 13.0f, Ui.TEXT, true);
@@ -121,15 +106,9 @@ final class ImageFeedAdapter extends BaseAdapter {
             h.folder.setVisibility(View.GONE);
             h.title.setVisibility(View.GONE);
             h.note.setVisibility(View.GONE);
-            h.dots.setVisibility(View.GONE);
-            h.dots.setOnClickListener(null);
             return root;
         }
         host.thumbLoader.loadFeedInto(h.image, ref.item);
-        h.dots.setVisibility(View.VISIBLE);
-        final ImageRef tapped = ref;
-        h.dots.setOnClickListener(v ->
-                host.imageOptions(tapped.topic, tapped.item, inFolder));
         if (!inFolder && ref.topic != null
                 && FeedPolicy.titleVisible(ref.topic.name)) {
             h.folder.setText(ref.topic.name);

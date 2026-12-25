@@ -145,7 +145,7 @@ final class Design {
     /** Tamanhos de glifo por contexto: ícone grande o bastante
      *  para mandar na célula (antes sobrava mais borda que
      *  ícone) e o selecionado sempre maior que o normal, no
-     *  cascata, nos menus e onde couber. */
+     *  menu, nos menus e onde couber. */
     static final int ICON_BIG_DP = 42;
     static final int ICON_BIG_SELECTED_DP = 50;
     static final int ICON_CHIP_DP = 34;
@@ -154,7 +154,7 @@ final class Design {
     static final int ICON_ONLY_SELECTED_DP = 58;
     static final int ICON_CHIP_ONLY_DP = 46;
     static final int ICON_CHIP_ONLY_SELECTED_DP = 52;
-    /** Cascata do popup só de ícones: normal e aba selecionada. */
+    /** Menu (botão inferior/casinha): normal e selecionado. */
     static final int ICON_NAV_DP = 54;
     static final int ICON_NAV_SELECTED_DP = 72;
     /** Últimos acessos: ícone grande preenchendo a área vazia
@@ -175,7 +175,7 @@ final class Design {
         return selected ? ICON_CHIP_SELECTED_DP : ICON_CHIP_DP;
     }
 
-    /** Abas/menus/submenus: escala própria, separada da cascata. */
+    /** Abas/menus/submenus: escala própria, separada do menu. */
     static int iconDp(boolean big, boolean iconOnly,
                       boolean selected, int tabPercent) {
         return VisualTuning.scaleDp(
@@ -186,7 +186,7 @@ final class Design {
         return VisualTuning.scaleDp(baseDp, tabPercent);
     }
 
-    /** Cascata: escala própria; selecionada maior que as outras. */
+    /** Menu: escala própria; selecionada maior que as outras. */
     static int navIconDp(boolean selected, int navPercent) {
         return VisualTuning.scaleDp(selected
                         ? ICON_NAV_SELECTED_DP : ICON_NAV_DP,
@@ -194,7 +194,7 @@ final class Design {
     }
 
     /** Últimos acessos: ajuste próprio, sem misturar com
-     *  cascata nem abas/menus. */
+     *  menu nem abas/menus. */
     static int recentIconDp(int recentPercent) {
         return VisualTuning.scaleDp(ICON_RECENT_DP, recentPercent);
     }

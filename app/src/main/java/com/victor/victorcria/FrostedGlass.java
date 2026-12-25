@@ -15,8 +15,6 @@ public final class FrostedGlass {
     static final int MENU_CARD_ALPHA = 208;
     /** Alfa do veu da tela inicial sobre o fundo desfocado. */
     static final int SPLASH_VEIL_ALPHA = 104;
-    /** Alfa do veu tingido embaixo da barra do rodape. */
-    static final int NAV_VEIL_ALPHA = 140;
 
     /** Cor media de pixels ARGB (ignora transparentes). */
     public static int averageColor(int[] pixels, int fallback) {
@@ -69,17 +67,6 @@ public final class FrostedGlass {
         float u = (x - fadeStart) / Math.max(0.0001f, 1f - fadeStart);
         float smooth = u * u * (3f - 2f * u);
         return Math.round(topAlpha * (1f - smooth));
-    }
-
-    /** Alfa em cada ponto da barra do rodape, espelho do
-     *  cabecalho: transparente total na borda de cima, subindo
-     *  em smoothstep ate cheio em fadeEnd e cheio ate embaixo. */
-    public static int navAlpha(float t, float fadeEnd, int bottomAlpha) {
-        float x = Math.max(0f, Math.min(1f, t));
-        if (x >= fadeEnd) return bottomAlpha;
-        float u = x / Math.max(0.0001f, fadeEnd);
-        float smooth = u * u * (3f - 2f * u);
-        return Math.round(bottomAlpha * smooth);
     }
 
     public static int withAlpha(int color, int alpha) {

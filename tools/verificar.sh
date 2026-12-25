@@ -143,7 +143,6 @@ check "loja opcao sem caixa" "card.setBackground(host.roundedBg(active" ThemeSto
 must "sem sombra desenhando borda" "FLOAT_ELEVATION_DP = 0" Design.java
 must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
 check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
-must "cascata icone solto sem moldura" "só o ícone, sem caixa" MainMenuViews.java
 check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
 must "recentes icone solto no cartao" "sem caixinha, sem" HomeRecents.java
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
@@ -287,7 +286,6 @@ must "pinça avisa a cada movimento (detalhe acompanha)" "detalhe do PDF acompan
 must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture) gestureDetector" ZoomImageView.java
 must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
 must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
-must "refill da faixa não morre na pinça" "não perde o refill" ReaderController.java
 must "PDF desliza dentro da faixa sem reinstalar" "slideWithinStrip(slot" ReaderController.java
 check "sem detector de escala morto" "ScaleGestureDetector" ZoomImageView.java
 # "+ fontes": instalar fonte/tema do celular e online, com validação
@@ -502,7 +500,7 @@ must "tela de navegacao uma vez por abertura" "homeMenuShownOnOpen" MainActivity
 must "menu abre direto na grade de abas" "new MenuNavigation(MenuNavigation.TABS)" MainMenuViews.java
 must "menu sempre presente tela cheia" "vc-menu" UiChrome.java
 must "menu sempre presente prancheta cheia" "boardMenu" BoardController.java
-must "menu sempre presente visualizador" "menuButton" ViewerController.java
+must "dots sempre presente visualizador" "dotsButton" ViewerController.java
 must "menu sempre presente leitor" "readerMenu" ReaderController.java
 must "trocar aba fecha leitor salvando pagina" "closeReaderForNavigation" ReaderController.java
 must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
@@ -522,7 +520,6 @@ must "pop-up informes do que mudou" "O que mudou:" UpdateUtil.java
 must "pop-up pergunta pelo nome" "deseja baixar e instalar a atualização?" UpdateUtil.java
 must "pop-up deixar pra depois" "Deixar pra depois" UpdateUtil.java
 check "atualizacao sem abrir navegador" "ACTION_VIEW, Uri.parse(url)" UpdateUtil.java
-must "abas recolhiveis dialogo" "tabsBox" MainMenuViews.java
 must "cores rapidas recolhiveis" "colorsBox" ThemeDialogs.java
 must "prompt IA focavel com teclado" "showPromptKeyboard" ThemeStore.java
 must "dialogo encolhe com teclado" "SOFT_INPUT_ADJUST_RESIZE" UiChrome.java
@@ -700,7 +697,6 @@ must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
 must "pilha de telas do app" "NavStack" NavStack.java
 must "voltar de aba vai a tela inicial" "goHome();" MainActivity.java
 must "voltar da raiz sustenta tela inicial nova" "showStartHubBase();" MainActivity.java
-must "cascata no popup em paralelo aos submenus" "cascata das abas: só ícones" MainMenuViews.java
 check "abas do submenu sem menu antigo padrao" "toTabs.setOnClickListener(v -> showMainMenu(host))" MainMenuViews.java
 must "menu antigo so camada interna reordenar" "Reordenar abas" SplashScreen.java
 must "hub reutiliza tela inicial" "showHub" SplashScreen.java
@@ -809,7 +805,6 @@ must "girar com menu reseta conteudo" "resetContentAfterMenuClose" MainMenuViews
 must "corrida STAY com geracao" "menuStayGeneration" MainMenuViews.java
 must "goTab reescreve pilha p/ inicio" "resetToHome" MainMenuViews.java
 must "voltar segurado ignorado" "getRepeatCount()" MainActivity.java
-must "secao abas dialogo com token" "tabsSectionGeneration" MainMenuViews.java
 must "refs de pagina do menu limpas" "pageRefs" MainMenuViews.java
 must "popup notas preso na tela" "clampPopup" NotesDialog.java
 # midia
@@ -885,11 +880,9 @@ must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
 must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
-must "sem menu no rodape tela total" "Nao ha menu no rodape" TabLabels.java
+must "menu centro inferior tela total" "centro inferior de cada aba" TabLabels.java
 check "rotulos sem barra rolavel" "HorizontalScrollView" TabLabels.java
 must "menu rodape icone maior" "ICON_NAV_DP = 54" Design.java
-must "cascata sem texto nome falado" "TabLabels.tabName(tabIndex)" MainMenuViews.java
-must "cascata ordem salva mesclavel" "for (int tabIndex : menuOrder(host))" MainMenuViews.java
 must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
 must "cascata salva ordem no painel" "saveMenuOrder" MainMenuViews.java
 must "abertura cai na tela inicial" "goHome();" MainActivity.java
@@ -943,7 +936,6 @@ must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 72" Design.java
 must "icone recentes preenche miniatura" "ICON_RECENT_DP = 104" Design.java
 must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
 must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
-must "cascata usa selecionada maior" "Design.navIconDp(active," MainMenuViews.java
 check "sem barra de rodape no design" "NAV_BAR_HEIGHT_DP" Design.java
 must "recentes icone grande" "Design.recentIconDp(" HomeRecents.java
 check "icone rodape pequeno antigo fora" "ICON_DP = 36" TabLabels.java
@@ -960,7 +952,6 @@ if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade lig
 must "ajuste puro existe" "class VisualTuning" VisualTuning.java
 must "simulacao tempo real existe" "class VisualTuningPreview" VisualTuningPreview.java
 must "secao tamanho saturacao" "tamanho-saturacao" ThemeStore.java
-must "slider cascata separado" "Ícones do menu cascata" ThemeStore.java
 must "slider abas separado" "Ícones das abas e menus" ThemeStore.java
 must "slider recentes separado" "Ícones dos últimos acessos" ThemeStore.java
 must "slider saturacao" "Saturação da interface" ThemeStore.java
@@ -972,20 +963,17 @@ must "persistir saturacao" "interface_saturation_percent" Appearance.java
 must "backup recentes" "recent_icon_percent" BackupUtil.java
 must "backup saturacao" "interface_saturation_percent" BackupUtil.java
 must "recentes ajuste proprio" "Appearance.recentIconPercent" HomeRecents.java
-must "cascata ajuste proprio" "Appearance.navIconPercent" MainMenuViews.java
 must "abas ajuste proprio" "Appearance.tabIconPercent" UiChrome.java
 must "saturacao padrao viva" "SATURATION_DEFAULT_PERCENT = 160" VisualTuning.java
 must "recentes nome embaixo" "title" HomeRecents.java
 check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
 check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
 if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
-must "popup cascata vai direto sem fechar" "ainda com o menu" MainMenuViews.java
 must "popup fundo desfocado atras" "captureMenuBackdrop(host)" MainMenuViews.java
 must "popup so fecha voltar ou gesto" "tocar fora NÃO fecha" MainMenuViews.java
 must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" HomeRecents.java
 check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
 check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
-must "simulacao sem rodape cascata" "Menu cascata" VisualTuningPreview.java
 # rodape vidro fosco igual ao cabecalho, espelhado
 must "casinha glifo tela inicial" "HOME = 77" AppIcons.java
 check "sem captura de faixa de rodape" "captureBlurredBottomStrip" BlurUtil.java
@@ -1008,8 +996,6 @@ must "icone embutido vidro reflexivo" "ArtisticIconSets.GLASS" AppIcons.java
 must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
 must "cache bitmap superficies" "BG_CACHE" UiChrome.java
 check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
-must "recaptura fundo coalescida" "backdropToken" MainMenuViews.java
-must "simulacao cascata selecionada maior" "shownSel" VisualTuningPreview.java
 # icone da Loja de temas nao some: resgate de legibilidade de
 # pacote instalado preserva o motivo (matriz), nunca achata
 # tile+motivo numa cor so (quadrado roxo vazio)
@@ -1052,12 +1038,9 @@ must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
 must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" SplashScreen.java
 must "recentes hero teto pela celula" "screenDp / 4 - 12" HomeRecents.java
 must "popup pe acompanha icone" "footHomeCell" MainMenuViews.java
-# popup estreito/longo, cascata inteira e cores mescladas do fundo
+# popup estreito/longo e cores mescladas do fundo
 must "popup largura total estreita" "0.82f" MenuNavigation.java
 must "popup mais longo" "0.92f" MenuNavigation.java
-must "cascata coluna dentro do popup" "cascadeWidthDp" MenuNavigation.java
-must "cascata icone preso a coluna" "cascadeIconDp" MainMenuViews.java
-must "cascata sem padding estourando" "item.setMinWidth(0)" MainMenuViews.java
 check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
 must "popup pontos de mescla do fundo" "backgroundBlendColors" UiChrome.java
 must "popup mescla regioes da imagem" "averageColorRegion" UiChrome.java
@@ -1098,17 +1081,12 @@ must "capa pre-renderizada" "renderedKey" SplashScreen.java
 must "ondas faixa limitada" "postInvalidateDelayed(33L" SplashScreen.java
 # icones contidos na celula/layout em qualquer escala
 must "politica encaixe icone" "fitDp" IconFitPolicy.java
-must "popup cresce com icone cascata" "popupWidthDp" MainMenuViews.java
-must "cascata celula icone respiro" "cascadeCellHeightDp" MainMenuViews.java
-check "cascata sem desenhar fora" "cascade.setClipChildren(false)" MainMenuViews.java
 must "submenu icone limitado coluna" "fitBesideLabelDp" MainMenuViews.java
 must "cabecalho icone limitado zona" "HEADER_CONTENT_DP - 16" UiChrome.java
 must "busca icone limitado campo" "IconFitPolicy.fitDp(Design.tabIconDp(30" UiChrome.java
 must "tela cheia celula cresce icone" "eyeCell" UiChrome.java
 must "painel icone limitado meia tela" "panelIconDp" SplashScreen.java
 must "simulacao escala p/ caber" "totalUnits()" VisualTuningPreview.java
-must "simulacao cascata regra real" "MenuNavigation.popupWidthDp(360" VisualTuningPreview.java
-check "simulacao sem cascata vazando direita" "cascadeX = w - 8" VisualTuningPreview.java
 # previa ao vivo na loja: opcoes a direita, simulacao a
 # esquerda em todas as configuracoes, sem atraso
 must "previa layout regra pura" "previewWidthDp" StorePreviewLayout.java
@@ -1223,7 +1201,6 @@ if grep -rn "patoncio-bravo\|patoncio-cafe\|patoncio-impaciente\|patoncio-sair\|
 check "sem campo da barra do rodape" "bottomNavView" MainActivity.java
 check "sem sync da barra do rodape" "BottomNav" MainActivity.java
 check "glifo embutido so vidro colorido" "drawGlyph" AppIcons.java
-must "rotulos das abas na cascata" "TabLabels.tabName" MainMenuViews.java
 # compartilhamento direto sobre qualquer tela (2026-12-25)
 must "share opcoes diretas" "ShareOptions.LABELS" MainActivity.java
 must "share baixar imagens opcao" "DOWNLOAD_IMAGES" MainActivity.java
@@ -1243,10 +1220,44 @@ must "feed troca pasta um nivel" "switchesFolder(" FolderDetailViews.java
 must "feed imagens grandes" "ImageFeedAdapter" FolderDetailViews.java
 must "feed aba imagens sem fileira" "imagens-feed1" FolderImageTabs.java
 must "feed nota abaixo imagem" "noteVisible(ref.item.note)" ImageFeedAdapter.java
-must "feed dots opcoes imagem" "Opções da imagem" ImageFeedAdapter.java
+check "feed sem dots por imagem" "Opções da imagem" ImageFeedAdapter.java
 must "feed submenus dots inferior" "dotsButton(host)" FolderDetailViews.java
 must "feed carga tamanho grande" "loadFeedInto" ThumbLoader.java
 if grep -q "FeedPolicyTest" tools/testar.sh; then echo "ok: teste feed ligado"; else echo "FALHOU: FeedPolicyTest fora do testar.sh"; FAIL=1; fi
+# menu sem cascata + dots unico + estilo popup (2026-12-25)
+check "sem cascata no popup" "cascade.removeAllViews" MainMenuViews.java
+check "sem coluna cascata" "cascadeWidthDp" MenuNavigation.java
+must "popup so submenus" "submenus da tela em uso (sem cascata)" MainMenuViews.java
+must "menu centro inferior cada aba" "buildBottomMenuButton" MainActivity.java
+must "menu inferior retorna hero" "Menu: voltar à tela inicial" MainActivity.java
+must "menu inferior regra pura" "bottomMenuVisible(" MainActivity.java
+must "dots unico feed opcoes aba" "Opções da aba" FolderDetailViews.java
+must "dots visualizador opcoes imagem" "Opções da imagem" ViewerController.java
+must "dots muda funcao com tela" "dotsAction(open)" ViewerController.java
+must "viewer sem menu topo" "sem ☰ no topo" ViewerController.java
+must "estilo popup loja" "Estilo do menu popup" ThemeStore.java
+must "estilo popup vidro fosco" "Vidro fosco translúcido" MenuChromePolicy.java
+must "popup vidro fio de luz" "GlassPopupDrawable" UiChrome.java
+must "popup estilo persistido" "popup_style" Appearance.java
+must "popup estilo backup" "popup_style" BackupUtil.java
+must "previa popup estilo" "popupStyleName(Appearance.popupStyle)" VisualTuningPreview.java
+check "slider sem nome cascata" "Ícones do menu cascata" ThemeStore.java
+if grep -q "MenuChromePolicyTest" tools/testar.sh; then echo "ok: teste menu chrome ligado"; else echo "FALHOU: MenuChromePolicyTest fora do testar.sh"; FAIL=1; fi
+# revista geral de caminhos fechados (regra permanente,
+# 2026-12-25): toda analise futura repete esta limpeza —
+# estilo/funcao descartada sai do codigo (cascata, rodape,
+# pilula, mascotes de perfil, foto animada, bordas/caixas,
+# botoes de voltar, menu antigo como navegacao), restando
+# so migracao de dado salvo e o nome na trava/comentario
+check "revista sem cascata" "cascade.removeAllViews" MainMenuViews.java
+check "revista sem barra rodape" "BottomNav" MainActivity.java
+check "revista sem mascote perfil" "ProfileMascots" ThemeStore.java
+check "revista sem foto animada" "LivingDetail" ProfileTab.java
+check "revista sem hairline" "hairline" UiChrome.java
+check "revista sem secao abas dialogo" "addTabsSection" MainMenuViews.java
+check "revista sem refill pdf morto" "refillReaderStrip" ReaderController.java
+check "revista sem veu rodape morto" "navAlpha" FrostedGlass.java
+check "revista sem dots por imagem" "h.dots" ImageFeedAdapter.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

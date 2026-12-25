@@ -22,8 +22,8 @@ import android.view.View;
  *
  * Usa exatamente as mesmas contas da tela real
  * ({@link VisualTuning} + {@link Design} + {@link IconFitPolicy}):
- * mexer no menu cascata nao muda as abas, mexer nas abas nao
- * muda a cascata nem os ultimos acessos, e a saturacao tinge
+ * mexer no menu nao muda as abas, mexer nas abas nao
+ * muda o menu nem os ultimos acessos, e a saturacao tinge
  * so a interface — capa/foto/midia ficam fieis, sem filtro.
  * Sem caixas nem bordas em volta de botoes/icones.
  */
@@ -235,21 +235,14 @@ final class VisualTuningPreview extends View {
                 Design.iconDp(true, false, true, tabPercent),
                 Math.round(22.5f * 3.6f), 10000, 4);
         float rowH = u(looseSelDp) + 4f;
-        int navSel = Design.navIconDp(true, navPercent);
-        int popupDp = MenuNavigation.popupWidthDp(360, navSel);
-        int cascadeDp = MenuNavigation.cascadeWidthDp(
-                popupDp, navSel);
-        float cascadeH = u(MenuNavigation.cascadeCellHeightDp(
-                MenuNavigation.cascadeIconDp(cascadeDp, navSel)))
-                + 4f * u(MenuNavigation.cascadeCellHeightDp(
-                        MenuNavigation.cascadeIconDp(cascadeDp,
-                                Design.navIconDp(false,
-                                        navPercent))));
+        int popupRowDp = Math.max(56,
+                Design.iconDp(true, false, true, tabPercent) + 24);
+        float popupH = 5f * u(popupRowDp);
         // capa/nome 31 + titulo 2,5 + recentes + botoes +
         // soltos + pastas (titulo 7 + faixa 15) + titulo
-        // cascata 7 + cascata + transicao 9 + respiro final
+        // popup 7 + popup + transicao 9 + respiro final
         return 31f + 2.5f + recentArea + 11f + 4f + btnH + 4f
-                + rowH + 4f + 7f + 15f + 4f + 7f + cascadeH
+                + rowH + 4f + 7f + 15f + 4f + 7f + popupH
                 + 4f + 9f + 5f;
     }
 
@@ -373,7 +366,7 @@ final class VisualTuningPreview extends View {
             int subColor, float radius) {
         // Fundo da tela simulada (interface: satura junto).
         // escala p/ caber: total de unidades da tela simulada
-        // (capa+recentes+botoes+soltos+cascata) manda na unidade;
+        // (capa+recentes+botoes+soltos+popup) manda na unidade;
         // largura simulada centrada, sem vazar das bordas
         float totalUnits = totalUnits();
         unit = Math.min(w / 100f, h / totalUnits);
@@ -614,52 +607,63 @@ final class VisualTuningPreview extends View {
         }
         y += folderH + 4 * unit + gap;
 
-        // Cascata + submenus como no popup real: geometria da
-        // mesma regra pura (popup cresce, coluna contem o
-        // icone, celula = icone + respiro), em secao propria
-        // da simulacao — nada desenhado por cima do resto.
-        text("Menu cascata", pad, y + 4 * unit,
-                4.2f * unit, textColor, true);
+        // Popup de submenus como no real, sem cascata de
+        // abas: cartao a direita no estilo escolhido na loja
+        // (atual mesclado ou vidro fosco translucido com fio
+        // de luz), linhas de submenu e casinha no fim; a
+        // esquerda, o botao de menu do centro inferior.
+        text("Menu popup · " + MenuChromePolicy
+                        .popupStyleName(Appearance.popupStyle),
+                pad, y + 4 * unit, 4.2f * unit, textColor, true);
         y += 7 * unit;
-        int navSel = Design.navIconDp(true, navPercent);
-        int popupDp = MenuNavigation.popupWidthDp(360, navSel);
-        int cascadeDp = MenuNavigation.cascadeWidthDp(
-                popupDp, navSel);
-        int shownSel = MenuNavigation.cascadeIconDp(
-                cascadeDp, navSel);
-        int shownNav = MenuNavigation.cascadeIconDp(cascadeDp,
-                Design.navIconDp(false, navPercent));
-        float cascadeW = u(cascadeDp) * unit;
+        int popupDp = MenuNavigation.submenuWidthDp(360);
         float popupW = u(popupDp) * unit;
         float popupX = originX + 100 * unit - 5 * unit - popupW;
-        int[] navGlyphs = {AppIcons.PROFILE, AppIcons.FOLDER,
-                AppIcons.BOARD, AppIcons.BOOK, AppIcons.PALETTE};
+        int[] glyphs2 = {AppIcons.SEARCH, AppIcons.PLUS,
+                AppIcons.IMAGE, AppIcons.NOTE, AppIcons.BOARD};
         String[] subNames = {"Buscar", "Adicionar", "Todas",
                 "Notas", "Tela cheia"};
+        int popupRowDp = Math.max(56,
+                Design.iconDp(true, false, true, tabPercent) + 24);
+        float rowPx = u(popupRowDp) * unit;
+        float popupH = rowPx * subNames.length;
+        boolean glass = MenuChromePolicy.glassPopup(
+                Appearance.popupStyle);
+        fill(popupX, y, popupW, popupH, radius,
+                glass ? ColorUtil.withAlpha(surface, 150)
+                        : cardColor);
+        if (glass) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, unit * 0.35f));
+            paint.setColor(ColorUtil.withAlpha(
+                    ColorUtil.blend(0xFFFFFFFF, accent, 0.18f),
+                    158));
+            rect.set(popupX, y, popupX + popupW, y + popupH);
+            canvasRef.drawRoundRect(rect, radius, radius, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         float cy = y;
-        for (int i = 0; i < navGlyphs.length; i++) {
-            int dp = i == 0 ? shownSel : shownNav;
-            float cellH = u(MenuNavigation
-                    .cascadeCellHeightDp(dp)) * unit;
-            icon(navGlyphs[i], popupX + cascadeW / 2f,
-                    cy + cellH / 2f, dp);
+        for (int i = 0; i < subNames.length; i++) {
             int subDp = IconFitPolicy.fitBesideLabelDp(
                     Design.iconDp(true, false, i == 0, tabPercent),
-                    popupDp - cascadeDp
-                            - MenuNavigation.POPUP_PAD_DP, 10, 64);
-            float subX = popupX + cascadeW + 3 * unit;
-            icon(glyphs[i % glyphs.length],
-                    subX + u(subDp) * unit / 2f,
-                    cy + cellH / 2f, subDp);
+                    popupDp - MenuNavigation.POPUP_PAD_DP, 10, 64);
+            float subX = popupX + 3 * unit;
+            icon(glyphs2[i], subX + u(subDp) * unit / 2f,
+                    cy + rowPx / 2f, subDp);
             text(subNames[i], subX + u(subDp) * unit + 2 * unit,
-                    cy + cellH / 2f + 1.4f * unit,
+                    cy + rowPx / 2f + 1.4f * unit,
                     3.8f * unit, i == 0 ? accent : textColor,
                     i == 0);
-            cy += cellH;
+            cy += rowPx;
         }
-        // menu flutuante no canto da secao, contido nela
-        icon(AppIcons.MENU, pad + u(shownNav) * unit / 2f,
-                y + u(shownNav) * unit / 2f, shownNav);
+        // casinha no canto inferior direito do popup e menu
+        // do centro inferior a esquerda da secao, contidos
+        int navDp = Design.navIconDp(false, navPercent);
+        icon(AppIcons.HOME,
+                popupX + popupW - u(navDp) * unit / 2f - 2 * unit,
+                cy - u(navDp) * unit / 2f, navDp);
+        icon(AppIcons.MENU, pad + u(navDp) * unit / 2f,
+                y + popupH - u(navDp) * unit / 2f, navDp);
         y = cy + 4 * unit + gap;
 
         // Transicao escolhida: nome + pose de entrada da

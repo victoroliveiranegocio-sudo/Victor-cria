@@ -61,7 +61,6 @@ final class HeaderScreenLayout extends LinearLayout {
     private long frostSignature = Long.MIN_VALUE;
     private long frostCapturedAt;
     private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Paint frostMaskPaint = new Paint();
     private final Paint frostVeilPaint = new Paint();
     private boolean frostRefreshScheduled;
     private LinearGradient frostVeilShader;

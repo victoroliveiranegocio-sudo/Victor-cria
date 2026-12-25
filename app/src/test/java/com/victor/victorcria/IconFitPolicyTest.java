@@ -18,45 +18,16 @@ public final class IconFitPolicyTest {
     }
 
     public static void main(String[] args) {
-        // teto do slider (220%): selecionado da cascata 158dp
+        // teto do slider (220%): icone do menu 158dp, contido
+        // no botao do centro inferior/casinha sem vazar
         int sel220 = Design.navIconDp(true, 220);
-        eq("cascata selecionada 220", 158, sel220);
-        // popup cresce dentro da tela para a coluna caber
-        int popup = MenuNavigation.popupWidthDp(360, sel220);
-        ok("popup nao passa da tela", popup <= 360 - 16);
-        int cascade = MenuNavigation.cascadeWidthDp(popup, sel220);
-        int shown = MenuNavigation.cascadeIconDp(cascade, sel220);
-        ok("icone cabe na coluna com respiro",
-                shown + 16 <= cascade);
-        ok("coluna + submenus cabem no popup",
-                cascade + MenuNavigation.SUBMENU_MIN_DP + 22 <= popup);
-        eq("celula da cascata = icone + respiro",
-                shown + 12,
-                MenuNavigation.cascadeCellHeightDp(shown));
-        // normal tambem contido, sem sobrepor o vizinho
-        int normal220 = Design.navIconDp(false, 220);
-        int shownNormal = MenuNavigation.cascadeIconDp(
-                cascade, normal220);
-        ok("normal contido", shownNormal + 16 <= cascade);
-        ok("selecionado maior que normal", shown > shownNormal);
-        // padrao: popup estreito de antes, icone inteiro
-        int selDefault = Design.navIconDp(true,
-                VisualTuning.ICON_DEFAULT_PERCENT);
+        eq("menu selecionado 220", 158, sel220);
+        ok("popup sem cascata nao passa da tela",
+                MenuNavigation.submenuWidthDp(360) <= 360 - 16);
         eq("popup padrao estreito", 295,
-                MenuNavigation.popupWidthDp(360, selDefault));
-        int cascadeDefault = MenuNavigation.cascadeWidthDp(
-                295, selDefault);
-        eq("icone padrao inteiro", selDefault,
-                MenuNavigation.cascadeIconDp(
-                        cascadeDefault, selDefault));
-        // tela estreita: limita, nunca estoura
-        int popupNarrow = MenuNavigation.popupWidthDp(280, sel220);
-        ok("popup estreito na tela", popupNarrow <= 280 - 16);
-        int cascadeNarrow = MenuNavigation.cascadeWidthDp(
-                popupNarrow, sel220);
-        ok("icone estreito contido",
-                MenuNavigation.cascadeIconDp(cascadeNarrow, sel220)
-                        + 16 <= cascadeNarrow);
+                MenuNavigation.submenuWidthDp(360));
+        ok("popup estreito na tela",
+                MenuNavigation.submenuWidthDp(280) <= 280 - 16);
         // regra geral de encaixe
         eq("fit limita pela largura", 84,
                 IconFitPolicy.fitDp(158, 100, 200, 8));

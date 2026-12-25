@@ -47,14 +47,6 @@ public final class MenuMotionUpdateTest {
                 "popup mais longo, quase a tela toda");
         ok(MenuNavigation.submenuMaxHeightDp(2000) == 860,
                 "popup altura teto");
-        ok(MenuNavigation.cascadeWidthDp(295, 83) == 99,
-                "cascata inteira dentro do popup estreito");
-        ok(MenuNavigation.cascadeIconDp(99, 158) == 83,
-                "icone da cascata nunca passa da coluna");
-        ok(MenuNavigation.popupWidthDp(360, 158) <= 344,
-                "popup cresce com icone grande sem passar da tela");
-        ok(MenuNavigation.cascadeIconDp(96, 62) == 62,
-                "icone menor da cascata nao cresce a forca");
         ok(MenuNavigation.gridTarget(5, 11, 2, 500f, 500f, 100f, 100f) == 10, "preso no fim");
         ok(MenuNavigation.gridTarget(3, 11, 2, 10f, 10f, 100f, 100f) == 3, "arrasto curto fica");
 

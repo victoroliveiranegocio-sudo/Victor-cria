@@ -18,7 +18,6 @@ import android.widget.ScrollView;
 final class MainMenuViews {
     private MainMenuViews() { }
 
-    private static int tabsSectionGeneration = 0;
     // voltar apertado durante o fechamento (560ms) nao some:
     // fica pendente e desce o proximo nivel ao assentar
     private static boolean pendingMenuBack = false;
@@ -113,6 +112,7 @@ final class MainMenuViews {
                                   boolean settled) {
         MenuFrame below = topFrame(host);
         host.menuFrames.add(frame);
+        host.syncBottomMenuButton();
         host.menuLevels.pushLevel(frame.level);
         syncMenuTop(host);
         host.mainMenuClosing = false;
@@ -246,6 +246,7 @@ final class MainMenuViews {
                 }
             }
             syncMenuTop(host);
+            host.syncBottomMenuButton();
             host.mainMenuClosing = false;
             Runnable chained = pendingCloseAfter;
             pendingCloseAfter = null;
@@ -362,6 +363,7 @@ final class MainMenuViews {
         promoteCloseAll = false;
         pendingCloseAfter = null;
         host.recycleMenuBlur();
+        host.syncBottomMenuButton();
     }
 
     /** Fechamento explícito da pilha inteira (Fechar, escolher
@@ -557,7 +559,7 @@ final class MainMenuViews {
         return (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
     }
 
-    /** Tocar num ícone da cascata (ou numa aba do menu): troca
+    /** Tocar numa aba do menu/painel: troca
      *  de aba com a tela inicial como raiz da pilha. */
     static void goTabFromBar(MainActivity host, int tabIndex) {
         if (host.tab == tabIndex && host.currentTopic == null
@@ -652,6 +654,18 @@ final class MainMenuViews {
                     host.viewerController.notesButton.performClick();
                 }
             }));
+            // ⋮ do visualizador: opcoes da imagem aberta
+            // (renomear, mover, reorganizar, apagar...)
+            if (host.viewerController.image != null) {
+                final Store.ImageItem shown =
+                        host.viewerController.image;
+                final Store.Topic shownTopic =
+                        host.currentTopic;
+                a.add(MenuAction.stay("⋮  Opções da imagem",
+                        false, () -> host.imageOptions(
+                                shownTopic, shown,
+                                shownTopic != null)));
+            }
             return a;
         }
         if (host.trashOpen) {
@@ -839,6 +853,9 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "geracao-ia")));
                 a.add(new MenuAction("Tela de início", false,
                         () -> ThemeStore.openSection(host, "dim-6")));
+                a.add(new MenuAction("🪟  Estilo do menu popup", false,
+                        () -> ThemeStore.openSection(host,
+                                "estilo-popup")));
                 a.add(new MenuAction("🎚️  Tamanho e saturação", false,
                         () -> ThemeStore.openSection(host,
                                 "tamanho-saturacao")));
@@ -910,28 +927,6 @@ final class MainMenuViews {
         host.mainMenuBlurBitmap = bd.bmp;
         bd.fallback = UiChrome.backgroundTint(host);
         return bd;
-    }
-
-    /** Recaptura do fundo ao trocar de aba na cascata: o
-     *  desfoque anterior ja cobre a tela (nada nitido), entao
-     *  a troca do bitmap pode esperar a aba nova assentar;
-     *  toques seguidos coalescem pelo token. A ABERTURA nao
-     *  usa isto: captura barata sincrona no primeiro quadro. */
-    private static void scheduleMenuBackdrop(MainActivity host,
-            MenuFrame frame, ImageView blurBg, View scrim,
-            int[] token, long delayMs) {
-        final int my = ++token[0];
-        frame.overlay.postDelayed(() -> {
-            if (my != token[0] || blurBg == null
-                    || !host.menuFrames.contains(frame)) return;
-            MenuBackdrop bd = captureMenuBackdrop(host);
-            if (bd.bmp != null) {
-                blurBg.setImageBitmap(bd.bmp);
-                blurBg.setAlpha(1.0f);
-                scrim.setBackgroundColor(ColorUtil.withAlpha(
-                        UiChrome.backgroundTint(host), 64));
-            }
-        }, delayMs);
     }
 
     /** Fundo da camada empilhada: o mesmo desfoque da camada de
@@ -1008,17 +1003,17 @@ final class MainMenuViews {
     }
 
 
-    /** Menu do ☰ flutuante (canto superior direito, sobre o
-     *  conteúdo em tela total): popup à direita com o fundo
-     *  desfocado atrás, submenus da aba em uso à direita e, em
-     *  paralelo à esquerda deles, a cascata só de ícones das
-     *  outras abas. Tocar numa aba da cascata vai direto para
-     *  ela AINDA com o menu aberto: o conteúdo atrás troca, o
-     *  destaque anda e os submenus passam a ser os da aba nova.
+    /** Menu do ☰/⋮ flutuante: popup à direita com o fundo
+     *  desfocado atrás e SÓ os submenus da tela em uso —
+     *  sem cascata de ícones das outras abas (removida a
+     *  pedido dele: trocar de aba é pela tela inicial, e o
+     *  retorno a ela é o botão de menu no centro inferior
+     *  de cada aba, mais a casinha no fim deste popup).
      *  O popup só fecha pelo gesto/botão nativo de retorno
      *  (Xiaomi/POCO/Redmi), um nível por vez — tocar fora não
      *  fecha e não há botão de voltar. Sem caixas
-     *  nem bordas: só ícone e nome resumido. */
+     *  nem bordas: só ícone e nome resumido (o fio de luz
+     *  só existe no estilo vidro fosco escolhido na loja). */
     static void showTabSubmenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
         // desfoque ja no primeiro quadro: captura barata
@@ -1029,13 +1024,9 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // popup mais estreito e mais longo: largura total da
-        // regra pura (cascata + submenus dentro dela), altura
-        // quase a tela toda; cascata inteira, sem corte
-        int popupW = MenuNavigation.popupWidthDp(screenWDp,
-                Design.navIconDp(true, Appearance.navIconPercent));
-        int cascadeW = MenuNavigation.cascadeWidthDp(popupW,
-                Design.navIconDp(true, Appearance.navIconPercent));
+        // popup estreito e longo, só submenus: largura da
+        // regra pura, altura quase a tela toda
+        int popupW = MenuNavigation.submenuWidthDp(screenWDp);
         int popupH = MenuNavigation.submenuMaxHeightDp(screenHDp);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
@@ -1045,23 +1036,7 @@ final class MainMenuViews {
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(true);
         card.setClickable(true);
-        LinearLayout columns = new LinearLayout(host);
-        columns.setOrientation(0);
-        // --- cascata das abas: só ícones, ordem salva ---
-        ScrollView cascadeScroll = new ElasticScrollView(host);
-        cascadeScroll.setVerticalScrollBarEnabled(false);
-        cascadeScroll.setClipToPadding(false);
-        cascadeScroll.setPadding(0, 0, 0, 0);
-        LinearLayout cascade = new LinearLayout(host);
-        cascade.setOrientation(1);
-        cascade.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        cascade.setPadding(0, 0, 0, 0);
-        cascade.setClipChildren(true);
-        cascade.setClipToPadding(true);
-        cascadeScroll.addView(cascade);
-        columns.addView(cascadeScroll, new LinearLayout.LayoutParams(
-                host.dp(cascadeW), -1));
-        // --- submenus da aba em uso, à direita ---
+        // --- submenus da tela em uso (sem cascata) ---
         LinearLayout right = new LinearLayout(host);
         right.setOrientation(1);
         android.widget.TextView title = host.text(
@@ -1079,8 +1054,7 @@ final class MainMenuViews {
         listBox.setOrientation(1);
         listScroll.addView(listBox);
         right.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        columns.addView(right, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        card.addView(columns, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        card.addView(right, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         // fim do popup: casinha no canto inferior direito
         // (onde ficava, abaixo da antiga seta). Sem botao de
         // voltar nem toque fora: sair e pelo gesto/botao
@@ -1116,7 +1090,6 @@ final class MainMenuViews {
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
-        final ImageView[] blurBgRef = {null};
         {
             ImageView blurBg = new ImageView(host);
             blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -1125,7 +1098,6 @@ final class MainMenuViews {
             }
             blurBg.setAlpha(1.0f);
             overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
-            blurBgRef[0] = blurBg;
         }
         View scrim = new View(host);
         scrim.setBackgroundColor(backdrop.bmp != null
@@ -1150,79 +1122,14 @@ final class MainMenuViews {
         frame.drawer = card;
         frame.scrim = scrim;
         frame.ownsBackdrop = true;
-        // (re)monta cascata + submenus para a aba em uso; ao
-        // trocar de aba pela cascata o menu continua aberto e
-        // só este conteúdo se refaz, no mesmo popup
+        // (re)monta os submenus da tela em uso neste popup
         final Runnable[] refresh = new Runnable[1];
-        final int[] backdropToken = {0};
         refresh[0] = () -> {
             refs.clear();
             refs.add(new MenuRef(title, false, false));
             refs.add(new MenuRef(sub, false, true));
             refs.add(new MenuRef(home, false, false));
             title.setText(currentScreenName(host));
-            cascade.removeAllViews();
-            for (int tabIndex : menuOrder(host)) {
-                final int target = tabIndex;
-                boolean active = host.tab == tabIndex
-                        && host.currentTopic == null && !host.trashOpen
-                        && !host.socialWebOpen
-                        && !host.viewerController.open
-                        && !host.readerController.readerOpen
-                        // prancheta aberta e detalhe, igual pasta:
-                        // tocar em Prancheta volta a lista
-                        && !(tabIndex == MainActivity.TAB_BOARD
-                                && host.boardOpen);
-                String label = TabLabels.TAB_LABELS[tabIndex];
-                String emoji = label.substring(0, label.indexOf(' '));
-                Button item = host.chip(emoji, false);
-                menuItemStyle(host, item, active);
-                // só o ícone, sem caixa: a aba em uso maior que
-                // as outras; nome resumido na descrição falada
-                UiChrome.applyAppIconRaw(host, item, emoji,
-                        MenuNavigation.cascadeIconDp(cascadeW,
-                                Design.navIconDp(active,
-                                        Appearance.navIconPercent)),
-                        UiChrome.popupCardColor());
-                // sem padding/minimo do botao estourando a
-                // coluna: era o corte dos icones na esquerda
-                item.setPadding(0, 0, 0, 0);
-                item.setMinWidth(0);
-                item.setMinimumWidth(0);
-                item.setIncludeFontPadding(false);
-                item.setContentDescription(TabLabels.tabName(tabIndex)
-                        + (active ? " (aba atual)" : ""));
-                item.setAlpha(active ? 1.0f : 0.88f);
-                int cellH = MenuNavigation.cascadeCellHeightDp(
-                        MenuNavigation.cascadeIconDp(cascadeW,
-                                Design.navIconDp(active,
-                                        Appearance.navIconPercent)));
-                LinearLayout.LayoutParams lp =
-                        new LinearLayout.LayoutParams(
-                                host.dp(cascadeW), host.dp(cellH));
-                lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-                item.setLayoutParams(lp);
-                item.setOnClickListener(v -> {
-                    if (active) return;
-                    // vai direto para a aba ainda com o menu
-                    // aberto; o popup se refaz para ela
-                    goTabFromBar(host, target);
-                    overlay.post(() -> {
-                        if (host.menuFrames.contains(frame)) {
-                            refresh[0].run();
-                        }
-                    });
-                    // fundo desfocado acompanha a aba nova atras,
-                    // mas NAO no clique: capturar+desfocar a tela
-                    // inteira na UI travava a troca. Agenda uma
-                    // recaptura so, depois da transicao assentar;
-                    // toques seguidos na cascata coalescem nela.
-                    scheduleMenuBackdrop(host, frame, blurBgRef[0],
-                            scrim, backdropToken, 90L);
-                });
-                cascade.addView(item);
-                refs.add(new MenuRef(item, active, false));
-            }
             listBox.removeAllViews();
             listScroll.scrollTo(0, 0);
             for (MenuAction action : contextualActions(host)) {
@@ -1237,7 +1144,7 @@ final class MainMenuViews {
                                 Design.iconDp(true, false,
                                         action.selected,
                                         Appearance.tabIconPercent),
-                                popupW - cascadeW
+                                popupW
                                         - MenuNavigation.POPUP_PAD_DP,
                                 Design.SPACE_M, 64));
                 item.setPadding(host.dp(Design.SPACE_M), host.dp(10), host.dp(Design.SPACE_S), host.dp(10));
@@ -1755,79 +1662,4 @@ final class MainMenuViews {
         overlay.post(adapt);
     }
 
-    /** Seção "Abas do app" reutilizável (respiro + abas na
-     *  ordem salva), para diálogos como Cores/Loja também terem a
-     *  continuidade de navegação do menu unificado. */
-    static void addTabsSection(MainActivity host, LinearLayout box, Runnable beforeNavigate) {
-        String[] names = {"🖼️  Imagens", "🗂️  Pastas", "🎨  Prancheta", "📚  Livros", "🎓  Aulas",
-                          "🌈  Cores", "👤  Perfil", "💡  Inspiração", "❓  Ajuda",
-                          "🔗  Histórico de links", "💾  Backup",
-                          "🛍️  Loja de temas"};
-        // sem linha separadora: só o respiro marca a seção
-        View spacer = new View(host);
-        box.addView(spacer, new LinearLayout.LayoutParams(-1, host.dp(20)));
-        // secao reduzida por botao tambem nos dialogos: abas so
-        // aparecem ao tocar, sem alongar a janela
-        final LinearLayout tabsBox = new LinearLayout(host);
-        tabsBox.setOrientation(1);
-        tabsBox.setVisibility(View.GONE);
-        Button section = host.bigButton("🧭 Abas do app  ›", false);
-        menuItemStyle(host, section, false);
-        section.setTextColor(UiChrome.popupInk());
-        UiChrome.refreshIconBg(host, section, UiChrome.popupCardColor());
-        section.setGravity(android.view.Gravity.START
-                | android.view.Gravity.CENTER_VERTICAL);
-        section.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
-        LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(
-                -1, LinearLayout.LayoutParams.WRAP_CONTENT);
-        secLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
-        section.setLayoutParams(secLp);
-        section.setOnClickListener(v -> {
-            boolean open = tabsBox.getVisibility() != View.VISIBLE;
-            UiChrome.animateSectionToggle(host, tabsBox, open);
-            UiChrome.applyAppIcon(host, section,
-                    open ? "🧭 Abas do app  ▾" : "🧭 Abas do app  ›", 32,
-                    UiChrome.popupCardColor());
-            menuItemStyle(host, section, false);
-            section.setGravity(android.view.Gravity.START
-                    | android.view.Gravity.CENTER_VERTICAL);
-            section.setTextColor(UiChrome.popupInk());
-        });
-        box.addView(section);
-        box.addView(tabsBox);
-        for (int tabIndex : menuOrder(host)) {
-            final int target = tabIndex;
-            boolean current = host.tab == tabIndex && host.currentTopic == null
-                    && !host.trashOpen && !host.socialWebOpen;
-            Button item = host.bigButton(names[tabIndex], current);
-            menuItemStyle(host, item, current);
-            // seção vive dentro de diálogo cartão do tema: tinta e
-            // glifo na tinta do cartão, não sobre a superfície
-            item.setTextColor(current
-                    ? ColorUtil.readableColor(Ui.ACCENT,
-                            UiChrome.popupCardColor(), 4.5f)
-                    : UiChrome.popupInk());
-            UiChrome.refreshIconBg(host, item, UiChrome.popupCardColor());
-            item.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
-            item.setLayoutParams(lp);
-            item.setOnClickListener(v -> {
-                if (beforeNavigate != null) beforeNavigate.run();
-                // espera a saida do dialogo, mas com token: outro
-                // toque/navegacao no meio cancela este destino
-                // (postDelayed cego trocava de aba por cima)
-                final int generation = ++tabsSectionGeneration;
-                final String navKey = host.navKeyNow();
-                host.mainHandler.postDelayed(() -> {
-                    if (generation == tabsSectionGeneration
-                            && navKey.equals(host.navKeyNow())) {
-                        goTab(host, target);
-                    }
-                }, Motion.delay(200L));
-            });
-            tabsBox.addView(item);
-        }
-    }
 }

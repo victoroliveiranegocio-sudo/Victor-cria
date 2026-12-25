@@ -795,7 +795,8 @@ public class BackupUtil {
                     || key.equals("tab_icon_percent")
                     || key.equals("recent_icon_percent")
                     || key.equals("interface_saturation_percent")
-                    || key.equals("ready_theme_grading")) return "i";
+                    || key.equals("ready_theme_grading")
+                    || key.equals("popup_style")) return "i";
             if (key.equals("font_installed_id")
                     || key.equals("preset_installed_id")
                     || key.equals("icon_pack_installed_id")) return "s";

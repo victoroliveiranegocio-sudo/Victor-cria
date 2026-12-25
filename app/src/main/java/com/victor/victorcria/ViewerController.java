@@ -87,6 +87,7 @@ final class ViewerController {
     private View veilView = null;
     private FrameLayout overlay = null;
     private View topBar = null;
+    private View dotsButton = null;
     private View hint = null;
     private float pendingZoom = 1.0f;
     private float currentZoom = 1.0f;
@@ -194,6 +195,7 @@ final class ViewerController {
         shownImageId = null;
         shownIndex = -1;
         open = true;
+        host.syncBottomMenuButton();
         // abertura é o zoom a partir da miniatura, não a pose
         // de troca de tela por cima dele
         host.suppressNextTransition = true;
@@ -548,6 +550,12 @@ final class ViewerController {
                         if (progressView != null) {
                             progressView.setAlpha(alpha);
                         }
+                        if (dotsButton != null) {
+                            if (dx != 0f) {
+                                dotsButton.animate().cancel();
+                            }
+                            dotsButton.setAlpha(alpha);
+                        }
                     }
                     @Override public void onSwipePage(int direction) {
                         pageListener.onSwipePage(direction);
@@ -644,15 +652,8 @@ final class ViewerController {
         bigButton2.setVisibility(8);
         notesButton = bigButton2;
         linearLayout.addView(bigButton2);
-        // ☰ sempre presente: volta à tela de navegação p/ outra aba
-        Button menuButton = host.bigButton("☰", false);
-        menuButton.setTextSize(20.0f);
-        LinearLayout.LayoutParams menuLp =
-                new LinearLayout.LayoutParams(host.dp(52), host.dp(52));
-        menuLp.rightMargin = host.dp(8);
-        menuButton.setLayoutParams(menuLp);
-        menuButton.setOnClickListener(view -> host.showTabSubmenu());
-        linearLayout.addView(menuButton);
+        // sem ☰ no topo: o único botão é o ⋮ do canto
+        // inferior direito (abaixo), mesmo desenho do feed
         // sem fechar/voltar: gesto nativo fecha o visualizador
         frameLayout.addView(linearLayout);
         topBar = linearLayout;
@@ -663,8 +664,31 @@ final class ViewerController {
                 new FrameLayout.LayoutParams(-1, -2);
         layoutParams5.gravity = 80;
         layoutParams5.setMargins(host.dp(16), 0, host.dp(16), host.dp(16));
+        layoutParams5.setMargins(host.dp(16), 0, host.dp(84),
+                host.dp(16));
         frameLayout.addView(text2, layoutParams5);
         hint = text2;
+        // único ⋮ no canto inferior direito: com a imagem
+        // aberta ele abre as opções DA IMAGEM (o mesmo botão
+        // do feed abre as opções da aba sem imagem aberta)
+        Button dots = host.bigButton("⋮", false);
+        dots.setTextSize(26.0f);
+        dots.setContentDescription("Opções da imagem");
+        FrameLayout.LayoutParams dotsLp =
+                new FrameLayout.LayoutParams(host.dp(60),
+                        host.dp(60),
+                        android.view.Gravity.BOTTOM
+                                | android.view.Gravity.END);
+        dotsLp.setMargins(0, 0, host.dp(14), host.dp(14));
+        dots.setLayoutParams(dotsLp);
+        dots.setOnClickListener(view -> {
+            if (MenuChromePolicy.dotsAction(open)
+                    == MenuChromePolicy.DOTS_IMAGE) {
+                host.showTabSubmenu();
+            }
+        });
+        frameLayout.addView(dots);
+        dotsButton = dots;
         hintView = text2;
         host.contentFrame.addView(frameLayout,
                 new FrameLayout.LayoutParams(-1, -1));
@@ -697,6 +721,7 @@ final class ViewerController {
             final Rect from = fromRect;
             TransitionAnim.applyEnter(host, linearLayout, 1, true);
             TransitionAnim.applyEnter(host, text2, 1, true);
+            TransitionAnim.applyEnter(host, dots, 1, true);
             ViewerAnimation.animateOpen(zoomImageView, from);
         } else if (enterDirection != 0) {
             // título/dica acompanham a passagem de imagem na
@@ -704,6 +729,8 @@ final class ViewerController {
             TransitionAnim.applyEnter(host, linearLayout,
                     enterDirection, true);
             TransitionAnim.applyEnter(host, text2,
+                    enterDirection, true);
+            TransitionAnim.applyEnter(host, dots,
                     enterDirection, true);
         }
         // abertura: hi-res primeiro na fila propria, vizinhas
@@ -750,6 +777,7 @@ final class ViewerController {
     void dismissOverlay() {
         generation++;
         open = false;
+        host.syncBottomMenuButton();
         shownImageId = null;
         shownIndex = -1;
         if (zoom != null) zoom.cancelAllAnimations();
@@ -771,6 +799,7 @@ final class ViewerController {
         progressView = null;
         titleView = null;
         hintView = null;
+        dotsButton = null;
         list.clear();
         index = -1;
         zoom = null;

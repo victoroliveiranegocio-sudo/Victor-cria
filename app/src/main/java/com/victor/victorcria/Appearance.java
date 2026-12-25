@@ -118,7 +118,11 @@ final class Appearance {
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
     static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
-    // ajustes finos da loja: cascata separada das abas/menus;
+    // estilo do menu popup: dimensao mesclavel da loja
+    // (0 atual mesclado, 1 vidro fosco translucido); trocar
+    // nao desmonta tema, cor, fonte nem icones em uso
+    static int popupStyle = MenuChromePolicy.POPUP_CURRENT;
+    // ajustes finos da loja: menu separado das abas/menus;
     // saturação só da interface (mídia continua fiel)
     static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     static int tabIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
@@ -186,6 +190,9 @@ final class Appearance {
             backdropBlurLevel = clamp(p.getInt("backdrop_blur_level",
                     backdropBlur == 1 ? 60 : 0), 0, 100);
             backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
+            popupStyle = MenuChromePolicy.clampPopupStyle(
+                    p.getInt("popup_style",
+                            MenuChromePolicy.POPUP_CURRENT));
             navIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("nav_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
@@ -220,6 +227,7 @@ final class Appearance {
                     .putInt("splash_clock", splashClock)
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
+                    .putInt("popup_style", popupStyle)
                     .putInt("nav_icon_percent", navIconPercent)
                     .putInt("tab_icon_percent", tabIconPercent)
                     .putInt("recent_icon_percent", recentIconPercent)
@@ -602,6 +610,12 @@ final class Appearance {
 
     /** Ajustes finos não desmontam o tema aplicado: são
      *  dimensões próprias, mescláveis com qualquer tema. */
+    /** Estilo do popup nao desmonta o tema aplicado. */
+    static void setPopupStyle(Context ctx, int style) {
+        popupStyle = MenuChromePolicy.clampPopupStyle(style);
+        save(ctx);
+    }
+
     static void setNavIconPercent(Context ctx, int percent) {
         navIconPercent = VisualTuning.clampIconPercent(percent);
         save(ctx);

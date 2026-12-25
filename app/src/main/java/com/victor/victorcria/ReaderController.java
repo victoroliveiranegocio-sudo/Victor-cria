@@ -2604,11 +2604,6 @@ final class ReaderController {
         // copiar e subir para a GPU a cada avanço — era isso que
         // fazia a rolagem travar e bater no fim do composto
 
-        // instala já com atual + vizinhas: as distantes (i±2) não
-        // seguram a instalação — o avanço não espera página que
-        // ainda nem está visível. Elas entram logo depois, em
-        // tarefa separada, preservando o ponto visual
-        // (installReaderStripRefill)
         java.util.List<Bitmap> pages = new java.util.ArrayList<>(5);
 
         for (int k = 0; k < 5; k++) pages.add(null);
@@ -2714,30 +2709,6 @@ final class ReaderController {
 
     }
 
-    /** Completa a faixa instalada (distantes i±2 e vizinha que tenha
-     *  falhado) fora do caminho do avanço, e pré-renderiza i±3. */
-    private void refillReaderStrip(PdfUtil.Session session, int i, int width,
-                                   int token, int mode,
-                                   java.util.List<Bitmap> partial) {
-        if (token != readerRenderToken) return;
-        // cópia: a lista parcial é a que está desenhando na tela
-        java.util.List<Bitmap> pages = new java.util.ArrayList<>(partial);
-        boolean filled = false;
-        for (int slot : new int[]{0, 4, 1, 3}) {
-            if (pages.get(slot) != null) continue;
-            int page = i + slot - 2;
-            if (page < 0 || page >= readerPageCount) continue;
-            if (token != readerRenderToken) return;
-            Bitmap d = ReaderPageCache.cachedPage(
-                    readerPageCache, session, page, width);
-            if (d != null) { pages.set(slot, d); filled = true; }
-        }
-        if (filled && token == readerRenderToken) {
-            host.runOnUiThread(() -> installReaderStripRefill(token, i, mode, pages));
-        }
-        prerenderReaderPages(session, i, width, token, false);
-    }
-
     /** Pré-render i±3: só com token atual, sem avanço pendente e
      *  com folga no cache (cheio, só despejaria página útil). */
     private void prerenderReaderPages(PdfUtil.Session session, int i, int width,
@@ -2772,77 +2743,6 @@ final class ReaderController {
             }
             ReaderPageCache.cachedPage(readerPageCache, session, page, width);
         }
-    }
-
-    /** Instala a faixa completa sobre a parcial mantendo exatamente
-     *  o mesmo ponto visual (desloca pela diferença do início da
-     *  página atual entre as duas faixas). */
-    private void installReaderStripRefill(int token, int page, int mode,
-                                          java.util.List<Bitmap> pages) {
-        // o marcador pode ter deslizado dentro da faixa (readerPage
-        // != page): quem manda é a faixa instalada ser esta
-        if (token != readerRenderToken || !readerOpen
-                || page != stripCenterPage
-                || readerAdvancing || readerZoom == null) return;
-        int marker = readerPage - page + 2;
-        if (marker < 0 || marker > 4) return;
-        // pinça em curso: não instala no meio do gesto, mas também
-        // não perde o refill (página distante ficava nula/preta ao
-        // passear com zoom) — tenta de novo até a pinça soltar
-        if (readerZoom.isPinching()
-                || android.os.SystemClock.uptimeMillis()
-                        - lastReaderPanMs < 220L) {
-            // rolando: instalar faixa completa no meio do gesto
-            // causava microtrava; espera assentar
-            host.mainHandler.postDelayed(
-                    () -> installReaderStripRefill(token, page, mode, pages),
-                    250L);
-            return;
-        }
-        Bitmap curr = pages.get(marker);
-        if (curr == null) return;
-        boolean vertical = mode != 2;
-        int gap = 24;
-        int[] offsets = new int[pages.size()];
-        int total = 0;
-        boolean first = true;
-        for (int k = 0; k < pages.size(); k++) {
-            Bitmap p = pages.get(k);
-            offsets[k] = total;
-            if (p == null) continue;
-            if (!first) { total += gap; offsets[k] = total; }
-            first = false;
-            total += vertical ? p.getHeight() : p.getWidth();
-        }
-        Bitmap prev = marker > 0 ? pages.get(marker - 1) : null;
-        Bitmap next = marker < 4 ? pages.get(marker + 1) : null;
-        int oldCurrStart = readerCurrStart;
-        readerPrevSize = prev == null ? 0
-                : (vertical ? prev.getHeight() : prev.getWidth());
-        readerCurrSize = vertical ? curr.getHeight() : curr.getWidth();
-        readerNextSize = next == null ? 0
-                : (vertical ? next.getHeight() : next.getWidth());
-        readerCurrStart = offsets[marker];
-        stripCenterPage = page;
-        for (int k = 0; k < 5; k++) {
-            Bitmap pk = pages.get(k);
-            stripSlotSizes[k] = pk == null ? 0
-                    : (vertical ? pk.getHeight() : pk.getWidth());
-            stripSlotStarts[k] = offsets[k];
-        }
-        readerCurrCross = vertical ? curr.getWidth() : curr.getHeight();
-        readerZoom.setContinuous(mode == 0 ? 3 : mode,
-                mode == 2 ? offsets[marker] : 0f,
-                mode != 2 ? offsets[marker] : 0f,
-                readerCurrCross, readerCurrSize);
-        readerZoom.setPageStrip(pages, mode != 2, gap);
-        snapshotDetailStrip(pages, page, mode != 2);
-        scheduleDetailCheck();
-        float shift = (oldCurrStart - offsets[marker])
-                * readerZoom.currentScale();
-        readerZoom.keepViewWithShift(vertical ? 0f : shift,
-                vertical ? shift : 0f);
-        checkReaderContinuousEdge();
     }
 
     /* renamed from: lambda$scanBookFolder$100$com-victor-victorcria-MainActivity, reason: not valid java name */

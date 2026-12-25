@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.43.1
+- Sem cascata; menu no centro inferior volta ao início;
+  um só ⋮ que muda com a tela; estilo vidro fosco do
+  popup na Loja; revista geral de caminhos fechados.
+
 ## 3.43.0
 - Pasta aberta e aba Imagens em feed: fileira de pastas
   rolando, imagens grandes com nota, toque expande, ⋮.

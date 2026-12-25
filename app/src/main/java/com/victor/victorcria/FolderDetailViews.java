@@ -235,12 +235,14 @@ final class FolderDetailViews {
         return grid;
     }
 
-    /** ⋮ flutuante no canto inferior direito: submenus da tela
-     *  (funções da pasta/aba + cascata de abas), sem caixa. */
+    /** Único ⋮ flutuante no canto inferior direito: sem
+     *  imagem aberta abre as opções da pasta/aba; com a
+     *  imagem aberta, o mesmo botão (no visualizador) abre
+     *  as opções da imagem. Sem caixa. */
     static Button dotsButton(MainActivity host) {
         Button dots = host.bigButton("⋮", false);
         dots.setTextSize(26.0f);
-        dots.setContentDescription("Submenus");
+        dots.setContentDescription("Opções da aba");
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 host.dp(60), host.dp(60),
                 Gravity.BOTTOM | Gravity.END);
