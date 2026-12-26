@@ -122,38 +122,31 @@ final class Design {
      *  (2x2, pedido do Victor 2026-12-26), resto rolando. */
     static final int FUNCTION_GRID_COLUMNS = 2;
     static final int FUNCTION_GRID_ROWS = 2;
-    /** Janela de funções/opções (padrão do Victor,
-     *  2026-12-26 01:55): painel ÚNICO de vidro, inteiro,
-     *  CENTRADO flutuando com folga em volta para se
-     *  construir sem se espremer; células QUADRADAS de
-     *  cantos arredondados e menores, nome ABAIXO do
-     *  ícone, tile menor com ícone e texto EXPANDIDOS
-     *  ocupando bem o quadradinho. Vale para todo o app:
-     *  janela do ☰, camada de escolha e diálogos de
-     *  opções saem daqui, sem número próprio. */
-    static final int WINDOW_SLACK_DP = 28; // folga mínima em volta
+    /** Caixa de menus das abas (marcação do Victor,
+     *  2026-12-26 02:08, caixa amarela no print dele):
+     *  ~87% da largura e ~64% da altura da tela,
+     *  CENTRADA, forma quadrada de cantos arredondados,
+     *  PURA sem sombreados por baixo, ícones das opções
+     *  se encaixando perfeitamente nela. Vale para
+     *  TODAS as abas sem exceção: janela do ☰, camada
+     *  de escolha e diálogos de opções saem daqui. */
+    static final float WINDOW_WIDTH_FRACTION = 0.871f;
+    static final float WINDOW_HEIGHT_FRACTION = 0.644f;
     static final int WINDOW_PAD_DP = SPACE_L; // respiro interno
     static final int WINDOW_GAP_DP = ITEM_GAP_DP; // entre quadradinhos
-    static final int FUNCTION_CELL_DP = 112; // lado do quadrado
-    static final int FUNCTION_ICON_DP = 48; // ícone expandido
-    static final int FUNCTION_ICON_MAX_DP = 60; // teto no quadrado
-    static final float FUNCTION_TEXT_SP = 15f; // texto expandido
-    static final float WINDOW_MAX_HEIGHT_FRACTION = 0.72f;
+    static final int FUNCTION_ICON_DP = 64; // ícone expandido
+    static final int FUNCTION_ICON_MAX_DP = 76; // teto no quadrado
+    static final float FUNCTION_TEXT_SP = 16f; // texto expandido
     /** Folha interna do menu (gaveta de abas): disposição
      *  aprovada preservada, ancorada embaixo. */
     static final int SHEET_MARGIN_DP = 14;
     static final int SHEET_BOTTOM_DP = 18;
     static final float SHEET_HEIGHT_FRACTION = 0.56f;
 
-    /** Largura da janela centrada: dois quadradinhos +
-     *  respiro, nunca encostando nas bordas da tela. */
+    /** Largura da caixa: fração da tela marcada por ele. */
     static int windowWidthDp(int screenWidthDp) {
-        int wanted = WINDOW_PAD_DP * 2
-                + FUNCTION_CELL_DP * FUNCTION_GRID_COLUMNS
-                + WINDOW_GAP_DP * (FUNCTION_GRID_COLUMNS - 1);
-        if (screenWidthDp <= 0) return wanted;
-        return Math.min(wanted,
-                Math.max(200, screenWidthDp - WINDOW_SLACK_DP * 2));
+        if (screenWidthDp <= 0) return 342;
+        return Math.round(screenWidthDp * WINDOW_WIDTH_FRACTION);
     }
 
     /** Lado do quadradinho dentro da janela: quadrado de
@@ -166,25 +159,15 @@ final class Design {
         return Math.max(72, inner / FUNCTION_GRID_COLUMNS);
     }
 
-    /** Altura da janela pelo conteúdo: cabeçalho + até 2
-     *  fileiras visíveis (resto rolando) + rodapé, com
-     *  teto de folga em volta — sem vazio vazado embaixo
-     *  nem corte nas extremidades. */
+    /** Altura da caixa: fração da tela marcada por ele,
+     *  fixa em todas as abas (a grade rola por dentro
+     *  quando há mais funções que as 2 fileiras). */
     static int windowHeightDp(int screenHeightDp, int itemCount,
                               int headerDp, int footerDp,
                               int cellDp) {
-        int rows = Math.max(1, (Math.max(0, itemCount)
-                + FUNCTION_GRID_COLUMNS - 1)
-                / FUNCTION_GRID_COLUMNS);
-        int visibleRows = Math.min(rows, FUNCTION_GRID_ROWS);
-        int grid = visibleRows * cellDp
-                + (visibleRows - 1) * WINDOW_GAP_DP;
-        int wanted = WINDOW_PAD_DP + headerDp + grid
-                + footerDp + WINDOW_PAD_DP;
-        if (screenHeightDp <= 0) return wanted;
-        int cap = Math.round(screenHeightDp
-                * WINDOW_MAX_HEIGHT_FRACTION);
-        return Math.min(wanted, Math.max(240, cap));
+        if (screenHeightDp <= 0) return 562;
+        return Math.round(screenHeightDp
+                * WINDOW_HEIGHT_FRACTION);
     }
 
     // ---- bordas: borda de vidro fina, nunca moldura dura ------

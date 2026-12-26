@@ -37,17 +37,17 @@ public final class DesignTest {
         eq("folha 2x2 raio", 32, Design.SHEET_RADIUS_DP);
         eq("grade funcoes 2 colunas", 2, Design.FUNCTION_GRID_COLUMNS);
         eq("grade funcoes 2 fileiras", 2, Design.FUNCTION_GRID_ROWS);
-        // janela padrao centrada (2026-12-26): quadradinho
-        // menor, icone/texto expandidos, folga em volta
-        eq("celula quadrada menor", 112, Design.FUNCTION_CELL_DP);
-        eq("icone expandido", 48, Design.FUNCTION_ICON_DP);
-        eq("janela largura dois quadrados", 268,
+        // caixa de menus (marcacao do Victor 2026-12-26):
+        // 87% x 64% da tela, pura, icones encaixados
+        eq("icone expandido", 64, Design.FUNCTION_ICON_DP);
+        eq("caixa largura 87% da tela", 342,
                 Design.windowWidthDp(393));
-        eq("celula quadrada na janela", 112,
+        eq("celula quadrada proporcional", 149,
                 Design.functionCellDp(393));
-        ok("janela com folga dos dois lados",
-                393 - Design.windowWidthDp(393)
-                        >= Design.WINDOW_SLACK_DP * 2);
+        eq("caixa altura 64% da tela", 562,
+                Design.windowHeightDp(873, 6, 76, 60, 149));
+        ok("caixa centrada com margem dos dois lados",
+                393 - Design.windowWidthDp(393) >= 40);
         eq("tile elegante raio", 24, Design.TILE_RADIUS_DP);
         ok("suave um degrau abaixo",
                 Design.radiusTierDown(18) < Design.radiusTier(18)

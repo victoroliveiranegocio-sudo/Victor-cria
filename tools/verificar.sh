@@ -124,7 +124,7 @@ must "fabrica botao grande tile" "actionButtonBg(host, 0, 18, z)" UiChrome.java
 must "fabrica chip tile" "actionButtonBg(host, 0, 20, z)" UiChrome.java
 must "dialogo botao tile" "b.setBackground(actionButtonBg(host, 0, 20, positive))" UiChrome.java
 must "botao de acao icone e nome no tile" "sem listra de borda, sombra difusa" UiChrome.java
-must "tile sem listra de borda" "tile sem listra de borda" GlassDrawable.java
+must "tile sem listra de borda" "tile sem listra" GlassDrawable.java
 must "tile branco quente por baixo" "0xFFFFEFD8" GlassDrawable.java
 must "tile sombra difusa camadas" "sombra difusa embaixo" GlassDrawable.java
 must "sem botao solto, tile elegante" "LOOSE_ACTION_BUTTON = false" Design.java
@@ -599,7 +599,7 @@ check "sem tinta fixa do cartao" "POPUP_INK" UiChrome.java
 # todos os menus no mesmo estilo: menu principal/gaveta tambem e
 # cartao creme fosco com tinta escura sobre o fundo desfocado
 must "menu principal tinta do tema no cartao" "UiChrome.popupInk()" MainMenuViews.java
-must "folha com sombra suave" "drawer.setElevation(host.dp(Design.FLOAT_ELEVATION_DP))" MainMenuViews.java
+must "caixa pura sem elevacao" "drawer.setElevation(0f)" MainMenuViews.java
 check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
 if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
 # animacoes: linguagem unica a 1x em todos os caminhos de uso
@@ -1469,7 +1469,7 @@ must "loja tema de imagem" "Tema de imagem" ThemeStore.java
 must "ajuda temas separados" "uma escolha ativa por vez" TabsController.java
 must "backup whitelist tema_fonte" "tema_fonte" BackupUtil.java
 must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.56f" Design.java
-must "quadradinho menor 2x2" "FUNCTION_CELL_DP = 112" Design.java
+must "caixa largura fracao marcada" "WINDOW_WIDTH_FRACTION = 0.871f" Design.java
 must "grade funcoes 2 colunas" "FUNCTION_GRID_COLUMNS = 2" Design.java
 must "painel suspenso margens" "floatingSheetLp" MainMenuViews.java
 check "sem folha gigante 82" "0.82f" MenuNavigation.java
@@ -1506,11 +1506,11 @@ must "dialogo grade 2 colunas" "i += Design.FUNCTION_GRID_COLUMNS" UiChrome.java
 must "abas grade aprovada 3 colunas" "addGridTabs" MainMenuViews.java
 must "painel abas ultima fileira sem recorte" "grid.setPadding(0, 0, 0, host.dp(12))" SplashScreen.java
 # 3.48.6: janela centrada inteira, quadradinhos, nome abaixo
-must "janela centrada folga" "WINDOW_SLACK_DP = 28" Design.java
+must "caixa altura fracao marcada" "WINDOW_HEIGHT_FRACTION = 0.644f" Design.java
 must "janela largura regra pura" "windowWidthDp" Design.java
-must "janela altura conteudo" "windowHeightDp" Design.java
-must "icone expandido janela" "FUNCTION_ICON_DP = 48" Design.java
-must "texto expandido janela" "FUNCTION_TEXT_SP = 15f" Design.java
+must "caixa altura regra pura" "windowHeightDp" Design.java
+must "icone expandido caixa" "FUNCTION_ICON_DP = 64" Design.java
+must "texto expandido caixa" "FUNCTION_TEXT_SP = 16f" Design.java
 must "celula fabrica unica" "styleFunctionCell" UiChrome.java
 must "nome abaixo do icone celula" "applyAppIconAboveLabel(host, item, label," UiChrome.java
 must "janela centrada submenu" "centeredWindowLp(host, screenWDp," MainMenuViews.java
@@ -1518,7 +1518,10 @@ must "janela centrada escolha" "centeredWindowLp(host, screenWDp," MainMenuViews
 must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
 must "quadrado largura igual altura" "host.dp(cellDp), host.dp(cellDp)" MainMenuViews.java
 must "quadrado dialogo largura altura" "host.dp(cell), host.dp(cell)" UiChrome.java
-must "painel unico sem vazado" "janela inteira: sombra DIFUSA" GlassDrawable.java
+must "caixa pura sem sombreado" "PURE_SHEET" GlassDrawable.java
+must "tile caixa puro" "pureTileBg" UiChrome.java
+must "caixa sem elevacao submenu" "pura, sem sombreado por baixo" MainMenuViews.java
+check "sem sombra caixa antiga" "janela inteira: sombra DIFUSA" GlassDrawable.java
 check "sem celula retangulo 76" "FUNCTION_CELL_DP = 76" Design.java
 check "sem janela espremida baixo dialogo" "lp.y = host.dp(Design.SHEET_BOTTOM_DP)" UiChrome.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)

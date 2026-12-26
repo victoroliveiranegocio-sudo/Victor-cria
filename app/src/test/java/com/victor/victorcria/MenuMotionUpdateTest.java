@@ -42,31 +42,26 @@ public final class MenuMotionUpdateTest {
                 "gaveta interna ocupa 56% da altura");
         ok(MenuNavigation.sheetHeightDp(0) == 448,
                 "gaveta padrao sem medida");
-        // janela padrao centrada: quadradinhos menores,
-        // painel unico com folga, altura pelo conteudo
-        ok(MenuNavigation.functionCellDp(393) == 112,
-                "celula quadrada menor de 112dp");
-        ok(MenuNavigation.windowWidthDp(393) == 268,
-                "janela centrada de 268dp com folga em volta");
-        ok(MenuNavigation.windowWidthDp(320) == 264,
-                "tela estreita encolhe a janela sem espremer");
-        ok(MenuNavigation.functionCellDp(320) == 110,
+        // caixa de menus na marcacao do Victor: 87% x 64%
+        // da tela, centrada, pura, icones encaixados
+        ok(MenuNavigation.windowWidthDp(393) == 342,
+                "caixa com 87% da largura da tela");
+        ok(MenuNavigation.functionCellDp(393) == 149,
+                "quadradinho proporcional a caixa maior");
+        ok(MenuNavigation.windowWidthDp(320) == 279,
+                "tela estreita mantem a fracao marcada");
+        ok(MenuNavigation.functionCellDp(320) == 117,
                 "quadrado encolhe junto, sem virar retangulo");
         ok(MenuNavigation.windowHeightDp(393, 873, 6, 76, 60)
-                        == 16 + 76 + 2 * 112 + 12 + 60 + 16,
-                "altura pelo conteudo: 2 fileiras visiveis");
+                        == 562,
+                "caixa com 64% da altura da tela");
         ok(MenuNavigation.windowHeightDp(393, 873, 2, 76, 60)
-                        == 16 + 76 + 112 + 60 + 16,
-                "poucas funcoes: janela menor, sem vazio vazado");
-        ok(MenuNavigation.windowHeightDp(393, 400, 20, 76, 60)
-                        <= Math.round(400 * 0.72f),
-                "teto com folga em tela baixa, resto rolando");
-        ok(Design.FUNCTION_ICON_DP == 48
-                && Design.FUNCTION_ICON_MAX_DP == 60
-                && Design.FUNCTION_TEXT_SP == 15f,
-                "icone e texto expandidos no quadradinho");
-        ok(Design.WINDOW_SLACK_DP >= 24,
-                "folga em volta da janela centrada");
+                        == 562,
+                "mesmo tamanho em todas as abas, sem excecao");
+        ok(Design.FUNCTION_ICON_DP == 64
+                && Design.FUNCTION_ICON_MAX_DP == 76
+                && Design.FUNCTION_TEXT_SP == 16f,
+                "icone e texto expandidos encaixados");
         ok(MenuNavigation.gridTarget(5, 11, 3, 500f, 500f, 100f, 100f) == 10, "preso no fim");
         ok(MenuNavigation.gridTarget(3, 11, 3, 10f, 10f, 100f, 100f) == 3, "arrasto curto fica");
 

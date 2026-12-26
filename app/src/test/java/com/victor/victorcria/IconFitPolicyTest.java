@@ -24,7 +24,7 @@ public final class IconFitPolicyTest {
         eq("menu selecionado 220", 158, sel220);
         ok("folha 2x2 nao passa da tela",
                 MenuNavigation.sheetHeightDp(800) <= 800 - 16);
-        eq("quadradinho de funcao 2x2 menor", 112,
+        eq("quadradinho proporcional a caixa marcada", 149,
                 MenuNavigation.functionCellDp(393));
         // regra geral de encaixe
         eq("fit limita pela largura", 84,

@@ -115,6 +115,19 @@ final class UiChrome {
                 null);
     }
 
+    /** Tile da caixa de menus: puro, sem sombra nem
+     *  glow por baixo (pedido do Victor 2026-12-26). */
+    static Drawable pureTileBg(int radiusDp, boolean selected) {
+        return new RippleDrawable(
+                ColorStateList.valueOf(
+                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
+                new GlassDrawable(GlassDrawable.PURE_TILE,
+                        radiusDp * android.content.res.Resources
+                                .getSystem().getDisplayMetrics().density,
+                        Ui.SURFACE_ALT, 235, selected),
+                null);
+    }
+
     /** Cartão/folha de vidro da fábrica única. */
     static Drawable glassCardBg(int radiusDp, boolean selected) {
         return new RippleDrawable(
@@ -978,11 +991,11 @@ final class UiChrome {
     /** Célula padrão da janela de funções/opções (todo o
      *  app): quadradinho de cantos arredondados, ícone
      *  EXPANDIDO com o NOME ABAIXO dele, texto expandido
-     *  encaixado, tile sem listra com sombra difusa e
-     *  glow. Uma fábrica só: ☰, escolha e diálogos. */
+     *  encaixado, tile puro sem listra e sem sombreado
+     *  por baixo. Uma fábrica só: ☰, escolha e diálogos. */
     static void styleFunctionCell(MainActivity host, Button item,
                                   String label, boolean selected) {
-        item.setBackground(iconTileBg(Design.TILE_RADIUS_DP, selected));
+        item.setBackground(pureTileBg(Design.TILE_RADIUS_DP, selected));
         item.setElevation(0f);
         item.setStateListAnimator(null);
         item.setSelected(selected);
@@ -1040,6 +1053,8 @@ final class UiChrome {
             lp.y = 0;
             dialog.getWindow().setAttributes(lp);
             dialog.getWindow().setBackgroundDrawable(sheetBg(host));
+            // pura: sem sombra de elevação por baixo da caixa
+            dialog.getWindow().getDecorView().setElevation(0f);
         } catch (Exception ignored) { }
     }
 
@@ -1068,9 +1083,12 @@ final class UiChrome {
         android.widget.ScrollView scroll =
                 new ElasticScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
-        listBox.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        // grade encaixada no centro da caixa, folga
+        // dividida em cima/embaixo, nada espremido
+        listBox.setGravity(android.view.Gravity.CENTER);
         listBox.setPadding(host.dp(Design.WINDOW_PAD_DP),
                 host.dp(6), host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP));
@@ -1411,11 +1429,11 @@ final class UiChrome {
                 false);
     }
 
-    /** Janela de funções/opções: painel ÚNICO de vidro,
-     *  inteiro, cantos generosos em volta toda, sem
-     *  vazado/faixa sobrepondo nas extremidades. */
+    /** Caixa de menus das abas: forma quadrada de
+     *  cantos arredondados, pura sem sombreados por
+     *  baixo, painel único inteiro. */
     static Drawable sheetBg(MainActivity host) {
-        return new GlassDrawable(GlassDrawable.SHEET,
+        return new GlassDrawable(GlassDrawable.PURE_SHEET,
                 host.dp(Design.SHEET_RADIUS_DP), Ui.SURFACE, 248,
                 false);
     }
