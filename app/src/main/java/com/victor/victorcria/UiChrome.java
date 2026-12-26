@@ -532,14 +532,12 @@ final class UiChrome {
     }
 
     static Drawable screenBg(MainActivity host) {
-        // com foto de tema, o fundo da tela vira um véu translúcido na
-        // cor derivada da foto: a foto aparece atrás e o texto continua
-        // legível (véu mais forte se a foto está nítida, mais leve se
-        // está desfocada, porque o borrão já suaviza o contraste).
-        // Alphas 180/150: com 168/118 o texto direto no fundo sumia
-        // sobre trecho claro da foto (tema escuro) ou escuro (claro).
+        // foto de fundo mesclada por baixo, interagindo com
+        // o modo: branco frio no claro / preto AMOLED no
+        // escuro em alfa baixo, sem veu arroxeado opaco
+        // (neblina) dessaturando a imagem inteira
         if (themePhotoOn(host)) {
-            return host.glassGradient(Ui.BG, 0, host.themePhotoBlur <= 0 ? 180 : 150);
+            return host.glassGradient(Ui.BG, 0, host.themePhotoBlur <= 0 ? 104 : 76);
         }
         // fundo procedural da loja (esferas/gradiente/geométrico/ondas/
         // brilho quente/editorial/grade modular),
@@ -573,7 +571,7 @@ final class UiChrome {
             // superfícies translúcidas sobre a foto do tema (vidro iOS);
             // destaque continua opaco para o botão principal não sumir
             if (themePhotoOn(host) && i != Ui.ACCENT && i != Ui.SELECT) {
-                return host.glassGradient(i, radius, 226);
+                return host.glassGradient(i, radius, 176);
             }
             return host.monoGradient(i, radius);
         }
@@ -777,8 +775,12 @@ final class UiChrome {
         } else {
             avg = AppIcons.effectiveBg();
         }
-        frostTintCache = FrostedGlass.tintFor(avg,
-                ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f));
+        // vidro nasce da base do modo (branco frio/preto
+        // AMOLED) com so um toque da imagem: nada de tinta
+        // arroxeada media cobrindo tudo como neblina
+        frostTintCache = ColorUtil.blend(Ui.BG, avg,
+                Appearance.glassMode == Appearance.GLASS_DARK
+                        ? 0.16f : 0.12f);
         frostTintStamp = stamp;
         return frostTintCache;
     }
@@ -1057,7 +1059,7 @@ final class UiChrome {
     static int lightenPopup(int base) {
         float lum = ColorUtil.luminance(base);
         return ColorUtil.blend(base, 0xFFFFFFFF,
-                lum < 0.5f ? 0.24f : 0.42f);
+                lum < 0.5f ? 0.07f : 0.30f);
     }
 
     static int popupCardColor() {
@@ -1158,7 +1160,7 @@ final class UiChrome {
             overlay.addView(blurBg, new android.widget.FrameLayout.LayoutParams(-1, -1));
             View veil = new View(host);
             veil.setBackgroundColor(ColorUtil.withAlpha(
-                    backgroundTint(host), 72));
+                    backgroundTint(host), 28));
             overlay.addView(veil, new android.widget.FrameLayout.LayoutParams(-1, -1));
             overlay.setClickable(false);
             DIALOG_BACKDROP_ATTACHED.put(dialog, Boolean.TRUE);

@@ -10,11 +10,11 @@ public final class FrostedGlass {
     private FrostedGlass() { }
 
     /** Alfa do veu tingido no topo do cabecalho (sobre o desfoque). */
-    static final int HEADER_VEIL_ALPHA = 132;
+    static final int HEADER_VEIL_ALPHA = 58;
     /** Alfa do cartao do menu inicial sobre o desfoque. */
-    static final int MENU_CARD_ALPHA = 208;
+    static final int MENU_CARD_ALPHA = 178;
     /** Alfa do veu da tela inicial sobre o fundo desfocado. */
-    static final int SPLASH_VEIL_ALPHA = 104;
+    static final int SPLASH_VEIL_ALPHA = 30;
 
     /** Cor media de pixels ARGB (ignora transparentes). */
     public static int averageColor(int[] pixels, int fallback) {

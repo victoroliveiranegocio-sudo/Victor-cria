@@ -967,7 +967,8 @@ must "capa copia desfocada mescla" "makeBlurred" SplashScreen.java
 must "capa fade multi-paradas" "fadeX" SplashScreen.java
 check "capa sem recorte arredondado" "addRoundRect" SplashScreen.java
 must "ondas paralelas divisao" "drawParallelWaves" SplashScreen.java
-must "ondas cor complementar" "Ui.ACCENT_COMP" SplashScreen.java
+must "ondas monocromaticas capa" "variacao monocromatica da cor dominante da" SplashScreen.java
+must "ondas cor dominante capa" "dominantColors(coverBmp" SplashScreen.java
 must "tetrade offsets" "HUE_OFFSETS" TetradicColor.java
 must "paleta tetradica interface" "TetradicColor.tetrad" VisualTuning.java
 must "tetrade aplicada tema" "Ui.ACCENT_COMP = palette" ThemeApplier.java
@@ -1237,11 +1238,12 @@ must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
 # UI vidro claro/noturno (2026-12-25): sem temas alem claro/escuro,
 # sem VICTOR 001, sem ultimos acessos no hero
 must "modo claro noturno persistido" "glass_mode" Appearance.java
-must "noturno roxo-azul" "0xFF17122E" ThemeApplier.java
-must "claro pastel" "0xFFF6F1FA" ThemeApplier.java
+must "escuro preto AMOLED" "0xFF000000, rawAccent, 0.05f" ThemeApplier.java
+must "claro branco frio" "0xFFF7FAFF, rawAccent, 0.04f" ThemeApplier.java
 must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
 must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
-must "hero data hora meta" "metaFmt" SplashScreen.java
+check "sem card data duplicado hero" "metaFmt" SplashScreen.java
+check "sem heroRecents card" "heroRecents" SplashScreen.java
 check "sem temas prontos na loja" "Temas prontos" ThemeStore.java
 check "sem estilo menu na loja" "estilo-menu" ThemeStore.java
 check "sem estilo popup na loja" "estilo-popup" ThemeStore.java
@@ -1254,10 +1256,10 @@ done
 must "vidro esmaecido bordas" "glassFadeBg" UiChrome.java
 must "esmaecido alfa real DST_OUT" "PorterDuff.Mode.DST_OUT" UiChrome.java
 must "rodape hero vidro esmaecido" "glassFadeBg(host)" SplashScreen.java
-must "caixa data vidro esmaecido" "glassFadeBg(host)" SplashScreen.java
+must "rodape hero vidro esmaecido 2" "glassFadeBg(host)" SplashScreen.java
 must "rodape abas vidro esmaecido" "glassFadeBg(host)" GlassNavBar.java
 check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
-check "caixa data sem caixa dura" "heroRecents.setBackground(UiChrome.popupBg" SplashScreen.java
+check "sem card data caixa dura" "vc-hero-recents" SplashScreen.java
 check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNavBar.java
 # popup vidro referencia + sem previa ao vivo (2026-12-25):
 # painel menor que a tela, rolando por dentro, cor do fundo
@@ -1283,7 +1285,9 @@ must "pool LIFO visivel primeiro" "mais novo primeiro" ThumbPool.java
 must "prefetch livros a frente" "prefetchBookThumb" BookGridAdapter.java
 must "prefetch imagens a frente" "prefetchImage" ImageGridAdapter.java
 must "aquecimento baixa prioridade" "executeLow" ReaderController.java
-must "splash vivo vidro escuro" "0xFF17122E, rawAccent, 0.38f" ThemeApplier.java
+must "sem veu arroxeado escuro" "preto AMOLED" ThemeApplier.java
+check "sem base arroxeada antiga" "0xFF17122E" ThemeApplier.java
+check "sem base pastel arroxeada" "0xFFF6F1FA" ThemeApplier.java
 check "pool FIFO antigo fora" "thumbPool = Executors.newFixedThreadPool" MainActivity.java
 # rodape oculto em site/PDF/tela cheia (2026-12-25)
 must "rodape oculto site aberto" "host.socialWebOpen" GlassNavBar.java
@@ -1292,8 +1296,8 @@ must "rodape oculto respiro liberado" "host.contentFrame.setPadding(0, 0, 0, 0)"
 # varredura completa 3.46.6 (pedido por pedido, anti-retorno)
 # 1 UI vidro claro pastel/noturno roxo-azul, splashes
 # mescla analoga 4 cores do fundo, cores vivas nao chapadas
-must "vidro claro pastel" "0xFFF6F1FA" ThemeApplier.java
-must "vidro noturno roxo-azul" "0xFF17122E" ThemeApplier.java
+must "vidro claro branco frio" "0xFFF7FAFF" ThemeApplier.java
+must "vidro escuro AMOLED" "0xFF000000" ThemeApplier.java
 must "splash mescla analoga fundo" "gradePaletteFromImage" ThemeApplier.java
 must "splashes 4 cores analogas" "fourPoints" AnalogousGrading.java
 must "cores vivas paleta fixa" "VividColor.vivid" VisualTuning.java
@@ -1346,7 +1350,8 @@ must "3 listras abre submenus aba" "host.showTabSubmenu()" GlassNavBar.java
 must "rodape recolhido selecao submenu" "host.mainMenuOverlay != null" GlassNavBar.java
 must "rodape oculto site pdf imagem" "host.readerController.readerOpen" GlassNavBar.java
 must "hero rodape backup menu loja" '"Backup", "Menu", "Loja de temas"' SplashScreen.java
-must "hero data hora meta" "metaFmt" SplashScreen.java
+check "sem card data duplicado hero" "metaFmt" SplashScreen.java
+check "sem heroRecents card" "heroRecents" SplashScreen.java
 check "hero sem recentes" "HomeRecents" SplashScreen.java
 must "casinha zoom in fade inicio" "zoom in + fade sincronizados" SplashScreen.java
 must "escolher aba recolhe zoom out" "zoom out + fade e o rodape some" SplashScreen.java
@@ -1358,7 +1363,7 @@ must "prancheta zoom out fechar" "this.boardOpen ? 0.92f : 1.08f" MainActivity.j
 check "sem temas prontos loja" "Temas prontos" ThemeStore.java
 check "sem previa ao vivo loja" "Prévia ao vivo" ThemeStore.java
 must "loja largura toda acima listras" "largura toda, acima das 3 listras" ThemeStore.java
-must "caixas data rodape esmaecidas" "glassFadeBg(host)" SplashScreen.java
+must "rodape esmaecido" "glassFadeBg(host)" SplashScreen.java
 must "miniaturas rapidas pool" "class ThumbPool" ThumbPool.java
 must "foto fundo preservada" "theme_photo" ThemeApplier.java
 must "blur fundo preservado" "backdropBlurLevel" ThemeStore.java
@@ -1372,6 +1377,12 @@ check "sem estilo menu codigo" "menuStyle" Appearance.java
 check "sem estilo popup codigo" "popupStyle" Appearance.java
 check "sem wave footer politica" "waveFooter" MenuChromePolicy.java
 check "sem snapshot previa" "liveTabPreviewSnapshot" MainActivity.java
+
+# sem neblina arroxeada (2026-12-25): fundo mesclado por baixo
+must "fundo mesclado alfa baixo" "themePhotoBlur <= 0 ? 104 : 76" UiChrome.java
+must "veu splash leve" "SPLASH_VEIL_ALPHA = 30" FrostedGlass.java
+must "texto negro claro" "#05070A" Ui.java
+must "texto branco escuro" "INK_DARK = Color.parseColor(\"#FFFFFF\")" Ui.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

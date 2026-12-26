@@ -78,19 +78,18 @@ final class ThemeApplier {
                 rawSurface = graded[1];
                 rawAccent = graded[2];
             }
-            // UI vidro: claro pastel iridescente ou noturno
-            // roxo-azul escuro; splashes = mescla analoga de
-            // 4 cores do plano de fundo (rawAccent ja gerado
-            // da imagem quando ha papel de parede)
-            // splashes vivos da mescla: dose maior do acento
-            // gerado da imagem (antes 8-22% lavava tudo em
-            // cor chapada sem vida)
+            // claro = branco frio, textos negros; escuro =
+            // preto AMOLED, textos brancos. A imagem de fundo
+            // aparece mesclada por baixo (screenBg translucido),
+            // sem veu arroxeado/neblina sobre tudo: a base so
+            // recebe um toque da mescla analoga de 4 cores, que
+            // vive nos splashes/acentos, nao como nevoa na tela
             if (Appearance.glassMode == Appearance.GLASS_DARK) {
-                rawBg = ColorUtil.blend(0xFF17122E, rawAccent, 0.38f);
-                rawSurface = ColorUtil.blend(0xFF241B45, rawAccent, 0.42f);
+                rawBg = ColorUtil.blend(0xFF000000, rawAccent, 0.05f);
+                rawSurface = ColorUtil.blend(0xFF05070A, rawAccent, 0.12f);
             } else {
-                rawBg = ColorUtil.blend(0xFFF6F1FA, rawAccent, 0.30f);
-                rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.26f);
+                rawBg = ColorUtil.blend(0xFFF7FAFF, rawAccent, 0.04f);
+                rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.07f);
             }
             int[] palette = VisualTuning.palette(rawBg,
                     rawSurface, rawAccent);

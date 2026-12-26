@@ -10,10 +10,10 @@ public final class Ui {
     // tinta FIXA por modo (texto adaptativo removido):
     // claro = tinta escura, noturno = branca; nunca nasce
     // da cor do fundo/papel de parede
-    public static final int INK_LIGHT = Color.parseColor("#241B35");
-    public static final int INK_LIGHT_DIM = Color.parseColor("#5A5170");
+    public static final int INK_LIGHT = Color.parseColor("#05070A");
+    public static final int INK_LIGHT_DIM = Color.parseColor("#343B46");
     public static final int INK_DARK = Color.parseColor("#FFFFFF");
-    public static final int INK_DARK_DIM = Color.parseColor("#CFC8E8");
+    public static final int INK_DARK_DIM = Color.parseColor("#D6DBE3");
     public static int TEXT = INK_LIGHT;
     public static int TEXT_DIM = INK_LIGHT_DIM;
     public static int ACCENT = Color.parseColor("#FFFFFF");

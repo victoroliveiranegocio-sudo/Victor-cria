@@ -62,17 +62,15 @@ public final class VisualTuning {
         // dose pequena da complementar: dose grande neutraliza
         // a superficie (cor oposta mistura cinza) e apaga o tema
         int surface = VividColor.vivid(
-                blend(blend(rawSurface, accent,
-                                0.10f + lift * 0.10f),
-                        complement, 0.04f + lift * 0.05f),
-                factor + 0.10f, 0.06f + lift * 0.08f);
+                blend(blend(rawSurface, accent, 0.05f),
+                        complement, 0.02f),
+                1.12f, 0.03f);
         int bg = VividColor.vivid(
-                blend(rawBg, partnerComp, 0.08f + lift * 0.08f),
-                factor, 0.04f + lift * 0.06f);
+                blend(rawBg, partnerComp, 0.025f),
+                1.05f, 0.02f);
         int surfaceAlt = VividColor.vivid(
-                blend(blend(surface, bg, 0.38f), partner,
-                        0.10f + lift * 0.08f),
-                factor, 0.03f + lift * 0.04f);
+                blend(blend(surface, bg, 0.38f), partner, 0.05f),
+                1.12f, 0.025f);
         return new int[]{bg, surface, accent, surfaceAlt,
                 complement, partner, partnerComp};
     }

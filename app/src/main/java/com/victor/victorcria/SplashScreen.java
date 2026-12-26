@@ -152,6 +152,13 @@ final class SplashScreen {
         private int waveShaderW = -1;
         private int waveShaderC0;
         private int waveShaderC1;
+        private int coverBase = Ui.ACCENT;
+
+        void setCoverBase(int color) {
+            coverBase = color;
+            waveShaders = null;
+            invalidate();
+        }
 
         WaveView(MainActivity host) {
             super(host);
@@ -192,8 +199,14 @@ final class SplashScreen {
                     : (android.os.SystemClock.uptimeMillis()
                             % 7200L) / 7200f * 6.2831855f;
             float[] phases = {0f, 1.7f};
-            int[] colors = {Ui.ACCENT_COMP,
-                    Ui.ACCENT_PARTNER_COMP};
+            // variacao monocromatica da cor dominante da
+            // capa: mesmo matiz, tons claro/escuro dela
+            float[] hsl = ColorUtil.rgbToHsl(coverBase);
+            int[] colors = {
+                    ColorUtil.hslColor(hsl[0],
+                            Math.max(0.35f, hsl[1]), 0.62f),
+                    ColorUtil.hslColor(hsl[0],
+                            Math.max(0.35f, hsl[1]), 0.42f)};
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             for (int i = 0; i < phases.length; i++) {
@@ -561,7 +574,8 @@ final class SplashScreen {
             splash.addView(hero, new FrameLayout.LayoutParams(-1, -1));
 
             // capa maior no topo, gradiente solido -> transparente
-            CoverView cover = new CoverView(host, decodeCover(host, store));
+            Bitmap coverBmp = decodeCover(host, store);
+            CoverView cover = new CoverView(host, coverBmp);
             cover.setTag("vc-start-cover");
             // capa de ponta a ponta, sem margem: e o fade das
             // bordas que a mescla com o fundo, nao um cartao
@@ -573,6 +587,20 @@ final class SplashScreen {
 
             WaveView waves = new WaveView(host);
             waves.setTag("vc-start-waves");
+            if (coverBmp != null && !coverBmp.isRecycled()) {
+                try {
+                    java.util.List<Integer> dom =
+                            ColorUtil.dominantColors(coverBmp, 6);
+                    for (int c : dom) {
+                        float[] hsl = ColorUtil.rgbToHsl(c);
+                        if (hsl[1] > 0.28f && hsl[2] > 0.12f
+                                && hsl[2] < 0.92f) {
+                            waves.setCoverBase(c);
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) { }
+            }
             splash.addView(waves,
                     new FrameLayout.LayoutParams(-1, -1));
 
@@ -679,18 +707,6 @@ final class SplashScreen {
             whoLp.setMargins(host.dp(24), host.dp(428), host.dp(24), 0);
             splash.addView(who, whoLp);
 
-            // ultimos acessos ocupando o espaco vazio da parte
-            // de baixo (so icone e nome resumido, limite 4);
-            // o painel, adicionado depois, cobre eles ao abrir
-            LinearLayout heroRecents = new LinearLayout(host);
-            heroRecents.setTag("vc-hero-recents");
-            heroRecents.setOrientation(1);
-            FrameLayout.LayoutParams recentsLp =
-                    new FrameLayout.LayoutParams(-1, -2);
-            recentsLp.gravity = Gravity.TOP | Gravity.START;
-            recentsLp.setMargins(host.dp(14), host.dp(560),
-                    host.dp(14), 0);
-            splash.addView(heroRecents, recentsLp);
 
             // ---- painel de abas (desce de cima) ----
             PanelView panel = new PanelView(host);
@@ -828,19 +844,6 @@ final class SplashScreen {
                         ? host.dp(24) + photoSize + host.dp(18)
                         : host.dp(24);
                 who.setLayoutParams(whoLp);
-                // recentes logo abaixo de nome/foco/data, no
-                // espaco vazio ate o rodape; sem espaco (paisagem
-                // baixa) somem em vez de sobrepor rodape/nome
-                int whoBottom = whoLp.topMargin
-                        + Math.max(who.getHeight(), host.dp(96));
-                int footerTop = h - host.dp(126);
-                recentsLp.topMargin = whoBottom + host.dp(22);
-                heroRecents.setVisibility(
-                        heroRecents.getChildCount() > 0
-                                && footerTop - recentsLp.topMargin
-                                        >= host.dp(88)
-                                ? View.VISIBLE : View.GONE);
-                heroRecents.setLayoutParams(recentsLp);
                 panelLp.height = StartScreenPolicy.panelHeightPx(h);
                 panel.setLayoutParams(panelLp);
             };
@@ -1063,29 +1066,6 @@ final class SplashScreen {
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
             host.readerController.warmBookCovers();
-            heroRecents.removeAllViews();
-            heroRecents.setBackground(
-                    UiChrome.glassFadeBg(host));
-            heroRecents.setClipToOutline(false);
-            heroRecents.setElevation(0f);
-            heroRecents.setPadding(host.dp(28), host.dp(24),
-                    host.dp(28), host.dp(24));
-            java.text.SimpleDateFormat metaFmt =
-                    new java.text.SimpleDateFormat(
-                            "EEEE, d 'de' MMMM", new Locale("pt", "BR"));
-            heroRecents.addView(host.text(
-                    metaFmt.format(new java.util.Date()),
-                    13.0f, Ui.TEXT_DIM, false));
-            java.text.SimpleDateFormat hourFmt =
-                    new java.text.SimpleDateFormat("HH:mm",
-                            new Locale("pt", "BR"));
-            heroRecents.addView(host.text(
-                    hourFmt.format(new java.util.Date()),
-                    40.0f, Ui.TEXT, true));
-            if (!foco.isEmpty()) {
-                heroRecents.addView(host.text("🎯  " + foco,
-                        15.0f, Ui.TEXT, false));
-            }
 
             // voltar do hero no hub-camada: retorna ao acesso
             // anterior (submenu/tela) sem navegar nem mexer na
@@ -1269,10 +1249,6 @@ final class SplashScreen {
                 }
             }
         }
-        View recents = splash.findViewWithTag("vc-hero-recents");
-        if (recents instanceof ViewGroup) {
-            recolorRecents((ViewGroup) recents, ink, dim);
-        }
         View footer = splash.findViewWithTag("vc-start-footer");
         if (footer instanceof ViewGroup) {
             recolorFooterLabels((ViewGroup) footer, dim);
@@ -1286,20 +1262,6 @@ final class SplashScreen {
         if (hint instanceof TextView) {
             ((TextView) hint).setTextColor(
                     Ui.TEXT_DIM);
-        }
-    }
-
-    private static void recolorRecents(ViewGroup group,
-                                       int ink, int dim) {
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (child instanceof TextView) {
-                ((TextView) child).setTextColor(
-                        "vc-hero-recents-title".equals(child.getTag())
-                                ? dim : ink);
-            } else if (child instanceof ViewGroup) {
-                recolorRecents((ViewGroup) child, ink, dim);
-            }
         }
     }
 

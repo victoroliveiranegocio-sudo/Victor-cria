@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.46.7
+- Sem neblina arroxeada: claro branco frio/texto negro,
+  escuro preto AMOLED/texto branco, fundo mesclado por
+  baixo; sem card de data duplicado; ondas monocromáticas
+  da capa.
+
 ## 3.46.6
 - Varredura completa: grade 3x3 com brechinha em Imagens
   e pasta aberta, zoom+fade em imagem/prancheta/início,
