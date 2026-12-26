@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.51.3
+- Botoes Backup/Menu/Loja de temas da tela inicial
+  removidos por completo, sem substituir por nada:
+  duplicavam o rodape, que continua fazendo o mesmo.
+
 ## 3.51.2
 - Interface antiga apagada e reescrita no estilo unico
   (Pinterest+Telegram): sem botoes antigos grandes, sem

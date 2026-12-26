@@ -4,8 +4,7 @@ package com.victor.victorcria;
  *  esmaece em TODAS as bordas ate transparencia real mesclando
  *  com o fundo desfocado, painel de abas descendo de cima
  *  ocupando quase toda a tela (celulas com altura que cabe, sem
- *  cortar a ultima fileira) e rodape grande que se transforma
- *  com o painel aberto. A tela inicial e o hub sustentado do
+ *  cortar a ultima fileira). A tela inicial e o hub sustentado do
  *  app: abre o app, recebe o voltar da raiz e e o "Abas do
  *  app" do submenu — o menu antigo em tela cheia vira camada
  *  interna (reordenar/acoes), nao o padrao. Sem Android, para
@@ -17,9 +16,6 @@ final class StartScreenPolicy {
     static final float PANEL_FRACTION = 0.93f;
     static final float PANEL_FADE_START = 0.86f;
     static final int PANEL_TOP_ALPHA = 248;
-
-    static final int FOOTER_HERO = 0;
-    static final int FOOTER_PANEL = 1;
 
     // modos da tela inicial sustentada
     /** Abertura do app: hero sem voltar (nao age atras dela). */
@@ -226,57 +222,11 @@ final class StartScreenPolicy {
                 Math.min(PANEL_ROW_GAP_MAX_DP, gap));
     }
 
-    /** Rodape da tela inicial: botoes grandes, o do centro
-     *  (Menu) maior que os dos lados (Loja/Backup; no painel,
-     *  Voltar/Submenus). */
-    static int footerIconDp(boolean center) {
-        // icone solto monocromatico, sem tile (3.51.2)
-        return center ? 42 : 36;
-    }
-
-    static int footerButtonWidthDp(boolean center) {
-        return center ? 84 : 76;
-    }
-
-    static int footerButtonHeightDp(boolean center) {
-        return center ? 64 : 56;
-    }
-
-    static int footerMode(boolean panelOpen) {
-        return panelOpen ? FOOTER_PANEL : FOOTER_HERO;
-    }
-
     /** Toque numa aba do painel entra DIRETO nela, num toque
      *  so (pedido dele: nada de clicar duas vezes para acessar
-     *  uma aba). Os submenus da aba em uso ficam no botao
-     *  Submenus do rodape do painel e no ☰ da propria aba. */
+     *  uma aba). */
     static boolean tapEntersTab(int selectedTab, int tappedTab) {
         return tappedTab >= 0;
-    }
-
-    static final int MENU_TAP_OPEN_PANEL = 0;
-    static final int MENU_TAP_CLOSE_TO_HERO = 1;
-
-    /** Botao Menu da tela inicial: primeiro toque abre o
-     *  painel de abas; segundo toque FECHA o painel e volta
-     *  a tela inicial (hero) — nunca entra na aba selecionada
-     *  (era assim que caia em Pastas sem ele pedir). */
-    static int menuTapAction(boolean panelOpen) {
-        return panelOpen ? MENU_TAP_CLOSE_TO_HERO
-                : MENU_TAP_OPEN_PANEL;
-    }
-
-    static final int BACKUP_TAP_ENTER_BACKUP = 0;
-    static final int BACKUP_TAP_SUBMENUS = 1;
-
-    /** Botao Backup da tela inicial: no hero entra DIRETO nas
-     *  opcoes de backup (aba Backup), sem passar pelo painel
-     *  de abas — era o painel que abria, com Backup so
-     *  selecionado. Com o painel aberto o mesmo botao vira
-     *  Submenus da aba selecionada, como ja era. */
-    static int backupTapAction(boolean panelOpen) {
-        return panelOpen ? BACKUP_TAP_SUBMENUS
-                : BACKUP_TAP_ENTER_BACKUP;
     }
 
     static int clampTab(int tab, int tabCount, int fallback) {

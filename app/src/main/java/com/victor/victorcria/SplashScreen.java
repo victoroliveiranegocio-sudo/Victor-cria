@@ -690,64 +690,8 @@ final class SplashScreen {
             panelLp.gravity = Gravity.TOP;
             splash.addView(panel, panelLp);
 
-            // ---- rodape: loja | menu | backup ----
-            LinearLayout footer = new LinearLayout(host);
-            footer.setTag("vc-start-footer");
-            footer.setOrientation(0);
-            footer.setGravity(Gravity.CENTER_VERTICAL);
-            // sem caixa/borda atras dos icones principais
-            // (Backup/Menu/Loja): so icone e rotulo soltos
-            // sobre o fundo, sem recorte nem vidro atras
-            footer.setPadding(host.dp(24), host.dp(18),
-                    host.dp(24), host.dp(20));
-            footer.setElevation(0f);
-            footer.setBackground(null);
-            footer.setClipToOutline(false);
-            Button[] footerBtn = new Button[3];
-            TextView[] footerLabel = new TextView[3];
-            String[] heroIcons = {"💾", "☰", "🛍️"};
-            String[] heroLabels = {"Backup", "Menu", "Loja de temas"};
-            for (int i = 0; i < 3; i++) {
-                LinearLayout cell = new LinearLayout(host);
-                cell.setOrientation(1);
-                cell.setGravity(Gravity.CENTER_HORIZONTAL);
-                Button btn = host.bigButton(heroIcons[i], i == 1);
-                btn.setBackground(UiChrome.iconOnlyBg());
-                btn.setElevation(0f);
-                btn.setContentDescription(heroLabels[i]);
-                footerBtn[i] = btn;
-                // botoes grandes; o Menu, no centro, maior que
-                // Loja/Backup (regra pura do rodape)
-                cell.addView(btn, new LinearLayout.LayoutParams(
-                        host.dp(StartScreenPolicy
-                                .footerButtonWidthDp(i == 1)),
-                        host.dp(StartScreenPolicy
-                                .footerButtonHeightDp(i == 1))));
-                TextView label = host.text(heroLabels[i],
-                        i == 1 ? 13.0f : 12.0f,
-                        Ui.TEXT_DIM, i == 1);
-                label.setGravity(17);
-                label.setTag("vc-start-footer-label");
-                footerLabel[i] = label;
-                cell.addView(label);
-                footer.addView(cell,
-                        new LinearLayout.LayoutParams(0, -2, 1f));
-            }
-            FrameLayout.LayoutParams footerLp =
-                    new FrameLayout.LayoutParams(-1, -2);
-            // tela inicial como esta, MAS com o rodape Pinterest
-            // presente embaixo: os cartoes dela sobem acima dele
-            footerLp.setMargins(host.dp(6), 0, host.dp(6),
-                    host.dp(MenuChromePolicy.FOOTER_BAR_HEIGHT_DP
-                            + MenuChromePolicy.FOOTER_BAR_MARGIN_DP
-                            + 6));
-            footerLp.gravity = Gravity.BOTTOM;
-            splash.addView(footer, footerLp);
-
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
             splash.bringToFront();
-            // rodape da tela inicial: Backup, Menu, Loja
-            footer.setVisibility(View.VISIBLE);
             GlassNavBar.sync(host);
 
             final boolean[] dismissed = {false};
@@ -791,49 +735,6 @@ final class SplashScreen {
             splash.addOnLayoutChangeListener(
                     (v, l, t, r, b, ol, ot, orr, ob) -> layoutStart.run());
             splash.post(layoutStart);
-
-            Runnable refreshFooter = () -> {
-                boolean open = panelOpen[0];
-                // painel sem botao de voltar (gesto nativo
-                // desce ao hero): celula esquerda vazia
-                // painel aberto: so Menu no centro; botao
-                // escrito Submenus removido (sem funcao)
-                String[] icons = open
-                        ? new String[]{"", "☰", ""} : heroIcons;
-                String[] labels = open
-                        ? new String[]{"", "Menu", ""}
-                        : heroLabels;
-                for (int i = 0; i < 3; i++) {
-                    UiChrome.applyAppIconRaw(host, footerBtn[i],
-                            icons[i],
-                            open && i == 1 ? 54
-                                    : StartScreenPolicy
-                                            .footerIconDp(i == 1),
-                            Ui.BG);
-                    footerBtn[i].setBackground(UiChrome.iconOnlyBg());
-                    footerBtn[i].setContentDescription(labels[i]);
-                    footerLabel[i].setText(labels[i]);
-                    if (i == 1) {
-                        // painel aberto: Menu integrado ao fim
-                        // da grade distribuída, menor que no
-                        // hero — não fica perdido no vazio
-                        LinearLayout.LayoutParams blp =
-                                (LinearLayout.LayoutParams)
-                                        footerBtn[i].getLayoutParams();
-                        blp.width = host.dp(open ? 92
-                                : StartScreenPolicy
-                                        .footerButtonWidthDp(true));
-                        blp.height = host.dp(open ? 80
-                                : StartScreenPolicy
-                                        .footerButtonHeightDp(true));
-                        footerBtn[i].setLayoutParams(blp);
-                    }
-                    int vis = open && i != 1
-                            ? View.INVISIBLE : View.VISIBLE;
-                    footerBtn[i].setVisibility(vis);
-                    footerLabel[i].setVisibility(vis);
-                }
-            };
 
             // lista de abas do painel (interface reescrita
             // 3.51.2): so textos em lista, icone mono pequeno
@@ -897,7 +798,6 @@ final class SplashScreen {
                 if (!panelOpen[0] || dismissed[0]) return;
                 panelOpen[0] = false;
                 host.startPanelOpen = false;
-                refreshFooter.run();
                 panel.animate().cancel();
                 if (!TransitionAnim.enabled(host)) {
                     panel.setTranslationY(0f);
@@ -924,8 +824,6 @@ final class SplashScreen {
                 if (panelOpen[0]) return;
                 panelOpen[0] = true;
                 host.startPanelOpen = true;
-                refreshFooter.run();
-                footer.bringToFront();
                 panel.animate().cancel();
                 // pose ANTES de ficar visivel: antes o post
                 // deixava o painel um quadro assentado na tela
@@ -961,7 +859,6 @@ final class SplashScreen {
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
-                for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);
                 // hub sobre o submenu: a pilha do menu fecha
                 // atras da tela inicial antes de entrar na aba
@@ -1016,7 +913,6 @@ final class SplashScreen {
                 host.startDismissToTab = null;
                 host.startDismissStay = null;
                 splash.setClickable(false);
-                for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);
                 TransitionAnim.applyExit(host, splash, -1, false, () -> {
                     if (splash.getParent() instanceof ViewGroup) {
@@ -1075,32 +971,6 @@ final class SplashScreen {
                 });
             }
 
-            footerBtn[0].setOnClickListener(v -> {
-                if (!panelOpen[0]) {
-                    dismiss.accept(MainActivity.TAB_BACKUP, false);
-                }
-            });
-            footerBtn[1].setOnClickListener(v -> {
-                // 1o toque abre as abas; 2o toque volta a tela
-                // inicial (fecha o painel) — nunca entra na
-                // aba selecionada (caia em Pastas sem pedir)
-                if (StartScreenPolicy.menuTapAction(
-                        panelOpen[0])
-                        == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO) {
-                    closePanel.run();
-                } else {
-                    openPanel.accept(selected[0]);
-                }
-            });
-            footerBtn[2].setOnClickListener(v -> {
-                // Loja no hero; painel aberto nao tem botao
-                // Submenus (removido, sem funcao)
-                if (!panelOpen[0]) {
-                    dismiss.accept(MainActivity.TAB_THEME_STORE, false);
-                }
-            });
-
-            refreshFooter.run();
             if (hub) {
                 if (TransitionAnim.enabled(host)) {
                     // casinha retorna a tela inicial com
@@ -1197,10 +1067,6 @@ final class SplashScreen {
                 }
             }
         }
-        View footer = splash.findViewWithTag("vc-start-footer");
-        if (footer instanceof ViewGroup) {
-            recolorFooterLabels((ViewGroup) footer, dim);
-        }
         View title = splash.findViewWithTag("vc-start-panel-title");
         if (title instanceof TextView) {
             ((TextView) title).setTextColor(
@@ -1210,20 +1076,6 @@ final class SplashScreen {
         if (hint instanceof TextView) {
             ((TextView) hint).setTextColor(
                     Ui.TEXT_DIM);
-        }
-    }
-
-    private static void recolorFooterLabels(ViewGroup group,
-                                            int dim) {
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (child instanceof TextView
-                    && "vc-start-footer-label".equals(
-                            child.getTag())) {
-                ((TextView) child).setTextColor(dim);
-            } else if (child instanceof ViewGroup) {
-                recolorFooterLabels((ViewGroup) child, dim);
-            }
         }
     }
 
