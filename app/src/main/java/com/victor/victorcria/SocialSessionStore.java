@@ -131,6 +131,11 @@ final class SocialSessionStore {
         if (saveScroll) {
             int scrollY = tab.webView.getScrollY();
             if (!tab.loading && !this.scrollCollectActive.getAsBoolean()) {
+                // página zerada pelo site (modal/post aberto,
+                // download por cima) não apaga a posição conhecida
+                int known = savedScroll(tab, url);
+                scrollY = SocialScrollGuard.effectiveRememberY(
+                        scrollY, known);
                 this.scrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, url), scrollY);
             } else {
                 Integer known = this.scrollByUrl.get(SocialUrlUtil.socialScrollKey(tab, url));

@@ -32,7 +32,7 @@ final class ArtisticIconSets {
     static final int COUNT = 10;
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
-    static final int VERSION = 5;
+    static final int VERSION = 6;
 
     static final class Set {
         final String id, label, inspiration, description;
@@ -72,7 +72,8 @@ final class ArtisticIconSets {
                 "Cartão vibrante inspirado (artístico)",
                 "cartões gradiente",
                 "Motivo solto e grande na cor vibrante, com "
-                        + "brilhos e pontinhos de acento, no clima das "
+                        + "silhueta gemea em acento atras (duotone, "
+                        + "sem partículas), no clima das "
                         + "referências de cartões coloridos — sem "
                         + "cartão nem borda em volta do ícone, desenho "
                         + "próprio do app, distinto por função."),
@@ -80,7 +81,8 @@ final class ArtisticIconSets {
                 "Neon macinho inspirado (artístico)",
                 "squircle neon",
                 "Motivo solto na cor neon com sombra macia e "
-                        + "pontinho de luz, no clima das referências "
+                        + "luz branca dentro do motivo (sem "
+                        + "partículas), no clima das referências "
                         + "de ícones neon — sem squircle nem borda em "
                         + "volta do ícone, desenho próprio do app, "
                         + "distinto por função."),
@@ -89,7 +91,8 @@ final class ArtisticIconSets {
                 "vidro colorido análogo",
                 "Motivo da função em faixas translúcidas de cores "
                         + "análogas que se mesclam onde se cruzam, "
-                        + "com vazados de cor e brilho suave, no "
+                        + "com vazados de cor e brilho suave (sem "
+                        + "partículas), no "
                         + "clima das referências de vidro colorido — "
                         + "sem caixa nem borda em volta do ícone, "
                         + "desenho próprio do app, distinto por "
@@ -99,22 +102,24 @@ final class ArtisticIconSets {
                 "gradiente vibrante com brilho",
                 "Motivo rico e grande em gradiente vibrante de "
                         + "três cores análogas, com brilho colorido "
-                        + "embaixo, luz macia por cima e detalhe de "
-                        + "acento — sem caixa, cartão nem borda em "
+                        + "embaixo e luz macia por cima (sem "
+                        + "partículas) — sem caixa, cartão nem borda em "
                         + "volta do ícone, desenho próprio do app, "
                         + "distinto por função."),
         new Set("suave-claro-inspirado",
                 "Suave claro inspirado (artístico)",
                 "squircle suave claro",
                 "Squircle branco frio suave com sombra macia e glifo "
-                        + "cheio em gradiente vivo de cores análogas, "
+                        + "cheio em gradiente diagonal continuo de "
+                        + "três cores análogas (sem partículas), "
                         + "no clima da referência clara do Victor — "
                         + "desenho próprio do app, distinto por função."),
         new Set("neon-escuro-inspirado",
                 "Neon escuro inspirado (artístico)",
                 "neon contorno escuro",
-                "Contorno neon brilhante de uma cor viva por função, "
-                        + "sem preenchimento nem partículas, no clima "
+                "Contorno neon vazado brilhante de uma cor viva "
+                        + "por função, sem preenchimento nem caixa "
+                        + "(sem partículas), no clima "
                         + "da referência escura do Victor — desenho "
                         + "próprio do app, distinto por função."),
     };

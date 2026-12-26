@@ -15,7 +15,7 @@ public final class ArtisticIconSetsTest {
 
     public static void main(String[] args) {
         check(ArtisticIconSets.COUNT == 10, "dez conjuntos");
-        check(ArtisticIconSets.VERSION >= 5,
+        check(ArtisticIconSets.VERSION >= 6,
                 "desenho novo substitui o pacote antigo");
         String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
                 "cartões gradiente", "squircle neon", "vidro colorido análogo",
@@ -96,6 +96,18 @@ public final class ArtisticIconSetsTest {
                 && "neon-macinho-inspirado".equals(
                 ArtisticIconSets.SETS[ArtisticIconSets.NEON].id),
                 "ids estáveis dos conjuntos novos");
+        for (int i = ArtisticIconSets.CARD; i < ArtisticIconSets.COUNT; i++) {
+            check(ArtisticIconSets.SETS[i].description
+                    .contains("sem partículas"),
+                    "sem partículas declarado: "
+                            + ArtisticIconSets.SETS[i].label);
+        }
+        check(ArtisticIconSets.SETS[ArtisticIconSets.CORE_NEON]
+                .description.contains("vazado"),
+                "neon escuro e contorno vazado");
+        check(ArtisticIconSets.SETS[ArtisticIconSets.SOFT]
+                .description.contains("gradiente diagonal continuo"),
+                "suave claro e gradiente continuo");
         check(ArtisticIconSets.SETS[ArtisticIconSets.CARD].description
                 .contains("sem cartão nem borda"),
                 "vibrante sem cartão/borda declarado");

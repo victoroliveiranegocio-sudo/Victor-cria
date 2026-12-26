@@ -140,7 +140,7 @@ check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
 check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
 must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
-must "versao desenho icones subiu" "VERSION = 5" ArtisticIconSets.java
+must "versao desenho icones subiu" "VERSION = 6" ArtisticIconSets.java
 # superficies/cartao/menu com borda clara fina de vidro,
 # sombra macia, glow e desfoque:
 check "sem fio de contorno na superficie" "hairline" ThemeApplier.java
@@ -234,9 +234,24 @@ must "congelamento de rolagem do site" "startScrollGuard" SocialBrowser.java
 must "janela congela página ao abrir" "popupScrollGuardGen = startScrollGuard" SocialBrowser.java
 must "captura resiste a site zerar rolagem" "SocialScrollGuard.captureKeepY" SocialBrowser.java
 must "revela página já assentada" "janela ainda opaca" SocialBrowser.java
-check "sem barragem de retorno da janela" "0L, 350L, 900L" SocialBrowser.java
+check "sem barragem de retorno da janela" "0L, 350L, 900L}" SocialBrowser.java
 check "sem barragem de retorno da grade" "0L, 600L, 1500L" SocialBrowser.java
-must "grade de download congela página" "pickerGuardGen" SocialBrowser.java
+# Instagram/sites: abrir imagem/baixar não perde onde parou.
+# Reset do site não apaga posição salva; voltar SPA restaura;
+# congelamento atravessa picker->pasta->progresso->fim e a
+# grade densa volta à origem (não a onde carregar mais parou)
+must "reset do site nao apaga posicao salva" "shouldRecordScroll" SocialBrowser.java
+must "lembrar aba nao apaga posicao" "effectiveRememberY" SocialSessionStore.java
+must "voltar SPA restaura posicao" "isHistoryTraversal" SocialBrowser.java
+must "restauracao suprime gravacao clamp" "suppressScrollSave" SocialBrowser.java
+must "grade de download congela página" "holdPagePosition(host);" SocialBrowser.java
+must "escolher pasta congela pagina" "SocialBrowser.holdPagePosition(host);" ImportController.java
+must "origem exata da leitura" "collectOriginY" SocialBrowser.java
+must "grade densa volta a origem" "restoreDenseOrigin(host);" SocialBrowser.java
+must "abrir pasta lembra site" "SocialBrowser.leaveSocialToFolder(host);" ImportController.java
+must "toque solta congelamento" "stopActiveScrollGuard(host);" SocialBrowser.java
+check "sem guard local do picker que soltava no dismiss" "pickerGuardGen" SocialBrowser.java
+check "sem sair do site sem lembrar" "host.socialWebOpen = false;" ImportController.java
 
 # lote final de profissionalização (3.5.1+): telas vivas, Drive,
 # PDF/prancheta/popup, fontes livres embutidas
@@ -562,7 +577,12 @@ must "artistico cartao vibrante" "cartao-vibrante-inspirado" ArtisticIconSets.ja
 must "artistico neon macinho" "neon-macinho-inspirado" ArtisticIconSets.java
 must "artistico parte D" "ArtisticGlyphsD" ArtisticGlyphs.java
 must "vibrante motivo solto sem cartao" "sem cartão/moldura atrás dele" ArtisticGlyphsD.java
-must "vibrante brilhos de acento" "brilhos \"+\" e pontinhos de acento" ArtisticGlyphsD.java
+must "vibrante duotone sem particulas" "silhueta gemea em acento deslocada atras (duotone)" ArtisticGlyphsD.java
+check "sem sparkle solto nos conjuntos D" "sparkle(p" ArtisticGlyphsD.java
+must "neon escuro composicao propria" "coreNeon(p, glyph)" ArtisticGlyphsD.java
+must "neon escuro so contorno" "motifOutline" ArtisticGlyphsD.java
+must "suave gradiente continuo" "motifGradient" ArtisticGlyphsD.java
+check "neon escuro nao e apple" "|| set == ArtisticIconSets.CORE_NEON" ArtisticGlyphs.java
 must "neon sombra macia sem squircle" "sombra macia deslocada atrás do motivo solto" ArtisticGlyphsD.java
 must "neon motivo solto sem moldura" "sem squircle/moldura em volta" ArtisticGlyphsD.java
 must "conjuntos novos na loja" "brilho vibrante — inspiração" ThemeStore.java
@@ -581,7 +601,7 @@ must "brilho gradiente tres analogas" "gradiente vibrante de três cores análog
 must "brilho colorido embaixo" "brilho colorido embaixo: poça de luz" ArtisticGlyphsD.java
 must "brilho motivo rico grande" "motivo rico e grande, preenchendo a célula, em" ArtisticGlyphsD.java
 must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" ArtisticGlyphsD.java
-must "artistico versao do desenho" "VERSION = 5" ArtisticIconSets.java
+must "artistico versao do desenho" "VERSION = 6" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
 must "cartoon padrao ultravioleta" "cartoon-ultravioleta" CartoonIconSets.java
 must "cartoon padrao rosa incandescente" "cartoon-rosa-incandescente" CartoonIconSets.java

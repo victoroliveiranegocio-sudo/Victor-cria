@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.49.7
+- Varredura: sites salvos retornam onde parou ao baixar;
+  ícones Suave/Neon com desenho próprio por modo.
+
 ## 3.49.6
 - Deslize entre imagens com página opaca de largura
   total (placa do backdrop): imagem mais estreita que a

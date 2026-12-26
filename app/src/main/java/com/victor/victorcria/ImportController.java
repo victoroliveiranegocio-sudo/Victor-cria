@@ -106,6 +106,9 @@ final class ImportController {
         if (list == null || list.isEmpty()) {
             return;
         }
+        // escolher pasta/progresso/fim acontecem por cima do site:
+        // a página fica congelada onde ele parou até voltar a ela
+        SocialBrowser.holdPagePosition(host);
         host.chooseDestinationFolder((str == null || str.trim().isEmpty()) ? null : str.trim(), new Consumer() {
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
@@ -639,12 +642,7 @@ final class ImportController {
 
     /* renamed from: lambda$finishImport$299$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m79lambda$finishImport$299$comvictorvictorcriaMainActivity(MainActivity host, Store.Topic topic, DialogInterface dialogInterface, int i) {
-        host.socialWebOpen = false;
-        host.closeSocialPopup(false);
-        // fora do site a página não roda JS/timers/mídia em segundo plano
-        if (host.socialWebView != null) {
-            try { host.socialWebView.onPause(); } catch (Exception ignored) { }
-        }
+        SocialBrowser.leaveSocialToFolder(host);
         host.currentTopic = topic;
         host.tab = 1;
         host.exitSelection();
@@ -766,12 +764,7 @@ final class ImportController {
     /* renamed from: lambda$importImages$73$com-victor-victorcria-MainActivity, reason: not valid java name */
     static /* synthetic */ void m92lambda$importImages$73$comvictorvictorcriaMainActivity(MainActivity host, AlertDialog alertDialog, Store.Topic topic, int i, int i2) {
         alertDialog.dismiss();
-        host.socialWebOpen = false;
-        host.closeSocialPopup(false);
-        // fora do site a página não roda JS/timers/mídia em segundo plano
-        if (host.socialWebView != null) {
-            try { host.socialWebView.onPause(); } catch (Exception ignored) { }
-        }
+        SocialBrowser.leaveSocialToFolder(host);
         host.currentTopic = topic;
         host.tab = 1;
         host.render();

@@ -86,6 +86,166 @@ final class SocialBrowser {
             PASSWORD_PAGE_URL = new java.util.WeakHashMap<>();
     private static final java.util.WeakHashMap<WebView, int[]>
             SCROLL_COLLECT_START = new java.util.WeakHashMap<>();
+    // gesto de rolagem do usuário (toque arrastando): só ele pode
+    // gravar o topo por cima de uma posição funda salva
+    private static final java.util.WeakHashMap<WebView, Long>
+            USER_SCROLL_UNTIL = new java.util.WeakHashMap<>();
+    // restauração em curso: rolagem clampada/intermediária não grava
+    private static final java.util.WeakHashMap<WebView, Long>
+            SUPPRESS_SAVE_UNTIL = new java.util.WeakHashMap<>();
+    // índice/tamanho do histórico por WebView: distingue voltar/
+    // avançar do SPA (restaura) de navegação nova (não restaura)
+    private static final java.util.WeakHashMap<WebView, int[]>
+            HISTORY_STATE = new java.util.WeakHashMap<>();
+    // congelamento ativo (janela/grade/picker/download): vale até
+    // o usuário tocar na página, sair do site ou expirar — fechar
+    // um diálogo da cadeia de download NÃO solta a página
+    private static int activeGuardGen = -1;
+    private static java.lang.ref.WeakReference<WebView> activeGuardView;
+    // origem exata de onde a leitura/grade partiu: o picker e o
+    // retorno da grade usam ela, não a posição já derivada/clampada
+    private static java.lang.ref.WeakReference<WebView> collectOriginView;
+    private static String collectOriginUrl;
+    private static int collectOriginX;
+    private static int collectOriginY;
+    private static java.lang.ref.WeakReference<WebView> denseOriginView;
+    private static String denseOriginUrl;
+    private static int denseOriginX;
+    private static int denseOriginY;
+
+    static void markUserScroll(WebView webView) {
+        if (webView != null) {
+            USER_SCROLL_UNTIL.put(webView,
+                    android.os.SystemClock.uptimeMillis() + 1800L);
+        }
+    }
+
+    private static boolean userDrivenScroll(WebView webView) {
+        Long until = USER_SCROLL_UNTIL.get(webView);
+        return until != null
+                && android.os.SystemClock.uptimeMillis() < until;
+    }
+
+    private static void suppressScrollSave(WebView webView, long ms) {
+        if (webView != null) {
+            SUPPRESS_SAVE_UNTIL.put(webView,
+                    android.os.SystemClock.uptimeMillis() + ms);
+        }
+    }
+
+    private static boolean scrollSaveSuppressed(WebView webView) {
+        Long until = SUPPRESS_SAVE_UNTIL.get(webView);
+        return until != null
+                && android.os.SystemClock.uptimeMillis() < until;
+    }
+
+    private static void forgetWebViewState(WebView webView) {
+        if (webView == null) return;
+        LOADING_URL.remove(webView);
+        PASSWORD_PAGE_URL.remove(webView);
+        SCROLL_COLLECT_START.remove(webView);
+        USER_SCROLL_UNTIL.remove(webView);
+        SUPPRESS_SAVE_UNTIL.remove(webView);
+        HISTORY_STATE.remove(webView);
+    }
+
+    static void clearCollectOrigin() {
+        collectOriginView = null;
+        collectOriginUrl = null;
+        collectOriginX = 0;
+        collectOriginY = 0;
+    }
+
+    private static void clearDenseOrigin() {
+        denseOriginView = null;
+        denseOriginUrl = null;
+        denseOriginX = 0;
+        denseOriginY = 0;
+    }
+
+    private static boolean originMatches(
+            java.lang.ref.WeakReference<WebView> ref, WebView webView) {
+        return ref != null && webView != null && ref.get() == webView;
+    }
+
+    /** Congela a página onde o usuário parou durante toda a cadeia
+     *  por cima dela (grade de seleção, escolher pasta, progresso,
+     *  diálogo final). Origem da leitura/grade manda sobre a
+     *  posição atual derivada; sem origem, captura atual/salva. */
+    static void holdPagePosition(MainActivity host) {
+        if (!host.socialWebOpen) return;
+        WebView webView = activeSocialWebView(host);
+        if (webView == null) return;
+        String url = webView.getUrl();
+        int keepX = webView.getScrollX();
+        int keepY;
+        if (originMatches(denseOriginView, webView)) {
+            keepX = denseOriginX;
+            keepY = denseOriginY;
+        } else if (originMatches(collectOriginView, webView)) {
+            keepX = collectOriginX;
+            keepY = collectOriginY;
+        } else {
+            keepY = SocialScrollGuard.captureKeepY(
+                    webView.getScrollY(),
+                    host.savedSocialScroll(host.activeSocialTab, url));
+        }
+        if (keepY > 0) {
+            if (webView == host.socialWebView && url != null) {
+                host.socialScrollByUrl.put(SocialUrlUtil
+                        .socialScrollKey(host.activeSocialTab, url),
+                        keepY);
+            }
+            startScrollGuard(host, webView, keepX, keepY);
+        }
+    }
+
+    /** Restaura a posição salva com tentativas espaçadas (lista
+     *  infinita/virtualizada cresce aos poucos e o primeiro
+     *  scrollTo clampado não pode virar a posição gravada).
+     *  Toque do usuário cancela (socialRestoreGen muda). */
+    static void scheduleScrollRestore(MainActivity host, SocialTab tab,
+            final WebView webView, final String url, final int targetY) {
+        if (webView == null || url == null
+                || targetY <= SocialScrollGuard.TOP_PX) return;
+        final int restoreGen = host.socialRestoreGen;
+        suppressScrollSave(webView, 3600L);
+        for (long delay : new long[]{0L, 350L, 900L, 1800L, 3200L}) {
+            webView.postDelayed(() -> {
+                if (restoreGen != host.socialRestoreGen) return;
+                if (tab != null && tab != host.activeSocialTab) return;
+                if (!host.socialWebOpen) return;
+                if (!url.equals(webView.getUrl())) return;
+                if (SocialScrollGuard.shouldRestore(
+                        webView.getScrollY(), targetY)) {
+                    try {
+                        webView.scrollTo(webView.getScrollX(), targetY);
+                    } catch (Exception ignored) { }
+                    try {
+                        webView.evaluateJavascript(
+                                "window.scrollTo(0," + targetY + ")",
+                                null);
+                    } catch (Exception ignored) { }
+                }
+            }, delay);
+        }
+    }
+
+    /** Sair do site para a pasta após baixar: lembra página/
+     *  rolagem e solta o congelamento antes de trocar de tela —
+     *  reabrir o site volta exatamente onde ele parou. */
+    static void leaveSocialToFolder(MainActivity host) {
+        rememberSocialPage(host);
+        stopActiveScrollGuard(host);
+        clearCollectOrigin();
+        clearDenseOrigin();
+        host.socialWebOpen = false;
+        closeSocialPopup(host, false);
+        if (host.socialWebView != null) {
+            try { host.socialWebView.onPause(); }
+            catch (Exception ignored) { }
+        }
+    }
 
     // tokens da ponte JS: só a coleta que o app iniciou responde;
     // página não forja coleta nem encerra a leitura rolante
@@ -244,9 +404,7 @@ final class SocialBrowser {
                     .removeView(frame.overlay);
         }
         if (frame.webView != null) {
-            LOADING_URL.remove(frame.webView);
-            PASSWORD_PAGE_URL.remove(frame.webView);
-            SCROLL_COLLECT_START.remove(frame.webView);
+            forgetWebViewState(frame.webView);
             try {
                 frame.webView.stopLoading();
                 frame.webView.destroy();
@@ -278,7 +436,9 @@ final class SocialBrowser {
         }
         syncHostToTop(host);
         host.socialPopupClosing = false;
-        stopScrollGuard(host, host.popupScrollGuardGen);
+        stopActiveScrollGuard(host);
+        clearCollectOrigin();
+        clearDenseOrigin();
         hideScrollStopButton(host);
     }
 
@@ -346,6 +506,8 @@ final class SocialBrowser {
         // aparecia do nada minutos depois, sobre outra tela.
         cancelScrollCollect(host, true);
         rememberSocialPage(host);
+        stopActiveScrollGuard(host);
+        clearDenseOrigin();
         host.socialWebOpen = false;
         // fora do site a página não roda JS/timers/mídia em segundo plano
         if (host.socialWebView != null) {
@@ -377,18 +539,35 @@ final class SocialBrowser {
     static int startScrollGuard(MainActivity host, final WebView webView,
             final int keepX, final int keepY) {
         final int gen = ++host.socialScrollGuardGen;
-        if (webView == null || keepY <= 0) return gen;
+        activeGuardGen = gen;
+        activeGuardView = webView == null ? null
+                : new java.lang.ref.WeakReference<>(webView);
+        if (webView == null || keepY <= 0) {
+            activeGuardGen = -1;
+            activeGuardView = null;
+            return gen;
+        }
         final String keepUrl = webView.getUrl();
+        final long deadline = android.os.SystemClock.uptimeMillis()
+                + 15L * 60L * 1000L;
         final Runnable[] loop = new Runnable[1];
         loop[0] = () -> {
             if (gen != host.socialScrollGuardGen) return;
+            // fora do site ou congelamento velho demais: morre,
+            // nunca corrige página escondida nem briga para sempre
+            if (!host.socialWebOpen
+                    || android.os.SystemClock.uptimeMillis() > deadline) {
+                stopScrollGuard(host, gen);
+                return;
+            }
             // página trocou (auth/SPA): não congela a página nova;
             // em segundo plano não gasta ciclo corrigindo
             if (host.appForeground
                     && (keepUrl == null || keepUrl.equals(webView.getUrl()))
                     && SocialScrollGuard.shouldCorrect(
                             webView.getScrollY(), keepY)) {
-                webView.scrollTo(keepX, keepY);
+                try { webView.scrollTo(keepX, keepY); }
+                catch (Exception ignored) { }
             }
             // 150ms basta atras da camada opaca; em segundo
             // plano nao reagenda (resume nao precisa: guard so
@@ -405,6 +584,16 @@ final class SocialBrowser {
 
     static void stopScrollGuard(MainActivity host, int gen) {
         if (gen == host.socialScrollGuardGen) host.socialScrollGuardGen++;
+        if (gen == activeGuardGen) {
+            activeGuardGen = -1;
+            activeGuardView = null;
+        }
+    }
+
+    /** Usuário retomou a página (toque nela, sair, trocar de
+     *  site): o congelamento acaba na hora, antes de rolar. */
+    static void stopActiveScrollGuard(MainActivity host) {
+        if (activeGuardGen >= 0) stopScrollGuard(host, activeGuardGen);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -578,9 +767,8 @@ final class SocialBrowser {
                 child.setBackground(host.screenBg());
                 int savedY = host.savedSocialScroll(host.activeSocialTab,
                         host.socialWebView.getUrl());
-                if (SocialScrollGuard.shouldCorrect(
-                        host.socialWebView.getScrollY(), savedY)
-                        && host.socialWebView.getScrollY() <= 40) {
+                if (SocialScrollGuard.shouldRestore(
+                        host.socialWebView.getScrollY(), savedY)) {
                     host.socialWebView.scrollTo(
                             host.socialWebView.getScrollX(), savedY);
                 }
@@ -673,16 +861,33 @@ final class SocialBrowser {
                 num -> setDenseColumns(host, num.intValue(), true));
         host.socialWebView.setOnTouchListener(new View.OnTouchListener() {
             private float lastY = -1;
+            private float downX = -1;
+            private float downY = -1;
             @Override public boolean onTouch(View v, android.view.MotionEvent e) {
                 // dedo na tela cancela restaurações de host.scroll pendentes:
                 // nada de puxar o usuário de volta enquanto ele rola
                 if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
                     host.socialRestoreGen++;
+                    // usuário retomou a página: congelamento e
+                    // supressão de gravação acabam antes de rolar
+                    stopActiveScrollGuard(host);
+                    SUPPRESS_SAVE_UNTIL.remove(host.socialWebView);
+                    downX = e.getX();
+                    downY = e.getY();
                     // usuário assumiu a rolagem: libera o salvamento já
                     host.socialMainLoading = false;
                     if (host.activeSocialTab != null) {
                         host.activeSocialTab.loading = false;
                     }
+                } else if (e.getActionMasked()
+                        == android.view.MotionEvent.ACTION_MOVE
+                        && downX >= 0
+                        && Math.hypot(e.getX() - downX,
+                                e.getY() - downY) > host.dp(12)) {
+                    // arrastar de verdade é gesto de rolagem dele:
+                    // pode gravar até o topo; toque seco num post
+                    // não marca e o reset do site não apaga a salva
+                    markUserScroll(host.socialWebView);
                 }
                 // pinça muda colunas da grade densa; 2 dedos em paralelo rolam
                 densePinch.onTouch(v, e);
@@ -691,7 +896,11 @@ final class SocialBrowser {
                     if (e.getActionMasked() == android.view.MotionEvent.ACTION_POINTER_DOWN) lastY = y;
                     else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE && lastY >= 0) {
                         int dy = Math.round(lastY - y);
-                        if (dy != 0) { host.socialWebView.scrollBy(0, dy); lastY = y; }
+                        if (dy != 0) {
+                            markUserScroll(host.socialWebView);
+                            host.socialWebView.scrollBy(0, dy);
+                            lastY = y;
+                        }
                     } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_POINTER_UP
                             || e.getActionMasked() == android.view.MotionEvent.ACTION_UP) lastY = -1;
                     return true;
@@ -745,6 +954,12 @@ final class SocialBrowser {
                             host.popupKeepUrl));
             // congela a página onde estava durante toda a janela:
             // ela não rola ao topo atrás da imagem nem volta visível
+            if (host.popupKeepScrollY > 0 && host.popupKeepUrl != null) {
+                host.socialScrollByUrl.put(SocialUrlUtil
+                        .socialScrollKey(host.activeSocialTab,
+                                host.popupKeepUrl),
+                        host.popupKeepScrollY);
+            }
             host.popupScrollGuardGen = startScrollGuard(host,
                     host.socialWebView, host.popupKeepScrollX,
                     host.popupKeepScrollY);
@@ -955,17 +1170,36 @@ final class SocialBrowser {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setDescendantFocusability(262144);
-        webView.setOnTouchListener(new DensePinchListener(host, new Supplier() {
-            @Override // java.util.function.Supplier
-            public final Object get() {
-                return denseColumnsFor(host, currentSocialUrl(host));
+        final DensePinchListener densePinch = new DensePinchListener(
+                host,
+                () -> denseColumnsFor(host, currentSocialUrl(host)),
+                obj -> setDenseColumns(host,
+                        ((Integer) obj).intValue(), true));
+        final float[] touchDown = {-1f, -1f};
+        webView.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked()
+                    == android.view.MotionEvent.ACTION_DOWN) {
+                touchDown[0] = event.getX();
+                touchDown[1] = event.getY();
+                if (!z && host.socialPopupOverlay == null) {
+                    stopActiveScrollGuard(host);
+                    SUPPRESS_SAVE_UNTIL.remove(webView);
+                    host.socialRestoreGen++;
+                } else if (activeGuardView != null
+                        && activeGuardView.get() == webView) {
+                    // download a partir da janela: tocar nela de
+                    // novo solta o congelamento dela
+                    stopActiveScrollGuard(host);
+                }
+            } else if (event.getActionMasked()
+                    == android.view.MotionEvent.ACTION_MOVE
+                    && touchDown[0] >= 0
+                    && Math.hypot(event.getX() - touchDown[0],
+                            event.getY() - touchDown[1]) > host.dp(12)) {
+                markUserScroll(webView);
             }
-        }, new Consumer() {
-            @Override // java.util.function.Consumer
-            public final void accept(Object obj) {
-                setDenseColumns(host, ((Integer) obj).intValue(), true);
-            }
-        }));
+            return densePinch.onTouch(view, event);
+        });
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -990,11 +1224,25 @@ final class SocialBrowser {
         if (!z) {
             webView.setOnScrollChangeListener((v, x, y, ox, oy) -> {
                 // rolagem guardada por aba + página: a mesma URL em dois
-                // sites salvos não mistura as posições
+                // sites salvos não mistura as posições. Nunca grava:
+                // leitura rolante, grade densa aberta (carregar mais
+                // rola a página), restauração clampada, correção do
+                // congelamento nem reset ao topo sem gesto dele —
+                // qualquer um apagava onde ele parou
                 boolean loading = tab != null ? tab.loading : host.socialMainLoading;
-                if (!loading && !host.scrollCollectActive && webView.getUrl() != null) {
-                    host.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(tab, webView.getUrl()), y);
-                }
+                if (loading || host.scrollCollectActive
+                        || host.denseGridWanted
+                        || scrollSaveSuppressed(webView)
+                        || webView.getUrl() == null) return;
+                boolean userDriven = userDrivenScroll(webView);
+                if (!userDriven && activeGuardView != null
+                        && activeGuardView.get() == webView) return;
+                int saved = host.savedSocialScroll(tab,
+                        webView.getUrl());
+                if (!SocialScrollGuard.shouldRecordScroll(
+                        saved, y, userDriven)) return;
+                host.socialScrollByUrl.put(SocialUrlUtil
+                        .socialScrollKey(tab, webView.getUrl()), y);
             });
         }
         webView.setBackground(host.screenBg());
@@ -1115,32 +1363,20 @@ final class SocialBrowser {
                         applyDenseGridCss(host, denseColumnsFor2);
                     }
                     int savedScroll = host.savedSocialScroll(tab, str);
-                    if (savedScroll > 0) {
-                        final int sy = savedScroll;
+                    if (savedScroll > SocialScrollGuard.TOP_PX) {
                         final String forUrl = str;
-                        final int restoreGen = host.socialRestoreGen;
-                        // lista infinita cresce aos poucos: no máximo 3
-                        // tentativas espaçadas, parando ao chegar no alvo;
-                        // qualquer toque do usuário cancela
-                        // (host.socialRestoreGen muda no ACTION_DOWN)
-                        for (long delay : new long[]{0L, 700L, 1800L}) {
-                            webView.postDelayed(() -> {
-                                if (restoreGen != host.socialRestoreGen) return;
-                                if (tab != null && tab != host.activeSocialTab) return;
-                                if (!forUrl.equals(webView.getUrl())) return;
-                                if (Math.abs(webView.getScrollY() - sy) <= 40) return;
-                                webView.scrollTo(0, sy);
-                                webView.evaluateJavascript("window.scrollTo(0," + sy + ")", null);
-                            }, delay);
-                        }
-                        // só libera o salvamento contínuo depois do restore,
-                        // senão scrollTo clampado sobrescreve a posição salva
+                        // lista infinita/virtualizada cresce aos
+                        // poucos: tentativas espaçadas até assentar,
+                        // gravação suprimida enquanto isso (clamp
+                        // não vira posição), toque dele cancela
+                        scheduleScrollRestore(host, tab, webView,
+                                str, savedScroll);
                         webView.postDelayed(() -> {
                             if (forUrl.equals(webView.getUrl())) {
                                 clearTabLoading(host, tab, webView);
                                 host.rememberSocialTab(tab);
                             }
-                        }, 1900L);
+                        }, 3400L);
                     } else {
                         clearTabLoading(host, tab, webView);
                     }
@@ -1238,6 +1474,33 @@ final class SocialBrowser {
                 if (!z && tab == host.activeSocialTab && host.scrollCollectActive && str != null
                         && !str.equals(host.scrollCollectUrl)) {
                     cancelScrollCollect(host, false);
+                }
+                // voltar/avançar dentro do SPA (post -> perfil no
+                // Instagram) não dispara onPageStarted: sem
+                // restaurar aqui, ele caía no topo da grade mesmo
+                // com a posição salva. Navegação nova não restaura
+                if (!z && str != null) {
+                    int histIndex = -1;
+                    int histSize = 0;
+                    try {
+                        android.webkit.WebBackForwardList history =
+                                webView.copyBackForwardList();
+                        histIndex = history.getCurrentIndex();
+                        histSize = history.getSize();
+                    } catch (Exception ignored) { }
+                    int[] prevHistory = HISTORY_STATE.get(webView);
+                    boolean traversal = prevHistory != null
+                            && SocialScrollGuard.isHistoryTraversal(
+                                    prevHistory[0], prevHistory[1],
+                                    histIndex, histSize);
+                    HISTORY_STATE.put(webView,
+                            new int[]{histIndex, histSize});
+                    if (traversal && tab != null
+                            && tab == host.activeSocialTab
+                            && host.socialWebOpen) {
+                        scheduleScrollRestore(host, tab, webView, str,
+                                host.savedSocialScroll(tab, str));
+                    }
                 }
                 // e sem isto o caminho SPA nunca era salvo: ao voltar, o
                 // site reabria na página inicial em vez de onde parou.
@@ -1349,6 +1612,7 @@ final class SocialBrowser {
     private static void confirmSocialDownload(MainActivity host,
                                               String url, String title,
                                               SocialDownloadWork work) {
+        holdPagePosition(host);
         String domain = UrlUtil.domainOf(url == null ? "" : url);
         host.themedDialog().setTitle(title)
                 .setMessage("Baixar e instalar este pacote de "
@@ -1453,6 +1717,7 @@ final class SocialBrowser {
         if ((type != 5 && type != 8) || extra == null || !NetUtil.isHttpUrl(extra) || (webImageFromUrl = NetUtil.webImageFromUrl(extra)) == null) {
             return false;
         }
+        holdPagePosition(host);
         host.themedDialog().setTitle("Imagem da página").setItems(new String[]{"⬇  Baixar para uma pasta do app", "Copiar link da imagem"}, new DialogInterface.OnClickListener() {
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
@@ -1707,11 +1972,22 @@ final class SocialBrowser {
                             + "só os ícones relacionados às funções, "
                             + "num toque, sem nada manual.")
                     .setPositiveButton("Baixar conjunto pronto",
-                            (d, w) -> ThemeStore.showCatalogSets(host,
-                                    () -> { }))
+                            (d, w) -> {
+                                if (i != 0) {
+                                    host.denseGridWanted = false;
+                                    restoreDenseOrigin(host);
+                                }
+                                ThemeStore.showCatalogSets(host,
+                                        () -> { });
+                            })
                     .setNeutralButton("Baixar imagens mesmo assim",
                             (d, w) -> collectImagesFromPageForce(host, i))
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton("Cancelar", (d, w) -> {
+                        if (i != 0) {
+                            host.denseGridWanted = false;
+                            restoreDenseOrigin(host);
+                        }
+                    })
                     .show();
             return;
         }
@@ -1738,6 +2014,11 @@ final class SocialBrowser {
             if (i != 0) {
                 host.denseGridLoading = false;
                 updateDenseLoadMoreButton(host);
+                if (host.denseGridDialog == null
+                        || !host.denseGridDialog.isShowing()) {
+                    host.denseGridWanted = false;
+                    restoreDenseOrigin(host);
+                }
                 return;
             }
             return;
@@ -1753,10 +2034,26 @@ final class SocialBrowser {
             final int scrollGen = ++host.scrollCollectGeneration;
             host.scrollCollectActive = true;
             host.scrollCollectUrl = activeSocialWebView.getUrl() == null ? "" : activeSocialWebView.getUrl();
-            // posição exata em Java, antes de a leitura rolar
+            // posição exata em Java, antes de a leitura rolar: ela
+            // é a origem que o picker/download congelam depois,
+            // mesmo se a página virtualizada derivar no retorno
+            stopActiveScrollGuard(host);
+            collectOriginView = new java.lang.ref.WeakReference<>(
+                    activeSocialWebView);
+            collectOriginUrl = activeSocialWebView.getUrl();
+            collectOriginX = activeSocialWebView.getScrollX();
+            collectOriginY = SocialScrollGuard.captureKeepY(
+                    activeSocialWebView.getScrollY(),
+                    host.savedSocialScroll(host.activeSocialTab,
+                            collectOriginUrl));
+            if (collectOriginY > 0 && collectOriginUrl != null
+                    && activeSocialWebView == host.socialWebView) {
+                host.socialScrollByUrl.put(SocialUrlUtil
+                        .socialScrollKey(host.activeSocialTab,
+                                collectOriginUrl), collectOriginY);
+            }
             SCROLL_COLLECT_START.put(activeSocialWebView, new int[]{
-                    activeSocialWebView.getScrollX(),
-                    activeSocialWebView.getScrollY()});
+                    collectOriginX, collectOriginY});
             String token;
             synchronized (SocialBrowser.class) {
                 scrollCollectToken = newToken();
@@ -1831,6 +2128,7 @@ final class SocialBrowser {
     }
 
     static void cancelScrollCollect(MainActivity host, boolean restoreScroll) {
+        clearCollectOrigin();
         host.collectPending = false;
         host.collectMode = 0;
         host.denseGridLoading = false;
@@ -1893,6 +2191,14 @@ final class SocialBrowser {
                 host.collectMode = 0;
                 host.denseGridLoading = false;
                 updateDenseLoadMoreButton(host);
+                if (host.denseGridDialog == null
+                        || !host.denseGridDialog.isShowing()) {
+                    host.denseGridWanted = false;
+                    restoreDenseOrigin(host);
+                }
+            } else {
+                holdPagePosition(host);
+                clearCollectOrigin();
             }
             if (host.socialWebOpen) host.toast("A página não respondeu à coleta. Role para carregar as imagens e tente de novo.");
         }
@@ -1918,6 +2224,8 @@ final class SocialBrowser {
         AlertDialog alertDialog = host.denseGridDialog;
         if (alertDialog == null || !alertDialog.isShowing()) {
             if (host.denseGridImages.isEmpty()) {
+                host.denseGridWanted = false;
+                restoreDenseOrigin(host);
                 host.themedDialog().setTitle("Nenhuma imagem nesta tela").setMessage("Não achei imagens aproveitáveis já carregadas aqui. Role a página para carregar as imagens, abra a pasta/perfil e tente a grade de novo.").setPositiveButton("Entendi", (DialogInterface.OnClickListener) null).show();
                 return;
             } else {
@@ -1960,19 +2268,38 @@ final class SocialBrowser {
             return;
         }
         if (host.scrollCollectActive || host.collectPending) {
+            host.denseGridWanted = false;
             host.toast("Espere a leitura terminar (ou toque no 🚫) para abrir a grade.");
             return;
         }
         if (!host.isOnline()) {
+            host.denseGridWanted = false;
             host.toast("Sem internet agora. As imagens já baixadas seguem offline.");
             return;
         }
+        // origem exata antes de carregar mais rolar a página
+        // atrás da grade: fechar volta para cá, não para onde a
+        // leitura parou lá embaixo
+        WebView denseWebView = activeSocialWebView(host);
+        stopActiveScrollGuard(host);
+        denseOriginView = denseWebView == null ? null
+                : new java.lang.ref.WeakReference<>(denseWebView);
+        denseOriginUrl = denseWebView == null ? null
+                : denseWebView.getUrl();
+        denseOriginX = denseWebView == null ? 0
+                : denseWebView.getScrollX();
+        denseOriginY = denseWebView == null ? 0
+                : SocialScrollGuard.captureKeepY(
+                        denseWebView.getScrollY(),
+                        host.savedSocialScroll(host.activeSocialTab,
+                                denseOriginUrl));
         host.denseGridImages.clear();
         host.toast("Montando a grade de " + i + " colunas…");
         collectImagesFromPage(host, 1);
     }
 
     static void loadMoreDenseGrid(MainActivity host) {
+        stopActiveScrollGuard(host);
         WebView activeSocialWebView = activeSocialWebView(host);
         if (host.denseGridLoading || activeSocialWebView == null) {
             return;
@@ -2165,6 +2492,7 @@ final class SocialBrowser {
         bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
+                restoreDenseOrigin(host);
                 host.denseGridDialog.dismiss();
             }
         });
@@ -2180,6 +2508,8 @@ final class SocialBrowser {
                 denseGridDownloadAll(host);
             }
         });
+        host.denseGridDialog.setOnCancelListener(
+                dialog -> restoreDenseOrigin(host));
         host.denseGridDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override // android.content.DialogInterface.OnDismissListener
             public final void onDismiss(DialogInterface dialogInterface) {
@@ -2275,6 +2605,17 @@ final class SocialBrowser {
 
     /* renamed from: lambda$showDensePreview$245$com-victor-victorcria-MainActivity, reason: not valid java name */
     static void densePreviewOpenPin(MainActivity host, AlertDialog alertDialog, NetUtil.WebImage webImage, View view) {
+        // navegar para o post é intencional: a origem da grade
+        // fica salva para o voltar restaurar, sem o fechamento da
+        // grade puxar a página de volta por cima da navegação
+        if (denseOriginY > 0 && denseOriginUrl != null) {
+            host.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(
+                    host.activeSocialTab, denseOriginUrl),
+                    denseOriginY);
+        }
+        clearDenseOrigin();
+        clearCollectOrigin();
+        stopActiveScrollGuard(host);
         alertDialog.dismiss();
         AlertDialog alertDialog2 = host.denseGridDialog;
         if (alertDialog2 != null) {
@@ -2338,6 +2679,8 @@ final class SocialBrowser {
         // recarregar; trocar de site cancela coleta em andamento:
         // a resposta da aba antiga não pode abrir a grade na nova
         cancelScrollCollect(host, false);
+        stopActiveScrollGuard(host);
+        clearDenseOrigin();
         rememberSocialPage(host);
         if (!host.socialWebOpen) {
             host.socialReturnTab = host.tab;
@@ -2396,9 +2739,7 @@ final class SocialBrowser {
      *  para não vazar vista de WebView destruída. */
     static void removeTabFrame(MainActivity host, WebView webView) {
         if (webView == null) return;
-        LOADING_URL.remove(webView);
-        PASSWORD_PAGE_URL.remove(webView);
-        SCROLL_COLLECT_START.remove(webView);
+        forgetWebViewState(webView);
         String frameTag = "vc-social:"
                 + System.identityHashCode(webView);
         for (int i = host.contentFrame.getChildCount() - 1; i >= 0; i--) {
@@ -2427,6 +2768,9 @@ final class SocialBrowser {
             tab.webView = null;
         }
         if (host.activeSocialTab == tab) {
+            stopActiveScrollGuard(host);
+            clearCollectOrigin();
+            clearDenseOrigin();
             host.activeSocialTab = null;
             host.socialWebView = null;
             host.socialWebOpen = false;
@@ -2461,6 +2805,15 @@ final class SocialBrowser {
 
     static void rememberSocialPage(MainActivity host) {
         host.rememberSocialTab(host.activeSocialTab);
+        // grade densa aberta: a página física está onde carregar
+        // mais rolou, mas a posição dele é a origem da grade —
+        // background/sair para a pasta não gravam o lugar errado
+        if (denseOriginY > 0 && denseOriginUrl != null
+                && originMatches(denseOriginView, host.socialWebView)) {
+            host.socialScrollByUrl.put(SocialUrlUtil.socialScrollKey(
+                    host.activeSocialTab, denseOriginUrl),
+                    denseOriginY);
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -2532,7 +2885,25 @@ final class SocialBrowser {
     }
 
     /** Grade densa fechada: limpa o estado para não reabrir sozinha. */
+    /** Volta a página para onde a grade densa partiu e congela
+     *  ali até o toque dele. Idempotente: fechar pelo botão já
+     *  restaurou antes de revelar, o dismiss não repete. */
+    static void restoreDenseOrigin(MainActivity host) {
+        if (denseOriginView == null) return;
+        WebView webView = denseOriginView.get();
+        String url = denseOriginUrl;
+        int keepX = denseOriginX;
+        int keepY = denseOriginY;
+        clearDenseOrigin();
+        if (webView == null || !host.socialWebOpen) return;
+        if (url != null && !url.equals(webView.getUrl())) return;
+        try { webView.scrollTo(keepX, keepY); }
+        catch (Exception ignored) { }
+        if (keepY > 0) startScrollGuard(host, webView, keepX, keepY);
+    }
+
     static void denseGridDismissed(MainActivity host) {
+        restoreDenseOrigin(host);
         host.denseGridWanted = false;
         host.denseGridDialog = null;
         host.denseGridView = null;
@@ -2745,19 +3116,14 @@ final class SocialBrowser {
                 pickerDownload(host, hashSet, list, create, view);
             }
         });
-        // A página fica congelada onde o usuário estava enquanto a
-        // grade de download está aberta (a leitura automática e sites
-        // de lista infinita às vezes deixavam a página no topo):
-        // correção atrás do diálogo, sem barragem visível ao fechar.
-        final SocialTab pickerTab = host.activeSocialTab;
-        final WebView pickerWebView = activeSocialWebView(host);
-        final String pickerUrl = pickerWebView == null ? null : pickerWebView.getUrl();
-        final int pickerScrollY = host.savedSocialScroll(pickerTab, pickerUrl);
-        final int pickerGuardGen = (pickerWebView != null && pickerScrollY > 0)
-                ? startScrollGuard(host, pickerWebView, 0, pickerScrollY) : -1;
-        create.setOnDismissListener(dialog -> {
-            if (pickerGuardGen >= 0) stopScrollGuard(host, pickerGuardGen);
-        });
+        // A página fica congelada onde o usuário estava — origem
+        // exata da leitura, não só a rolagem salva (que podia estar
+        // zerada/velha) nem x=0. O congelamento NÃO solta ao
+        // fechar o picker: ele atravessa escolher pasta, progresso
+        // e diálogo final, e só acaba no toque dele na página,
+        // ao sair do site ou ao expirar
+        holdPagePosition(host);
+        clearCollectOrigin();
         NotesDialog.showSmooth(create, -1,
                 (int) (host.getResources().getDisplayMetrics().heightPixels * 0.92f),
                 null);

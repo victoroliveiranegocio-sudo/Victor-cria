@@ -36,6 +36,53 @@ public final class SocialScrollGuardTest {
         is(!SocialScrollGuard.settled(0, 3200), "topo não assenta");
         is(SocialScrollGuard.settled(0, 0), "topo alvo assenta");
 
+        // reset do site ao abrir imagem nao apaga posicao salva
+        is(!SocialScrollGuard.shouldRecordScroll(8000, 0, false),
+                "reset programatico nao grava topo");
+        is(!SocialScrollGuard.shouldRecordScroll(8000, 40, false),
+                "quase topo programatico nao grava");
+        is(SocialScrollGuard.shouldRecordScroll(8000, 0, true),
+                "usuario rolando ao topo grava");
+        is(SocialScrollGuard.shouldRecordScroll(8000, 5000, false),
+                "rolagem funda grava");
+        is(SocialScrollGuard.shouldRecordScroll(0, 0, false),
+                "topo sem salva grava");
+        is(SocialScrollGuard.shouldRecordScroll(30, 0, false),
+                "perto do topo sem salva funda grava");
+
+        // lembrar aba: pagina zerada nao sobrescreve conhecida
+        eq(8000, SocialScrollGuard.effectiveRememberY(0, 8000),
+                "lembrar preserva funda");
+        eq(0, SocialScrollGuard.effectiveRememberY(0, 0),
+                "lembrar topo real");
+        eq(5000, SocialScrollGuard.effectiveRememberY(5000, 8000),
+                "lembrar atual funda manda");
+
+        // restaurar so puxa rumo a onde parou
+        is(SocialScrollGuard.shouldRestore(0, 8000), "topo restaura");
+        is(SocialScrollGuard.shouldRestore(3000, 8000),
+                "clampado restaura de novo");
+        is(!SocialScrollGuard.shouldRestore(7990, 8000),
+                "ja no lugar nao restaura");
+        is(!SocialScrollGuard.shouldRestore(9000, 8000),
+                "mais fundo nao arranca pra cima");
+        is(!SocialScrollGuard.shouldRestore(0, 30),
+                "salva rasa nao restaura");
+
+        // voltar/avancar SPA vs navegacao nova
+        is(SocialScrollGuard.isHistoryTraversal(3, 4, 2, 4),
+                "voltar SPA restaura");
+        is(SocialScrollGuard.isHistoryTraversal(2, 4, 3, 4),
+                "avancar SPA restaura");
+        is(!SocialScrollGuard.isHistoryTraversal(2, 3, 3, 4),
+                "push novo nao restaura");
+        is(!SocialScrollGuard.isHistoryTraversal(3, 4, 3, 4),
+                "replaceState nao restaura");
+        is(!SocialScrollGuard.isHistoryTraversal(-1, 0, 0, 1),
+                "primeira pagina nao restaura");
+        is(!SocialScrollGuard.isHistoryTraversal(3, 5, 3, 4),
+                "push truncando nao restaura");
+
         System.out.println("SocialScrollGuardTest ok");
     }
 }

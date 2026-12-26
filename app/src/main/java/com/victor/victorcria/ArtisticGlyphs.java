@@ -185,8 +185,12 @@ final class ArtisticGlyphs {
 
         boolean sam() { return set == ArtisticIconSets.SAMSUNG; }
         boolean xia() { return set == ArtisticIconSets.XIAOMI; }
-        boolean app() { return set == ArtisticIconSets.APPLE
-                || set == ArtisticIconSets.CORE_NEON; }
+        // CORE_NEON nao e Apple: ele tem composicao propria em
+        // ArtisticGlyphsD (contorno neon vazado). Misturar os dois
+        // aqui fazia o modo escuro sair com o desenho fino do
+        // conjunto Apple so recolorido + halo (causa do "nunca
+        // sai o estilo pedido", 2026-12-26).
+        boolean app() { return set == ArtisticIconSets.APPLE; }
         boolean red() { return set == ArtisticIconSets.REDMAGIC; }
         boolean card() { return set == ArtisticIconSets.CARD; }
         boolean neon() { return set == ArtisticIconSets.NEON; }
@@ -240,6 +244,25 @@ final class ArtisticGlyphs {
 
         void stroke(int color, float width) {
             prep(color, Paint.Style.STROKE, width);
+        }
+        /** Preenchimento em gradiente diagonal de tres cores
+         *  analogas (Suave claro): o glifo inteiro muda de cor
+         *  de verdade, sem faixas fatiadas com emenda visivel. */
+        void fillGradient(int alpha) {
+            prep(0xFFFFFFFF, Paint.Style.FILL, 0);
+            paint.setAlpha(Math.max(0, Math.min(255, alpha)));
+            paint.setShader(new LinearGradient(24, 20, 78, 82,
+                    new int[]{analogMinus, main, analogPlus},
+                    new float[]{0f, 0.52f, 1f},
+                    Shader.TileMode.CLAMP));
+        }
+        void strokeGradient(int alpha, float width) {
+            prep(0xFFFFFFFF, Paint.Style.STROKE, width);
+            paint.setAlpha(Math.max(0, Math.min(255, alpha)));
+            paint.setShader(new LinearGradient(24, 20, 78, 82,
+                    new int[]{analogMinus, main, analogPlus},
+                    new float[]{0f, 0.52f, 1f},
+                    Shader.TileMode.CLAMP));
         }
         void strokeMain() { stroke(main, line()); }
         void strokeMain(float width) { stroke(main, width); }

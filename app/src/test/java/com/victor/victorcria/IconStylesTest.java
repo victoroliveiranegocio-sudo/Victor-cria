@@ -91,6 +91,21 @@ public final class IconStylesTest {
         check(main.contains("Appearance.uiMode + \",\" + Appearance.victorGradient"),
                 "trocar UI/tema invalida telas retidas (re-render)");
 
+        // Suave claro / Neon escuro: composicao propria, sem
+        // cair no desenho Apple nem em particulas soltas
+        String glyphs = read(new File(root, src + "ArtisticGlyphs.java"));
+        String glyphsD = read(new File(root, src + "ArtisticGlyphsD.java"));
+        check(glyphsD.contains("coreNeon(p, glyph)"),
+                "neon escuro tem composicao propria");
+        check(glyphsD.contains("motifOutline"),
+                "neon escuro e so contorno vazado");
+        check(glyphsD.contains("motifGradient"),
+                "suave claro e gradiente continuo");
+        check(!glyphs.contains("|| set == ArtisticIconSets.CORE_NEON"),
+                "neon escuro nao reusa o ramo Apple");
+        check(!glyphsD.contains("sparkle(p"),
+                "sem brilhos soltos nos conjuntos D");
+
         System.out.println("IconStylesTest ok (" + checks + " checks)");
     }
 }

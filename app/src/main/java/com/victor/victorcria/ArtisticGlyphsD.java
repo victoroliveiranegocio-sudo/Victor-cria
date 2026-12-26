@@ -8,20 +8,25 @@ import android.graphics.Path;
  * cartão ou squircle em volta do ícone (pedido dele: acabar com
  * as bordas nos ícones; sem contorno em nenhum botão):
  *
- *  - Cartão vibrante inspirado: o motivo da função solto e
- *    grande na cor vibrante, com brilhos "+" e pontinhos de
- *    acento — o clima dos cartões, sem o cartão atrás.
- *  - Neon macinho inspirado: o motivo solto na cor neon com
- *    sombra macia deslocada e pontinho de luz — o clima do
+ *  - Suave claro: squircle branco frio, sombra macia e glifo
+ *    cheio em gradiente diagonal continuo de cores analogas.
+ *  - Neon escuro: contorno neon vazado de uma cor viva por
+ *    funcao, sem preenchimento nem caixa (halo em neonGlow).
+ *  - Cartão vibrante inspirado: motivo solto e grande na cor
+ *    vibrante com silhueta gemea em acento atras (duotone) —
+ *    o clima dos cartões, sem o cartão atrás.
+ *  - Neon macinho inspirado: motivo solto na cor neon com
+ *    sombra macia e luz branca dentro do motivo — o clima do
  *    squircle, sem o squircle atrás.
  *  - Vidro colorido inspirado: motivo rico, grande, preenchendo
  *    a célula, em faixas translúcidas de cores análogas que se
- *    mesclam onde se cruzam, com vazados de cor, brilho suave e
- *    gotas análogas — sem caixa/moldura atrás.
+ *    mesclam onde se cruzam, com vazados de cor e brilho suave
+ *    — sem caixa/moldura atrás.
  *  - Brilho vibrante inspirado: motivo rico e grande em
  *    gradiente vibrante de três cores análogas, com brilho
- *    colorido embaixo, luz macia por cima e detalhe de acento —
- *    sem caixa, cartão ou squircle atrás.
+ *    colorido embaixo e luz macia por cima — sem caixa, cartão ou squircle atrás.
+ *  Nenhum conjunto usa brilhos/pontinhos soltos ao redor do
+ *  motivo (sem partículas, pedido do Victor 2026-12-26).
  *
  * Fundo transparente de verdade, tamanho padrão e nenhum
  * contorno/moldura em volta do glifo em nenhum dos dois.
@@ -31,7 +36,8 @@ final class ArtisticGlyphsD {
     private ArtisticGlyphsD() { }
 
     static boolean draw(ArtisticGlyphs.Pen p, int glyph) {
-        if (p.soft()) soft(p, glyph);
+        if (p.coreNeon()) coreNeon(p, glyph);
+        else if (p.soft()) soft(p, glyph);
         else if (p.card()) card(p, glyph);
         else if (p.neon()) neon(p, glyph);
         else if (p.glass()) glass(p, glyph);
@@ -46,33 +52,48 @@ final class ArtisticGlyphsD {
 
     private static void soft(ArtisticGlyphs.Pen p, int glyph) {
         Path tile = new Path();
-        tile.addRoundRect(new android.graphics.RectF(7, 7, 93, 93),
-                28, 28, Path.Direction.CW);
+        tile.addRoundRect(new android.graphics.RectF(8, 8, 92, 92),
+                27, 27, Path.Direction.CW);
+        // sombra macia curta, so embaixo (referencia clara)
         p.canvas.save();
-        p.canvas.translate(0, 3.4f);
-        p.fillAlpha(0xFF9AA7C4, 92);
+        p.canvas.translate(0, 2.6f);
+        p.fillAlpha(0xFF93A3C2, 78);
         p.path(tile);
         p.canvas.restore();
-        p.gradient(tile, 0xFFF7F9FD, 0xFFE2E8F3);
+        p.gradient(tile, 0xFFF9FBFE, 0xFFDFE7F2);
         p.canvas.save();
         p.canvas.clipPath(tile);
-        p.fillAlpha(0xFFFFFFFF, 150);
-        p.oval(8, 2, 92, 34);
+        p.fillAlpha(0xFFFFFFFF, 130);
+        p.oval(10, 0, 90, 32);
         p.canvas.restore();
+        // glifo cheio em gradiente diagonal continuo de tres
+        // cores analogas (nao tres faixas fatiadas com emenda),
+        // maior dentro do squircle, como a referencia; os furos
+        // do motivo mostram o branco frio do tile
         int layer = p.canvas.saveLayer(
                 new android.graphics.RectF(0, 0, 100, 100), null);
-        int[] bandColors = {p.analogMinus, p.main, p.analogPlus};
-        float[][] bands = {
-                {-6, -6, 106, 42}, {-6, 34, 106, 68},
-                {-6, 60, 106, 106}};
-        for (int i = 0; i < bands.length; i++) {
-            int save = p.canvas.save();
-            p.canvas.clipRect(bands[i][0], bands[i][1],
-                    bands[i][2], bands[i][3]);
-            p.canvas.scale(0.94f, 0.94f, 50, 50);
-            motif(p, glyph, bandColors[i], 255);
-            p.canvas.restoreToCount(save);
-        }
+        p.canvas.save();
+        p.canvas.scale(1.12f, 1.12f, 50, 50);
+        motifGradient(p, glyph);
+        p.canvas.restore();
+        p.canvas.restoreToCount(layer);
+    }
+
+    // ---- composição: neon escuro (referência 2) -----------------
+    // Contorno neon vazado de UMA cor viva por função, sem
+    // preenchimento, sem caixa e sem partículas; o halo da
+    // mesma cor entra depois, em ArtisticGlyphs.neonGlow.
+    // Desenho próprio: o motivo vira só contorno (forma vazada,
+    // detalhe interno em linha), diferente do traço fino neutro
+    // do conjunto Apple e do motivo cheio dos outros conjuntos.
+
+    private static void coreNeon(ArtisticGlyphs.Pen p, int glyph) {
+        int layer = p.canvas.saveLayer(
+                new android.graphics.RectF(0, 0, 100, 100), null);
+        p.canvas.save();
+        p.canvas.scale(1.16f, 1.16f, 50, 50);
+        motifOutline(p, glyph, p.main);
+        p.canvas.restore();
         p.canvas.restoreToCount(layer);
     }
 
@@ -80,18 +101,18 @@ final class ArtisticGlyphsD {
 
     private static void card(ArtisticGlyphs.Pen p, int glyph) {
         // motivo grande e solto na cor vibrante da função,
-        // sem cartão/moldura atrás dele
+        // sem cartão/moldura atrás dele; assinatura propria:
+        // silhueta gemea em acento deslocada atras (duotone),
+        // sem brilhos/pontinhos soltos (sem partículas)
+        p.canvas.save();
+        p.canvas.translate(3.4f, 3.4f);
+        p.canvas.scale(1.18f, 1.18f, 50, 50);
+        motif(p, glyph, p.accent, 255);
+        p.canvas.restore();
         p.canvas.save();
         p.canvas.scale(1.18f, 1.18f, 50, 50);
         motif(p, glyph, p.main, 255);
         p.canvas.restore();
-        // brilhos "+" e pontinhos de acento no clima da referência
-        sparkle(p, 18, 24, 5.0f, 235);
-        sparkle(p, 84, 70, 3.8f, 205);
-        sparkle(p, 14, 66, 3.0f, 180);
-        p.fillAlpha(p.accent, 220);
-        p.circle(80, 22, 2.0f);
-        p.circle(24, 84, 1.7f);
     }
 
     // ---- composição: neon solto (sem squircle) --------------------
@@ -108,10 +129,15 @@ final class ArtisticGlyphsD {
         p.canvas.scale(1.08f, 1.08f, 50, 50);
         motif(p, glyph, p.main, 255);
         p.canvas.restore();
-        // pontinho de luz no canto, como os brilhos da referência
-        p.fillAlpha(p.accent, 210);
-        p.circle(82, 20, 2.2f);
-        sparkle(p, 16, 78, 3.4f, 190);
+        // assinatura propria: luz branca macia DENTRO do motivo,
+        // recortada na metade de cima — sem pontinho solto
+        // (sem partículas)
+        int save = p.canvas.save();
+        p.canvas.clipPath(p.poly(-6, -6, 106, -6, 106, 30, -6, 54));
+        p.canvas.translate(-1.6f, -2.4f);
+        p.canvas.scale(1.08f, 1.08f, 50, 50);
+        motif(p, glyph, 0xFFFFFFFF, 66);
+        p.canvas.restoreToCount(save);
     }
 
     // ---- composição: vidro colorido análogo (sem caixa) ---------
@@ -154,18 +180,7 @@ final class ArtisticGlyphsD {
         p.canvas.scale(1.22f, 1.22f, 50, 50);
         motif(p, glyph, 0xFFFFFFFF, 46);
         p.canvas.restoreToCount(save);
-        // gotas e brilhos análogos ao redor, detalhe bem presente
-        p.fillAlpha(p.analogMinus, 225);
-        p.circle(15, 20, 3.4f);
-        p.fillAlpha(p.analogPlus, 225);
-        p.circle(86, 82, 3.8f);
-        p.fillAlpha(p.main, 210);
-        p.circle(88, 26, 2.4f);
-        p.circle(13, 80, 2.6f);
-        sparkle(p, 84, 62, 4.6f, 220);
-        sparkle(p, 17, 42, 3.6f, 200);
-        p.fillAlpha(0xFFFFFFFF, 190);
-        p.circle(80, 18, 1.6f);
+        // sem gotas/brilhos soltos ao redor (sem partículas)
     }
 
     // ---- composição: brilho vibrante análogo (sem caixa) -------
@@ -215,41 +230,63 @@ final class ArtisticGlyphsD {
         p.canvas.scale(1.26f, 1.26f, 50, 50);
         motif(p, glyph, 0xFFFFFFFF, 62);
         p.canvas.restoreToCount(save);
-        // detalhe de acento bem presente no canto, como as
-        // pecinhas coloridas da referência, e brilhos ao redor
-        p.fillAlpha(p.accent, 238);
-        p.path(p.star(82, 20, 8.5f, 3.2f, 4, -90));
-        p.fillAlpha(0xFFFFFFFF, 215);
-        p.circle(82, 20, 2.2f);
-        p.fillAlpha(p.analogMinus, 230);
-        p.circle(15, 24, 3.8f);
-        p.fillAlpha(p.analogPlus, 230);
-        p.circle(88, 80, 3.4f);
-        sparkle(p, 16, 72, 4.8f, 225);
-        sparkle(p, 86, 52, 3.8f, 205);
-    }
-
-    private static void sparkle(ArtisticGlyphs.Pen p, float x, float y,
-                                float r, int alpha) {
-        p.fillAlpha(p.accent, alpha);
-        p.path(p.star(x, y, r, r * 0.30f, 4, -90));
+        // sem estrela/pontinhos soltos no canto (sem partículas):
+        // a assinatura e a poca de luz + gradiente de tres analogas
     }
 
     // ---- motivos próprios por função (solto, sem moldura) ---
 
-    /** Canetinha do motivo: uma cor só, com alfa da composição. */
+    /** Canetinha do motivo, em tres linguagens de desenho:
+     *  SOLID (uma cor cheia), GRADIENT (cheio em gradiente
+     *  analogas, Suave claro) e OUTLINE (so contorno vazado,
+     *  Neon escuro: forma cheia vira contorno, furo vira
+     *  detalhe em linha/ponto). E a mesma geometria-base da
+     *  funcao redesenhada em cada linguagem — nao e so troca
+     *  de cor/caixa, mas tambem nao e ilustracao nova por
+     *  conjunto (limite honesto do desenho programatico). */
     private static final class M {
+        static final int SOLID = 0, GRADIENT = 1, OUTLINE = 2;
         final ArtisticGlyphs.Pen p;
         final int color;
         final int alpha;
+        final int mode;
+        private boolean fillMode;
 
         M(ArtisticGlyphs.Pen p, int color, int alpha) {
+            this(p, color, alpha, SOLID);
+        }
+        M(ArtisticGlyphs.Pen p, int color, int alpha, int mode) {
             this.p = p; this.color = color; this.alpha = alpha;
+            this.mode = mode;
         }
 
-        void f() { p.fillAlpha(color, alpha); }
-        void s(float w) { p.strokeAlpha(color, alpha, w); }
-        void circ(float x, float y, float r) { p.circle(x, y, r); }
+        void f() {
+            fillMode = true;
+            if (mode == GRADIENT) p.fillGradient(alpha);
+            else if (mode == OUTLINE)
+                p.strokeAlpha(color, alpha, 4.8f);
+            else p.fillAlpha(color, alpha);
+        }
+        void s(float w) {
+            fillMode = false;
+            if (mode == GRADIENT) p.strokeGradient(alpha, w);
+            else if (mode == OUTLINE)
+                // traco neon quase uniforme, como a referencia
+                p.strokeAlpha(color, alpha,
+                        Math.max(4.2f, Math.min(6.2f, w * 0.82f)));
+            else p.strokeAlpha(color, alpha, w);
+        }
+        void circ(float x, float y, float r) {
+            // ponto pequeno no contorno neon continua ponto
+            // cheio (olho, flash, centro), nao anel minusculo
+            if (mode == OUTLINE && fillMode && r <= 3.6f) {
+                p.fillAlpha(color, alpha);
+                p.circle(x, y, r);
+                p.strokeAlpha(color, alpha, 4.8f);
+                return;
+            }
+            p.circle(x, y, r);
+        }
         void oval(float l, float t, float r, float b) {
             p.oval(l, t, r, b);
         }
@@ -266,25 +303,70 @@ final class ArtisticGlyphsD {
         }
         void path(Path path) { p.path(path); }
         /** Furo no motivo: recorte transparente de verdade —
-         *  sem cartão/squircle atrás, o fundo aparece no furo. */
+         *  sem cartão/squircle atrás, o fundo aparece no furo.
+         *  No contorno neon nao ha o que furar: o detalhe vira
+         *  anel/ponto desenhado na mesma cor viva. */
         void hole(float x, float y, float r) {
+            if (mode == OUTLINE) {
+                if (r <= 3.2f) {
+                    p.fillAlpha(color, alpha);
+                    p.circle(x, y, r);
+                } else {
+                    p.strokeAlpha(color, alpha, 3.9f);
+                    p.circle(x, y, r);
+                }
+                return;
+            }
             p.cut(); p.circle(x, y, r);
         }
         void holeLine(float x1, float y1, float x2, float y2, float w) {
+            if (mode == OUTLINE) {
+                p.strokeAlpha(color, alpha, Math.min(w, 4.6f));
+                p.line(x1, y1, x2, y2);
+                return;
+            }
             p.cutStroke(w); p.line(x1, y1, x2, y2);
         }
         void holeRr(float l, float t, float r, float b, float rad) {
+            if (mode == OUTLINE) {
+                p.strokeAlpha(color, alpha, 3.9f);
+                p.rrect(l, t, r, b, rad);
+                return;
+            }
             p.cut(); p.rrect(l, t, r, b, rad);
         }
         void holeArc(float l, float t, float r, float b,
                      float start, float sweep, float w) {
+            if (mode == OUTLINE) {
+                p.strokeAlpha(color, alpha, Math.min(w, 4.6f));
+                p.arc(l, t, r, b, start, sweep);
+                return;
+            }
             p.cutStroke(w); p.arc(l, t, r, b, start, sweep);
         }
     }
 
     private static void motif(ArtisticGlyphs.Pen p, int glyph,
                               int color, int alpha) {
-        M m = new M(p, color, alpha);
+        motif(p, glyph, new M(p, color, alpha));
+    }
+
+    /** Motivo cheio em gradiente analogas (Suave claro). */
+    private static void motifGradient(ArtisticGlyphs.Pen p,
+                                      int glyph) {
+        motif(p, glyph, new M(p, p.main, 255, M.GRADIENT));
+    }
+
+    /** Motivo so em contorno neon vazado (Neon escuro). */
+    private static void motifOutline(ArtisticGlyphs.Pen p,
+                                     int glyph, int color) {
+        motif(p, glyph, new M(p, color, 255, M.OUTLINE));
+    }
+
+    private static void motif(ArtisticGlyphs.Pen p, int glyph,
+                              M m) {
+        int color = m.color;
+        int alpha = m.alpha;
         switch (glyph) {
             case AppIcons.IMAGE:
                 m.s(5.5f); m.rr(28, 30, 72, 70, 8);
@@ -726,7 +808,12 @@ final class ArtisticGlyphsD {
                 door.moveTo(44, 78); door.lineTo(44, 62);
                 door.cubicTo(44, 55, 56, 55, 56, 62);
                 door.lineTo(56, 78); door.close();
-                p.cut(); p.path(door);         // porta em arco
+                if (m.mode == M.OUTLINE) {
+                    p.strokeAlpha(color, alpha, 4.2f);
+                    p.path(door);              // porta em contorno
+                } else {
+                    p.cut(); p.path(door);     // porta em arco
+                }
                 m.hole(50, 44, 4.2f);          // janela redonda
                 break;
             }
