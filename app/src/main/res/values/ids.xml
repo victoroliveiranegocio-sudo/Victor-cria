@@ -4,4 +4,6 @@
     <item name="vc_icon_dp" type="id" />
     <item name="vc_icon_raw" type="id" />
     <item name="vc_icon_above" type="id" />
+    <item name="vc_items_count" type="id" />
+    <item name="vc_items_reserved" type="id" />
 </resources>

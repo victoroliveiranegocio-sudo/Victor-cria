@@ -472,6 +472,14 @@ final class UiChrome {
                 applyAppIcon(host, button, (String) label,
                         (Integer) dp, bg);
             }
+            // célula da janela padrão: teto do ícone vale
+            // também no refresh, quadrado não estica
+            if ((Integer) dp == Design.FUNCTION_ICON_DP
+                    && Boolean.TRUE.equals(
+                            button.getTag(R.id.vc_icon_above))) {
+                capButtonIcon(host, button,
+                        Design.FUNCTION_ICON_MAX_DP);
+            }
         }
     }
 
@@ -967,26 +975,69 @@ final class UiChrome {
         return bar;
     }
 
-    /** Diálogos de opções como janela suspensa menor:
-     *  painel de vidro com margens sobre a tela viva,
-     *  mesma proporção da janela de funções. */
+    /** Célula padrão da janela de funções/opções (todo o
+     *  app): quadradinho de cantos arredondados, ícone
+     *  EXPANDIDO com o NOME ABAIXO dele, texto expandido
+     *  encaixado, tile sem listra com sombra difusa e
+     *  glow. Uma fábrica só: ☰, escolha e diálogos. */
+    static void styleFunctionCell(MainActivity host, Button item,
+                                  String label, boolean selected) {
+        item.setBackground(iconTileBg(Design.TILE_RADIUS_DP, selected));
+        item.setElevation(0f);
+        item.setStateListAnimator(null);
+        item.setSelected(selected);
+        item.setTypeface(Appearance.typeface(selected));
+        item.setTextColor(selected ? Ui.ACCENT : Ui.TEXT);
+        applyAppIconAboveLabel(host, item, label,
+                Design.FUNCTION_ICON_DP);
+        // escala de ícones no máximo não estica o quadrado
+        capButtonIcon(host, item, Design.FUNCTION_ICON_MAX_DP);
+        item.setGravity(android.view.Gravity.CENTER);
+        item.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        item.setSingleLine(false);
+        item.setMaxLines(3);
+        item.setEllipsize(null);
+        item.setLineSpacing(0f, 1.05f);
+        item.setTextSize(Design.FUNCTION_TEXT_SP
+                * Appearance.fontScaleFactor(false));
+        item.setPadding(host.dp(8), host.dp(8),
+                host.dp(8), host.dp(8));
+        item.setMinWidth(0);
+        item.setMinimumWidth(0);
+        item.setMinHeight(0);
+        item.setMinimumHeight(0);
+    }
+
+    /** Diálogos de opções na MESMA janela padrão: painel
+     *  único de vidro CENTRADO flutuando com folga em
+     *  volta, altura pelo conteúdo, sem vazado nas
+     *  extremidades nem corte. */
     static void applySheetDialogWindow(MainActivity host,
                                         AlertDialog dialog) {
         try {
             if (dialog == null || dialog.getWindow() == null) return;
             android.util.DisplayMetrics dm =
                     host.getResources().getDisplayMetrics();
+            int screenWDp = Math.round(dm.widthPixels / dm.density);
+            int screenHDp = Math.round(dm.heightPixels / dm.density);
+            Object tag = dialog.getWindow().getDecorView()
+                    .getTag(R.id.vc_items_count);
+            int count = tag instanceof Integer ? (Integer) tag : 4;
+            Object resTag = dialog.getWindow().getDecorView()
+                    .getTag(R.id.vc_items_reserved);
+            int reserved = resTag instanceof Integer
+                    ? (Integer) resTag : 64;
             dialog.getWindow().setGravity(
-                    android.view.Gravity.BOTTOM
-                            | android.view.Gravity.CENTER_HORIZONTAL);
+                    android.view.Gravity.CENTER);
             dialog.getWindow().setLayout(
-                    dm.widthPixels
-                            - host.dp(Design.SHEET_MARGIN_DP * 2),
-                    Math.round(dm.heightPixels
-                            * Design.SHEET_HEIGHT_FRACTION));
+                    host.dp(Design.windowWidthDp(screenWDp)),
+                    host.dp(Design.windowHeightDp(screenHDp, count,
+                            reserved, 0,
+                            Design.functionCellDp(screenWDp))));
             android.view.WindowManager.LayoutParams lp =
                     dialog.getWindow().getAttributes();
-            lp.y = host.dp(Design.SHEET_BOTTOM_DP);
+            lp.x = 0;
+            lp.y = 0;
             dialog.getWindow().setAttributes(lp);
             dialog.getWindow().setBackgroundDrawable(sheetBg(host));
         } catch (Exception ignored) { }
@@ -1002,21 +1053,27 @@ final class UiChrome {
         }
     }
 
-    /** Grade 2x2 rolável das opções: duas colunas, duas
-     *  fileiras visíveis, o resto rolando dentro da folha.
-     *  Ícone cartoon sobre tile de vidro + rótulo. */
+    /** Grade 2x2 rolável das opções: quadradinhos menores
+     *  de cantos arredondados, nome abaixo do ícone
+     *  expandido, duas fileiras visíveis e o resto
+     *  rolando dentro da janela centrada. */
     private static View itemsGridView(MainActivity host,
             CharSequence[] items,
             DialogInterface.OnClickListener listener,
             AlertDialog[] holder, int reservedDp) {
-        int cellH = Design.FUNCTION_CELL_DP;
+        android.util.DisplayMetrics dm =
+                host.getResources().getDisplayMetrics();
+        int screenWDp = Math.round(dm.widthPixels / dm.density);
+        int cell = Design.functionCellDp(screenWDp);
         android.widget.ScrollView scroll =
                 new ElasticScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
-        listBox.setPadding(host.dp(14), host.dp(6),
-                host.dp(14), host.dp(14));
+        listBox.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        listBox.setPadding(host.dp(Design.WINDOW_PAD_DP),
+                host.dp(6), host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP));
         listBox.setClipChildren(false);
         listBox.setClipToPadding(false);
         scroll.setClipChildren(false);
@@ -1025,26 +1082,19 @@ final class UiChrome {
         for (int i = 0; i < items.length; i += Design.FUNCTION_GRID_COLUMNS) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(0);
+            row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
             LinearLayout.LayoutParams rowLp =
-                    new LinearLayout.LayoutParams(-1, -2);
-            rowLp.bottomMargin = host.dp(
-                    ButtonLayoutStandard.STACK_GAP_DP);
+                    new LinearLayout.LayoutParams(-2, -2);
+            rowLp.bottomMargin = host.dp(Design.WINDOW_GAP_DP);
             row.setLayoutParams(rowLp);
             for (int j = i; j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length); j++) {
                 final int which = j;
-                Button item = bigButton(host,
-                        items[j] == null ? "" : items[j].toString(),
-                        false);
-                item.setBackground(iconTileBg(Design.TILE_RADIUS_DP, false));
-                item.setElevation(0f);
-                item.setStateListAnimator(null);
-                item.setTextColor(Ui.TEXT);
-                item.setGravity(android.view.Gravity.CENTER);
-                item.setTextSize(13.5f
-                        * Appearance.fontScaleFactor(false));
-                item.setPadding(host.dp(8), host.dp(8),
-                        host.dp(8), host.dp(8));
-                item.setMinHeight(host.dp(cellH));
+                String label = items[j] == null ? ""
+                        : items[j].toString();
+                Button item = bigButton(host, label, false);
+                styleFunctionCell(host, item, label, false);
                 item.setOnClickListener(v -> {
                     AlertDialog dialog = holder[0];
                     if (listener != null) {
@@ -1054,24 +1104,15 @@ final class UiChrome {
                         dialog.dismiss();
                     }
                 });
-                LinearLayout.LayoutParams cell =
+                // quadrado de verdade: largura = altura
+                LinearLayout.LayoutParams cellLp =
                         new LinearLayout.LayoutParams(
-                                0, host.dp(cellH), 1.0f);
+                                host.dp(cell), host.dp(cell));
                 if (j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length) - 1) {
-                    cell.rightMargin = host.dp(
-                            ButtonLayoutStandard.ROW_GAP_DP);
+                    cellLp.rightMargin = host.dp(Design.WINDOW_GAP_DP);
                 }
-                item.setLayoutParams(cell);
+                item.setLayoutParams(cellLp);
                 row.addView(item);
-            }
-            for (int k = items.length - i; k < Design.FUNCTION_GRID_COLUMNS; k++) {
-                View spacer = new View(host);
-                LinearLayout.LayoutParams cell =
-                        new LinearLayout.LayoutParams(0, 1, 1.0f);
-                if (k > 0) cell.leftMargin = host.dp(
-                        ButtonLayoutStandard.ROW_GAP_DP);
-                spacer.setLayoutParams(cell);
-                row.addView(spacer);
             }
             listBox.addView(row);
         }
@@ -1173,6 +1214,14 @@ final class UiChrome {
                 if (itemsGrid && d.getWindow() != null) {
                     d.getWindow().getDecorView()
                             .setTag("vc-items-grid");
+                    d.getWindow().getDecorView().setTag(
+                            R.id.vc_items_count,
+                            pendingItems.length);
+                    int reserved = (hasTitle ? 64 : 12)
+                            + (hasMessage ? 56 : 0)
+                            + (hasButtons ? 56 : 0);
+                    d.getWindow().getDecorView().setTag(
+                            R.id.vc_items_reserved, reserved);
                 }
                 prepareDialogWindow(host, d);
                 // desfoque ja na criacao, antes da janela
@@ -1362,11 +1411,12 @@ final class UiChrome {
                 false);
     }
 
-    /** Folha deslizável de funções: borda superior curva,
-     *  cantos generosos, vidro fosco sobre o desfoque. */
+    /** Janela de funções/opções: painel ÚNICO de vidro,
+     *  inteiro, cantos generosos em volta toda, sem
+     *  vazado/faixa sobrepondo nas extremidades. */
     static Drawable sheetBg(MainActivity host) {
         return new GlassDrawable(GlassDrawable.SHEET,
-                host.dp(Design.SHEET_RADIUS_DP), Ui.SURFACE, 242,
+                host.dp(Design.SHEET_RADIUS_DP), Ui.SURFACE, 248,
                 false);
     }
 

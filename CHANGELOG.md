@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 3.48.6
+- Janela de funções/opções refeita no padrão pedido: painel
+  ÚNICO de vidro, inteiro, CENTRADO flutuando com folga em
+  volta para se construir sem se espremer, sem vazado/faixa
+  sobrepondo nas extremidades e altura pelo conteúdo.
+- Células QUADRADAS menores de cantos arredondados
+  (112dp), nome ABAIXO do ícone, tile menor com ícone e
+  texto EXPANDIDOS ocupando bem o quadradinho; grade 2x2
+  rolável até o fim das funções, nada cortado nas bordas.
+- Padrão para todo o app: janela do ☰, camada de escolha
+  e diálogos de opções saem do mesmo componente central.
+  Menu de abas aprovado, ☰ sempre presente, download de
+  sites, temas separados, panorama e transições intactos.
+
 ## 3.48.5
 - Baixar imagens pelos sites linkados conferido de ponta a
   ponta (botão ⬇, coleta da página, grade de seleção e

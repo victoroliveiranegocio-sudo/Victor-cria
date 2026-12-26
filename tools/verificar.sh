@@ -756,7 +756,7 @@ must "folha raio generoso" "Design.SHEET_RADIUS_DP" UiChrome.java
 must "popup raio generoso" "Design.POPUP_RADIUS_DP" UiChrome.java
 must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java
 check "icone enchendo a caixa" "s / 100f * 1.30f" AppIcons.java
-must "menu respiro de cartao" "Design.CARD_PAD_H_DP" MainMenuViews.java
+must "menu respiro de janela" "Design.WINDOW_PAD_DP" MainMenuViews.java
 # mascotes de perfil e detalhe vivo REMOVIDOS: so a foto comum
 # parada; campo legado preservado e ignorado; mascote de pausas
 # continua na Prancheta
@@ -1018,7 +1018,7 @@ must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" Spl
 must "folha regra pura" "sheetHeightDp" MenuNavigation.java
 check "sem popup quadrado regra" "popupSquareSideDp" MenuNavigation.java
 must "janela suspensa fracao design" "SHEET_HEIGHT_FRACTION" MenuNavigation.java
-must "celula grade 2x2 regra pura" "functionCellHeightDp" MenuNavigation.java
+must "celula quadrada regra pura" "functionCellDp" MenuNavigation.java
 check "popup sem altura 92 antiga" "0.92f" MenuNavigation.java
 check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
 check "popup sem mescla de cantos" "backgroundBlendColors" UiChrome.java
@@ -1469,7 +1469,7 @@ must "loja tema de imagem" "Tema de imagem" ThemeStore.java
 must "ajuda temas separados" "uma escolha ativa por vez" TabsController.java
 must "backup whitelist tema_fonte" "tema_fonte" BackupUtil.java
 must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.56f" Design.java
-must "tile menor 2x2" "FUNCTION_CELL_DP = 76" Design.java
+must "quadradinho menor 2x2" "FUNCTION_CELL_DP = 112" Design.java
 must "grade funcoes 2 colunas" "FUNCTION_GRID_COLUMNS = 2" Design.java
 must "painel suspenso margens" "floatingSheetLp" MainMenuViews.java
 check "sem folha gigante 82" "0.82f" MenuNavigation.java
@@ -1500,11 +1500,27 @@ must "download site acima mascote" "dl.setElevation(host.dp(20))" SocialBrowser.
 must "stripes acima mascote miniplayer" "stripes.setElevation(host.dp(20))" GlassNavBar.java
 must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
 must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
-must "funcoes grade 2x2" "addGrid2x2(host, listBox, actionButtons, cellH)" MainMenuViews.java
-must "escolha grade 2x2" "addGrid2x2(host, listBox, optionButtons, cellH)" MainMenuViews.java
+must "funcoes grade 2x2" "addGrid2x2(host, listBox, actionButtons, cell)" MainMenuViews.java
+must "escolha grade 2x2" "addGrid2x2(host, listBox, optionButtons, cell)" MainMenuViews.java
 must "dialogo grade 2 colunas" "i += Design.FUNCTION_GRID_COLUMNS" UiChrome.java
 must "abas grade aprovada 3 colunas" "addGridTabs" MainMenuViews.java
 must "painel abas ultima fileira sem recorte" "grid.setPadding(0, 0, 0, host.dp(12))" SplashScreen.java
+# 3.48.6: janela centrada inteira, quadradinhos, nome abaixo
+must "janela centrada folga" "WINDOW_SLACK_DP = 28" Design.java
+must "janela largura regra pura" "windowWidthDp" Design.java
+must "janela altura conteudo" "windowHeightDp" Design.java
+must "icone expandido janela" "FUNCTION_ICON_DP = 48" Design.java
+must "texto expandido janela" "FUNCTION_TEXT_SP = 15f" Design.java
+must "celula fabrica unica" "styleFunctionCell" UiChrome.java
+must "nome abaixo do icone celula" "applyAppIconAboveLabel(host, item, label," UiChrome.java
+must "janela centrada submenu" "centeredWindowLp(host, screenWDp," MainMenuViews.java
+must "janela centrada escolha" "centeredWindowLp(host, screenWDp," MainMenuViews.java
+must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
+must "quadrado largura igual altura" "host.dp(cellDp), host.dp(cellDp)" MainMenuViews.java
+must "quadrado dialogo largura altura" "host.dp(cell), host.dp(cell)" UiChrome.java
+must "painel unico sem vazado" "janela inteira: sombra DIFUSA" GlassDrawable.java
+check "sem celula retangulo 76" "FUNCTION_CELL_DP = 76" Design.java
+check "sem janela espremida baixo dialogo" "lp.y = host.dp(Design.SHEET_BOTTOM_DP)" UiChrome.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
