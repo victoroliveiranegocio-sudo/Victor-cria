@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.49.5
+- Cabeçalho com gradiente de transparência real em todo
+  o app: conteúdo esmaece sob a barra sem corte, config
+  fixa travada em teste contra regressão.
+
 ## 3.49.4
 - Mesclagem dos tons dos botões homogênea em todo o
   app: corpo, glow da base e brilho do topo em rampa

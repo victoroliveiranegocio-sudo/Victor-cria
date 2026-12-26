@@ -152,7 +152,7 @@ must "vidro borda clara tema" "borda clara fina + glow" ThemeApplier.java
 check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
 check "menu sem amostragem de cor por item (cartao fixo)" "sampleMenuBackdrop" MainMenuViews.java
 must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
-must "cabeçalho some em gradiente na borda inferior" "headerFadeBg" UiChrome.java
+check "cabecalho sem gradiente morto duplicado" "headerFadeBg" UiChrome.java
 check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
 must "cabeçalho sobreposto ao conteúdo rolável" "HeaderScreenLayout" UiChrome.java
 must "conteúdo esmaece sob o cabeçalho (alpha real)" "esmaecendo de verdade" HeaderScreenLayout.java
@@ -904,6 +904,10 @@ must "cabecalho veu neutro do modo" "veu neutro do modo" HeaderScreenLayout.java
 check "cabecalho sem tinta da imagem" "tintFor" HeaderScreenLayout.java
 must "cabecalho vidro entre conteudo e titulo" "drawFrost" HeaderScreenLayout.java
 check "cabecalho sem fundo chapado opaco" "bar.setBackground(headerFadeBg" UiChrome.java
+must "cabecalho conteudo esmaece sob barra" "applyTopFade(scrollable)" HeaderScreenLayout.java
+must "cabecalho config frost fixa" "HEADER_FROST_ALPHA = 96" FrostedGlass.java
+must "cabecalho config veu fixa" "HEADER_VEIL_ALPHA = 16" FrostedGlass.java
+must "cabecalho config fade fixa" "HEADER_FADE_DP = 72" UiChrome.java
 must "tinta baseada na imagem de fundo" "backgroundTint" UiChrome.java
 must "superficie vidro sobre desfoque" "GlassDrawable" UiChrome.java
 must "menu inicial fallback tingido pelo fundo" "UiChrome.backgroundTint(host)" MainMenuViews.java

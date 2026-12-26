@@ -12,6 +12,11 @@ public final class FrostedGlassTest {
 
     public static void main(String[] args) {
         float fadeStart = FrostedGlass.HEADER_FADE_START;
+        // configuracao do cabecalho FIXA: mudar exige mudar este
+        // teste junto (regressao recorrente a cada atualizacao)
+        ok(FrostedGlass.HEADER_FROST_ALPHA == 96, "config frost 96");
+        ok(FrostedGlass.HEADER_VEIL_ALPHA == 16, "config veu 16");
+        ok(FrostedGlass.HEADER_COMBINED_MAX == 112, "config teto 112");
         ok(FrostedGlass.headerAlpha(0f, fadeStart, 132) == 132,
                 "alfa cheio no topo");
         ok(FrostedGlass.headerAlpha(fadeStart, fadeStart, 132) == 132,

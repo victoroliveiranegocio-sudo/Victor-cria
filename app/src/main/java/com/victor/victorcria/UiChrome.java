@@ -980,35 +980,6 @@ final class UiChrome {
         return Ui.BG;
     }
 
-    /** Gradiente de alpha real do cabeçalho sobreposto: opaco em
-     *  toda a zona do título/avatar/ícones (conteúdo rolando por
-     *  baixo não vaza atrás deles) e sumindo em curva suave até
-     *  totalmente transparente na borda inferior — é nessa zona
-     *  que o conteúdo esmaece de verdade ao passar sob o
-     *  cabeçalho, sem linha de corte em nenhum tema/fundo. */
-    static GradientDrawable headerFadeBg(MainActivity host) {
-        // vidro fosco: o HeaderScreenLayout desenha a faixa de
-        // tras capturada e desfocada; este gradiente e so o veu
-        // tingido pela cor media da imagem de fundo, com
-        // transparencia real sumindo em curva suave ate
-        // totalmente transparente na borda inferior, sem linha
-        // de corte em nenhum tema/fundo
-        int base = backgroundTint(host);
-        int stops = 25;
-        int[] colors = new int[stops];
-        float fadeStart = FrostedGlass.HEADER_FADE_START;
-        for (int i = 0; i < stops; i++) {
-            float t = i / (float) (stops - 1);
-            colors[i] = FrostedGlass.withAlpha(base,
-                    FrostedGlass.headerAlpha(t, fadeStart,
-                            FrostedGlass.HEADER_VEIL_ALPHA));
-        }
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM, colors);
-        gd.setCornerRadius(0f);
-        return gd;
-    }
-
     static LinearLayout tabsHeader(MainActivity host) {
         if (host.appFullscreen) {
             // sem barra: o 🙈 flutua sobre o conteúdo (prancheta em 100% da tela)
@@ -1083,7 +1054,7 @@ final class UiChrome {
         bar.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(Design.SPACE_S),
                 host.dp(Design.PAGE_PAD_DP), host.dp(HEADER_FADE_DP));
         // sem fundo chapado: o vidro fosco (faixa desfocada +
-        // veu tingido, headerFadeBg) e desenhado pelo
+        // veu neutro) e desenhado pelo
         // HeaderScreenLayout atras desta camada
         bar.setBackground(null);
         bar.setElevation(0f);

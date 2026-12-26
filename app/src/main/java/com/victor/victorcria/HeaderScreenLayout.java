@@ -188,7 +188,7 @@ final class HeaderScreenLayout extends LinearLayout {
                 // prancheta o quadro ganha a tela inteira (rodar à
                 // esquerda, ☰ à direita).
                 spacerH = 0;
-                if (!fromMeasure) applyInset(first, scrollable, contentZonePx);
+                if (!fromMeasure) { applyInset(first, scrollable, contentZonePx); applyTopFade(scrollable); }
             } else if (headerCompact) {
                 // barra fixa logo abaixo (busca/banner): respiro só
                 // até abaixo do ☰, para ela não nascer sob o botão
@@ -199,7 +199,7 @@ final class HeaderScreenLayout extends LinearLayout {
                 // nasce abaixo da zona de esmaecimento (inset) e,
                 // ao rolar, passa por baixo do gradiente sumindo
                 spacerH = contentZonePx;
-                if (!fromMeasure) applyInset(first, scrollable, fadePx - fadePx / 10);
+                if (!fromMeasure) { applyInset(first, scrollable, fadePx - fadePx / 10); applyTopFade(scrollable); }
             } else {
                 // barra fixa abaixo do cabeçalho: respiro só até
                 // logo abaixo da zona do título; a cauda do
