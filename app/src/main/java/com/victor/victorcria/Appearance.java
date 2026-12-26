@@ -4,28 +4,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 
-/**
- * Aparência personalizável (loja interna de temas): dimensões
- * independentes e mescláveis — forma dos botões/cartões, estilo de
- * ícones, fonte, forma das pastas e transição de telas — além de
- * temas prontos (presets) que combinam tudo de uma vez.
+/** Aparência do app: UMA dimensão de UI (quatro UIs, ver
+ *  UiPalette) + fonte, pacote de ícones, desfoque da imagem de
+ *  fundo e tamanho dos ícones. Forma/pastas/transição/estampa/
+ *  relógio/preset/cores rápidas foram removidos na 3.48.0:
+ *  chaves antigas salvas/backup são ignoradas na leitura.
  *
- * Persistido em SharedPreferences própria ("victorcria_aparencia").
- * Padrão de todas as dimensões = visual atual do app: ao atualizar,
- * nada muda até o usuário escolher outra coisa na loja.
- *
- * Só forma/estilo muda: tamanhos e posições dos componentes são os
- * mesmos em qualquer combinação (sem deslocamento/corte/sobreposição).
- */
+ *  Persistido em SharedPreferences própria ("victorcria_aparencia").
+ *  Sem "ui_modo" salvo, cai no Estilo A (padrão atual), qualquer
+ *  que fosse o glass_mode antigo. */
 final class Appearance {
     private Appearance() { }
-
-    // forma dos botões/cartões
-    static final int SHAPE_CURRENT = 0;   // arredondado generoso (atual)
-    static final int SHAPE_SQUARE = 1;    // quadrado, canto mínimo
-    static final int SHAPE_SOFT = 2;      // arredondado suave/pequeno
-    // valor 3 era a forma pílula, removida: quem a tinha salva migra
-    // para a arredondada atual (ver load)
 
     // ícones embutidos: UM único estilo pré-instalado bem desenhado
     // (desenho próprio por função, ArtisticGlyphs), sem moldura.
@@ -76,60 +65,22 @@ final class Appearance {
         }
     }
 
-    // forma das pastas
-    static final int FOLDER_CURRENT = 0;  // quadrada de cantos arredondados (atual)
-    static final int FOLDER_SQUARE = 1;
-    static final int FOLDER_ROUND = 2;
-    static final int FOLDER_PANORAMA = 3; // larga, fotos internas em faixa
-
-    // transição de telas
-    static final int TRANS_CURRENT = 0;   // deslize + fade (atual)
-    static final int TRANS_FADE = 1;
-    static final int TRANS_SLIDE = 2;
-    static final int TRANS_ZOOM = 3;
-    static final int TRANS_NONE = 4;
-    static final int TRANS_RISE = 5;      // sobe suave + fade
-    static final int TRANS_VERTICAL = 6;  // deslize vertical
-    static final int TRANS_EXPAND = 7;    // expande do centro
-    static final int TRANS_CROSS = 8;     // esmaece cruzado + deslize curto
-    static final int TRANS_DIAGONAL = 9;  // deslize diagonal + fade
-    static final int TRANS_PAGE = 10;     // virar página (rotação Y curta)
-    static final int TRANS_SETTLE = 11;   // assentar suave (overshoot curto)
-    static final int TRANS_IRIS = 12;     // íris: expande de um ponto calmo
-    static final int TRANS_MAX = 12;
-
-    static int shape = SHAPE_CURRENT;
     static int iconStyle = ICON_CURRENT;
     static int font = FONT_SYSTEM;
-    static int folder = FOLDER_CURRENT;
-    static int transition = TRANS_CURRENT;
+    // UI ativa: única dimensão de tema (UiPalette.UI_*)
+    static int uiMode = UiPalette.UI_ESTILO_A;
+    // tema do Victor (gradiente sobre a UI base, VictorGradients)
+    static int victorGradient = 0;
 
-    // fundo procedural da tela (desenhado, sem imagem externa)
-    static final int BACKDROP_CURRENT = 0;
-    static final int BACKDROP_SPHERES = 1;   // esferas suaves
-    static final int BACKDROP_GRADIENT = 2;  // gradiente de paisagem
-    static final int BACKDROP_GEOMETRIC = 3; // formas geométricas
-    static final int BACKDROP_WAVES = 4;     // ondas translúcidas
-    static final int BACKDROP_WARM_GLOW = 5; // legado: liso neutro (brilho removido)
-    static final int BACKDROP_EDITORIAL = 6; // faixa e fios editoriais
-    static final int BACKDROP_GRID = 7;      // grade modular discreta
-    static final int BACKDROP_MAX = BACKDROP_GRID;
-    static int backdrop = BACKDROP_CURRENT;
-    static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
-    static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
+    static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque da imagem de fundo
     // ajustes finos da loja: tamanho dos icones
     static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     static int tabIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
-    static final int GLASS_LIGHT = 0;
-    static final int GLASS_DARK = 1;
-    static int glassMode = GLASS_LIGHT; // UI vidro: claro ou noturno
-    static int preset = 0; // índice do último preset aplicado (-1 = mescla manual)
-    // fonte/tema instalados pelo usuário ("+ fontes"): ID no registro
-    // de InstalledThemes; vazio = nenhum. installedFontId manda sobre
-    // o valor numérico de font enquanto a fonte existir no aparelho
+    // fonte instalada pelo usuário ("+ fontes"): ID no registro
+    // de InstalledThemes; vazio = nenhuma. installedFontId manda
+    // sobre o valor numérico de font enquanto existir no aparelho
     static String installedFontId = "";
-    static String installedPresetId = "";
     // sem color grading/mescla analoga: superficies
     // neutras do modo claro/noturno
     // pacote de ícones instalado em uso ("+ ícones"): dimensão
@@ -158,24 +109,19 @@ final class Appearance {
         if (loaded) return;
         try {
             SharedPreferences p = prefs(ctx);
-            int savedShape = p.getInt("shape", SHAPE_CURRENT);
-            // migração: a forma pílula (3) foi removida da loja; quem a
-            // tinha salva passa para a arredondada atual, a mais próxima
-            shape = savedShape == 3 ? SHAPE_CURRENT : clamp(savedShape, 0, 2);
-            if (savedShape == 3) p.edit().putInt("shape", shape).apply();
+            // migração 3.48.0: sem ui_modo salvo cai no Estilo A,
+            // independente de glass_mode/shape/folder/transition/
+            // backdrop/splash_clock/preset antigos (ignorados)
+            uiMode = UiPalette.clampMode(
+                    p.getInt("ui_modo", UiPalette.UI_ESTILO_A));
+            victorGradient = VictorGradients.clampIndex(
+                    p.getInt("tema_victor_gradiente", 0));
             iconStyle = ICON_CURRENT; // legado 1..13 migra p/ o único
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
-            folder = clamp(p.getInt("folder", FOLDER_CURRENT), 0, 3);
-            transition = clamp(p.getInt("transition", TRANS_CURRENT), 0, TRANS_MAX);
-            preset = -1; // temas prontos removidos (UI vidro claro/escuro)
-            glassMode = clamp(p.getInt("glass_mode", GLASS_LIGHT), 0, 1);
             installedFontId = safeId(p.getString("font_installed_id", ""));
-            installedPresetId = ""; // temas instalados removidos
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
-            backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, BACKDROP_MAX);
-            splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
-            // migração: quem tinha o liga/desliga da estampa ganha o
+            // migração: quem tinha o liga/desliga ganha o
             // nível equivalente na barra (60%); nível salvo manda
             backdropBlurLevel = clamp(p.getInt("backdrop_blur_level",
                     backdropBlur == 1 ? 60 : 0), 0, 100);
@@ -198,21 +144,15 @@ final class Appearance {
     static void save(Context ctx) {
         try {
             prefs(ctx).edit()
-                    .putInt("shape", shape)
+                    .putInt("ui_modo", uiMode)
+                    .putInt("tema_victor_gradiente", victorGradient)
                     .putInt("icon", iconStyle)
                     .putInt("font", font)
-                    .putInt("folder", folder)
-                    .putInt("transition", transition)
-                    .putInt("glass_mode", glassMode)
-                    .putInt("preset", -1)
-                    .putInt("backdrop", backdrop)
-                    .putInt("splash_clock", splashClock)
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
                     .putInt("nav_icon_percent", navIconPercent)
                     .putInt("tab_icon_percent", tabIconPercent)
                     .putString("font_installed_id", installedFontId)
-                    .putString("preset_installed_id", installedPresetId)
                     .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();
         } catch (Exception ignored) { }
@@ -226,34 +166,12 @@ final class Appearance {
         return Math.max(min, Math.min(max, v));
     }
 
-    /** Raio de canto (dp) para uma superfície que hoje usa baseDp:
-     *  o pedido cai num degrau do sistema visual (Design), então
-     *  superfícies de telas diferentes têm a mesma curva — nada de
-     *  cada tela com um raio próprio nem canto-bolha agressivo. */
+    /** Raio de canto (dp): degrau único do sistema visual
+     *  (Design) — cartão 28, folha/popup 26–32, sem dimensão
+     *  de forma na loja. */
     static int radiusFor(int baseDp) {
         if (baseDp <= 0) return 0;
-        switch (shape) {
-            case SHAPE_SQUARE:
-                return Math.min(6, baseDp);
-            case SHAPE_SOFT:
-                return Design.radiusTierDown(baseDp);
-            default: // atual: curvas/ovais suaves em degraus
-                return Design.radiusTier(baseDp);
-        }
-    }
-
-    /** Raio de canto das capas de pasta, nos mesmos degraus. */
-    static int folderRadiusDp() {
-        switch (folder) {
-            case FOLDER_SQUARE: return 6;
-            case FOLDER_ROUND: return Design.RADIUS_XL;
-            case FOLDER_PANORAMA: return Design.RADIUS_L;
-            default: return Design.RADIUS_L;
-        }
-    }
-
-    static boolean folderPanorama() {
-        return folder == FOLDER_PANORAMA;
+        return Design.radiusTier(baseDp);
     }
 
     /** Fonte dos textos principais conforme a dimensão escolhida. */
@@ -386,56 +304,16 @@ final class Appearance {
         }
     }
 
-    // ---- temas prontos (presets) ------------------------------------
-    // Inspirados em linguagens visuais conhecidas, sem copiar marca,
-    // logo ou ícones proprietários: só combinações de forma, ícone,
-    // fonte, pasta, transição e paleta sutil próprias do app.
-
-
-
-    /** Mudança manual de cor/foto/fundo: preset deixa de ser "o
-     *  tema" e vira mescla do usuário (loja não marca ativo). */
-    static void detachPreset(Context ctx) {
-        preset = -1;
-        installedPresetId = "";
+    /** Troca a UI ativa (loja): persiste na hora. */
+    static void setUiMode(Context ctx, int mode) {
+        uiMode = UiPalette.clampMode(mode);
         save(ctx);
     }
 
-    /** Aplica um preset inteiro (dimensões + paleta). A paleta passa
-     *  pelo saveTheme normal do app. Preset com estampa desativa a
-     *  imagem de fundo (arquivo/desfoque preservados), senão a foto
-     *  esconde a estampa que a prévia mostrou; preset sem estampa
-     *  mantém a imagem escolhida. */
-
-    /** Mescla manual de uma dimensão: o preset deixa de ser "o tema"
-     *  e vira combinação do usuário. Cada dimensão é independente:
-     *  trocar só os ícones (dim 1) não mexe em forma/fonte/pastas/
-     *  fundo/cores do tema aplicado, e trocar qualquer outra peça
-     *  não reseta os ícones — o usuário troca de ícone à vontade,
-     *  independente do tema. Só aplicar um tema pronto inteiro
-     *  (applyPreset) traz o ícone dele, que pode ser trocado em
-     *  seguida sem perder o resto do tema. */
-    static void setDimension(MainActivity host, int which, int value) {
-        switch (which) {
-            case 0: shape = clamp(value, 0, 2); break;
-            case 1: iconStyle = clamp(value, 0, ICON_MAX); break;
-            case 2: font = clamp(value, 0, FONT_MAX);
-                installedFontId = ""; break;
-            case 3: folder = clamp(value, 0, 3); break;
-            case 4: transition = clamp(value, 0, TRANS_MAX); break;
-            case 5: backdrop = clamp(value, 0, BACKDROP_MAX); break;
-            case 6: splashClock = clamp(value, 0, 1); break;
-            case 7: setBackdropBlurLevel(clamp(value, 0, 1) == 1 ? 60 : 0); break;
-            default: return;
-        }
-        // trocar o estilo de ícones (dimensão 1) não desmonta o tema
-        // aplicado nem o pacote de ícones em uso: são dimensões
-        // independentes e mescláveis; as demais viram mescla manual
-        if (which != 1) {
-            preset = -1;
-            installedPresetId = "";
-        }
-        save(host);
+    /** Troca o gradiente do Victor (loja): persiste na hora. */
+    static void setVictorGradient(Context ctx, int index) {
+        victorGradient = VictorGradients.clampIndex(index);
+        save(ctx);
     }
 
     /** Barra de desfoque do fundo: nível contínuo, vale para a
@@ -457,16 +335,4 @@ final class Appearance {
         save(ctx);
     }
 
-    static int dimensionValue(int which) {
-        switch (which) {
-            case 0: return shape;
-            case 1: return iconStyle;
-            case 2: return font;
-            case 3: return folder;
-            case 5: return backdrop;
-            case 6: return splashClock;
-            case 7: return backdropBlur;
-            default: return transition;
-        }
-    }
 }

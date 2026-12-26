@@ -14,8 +14,7 @@ final class ThemeApplier {
      *  (luminosidade HSL) da cor do tema. */
     static android.graphics.drawable.Drawable monoGradient(
             MainActivity host, int base, int cornerDp) {
-        // superficie neutra do modo, sem linha de borda e
-        // sem brilho colorido de canto
+        // vidro da UI ativa: borda clara fina + glow do gradiente
         return UiChrome.reflectiveSurfaceBg(host, base,
                 host.dp(Appearance.radiusFor(cornerDp)), 255);
     }
@@ -40,47 +39,50 @@ final class ThemeApplier {
 
     static int[] applySaved(MainActivity host) {
         android.content.SharedPreferences prefs = host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE);
-        boolean photoActive; int photoBlur; String accent;
+        boolean photoActive; int photoBlur;
+        String bgHex, surfaceHex, accentHex;
         try {
             photoActive = prefs.getBoolean("theme_photo", false);
             photoBlur = Math.max(0, Math.min(100, prefs.getInt("theme_photo_blur", 35)));
-            accent = prefs.getString("theme_accent", null);
+            bgHex = prefs.getString("theme_bg", null);
+            surfaceHex = prefs.getString("theme_surface", null);
+            accentHex = prefs.getString("theme_accent", null);
         } catch (ClassCastException e) {
             return new int[]{0, 35}; // pref com tipo errado não trava a abertura
         }
         Appearance.load(host);
-        boolean dark = Appearance.glassMode
-                == Appearance.GLASS_DARK;
-        // claro = branco quente ambientado/texto negro; escuro = preto
-        // AMOLED/texto branco. Nenhuma mescla da imagem de
-        // fundo nem do acento tinge fundo/superficie: a
-        // imagem aparece mesclada por baixo (screenBg
-        // translucido), nas cores reais dela, sem neblina
-        // nem brilho verde/roxo de canto. O acento salvo
-        // fica so como tinta pequena de selecao.
-        if (dark) {
-            Ui.BG = 0xFF000000;
-            Ui.SURFACE = 0xFF0B0D10;
-            Ui.SURFACE_ALT = 0xFF15181D;
-        } else {
-            Ui.BG = 0xFFFFF9F2; // branco quente ambientado
-            Ui.SURFACE = 0xFFFFFDF9;
-            Ui.SURFACE_ALT = 0xFFF3E9DC;
+        // cores derivadas da imagem (deriveThemeColors, salvas ao
+        // aplicar a foto): só mandam na UI Imagem de fundo; nas
+        // outras a imagem é fundo sob o vidro da UI ativa
+        int[] derived = null;
+        if (photoActive && bgHex != null && surfaceHex != null
+                && accentHex != null) {
+            try {
+                derived = new int[]{
+                        android.graphics.Color.parseColor(bgHex),
+                        android.graphics.Color.parseColor(surfaceHex),
+                        android.graphics.Color.parseColor(accentHex)};
+            } catch (Exception ignored) { derived = null; }
         }
-        try {
-            Ui.ACCENT = accent == null
-                    ? (dark ? 0xFFFFFFFF : 0xFF05070A)
-                    : android.graphics.Color.parseColor(accent);
-        } catch (Exception e) {
-            Ui.ACCENT = dark ? 0xFFFFFFFF : 0xFF05070A;
-        }
-        Ui.SEARCH_BG = Ui.SURFACE_ALT;
-        Ui.SELECT = Ui.ACCENT;
-        // tinta fixa por modo claro/noturno (sem texto
-        // adaptativo): legivel sobre o vidro do modo
-        Ui.TEXT = dark ? Ui.INK_DARK : Ui.INK_LIGHT;
-        Ui.TEXT_DIM = dark ? Ui.INK_DARK_DIM : Ui.INK_LIGHT_DIM;
-        Ui.ACCENT_TEXT = Ui.INK_DARK;
+        UiPalette.Palette pal = UiPalette.palette(
+                Appearance.uiMode, derived, Appearance.victorGradient);
+        Ui.BG = pal.bg;
+        Ui.SURFACE = pal.surface;
+        Ui.SURFACE_ALT = pal.surfaceAlt;
+        Ui.SEARCH_BG = pal.surfaceAlt;
+        Ui.ACCENT = pal.accent;
+        Ui.SELECT = pal.accent;
+        Ui.TEXT = pal.text;
+        Ui.TEXT_DIM = pal.textDim;
+        Ui.ACCENT_TEXT = pal.accentText;
+        Ui.GLOW_A = pal.glowA;
+        Ui.GLOW_B = pal.glowB;
+        Ui.LIGHT = pal.light;
+        VictorGradients.Gradient g =
+                VictorGradients.get(Appearance.victorGradient);
+        Ui.GRADIENT_A = g.topB;
+        Ui.GRADIENT_B = g.baseA;
+        Ui.GRADIENT_C = g.baseB;
         return new int[]{photoActive ? 1 : 0, photoBlur};
     }
 
@@ -99,15 +101,6 @@ final class ThemeApplier {
         if (host.miniPlayerPill != null) host.miniPlayerPill.setTextColor(Ui.TEXT);
     }
 
-    static void saveColorTheme(MainActivity host, String bg, String surface, String accent) {
-        // trocar de tema (pronto, cor rápida ou personalizado) NÃO
-        // perde a imagem de fundo nem o desfoque escolhidos: a imagem
-        // vale em qualquer tema. Só escolher estampa/"do tema" no
-        // Fundo da loja troca o fundo (arquivo e nível ficam salvos).
-        host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
-            .putString("theme_bg", bg).putString("theme_surface", surface)
-            .putString("theme_accent", accent).apply();
-    }
 
     /** Borrão leve: reduz a cópia conforme o nível e passa box blur;
      *  ao esticar para a tela o próprio Android suaviza o resto.

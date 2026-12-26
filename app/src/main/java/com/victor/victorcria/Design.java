@@ -41,7 +41,9 @@ final class Design {
     static final int RADIUS_M = 22;   // cartão médio (pacote)
     static final int RADIUS_L = 26;   // degrau grande; cartão grande/capa usa CARD_LARGE_DP
     static final int RADIUS_XL = 28;  // diálogos e menu
-    static final int POPUP_RADIUS_DP = 26; // pop-up (pacote)
+    static final int POPUP_RADIUS_DP = 30; // folha/popup de vidro
+    static final int SHEET_RADIUS_DP = 32; // folha deslizável 3x3
+    static final int TILE_RADIUS_DP = 24;  // tile elegante do ícone
     static final int CARD_LARGE_DP = 28; // cartão grande/capa (pacote)
     static final int CARD_MEDIUM_DP = RADIUS_M;
     static final int RADIUS_OVAL = 999; // cápsula/oval de verdade
@@ -104,39 +106,32 @@ final class Design {
     /** Altura de linha respirável, igual em todo texto. */
     static final float LINE_SPACING = 1.18f;
 
-    // ---- superfícies fosca/vidro ------------------------------------
-    /** Profundidade do gradiente monocromático: descida curta e
-     *  suave (antes 0,045 deixava o bloco pesado/agressivo). Sem
-     *  linha de borda nas superfícies: quem separa botão/cartão/
-     *  menu do fundo é o degrau de tom do gradiente, a sombra
-     *  macia dos flutuantes e o desfoque atrás dos vidros. */
+    // ---- superfícies fosca/vidro (glassmorphism) ----------------
+    /** Vidro fosco translúcido com borda clara fina de vidro
+     *  (1dp, alfa adaptativo), brilho superior sutil e sombra
+     *  suave — linguagem das referências do Victor. */
     static float surfaceDepth(boolean light) {
         return light ? 0.030f : 0.036f;
     }
-
-    /** Elevação máxima de cartão flutuante: sombra curta e macia,
-     *  nunca o bloco flutuando alto sobre a tela. */
-    static final int FLOAT_ELEVATION_DP = 0;
-
-    // ---- bordas: nenhuma, em nenhum botão -------------------------
-    /** Sem contorno em botão de ação, ícone, submenu ou diálogo:
-     *  quem separa a superfície do fundo é só o degrau de tom do
-     *  gradiente, a sombra macia dos flutuantes e o desfoque
-     *  atrás dos vidros — linha fina de borda não volta. */
-    static final int ACTION_BORDER_DP = 0;
-    /** Ícone não tem borda em nenhum tema/aba/menu/submenu. */
-    static final int ICON_BORDER_DP = 0;
-    static int actionBorderDp(boolean iconOnly) {
-        return 0;
+    static final int FLOAT_ELEVATION_DP = 6;
+    static final int GLASS_BORDER_DP = 1;
+    static int glassBorderAlpha(boolean light) {
+        return light ? 150 : 110;
     }
-    /** Sem borda, sem alfa de borda: sempre zero. */
-    /** Botao de acao sem caixa/cartao: so icone solto e nome
-     *  resumido sobre o fundo/desfoque, em menu, painel,
-     *  submenu e dialogo. Selecao se le por icone maior,
-     *  negrito e cor de destaque legivel, nunca por caixa. */
-    static final boolean LOOSE_ACTION_BUTTON = true;
+    /** Grade de funções: 3 colunas, 3 fileiras visíveis. */
+    static final int FUNCTION_GRID_COLUMNS = 3;
+    static final int FUNCTION_GRID_ROWS = 3;
+
+    // ---- bordas: borda de vidro fina, nunca moldura dura ------
+    static final int ACTION_BORDER_DP = GLASS_BORDER_DP;
+    static final int ICON_BORDER_DP = GLASS_BORDER_DP;
+    static int actionBorderDp(boolean iconOnly) {
+        return GLASS_BORDER_DP;
+    }
+    /** Botão de ação mora sobre tile/cartão de vidro elegante. */
+    static final boolean LOOSE_ACTION_BUTTON = false;
     static int actionBorderAlpha(boolean selected) {
-        return 0;
+        return selected ? 170 : 110;
     }
 
     // ---- ícones ------------------------------------------------------

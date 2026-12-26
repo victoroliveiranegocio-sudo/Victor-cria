@@ -48,8 +48,7 @@ final class TransitionAnim {
     }
 
     static boolean enabled(MainActivity host) {
-        return Appearance.transition != Appearance.TRANS_NONE
-                && !host.animationsReduced();
+        return !host.animationsReduced();
     }
 
     static void reset(View view) {
@@ -66,7 +65,7 @@ final class TransitionAnim {
 
     /** Duração efetiva da transição (0 se desligada). */
     static long durationMs(boolean soft) {
-        float[] pose = Motion.pose(Appearance.transition, 1, soft, false);
+        float[] pose = Motion.pose(1, soft, false);
         return Motion.duration(Math.round(pose[Motion.POSE_DURATION_BASE]));
     }
 
@@ -80,7 +79,7 @@ final class TransitionAnim {
             reset(view);
             return;
         }
-        float[] pose = Motion.pose(Appearance.transition,
+        float[] pose = Motion.pose(
                 direction, soft, false);
         view.setAlpha(pose[Motion.POSE_ALPHA]);
         view.setTranslationX(host.dp(Math.round(pose[Motion.POSE_TX_DP])));
@@ -122,7 +121,7 @@ final class TransitionAnim {
             if (endAction != null) endAction.run();
             return;
         }
-        float[] pose = Motion.pose(Appearance.transition,
+        float[] pose = Motion.pose(
                 direction, soft, false);
         view.setCameraDistance(host.dp(900));
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null);

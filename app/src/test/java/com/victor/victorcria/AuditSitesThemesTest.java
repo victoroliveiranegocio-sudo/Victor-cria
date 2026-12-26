@@ -129,13 +129,16 @@ public final class AuditSitesThemesTest {
         ok(!ImportController.imageDimensionsOk(0, 100),
                 "dimensão zero recusada");
 
-        // Fundo do tema: alfas multiplicam, nunca sobrescrevem
-        eq(ThemeBackdrop.multiplyAlpha(255, 255), 255, "alfa cheio");
-        eq(ThemeBackdrop.multiplyAlpha(128, 255), 128,
-                "translucidez preservada");
-        eq(ThemeBackdrop.multiplyAlpha(255, 0), 0, "alfa zero");
-        int half = ThemeBackdrop.multiplyAlpha(128, 128);
-        ok(half >= 63 && half <= 65, "meio x meio ~ quarto");
+        // 4 UIs: valor desconhecido/antigo cai no Estilo A;
+        // gradiente do Victor desconhecido cai no padrao
+        eq(UiPalette.clampMode(99), UiPalette.UI_ESTILO_A,
+                "ui desconhecida migra p/ Estilo A");
+        eq(UiPalette.clampMode(-1), UiPalette.UI_ESTILO_A,
+                "sem ui_modo cai no Estilo A");
+        eq(VictorGradients.clampIndex(999), 0,
+                "gradiente desconhecido cai no padrao");
+        ok(VictorGradients.count() >= 9,
+                "5 gradientes do Victor + 4 paletas aprovadas");
 
         // Nome único respeita teto com sufixo
         String longName = "Tema com nome bem longo demais para caber";

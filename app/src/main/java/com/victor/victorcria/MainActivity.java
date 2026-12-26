@@ -581,7 +581,7 @@ public class MainActivity extends Activity {
      *  pose espelhada sobre a nova, revelando-a sincronizada. */
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
-        if (Appearance.transition == Appearance.TRANS_NONE || animationsReduced()) {
+        if (animationsReduced()) {
             this.contentFrame.animate().cancel();
             clearTransitionSnapshot();
             resetContentTransform();
@@ -589,7 +589,7 @@ public class MainActivity extends Activity {
             return;
         }
         final int seq = ++this.transitionSeq;
-        float[] pose = Motion.pose(Appearance.transition, direction, soft, false);
+        float[] pose = Motion.pose(direction, soft, false);
         if (pose[Motion.POSE_DURATION_BASE] <= 0f) {
             clearTransitionSnapshot();
             resetContentTransform();
@@ -606,7 +606,7 @@ public class MainActivity extends Activity {
         // quadro fantasma parado nem corte seco
         if (this.transitionSnapshot != null) {
             ImageView shot = this.transitionSnapshot;
-            float[] exitPose = Motion.pose(Appearance.transition,
+            float[] exitPose = Motion.pose(
                     -direction, soft, false);
             shot.setCameraDistance(dp(900));
             shot.animate().cancel();
@@ -1230,7 +1230,6 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public int folderColumns() {
-        if (Appearance.folderPanorama()) return 1;
         return adaptiveColumns(2, 230, TAB_LESSONS);
     }
 
@@ -2049,7 +2048,6 @@ public class MainActivity extends Activity {
         boolean willAnimate = this.lastTransitionKey != null
                 && !currentTransitionKey().equals(this.lastTransitionKey)
                 && !this.suppressNextTransition
-                && Appearance.transition != Appearance.TRANS_NONE
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
         renderNow();
@@ -2382,11 +2380,11 @@ public class MainActivity extends Activity {
      *  retida não serve, reconstrói. Dados (perfil, busca, paletas)
      *  ficam fora daqui: o refresh ao revelar atualiza no lugar. */
     String retainedSignatureCore(String extra) {
-        return Appearance.shape + "," + Appearance.iconStyle + ":"
+        return Appearance.uiMode + "," + Appearance.victorGradient
+                + "," + Appearance.iconStyle + ":"
                 + Appearance.installedIconPackId + ","
                 + Appearance.font + ":" + Appearance.installedFontId + ","
-                + Appearance.folder + ","
-                + Appearance.backdrop + "," + Appearance.backdropBlurLevel
+                + Appearance.backdropBlurLevel
                 + "," + Appearance.tabIconPercent
                 + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.SURFACE_ALT
                 + "," + Ui.ACCENT + "," + Ui.TEXT + "," + Ui.TEXT_DIM
@@ -2840,13 +2838,6 @@ public class MainActivity extends Activity {
         GlassNavBar.sync(this);
     }
 
-    void saveTheme(String bg, String surface, String accent) {
-        ThemeApplier.saveColorTheme(this, bg, surface, accent);
-        Appearance.load(this);
-        applySavedTheme();
-        applyThemePhotoBackground();
-        refreshFloatingThemeSurfaces();
-    }
 
     public android.graphics.drawable.Drawable roundedBg(int i, int i2) { return UiChrome.roundedBg(this, i, i2); }
     android.graphics.drawable.Drawable actionButtonBg(int fill, int baseRadiusDp, boolean selected) {
@@ -3186,9 +3177,6 @@ public class MainActivity extends Activity {
         SocialBrowser.showSocialBrowser(this);
     }
 
-    void showSocialMenu() {
-        SocialBrowser.showSocialMenu(this);
-    }
 
     public void showSocialPopup(final WebView webView) {
         SocialBrowser.showSocialPopup(this, webView);
@@ -3851,10 +3839,6 @@ public class MainActivity extends Activity {
         render();
     }
 
-    /** Cor personalizada: matiz, saturação e exposição, com prévia ao vivo. */
-    private void showCustomTheme() {
-        ThemeDialogs.showCustomTheme(this);
-    }
 
 
     // ---------- Tema por foto ----------

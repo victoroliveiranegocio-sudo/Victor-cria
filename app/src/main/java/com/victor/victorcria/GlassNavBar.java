@@ -5,13 +5,11 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 
-/** Navegacao da nova UI de vidro: na tela inicial o rodape
- *  Backup/Menu/Loja mora no SplashScreen; ao escolher uma
- *  aba ele recolhe e dentro das abas NAO ha rodape (nem em
- *  selecoes/submenus/site/PDF/imagem) — so o botao de
- *  3 listras no canto inferior direito, que abre os
- *  submenus da aba em uso. A casinha (texto Início) mora
- *  no fim do popup de submenus. */
+/** ☰ inferior direito em TODAS as abas e telas (visualizador,
+ *  leitor, lixeira, pasta aberta, prancheta, tela cheia):
+ *  abre a folha deslizável de vidro 3x3 com as funções da
+ *  tela. Só some na tela inicial (rodapé próprio), com a
+ *  folha aberta e dentro de site (lá o ☰ empilha sobre o ⬇). */
 final class GlassNavBar {
     private GlassNavBar() { }
 
@@ -20,17 +18,12 @@ final class GlassNavBar {
     private static boolean wasVisible = false;
     static void sync(MainActivity host) {
         if (host == null || host.root == null) return;
-        // rodape recolhido dentro das abas; 3 listras some
-        // em tela inicial, site/PDF/imagem/tela cheia,
-        // selecao/reorganizacao e com submenu aberto
-        boolean heavy = host.socialWebOpen
+        // ☰ global some só onde há ☰ próprio inferior
+        // direito (site/visualizador/leitor), na tela
+        // inicial e com a folha aberta
+        boolean hidden = host.splashShowing || host.socialWebOpen
                 || host.viewerController.open
                 || host.readerController.readerOpen
-                || host.appFullscreen || host.boardFullscreen;
-        boolean mode = host.selectionMode
-                || host.reorderImagesMode
-                || host.reorderFoldersMode;
-        boolean hidden = host.splashShowing || heavy || mode
                 || host.mainMenuOverlay != null;
         if (host.contentFrame != null
                 && host.contentFrame.getPaddingBottom() != 0) {
@@ -43,7 +36,7 @@ final class GlassNavBar {
             wasVisible = false;
             return;
         }
-        String sig = Appearance.glassMode + "|" + Ui.BG + "|"
+        String sig = Appearance.uiMode + "|" + Appearance.victorGradient + "|" + Ui.BG + "|"
                 + Ui.ACCENT + "|" + Appearance.font + "|"
                 + Appearance.installedIconPackId;
         if (stripes == null || stripes.getParent() != host.root
@@ -77,13 +70,12 @@ final class GlassNavBar {
         if (stripes != null && stripes.getParent() == host.root) {
             host.root.removeView(stripes);
         }
-        // botao de 3 listras canto inferior direito: abre
-        // os submenus da aba em uso, vidro esmaecido sem
-        // recorte nem linha de borda
+        // ☰ canto inferior direito: abre a folha 3x3 da
+        // aba em uso, tile elegante de vidro
         stripes = host.bigButton("☰", false);
         stripes.setTag("vc-stripes");
         stripes.setTextSize(26.0f);
-        stripes.setBackground(UiChrome.glassFadeBg(host));
+        stripes.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, false));
         stripes.setContentDescription("Funções desta aba");
         stripes.setOnClickListener(v -> host.showTabSubmenu());
         FrameLayout.LayoutParams lp =

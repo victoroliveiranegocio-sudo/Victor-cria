@@ -786,13 +786,21 @@ public class BackupUtil {
             if (key.startsWith("toggle_")
                     && (key.endsWith("_x") || key.endsWith("_y"))) return "f";
         } else if ("victorcria_aparencia".equals(file)) {
-            if (key.equals("shape") || key.equals("icon") || key.equals("font")
-                    || key.equals("folder") || key.equals("transition")
-                    || key.equals("preset") || key.equals("backdrop")
-                    || key.equals("splash_clock") || key.equals("backdrop_blur")
+            // ui_modo/tema_victor_gradiente: dimensão atual;
+            // chaves antigas (glass_mode/shape/folder/transition/
+            // backdrop/splash_clock/preset*) restauradas são
+            // aceitas e ignoradas na leitura (migração segura)
+            if (key.equals("ui_modo")
+                    || key.equals("tema_victor_gradiente")
+                    || key.equals("icon") || key.equals("font")
+                    || key.equals("backdrop_blur")
                     || key.equals("backdrop_blur_level")
                     || key.equals("nav_icon_percent")
                     || key.equals("tab_icon_percent")
+                    || key.equals("glass_mode") || key.equals("shape")
+                    || key.equals("folder") || key.equals("transition")
+                    || key.equals("preset") || key.equals("backdrop")
+                    || key.equals("splash_clock")
                     || key.equals("ready_theme_grading")) return "i";
             if (key.equals("font_installed_id")
                     || key.equals("preset_installed_id")
@@ -1343,11 +1351,7 @@ public class BackupUtil {
                 }
             }
         }
-        org.json.JSONArray presets = root.optJSONArray("presets");
-        if (presets != null
-                && presets.length() > ThemePack.MAX_INSTALLED_PRESETS) {
-            throw new java.io.IOException("Backup com temas demais");
-        }
+        // presets de backup antigo: ignorados (removidos na 3.48.0)
     }
 
     /** Registro de pacotes de ícones do backup: estrutura, IDs/chaves

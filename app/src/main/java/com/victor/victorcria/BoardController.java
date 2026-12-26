@@ -984,16 +984,7 @@ final class BoardController {
             exitFs.setLayoutParams(exitParams);
             exitFs.setOnClickListener(v -> { host.boardFullscreen = false; host.render(); });
             frameLayout.addView(exitFs);
-            // ☰ sempre presente, mesmo na prancheta em tela cheia
-            Button boardMenu = host.bigButton("☰", false);
-            boardMenu.setTextSize(20.0f);
-            FrameLayout.LayoutParams boardMenuLp =
-                    new FrameLayout.LayoutParams(host.dp(52), host.dp(52));
-            boardMenuLp.gravity = 53;
-            boardMenuLp.setMargins(0, host.dp(12), host.dp(72), 0);
-            boardMenu.setLayoutParams(boardMenuLp);
-            boardMenu.setOnClickListener(v -> host.showTabSubmenu());
-            frameLayout.addView(boardMenu);
+            // ☰ inferior direito global (GlassNavBar)
         }
         screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         TextView text = host.text("Um dedo move a imagem · dois dedos passeiam pela tela · pinça = zoom · alça ⤡ redimensiona · toque duplo = notas", 12.0f, Ui.TEXT_DIM, false);

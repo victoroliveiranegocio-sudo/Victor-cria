@@ -8,8 +8,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
-/** Menu unificado do ☰ (canto superior direito), por padrão em
- *  tela cheia com o mesmo desenho aprovado: cabeçalho com foto
+/** Menu unificado do ☰ inferior direito: folha de vidro
+ *  deslizável de baixo, grade 3x3 rolável; cabeçalho com foto
  *  circular sobre a capa e nome abaixo; voltar/avançar; funções e abas como
  *  botões com ícones lado a lado (ordem salva, reordenável
  *  segurando e arrastando); rodapé centralizado com data, nome do
@@ -148,7 +148,12 @@ final class MainMenuViews {
         // camada entra na transição escolhida na loja, no mesmo
         // relógio da aba; a de baixo recua na pose espelhada
         // (parcial, sem sumir) sincronizada com ela
-        TransitionAnim.applyEnter(host, frame.drawer, 1, false);
+        // folha deslizável de baixo: sobe + fade
+        frame.drawer.setAlpha(0f);
+        frame.drawer.setTranslationY(host.dp(220));
+        frame.drawer.animate().alpha(1f).translationY(0f)
+                .setDuration(dur)
+                .setInterpolator(MotionCurves.OUT).start();
         if (below != null && below.drawer != null) {
             TransitionAnim.applyExit(host, below.drawer, -1, false, null);
             below.drawer.animate().alpha(0.55f);
@@ -185,8 +190,7 @@ final class MainMenuViews {
         top.overlay.setOnTouchListener((v, e) -> true);
         long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS);
         android.view.animation.Interpolator curve =
-                MotionCurves.forKind(Math.round(Motion.pose(
-                        Appearance.transition, -1, false, false)
+                MotionCurves.forKind(Math.round(Motion.pose(-1, false, false)
                         [Motion.POSE_CURVE]));
         MenuFrame below = host.menuFrames.size() > 1
                 ? host.menuFrames.get(host.menuFrames.size() - 2) : null;
@@ -288,8 +292,13 @@ final class MainMenuViews {
                 : java.util.Collections.singletonList(top);
         for (MenuFrame f : leaving) {
             if (f.drawer == null) continue;
-            TransitionAnim.applyExit(host, f.drawer, -1, false,
-                    f == top ? finish : null);
+            f.drawer.animate().cancel();
+            f.drawer.animate().alpha(0f)
+                    .translationY(host.dp(220))
+                    .setDuration(dur)
+                    .setInterpolator(MotionCurves.IN)
+                    .withEndAction(f == top ? finish : null)
+                    .start();
         }
         // a troca de tela acontece AGORA e anima junto: retrato
         // da anterior + aba nova na transição escolhida, no
@@ -466,15 +475,13 @@ final class MainMenuViews {
         }
     }
 
-    /** Grade 2x2 rolavel dos popups quadrados: duas
-     *  colunas, celulas de altura fixa para duas fileiras
-     *  caberem na primeira vista e as seguintes aparecerem
-     *  rolando para baixo dentro do popup. */
-    private static void addGrid2x2(MainActivity host,
+    /** Grade 3x3 rolável da folha de funções: três colunas,
+     *  três fileiras visíveis e o resto rolando até o fim. */
+    private static void addGrid3x3(MainActivity host,
             LinearLayout listBox,
             java.util.List<? extends View> buttons,
             int cellHeightDp) {
-        for (int i = 0; i < buttons.size(); i += 2) {
+        for (int i = 0; i < buttons.size(); i += 3) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(0);
             LinearLayout.LayoutParams rowLp =
@@ -482,23 +489,22 @@ final class MainMenuViews {
             rowLp.bottomMargin = host.dp(
                     ButtonLayoutStandard.STACK_GAP_DP);
             row.setLayoutParams(rowLp);
-            for (int j = i; j < Math.min(i + 2, buttons.size()); j++) {
+            for (int j = i; j < Math.min(i + 3, buttons.size()); j++) {
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(
                                 0, host.dp(cellHeightDp), 1.0f);
-                if (j == i) {
+                if (j < Math.min(i + 3, buttons.size()) - 1) {
                     cell.rightMargin = host.dp(
                             ButtonLayoutStandard.ROW_GAP_DP);
                 }
                 buttons.get(j).setLayoutParams(cell);
                 row.addView(buttons.get(j));
             }
-            if (buttons.size() - i == 1) {
-                // impar: celula vazia mantem a grade alinhada
+            for (int k = buttons.size() - i; k < 3; k++) {
                 View spacer = new View(host);
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(0, 1, 1.0f);
-                cell.leftMargin = host.dp(
+                if (k > 0) cell.leftMargin = host.dp(
                         ButtonLayoutStandard.ROW_GAP_DP);
                 spacer.setLayoutParams(cell);
                 row.addView(spacer);
@@ -507,25 +513,42 @@ final class MainMenuViews {
         }
     }
 
-    /** Camada de escolha (ordenação etc.) como popup
-     *  quadrado centralizado por cima do menu, opcoes em
-     *  grade 2x2 rolavel: opção atual marcada, Voltar/
-     *  botão do celular retornam ao menu anterior;
-     *  escolher fecha a pilha e aplica na tela. */
+    /** Camada de escolha (ordenação etc.) como folha de
+     *  vidro deslizável de baixo, opções em grade 3x3
+     *  rolável: opção atual marcada, ✕/voltar descem um
+     *  nível; escolher fecha a pilha e aplica na tela. */
+
+    /** Cabeçalho da folha: título da tela + ✕ visível p/ fechar
+     *  (desce um nível, igual ao gesto de voltar). */
+    private static LinearLayout sheetHeader(MainActivity host,
+            android.widget.TextView title) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(0);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        Button close = host.chip("✕", false);
+        menuItemStyle(host, close, false);
+        close.setContentDescription("Fechar");
+        close.setOnClickListener(v -> backMenuLevel(host));
+        row.addView(close, new LinearLayout.LayoutParams(
+                host.dp(52), host.dp(52)));
+        return row;
+    }
+
     private static void showChoice(MainActivity host, MenuAction action) {
         if (host.root == null || host.mainMenuClosing) return;
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.CARD_PAD_V_DP), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
-        card.setBackground(UiChrome.popupBg(host));
-        card.setElevation(0f);
+        card.setBackground(UiChrome.sheetBg(host));
+        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(false);
         // area vazia do cartao consome o toque (nao cai no scrim)
         card.setClickable(true);
         android.widget.TextView title = host.text(
-                AppIcons.clean(action.label), 17.0f, Ui.TEXT, true);
-        card.addView(title);
+                AppIcons.clean(action.label), 20.0f, Ui.TEXT, true);
+        card.addView(sheetHeader(host, title));
         refs.add(new MenuRef(title, false, false));
         ScrollView listScroll = new ElasticScrollView(host);
         listScroll.setVerticalScrollBarEnabled(false);
@@ -536,10 +559,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int side = MenuNavigation.popupSquareSideDp(
-                screenWDp, screenHDp);
-        int cellH = MenuNavigation.popupCellHeightDp(side, 76, 24,
-                ButtonLayoutStandard.STACK_GAP_DP);
+        int cellH = 112;
         java.util.List<Button> optionButtons =
                 new java.util.ArrayList<>();
         for (int i = 0; i < action.options.length; i++) {
@@ -559,7 +579,7 @@ final class MainMenuViews {
             optionButtons.add(item);
             refs.add(new MenuRef(item, selected, false));
         }
-        addGrid2x2(host, listBox, optionButtons, cellH);
+        addGrid3x3(host, listBox, optionButtons, cellH);
         LinearLayout.LayoutParams listLp =
                 new LinearLayout.LayoutParams(-1, 0, 1.0f);
         listLp.topMargin = host.dp(8);
@@ -574,9 +594,8 @@ final class MainMenuViews {
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                host.dp(side), host.dp(side),
-                android.view.Gravity.CENTER);
-        cardLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
+                -1, host.dp(MenuNavigation.sheetHeightDp(screenHDp)),
+                android.view.Gravity.BOTTOM);
         overlay.addView(card, cardLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_CHOICE);
         frame.overlay = overlay;
@@ -706,7 +725,7 @@ final class MainMenuViews {
                         host.viewerController.image;
                 final Store.Topic shownTopic =
                         host.currentTopic;
-                a.add(MenuAction.stay("⋮  Opções da imagem",
+                a.add(MenuAction.stay("☰  Opções da imagem",
                         false, () -> host.imageOptions(
                                 shownTopic, shown,
                                 shownTopic != null)));
@@ -733,7 +752,7 @@ final class MainMenuViews {
             a.add(new MenuAction("↕  Reorganizar imagens", host.reorderImagesMode, () -> {
                 if (host.reorderImagesMode) host.finishReorder(); else host.enterImageReorder(topic);
             }));
-            a.add(MenuAction.stay("⋮  Opções da pasta", false, () -> host.folderOptions(topic)));
+            a.add(MenuAction.stay("☰  Opções da pasta", false, () -> host.folderOptions(topic)));
         // sem acao voltar: gesto nativo
             return a;
         }
@@ -792,7 +811,7 @@ final class MainMenuViews {
                             () -> { host.boardFullscreen = !host.boardFullscreen; host.render(); }));
                     a.add(new MenuAction("🔃  Rodar para paisagem",
                             host.boardLandscape, host::toggleBoardLandscape));
-                    a.add(MenuAction.stay("⋮  Opções da prancheta", false, () -> host.boardOptions(board)));
+                    a.add(MenuAction.stay("☰  Opções da prancheta", false, () -> host.boardOptions(board)));
                 }
                 a.add(MenuAction.stay("＋  Nova prancheta", false, () -> host.promptName("Nova prancheta", "",
                         name -> host.openBoard(host.store.addBoard(name)))));
@@ -877,27 +896,17 @@ final class MainMenuViews {
                 a.add(new MenuAction("🌐  Sites salvos no Perfil", false,
                         () -> goTab(host, MainActivity.TAB_PROFILE)));
                 break;
-            case 11: // Loja de temas: funções em submenus
-                a.add(new MenuAction("🌓  Modo claro / noturno", false,
-                        () -> ThemeStore.openSection(host, "modo")));
-                a.add(new MenuAction("🎨  Cores do app", false,
-                        () -> ThemeStore.openSection(host, "cores")));
-                a.add(new MenuAction("Forma dos botões e cartões", false,
-                        () -> ThemeStore.openSection(host, "dim-0")));
-                a.add(new MenuAction("Ícones", false,
-                        () -> ThemeStore.openSection(host, "dim-1")));
-                a.add(new MenuAction("Fonte", false,
-                        () -> ThemeStore.openSection(host, "dim-2")));
-                a.add(new MenuAction("Pastas", false,
-                        () -> ThemeStore.openSection(host, "dim-3")));
-                a.add(new MenuAction("Transição de telas", false,
-                        () -> ThemeStore.openSection(host, "dim-4")));
+            case 11: // Loja de temas
+                a.add(new MenuAction("🎨  Interface e Temas do Victor", false,
+                        () -> ThemeStore.openSection(host, "ui")));
                 a.add(new MenuAction("🖼️  Fundo da tela", false,
-                        () -> ThemeStore.openSection(host, "dim-5")));
+                        () -> ThemeStore.openSection(host, "fundo")));
                 a.add(new MenuAction("✨  Geração por IA", false,
                         () -> ThemeStore.openSection(host, "geracao-ia")));
-                a.add(new MenuAction("Tela de início", false,
-                        () -> ThemeStore.openSection(host, "dim-6")));
+                a.add(new MenuAction("Ícones", false,
+                        () -> ThemeStore.openSection(host, "dim-0")));
+                a.add(new MenuAction("Fonte", false,
+                        () -> ThemeStore.openSection(host, "dim-1")));
                 a.add(new MenuAction("🎚️  Tamanho dos ícones", false,
                         () -> ThemeStore.openSection(host,
                                 "tamanho-icones")));
@@ -943,7 +952,7 @@ final class MainMenuViews {
      *  o desfoque. Selecionado se marca por negrito + cor de destaque
      *  adaptada, não por faixa colorida atrás. */
     private static void menuItemStyle(MainActivity host, Button item, boolean selected) {
-        item.setBackground(UiChrome.iconOnlyBg());
+        item.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP, selected));
         item.setElevation(0f);
         item.setStateListAnimator(null);
         item.setSelected(selected);
@@ -1037,18 +1046,13 @@ final class MainMenuViews {
     }
 
 
-    /** Menu do ☰/⋮ flutuante: popup quadrado centralizado
-     *  com o fundo desfocado atrás, funcoes em grade 2x2
-     *  rolavel, e SÓ os submenus da tela em uso —
-     *  sem cascata de ícones das outras abas (removida a
-     *  pedido dele: trocar de aba é pela tela inicial, e o
-     *  retorno a ela é a casinha no fim deste popup ou o
-     *  gesto/botão nativo de retorno).
-     *  O popup só fecha pelo gesto/botão nativo de retorno
-     *  (Xiaomi/POCO/Redmi), um nível por vez — tocar fora não
-     *  fecha e não há botão de voltar. Sem caixas
-     *  nem bordas: só ícone e nome resumido (o fio de luz
-     *  só existe no estilo vidro fosco escolhido na loja). */
+    /** Menu do ☰ inferior direito: folha de vidro
+     *  deslizável de baixo sobre o fundo desfocado,
+     *  funções em grade 3x3 rolável, título da tela, ✕
+     *  visível e botão Início — e SÓ os submenus da tela
+     *  em uso, sem cascata das outras abas. Tocar fora não
+     *  fecha; ✕/gesto de retorno descem um nível por vez.
+     *  Ícone cartoon sobre tile elegante de vidro. */
     static void showTabSubmenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
         // desfoque ja no primeiro quadro: captura barata
@@ -1059,27 +1063,23 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // popup quadrado centralizado: grade 2x2 visivel e
-        // as funcoes seguintes rolando para baixo dentro
-        // dele, sem a janela alta de antes
-        int side = MenuNavigation.popupSquareSideDp(
-                screenWDp, screenHDp);
-        int cellH = MenuNavigation.popupCellHeightDp(side, 84, 72,
-                ButtonLayoutStandard.STACK_GAP_DP);
+        // folha 3x3: três fileiras visíveis e as funções
+        // seguintes rolando para baixo dentro dela
+        int cellH = 112;
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),
                 host.dp(12), host.dp(Design.SPACE_M));
-        card.setBackground(UiChrome.popupBg(host));
-        card.setElevation(0f);
+        card.setBackground(UiChrome.sheetBg(host));
+        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(false);
         card.setClickable(true);
         // --- submenus da tela em uso (sem cascata) ---
         LinearLayout right = new LinearLayout(host);
         right.setOrientation(1);
         android.widget.TextView title = host.text(
-                currentScreenName(host), 17.0f, Ui.TEXT, true);
-        right.addView(title);
+                currentScreenName(host), 22.0f, Ui.TEXT, true);
+        right.addView(sheetHeader(host, title));
         android.widget.TextView sub = host.text(
                 "Funções desta aba", 11.0f, Ui.TEXT_DIM, false);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
@@ -1093,7 +1093,7 @@ final class MainMenuViews {
         listScroll.addView(listBox);
         right.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         card.addView(right, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        // fim do popup: casinha no canto inferior direito
+        // fim da folha: Início no canto inferior direito
         // (onde ficava, abaixo da antiga seta). Sem botao de
         // voltar nem toque fora: sair e pelo gesto/botao
         // nativo de retorno, um nivel por vez.
@@ -1107,7 +1107,7 @@ final class MainMenuViews {
         footStack.setGravity(android.view.Gravity.END);
         // sem seta de voltar: gesto nativo fecha um nivel;
         // casinha fica no canto inferior direito do popup
-        // popup com icone grande sem caixinha: casinha vira Início
+        // botão Início sobre tile de vidro
         Button home = host.chip("Início", false);
         menuItemStyle(host, home, false);
         home.setContentDescription("Voltar à tela inicial");
@@ -1142,11 +1142,10 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { });
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        // quadrado centralizado sobre o conteudo desfocado
+        // folha deslizável de baixo sobre o conteúdo desfocado
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                host.dp(side), host.dp(side),
-                android.view.Gravity.CENTER);
-        cardLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
+                -1, host.dp(MenuNavigation.sheetHeightDp(screenHDp)),
+                android.view.Gravity.BOTTOM);
         overlay.addView(card, cardLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_SUBMENU);
         frame.overlay = overlay;
@@ -1180,7 +1179,7 @@ final class MainMenuViews {
                 actionButtons.add(item);
                 refs.add(new MenuRef(item, action.selected, false));
             }
-            addGrid2x2(host, listBox, actionButtons, cellH);
+            addGrid3x3(host, listBox, actionButtons, cellH);
             adaptMenuItems(host, refs);
         };
         refresh[0].run();
@@ -1222,16 +1221,16 @@ final class MainMenuViews {
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(18), host.dp(18), host.dp(18), host.dp(Design.SPACE_L));
-        // popup quadrado centralizado, igual ao submenu:
-        // abas/funcoes em grade 2x2 rolando por dentro
-        drawer.setBackground(UiChrome.popupBg(host));
-        drawer.setElevation(0f);
+        // folha deslizável de baixo, igual ao submenu:
+        // abas/funções em grade 3x3 rolando por dentro
+        drawer.setBackground(UiChrome.sheetBg(host));
+        drawer.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         drawer.setClipToOutline(false);
         // area vazia da gaveta consome o toque: nao cai no scrim
         // (no menu-base isso abria a confirmacao de saida)
         drawer.setClickable(true);
         String version = appVersion(host);
-        // popup com icones grandes sem caixinha: sem capa/foto no
+        // folha com ícones grandes sobre tile: sem capa/foto no
         // cabecalho, so o nome
         android.widget.TextView whoName = host.text(
                 host.store.profileName == null || host.store.profileName.trim().isEmpty()
@@ -1257,9 +1256,15 @@ final class MainMenuViews {
         navTitle.setGravity(android.view.Gravity.CENTER);
         final Button fwdBtn = host.chip("Avançar ›", false);
         menuItemStyle(host, fwdBtn, false);
+        final Button closeBtn = host.chip("✕", false);
+        menuItemStyle(host, closeBtn, false);
+        closeBtn.setContentDescription("Fechar");
+        closeBtn.setOnClickListener(v -> backMenuLevel(host));
+        navRow.addView(closeBtn, new LinearLayout.LayoutParams(-2, host.touchDp(44)));
         navRow.addView(navTitle, new LinearLayout.LayoutParams(0, -2, 1.0f));
         navRow.addView(fwdBtn, new LinearLayout.LayoutParams(-2, host.touchDp(44)));
         drawer.addView(navRow);
+        menuRefs.add(new MenuRef(closeBtn, false, false));
         menuRefs.add(new MenuRef(navTitle, false, false));
         menuRefs.add(new MenuRef(fwdBtn, false, false));
         ScrollView drawerScroll = new ElasticScrollView(host);
@@ -1282,10 +1287,10 @@ final class MainMenuViews {
             all.addAll(pageRefs);
             adaptMenuItems(host, all);
         };
-        // grade 2x2 rolavel, mesma do submenu/escolha
+        // grade 3x3 rolável, mesma do submenu/escolha
         java.util.function.BiConsumer<java.util.List<? extends View>, Integer> addGrid =
                 (buttons, minHeightDp) ->
-                        addGrid2x2(host, listBox, buttons, minHeightDp);
+                        addGrid3x3(host, listBox, buttons, minHeightDp);
         renderPage[0] = () -> {
             // refs da pagina anterior saem junto com as vistas:
             // menuRefs nao cresce a cada troca de pagina
@@ -1430,10 +1435,10 @@ final class MainMenuViews {
                                 View other = buttons.get(p2);
                                 other.animate().cancel();
                                 other.animate()
-                                        .translationX(((previewPos % 2)
-                                                - (p2 % 2)) * cellW)
-                                        .translationY(((previewPos / 2)
-                                                - (p2 / 2)) * cellH)
+                                        .translationX(((previewPos % 3)
+                                                - (p2 % 3)) * cellW)
+                                        .translationY(((previewPos / 3)
+                                                - (p2 / 3)) * cellH)
                                         .setDuration(Motion.duration(320L))
                                         .setInterpolator(MotionCurves.OUT)
                                         .start();
@@ -1472,7 +1477,7 @@ final class MainMenuViews {
                                 float cellH = cell.getHeight()
                                         + host.dp(ButtonLayoutStandard.STACK_GAP_DP);
                                 int target = MenuNavigation.gridTarget(
-                                        myPos, order.size(), 2,
+                                        myPos, order.size(), 3,
                                         dx, dy, cellW, cellH);
                                 if (target != liveTarget) {
                                     liveTarget = target;
@@ -1494,10 +1499,10 @@ final class MainMenuViews {
                                             + host.dp(ButtonLayoutStandard.ROW_GAP_DP);
                                     float cellH = cell.getHeight()
                                             + host.dp(ButtonLayoutStandard.STACK_GAP_DP);
-                                    float settleX = ((target % 2)
-                                            - (myPos % 2)) * cellW;
-                                    float settleY = ((target / 2)
-                                            - (myPos / 2)) * cellH;
+                                    float settleX = ((target % 3)
+                                            - (myPos % 3)) * cellW;
+                                    float settleY = ((target / 3)
+                                            - (myPos / 3)) * cellH;
                                     cell.animate().cancel();
                                     cell.animate()
                                             .translationX(settleX)
@@ -1575,6 +1580,17 @@ final class MainMenuViews {
         footer.addView(footerDate);
         footer.addView(footerName);
         footer.addView(footerVersion);
+        Button homeBtn = host.chip("Início", false);
+        menuItemStyle(host, homeBtn, false);
+        homeBtn.setContentDescription("Voltar à tela inicial");
+        homeBtn.setOnClickListener(v -> closeMainMenuAnimated(host,
+                () -> host.showStartHubBase()));
+        LinearLayout.LayoutParams homeLp2 = new LinearLayout.LayoutParams(
+                -2, host.touchDp(52));
+        homeLp2.gravity = android.view.Gravity.END;
+        homeLp2.topMargin = host.dp(8);
+        drawer.addView(homeBtn, homeLp2);
+        menuRefs.add(new MenuRef(homeBtn, false, false));
         drawer.addView(footer);
         menuRefs.add(new MenuRef(footerDate, false, true));
         menuRefs.add(new MenuRef(footerName, false, false));
@@ -1610,11 +1626,10 @@ final class MainMenuViews {
         int screenHDp2 = Math.round(host.getResources()
                 .getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int drawerSide = MenuNavigation.popupSquareSideDp(
-                screenWDp2, screenHDp2);
         FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
-                host.dp(drawerSide), host.dp(drawerSide),
-                android.view.Gravity.CENTER);
+                -1, Math.round(host.getResources()
+                        .getDisplayMetrics().heightPixels * 0.86f),
+                android.view.Gravity.BOTTOM);
         overlay.addView(drawer, drawerLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_MAIN);
         frame.overlay = overlay;

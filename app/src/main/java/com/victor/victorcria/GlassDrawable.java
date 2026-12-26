@@ -1,0 +1,206 @@
+package com.victor.victorcria;
+
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+
+/** Vidro de verdade (glassmorphism das referências do Victor):
+ *  superfície fosca translúcida tingida pela UI/gradiente ativo,
+ *  borda clara fina de vidro (1dp), brilho superior sutil,
+ *  glow por baixo nos tons do gradiente e sombra macia.
+ *  Um desenho só p/ tile de ícone, cartão, folha deslizável e
+ *  fundo de tela (glow vivo topo/base, centro calmo).
+ *  Assado em bitmap com cache: rolar não redesenha gradiente. */
+final class GlassDrawable extends Drawable {
+    static final int TILE = 0;   // tile elegante do ícone
+    static final int CARD = 1;   // cartão/popup de vidro
+    static final int SHEET = 2;  // folha: cantos de cima generosos
+    static final int SCREEN = 3; // fundo: glow topo/base, centro calmo
+
+    private final int mode;
+    private final float radiusPx;
+    private final int base;
+    private final int alphaScale;
+    private final boolean selected;
+    private int alpha = 255;
+    private final Paint blit = new Paint(
+            Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+    private static final java.util.LinkedHashMap<Long,
+            android.graphics.Bitmap> CACHE =
+            new java.util.LinkedHashMap<Long,
+                    android.graphics.Bitmap>(32, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(
+                        java.util.Map.Entry<Long,
+                                android.graphics.Bitmap> e) {
+                    return size() > 64;
+                }
+            };
+
+    GlassDrawable(int mode, float radiusPx, int base, int alphaScale,
+                  boolean selected) {
+        this.mode = mode;
+        this.radiusPx = radiusPx;
+        this.base = base;
+        this.alphaScale = Math.max(0, Math.min(255, alphaScale));
+        this.selected = selected;
+    }
+
+    @Override public void draw(Canvas canvas) {
+        Rect b = getBounds();
+        if (b.width() <= 0 || b.height() <= 0) return;
+        int bakeW = bakeDim(b.width());
+        int bakeH = bakeDim(b.height());
+        long key = bakeW * 1000003L + bakeH;
+        key = key * 31L + mode;
+        key = key * 1000003L + base;
+        key = key * 31L + alphaScale;
+        key = key * 31L + (selected ? 1 : 0);
+        key = key * 31L + Ui.GLOW_A;
+        key = key * 31L + Ui.GLOW_B;
+        key = key * 31L + Ui.BG;
+        key = key * 31L + Math.round(radiusPx * bakeW
+                / Math.max(1, b.width()));
+        android.graphics.Bitmap bmp;
+        synchronized (CACHE) { bmp = CACHE.get(key); }
+        if (bmp == null || bmp.isRecycled()) {
+            bmp = android.graphics.Bitmap.createBitmap(bakeW, bakeH,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            drawContent(new Canvas(bmp), bakeW, bakeH,
+                    radiusPx * bakeW / Math.max(1, b.width()));
+            synchronized (CACHE) { CACHE.put(key, bmp); }
+        }
+        blit.setAlpha(alpha);
+        canvas.drawBitmap(bmp, null, b, blit);
+    }
+
+    static int bakeDim(int dim) {
+        int capped = Math.min(dim, 512);
+        return Math.max(32, ((capped + 31) / 32) * 32);
+    }
+
+    private Path shapePath(float w, float h, float r, float inset) {
+        RectF rect = new RectF(inset, inset, w - inset, h - inset);
+        Path path = new Path();
+        if (mode == SHEET) {
+            float[] radii = {r, r, r, r, 0, 0, 0, 0};
+            path.addRoundRect(rect, radii, Path.Direction.CW);
+        } else if (mode == SCREEN) {
+            path.addRect(rect, Path.Direction.CW);
+        } else {
+            float rr = Math.min(r, Math.min(w, h) / 2f);
+            path.addRoundRect(rect, rr, rr, Path.Direction.CW);
+        }
+        return path;
+    }
+
+    private void drawContent(Canvas canvas, int w, int h, float r) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (mode == SCREEN) {
+            // centro calmo da UI + brilho vivo topo/base do
+            // gradiente do Victor (desenho das imagens dele)
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ColorUtil.withAlpha(Ui.BG, alphaScale));
+            canvas.drawRect(0, 0, w, h, paint);
+            float glowAlpha = Ui.LIGHT ? 0.35f : 0.85f;
+            paint.setShader(new RadialGradient(w * 0.18f, -h * 0.08f,
+                    Math.max(w, h) * 0.75f,
+                    new int[]{ColorUtil.withAlpha(Ui.GLOW_A,
+                                    Math.round(150 * glowAlpha)),
+                            ColorUtil.withAlpha(Ui.GLOW_A, 0)},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, paint);
+            paint.setShader(new RadialGradient(w * 0.85f, h * 1.05f,
+                    Math.max(w, h) * 0.80f,
+                    new int[]{ColorUtil.withAlpha(Ui.GLOW_B,
+                                    Math.round(150 * glowAlpha)),
+                            ColorUtil.withAlpha(Ui.GLOW_B, 0)},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, paint);
+            paint.setShader(null);
+            return;
+        }
+        float inset = Math.max(1f, w * 0.012f);
+        Path shape = shapePath(w, h, r, inset);
+        // sombra macia por baixo (tile/cartão flutuante)
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(ColorUtil.withAlpha(0xFF000000,
+                Ui.LIGHT ? 36 : 90));
+        canvas.save();
+        canvas.translate(0, Math.max(2f, h * 0.025f));
+        canvas.drawPath(shape, paint);
+        canvas.restore();
+        // corpo de vidro fosco translúcido tingido
+        int top = ColorUtil.blend(base,
+                Ui.LIGHT ? 0xFFFFFFFF : Ui.GLOW_A,
+                Ui.LIGHT ? 0.35f : 0.16f);
+        int bottom = ColorUtil.blend(base,
+                Ui.LIGHT ? Ui.GLOW_B : 0xFF000000,
+                Ui.LIGHT ? 0.10f : 0.22f);
+        if (selected) {
+            top = ColorUtil.blend(top, Ui.ACCENT, 0.28f);
+            bottom = ColorUtil.blend(bottom, Ui.ACCENT, 0.18f);
+        }
+        int bodyAlpha = mode == TILE
+                ? Math.min(alphaScale, Ui.LIGHT ? 205 : 190)
+                : alphaScale;
+        paint.setShader(new LinearGradient(0, 0, w * 0.35f, h,
+                new int[]{ColorUtil.withAlpha(top, bodyAlpha),
+                        ColorUtil.withAlpha(base, bodyAlpha),
+                        ColorUtil.withAlpha(bottom, bodyAlpha)},
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawPath(shape, paint);
+        paint.setShader(null);
+        // glow por baixo nos tons do gradiente (tile/ícone)
+        canvas.save();
+        canvas.clipPath(shape);
+        paint.setShader(new RadialGradient(w * 0.5f, h * 1.08f,
+                Math.max(w, h) * 0.85f,
+                new int[]{ColorUtil.withAlpha(Ui.GRADIENT_B,
+                                selected ? 120 : 72),
+                        ColorUtil.withAlpha(Ui.GRADIENT_B, 0)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, paint);
+        paint.setShader(null);
+        // brilho superior sutil do vidro
+        paint.setShader(new LinearGradient(0, 0, 0, h * 0.42f,
+                new int[]{ColorUtil.withAlpha(0xFFFFFFFF,
+                                Ui.LIGHT ? 90 : 52),
+                        ColorUtil.withAlpha(0xFFFFFFFF, 0)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h * 0.42f, paint);
+        paint.setShader(null);
+        canvas.restore();
+        // borda clara fina de vidro (1dp aprox. no bake)
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1f, w / 360f));
+        int border = selected ? Ui.ACCENT
+                : (Ui.LIGHT ? 0xFFFFFFFF : 0xFFFFFFFF);
+        paint.setColor(ColorUtil.withAlpha(border,
+                Design.glassBorderAlpha(Ui.LIGHT)
+                        + (selected ? 60 : 0)));
+        canvas.drawPath(shape, paint);
+    }
+
+    @Override public void setAlpha(int alpha) {
+        this.alpha = Math.max(0, Math.min(255, alpha));
+        invalidateSelf();
+    }
+
+    @Override public void setColorFilter(
+            android.graphics.ColorFilter colorFilter) {
+        blit.setColorFilter(colorFilter);
+        invalidateSelf();
+    }
+
+    @Override public int getOpacity() {
+        return PixelFormat.TRANSLUCENT;
+    }
+}

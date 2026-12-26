@@ -41,14 +41,12 @@ public final class IconStylesTest {
                 "um só estilo pré-instalado");
         check(appearance.contains("iconStyle = ICON_CURRENT; // legado"),
                 "valor antigo migra para o único");
-        check(pack.contains("!in(icon, 0, 13)"),
-                "tema instalável antigo continua aceito");
-        check(pack.contains("p.icon = 0; // legado"),
-                "tema instalável normaliza para o único");
-        check(installed.contains("p.icon > 13"),
-                "registro instalado antigo continua aceito");
-        check(!installed.contains("static void applyPreset"),
-                "tema instalado nao aplica mais (UI vidro)");
+        check(!pack.contains("class Parsed"),
+                "preset de tema removido da raiz");
+        check(!installed.contains("InstalledPreset"),
+                "preset instalado removido; fontes continuam");
+        check(installed.contains("installFontsFromZip"),
+                "zip instala fontes de verdade");
 
         // loja: um chip embutido, nenhum estilo repetido listado
         check(store.contains("\"VICTOR CRIA (desenho próprio)\""),
@@ -87,13 +85,11 @@ public final class IconStylesTest {
                 "pacote instalado continua mandando no glifo");
         check(appearance.contains("icon_pack_installed_id"),
                 "pacote em uso persistido independente");
-        int at = appearance.indexOf("static void setDimension");
-        String body = appearance.substring(at,
-                appearance.indexOf("setBackdropBlurLevel", at));
-        check(body.contains("case 1: iconStyle = clamp(value, 0, ICON_MAX)"),
-                "dim 1 só aceita o único estilo");
-        check(main.contains("Appearance.shape + \",\" + Appearance.iconStyle"),
-                "trocar ícone invalida telas retidas (re-render)");
+        check(appearance.contains("ui_modo"), "dimensão única de UI");
+        check(appearance.contains("tema_victor_gradiente"),
+                "tema do Victor persistido");
+        check(main.contains("Appearance.uiMode + \",\" + Appearance.victorGradient"),
+                "trocar UI/tema invalida telas retidas (re-render)");
 
         System.out.println("IconStylesTest ok (" + checks + " checks)");
     }

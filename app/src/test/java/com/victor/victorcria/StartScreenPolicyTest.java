@@ -82,14 +82,14 @@ public final class StartScreenPolicyTest {
                 "backup com painel aberto vira submenus");
         ok(StartScreenPolicy.clampTab(11, 12, 6) == 11, "aba valida");
         ok(StartScreenPolicy.clampTab(99, 12, 6) == 6, "aba invalida cai no perfil");
-        // celula do painel cabe inteira: 6 fileiras + respiros
-        // dentro do painel, sem cortar Historico de links
+        // celula do painel cabe inteira: grade 3 colunas,
+        // 4 fileiras + respiros dentro do painel
         for (int screen : new int[]{720, 800, 820, 900}) {
             for (boolean chip : new boolean[]{false, true}) {
                 int cell = StartScreenPolicy.panelCellHeightDp(
-                        screen, 6, chip, 70);
+                        screen, 4, chip, 70);
                 int total = 24 + 54 + 76 + (chip ? 56 : 0)
-                        + 6 * cell + 5 * 10;
+                        + 4 * cell + 3 * 10;
                 ok(total <= Math.round(screen * 0.93f) + 6,
                         "grade cabe no painel em " + screen + "dp");
                 ok(cell >= 68, "celula com altura de verdade");
@@ -142,13 +142,13 @@ public final class StartScreenPolicyTest {
         // painel no teto do slider: celula cresce com o icone,
         // sem cortar; no padrao cabe inteiro sem rolar
         int cellMax = StartScreenPolicy.panelCellHeightDp(
-                800, 6, true, VisualTuning.ICON_MAX_PERCENT);
+                800, 4, true, VisualTuning.ICON_MAX_PERCENT);
         ok(cellMax >= Design.iconDp(true, false, true,
                 VisualTuning.ICON_MAX_PERCENT) + 16,
                 "celula do painel acompanha icone no teto");
-        ok(StartScreenPolicy.panelCellHeightDp(800, 6, true)
-                <= 92, "celula padrao cabe no painel");
-        ok(StartScreenPolicy.panelCellHeightDp(720, 6, true)
+        ok(StartScreenPolicy.panelCellHeightDp(800, 4, true)
+                >= 92, "celula 3 colunas com icone+rotulo embaixo");
+        ok(StartScreenPolicy.panelCellHeightDp(720, 4, true)
                 >= Design.iconDp(true, false, true,
                         VisualTuning.ICON_DEFAULT_PERCENT) + 16,
                 "tela baixa rola em vez de cortar o icone");

@@ -33,7 +33,10 @@ public final class DesignTest {
         eq("margem lateral do pacote", 16, Design.PAGE_PAD_DP);
         eq("cartao medio do pacote", 22, Design.CARD_MEDIUM_DP);
         eq("cartao grande do pacote", 28, Design.CARD_LARGE_DP);
-        eq("popup do pacote", 26, Design.POPUP_RADIUS_DP);
+        eq("popup/folha vidro generoso", 30, Design.POPUP_RADIUS_DP);
+        eq("folha 3x3 raio", 32, Design.SHEET_RADIUS_DP);
+        eq("tile elegante raio", 24, Design.TILE_RADIUS_DP);
+        eq("grade de funcoes 3 colunas", 3, Design.FUNCTION_GRID_COLUMNS);
         ok("suave um degrau abaixo",
                 Design.radiusTierDown(18) < Design.radiusTier(18)
                         && Design.radiusTierDown(18) >= Design.RADIUS_S);
@@ -65,11 +68,11 @@ public final class DesignTest {
         // superfícies e ícones calmos
         ok("gradiente suave", Design.surfaceDepth(false) < 0.04f
                 && Design.surfaceDepth(true) < 0.04f);
-        ok("separacao por tom sem borda",
+        ok("vidro com profundidade",
                 Design.surfaceDepth(false) > 0.03f
                 && Design.surfaceDepth(true) > 0.025f);
-        ok("sem sombra-borda", Design.FLOAT_ELEVATION_DP == 0);
-        ok("botao de acao solto sem caixa", Design.LOOSE_ACTION_BUTTON);
+        ok("sombra suave de vidro", Design.FLOAT_ELEVATION_DP == 6);
+        ok("tile elegante, sem botao solto", !Design.LOOSE_ACTION_BUTTON);
         ok("ícone com respiro óptico", Design.ICON_OPTICAL_SCALE < 1.30f
                 && Design.ICON_OPTICAL_SCALE > 1.0f);
         // ícones grandes: mandam na célula, sem sobrar mais
@@ -111,17 +114,15 @@ public final class DesignTest {
                         >= Design.ICON_CHIP_SELECTED_DP
                         + 2 * ButtonLayoutStandard.CHIP_PAD_V_DP);
 
-        // bordas: nenhuma, em botão de ação, ícone, submenu
-        // ou diálogo — separação só por tom/sombra/desfoque
-        eq("botão de ação sem contorno", 0,
+        // borda clara fina de vidro (1dp) em acao/icone/folha
+        eq("botao de acao borda de vidro", 1,
                 Design.actionBorderDp(false));
-        eq("ícone sem borda", 0, Design.actionBorderDp(true));
-        eq("constante ícone sem borda", 0, Design.ICON_BORDER_DP);
-        eq("constante ação sem borda", 0, Design.ACTION_BORDER_DP);
-        eq("alfa de borda selecionado zero", 0,
-                Design.actionBorderAlpha(true));
-        eq("alfa de borda comum zero", 0,
-                Design.actionBorderAlpha(false));
+        eq("icone borda de vidro", 1, Design.actionBorderDp(true));
+        eq("constante icone borda", 1, Design.ICON_BORDER_DP);
+        eq("constante acao borda", 1, Design.ACTION_BORDER_DP);
+        ok("alfa de borda adaptativo visivel",
+                Design.actionBorderAlpha(true) > 0
+                && Design.actionBorderAlpha(false) > 0);
 
         System.out.println("DesignTest: " + checks + " checagens ok");
     }

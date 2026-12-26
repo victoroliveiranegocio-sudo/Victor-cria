@@ -655,8 +655,8 @@ final class ViewerController {
         bigButton2.setVisibility(8);
         notesButton = bigButton2;
         linearLayout.addView(bigButton2);
-        // sem ☰ no topo: o único botão é o ⋮ do canto
-        // inferior direito (abaixo), mesmo desenho do feed
+        // sem botão no topo: o único é o ☰ do canto
+        // inferior direito (abaixo), tile de vidro
         // sem fechar/voltar: gesto nativo fecha o visualizador
         frameLayout.addView(linearLayout);
         topBar = linearLayout;
@@ -671,12 +671,13 @@ final class ViewerController {
                 host.dp(16));
         frameLayout.addView(text2, layoutParams5);
         hint = text2;
-        // único ⋮ no canto inferior direito: com a imagem
+        // único ☰ no canto inferior direito: com a imagem
         // aberta ele abre as opções DA IMAGEM (o mesmo botão
         // do feed abre as opções da aba sem imagem aberta)
-        Button dots = host.bigButton("⋮", false);
+        Button dots = host.bigButton("☰", false);
         dots.setTextSize(26.0f);
-        dots.setContentDescription("Opções da imagem");
+        dots.setContentDescription("Funções da imagem");
+        dots.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, false));
         FrameLayout.LayoutParams dotsLp =
                 new FrameLayout.LayoutParams(host.dp(60),
                         host.dp(60),

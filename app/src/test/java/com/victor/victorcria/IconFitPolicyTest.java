@@ -22,12 +22,10 @@ public final class IconFitPolicyTest {
         // na casinha do popup sem vazar
         int sel220 = Design.navIconDp(true, 220);
         eq("menu selecionado 220", 158, sel220);
-        ok("popup quadrado nao passa da tela",
-                MenuNavigation.popupSquareSideDp(360, 800) <= 360 - 16);
-        eq("popup quadrado padrao", 336,
-                MenuNavigation.popupSquareSideDp(360, 800));
-        ok("popup quadrado na tela estreita",
-                MenuNavigation.popupSquareSideDp(280, 600) <= 280 - 16);
+        ok("folha 3x3 nao passa da tela",
+                MenuNavigation.sheetHeightDp(800) <= 800 - 16);
+        eq("celula de funcao 3x3", 112,
+                MenuNavigation.functionCellHeightDp());
         // regra geral de encaixe
         eq("fit limita pela largura", 84,
                 IconFitPolicy.fitDp(158, 100, 200, 8));

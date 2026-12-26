@@ -281,7 +281,7 @@ final class BackupRestore {
             android.content.SharedPreferences ap = host.getSharedPreferences(
                     "victorcria_aparencia", android.content.Context.MODE_PRIVATE);
             for (String key : new String[]{"font_installed_id",
-                    "preset_installed_id", "icon_pack_installed_id"}) {
+                    "icon_pack_installed_id"}) {
                 String v = ap.getString(key, "");
                 if (v != null && !v.trim().isEmpty()) return false;
             }

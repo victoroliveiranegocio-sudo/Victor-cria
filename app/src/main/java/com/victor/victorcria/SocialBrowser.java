@@ -627,7 +627,7 @@ final class SocialBrowser {
         frame.addView(progressBar, new FrameLayout.LayoutParams(-1, host.dp(3), android.view.Gravity.TOP));
         // ☰ menu unificado (funções do site + abas do app)
         Button menu = host.chip("☰", true);
-        UiChrome.refreshIconBg(host, menu, 0xFFFFFFFF); // sobre a página: glifo escuro, sem caixa
+        menu.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, true));
         menu.setTextSize(20.0f);
         FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         menuLp.setMargins(0, 0, host.dp(12), host.dp(80));
@@ -636,7 +636,7 @@ final class SocialBrowser {
         frame.addView(menu);
         // ⬇ download
         Button dl = host.chip("⬇", true);
-        UiChrome.refreshIconBg(host, dl, 0xFFFFFFFF);
+        dl.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, false));
         dl.setTextSize(20.0f);
         FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         dlLp.setMargins(0, 0, host.dp(12), host.dp(16));
@@ -713,28 +713,6 @@ final class SocialBrowser {
         if (host.socialPopupOverlay == null) {
             host.socialWebView.post(() -> host.socialWebView.requestFocus());
         }
-    }
-
-    /** ☰ do navegador de sites: recarregar, abrir fora e grade (voltar e pelo gesto nativo). */
-    static void showSocialMenu(MainActivity host) {
-        String[] opts = {"⟳  Recarregar", "↗  Abrir no navegador", "▦  Grade (quantidade de colunas)"};
-        LinearLayout titleBox = new LinearLayout(host);
-        titleBox.setOrientation(0);
-        titleBox.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        titleBox.setPadding(host.dp(20), host.dp(16), host.dp(20), host.dp(4));
-        titleBox.addView(SiteFavicons.badgeView(host, host.socialWebHomeUrl,
-                host.socialWebName, 36));
-        TextView titleText = host.text(
-                host.socialWebName == null ? "Site" : host.socialWebName,
-                18.0f, Ui.TEXT, true);
-        titleText.setPadding(host.dp(12), 0, 0, 0);
-        titleBox.addView(titleText);
-        host.themedDialog().setCustomTitle(titleBox)
-            .setItems(opts, (d, w) -> {
-                if (w == 0) reloadSocial(host);
-                else if (w == 1) openSocialOutside(host);
-                else toggleDenseGrid(host);
-            }).show();
     }
 
     /* JADX INFO: Access modifiers changed from: private */
