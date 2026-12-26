@@ -156,7 +156,7 @@ check "cabecalho sem gradiente morto duplicado" "headerFadeBg" UiChrome.java
 check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
 must "cabeçalho sobreposto ao conteúdo rolável" "HeaderScreenLayout" UiChrome.java
 must "conteúdo esmaece sob o cabeçalho (alpha real)" "esmaecendo de verdade" HeaderScreenLayout.java
-must "gradiente do cabeçalho até transparente total" "totalmente transparente na borda" UiChrome.java
+must "gradiente do cabeçalho até transparente total" "applyTopFade(scrollable)" HeaderScreenLayout.java
 must "pilha do cabeçalho sem auto-adição (crash abertura)" "super.addView(stack, -1," HeaderScreenLayout.java
 check "cabeçalho sem alternar visibilidade no measure/layout" "header.setVisibility" HeaderScreenLayout.java
 must "PDF inércia desacelera até pousar suave" "FlingPhysics.axisStep" ZoomImageView.java
@@ -198,7 +198,7 @@ must "miniatura sem bitmap reciclado" "isRecycled" GradientImageView.java
 must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayout.java
 # bloco negro/piscada/rolagem resetando ao voltar de pasta (3.4.6)
 must "cabeçalho sem bloco negro (cor do fundo)" "backgroundTint(host)" UiChrome.java
-must "esmaecimento real sob o cabeçalho mantido" "transparencia real sumindo" UiChrome.java
+must "esmaecimento real sob o cabeçalho mantido" "drawFrost(canvas)" HeaderScreenLayout.java
 check "respiro de barra fixa sem faixa vazia" "contentZonePx + fadePx - fadePx / 5" HeaderScreenLayout.java
 # telas vivas retidas: voltar revela a MESMA vista, sem reconstruir
 # nem restaurar rolagem (raiz do retorno bagunçado/tela vazia)
@@ -1603,6 +1603,10 @@ for dead in vc_dialog_enter.xml vc_dialog_exit.xml; do
   if [ -e "app/src/main/res/anim/$dead" ]; then echo "FALHOU: anim orfa voltou $dead"; FAIL=1; else echo "ok: anim orfa fora $dead"; fi
 done
 if [ -f app/src/main/res/anim/vc_trans_0_enter_s200.xml ] && [ -f app/src/main/res/anim/vc_trans_12_exit_s50.xml ]; then echo "ok: variantes velocidade dialogo"; else echo "FALHOU: variantes velocidade dialogo ausentes"; FAIL=1; fi
+must "deslize pagina opaca largura total" "pageSlab" ViewerViews.java
+must "deslize placa na atual" "zoom.setBackground(pageSlab(" ViewerViews.java
+must "deslize placa na vizinha" "preview.setBackground(pageSlab(" ViewerViews.java
+must "deslize backdrop na placa" "backdropBitmap);" ViewerController.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

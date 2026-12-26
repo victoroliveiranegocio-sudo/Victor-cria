@@ -2,6 +2,10 @@ package com.victor.victorcria;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -65,9 +69,30 @@ final class ViewerViews {
         void onSwipePage(int direction);
     }
 
+    /** Fundo opaco da pagina do deslize: o mesmo backdrop
+     *  desfocado + veu da tela, preso a pagina. Sem ele a
+     *  pagina e so o bitmap ajustado (letterbox transparente):
+     *  imagem mais estreita que a tela deixava a vizinha
+     *  aparecer como faixa lateral e um vao de backdrop entre
+     *  as duas (video dele, regressao recorrente). Com a
+     *  pagina opaca de largura total, atual e vizinha sao
+     *  placas coladas borda a borda, 1:1 com o dedo, e a
+     *  vizinha so aparece quando a placa dela entra. */
+    static Drawable pageSlab(Context ctx, Bitmap backdrop) {
+        if (backdrop == null || backdrop.isRecycled()) {
+            return new ColorDrawable(0xFF000000);
+        }
+        BitmapDrawable image = new BitmapDrawable(
+                ctx.getResources(), backdrop);
+        image.setGravity(android.view.Gravity.FILL);
+        return new LayerDrawable(new Drawable[] {
+                image, new ColorDrawable(0x66000000) });
+    }
+
     static ZoomImageView.OnSwipePageListener swipeListener(
             final ZoomImageView zoom, final ImageView prevPreview,
-            final ImageView nextPreview, final SwipeHost host) {
+            final ImageView nextPreview, final SwipeHost host,
+            final Bitmap backdrop) {
         return new ZoomImageView.OnSwipePageListener() {
             private ImageView shownPreview = null;
             @Override public boolean canSwipe(int direction) {
@@ -92,6 +117,7 @@ final class ViewerViews {
                 preview.setScaleY(1f);
                 preview.setRotationY(0f);
                 preview.setLayerType(View.LAYER_TYPE_NONE, null);
+                preview.setBackground(null);
             }
             private void show(ImageView preview, float dx,
                               int direction) {
@@ -111,6 +137,10 @@ final class ViewerViews {
                 preview.setScaleX(1f);
                 preview.setScaleY(1f);
                 preview.setRotationY(0f);
+                if (preview.getBackground() == null) {
+                    preview.setBackground(pageSlab(
+                            preview.getContext(), backdrop));
+                }
                 if (shownPreview != preview) {
                     // camada so na virada para visivel, nao a
                     // cada evento do dedo
@@ -122,6 +152,18 @@ final class ViewerViews {
             }
             @Override public void onSwipeProgress(float dx) {
                 int width = zoom.getWidth();
+                // placa opaca na atual so durante o deslize:
+                // em repouso o letterbox mostra o backdrop da
+                // tela; deslizando, a placa (mesmo backdrop+veu)
+                // cobre a largura toda e nada vaza pelo lado
+                if (dx == 0f) {
+                    if (zoom.getBackground() != null) {
+                        zoom.setBackground(null);
+                    }
+                } else if (zoom.getBackground() == null) {
+                    zoom.setBackground(pageSlab(
+                            zoom.getContext(), backdrop));
+                }
                 if (width == 0 || dx == 0f) {
                     hide(prevPreview);
                     hide(nextPreview);

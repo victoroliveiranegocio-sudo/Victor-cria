@@ -531,7 +531,7 @@ final class ViewerController {
                     @Override public void onSwipePage(int direction) {
                         swipeTo(direction);
                     }
-                });
+                }, backdropBitmap);
         zoomImageView.setOnSwipePageListener(
                 new ZoomImageView.OnSwipePageListener() {
                     @Override public boolean canSwipe(int direction) {

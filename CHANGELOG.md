@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.49.6
+- Deslize entre imagens com página opaca de largura
+  total (placa do backdrop): imagem mais estreita que a
+  tela não deixa mais a vizinha vazar como faixa lateral.
+- Trava corrigida: regras velhas do cabeçalho apontavam
+  para função removida e quebravam o CI a cada push.
+
 ## 3.49.5
 - Cabeçalho com gradiente de transparência real em todo
   o app: conteúdo esmaece sob a barra sem corte, config
