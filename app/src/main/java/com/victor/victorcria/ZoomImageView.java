@@ -206,7 +206,7 @@ public class ZoomImageView extends ImageView {
     // direction: +1 = próxima (deslizar para a esquerda), -1 = anterior.
     public interface OnSwipePageListener {
         boolean canSwipe(int direction);
-        void onSwipeProgress(float dx);
+        void onSwipeProgress(float dx, boolean revealNeighbor);
         void onSwipePage(int direction);
     }
     private OnSwipePageListener swipeListener;
@@ -269,7 +269,7 @@ public class ZoomImageView extends ImageView {
             applySwipeStyle(offset);
         }
         if (swipeListener != null) {
-            swipeListener.onSwipeProgress(offset);
+            swipeListener.onSwipeProgress(offset, false);
         }
     }
 
@@ -300,7 +300,7 @@ public class ZoomImageView extends ImageView {
             applySwipeStyle(current);
         }
         if (swipeListener != null) {
-            swipeListener.onSwipeProgress(current);
+            swipeListener.onSwipeProgress(current, false);
         }
     }
 
@@ -355,13 +355,13 @@ public class ZoomImageView extends ImageView {
         // de entrada e mostrar a prévia ali vazava atrás da imagem
         if (swipeListener != null && keepTranslationX != 0f
                 && (swipeTracking || swipeSettling)) {
-            swipeListener.onSwipeProgress(keepTranslationX);
+            swipeListener.onSwipeProgress(keepTranslationX, false);
         }
     }
 
     /** Esconde as prévias (posição de repouso). */
     public void hideSwipePreviews() {
-        if (swipeListener != null) swipeListener.onSwipeProgress(0f);
+        if (swipeListener != null) swipeListener.onSwipeProgress(0f, false);
     }
 
     private boolean swipeEnabled() {
@@ -436,7 +436,8 @@ public class ZoomImageView extends ImageView {
             setTranslationX(target);
             clearSwipeStyle();
             if (swipeListener != null) {
-                swipeListener.onSwipeProgress(target);
+                swipeListener.onSwipeProgress(target,
+                        target != 0f && enteringDirection == 0);
             }
             if (endAction != null) endAction.run();
             return;
@@ -467,7 +468,8 @@ public class ZoomImageView extends ImageView {
                 applySwipeStyle(value);
             }
             if (swipeListener != null) {
-                swipeListener.onSwipeProgress(value);
+                swipeListener.onSwipeProgress(value,
+                        target != 0f && enteringDirection == 0);
             }
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -486,7 +488,8 @@ public class ZoomImageView extends ImageView {
                 // em +-largura ela esta exatamente no lugar da
                 // nova atual e o onSwipePage troca sem salto
                 if (swipeListener != null) {
-                    swipeListener.onSwipeProgress(target);
+                    swipeListener.onSwipeProgress(target,
+                            target != 0f && enteringDirection == 0);
                 }
                 if (endAction != null) endAction.run();
             }
@@ -498,7 +501,7 @@ public class ZoomImageView extends ImageView {
                 // posição real (sem isso ela ficava visível e
                 // deslocada atrás da imagem, vazando no letterbox)
                 if (swipeListener != null) {
-                    swipeListener.onSwipeProgress(getTranslationX());
+                    swipeListener.onSwipeProgress(getTranslationX(), false);
                 }
             }
         });
@@ -521,7 +524,7 @@ public class ZoomImageView extends ImageView {
             swipeShownX = 0f;
             swipeTargetX = 0f;
             setTranslationX(0f);
-            if (swipeListener != null) swipeListener.onSwipeProgress(0f);
+            if (swipeListener != null) swipeListener.onSwipeProgress(0f, false);
         }
     }
 
@@ -540,7 +543,7 @@ public class ZoomImageView extends ImageView {
         swipeTargetX = getTranslationX();
         applyIncomingStyle(0f, direction);
         if (swipeListener != null) {
-            swipeListener.onSwipeProgress(getTranslationX());
+            swipeListener.onSwipeProgress(getTranslationX(), false);
         }
         animateSwipeTo(0f, Motion.IMAGE_BASE_MS, null, direction);
     }
@@ -1194,7 +1197,7 @@ public class ZoomImageView extends ImageView {
         clearSwipeStyle();
         // reset também esconde as prévias: zerar a translação sem
         // avisar deixava a prévia congelada atrás da imagem
-        if (swipeListener != null) swipeListener.onSwipeProgress(0f);
+        if (swipeListener != null) swipeListener.onSwipeProgress(0f, false);
         fitted = false;
         if (getWidth() > 0 && hasContent()) {
             fitToScreen();

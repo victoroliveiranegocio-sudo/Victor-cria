@@ -74,8 +74,7 @@ final class ViewerViews {
             @Override public boolean canSwipe(int direction) {
                 return host.canSwipe(direction);
             }
-            private final Rect clip = new Rect();
-            private void hide(ImageView preview) {
+                        private void hide(ImageView preview) {
                 // ja escondida: nao tocar em nada. Antes cada
                 // evento do dedo reaplicava alpha/translacao/
                 // escala/camada na previa escondida, invalidando
@@ -117,11 +116,14 @@ final class ViewerViews {
                         .previewOffset(dx, direction, width);
                 preview.setTranslationX(offset);
                 int h = Math.max(1, preview.getHeight());
-                clip.set(ViewerSwipePolicy.previewClipLeft(
+                // Rect novo a cada quadro: reusar o mesmo objeto
+                // fazia o clipBounds nao invalidar a camada e a
+                // faixa da vizinha ficar com a largura velha
+                preview.setClipBounds(new Rect(
+                        ViewerSwipePolicy.previewClipLeft(
                                 dx, direction, width), 0,
                         ViewerSwipePolicy.previewClipRight(
-                                dx, direction, width), h);
-                preview.setClipBounds(clip);
+                                dx, direction, width), h));
                 if (shownPreview != preview) {
                     // identidade/camada so na virada para visivel,
                     // nao a cada evento do dedo
@@ -137,7 +139,7 @@ final class ViewerViews {
                     preview.setVisibility(0);
                 }
             }
-            @Override public void onSwipeProgress(float dx) {
+            @Override public void onSwipeProgress(float dx, boolean revealNeighbor) {
                 int width = zoom.getWidth();
                 // sem placa na atual: letterbox transparente
                 // sobre o backdrop estacionario, deslizando ou
@@ -149,7 +151,11 @@ final class ViewerViews {
                 // resistencia elastica) nenhuma previa aparece:
                 // antes a previa sem bitmap/velha virava faixa
                 // escura lateral ao arrastar e segurar na ponta
-                if (width == 0 || dx == 0f) {
+                // vizinha NUNCA durante arrasto/segurar/retorno:
+                // so no assentamento da troca ela entra colada.
+                // Antes a faixa dela aparecia a direita com a
+                // costura dura enquanto ele segurava a imagem
+                if (!revealNeighbor || width == 0 || dx == 0f) {
                     hide(prevPreview);
                     hide(nextPreview);
                 } else if (dx < 0) {

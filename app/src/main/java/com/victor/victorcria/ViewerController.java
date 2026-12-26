@@ -549,8 +549,8 @@ final class ViewerController {
                     }
                     private float lastChromeAlpha = Float.NaN;
                     private boolean chromeAnimCancelled = false;
-                    @Override public void onSwipeProgress(float dx) {
-                        pageListener.onSwipeProgress(dx);
+                    @Override public void onSwipeProgress(float dx, boolean revealNeighbor) {
+                        pageListener.onSwipeProgress(dx, revealNeighbor);
                         // chrome no mesmo quadro do deslize:
                         // titulo/dica/progresso somem cedo em vez
                         // de vazar sobre a imagem vizinha. Cancelar

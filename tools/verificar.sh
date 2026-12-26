@@ -1643,7 +1643,10 @@ if [ -f app/src/main/res/anim/vc_trans_0_enter_s200.xml ] && [ -f app/src/main/r
 # dobrado); previa recortada a faixa exposta sobre o backdrop
 # estacionario, deadband sub-pixel, sem previa na ponta
 check "deslize sem placa redesenhada por quadro" "PageSlabDrawable" ViewerViews.java
-must "deslize previa recortada faixa exposta" "preview.setClipBounds(clip)" ViewerViews.java
+must "deslize previa recortada faixa exposta" "preview.setClipBounds(new Rect(" ViewerViews.java
+must "vizinha so no assentamento troca" "!revealNeighbor" ViewerViews.java
+must "arrasto sem revelar vizinha" "onSwipeProgress(offset, false)" ZoomImageView.java
+must "troca revela vizinha colada" "target != 0f && enteringDirection == 0" ZoomImageView.java
 must "deslize recorte pela politica pura" "previewClipLeft" ViewerViews.java
 must "deslize sem previa sem vizinha" "host.canSwipe(1)" ViewerViews.java
 must "hold deadband sub-pixel" "shouldApplyOffset" ZoomImageView.java

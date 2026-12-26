@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.49.11
+- Deslize: vizinha só entra no assentamento da troca,
+  nunca durante arrasto/segurar; fundo parado.
+
 ## 3.49.10
 - Plano estrutural: deslize segurar estável sem faixa,
   animações sincronizadas, otimização, backup com senha
