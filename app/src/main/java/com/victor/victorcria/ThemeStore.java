@@ -56,9 +56,6 @@ final class ThemeStore {
     private static String shownSection = null;
     private static boolean storeFirstBuild = true;
     private static boolean storeScrollToTop = false;
-    // previa ao vivo da aba (coluna esquerda); as opcoes da
-    // aba/submenus ficam a direita em todas as configuracoes
-    private static VisualTuningPreview livePreview = null;
 
     /** Retorno de seletor/download/link: volta para a aba da
      *  loja na mesma seção. Com site aberto não arranca o usuário
@@ -145,19 +142,6 @@ final class ThemeStore {
 
     static boolean hasOpenSection() { return openSection != null; }
 
-    /** Rascunho de cor (dialogo personalizado) na previa. */
-    static void updateLivePreviewColors(int bg, int surface,
-                                        int accent) {
-        if (livePreview != null) {
-            livePreview.setDraftColors(bg, surface, accent);
-        }
-    }
-
-    /** Cancela rascunhos da previa (dialogo fechado). */
-    static void clearLivePreviewDrafts() {
-        if (livePreview != null) livePreview.syncWithApplied();
-    }
-
     /** Seção aberta, p/ a chave de transição do render. */
     static String sectionKey() {
         return openSection == null ? "" : openSection;
@@ -195,43 +179,18 @@ final class ThemeStore {
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
-        // previa ao vivo a esquerda + opcoes a direita, em
-        // todas as configuracoes: a simulacao fica fixa
-        // enquanto as opcoes rolam, refletindo a modificacao
-        // na hora (aplicada ou rascunho do arrasto)
-        LinearLayout body = new LinearLayout(host);
-        body.setOrientation(0);
-        int screenWDp = Math.round(host.getResources()
-                .getDisplayMetrics().widthPixels
-                / host.getResources().getDisplayMetrics().density);
-        LinearLayout previewPane = new LinearLayout(host);
-        previewPane.setOrientation(1);
-        previewPane.setPadding(host.dp(12), host.dp(8),
-                host.dp(2), host.dp(12));
-        TextView previewLabel = host.text("Prévia ao vivo",
-                12.5f, Ui.TEXT_DIM, true);
-        previewLabel.setGravity(android.view.Gravity.CENTER);
-        previewPane.addView(previewLabel);
-        livePreview = new VisualTuningPreview(host);
-        livePreview.syncWithApplied();
-        LinearLayout.LayoutParams previewLp =
-                new LinearLayout.LayoutParams(-1, 0, 1.0f);
-        previewLp.topMargin = host.dp(6);
-        previewPane.addView(livePreview, previewLp);
-        body.addView(previewPane, new LinearLayout.LayoutParams(
-                host.dp(StorePreviewLayout
-                        .previewWidthDp(screenWDp)), -1));
+        // sem janela de previa ao vivo (removida a pedido
+        // dele): as opcoes ocupam a largura toda acima do
+        // rodape de vidro, sem funcao cortada pela coluna
         ScrollView scroll = new ElasticScrollView(host);
         host.currentScrollView = scroll;
         scroll.setOnScrollChangeListener(
                 (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(10), host.dp(8), host.dp(12), host.dp(32));
+        box.setPadding(host.dp(14), host.dp(8), host.dp(14), host.dp(32));
         scroll.addView(box);
-        body.addView(scroll,
-                new LinearLayout.LayoutParams(0, -1, 1.0f));
-        screenLayout.addView(body,
+        screenLayout.addView(scroll,
                 new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.contentFrame.addView(screenLayout);
         Runnable[] refresh = new Runnable[1];
@@ -243,11 +202,6 @@ final class ThemeStore {
             if (y == 0) savedStoreScrollY = 0;
             // sem diálogo para fechar: seletor/download/share abrem
             // por cima da aba e cancelar retorna a ela, na seção
-            if (livePreview != null) {
-                livePreview.syncWithApplied();
-                // previa viva segue a secao em edicao
-                livePreview.setFocusSection(openSection);
-            }
             build(host, box, refresh[0], () -> { });
             // troca de seção DENTRO da aba anima na transição
             // escolhida, no sentido do caminho, a 1x; a
@@ -417,19 +371,6 @@ final class ThemeStore {
     }
 
 
-    /** Estilo do menu popup: dimensao mesclavel — atual
-     *  mesclado reflexivo ou vidro fosco translucido (cartao
-     *  arredondado sobre o desfoque, fio de luz no contorno),
-     *  sempre na cor/fonte/tema atuais. Previa ao vivo a
-     *  esquerda mostra o popup no estilo escolhido. */
-
-    /** Estilo do menu: dimensao mesclavel — atual (tela
-     *  total + popup) ou VICTOR 001, rodape ondulado com
-     *  gradiente de transparencia real, abas lado a lado e
-     *  a selecionada subindo e crescendo sem borda, com o recorte
-     *  deslizando atras. Previa ao vivo a esquerda mostra
-     *  o rodape no estilo escolhido; vale na hora. */
-
     /**
      * Tamanho e saturação: quatro ajustes separados — ícones do
      * menu, ícones das abas/menus, ícones dos últimos acessos
@@ -443,20 +384,15 @@ final class ThemeStore {
         box.addView(host.text("Tamanho e saturação",
                 17.0f, Ui.TEXT, true));
         box.addView(host.text(
-                "Arraste e veja na prévia ao lado. Cada ajuste "
-                        + "é separado; imagens e PDF ficam fiéis.",
+                "Arraste: vale na hora no app inteiro. Cada "
+                        + "ajuste é separado; imagens e PDF "
+                        + "ficam fiéis.",
                 12.5f, Ui.TEXT_DIM, false));
         final int[] draft = {
                 Appearance.navIconPercent,
                 Appearance.tabIconPercent,
                 Appearance.recentIconPercent,
                 Appearance.saturationPercent};
-        // a simulacao e a previa ao vivo da coluna esquerda:
-        // arrastar atualiza ela na hora, sem reconstruir
-        final VisualTuningPreview preview = livePreview != null
-                ? livePreview : new VisualTuningPreview(host);
-        preview.setValues(draft[0], draft[1], draft[2], draft[3]);
-
         final Runnable[] applyLive = new Runnable[1];
         applyLive[0] = () -> {
             Appearance.setNavIconPercent(host, draft[0]);
@@ -468,20 +404,20 @@ final class ThemeStore {
         };
         addTuningSlider(host, box, "Ícones do menu",
                 VisualTuning.ICON_MIN_PERCENT,
-                VisualTuning.ICON_MAX_PERCENT, 0, draft, preview,
+                VisualTuning.ICON_MAX_PERCENT, 0, draft,
                 applyLive[0], refresh);
         addTuningSlider(host, box, "Ícones das abas e menus",
                 VisualTuning.ICON_MIN_PERCENT,
-                VisualTuning.ICON_MAX_PERCENT, 1, draft, preview,
+                VisualTuning.ICON_MAX_PERCENT, 1, draft,
                 applyLive[0], refresh);
         addTuningSlider(host, box, "Ícones dos últimos acessos",
                 VisualTuning.ICON_MIN_PERCENT,
-                VisualTuning.ICON_MAX_PERCENT, 2, draft, preview,
+                VisualTuning.ICON_MAX_PERCENT, 2, draft,
                 applyLive[0], refresh);
         addTuningSlider(host, box, "Saturação da interface",
                 VisualTuning.SATURATION_MIN_PERCENT,
                 VisualTuning.SATURATION_MAX_PERCENT, 3, draft,
-                preview, applyLive[0], refresh);
+                applyLive[0], refresh);
 
         Button reset = host.bigButton(
                 "Voltar ao padrão", false);
@@ -502,7 +438,7 @@ final class ThemeStore {
 
     private static void addTuningSlider(MainActivity host,
             LinearLayout box, String title, int min, int max,
-            int index, int[] draft, VisualTuningPreview preview,
+            int index, int[] draft,
             Runnable applyLive, Runnable refresh) {
         final TextView label = host.text(
                 title + ": " + draft[index] + "%",
@@ -524,10 +460,9 @@ final class ThemeStore {
                         draft[index] = min + progress;
                         label.setText(title + ": "
                                 + draft[index] + "%");
-                        // simulação em tempo real, sem
-                        // reconstruir a seção no meio do arrasto
-                        preview.setValues(draft[0], draft[1],
-                                draft[2], draft[3]);
+                        // sem previa: o app inteiro e a
+                        // simulacao; aplica ao soltar (e por
+                        // acessibilidade, logo abaixo)
                         if (fromUser && !tracking[0]) {
                             // ajuste por acessibilidade/teclado:
                             // aplica e redesenha em seguida
@@ -561,66 +496,6 @@ final class ThemeStore {
 
     /** Cartão de tema pronto/instalado: mockup de celular rico
      *  em cima, nome e descrição legíveis embaixo. */
-
-    /** Capa e foto reais do perfil para o mockup (decodificadas
-     *  uma vez e compartilhadas por todas as prévias); sem elas,
-     *  a prévia desenha o olho de capa e a inicial do avatar. */
-    static Bitmap previewCover(MainActivity host) {
-        return previewImages(host)[0];
-    }
-
-    static Bitmap previewPhoto(MainActivity host) {
-        return previewImages(host)[1];
-    }
-
-    // decodificadas uma vez por carimbo do arquivo: a
-    // previa viva redesenha em laco e nao pode reler a
-    // foto/capa do disco a cada quadro nem a cada arrasto
-    private static Bitmap previewCoverCache;
-    private static Bitmap previewPhotoCache;
-    private static long previewCoverStamp = Long.MIN_VALUE;
-    private static long previewPhotoStamp = Long.MIN_VALUE;
-
-    private static long previewStamp(java.io.File f) {
-        return f.lastModified() * 31L + f.length();
-    }
-
-    private static Bitmap[] previewImages(MainActivity host) {
-        Bitmap cover = host.coverCache;
-        if (cover != null && cover.isRecycled()) cover = null;
-        if (cover == null) {
-            long stamp = previewStamp(
-                    host.store.profileCoverFile());
-            if (previewCoverCache != null
-                    && !previewCoverCache.isRecycled()
-                    && stamp == previewCoverStamp) {
-                cover = previewCoverCache;
-            } else {
-                try {
-                    cover = ImageUtil.decodeSampled(
-                            host.store.profileCoverFile(), 480);
-                } catch (Exception ignored) { cover = null; }
-                previewCoverCache = cover;
-                previewCoverStamp = stamp;
-            }
-        }
-        long photoStamp = previewStamp(
-                host.store.profilePhotoFile());
-        Bitmap photo;
-        if (previewPhotoCache != null
-                && !previewPhotoCache.isRecycled()
-                && photoStamp == previewPhotoStamp) {
-            photo = previewPhotoCache;
-        } else {
-            try {
-                photo = ImageUtil.decodeSampled(
-                        host.store.profilePhotoFile(), 240);
-            } catch (Exception ignored) { photo = null; }
-            previewPhotoCache = photo;
-            previewPhotoStamp = photoStamp;
-        }
-        return new Bitmap[]{cover, photo};
-    }
 
     private static void buildDimension(MainActivity host, LinearLayout box,
                                        Runnable refresh, Runnable dismissDialog,
@@ -1587,12 +1462,8 @@ final class ThemeStore {
         bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int prog, boolean user) {
                 blurLabel.setText(blurLabelText(prog));
-                // previa ao vivo acompanha o arrasto sem atraso
-                // (aplicar no app continua ao soltar, sem
-                // redecodificar a foto a cada pixel do dedo)
-                if (livePreview != null) {
-                    livePreview.setBlurDraft(prog);
-                }
+                // aplicar no app ao soltar, sem redecodificar
+                // a foto a cada pixel do dedo
                 // ajuste por acessibilidade/teclado (sem arrastar) também aplica
                 if (user && !tracking[0]) {
                     sb.removeCallbacks(null);

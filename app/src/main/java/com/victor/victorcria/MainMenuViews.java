@@ -473,8 +473,8 @@ final class MainMenuViews {
         card.setOrientation(1);
         card.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.CARD_PAD_V_DP), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
         card.setBackground(UiChrome.popupBg(host));
-        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
-        card.setClipToOutline(true);
+        card.setElevation(0f);
+        card.setClipToOutline(false);
         // area vazia do cartao consome o toque (nao cai no scrim)
         card.setClickable(true);
         android.widget.TextView title = host.text(
@@ -527,8 +527,8 @@ final class MainMenuViews {
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
                 host.dp(MenuNavigation.submenuWidthDp(screenWDp)),
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.TOP | android.view.Gravity.END);
-        cardLp.setMargins(host.dp(12), host.dp(10), host.dp(12), host.dp(12));
+                android.view.Gravity.CENTER);
+        cardLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         overlay.addView(card, cardLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_CHOICE);
         frame.overlay = overlay;
@@ -1030,20 +1030,18 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // popup estreito e longo, só submenus: largura da
-        // regra pura, altura quase a tela toda
+        // painel de vidro menor que a tela (referencia):
+        // submenus encaixados dentro e rolando por dentro
+        // ate os que nao cabem na primeira vista
         int popupW = MenuNavigation.submenuWidthDp(screenWDp);
-        // enquadrado na tela: margens cabem dentro da
-        // altura, sem cortar em cima nem embaixo
-        int popupH = MenuChromePolicy.popupFrameHeightDp(
-                screenHDp, 10, 12);
+        int popupH = Math.round(screenHDp * 0.88f);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),
                 host.dp(12), host.dp(Design.SPACE_M));
         card.setBackground(UiChrome.popupBg(host));
-        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
-        card.setClipToOutline(true);
+        card.setElevation(0f);
+        card.setClipToOutline(false);
         card.setClickable(true);
         // --- submenus da tela em uso (sem cascata) ---
         LinearLayout right = new LinearLayout(host);
@@ -1119,12 +1117,14 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { });
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        // popup encostado no superior direito, do mesmo lado do
-        // ☰ flutuante que o chamou, sobre o conteúdo desfocado
+        // painel menor que a tela, centrado na vertical e
+        // encostado a direita sobre o conteudo desfocado,
+        // como o painel de vidro da referencia
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
                 host.dp(popupW), host.dp(popupH),
-                android.view.Gravity.TOP | android.view.Gravity.END);
-        cardLp.setMargins(host.dp(8), host.dp(10), host.dp(8), host.dp(12));
+                android.view.Gravity.CENTER_VERTICAL
+                        | android.view.Gravity.END);
+        cardLp.setMargins(host.dp(8), host.dp(12), host.dp(10), host.dp(12));
         overlay.addView(card, cardLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_SUBMENU);
         frame.overlay = overlay;
@@ -1206,12 +1206,13 @@ final class MainMenuViews {
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
-        drawer.setPadding(host.dp(Design.SPACE_XXL), host.dp(Design.SPACE_XXL), host.dp(Design.SPACE_XXL), host.dp(Design.SPACE_L));
-        // tela cheia por padrão, mesmo desenho fosco do tema:
-        // o conteúdo rola por dentro e o rodapé fica no fim da tela
+        drawer.setPadding(host.dp(18), host.dp(18), host.dp(18), host.dp(Design.SPACE_L));
+        // painel de vidro menor que a tela (referencia):
+        // abas encaixadas dentro e rolando por dentro ate
+        // as que nao cabem na primeira vista
         drawer.setBackground(UiChrome.popupBg(host));
         drawer.setElevation(0f);
-        drawer.setClipToOutline(true);
+        drawer.setClipToOutline(false);
         // area vazia da gaveta consome o toque: nao cai no scrim
         // (no menu-base isso abria a confirmacao de saida)
         drawer.setClickable(true);
@@ -1641,10 +1642,17 @@ final class MainMenuViews {
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         drawer.setTranslationX(0.0f);
         drawer.setAlpha(1.0f);
-        // por padrão ocupa a tela toda, com o mesmo desenho
+        int screenWDp2 = Math.round(host.getResources()
+                .getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        int screenHDp2 = Math.round(host.getResources()
+                .getDisplayMetrics().heightPixels
+                / host.getResources().getDisplayMetrics().density);
         FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+                host.dp(Math.min(360,
+                        Math.round(screenWDp2 * 0.90f))),
+                host.dp(Math.round(screenHDp2 * 0.90f)),
+                android.view.Gravity.CENTER);
         overlay.addView(drawer, drawerLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_MAIN);
         frame.overlay = overlay;

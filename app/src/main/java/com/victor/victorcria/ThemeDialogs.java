@@ -140,8 +140,6 @@ final class ThemeDialogs {
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{bg, surface, accent});
             gd.setCornerRadius(host.dp(16));
             preview.setBackground(gd);
-            // previa ao vivo da loja acompanha o arrasto
-            ThemeStore.updateLivePreviewColors(bg, surface, accent);
             info.setText(String.format(java.util.Locale.US,
                 "Matiz %.0f° · Saturação %.0f%% · Exposição %.0f%%", hsv[0], hsv[1] * 100, hsv[2] * 100));
         };
@@ -163,8 +161,6 @@ final class ThemeDialogs {
             })
             .setNegativeButton("✕ Cancelar", null)
             .create(), box);
-        customDialog.setOnDismissListener(
-                d -> ThemeStore.clearLivePreviewDrafts());
     }
 
     static void showPhotoTheme(MainActivity host) {

@@ -1090,15 +1090,25 @@ final class UiChrome {
 
     /** Cor do cartao de menu/dialogo: acompanha a estetica do tema
      *  aplicado (superficie + fundo do preset), nunca creme fixo. */
+    /** Painel popup na cor do plano de fundo do app (mescla
+     *  analoga da imagem, como a tela inicial), um pouco mais
+     *  claro que o fundo para os limites do vidro se
+     *  entenderem sem linha de borda — referencia do painel
+     *  de vidro azul/roxo dele. */
+    static int lightenPopup(int base) {
+        float lum = ColorUtil.luminance(base);
+        return ColorUtil.blend(base, 0xFFFFFFFF,
+                lum < 0.5f ? 0.24f : 0.42f);
+    }
+
     static int popupCardColor() {
-        // menu inicial/cartao popup na cor da imagem de fundo
-        // (tinta do vidro fosco), nunca creme nem cor fixa
-        return frostTintStamp != Long.MIN_VALUE ? frostTintCache
-                : ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f);
+        return lightenPopup(frostTintStamp != Long.MIN_VALUE
+                ? frostTintCache
+                : ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f));
     }
 
     static int popupCardColor(MainActivity host) {
-        return backgroundTint(host);
+        return lightenPopup(backgroundTint(host));
     }
 
     /** Tinta principal legivel sobre o cartao do tema. */
@@ -1303,20 +1313,15 @@ final class UiChrome {
      *  suaves, sobre o desfoque de tras — sem base de cor
      *  chapada, sem caixa nem borda. */
     static Drawable popupBg(MainActivity host) {
-        // estilo escolhido na loja: vidro fosco translucido
-        // (cartao arredondado sobre o desfoque de tras, fio
-        // de luz sutil no contorno — excecao a extincao de
-        // bordas so neste estilo), tingido pela cor/fundo e
-        // tema atuais; fonte e icones seguem os em uso
-        if (MenuChromePolicy.glassPopup(Appearance.popupStyle)) {
-            return new GlassPopupDrawable(
-                    host.dp(Design.RADIUS_XL),
-                    popupCardColor(host),
-                    backgroundBlendColors(host), host.dp(1));
-        }
-        return new BlendedPopupDrawable(host.dp(Design.RADIUS_XL),
-                popupCardColor(host), backgroundBlendColors(host),
-                255, 1.0f);
+        // painel de vidro da referencia: translucido na cor
+        // do plano de fundo um pouco mais clara, cantos
+        // bem arredondados, SEM linha de borda nem fio de
+        // luz — o limite se le pelo vidro mais claro sobre
+        // o desfoque de tras
+        return new GlassPopupDrawable(
+                host.dp(Design.RADIUS_XL),
+                popupCardColor(host),
+                backgroundBlendColors(host));
     }
 
     /** Caixa de vidro do hero/rodape: gradiente de
@@ -1463,13 +1468,12 @@ final class UiChrome {
 
     /** Cartao de vidro fosco: veu translucido tingido pelos
      *  pontos da imagem de fundo/tema, brilho macio no topo
-     *  e fio de luz no contorno, como a referencia. O
+     *  e brilho macio, sem linha de borda. O
      *  desfoque de verdade vem da camada atras do popup. */
     static final class GlassPopupDrawable extends Drawable {
         private final float radiusPx;
         private final int base;
         private final int[] blends;
-        private final float strokePx;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint blitPaint = new Paint(
                 Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -1490,12 +1494,11 @@ final class UiChrome {
                 };
 
         GlassPopupDrawable(float radiusPx, int base,
-                int[] blends, float strokePx) {
+                int[] blends) {
             this.radiusPx = radiusPx;
             this.base = base;
             this.blends = blends == null || blends.length == 0
                     ? new int[]{base} : blends;
-            this.strokePx = Math.max(1f, strokePx);
         }
 
         private int blendAt(int i) {
@@ -1511,7 +1514,6 @@ final class UiChrome {
             key = key * 1000003L + base;
             key = key * 31L + Math.round(radiusPx
                     * bakeW / Math.max(1, b.width()));
-            key = key * 31L + Math.round(strokePx);
             for (int c : blends) key = key * 1000003L + c;
             key = key * 1000003L + Ui.ACCENT;
             android.graphics.Bitmap bmp;
@@ -1570,19 +1572,6 @@ final class UiChrome {
             canvas.drawRect(b, paint);
             paint.setShader(null);
             canvas.restore();
-            // fio de luz sutil no contorno do cartao
-            float inset = strokePx / 2f;
-            RectF edge = new RectF(b.left + inset,
-                    b.top + inset, b.right - inset,
-                    b.bottom - inset);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(strokePx);
-            paint.setColor(ColorUtil.blend(0xFFFFFFFF,
-                    Ui.ACCENT, 0.18f));
-            paint.setAlpha(Math.round(alpha * 0.62f));
-            canvas.drawRoundRect(edge,
-                    Math.max(0f, bakeRadiusPx - inset),
-                    Math.max(0f, bakeRadiusPx - inset), paint);
             paint.setAlpha(255);
         }
 
@@ -1856,7 +1845,7 @@ final class UiChrome {
     static void applyPopupCard(MainActivity host, View content) {
         if (content == null) return;
         content.setBackground(popupBg(host));
-        content.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        content.setElevation(0f);
         recolorForPopupCard(content);
     }
 
@@ -1871,8 +1860,9 @@ final class UiChrome {
                 // tela precisar lembrar. Sem animação = direto.
                 dialog.getWindow().setWindowAnimations(
                         dialogAnimationStyle());
-                // sombra suave do cartao flutuante
-                dialog.getWindow().setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+                // sem sombra: ela desenhava a linha de borda
+                // que ele mandou remover de todo popup
+                dialog.getWindow().setElevation(0f);
                 // campo de texto em dialogo (prompt da lojinha IA,
                 // colar link, nome do mascote): a janela encolhe com
                 // o teclado em vez de o teclado nascer atras/nao

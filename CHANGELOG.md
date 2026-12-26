@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.46.2
+- Sem prévia ao vivo; popup de vidro menor e rolável
+  nas cores do fundo, sem linhas de borda.
+
 ## 3.46.1
 - Caixas de vidro esmaecidas sem recorte, rodapé com
   gradiente de transparência real.

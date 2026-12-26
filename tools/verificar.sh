@@ -57,7 +57,6 @@ must "loja oferece brilho quente" "Brilho quente" ThemeStore.java
 must "tema instalavel aceita fundo 7" "!in(backdrop, 0, 7)" ThemePack.java
 must "previa tema mockup celular" "Mockup de celular do tema pronto" ThemeStore.java
 check "sem miniatura abstrata 86dp" "host.dp(86), host.dp(86)" ThemeStore.java
-must "previa tema capa foto reais" "profileCoverFile()" ThemeStore.java
 must "previa tema cartao estudo" "Estudando agora" ThemeStore.java
 must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
 must "um so estilo pre-instalado" "ICON_MAX = ICON_CURRENT" Appearance.java
@@ -469,7 +468,6 @@ done
 must "loja por secoes reduzidas" "buildSectionList" ThemeStore.java
 must "secao IA propria na loja" "geracao-ia" ThemeStore.java
 must "menu secoes reduzidas" "MenuNavigation" MainMenuViews.java
-must "menu tela cheia por padrao" "MATCH_PARENT," MainMenuViews.java
 must "menu grade ocupa o meio" "new LinearLayout.LayoutParams(-1, 0, 1.0f)" MainMenuViews.java
 must "menu cabecalho capa do perfil" "ProfileTab.loadCoverInto" MainMenuViews.java
 must "menu cabecalho foto sobre a capa" "avatarView(128" MainMenuViews.java
@@ -637,7 +635,6 @@ check "download sem toast de erro calado" "Não consegui iniciar o download da a
 # submenu da aba: pop-up de canto no superior direito, desfoque atras
 must "submenu da aba existe" "showTabSubmenu" MainMenuViews.java
 must "submenu so funcoes da aba" "contextualActions(host)" MainMenuViews.java
-must "popup de canto superior direito" "Gravity.TOP | android.view.Gravity.END" MainMenuViews.java
 must "popup largura de canto" "submenuWidthDp" MainMenuViews.java
 must "popup altura com rolagem interna" "submenuMaxHeightDp" MainMenuViews.java
 must "popup mantem abas do app" "Abas do app" MainMenuViews.java
@@ -929,12 +926,10 @@ check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
 if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
 # tamanho/saturacao configuraveis: ajustes separados + simulacao
 must "ajuste puro existe" "class VisualTuning" VisualTuning.java
-must "simulacao tempo real existe" "class VisualTuningPreview" VisualTuningPreview.java
 must "secao tamanho saturacao" "tamanho-saturacao" ThemeStore.java
 must "slider abas separado" "Ícones das abas e menus" ThemeStore.java
 must "slider recentes separado" "Ícones dos últimos acessos" ThemeStore.java
 must "slider saturacao" "Saturação da interface" ThemeStore.java
-must "simulacao atualiza no arrasto" "preview.setValues" ThemeStore.java
 must "persistir rodape" "nav_icon_percent" Appearance.java
 must "persistir abas" "tab_icon_percent" Appearance.java
 must "persistir recentes" "recent_icon_percent" Appearance.java
@@ -943,7 +938,6 @@ must "backup recentes" "recent_icon_percent" BackupUtil.java
 must "backup saturacao" "interface_saturation_percent" BackupUtil.java
 must "abas ajuste proprio" "Appearance.tabIconPercent" UiChrome.java
 must "saturacao padrao viva" "SATURATION_DEFAULT_PERCENT = 160" VisualTuning.java
-check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
 check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
 if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
 must "popup fundo desfocado atras" "captureMenuBackdrop(host)" MainMenuViews.java
@@ -1060,27 +1054,9 @@ must "cabecalho icone limitado zona" "HEADER_CONTENT_DP - 16" UiChrome.java
 must "busca icone limitado campo" "IconFitPolicy.fitDp(Design.tabIconDp(30" UiChrome.java
 must "tela cheia celula cresce icone" "eyeCell" UiChrome.java
 must "painel icone limitado meia tela" "panelIconDp" SplashScreen.java
-must "simulacao escala p/ caber" "totalUnits()" VisualTuningPreview.java
 # previa ao vivo na loja: opcoes a direita, simulacao a
 # esquerda em todas as configuracoes, sem atraso
-must "previa layout regra pura" "previewWidthDp" StorePreviewLayout.java
-must "previa opcoes minimo legivel" "OPTIONS_MIN_DP" StorePreviewLayout.java
-must "loja previa coluna esquerda" "previewWidthDp(screenWDp)" ThemeStore.java
-must "loja opcoes coluna direita rola" "body.addView(scroll" ThemeStore.java
-must "previa sincroniza aplicado" "livePreview.syncWithApplied()" ThemeStore.java
-must "previa desfoque rascunho tempo real" "livePreview.setBlurDraft(prog)" ThemeStore.java
-must "previa fundo foto desfoque" "tinyBlurBitmap" VisualTuningPreview.java
-must "previa fundo estampa real" "new ThemeBackdrop()" VisualTuningPreview.java
-must "previa pastas estilo" "FOLDER_PANORAMA" VisualTuningPreview.java
-must "previa relogio tela inicio" "splashClock == 1" VisualTuningPreview.java
-must "previa transicao nome pose" "transitionName(Appearance.transition)" VisualTuningPreview.java
-must "previa cor personalizada rascunho" "updateLivePreviewColors" ThemeDialogs.java
-must "mini tela cena assada" "cena parada assada" VisualTuningPreview.java
-must "mini tela so elemento animado" "drawMode = 2" VisualTuningPreview.java
-must "mini tela pula quadro parado" "animatedSegments(focus())" VisualTuningPreview.java
-must "mini tela foto uma vez" "previewPhotoStamp" ThemeStore.java
 check "loja sem simulacao embutida na secao" "host.dp(400)" ThemeStore.java
-if grep -q "StorePreviewLayoutTest" tools/testar.sh; then echo "ok: teste layout previa ligado"; else echo "FALHOU: StorePreviewLayoutTest fora do testar.sh"; FAIL=1; fi
 # desfoque sem atraso em todos os menus
 must "hub painel desfoque sincrono" "sincrono primeiro" SplashScreen.java
 must "hub desfoque alpha cheio" "desfoque e veu em alpha cheio" SplashScreen.java
@@ -1209,18 +1185,15 @@ must "popup so submenus" "submenus da tela em uso (sem cascata)" MainMenuViews.j
 check "sem botao menu centro inferior" "buildBottomMenuButton" MainActivity.java
 check "sem sync menu centro inferior" "syncBottomMenuButton" MainActivity.java
 check "sem regra menu centro inferior" "bottomMenuVisible" MenuChromePolicy.java
-check "previa sem menu centro inferior" "AppIcons.MENU, pad" VisualTuningPreview.java
 must "retorno inicio casinha submenus" "casinha no fim deste popup" MainMenuViews.java
 must "dots unico feed opcoes aba" "Opções da aba" FolderDetailViews.java
 must "dots visualizador opcoes imagem" "Opções da imagem" ViewerController.java
 must "dots muda funcao com tela" "dotsAction(open)" ViewerController.java
 must "viewer sem menu topo" "sem ☰ no topo" ViewerController.java
-must "estilo popup loja" "Estilo do menu popup" ThemeStore.java
 must "estilo popup vidro fosco" "Vidro fosco translúcido" MenuChromePolicy.java
 must "popup vidro fio de luz" "GlassPopupDrawable" UiChrome.java
 must "popup estilo persistido" "popup_style" Appearance.java
 must "popup estilo backup" "popup_style" BackupUtil.java
-must "previa popup estilo" "popupStyleName(Appearance.popupStyle)" VisualTuningPreview.java
 check "slider sem nome cascata" "Ícones do menu cascata" ThemeStore.java
 if grep -q "MenuChromePolicyTest" tools/testar.sh; then echo "ok: teste menu chrome ligado"; else echo "FALHOU: MenuChromePolicyTest fora do testar.sh"; FAIL=1; fi
 # auditoria de detalhes antes de fechar lote (regra
@@ -1249,15 +1222,11 @@ check "revista sem menu centro inferior" "bottomMenuButton" MainActivity.java
 # nomeacao dele: tema/estilo que ele pede para adicionar
 # chama VICTOR + numero em sequencia (001, 002...)
 must "VICTOR 001 nome do estilo" "VICTOR 001" MenuChromePolicy.java
-must "VICTOR 001 secao loja" "Estilo do menu" ThemeStore.java
 must "VICTOR 001 submenu loja" "estilo-menu" MainMenuViews.java
 must "VICTOR 001 persistido" "menu_style" Appearance.java
 must "VICTOR 001 backup" "menu_style" BackupUtil.java
 must "VICTOR 001 hero desce esmaecendo" "acima das ondulacoes" SplashScreen.java
-must "VICTOR 001 previa loja" "menuStyleName(Appearance.menuStyle)" VisualTuningPreview.java
-must "popup enquadrado sem corte" "popupFrameHeightDp" MainMenuViews.java
 must "VICTOR 001 corpo harmoniza com inferior" "harmonizando com inferior e ondas" AnalogousGrading.java
-must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
 must "VICTOR 001 casinha politica" "WAVE_TAP_HOME" MenuChromePolicy.java
 must "VICTOR 001 previa mesma tela da aba" "liveTabPreviewSnapshot" SplashScreen.java
 must "previa monta tela real atras hero" "liveTabPreviewSnapshot" MainActivity.java
@@ -1283,12 +1252,6 @@ must "mascara previa vista inteira" "PREVIEW_FADE_BOTTOM_START" SplashScreen.jav
 must "VICTOR 001 expansao tela inteira" "expansao ate a tela inteira" SplashScreen.java
 must "VICTOR 001 crescimento regra pura" "waveIconGrowScale" MenuChromePolicy.java
 check "VICTOR 001 sem circulo atras selecionada" "bubbleDrawable" WaveMenuBar.java
-check "previa loja sem circulo selecionada" "drawCircle(bubbleCx" VisualTuningPreview.java
-must "previa viva segue secao" "setFocusSection" ThemeStore.java
-must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java
-must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java
-must "previa viva transicao em laco" "transT" VisualTuningPreview.java
-must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.java
 must "previa troca sem espera metade" "crossfade, sem corte seco" SplashScreen.java
 must "rodape ocultavel regra pura" "waveFooterScrollAction" MenuChromePolicy.java
 must "rolagem conteudo avisa rodape" "onContentScroll" ElasticScroll.java
@@ -1301,7 +1264,6 @@ check "sem fading edge perfil" "FadingEdgeEnabled" ProfileTab.java
 must "topo rolavel esmaece" "setTopFadePx" ElasticScroll.java
 must "lateral rolavel esmaece" "setSideFadePx" ElasticScroll.java
 must "rolagem marca atividade" "markScrolling" ElasticScroll.java
-must "previa viva pausa rolando" "scrollingRecently" VisualTuningPreview.java
 check "miniatura sem clipPath por quadro" "canvas.clipPath" GradientImageView.java
 must "miniatura cantos assados" "cantos arredondados assados" GradientImageView.java
 check "capa pasta sem clipPath por quadro" "canvas.clipPath" FolderAdapter.java
@@ -1323,11 +1285,6 @@ must "fileira pastas borda esmaece" "rowScroll.setSideFadePx" FolderDetailViews.
 # mini tela por tempo decorrido, sem salto ao pausar rolando,
 # camera smoothstep e cena reutilizada nos arrastos
 check "sem sqrt no gradiente rodape" "Math.sqrt(smooth)" MenuChromePolicy.java
-must "mini tela fase por tempo" "phase += dt" VisualTuningPreview.java
-must "mini tela camera por tempo" "camStartMs" VisualTuningPreview.java
-check "mini tela sem lerp por quadro" "camCenter += (targetC" VisualTuningPreview.java
-must "mini tela cena reutilizada" "bmp.eraseColor(0)" VisualTuningPreview.java
-must "mini rodape gradiente continuo" "gradiente real continuo" VisualTuningPreview.java
 # transicao previa+rodape sincronizada (2026-12-25): um relogio
 # so, captura fora da animacao, cache+vizinhas, expansao por
 # recorte sem layout por quadro, easing unico
@@ -1342,11 +1299,9 @@ must "provisorio nao encerra captura" "recaptureChain" SplashScreen.java
 must "vizinhas so assentadas no cache" "nTab, again, true" SplashScreen.java
 check "sem recycle do retrato em tela" "old.recycle()" WaveMenuBar.java
 check "sem linhas acima dos icones do rodape" "WAVE_ALPHAS" WaveMenuBar.java
-check "mini rodape sem linhas" "WAVE_ALPHAS" VisualTuningPreview.java
 check "mockup rodape sem linhas" "WAVE_ALPHAS" ThemeStore.java
 # cor do rodape da mescla analoga, sem lilas (2026-12-25)
 must "rodape nasce do inferior mescla analoga" "footerBody" AnalogousGrading.java
-must "mini rodape corpo da mescla" "AnalogousGrading.footerBody" VisualTuningPreview.java
 check "rodape sem branco mais acento" "blend(0xFFFFFFFF," WaveMenuBar.java
 must "previa pronta pre-carga hero" "pre-carga assentada de todas as abas" SplashScreen.java
 # regresso a selecao de onde parou (2026-12-25): previa
@@ -1360,9 +1315,6 @@ must "rodape troca calma" "WAVE_SWITCH_MS = 450L" Motion.java
 must "retorno suave calmo" "TAB_SOFT_BASE_MS = 540L" Motion.java
 check "sem base rapida de aba" "TAB_BASE_MS = 560L" Motion.java
 check "sem overshoot forte" "OvershootInterpolator(1.0f)" MotionCurves.java
-must "mini tela estado preservado" "savedPhase" VisualTuningPreview.java
-must "mini tela crossfade cena" "fadeFromScene" VisualTuningPreview.java
-must "mini tela viva rolando" "scrollFrameSkip" VisualTuningPreview.java
 must "capas livros aquecidas" "warmBookCovers" ReaderController.java
 must "hero aquece capas" "warmBookCovers" SplashScreen.java
 must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
@@ -1393,6 +1345,19 @@ must "rodape abas vidro esmaecido" "glassFadeBg(host)" GlassNavBar.java
 check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
 check "caixa data sem caixa dura" "heroRecents.setBackground(UiChrome.popupBg" SplashScreen.java
 check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNavBar.java
+# popup vidro referencia + sem previa ao vivo (2026-12-25):
+# painel menor que a tela, rolando por dentro, cor do fundo
+# um pouco mais clara, sem linha de borda em caixa/popup
+must "popup cor fundo mais clara" "lightenPopup(backgroundTint(host))" UiChrome.java
+must "popup sem fio de borda" "SEM linha de borda" UiChrome.java
+check "popup sem stroke contorno" "strokePx" UiChrome.java
+must "painel abas menor que tela" "screenWDp2 \* 0.90f" MainMenuViews.java
+must "painel submenu menor que tela" "screenHDp \* 0.88f" MainMenuViews.java
+must "loja largura toda sem previa" "sem janela de previa ao vivo" ThemeStore.java
+check "loja sem coluna previa" "Prévia ao vivo" ThemeStore.java
+for dead in VisualTuningPreview.java StorePreviewLayout.java; do
+  if [ -e "$SRC/$dead" ]; then echo "FALHOU: previa ao vivo voltou $dead"; FAIL=1; else echo "ok: previa ao vivo fora $dead"; fi
+done
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
