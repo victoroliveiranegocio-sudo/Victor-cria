@@ -20,7 +20,7 @@ import java.util.List;
  *  toque abre o visualizador e segurar abre as opcoes da
  *  imagem (menu de contexto). Reusa ThumbLoader/cache do app;
  *  dados e links nao mudam. */
-final class MasonryFeedView extends ScrollView {
+final class MasonryFeedView extends ElasticScrollView {
     interface Listener {
         void onTap(ImageRef ref, View cell);
         void onLongPress(ImageRef ref, View cell);
@@ -43,15 +43,15 @@ final class MasonryFeedView extends ScrollView {
         setVerticalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(host.dp(10), host.dp(6), host.dp(10),
+        row.setPadding(host.dp(8), host.dp(6), host.dp(8),
                 host.dp(24));
         for (int i = 0; i < 2; i++) {
             columns[i] = new LinearLayout(host);
             columns[i].setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-            if (i == 0) lp.rightMargin = host.dp(5);
-            else lp.leftMargin = host.dp(5);
+            if (i == 0) lp.rightMargin = host.dp(3);
+            else lp.leftMargin = host.dp(3);
             row.addView(columns[i], lp);
         }
         addView(row, new LayoutParams(
@@ -91,7 +91,7 @@ final class MasonryFeedView extends ScrollView {
         if (w <= 0) {
             w = host.getResources().getDisplayMetrics().widthPixels;
         }
-        return Math.max(1, (w - host.dp(30)) / 2);
+        return Math.max(1, (w - host.dp(22)) / 2);
     }
 
     private void rebuild() {
@@ -123,9 +123,9 @@ final class MasonryFeedView extends ScrollView {
             View cell = cell(ref, colW, h);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, h);
-            lp.bottomMargin = host.dp(10);
+            lp.bottomMargin = host.dp(6);
             columns[col].addView(cell, lp);
-            columnHeights[col] += h + host.dp(10);
+            columnHeights[col] += h + host.dp(6);
             for (int k = 1; k <= 8; k++) {
                 int j = i + k;
                 if (j < refs.size() && refs.get(j) != null) {
@@ -140,8 +140,8 @@ final class MasonryFeedView extends ScrollView {
         FrameLayout frame = new FrameLayout(host);
         GradientImageView thumb = new GradientImageView(host);
         thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        thumb.setBackground(host.roundedBg(Ui.SURFACE_ALT, 18));
-        thumb.setCornerRadiusPx(host.dp(18));
+        thumb.setBackground(host.roundedBg(Ui.SURFACE_ALT, 22));
+        thumb.setCornerRadiusPx(host.dp(22));
         frame.addView(thumb, new FrameLayout.LayoutParams(-1, -1));
         host.loadThumbInto(thumb, ref.item);
         if (ref.item.hasNote()) {

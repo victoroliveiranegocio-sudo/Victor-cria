@@ -818,7 +818,7 @@ must "mascote de pausas continua na prancheta" "addStudySection" BoardViews.java
 if [ -e "$SRC/ProfileMascots.java" ] || [ -e "$SRC/ProfileMascotView.java" ] || [ -e "$SRC/LivingDetail.java" ] || [ -e "$SRC/LivingDetailView.java" ]; then echo "FALHOU: arquivo de mascote de perfil/detalhe vivo voltou"; FAIL=1; else echo "ok: arquivos de mascote de perfil removidos"; fi
 # transicao escolhida em TODOS os caminhos, sincronizada 1x
 must "ajudante unico de transicao" "static void applyEnter" TransitionAnim.java
-must "folha sobe deslizando" "220" MainMenuViews.java
+must "folha expande do rodape" "footerOriginFraction" MainMenuViews.java
 must "folha desce deslizando" "backMenuLevel" MainMenuViews.java
 must "pagina do menu na transicao escolhida" "TransitionAnim.applyEnter(host, listBox" MainMenuViews.java
 must "secao da loja na transicao escolhida" "TransitionAnim.applyEnter(host, box" ThemeStore.java
@@ -983,7 +983,7 @@ check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 must "vivacidade pura existe" "class VividColor" VividColor.java
 check "tema sem paleta derivada" "VisualTuning.palette" ThemeApplier.java
 must "paleta central das 4 UIs" "UiPalette.palette" ThemeApplier.java
-must "preto amoled puro na paleta" "0xFF000000, 0xFF08080D" UiPalette.java
+must "preto amoled puro na paleta" "0xFF000000, 0xFF05070D" UiPalette.java
 must "icone saturado na fabrica" "ColorUtil.vivid(baseColorFor(glyph)" AppIcons.java
 check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
 if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
@@ -1325,7 +1325,7 @@ must "ui_modo persistido 4 UIs" "ui_modo" Appearance.java
 must "sem ui_modo cai Estilo A" "UI_ESTILO_A" Appearance.java
 must "amoled preto puro paleta" "UI_PRETO_AMOLED" UiPalette.java
 check "escuro sem tinta do acento" "rawAccent" ThemeApplier.java
-must "tema claro paleta" "0xFFEAF3F8" UiPalette.java
+must "tema claro paleta" "0xFFF2F7FC" UiPalette.java
 check "sem branco quente paleta" "0xFFFFF9F2" UiPalette.java
 must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
 must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
@@ -1388,7 +1388,7 @@ must "barra telegram regra pura" "telegramBarVisible" MenuChromePolicy.java
 # varredura completa 3.46.6 (pedido por pedido, anti-retorno)
 # 1 UI vidro claro pastel/noturno roxo-azul, splashes
 # mescla analoga 4 cores do fundo, cores vivas nao chapadas
-must "tema claro nao quente" "0xFFEAF3F8" UiPalette.java
+must "tema claro nao quente" "0xFFF2F7FC" UiPalette.java
 must "imagem fundo derivadas" "deriveThemeColors" ThemePhotoController.java
 must "ui imagem garante derivadas" "ensureDerivedColors" ThemePhotoController.java
 check "splash sem mescla analoga" "gradePaletteFromImage" ThemeApplier.java
@@ -1537,7 +1537,7 @@ must "backup round-trip transition" "key.equals(\"transition\")" BackupUtil.java
 must "grade abas distribuida" "panelRowGapDp" SplashScreen.java
 must "grade abas sem teto 92" "PANEL_CELL_MAX_DP = 136" StartScreenPolicy.java
 must "tile pequeno grade abas" "panelTileDp" SplashScreen.java
-must "icone acima do nome menu abas" "applyAppIconAboveLabel" MainMenuViews.java
+must "abas em lista icone ao lado" "addGrid(host, listBox, buttons, 64, 1)" MainMenuViews.java
 check "sem shape ressuscitado" "SHAPE_CURRENT" Appearance.java
 check "sem glass_mode ressuscitado" "glassMode" Appearance.java
 check "sem backdrop procedural ressuscitado" "BACKDROP_SPHERES" Appearance.java
@@ -1552,7 +1552,7 @@ must "download site acima mascote" "dl.setElevation(host.dp(20))" SocialBrowser.
 must "stripes acima mascote miniplayer" "Design.STRIPES_ELEVATION_DP" UiChrome.java
 must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
 must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
-must "funcoes grade 2x2" "addGrid2x2(host, listBox, actionButtons, cell)" MainMenuViews.java
+must "funcoes lista rolavel" "functionRow(host, label" MainMenuViews.java
 must "escolha grade 2x2" "addGrid2x2(host, listBox, optionButtons, cell)" MainMenuViews.java
 must "dialogo grade 2 colunas" "i += Design.FUNCTION_GRID_COLUMNS" UiChrome.java
 must "abas grade aprovada 3 colunas" "addGridTabs" MainMenuViews.java
@@ -1751,6 +1751,20 @@ print("ok: dialogo XML nas bases do Motion" if not bad
 sys.exit(1 if bad else 0)
 PYEOF
 if [ $? -ne 0 ]; then FAIL=1; fi
+must "rodape casa menu inicio" "homeItem" GlassNavBar.java
+must "rodape backup loja perfil" "profileItem" GlassNavBar.java
+must "rodape pilula pastel claro" "0xD69BE7F2" GlassNavBar.java
+must "pastas detalhada fileira" "showFoldersDetalhada" FolderImageTabs.java
+must "pastas posicao gravada" "pastas_detalhada_scroll" FolderImageTabs.java
+must "engrenagem topo direito" "gearButton" UiChrome.java
+must "funcoes lista icone nome" "functionRow" MainMenuViews.java
+must "inserir midia contextual" "insertMediaContextual" MainMenuViews.java
+must "expandir origem rodape" "footerOriginFraction" MainMenuViews.java
+must "alvenaria estilingue" "extends ElasticScrollView" MasonryFeedView.java
+must "perfil borda cor loja" "Borda da foto de perfil" ThemeStore.java
+must "tema foto opacidade" "addOpacityBar" ThemeStore.java
+must "claro azul suave" "0xFFF2F7FC" UiPalette.java
+must "amoled azul luminoso" "0xFF0B1220" UiPalette.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

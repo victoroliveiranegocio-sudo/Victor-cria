@@ -652,6 +652,21 @@ final class ProfileTab {
             }
         });
         fillAvatar(host, frameLayout, f);
+        // borda circular do perfil: cor escolhida na loja
+        // (0 = acento do tema), anel por cima da foto
+        View ring = new View(host);
+        android.graphics.drawable.GradientDrawable ringBg =
+                new android.graphics.drawable.GradientDrawable();
+        ringBg.setShape(android.graphics.drawable
+                .GradientDrawable.OVAL);
+        ringBg.setColor(0x00000000);
+        ringBg.setStroke(Math.max(2, host.dp(3)),
+                Appearance.profileBorderColor != 0
+                        ? Appearance.profileBorderColor
+                        : Ui.ACCENT);
+        ring.setBackground(ringBg);
+        frameLayout.addView(ring,
+                new FrameLayout.LayoutParams(-1, -1));
         frameLayout.setLayoutParams(new LinearLayout.LayoutParams(host.dp(i), host.dp(i)));
         return frameLayout;
     }
@@ -1024,6 +1039,34 @@ final class ProfileTab {
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0x00000000, 0x59000000, 0xCC000000}));
         coverFrame.addView(coverShade, new FrameLayout.LayoutParams(-1, -1));
+        // cantos da capa suavizados por gradiente com
+        // transparencia real dissolvendo nas bordas (item 6)
+        int[][] edgeColors = {
+                {Ui.BG, 0x00000000}};
+        android.graphics.drawable.GradientDrawable.Orientation[] dirs = {
+                android.graphics.drawable.GradientDrawable
+                        .Orientation.TOP_BOTTOM,
+                android.graphics.drawable.GradientDrawable
+                        .Orientation.BOTTOM_TOP,
+                android.graphics.drawable.GradientDrawable
+                        .Orientation.LEFT_RIGHT,
+                android.graphics.drawable.GradientDrawable
+                        .Orientation.RIGHT_LEFT};
+        for (int e = 0; e < 4; e++) {
+            View edge = new View(host);
+            int solid = (0xFF << 24) | (Ui.BG & 0x00FFFFFF);
+            edge.setBackground(new android.graphics.drawable
+                    .GradientDrawable(dirs[e],
+                            new int[]{solid, 0x00000000}));
+            FrameLayout.LayoutParams elp = e < 2
+                    ? new FrameLayout.LayoutParams(-1, host.dp(36),
+                            e == 0 ? android.view.Gravity.TOP
+                                    : android.view.Gravity.BOTTOM)
+                    : new FrameLayout.LayoutParams(host.dp(36), -1,
+                            e == 2 ? android.view.Gravity.START
+                                    : android.view.Gravity.END);
+            coverFrame.addView(edge, elp);
+        }
         Button coverBtn = host.chip("🖼️ Capa", false);
         FrameLayout.LayoutParams coverBtnLp = new FrameLayout.LayoutParams(-2, -2);
         coverBtnLp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
@@ -1066,6 +1109,31 @@ final class ProfileTab {
         whoRow.addView(whoText);
         coverFrame.addView(whoRow);
         linearLayout3.addView(coverFrame);
+        // abaixo da foto: data, hora, objetivos e versao
+        String when = new java.text.SimpleDateFormat(
+                "EEEE, d 'de' MMMM • HH:mm",
+                new java.util.Locale("pt", "BR"))
+                .format(new java.util.Date());
+        String goal = host.store.profileFocus == null
+                || host.store.profileFocus.trim().isEmpty()
+                ? "Defina seu objetivo abaixo"
+                : host.store.profileFocus.trim();
+        int goals = host.store.studyItems == null ? 0
+                : host.store.studyItems.size();
+        String ver = "";
+        try {
+            ver = host.getPackageManager().getPackageInfo(
+                    host.getPackageName(), 0).versionName;
+        } catch (Exception ignored) { }
+        TextView profileInfo = host.text(
+                when + "\nObjetivo: " + goal
+                        + (goals > 0 ? "  ·  " + goals
+                                + " em estudo" : "")
+                        + "\nVICTOR CRIA versão " + ver,
+                13.0f, Ui.TEXT_DIM, false);
+        profileInfo.setPadding(host.dp(4), host.dp(12),
+                host.dp(4), 0);
+        linearLayout3.addView(profileInfo);
         // ultimos acessos sairam da aba Perfil: moram so na
         // tela inicial/hero, no espaco vazio da parte de baixo
         LinearLayout linearLayout5 = new LinearLayout(host);

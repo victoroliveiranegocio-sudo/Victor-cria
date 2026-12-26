@@ -132,16 +132,21 @@ final class UiPalette {
                 // sol lilás -> rosa-pêssego -> laranja suave,
                 // neve branco azulado/rosado, sombra azul
                 // pastel; só as cores dele, por todo o app
-                return new Palette(0xFFEAF3F8, 0xFFE6E4F2,
-                        0xFFD8DDF0, 0xFF7A5FA8,
-                        0xFFDCD0F7, 0xFFFFE2D2);
+                // harmonizado ref-19 (branco azulado suave,
+                // azul vivo, superficies macias) com ref-16/08
+                // (brilhos pastel complementando)
+                return new Palette(0xFFF2F7FC, 0xFFE8F1F9,
+                        0xFFDCEAF6, 0xFF2478FF,
+                        0xFFCDEFF5, 0xFFFFE0EF);
             case UI_PRETO_AMOLED:
                 // preto AMOLED no corredor neon dele
                 // (ref-11): preto puro, superfícies quase
                 // pretas e luz neon magenta/ciano/laranja
                 // de contraste máximo, só as cores dele
-                return new Palette(0xFF000000, 0xFF08080D,
-                        0xFF121218, 0xFF00E5FF,
+                // harmonizado ref-20 (preto profundo, azul
+                // luminoso, toque quente) com ref-11/17
+                return new Palette(0xFF000000, 0xFF05070D,
+                        0xFF0B1220, 0xFF2EA8FF,
                         0xFFFF00E5, 0xFFFF7A00);
             case UI_IMAGEM_FUNDO:
                 if (derived != null && derived.length >= 3) {

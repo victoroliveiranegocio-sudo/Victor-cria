@@ -131,6 +131,14 @@ final class Appearance {
     // fonte instalada pelo usuário ("+ fontes"): ID no registro
     // de InstalledThemes; vazio = nenhuma. installedFontId manda
     // sobre o valor numérico de font enquanto existir no aparelho
+    // refinamento 3.51.0: pastas grade/detalhada, borda do
+    // perfil (0 = acento do tema) e opacidade da foto do
+    // tema do usuario (0..100)
+    static final int FOLDER_VIEW_GRADE = 0;
+    static final int FOLDER_VIEW_DETALHADA = 1;
+    static int folderViewMode = FOLDER_VIEW_GRADE;
+    static int profileBorderColor = 0;
+    static int themePhotoOpacity = 100;
     static String installedFontId = "";
     // sem color grading/mescla analoga: superficies
     // neutras do modo claro/noturno
@@ -219,6 +227,9 @@ final class Appearance {
                     ButtonStyle.clampTransparency(p.getInt(
                             "botao_transparencia",
                             ButtonStyle.TRANSPARENCY_DEFAULT));
+            folderViewMode = clamp(p.getInt("pastas_visao", FOLDER_VIEW_GRADE), 0, 1);
+            profileBorderColor = p.getInt("perfil_borda_cor", 0);
+            themePhotoOpacity = clamp(p.getInt("tema_foto_opacidade", 100), 0, 100);
             buttonIconPercent = ButtonStyle.clampIcon(
                     p.getInt("botao_icone", ButtonStyle.ICON_DEFAULT));
             // migração 3.49.0: cada tema veste o botão do
@@ -275,6 +286,9 @@ final class Appearance {
                     .putInt("botao_transparencia",
                             buttonTransparencyPercent)
                     .putInt("botao_icone", buttonIconPercent)
+                    .putInt("pastas_visao", folderViewMode)
+                    .putInt("perfil_borda_cor", profileBorderColor)
+                    .putInt("tema_foto_opacidade", themePhotoOpacity)
                     .putString("font_installed_id", installedFontId)
                     .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();

@@ -128,9 +128,10 @@ public final class UiPaletteTest {
                 amoled.border}) {
             int cr = (c >> 16) & 0xFF, cg = (c >> 8) & 0xFF,
                     cb = c & 0xFF;
-            check(Math.max(cr, Math.max(cg, cb))
-                    - Math.min(cr, Math.min(cg, cb)) <= 8,
-                    "AMOLED escala neutra sem matiz");
+            // ref-20: preto profundo com azul luminoso
+            check(cb >= cg && cg >= cr
+                    && cb - cr <= 24,
+                    "AMOLED preto azul luminoso contido");
         }
         // temas separados, sem mescla: base nao muda com o
         // gradiente lembrado nem com a imagem; tema do

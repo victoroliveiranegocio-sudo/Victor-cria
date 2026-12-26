@@ -19,7 +19,14 @@ final class FolderImageTabs {
     static void showFoldersTab(MainActivity host) {
         String sig = host.retainedSignatureCore("pastas|"
                 + host.sortMode + "|" + host.reorderFoldersMode + "|"
+                + Appearance.folderViewMode + "|"
                 + host.openMenus.contains("pastas"));
+        if (Appearance.folderViewMode
+                == Appearance.FOLDER_VIEW_DETALHADA
+                && !host.reorderFoldersMode) {
+            showFoldersDetalhada(host, sig);
+            return;
+        }
         if (host.revealRetained("pastas", sig)) return;
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
@@ -79,6 +86,116 @@ final class FolderImageTabs {
         host.retainScreen("pastas", sig, screenLayout, gridView,
                 folderAdapter, emptyMessage, null,
                 () -> host.refreshFilteredTopics(),
+                host::hideKeyboard);
+    }
+
+
+    /** Visao detalhada (ref-12): pastas em fileira no topo,
+     *  arrastando pros lados, posicao e pasta selecionada
+     *  gravadas mesmo saindo da aba; conteudo da pasta em
+     *  alvenaria organica de cantos arredondados. Segurar
+     *  numa pasta abre ela inteira. */
+    private static void showFoldersDetalhada(MainActivity host,
+            String sig) {
+        if (host.revealRetained("pastas", sig)) return;
+        host.clearContentFrame();
+        LinearLayout screenLayout = host.screenLayout();
+        screenLayout.addView(host.tabsHeader());
+        android.content.SharedPreferences prefs =
+                host.getSharedPreferences("victorcria_ui",
+                        android.content.Context.MODE_PRIVATE);
+        String selectedId = prefs.getString(
+                "pastas_detalhada_id", "");
+        Store.Topic selected = null;
+        for (Store.Topic t : host.store.topics) {
+            if (t.id != null && t.id.equals(selectedId)) {
+                selected = t;
+                break;
+            }
+        }
+        if (selected == null && !host.store.topics.isEmpty()) {
+            selected = host.store.topics.get(0);
+        }
+        final Store.Topic current = selected;
+        ElasticHorizontalScrollView strip =
+                new ElasticHorizontalScrollView(host);
+        strip.setHorizontalScrollBarEnabled(false);
+        LinearLayout stripRow = new LinearLayout(host);
+        stripRow.setOrientation(0);
+        stripRow.setPadding(host.dp(16), host.dp(4),
+                host.dp(16), host.dp(8));
+        for (Store.Topic t : host.store.topics) {
+            boolean sel = current != null
+                    && t.id != null && t.id.equals(current.id);
+            TextView chip = host.text(
+                    t.name == null ? "" : t.name.toUpperCase(
+                            java.util.Locale.ROOT),
+                    15.0f, sel ? Ui.TEXT : Ui.TEXT_DIM, sel);
+            chip.setSingleLine(true);
+            chip.setPadding(host.dp(6), host.dp(8),
+                    host.dp(18), host.dp(8));
+            if (sel) {
+                chip.setBackground(host.roundedBg(
+                        Ui.SURFACE_ALT, 16));
+            }
+            chip.setClickable(true);
+            chip.setOnClickListener(v -> {
+                prefs.edit().putString("pastas_detalhada_id",
+                        t.id == null ? "" : t.id).apply();
+                host.render();
+            });
+            chip.setOnLongClickListener(v -> {
+                host.currentTopic = t;
+                host.exitSelection();
+                host.render();
+                return true;
+            });
+            stripRow.addView(chip);
+        }
+        strip.addView(stripRow);
+        strip.setOnScrollChangeListener((v, x, y, ox, oy) ->
+                prefs.edit().putInt("pastas_detalhada_scroll", x)
+                        .apply());
+        int savedX = prefs.getInt("pastas_detalhada_scroll", 0);
+        if (savedX > 0) {
+            strip.post(() -> strip.scrollTo(savedX, 0));
+        }
+        screenLayout.addView(strip,
+                new LinearLayout.LayoutParams(-1, -2));
+        FrameLayout frame = new FrameLayout(host);
+        MasonryFeedView feed = new MasonryFeedView(host,
+                new MasonryFeedView.Listener() {
+            @Override public void onTap(ImageRef ref, View cell) {
+                host.openViewer(ref.topic, ref.item, cell);
+            }
+            @Override public void onLongPress(ImageRef ref,
+                    View cell) {
+                host.imageOptions(ref.topic, ref.item, false);
+            }
+        });
+        host.masonryFeed = feed;
+        host.currentScrollView = feed;
+        frame.addView(feed, new FrameLayout.LayoutParams(-1, -1));
+        TextView empty = host.emptyMessage(current == null
+                ? "Nenhuma pasta ainda.\n\nToque no + e em \"Nova pasta\"."
+                : "Esta pasta ainda nao tem imagens.");
+        frame.addView(empty, new FrameLayout.LayoutParams(-1, -2));
+        screenLayout.addView(frame,
+                new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        host.contentFrame.addView(screenLayout);
+        if (current != null) {
+            feed.setRefs(host.folderImageRefs(current));
+            empty.setVisibility(current.images.isEmpty()
+                    ? View.VISIBLE : View.GONE);
+        }
+        host.retainScreen("pastas", sig, screenLayout, null,
+                null, empty, feed, () -> {
+                    if (current != null) {
+                        feed.setRefs(host.folderImageRefs(current));
+                        empty.setVisibility(current.images.isEmpty()
+                                ? View.VISIBLE : View.GONE);
+                    }
+                },
                 host::hideKeyboard);
     }
 

@@ -64,6 +64,7 @@ final class GlassNavBar {
                 + "|" + Appearance.buttonTransparencyPercent
                 + "|" + Appearance.tabIconPercent
                 + "|" + Appearance.buttonIconPercent
+                + "|" + Appearance.profileBorderColor
                 + "|" + host.tab
                 + "|" + (host.currentTopic != null);
         if (bar == null || bar.getParent() != host.root
@@ -105,16 +106,17 @@ final class GlassNavBar {
         bar.setGravity(Gravity.CENTER);
         bar.setPadding(host.dp(6), host.dp(6),
                 host.dp(6), host.dp(6));
-        bar.setBackground(new GlassDrawable(GlassDrawable.TILE,
-                host.dp(28), Ui.SURFACE, 235, false));
+        bar.setBackground(barBackground(host));
         bar.setElevation(host.dp(20));
         bar.setTag("vc-telegram-bar");
-        bar.addView(item(host, "Imagens", MainActivity.TAB_IMAGES));
-        bar.addView(item(host, "Pastas", MainActivity.TAB_FOLDERS));
-        bar.addView(functionsItem(host));
-        bar.addView(item(host, "Inspiração", 7));
-        bar.addView(item(host, "Perfil", MainActivity.TAB_PROFILE));
-        bar.addView(allTabsItem(host));
+        // rodape Pinterest (ref-13) com funcoes do Victor:
+        // casa=menu+inicio, backup, +=funcoes extras da aba
+        // (segurar=inserir midia), loja de temas, foto=perfil
+        bar.addView(homeItem(host));
+        bar.addView(item(host, "Backup", 10, 0.3f));
+        bar.addView(plusItem(host));
+        bar.addView(item(host, "Loja de temas", 11, 0.7f));
+        bar.addView(profileItem(host));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 host.dp(BAR_HEIGHT_DP),
@@ -137,26 +139,98 @@ final class GlassNavBar {
         host.root.addView(stripes, slp);
     }
 
+    private static android.graphics.drawable.Drawable
+            barBackground(MainActivity host) {
+        boolean claro = Appearance.themeSource
+                == UiPalette.SOURCE_BASE
+                && Appearance.uiMode == UiPalette.UI_BRANCO_FRIO;
+        if (claro) {
+            // pilula de vidro com degrade pastel (ref-16)
+            android.graphics.drawable.GradientDrawable g =
+                    new android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable
+                                    .Orientation.LEFT_RIGHT,
+                            new int[]{0xD69BE7F2, 0xD6B9C8FF,
+                                    0xD6FFC7E3});
+            g.setCornerRadius(host.dp(34));
+            return g;
+        }
+        boolean amoled = Appearance.themeSource
+                == UiPalette.SOURCE_BASE
+                && Appearance.uiMode == UiPalette.UI_PRETO_AMOLED;
+        // AMOLED: preto puro, icones neon soltos, sem tile/borda
+        return new GlassDrawable(GlassDrawable.TILE,
+                host.dp(34), amoled ? 0xFF000000 : Ui.SURFACE,
+                amoled ? 235 : 225, false);
+    }
+
     private static View item(MainActivity host, String label,
-            int tabIndex) {
+            int tabIndex, float origin) {
         LinearLayout box = itemBox(host, label,
                 host.tab == tabIndex && host.currentTopic == null);
-        box.setOnClickListener(v ->
-                MainMenuViews.goTabFromBar(host, tabIndex));
+        box.setOnClickListener(v -> {
+            host.footerOriginFraction = origin;
+            MainMenuViews.goTabFromBar(host, tabIndex);
+        });
         return box;
     }
 
-    private static View functionsItem(MainActivity host) {
-        LinearLayout box = itemBox(host, "Funções", false);
-        box.setContentDescription("Funções desta aba");
-        box.setOnClickListener(v -> host.showTabSubmenu());
+    private static View homeItem(MainActivity host) {
+        LinearLayout box = itemBox(host, "Início", false);
+        box.setContentDescription(
+                "Menu de abas; segurar volta a tela inicial");
+        box.setOnClickListener(v -> {
+            host.footerOriginFraction = 0.1f;
+            host.showMainMenu();
+        });
+        box.setOnLongClickListener(v -> {
+            host.footerOriginFraction = 0.1f;
+            host.showStartHubBase();
+            return true;
+        });
         return box;
     }
 
-    private static View allTabsItem(MainActivity host) {
-        LinearLayout box = itemBox(host, "Abas", false);
-        box.setContentDescription("Todas as abas do app");
-        box.setOnClickListener(v -> host.showMainMenu());
+    private static View plusItem(MainActivity host) {
+        LinearLayout box = itemBox(host, "+", false);
+        box.setContentDescription(
+                "Funcoes extras da aba; segurar insere midia");
+        box.setOnClickListener(v -> {
+            host.footerOriginFraction = 0.5f;
+            host.showTabSubmenu();
+        });
+        box.setOnLongClickListener(v -> {
+            host.footerOriginFraction = 0.5f;
+            MainMenuViews.insertMediaContextual(host);
+            return true;
+        });
+        return box;
+    }
+
+    private static View profileItem(MainActivity host) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(host.dp(2), host.dp(4),
+                host.dp(2), host.dp(4));
+        boolean selected = host.tab == MainActivity.TAB_PROFILE
+                && host.currentTopic == null;
+        FrameLayout avatar = host.avatarView(30, 14.0f);
+        box.addView(avatar, new LinearLayout.LayoutParams(
+                host.dp(30), host.dp(30)));
+        TextView text = host.text("Perfil", 10.0f,
+                selected ? Ui.TEXT : Ui.TEXT_DIM, selected);
+        text.setGravity(Gravity.CENTER);
+        text.setSingleLine(true);
+        box.addView(text);
+        box.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        box.setContentDescription("Perfil");
+        box.setOnClickListener(v -> {
+            host.footerOriginFraction = 0.9f;
+            MainMenuViews.goTabFromBar(host,
+                    MainActivity.TAB_PROFILE);
+        });
         return box;
     }
 
@@ -167,14 +241,16 @@ final class GlassNavBar {
         box.setGravity(Gravity.CENTER);
         box.setPadding(host.dp(2), host.dp(4),
                 host.dp(2), host.dp(4));
-        if (selected) {
+        if (selected && Appearance.themeSource
+                == UiPalette.SOURCE_BASE
+                && Appearance.uiMode == UiPalette.UI_ESTILO_A) {
             box.setBackground(host.roundedBg(Ui.SURFACE_ALT, 20));
         }
         ImageView icon = new ImageView(host);
         icon.setImageDrawable(AppIcons.forLabel(label,
-                host.dp(26)));
+                host.dp(28)));
         box.addView(icon, new LinearLayout.LayoutParams(
-                host.dp(26), host.dp(26)));
+                host.dp(28), host.dp(28)));
         TextView text = host.text(label, 10.0f,
                 selected ? Ui.TEXT : Ui.TEXT_DIM, selected);
         text.setGravity(Gravity.CENTER);

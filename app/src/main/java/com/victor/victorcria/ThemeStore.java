@@ -409,6 +409,113 @@ final class ThemeStore {
                             .ensureDerivedColors(host, refresh);
                     apply.run();
                 }));
+        // tema a partir de imagem da galeria, junto da troca
+        Button galleryTheme = host.bigButton(
+                "🖼️  Tema a partir de imagem da galeria", false);
+        galleryTheme.setOnClickListener(v ->
+                ThemePhotoController.pickBackgroundImage(host));
+        box.addView(galleryTheme);
+        box.addView(host.text(
+                "As cores vêm da foto; a foto não vira fundo "
+                        + "das janelas. Desfoque e opacidade "
+                        + "dela de 0 a 100% abaixo.",
+                12.5f, Ui.TEXT_DIM, false));
+        addBlurBar(host, box);
+        addOpacityBar(host, box);
+        // borda circular da foto de perfil: ate 40 cores
+        box.addView(sectionTitle(host,
+                "Borda da foto de perfil"));
+        box.addView(host.text(
+                "Cor do anel ao redor da sua foto no perfil "
+                        + "e no rodapé. Automático segue o tema.",
+                12.5f, Ui.TEXT_DIM, false));
+        Button autoBorder = host.chip(
+                (Appearance.profileBorderColor == 0 ? "✓ " : "")
+                        + "Automático (tema)",
+                Appearance.profileBorderColor == 0);
+        autoBorder.setOnClickListener(v -> {
+            Appearance.profileBorderColor = 0;
+            Appearance.save(host);
+            apply.run();
+        });
+        box.addView(autoBorder);
+        for (int rowI = 0; rowI < 5; rowI++) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setPadding(0, host.dp(6), 0, 0);
+            for (int colI = 0; colI < 8; colI++) {
+                int idx = rowI * 8 + colI;
+                float[] hsv = {idx * 9.0f, 0.85f,
+                        rowI % 2 == 0 ? 0.95f : 0.75f};
+                final int color =
+                        android.graphics.Color.HSVToColor(hsv);
+                View swatch = new View(host);
+                android.graphics.drawable.GradientDrawable gd =
+                        new android.graphics.drawable
+                                .GradientDrawable();
+                gd.setShape(android.graphics.drawable
+                        .GradientDrawable.OVAL);
+                gd.setColor(color);
+                if (Appearance.profileBorderColor == color) {
+                    gd.setStroke(host.dp(3), Ui.TEXT);
+                }
+                swatch.setBackground(gd);
+                swatch.setClickable(true);
+                swatch.setContentDescription(
+                        "Cor de borda " + (idx + 1));
+                swatch.setOnClickListener(v -> {
+                    Appearance.profileBorderColor = color;
+                    Appearance.save(host);
+                    apply.run();
+                });
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(
+                                host.dp(36), host.dp(36), 1.0f);
+                lp.leftMargin = host.dp(3);
+                lp.rightMargin = host.dp(3);
+                row.addView(swatch, lp);
+            }
+            box.addView(row);
+        }
+    }
+
+    /** Opacidade da foto do tema do usuario, 0 a 100%. */
+    private static void addOpacityBar(MainActivity host,
+            LinearLayout box) {
+        final android.widget.TextView label = host.text(
+                "Opacidade da foto: "
+                        + Appearance.themePhotoOpacity + "%",
+                14.0f, Ui.TEXT, true);
+        label.setPadding(0, host.dp(14), 0, host.dp(2));
+        box.addView(label);
+        android.widget.SeekBar bar =
+                new android.widget.SeekBar(host);
+        bar.setMax(100);
+        bar.setProgress(Appearance.themePhotoOpacity);
+        bar.setOnSeekBarChangeListener(
+                new android.widget.SeekBar
+                        .OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(
+                    android.widget.SeekBar sb, int prog,
+                    boolean user) {
+                label.setText("Opacidade da foto: "
+                        + prog + "%");
+                if (user) {
+                    Appearance.themePhotoOpacity = prog;
+                    if (host.themePhotoView != null) {
+                        host.themePhotoView.setAlpha(
+                                prog / 100f);
+                    }
+                }
+            }
+            @Override public void onStartTrackingTouch(
+                    android.widget.SeekBar sb) { }
+            @Override public void onStopTrackingTouch(
+                    android.widget.SeekBar sb) {
+                Appearance.save(host);
+            }
+        });
+        box.addView(bar);
     }
 
     /** Cores derivadas salvas da imagem de fundo, p/ prévia

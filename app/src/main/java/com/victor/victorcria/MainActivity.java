@@ -158,6 +158,9 @@ public class MainActivity extends Activity {
     // busca aberta por ação do submenu: focar + teclado ao montar
     boolean focusSearchPending = false;
     boolean splashShowing = false;
+    // origem (0..1 da largura) do icone do rodape que abriu a
+    // funcao: expandir/recolher a partir dele (3.51.0)
+    float footerOriginFraction = 0.5f;
     boolean splashShownOnce = false;
     // nova tela inicial: painel de abas aberto sobre o hero e
     // a acao de voltar um nivel dele (fecha o painel)
@@ -650,8 +653,14 @@ public class MainActivity extends Activity {
         this.contentFrame.setAlpha(pose[Motion.POSE_ALPHA]);
         this.contentFrame.setTranslationX(dp(Math.round(pose[Motion.POSE_TX_DP])));
         this.contentFrame.setTranslationY(dp(Math.round(pose[Motion.POSE_TY_DP])));
-        this.contentFrame.setScaleX(pose[Motion.POSE_SCALE]);
-        this.contentFrame.setScaleY(pose[Motion.POSE_SCALE]);
+        // expandir a partir do icone do rodape: pivo embaixo,
+        // na posicao do icone tocado
+        this.contentFrame.setPivotX(this.contentFrame.getWidth()
+                * this.footerOriginFraction);
+        this.contentFrame.setPivotY(this.contentFrame.getHeight());
+        float fromScale = Math.min(pose[Motion.POSE_SCALE], 0.94f);
+        this.contentFrame.setScaleX(fromScale);
+        this.contentFrame.setScaleY(fromScale);
         this.contentFrame.setCameraDistance(dp(900));
         this.contentFrame.setRotationY(pose[Motion.POSE_ROT_Y]);
         // mesmo quadro do retrato que sai: o post antigo fazia
