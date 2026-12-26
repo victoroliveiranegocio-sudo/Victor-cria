@@ -289,6 +289,10 @@ public class MainActivity extends Activity {
                 retry, onDelivered);
     }
 
+    boolean beginWarmThumbLoad(String key) {
+        return thumbLoader.beginWarmLoad(key);
+    }
+
     void finishThumbLoad(String key) {
         thumbLoader.finishThumbLoad(key);
     }
@@ -3214,7 +3218,7 @@ public class MainActivity extends Activity {
         }
         this.miniPlayerView.animate().cancel();
         this.miniPlayerView.setTranslationX(0.0f);
-        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(225L)).withEndAction(new Runnable() {
+        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(320L)).withEndAction(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m247x783a4475(clampInt);

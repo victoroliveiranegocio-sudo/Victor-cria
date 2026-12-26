@@ -619,6 +619,40 @@ final class ReaderController {
         return sb.toString();
     }
 
+    /** Aquece as capas dos primeiros livros em segundo
+     *  plano (cache de memoria + thumb em disco), para a
+     *  previa de Livros no hero e a grade ja nascerem com
+     *  conteudo: antes a capa so comecava a carregar quando
+     *  a grade montava atras da tela inicial, na fila geral
+     *  das miniaturas, e a previa demorava a mostrar. */
+    void warmBookCovers() {
+        java.util.List<Store.Book> books =
+                new java.util.ArrayList<>(host.store.books);
+        int max = Math.min(books.size(), 36);
+        for (int i = 0; i < max; i++) {
+            final Store.Book book = books.get(i);
+            if (book == null || book.id == null) continue;
+            final String key = bookThumbKey(book);
+            if (!host.beginWarmThumbLoad(key)) continue;
+            try {
+                host.thumbPool.execute(() -> {
+                    try {
+                        Bitmap bmp = PdfUtil.loadOrCreateThumb(
+                                bookFdSupplier(book),
+                                host.store.bookThumbFile(book), 360);
+                        if (bmp != null) {
+                            host.thumbCache.put(key, bmp);
+                        }
+                    } finally {
+                        host.finishThumbLoad(key);
+                    }
+                });
+            } catch (RuntimeException e) {
+                host.finishThumbLoad(key);
+            }
+        }
+    }
+
     public void loadBookThumbInto(final ImageView imageView, final TextView textView, final Store.Book book) {
         loadBookThumbInto(imageView, textView, book, true);
     }

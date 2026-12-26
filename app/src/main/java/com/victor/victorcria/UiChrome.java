@@ -720,7 +720,7 @@ final class UiChrome {
                     moved[0] = false;
                     v.animate().cancel();
                     v.animate().scaleX(0.92f).scaleY(0.92f).alpha(0.92f)
-                            .setDuration(Motion.duration(110L)).setInterpolator(MotionCurves.STANDARD).start();
+                            .setDuration(Motion.duration(180L)).setInterpolator(MotionCurves.STANDARD).start();
                     return true;
                 case android.view.MotionEvent.ACTION_MOVE:
                     float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
@@ -741,12 +741,12 @@ final class UiChrome {
                 case android.view.MotionEvent.ACTION_CANCEL:
                     v.animate().cancel();
                     v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(Motion.duration(170L)).setInterpolator(MotionCurves.OUT).start();
+                            .setDuration(Motion.duration(260L)).setInterpolator(MotionCurves.OUT).start();
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                     v.animate().cancel();
                     v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(Motion.duration(200L)).setInterpolator(MotionCurves.OUT).start();
+                            .setDuration(Motion.duration(300L)).setInterpolator(MotionCurves.OUT).start();
                     if (moved[0]) {
                         // Guarda onde o usuário deixou o botão, para ele não voltar ao canto ao abrir/fechar.
                         host.getSharedPreferences("victorcria_ui", android.content.Context.MODE_PRIVATE).edit()

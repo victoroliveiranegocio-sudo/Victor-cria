@@ -91,6 +91,17 @@ final class ThumbLoader {
         }
     }
 
+    /** Aquecimento sem vista: true = quem chamou e dono da
+     *  carga e deve chamar finishThumbLoad; ja em cache ou
+     *  ja carregando devolve false (a entrega as celulas
+     *  esperando acontece no finish de quem carrega). */
+    boolean beginWarmLoad(String key) {
+        synchronized (waiters) {
+            if (host.thumbCache.get(key) != null) return false;
+            return host.thumbLoading.add(key);
+        }
+    }
+
     /** Fim de uma carga (sucesso ou falha): libera a chave e entrega
      *  o resultado a TODAS as células que esperavam por ela. */
     void finishThumbLoad(String key) {

@@ -1342,7 +1342,9 @@ final class SplashScreen {
                 // retrato so vira assentado na ultima foto e
                 // provisorio nunca encerra a captura
                 Runnable recaptureChain = () -> {
-                    long[] delays = {300L, 800L, 1600L};
+                    long[] delays = tab == MainActivity.TAB_BOOKS
+                            ? new long[]{300L, 900L, 1800L, 3000L}
+                            : new long[]{300L, 800L, 1600L};
                     for (int i = 0; i < delays.length; i++) {
                         final boolean settled =
                                 i == delays.length - 1;
@@ -1382,9 +1384,9 @@ final class SplashScreen {
                     WaveMenuBar.cacheSnapshot(tab, shot);
                     setShot.accept(shot);
                     previewEdgeBlur.setSource(shot);
-                    previewShot.setAlpha(0.35f);
+                    previewShot.setAlpha(0.60f);
                     previewShot.animate().alpha(1f)
-                            .setDuration(Motion.duration(140L))
+                            .setDuration(Motion.duration(240L))
                             .setInterpolator(MotionCurves.OUT)
                             .start();
                     recaptureChain.run();
@@ -1451,7 +1453,7 @@ final class SplashScreen {
                                         nTab, again, true);
                             }
                             step[0].run();
-                        }, 700L);
+                        }, nTab == MainActivity.TAB_BOOKS ? 1500L : 700L);
                     };
                     step[0].run();
                 };
@@ -1508,7 +1510,7 @@ final class SplashScreen {
                         tabPreview.getTranslationX();
                 final float fromTy = wasVisible
                         ? tabPreview.getTranslationY()
-                        : host.dp(20);
+                        : host.dp(12);
                 final float fromBlur =
                         previewEdgeBlur.getAlpha();
                 final float fromCover = cover.getAlpha();
@@ -1538,9 +1540,9 @@ final class SplashScreen {
                     if (wasVisible) {
                         alpha = t < 0.35f
                                 ? fromAlpha
-                                        + (0.40f - fromAlpha)
+                                        + (0.62f - fromAlpha)
                                                 * (t / 0.35f)
-                                : 0.40f + 0.60f
+                                : 0.62f + 0.38f
                                         * ((t - 0.35f) / 0.65f);
                     } else {
                         alpha = fromAlpha
@@ -1548,7 +1550,7 @@ final class SplashScreen {
                     }
                     tabPreview.setAlpha(alpha);
                     tabPreview.setTranslationX(fromTx * (1f - t)
-                            + dir * host.dp(16)
+                            + dir * host.dp(9)
                                     * (float) Math.sin(
                                             Math.PI * t));
                     tabPreview.setTranslationY(
@@ -1632,7 +1634,7 @@ final class SplashScreen {
                     float t = (Float) a.getAnimatedValue();
                     tabPreview.setAlpha(fromAlpha * (1f - t));
                     tabPreview.setTranslationY(fromTy
-                            + (host.dp(20) - fromTy) * t);
+                            + (host.dp(12) - fromTy) * t);
                     previewEdgeBlur.setAlpha(
                             fromBlur * (1f - t));
                     cover.setAlpha(fromCover
@@ -1828,6 +1830,9 @@ final class SplashScreen {
             // abertura do hero, uma por vez em repouso:
             // previa pronta na selecao, sem carregar muito
             // depois nem envenenar o cache com capas vazias
+            // capas de Livros aquecidas ja na abertura do
+            // hero: previa pronta na selecao
+            host.readerController.warmBookCovers();
             if (MenuChromePolicy.waveFooter(
                     Appearance.menuStyle)) {
                 java.util.List<Integer> queue =
@@ -1864,7 +1869,7 @@ final class SplashScreen {
                                     nTab, again, true);
                         }
                         step[0].run();
-                    }, 700L);
+                    }, nTab == MainActivity.TAB_BOOKS ? 1500L : 700L);
                 };
                 splash.postDelayed(step[0], 400L);
             }

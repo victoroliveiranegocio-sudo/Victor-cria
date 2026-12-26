@@ -76,6 +76,19 @@ final class VisualTuningPreview extends View {
     private boolean inAnimated = false;
     private int lastDrawnIndex = -1;
     private long lastClockMinute = -1;
+    // estado vivo preservado entre remontagens: aplicar uma
+    // opcao chama render() e recria esta vista; sem isto a
+    // fase/camera saltavam e a simulacao nao lia tempo real
+    private static float savedPhase = 0.3f;
+    private static float savedCamCenter = 0.5f;
+    private static float savedCamZoom = 1f;
+    private static String savedFocusSection = null;
+    // crossfade da cena: mudanca aplicada nao troca a
+    // simulacao de corte seco, ela esmaece p/ a nova
+    private Bitmap fadeFromScene;
+    private long fadeStartMs = 0L;
+    private long lastBakeMs = 0L;
+    private boolean scrollFrameSkip = false;
 
     /** Segue a secao em edicao: camera desliza para onde a
      *  mudanca se mostra (menu, transicao, icones...). */
@@ -104,7 +117,16 @@ final class VisualTuningPreview extends View {
     }
 
     @Override protected void onDetachedFromWindow() {
+        savedPhase = phase;
+        savedCamCenter = camCenter;
+        savedCamZoom = camZoom;
+        savedFocusSection = focusSection;
         if (loop != null) { loop.cancel(); loop = null; }
+        if (fadeFromScene != null
+                && !fadeFromScene.isRecycled()) {
+            fadeFromScene.recycle();
+        }
+        fadeFromScene = null;
         if (sceneCache != null && !sceneCache.isRecycled()) {
             sceneCache.recycle();
         }
@@ -133,7 +155,7 @@ final class VisualTuningPreview extends View {
         }
         loop = android.animation.ValueAnimator.ofFloat(0f, 1f);
         // laco calmo a 1x: demonstra, segura, repete
-        loop.setDuration(Motion.duration(3600L));
+        loop.setDuration(Motion.duration(4400L));
         loop.setRepeatCount(
                 android.animation.ValueAnimator.INFINITE);
         loop.setInterpolator(
@@ -143,21 +165,28 @@ final class VisualTuningPreview extends View {
             long dt = lastFrameMs == 0L ? 16L
                     : Math.min(64L, now - lastFrameMs);
             lastFrameMs = now;
-            // rolando as opcoes ao lado, a simulacao nao
-            // redesenha nem avanca: retoma do mesmo ponto,
-            // sem salto de fase/camera ao parar de rolar
-            if (Elastic.scrollingRecently(140L)) {
-                camStartMs += dt;
+            // rolando as opcoes ao lado a simulacao continua
+            // viva e avancando (cena assada, redesenho leve),
+            // so redesenha em quadros alternados p/ nao
+            // disputar com a rolagem: congelar lia como nao
+            // tempo real e saltava ao retomar
+            if (!isShown()) return;
+            scrollFrameSkip = !scrollFrameSkip;
+            if (scrollFrameSkip
+                    && Elastic.scrollingRecently(90L)) {
+                phase += dt / (float) Motion.duration(4400L);
+                if (phase >= 1f) {
+                    phase -= (float) Math.floor(phase);
+                }
                 return;
             }
-            if (!isShown()) return;
-            phase += dt / (float) Motion.duration(3600L);
+            phase += dt / (float) Motion.duration(4400L);
             if (phase >= 1f) phase -= (float) Math.floor(phase);
-            // camera por tempo, smoothstep de 450ms a 1x do
+            // camera por tempo, smoothstep de 620ms a 1x do
             // ponto atual ao foco (antes: lerp 0.08/quadro,
             // lento p/ assentar e dependente de fps)
             float ct = Math.min(1f,
-                    (now - camStartMs) / (float) Motion.duration(450L));
+                    (now - camStartMs) / (float) Motion.duration(620L));
             float cs = ct * ct * (3f - 2f * ct);
             camCenter = camFromC + (camToC - camFromC) * cs;
             camZoom = camFromZ + (camToZ - camFromZ) * cs;
@@ -195,6 +224,12 @@ final class VisualTuningPreview extends View {
     VisualTuningPreview(MainActivity host) {
         super(host);
         this.host = host;
+        phase = savedPhase;
+        camCenter = savedCamCenter;
+        camZoom = savedCamZoom;
+        camFromC = camToC = camCenter;
+        camFromZ = camToZ = camZoom;
+        focusSection = savedFocusSection;
         setContentDescription("Prévia ao vivo da tela do app "
                 + "com a modificação da Loja de temas");
     }
@@ -371,8 +406,37 @@ final class VisualTuningPreview extends View {
         long key = sceneKey(w, h);
         if (sceneCache == null || sceneCache.isRecycled()
                 || key != sceneCacheKey) {
+            // cena anterior vira o fundo do crossfade (copia:
+            // o bitmap dela e reutilizado no reassamento)
+            long nowMs = android.os.SystemClock.uptimeMillis();
+            // arrasto continuo reassando sem parar: direto,
+            // sem crossfade reiniciando a cada passo
+            if (sceneCache != null && !sceneCache.isRecycled()
+                    && sceneCacheKey != Long.MIN_VALUE
+                    && nowMs - lastBakeMs > 250L) {
+                if (fadeFromScene == null
+                        || fadeFromScene.isRecycled()
+                        || fadeFromScene.getWidth()
+                                != sceneCache.getWidth()
+                        || fadeFromScene.getHeight()
+                                != sceneCache.getHeight()) {
+                    if (fadeFromScene != null
+                            && !fadeFromScene.isRecycled()) {
+                        fadeFromScene.recycle();
+                    }
+                    fadeFromScene = Bitmap.createBitmap(
+                            sceneCache.getWidth(),
+                            sceneCache.getHeight(),
+                            Bitmap.Config.ARGB_8888);
+                }
+                new Canvas(fadeFromScene)
+                        .drawBitmap(sceneCache, 0f, 0f, null);
+                fadeStartMs =
+                        android.os.SystemClock.uptimeMillis();
+            }
             bakeScene(w, h);
             sceneCacheKey = key;
+            lastBakeMs = nowMs;
         }
         canvasRef = canvas;
         // camera viva: zoom/deslize ate o foco da secao,
@@ -389,7 +453,20 @@ final class VisualTuningPreview extends View {
         paint.setAlpha(255);
         paint.setFilterBitmap(true);
         rect.set(0, 0, w, h);
-        canvas.drawBitmap(sceneCache, null, rect, paint);
+        float fadeT = fadeFromScene == null ? 1f
+                : Math.min(1f, (android.os.SystemClock
+                        .uptimeMillis() - fadeStartMs)
+                        / (float) Motion.duration(380L));
+        if (fadeT < 1f) {
+            float e = fadeT * fadeT * (3f - 2f * fadeT);
+            canvas.drawBitmap(fadeFromScene, null, rect, paint);
+            paint.setAlpha(Math.round(255f * e));
+            canvas.drawBitmap(sceneCache, null, rect, paint);
+            paint.setAlpha(255);
+            postInvalidateOnAnimation();
+        } else {
+            canvas.drawBitmap(sceneCache, null, rect, paint);
+        }
         if (hasAnimated()) {
             int savedSaturation = Appearance.saturationPercent;
             Appearance.saturationPercent = saturationPercent;

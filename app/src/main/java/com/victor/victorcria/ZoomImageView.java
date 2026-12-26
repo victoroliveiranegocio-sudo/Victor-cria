@@ -671,7 +671,7 @@ public class ZoomImageView extends ImageView {
         target.getValues(to);
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         zoomAnimator = animator;
-        animator.setDuration(Motion.duration(300L));
+        animator.setDuration(Motion.duration(420L));
         animator.setInterpolator(MotionCurves.OUT);
         animator.addUpdateListener(animation -> {
             float fraction = animation.getAnimatedFraction();

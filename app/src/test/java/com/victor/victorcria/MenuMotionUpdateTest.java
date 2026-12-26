@@ -97,13 +97,31 @@ public final class MenuMotionUpdateTest {
         ok(Motion.ease(Motion.CURVE_OUT, 0.25f) > 0.25f,
                 "entrada nao fica arrastada no comeco");
         // imagem um pouco mais lenta que a tela, sem arrastar
-        ok(Motion.duration(Motion.IMAGE_BASE_MS) == 660L,
-                "troca de imagem 660ms a 1x");
+        ok(Motion.duration(Motion.IMAGE_BASE_MS) == 780L,
+                "troca de imagem 780ms a 1x");
         ok(Motion.IMAGE_BASE_MS > Motion.TAB_BASE_MS
                 && Motion.IMAGE_BASE_MS <= Motion.TAB_BASE_MS + 120L,
                 "imagem um pouco mais lenta que a aba");
-        ok(Motion.duration(Motion.IMAGE_SOFT_BASE_MS) == 520L,
-                "deslize curto volta macio 520ms a 1x");
+        ok(Motion.duration(Motion.IMAGE_SOFT_BASE_MS) == 640L,
+                "deslize curto volta macio 640ms a 1x");
+        // animacoes calmas e sutis (2026-12-25): bases
+        // longas e poses curtas, sem arrancada
+        ok(Motion.TAB_BASE_MS >= 640L
+                && Motion.WAVE_SWITCH_MS >= 430L
+                && Motion.TAB_SOFT_BASE_MS >= 520L,
+                "bases calmas, nao rapidas");
+        ok(Motion.ease(Motion.CURVE_OUT, 0.25f) < 0.45f,
+                "entrada ainda mais sem arrancada");
+        for (int trans = 0; trans <= 12; trans++) {
+            float[] pose = Motion.pose(trans, 1, false, false);
+            ok(pose[Motion.POSE_ALPHA] >= 0.68f,
+                    "pose sutil: alfa perto do repouso");
+            ok(Math.abs(pose[Motion.POSE_TX_DP]) <= 18f
+                    && Math.abs(pose[Motion.POSE_TY_DP]) <= 20f,
+                    "pose sutil: deslocamento curto");
+            ok(pose[Motion.POSE_SCALE] >= 0.95f,
+                    "pose sutil: escala curta");
+        }
         ok(Motion.ease(Motion.CURVE_IN, 0.5f) < 0.5f,
                 "saida acelera (atrasa no comeco)");
         ok(Motion.delay(200L) == 200L, "atraso tambem a 1x");
@@ -187,9 +205,9 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.TABS.equals(root.current()) && !root.canBack(),
                 "grade de abas e a raiz, sem pagina invisivel");
         // duracoes-base do menu no ritmo unico 1x
-        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 560L, "abrir camada no relogio da aba");
-        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 560L, "fechar camada 560ms a 1x");
-        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 430L, "trocar pagina no retorno suave");
+        ok(Motion.duration(MenuNavigation.OPEN_BASE_MS) == 660L, "abrir camada no relogio da aba");
+        ok(Motion.duration(MenuNavigation.CLOSE_BASE_MS) == 660L, "fechar camada 660ms a 1x");
+        ok(Motion.duration(MenuNavigation.PAGE_BASE_MS) == 540L, "trocar pagina no retorno suave");
         // reordenar: segurar a alca por 4 segundos
         ok(MenuNavigation.REORDER_HOLD_MS == 4000L, "segurar 4s p/ reordenar");
         ok(!MenuNavigation.reorderReady(0L, 3999L, 40f), "antes dos 4s nao reordena");
@@ -273,8 +291,8 @@ public final class MenuMotionUpdateTest {
                     <= Motion.TAB_BASE_MS,
                     "retorno suave nao passa do relogio unico");
         }
-        ok(Motion.duration(Motion.TAB_BASE_MS) == 560L,
-                "troca de aba 560ms a 1x");
+        ok(Motion.duration(Motion.TAB_BASE_MS) == 660L,
+                "troca de aba 660ms a 1x");
 
         // download velho/preso: menor, igual, vazio ou ilegivel
         // nunca baixa, exibe nem instala (3.18.0 na 3.22.1)

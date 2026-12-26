@@ -483,7 +483,7 @@ final class WaveMenuBar {
         bar.animate()
                 .translationY(host.dp(barHeightDp()))
                 .alpha(0f)
-                .setDuration(Motion.duration(260L))
+                .setDuration(Motion.duration(380L))
                 .setInterpolator(MotionCurves.OUT)
                 .withEndAction(() -> {
                     footerAnimating = false;
@@ -517,7 +517,7 @@ final class WaveMenuBar {
         bar.animate()
                 .translationY(0f)
                 .alpha(1f)
-                .setDuration(Motion.duration(260L))
+                .setDuration(Motion.duration(380L))
                 .setInterpolator(MotionCurves.OUT)
                 .withEndAction(() -> footerAnimating = false)
                 .start();
@@ -722,9 +722,9 @@ final class WaveMenuBar {
                 MainMenuViews.goTabFromBar(host, t);
                 if (TransitionAnim.enabled(host)) {
                     host.contentFrame.animate().cancel();
-                    host.contentFrame.setAlpha(0.35f);
+                    host.contentFrame.setAlpha(0.65f);
                     host.contentFrame.animate().alpha(1f)
-                            .setDuration(Motion.duration(260L))
+                            .setDuration(Motion.duration(380L))
                             .setInterpolator(MotionCurves.OUT)
                             .start();
                 }

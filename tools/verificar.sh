@@ -716,10 +716,10 @@ check "cabecalho sem paleta duplicada" "Button palette" UiChrome.java
 must "busca pelo submenu pastas" "Buscar nas suas pastas" MainMenuViews.java
 must "ordenacao escolha com atual" "MenuAction.choice" MainMenuViews.java
 # transicao menu<->aba sincronizada, sem piscada/fantasma
-must "relogio unico troca de aba" "TAB_BASE_MS = 560L" Motion.java
-must "troca de imagem mais lenta" "IMAGE_BASE_MS = 660L" Motion.java
+must "relogio unico troca de aba" "TAB_BASE_MS = 660L" Motion.java
+must "troca de imagem mais lenta" "IMAGE_BASE_MS = 780L" Motion.java
 must "deslize de imagem na base de imagem" "Motion.IMAGE_BASE_MS" ZoomImageView.java
-must "curva de entrada macia" "0.25f, 0.10f, 0.25f, 1.0f" Motion.java
+must "curva de entrada macia" "0.33f, 0.0f, 0.20f, 1.0f" Motion.java
 check "deslize de imagem fora do retorno curto" "animateSwipeTo(-dir * getWidth(), Motion.TAB_SOFT_BASE_MS" ZoomImageView.java
 must "fechar menu no relogio da aba" "CLOSE_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
 must "troca embaixo do menu opaco" "REVEAL_AFTER_MS = 0L" MenuNavigation.java
@@ -1422,6 +1422,21 @@ must "previa inicial aba de retorno" "waveInitialPreviewTab" SplashScreen.java
 must "regra regresso onde parou" "waveInitialPreviewTab" MenuChromePolicy.java
 must "fileira preservada mesma selecao" "waveKeepFooterScroll" WaveMenuBar.java
 must "selecao centrada marcada" "selectionCentered = true" WaveMenuBar.java
+# animacoes calmas/sutis + mini tela natural + capas Livros
+# aquecidas (2026-12-25): bases longas, poses curtas, estado
+# da mini tela preservado, crossfade de cena, sem congelar
+# rolando, capas prontas na selecao
+must "rodape troca calma" "WAVE_SWITCH_MS = 450L" Motion.java
+must "retorno suave calmo" "TAB_SOFT_BASE_MS = 540L" Motion.java
+check "sem base rapida de aba" "TAB_BASE_MS = 560L" Motion.java
+check "sem overshoot forte" "OvershootInterpolator(1.0f)" MotionCurves.java
+must "mini tela estado preservado" "savedPhase" VisualTuningPreview.java
+must "mini tela crossfade cena" "fadeFromScene" VisualTuningPreview.java
+must "mini tela viva rolando" "scrollFrameSkip" VisualTuningPreview.java
+must "capas livros aquecidas" "warmBookCovers" ReaderController.java
+must "hero aquece capas" "warmBookCovers" SplashScreen.java
+must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
+must "livros espera capas assentarem" "TAB_BOOKS ? 1500L" SplashScreen.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

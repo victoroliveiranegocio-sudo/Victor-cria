@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.45.19
+- Animações mais calmas e sutis; mini tela natural em
+  tempo real; capas de Livros aquecidas.
+
 ## 3.45.18
 - Regresso à seleção de onde parou no rodapé.
 

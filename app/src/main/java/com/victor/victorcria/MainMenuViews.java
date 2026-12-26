@@ -1471,7 +1471,7 @@ final class MainMenuViews {
                                                 - (p2 % 2)) * cellW)
                                         .translationY(((previewPos / 2)
                                                 - (p2 / 2)) * cellH)
-                                        .setDuration(Motion.duration(220L))
+                                        .setDuration(Motion.duration(320L))
                                         .setInterpolator(MotionCurves.OUT)
                                         .start();
                             }
