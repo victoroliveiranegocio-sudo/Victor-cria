@@ -346,16 +346,16 @@ final class HeaderScreenLayout extends LinearLayout {
         long sig = frostSignatureNow();
         if (sig == frostSignature && frostBmp != null) return;
         long now = android.os.SystemClock.uptimeMillis();
-        if (frostBmp != null && now - frostCapturedAt < 140L) {
+        if (frostBmp != null && now - frostCapturedAt < 90L) {
             // rolagem/transicao: captura da faixa e trabalho
-            // pesado na UI — no maximo ~7x/s, coalescido num
+            // pesado na UI — no maximo ~11x/s, coalescido num
             // agendamento so, e o quadro final assenta certo
             if (!frostRefreshScheduled) {
                 frostRefreshScheduled = true;
                 postDelayed(() -> {
                     frostRefreshScheduled = false;
                     invalidate();
-                }, 150L);
+                }, 100L);
             }
             return;
         }

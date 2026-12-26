@@ -671,7 +671,7 @@ final class UiChrome {
      *  zona de esmaecimento abaixo dela, onde o conteúdo rolável
      *  passa por baixo do gradiente e some de verdade. */
     static final int HEADER_CONTENT_DP = 60;
-    static final int HEADER_FADE_DP = 48;
+    static final int HEADER_FADE_DP = 72;
 
     static LinearLayout screenLayout(MainActivity host) {
         // cabeçalho sobreposto ao conteúdo (HeaderScreenLayout):

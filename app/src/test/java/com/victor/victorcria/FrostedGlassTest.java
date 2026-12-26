@@ -30,6 +30,37 @@ public final class FrostedGlassTest {
                 "faixa do cabecalho translucida no topo");
         ok(FrostedGlass.HEADER_FADE_START < 0.3f,
                 "gradiente dissolve desde perto do topo");
+        // 3.48.8: a CAUSA da faixa solida era o EMPILHAMENTO
+        // vidro+veu (~72% de tinta) com dissolucao tardia/curta.
+        // Teto combinado baixo, dissolucao desde o topo e
+        // conteudo ja visivel na zona do titulo, em todo tema
+        // (o alfa nao depende da fonte: bases, Victor, imagem).
+        int combinado = FrostedGlass.combinedAlpha(
+                FrostedGlass.HEADER_FROST_ALPHA,
+                FrostedGlass.HEADER_VEIL_ALPHA);
+        ok(combinado <= FrostedGlass.HEADER_COMBINED_MAX,
+                "alfa combinado vidro+veu sob o teto");
+        ok(combinado < 128,
+                "topo do cabecalho mais transparente que opaco");
+        ok(FrostedGlass.HEADER_FADE_START == 0f,
+                "dissolucao comeca no topo, sem zona opaca");
+        int zonaTitulo = FrostedGlass.combinedAlpha(
+                FrostedGlass.headerAlpha(0.45f, fadeStart,
+                        FrostedGlass.HEADER_FROST_ALPHA),
+                FrostedGlass.headerAlpha(0.45f, fadeStart,
+                        FrostedGlass.HEADER_VEIL_ALPHA));
+        ok(zonaTitulo < combinado * 2 / 3,
+                "conteudo ja aparece sob o titulo");
+        int prevH = 256;
+        boolean monoH = true;
+        for (int i = 0; i <= 20; i++) {
+            int a = FrostedGlass.headerAlpha(i / 20f, fadeStart,
+                    FrostedGlass.HEADER_FROST_ALPHA);
+            if (a > prevH) monoH = false;
+            prevH = a;
+        }
+        ok(monoH && prevH == 0,
+                "gradiente monotono ate transparente total");
         int meio = FrostedGlass.headerAlpha(0.5f, fadeStart,
                 FrostedGlass.HEADER_FROST_ALPHA);
         ok(meio > 0 && meio < FrostedGlass.HEADER_FROST_ALPHA * 2 / 3,
