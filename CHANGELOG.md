@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 3.50.0
+- Reformulação Pinterest + Telegram (primeira versão
+  completa): barra inferior estilo Telegram com destinos
+  principais, Funções (☰) integrado e Abas com todas as
+  funções; some em início/menu/site/visualizador/leitor/
+  tela cheia/seleção.
+- Pinterest: aba Imagens e pasta aberta em feed de
+  alvenaria de 2 colunas com alturas pela proporção real
+  (w/h persistidos, backfill das antigas), rolagem
+  infinita em lotes, busca sempre em destaque em Imagens,
+  segurar abre opções, "Mais desta pasta" no visualizador
+  com salto para a relacionada. Seleção e reorganização
+  seguem na grade quadrada exata.
+- Temas com os mesmos estilos adaptados à nova UI:
+  barra, feed, busca e folhas vestem superfície/acentos/
+  estilo de botão do tema ativo, sem mesclar fontes.
+- Dados, pastas, links e backup no mesmo formato: nada
+  de conteúdo se perde na troca de casca.
+
 ## 3.49.12
 - Deslize: total do gesto medido em coordenadas cruas da
   tela; arrastar e segurar fica firme sob o dedo, sem o

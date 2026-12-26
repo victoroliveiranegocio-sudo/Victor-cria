@@ -239,6 +239,86 @@ final class ViewerController {
         }
     }
 
+    /** Pinterest: tocar numa relacionada salta para ela na
+     *  mesma camada, reconstruindo a sequencia para a pasta
+     *  dela (deslize seguinte segue a pasta, nao a busca). */
+    private void jumpToRelated(ImageRef ref) {
+        if (!open || ref == null || ref.item == null) return;
+        java.util.List<ImageRef> refs =
+                host.folderImageRefs(ref.topic);
+        int target = -1;
+        for (int i = 0; i < refs.size(); i++) {
+            if (refs.get(i).item != null
+                    && ref.item.id.equals(refs.get(i).item.id)) {
+                target = i;
+                break;
+            }
+        }
+        if (target < 0) return;
+        list.clear();
+        list.addAll(refs);
+        index = target;
+        topic = ref.topic;
+        image = ref.item;
+        enterBitmapId = null;
+        enterDirection = 0;
+        host.suppressNextTransition = true;
+        if (overlay != null && overlay.getParent() != null
+                && zoom != null && prevPreviewView != null
+                && nextPreviewView != null && progressView != null) {
+            swapInPlace(0);
+        } else {
+            host.render();
+        }
+    }
+
+    /** Folha "Mais desta pasta" sobre o visualizador: nao
+     *  encolhe a imagem nem toca no gesto de deslize/pinca;
+     *  fechar devolve o visualizador identico. */
+    private void showRelatedSheet(FrameLayout overlayRoot) {
+        if (topic == null || image == null) return;
+        java.util.List<ImageRef> refs =
+                host.folderImageRefs(topic);
+        LinearLayout sheet = new LinearLayout(host);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(host.dp(14), host.dp(12),
+                host.dp(14), host.dp(14));
+        sheet.setBackground(host.roundedBg(Ui.SURFACE, 26));
+        sheet.setElevation(host.dp(24));
+        TextView head = host.text("Mais desta pasta",
+                16.0f, Ui.TEXT, true);
+        sheet.addView(head);
+        MasonryFeedView feed = new MasonryFeedView(host,
+                new MasonryFeedView.Listener() {
+            @Override public void onTap(ImageRef ref, View cell) {
+                overlayRoot.removeView(sheet);
+                jumpToRelated(ref);
+            }
+            @Override public void onLongPress(ImageRef ref, View cell) {
+                host.imageOptions(ref.topic, ref.item, true);
+            }
+        });
+        java.util.List<ImageRef> related = new ArrayList<>();
+        for (ImageRef r : refs) {
+            if (r.item != null && !image.id.equals(r.item.id)) {
+                related.add(r);
+            }
+        }
+        feed.setRefs(related);
+        sheet.addView(feed, new LinearLayout.LayoutParams(
+                -1, 0, 1.0f));
+        Button close = host.bigButton("Fechar", false);
+        close.setOnClickListener(v -> overlayRoot.removeView(sheet));
+        sheet.addView(close, new LinearLayout.LayoutParams(
+                -1, host.dp(50)));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                -1, (int) (host.getResources()
+                        .getDisplayMetrics().heightPixels * 0.62f),
+                android.view.Gravity.BOTTOM);
+        lp.setMargins(host.dp(10), 0, host.dp(10), host.dp(10));
+        overlayRoot.addView(sheet, lp);
+    }
+
     /** Nova imagem na mesma camada: previa ja no lugar vira a
      *  imagem, titulo/dica atualizam no lugar, vizinhas
      *  pre-carregam e o hi-res entra por cima sem reconstruir
@@ -717,6 +797,20 @@ final class ViewerController {
         });
         frameLayout.addView(dots);
         dotsButton = dots;
+        // Pinterest: relacionadas da mesma pasta em folha
+        // expansivel, sem encolher a imagem aberta
+        Button related = host.bigButton("Mais desta pasta", false);
+        related.setContentDescription("Mais desta pasta");
+        FrameLayout.LayoutParams relLp =
+                new FrameLayout.LayoutParams(-2, host.dp(48),
+                        android.view.Gravity.BOTTOM
+                                | android.view.Gravity.START);
+        relLp.setMargins(host.dp(14), 0, 0, host.dp(64));
+        related.setLayoutParams(relLp);
+        related.setElevation(host.dp(20));
+        final FrameLayout overlayRoot = frameLayout;
+        related.setOnClickListener(v -> showRelatedSheet(overlayRoot));
+        frameLayout.addView(related);
         hintView = text2;
         host.contentFrame.addView(frameLayout,
                 new FrameLayout.LayoutParams(-1, -1));

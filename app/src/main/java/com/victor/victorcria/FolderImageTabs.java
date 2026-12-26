@@ -83,14 +83,15 @@ final class FolderImageTabs {
     }
 
     static void showImagesTab(MainActivity host) {
-        String sig = host.retainedSignatureCore("imagens-grade3x3|"
-                + host.onlyWithNotes + "|" + host.openMenus.contains("imagens"));
+        // Pinterest: busca em destaque sempre no topo + feed de
+        // alvenaria 2 colunas com rolagem infinita em lotes
+        String sig = host.retainedSignatureCore("imagens-alvenaria2|"
+                + host.onlyWithNotes);
         if (host.revealRetained("imagens", sig)) return;
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
-        // grade 3x3 quadrada com brechinha, igual a pasta aberta
-        if (host.openMenus.contains("imagens")) screenLayout.addView(host.searchRow("Buscar imagens ou notas", new Runnable() {
+        screenLayout.addView(host.searchRow("Buscar imagens ou notas", new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 host.pickFolderThenImages();
@@ -102,33 +103,35 @@ final class FolderImageTabs {
             }
         }));
         FrameLayout frameLayout = new FrameLayout(host);
-        GridView imageGrid = host.imageGrid();
-        ImageGridAdapter imageGridAdapter = new ImageGridAdapter(host, host.filteredImages, false);
-        host.imageAdapter = imageGridAdapter;
-        imageGrid.setAdapter((ListAdapter) imageGridAdapter);
-        host.registerGrid(imageGrid);
-        imageGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override // android.widget.AdapterView.OnItemClickListener
-            public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                m210lambda$showImagesTab$31$comvictorvictorcriaMainActivity(host, adapterView, view, i, j);
+        MasonryFeedView feed = new MasonryFeedView(host,
+                new MasonryFeedView.Listener() {
+            @Override public void onTap(ImageRef ref, View cell) {
+                host.captureGridAnchor(ref.item.id);
+                host.openViewer(ref.topic, ref.item, cell);
+            }
+            @Override public void onLongPress(ImageRef ref, View cell) {
+                host.imageOptions(ref.topic, ref.item, false);
             }
         });
-        imageGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-            @Override // android.widget.AdapterView.OnItemLongClickListener
-            public final boolean onItemLongClick(AdapterView adapterView, View view, int i, long j) {
-                return m211lambda$showImagesTab$32$comvictorvictorcriaMainActivity(host, adapterView, view, i, j);
-            }
-        });
-        frameLayout.addView(imageGrid, new FrameLayout.LayoutParams(-1, -1));
+        host.masonryFeed = feed;
+        host.currentScrollView = feed;
+        host.applyPendingScroll(feed);
+        frameLayout.addView(feed, new FrameLayout.LayoutParams(-1, -1));
         TextView emptyMessage = host.emptyMessage("Nenhuma imagem ainda.\n\nCrie uma pasta na aba Pastas e adicione imagens da sua galeria — sem limite de quantidade.");
         host.imageEmpty = emptyMessage;
         frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
         screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.contentFrame.addView(screenLayout);
         host.refreshFilteredImages();
-        host.retainScreen("imagens", sig, screenLayout, imageGrid,
-                imageGridAdapter, emptyMessage, null,
-                () -> host.refreshFilteredImages(),
+        feed.setRefs(host.filteredImages);
+        host.retainScreen("imagens", sig, screenLayout, null,
+                null, emptyMessage, feed,
+                () -> {
+                    host.refreshFilteredImages();
+                    if (host.masonryFeed != null) {
+                        host.masonryFeed.setRefs(host.filteredImages);
+                    }
+                },
                 host::hideKeyboard);
     }
 

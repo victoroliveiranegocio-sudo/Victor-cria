@@ -16,6 +16,20 @@ final class MenuChromePolicy {
         return viewerOpen ? DOTS_IMAGE : DOTS_TAB;
     }
 
+    /** Barra inferior estilo Telegram (reformulacao
+     *  Pinterest+Telegram): visivel nas abas e detalhes
+     *  comuns; some onde ha chrome proprio ou imersao
+     *  (inicio, menu aberto, site, visualizador, leitor,
+     *  tela cheia, prancheta cheia, selecao/reorganizar). */
+    static boolean telegramBarVisible(boolean splash,
+            boolean menuOpen, boolean site, boolean viewer,
+            boolean reader, boolean fullscreen,
+            boolean boardFullscreen, boolean selecting) {
+        return !splash && !menuOpen && !site && !viewer
+                && !reader && !fullscreen && !boardFullscreen
+                && !selecting;
+    }
+
     // tamanho da janela 2x2 mora so no Design
     // (windowWidthDp/windowHeightDp/functionCellDp,
     // retrato e paisagem): sem segunda regra aqui.
