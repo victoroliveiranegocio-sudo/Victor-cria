@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.46.5
+- Rodapé oculto dentro dos sites salvos.
+
 ## 3.46.4
 - Miniaturas rápidas rolando; cores vivas e textos
   legíveis.

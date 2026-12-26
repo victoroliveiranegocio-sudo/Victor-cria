@@ -1372,7 +1372,9 @@ must "aquecimento baixa prioridade" "executeLow" ReaderController.java
 must "texto do ambiente real" "environmentBg(host)" ThemeApplier.java
 must "splash vivo vidro escuro" "0xFF17122E, rawAccent, 0.38f" ThemeApplier.java
 check "pool FIFO antigo fora" "thumbPool = Executors.newFixedThreadPool" MainActivity.java
+# rodape oculto em site/PDF/tela cheia (2026-12-25)
+must "rodape oculto site aberto" "host.socialWebOpen" GlassNavBar.java
+must "rodape oculto respiro liberado" "host.contentFrame.setPadding(0, 0, 0, 0)" GlassNavBar.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
-

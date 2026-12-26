@@ -48,11 +48,18 @@ final class GlassNavBar {
 
     static void sync(MainActivity host) {
         if (host == null || host.root == null) return;
-        boolean heavy = host.viewerController.open
+        // site/PDF/imagem/tela cheia: rodapé oculto — os
+        // ícones de retorno ao app já existem nessas telas
+        boolean heavy = host.socialWebOpen
+                || host.viewerController.open
                 || host.readerController.readerOpen
                 || host.appFullscreen || host.boardFullscreen;
         if (host.splashShowing || heavy) {
             if (bar != null) bar.setVisibility(View.GONE);
+            if (heavy && host.contentFrame != null
+                    && host.contentFrame.getPaddingBottom() != 0) {
+                host.contentFrame.setPadding(0, 0, 0, 0);
+            }
             return;
         }
         String sig = host.tab + "|" + Appearance.glassMode + "|"
