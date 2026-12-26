@@ -563,7 +563,8 @@ final class MainMenuViews {
                         Appearance.buttonWidthPercent, innerW);
                 int cellH = ButtonStyle.cellHeightDp(cellDp,
                         Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent);
+                        Appearance.buttonWidthPercent,
+                        Appearance.buttonHeightPercent);
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(
                                 host.dp(cellW), host.dp(cellH));

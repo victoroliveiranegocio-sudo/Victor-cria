@@ -16,12 +16,16 @@ final class ButtonStyle {
     static final int ATUAL = 0;
     static final int VIDRO_CLARO = 1;
     static final int NEON_ESCURO = 2;
-    static final int STYLE_MAX = NEON_ESCURO;
+    // gelatina pastel do tema claro (ref-09): quadradinho
+    // pastel na cor do ícone, brilho macio, degradê suave
+    static final int PASTEL_CLARO = 3;
+    static final int STYLE_MAX = PASTEL_CLARO;
 
     static final String[] STYLE_NAMES = {
             "Atual (vidro do tema)",
             "Vidro claro (bolha)",
-            "Neon escuro"};
+            "Neon escuro",
+            "Pastel do tema claro"};
 
     // formas do botão: canto do quadradinho/pílula
     static final int SHAPE_SQUARE = 0;  // quadrado arredondado
@@ -42,6 +46,17 @@ final class ButtonStyle {
     static final int WIDTH_MIN = 80;
     static final int WIDTH_MAX = 140;
     static final int WIDTH_DEFAULT = 100;
+    // gráficos da configuração (2026-12-26): altura,
+    // transparência e tamanho do ícone dentro do botão
+    static final int HEIGHT_MIN = 80;
+    static final int HEIGHT_MAX = 140;
+    static final int HEIGHT_DEFAULT = 100;
+    static final int TRANSPARENCY_MIN = 0;
+    static final int TRANSPARENCY_MAX = 80;
+    static final int TRANSPARENCY_DEFAULT = 0;
+    static final int ICON_MIN = 60;
+    static final int ICON_MAX = 140;
+    static final int ICON_DEFAULT = 100;
 
     static int clampStyle(int style) {
         return Math.max(ATUAL, Math.min(STYLE_MAX, style));
@@ -57,6 +72,45 @@ final class ButtonStyle {
 
     static int clampWidth(int percent) {
         return Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, percent));
+    }
+
+    static int clampHeight(int percent) {
+        return Math.max(HEIGHT_MIN,
+                Math.min(HEIGHT_MAX, percent));
+    }
+
+    static int clampTransparency(int percent) {
+        return Math.max(TRANSPARENCY_MIN,
+                Math.min(TRANSPARENCY_MAX, percent));
+    }
+
+    static int clampIcon(int percent) {
+        return Math.max(ICON_MIN, Math.min(ICON_MAX, percent));
+    }
+
+    /** Alfa do corpo do botão pela transparência escolhida:
+     *  0% = cheio, 80% = vidro bem leve (nunca some). */
+    static int alphaForTransparency(int percent) {
+        return Math.round(255f
+                * (100 - clampTransparency(percent)) / 100f);
+    }
+
+    /** Ícone dentro do botão escalado pelo controle próprio. */
+    static int iconDp(int baseDp, int iconPercent) {
+        return Math.max(8, Math.round(baseDp
+                * clampIcon(iconPercent) / 100f));
+    }
+
+    /** Estilo que cada tema veste ao ser escolhido, à risca
+     *  dos exemplos dele: claro = gelatina pastel, escuro e
+     *  preto AMOLED = neon aceso. -1 = mantém o escolhido. */
+    static int styleForBase(int uiMode) {
+        switch (uiMode) {
+            case UiPalette.UI_BRANCO_FRIO: return PASTEL_CLARO;
+            case UiPalette.UI_ESTILO_A:
+            case UiPalette.UI_PRETO_AMOLED: return NEON_ESCURO;
+            default: return -1;
+        }
     }
 
     /** Estilo novo ativo (vidro claro ou neon): o ícone vai
@@ -114,9 +168,18 @@ final class ButtonStyle {
      *  estreita = mais alta) sem estourar a caixa pura. */
     static int cellHeightDp(int baseCellDp, int sizePercent,
                             int widthPercent) {
+        return cellHeightDp(baseCellDp, sizePercent,
+                widthPercent, HEIGHT_DEFAULT);
+    }
+
+    /** Altura da célula com o controle de altura do gráfico:
+     *  tamanho × altura, largura muda a proporção. */
+    static int cellHeightDp(int baseCellDp, int sizePercent,
+                            int widthPercent, int heightPercent) {
         int h = Math.round(scaledDp(baseCellDp, sizePercent)
+                * clampHeight(heightPercent) / 100f
                 * 100f / clampWidth(widthPercent));
-        return Math.max(64, h);
+        return Math.max(56, h);
     }
 
     /** Tinta do texto sobre o botão do estilo: vidro claro
@@ -124,7 +187,8 @@ final class ButtonStyle {
      *  a tinta adaptativa da fonte ativa. */
     static boolean darkInk(int style, boolean themeLight) {
         switch (clampStyle(style)) {
-            case VIDRO_CLARO: return true;
+            case VIDRO_CLARO:
+            case PASTEL_CLARO: return true;
             case NEON_ESCURO: return false;
             default: return themeLight;
         }
@@ -135,7 +199,8 @@ final class ButtonStyle {
      *  tingido, atual = superfície da escala ativa. */
     static int surfaceColor(int style, int themeSurfaceAlt) {
         switch (clampStyle(style)) {
-            case VIDRO_CLARO: return 0xFFF4F7FA;
+            case VIDRO_CLARO:
+            case PASTEL_CLARO: return 0xFFF4F7FA;
             case NEON_ESCURO: return 0xFF0B0D14;
             default: return themeSurfaceAlt;
         }

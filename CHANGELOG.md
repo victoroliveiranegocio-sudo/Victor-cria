@@ -1,5 +1,33 @@
 # Histórico de versões
 
+## 3.49.0
+- Configuração dos botões com GRÁFICO de exemplos na
+  parte superior, em tempo real, sem atraso e sem
+  animação pesada/dura/fora de sincronismo: largura,
+  altura, transparência e tamanho do ícone dentro do
+  botão redesenham só os exemplos a cada movimento;
+  ao soltar vale no app inteiro. Tamanho geral, forma
+  e estilo seguem na mesma seção.
+- Papel de fundo vira o "Tema do usuário": o app
+  baseia as cores dele nas cores do wallpaper
+  selecionado, tudo ambientado.
+- Cada tema só com as cores dele por todo o app:
+  tema claro (branco frio) na montanha pastel
+  (céu azul-gelo, sol lilás/rosa-pêssego/laranja,
+  neve rosada) com botões gelatina pastel sem
+  exceção; tema escuro nas barras neon (fundo
+  profundo, luz laranja/rosa/roxo/azul/turquesa)
+  e preto AMOLED no corredor neon (preto puro,
+  linhas magenta/ciano/laranja), ambos com botões
+  neon acesos destacando no fundo escuro. Botões
+  seguem os exemplos à risca, com os ícones do app.
+- Tema claro vem com duas imagens instaladas como
+  fundo extra escolhível (barras pastel suaves e
+  faixas pastel), com intensidade de blur ajustável
+  nas configurações do tema.
+- Backup guarda altura/transparência/ícone dos
+  botões; migração veste o botão do tema ativo.
+
 ## 3.48.9
 - Estilos de botões na Loja de temas (referências do
   Victor): ícone DIRETO no botão, sem tile atrás, em

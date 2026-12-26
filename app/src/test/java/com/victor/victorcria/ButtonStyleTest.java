@@ -20,14 +20,14 @@ public final class ButtonStyleTest {
 
     public static void main(String[] args) {
         // três estilos, dois novos com ícone direto sem tile
-        eq("tres estilos", 3, ButtonStyle.STYLE_NAMES.length);
+        eq("quatro estilos", 4, ButtonStyle.STYLE_NAMES.length);
         ok("atual nao e direto",
                 !ButtonStyle.directIcon(ButtonStyle.ATUAL));
         ok("vidro claro icone direto",
                 ButtonStyle.directIcon(ButtonStyle.VIDRO_CLARO));
         ok("neon icone direto",
                 ButtonStyle.directIcon(ButtonStyle.NEON_ESCURO));
-        eq("estilo clamp alto", ButtonStyle.NEON_ESCURO,
+        eq("estilo clamp alto", ButtonStyle.PASTEL_CLARO,
                 ButtonStyle.clampStyle(99));
         eq("estilo clamp baixo", ButtonStyle.ATUAL,
                 ButtonStyle.clampStyle(-3));
@@ -82,6 +82,37 @@ public final class ButtonStyleTest {
                 ButtonStyle.darkInk(ButtonStyle.ATUAL, true));
         ok("atual segue tema escuro",
                 !ButtonStyle.darkInk(ButtonStyle.ATUAL, false));
+        // gráficos: altura/transparência/ícone
+        ok("pastel icone direto",
+                ButtonStyle.directIcon(ButtonStyle.PASTEL_CLARO));
+        ok("pastel tinta escura",
+                ButtonStyle.darkInk(ButtonStyle.PASTEL_CLARO, false));
+        eq("claro veste pastel", ButtonStyle.PASTEL_CLARO,
+                ButtonStyle.styleForBase(UiPalette.UI_BRANCO_FRIO));
+        eq("escuro veste neon", ButtonStyle.NEON_ESCURO,
+                ButtonStyle.styleForBase(UiPalette.UI_ESTILO_A));
+        eq("amoled veste neon", ButtonStyle.NEON_ESCURO,
+                ButtonStyle.styleForBase(UiPalette.UI_PRETO_AMOLED));
+        eq("altura clamp", ButtonStyle.HEIGHT_MAX,
+                ButtonStyle.clampHeight(999));
+        ok("altura maior sobe celula",
+                ButtonStyle.cellHeightDp(base, 100, 100, 140)
+                        > base);
+        ok("altura menor baixa celula",
+                ButtonStyle.cellHeightDp(base, 100, 100, 80)
+                        < base);
+        eq("transparencia zero alfa cheio", 255,
+                ButtonStyle.alphaForTransparency(0));
+        ok("transparencia alta alfa leve sem sumir",
+                ButtonStyle.alphaForTransparency(80) > 0
+                        && ButtonStyle.alphaForTransparency(80)
+                                < 80);
+        eq("icone padrao igual", 64,
+                ButtonStyle.iconDp(64, 100));
+        ok("icone maior cresce",
+                ButtonStyle.iconDp(64, 140) > 64);
+        ok("icone menor encolhe",
+                ButtonStyle.iconDp(64, 60) < 64);
         System.out.println("ButtonStyleTest ok (" + checks + ")");
     }
 }

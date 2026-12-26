@@ -10,7 +10,7 @@ package com.victor.victorcria;
  *  mesclar — Bases de interface (Estilo A, branco frio,
  *  preto AMOLED), Temas do Victor (o gradiente compõe o
  *  layout inteiro na colorimetria dele, variantes
- *  monocromáticas) e Tema de imagem (a imagem selecionada
+ *  monocromáticas) e Tema do usuário (o wallpaper selecionado
  *  ambienta o app inteiro). Cada escolha é uma escala
  *  monocromática da própria cor. Essência dos exemplos
  *  dele: o branco/claro carrega cores suaves na medida —
@@ -29,11 +29,11 @@ final class UiPalette {
     // fontes de tema: uma ativa por vez, sem mescla
     static final int SOURCE_BASE = 0;   // bases de interface
     static final int SOURCE_VICTOR = 1; // temas do Victor
-    static final int SOURCE_IMAGE = 2;  // tema de imagem
+    static final int SOURCE_IMAGE = 2;  // tema do usuário
 
     /** Migração do estado salvo (ui_modo + tema_victor):
-     *  sem tema_fonte salvo, ui_modo=imagem vira tema de
-     *  imagem; o resto vira a base que estava ativa (o
+     *  sem tema_fonte salvo, ui_modo=imagem vira tema do
+     *  usuário; o resto vira a base que estava ativa (o
      *  gradiente era só acento e fica lembrado p/ quando
      *  ele escolher um tema do Victor). */
     static int resolveSource(int savedSource, int uiMode) {
@@ -127,20 +127,22 @@ final class UiPalette {
     static Palette palette(int mode, int[] derived) {
         switch (clampMode(mode)) {
             case UI_BRANCO_FRIO:
-                // branco frio (azulado): fundo mais aberto,
-                // botões/cartões num branco menos aberto,
-                // degrau seguinte ainda menos aberto
-                // essência dos exemplos: branco com cores
-                // suaves na medida — glow pastel frio no
-                // topo e sopro pastel quente na base, bem
-                // diluídos no vidro, nada saturado
-                return new Palette(0xFFF4F7FA, 0xFFE8EEF5,
-                        0xFFDCE6F0, 0xFF33566E,
-                        0xFFCFE4F7, 0xFFF3DFEA);
+                // tema claro (branco frio) nas cores da
+                // montanha pastel dele (ref-08): céu azul-gelo,
+                // sol lilás -> rosa-pêssego -> laranja suave,
+                // neve branco azulado/rosado, sombra azul
+                // pastel; só as cores dele, por todo o app
+                return new Palette(0xFFEAF3F8, 0xFFE6E4F2,
+                        0xFFD8DDF0, 0xFF7A5FA8,
+                        0xFFDCD0F7, 0xFFFFE2D2);
             case UI_PRETO_AMOLED:
-                // preto puro, superfícies em cinza neutro
-                return new Palette(0xFF000000, 0xFF101114, 0xFF1A1C20,
-                        0xFFB9C2CE, 0xFF1A1C20, 0xFF101114);
+                // preto AMOLED no corredor neon dele
+                // (ref-11): preto puro, superfícies quase
+                // pretas e luz neon magenta/ciano/laranja
+                // de contraste máximo, só as cores dele
+                return new Palette(0xFF000000, 0xFF08080D,
+                        0xFF121218, 0xFF00E5FF,
+                        0xFFFF00E5, 0xFFFF7A00);
             case UI_IMAGEM_FUNDO:
                 if (derived != null && derived.length >= 3) {
                     return imagePalette(derived);
@@ -171,11 +173,13 @@ final class UiPalette {
     }
 
     private static Palette estiloA() {
-        // escala escura própria (grafite azulado calmo):
-        // fundo, vidro e degrau seguinte da mesma família;
-        // a cor viva mora nos ícones e no acento do gradiente
-        return new Palette(0xFF05070D, 0xFF111722, 0xFF1B2433,
-                0xFFA8B6C8, 0xFF1B2433, 0xFF111722);
+        // tema escuro nas cores das barras neon dele
+        // (ref-10): fundo escuro profundo arroxeado, luz
+        // neon laranja/rosa/roxo/azul/turquesa com brilho
+        // difuso e contraste alto; só as cores dele
+        return new Palette(0xFF17121F, 0xFF241A33,
+                0xFF32224A, 0xFFFF8A3D,
+                0xFF7C3AED, 0xFF14B8A6);
     }
 
     // ---- contraste WCAG ------------------------------------------

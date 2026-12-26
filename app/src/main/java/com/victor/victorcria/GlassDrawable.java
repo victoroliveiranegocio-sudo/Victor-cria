@@ -32,6 +32,7 @@ final class GlassDrawable extends Drawable {
     static final int PURE_TILE = 5;  // tile da caixa: puro, sem sombra/glow por baixo
     static final int BUTTON_GLASS_LIGHT = 6; // botão vidro claro (bolha, ref-06)
     static final int BUTTON_NEON = 7;        // botão neon escuro (ref-07)
+    static final int BUTTON_PASTEL = 8;      // gelatina pastel tema claro (ref-09)
 
     private final int mode;
     private final float radiusPx;
@@ -152,7 +153,8 @@ final class GlassDrawable extends Drawable {
             paint.setShader(null);
             return;
         }
-        if (mode == BUTTON_GLASS_LIGHT || mode == BUTTON_NEON) {
+        if (mode == BUTTON_GLASS_LIGHT || mode == BUTTON_NEON
+                || mode == BUTTON_PASTEL) {
             drawButtonStyle(canvas, w, h, r);
             return;
         }
@@ -292,7 +294,11 @@ final class GlassDrawable extends Drawable {
      *  uma pitada da superfície dela, sem mesclar fontes. */
     private void drawButtonStyle(Canvas canvas, int w, int h, float r) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        boolean light = mode == BUTTON_GLASS_LIGHT;
+        boolean pastel = mode == BUTTON_PASTEL;
+        boolean light = mode == BUTTON_GLASS_LIGHT || pastel;
+        // transparência do botão (gráfico da loja): escala
+        // todos os alfas do corpo/glow/brilho/borda
+        float alphaF = alphaScale / 255f;
         int glow = glowColor != 0 ? glowColor : Ui.ACCENT;
         float inset = Math.max(2f, Math.min(w, h) * 0.045f);
         Path shape = shapePath(w, h, r, inset);
@@ -301,7 +307,8 @@ final class GlassDrawable extends Drawable {
         paint.setShader(new RadialGradient(w * 0.5f, h * 0.98f,
                 Math.max(w, h) * 0.78f,
                 new int[]{ColorUtil.withAlpha(glow,
-                                selected ? 120 : 84),
+                                Math.round((selected ? 120 : 84)
+                                        * alphaF)),
                         ColorUtil.withAlpha(glow, 0)},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
@@ -310,7 +317,13 @@ final class GlassDrawable extends Drawable {
         // preto, com pitada da superfície da fonte ativa
         int top;
         int bottom;
-        if (light) {
+        if (pastel) {
+            // gelatina pastel (ref-09): degradê suave na cor
+            // do ícone diluída em branco — lilás, rosa,
+            // pêssego, turquesa, azul-gelo conforme o ícone
+            top = ColorUtil.blend(glow, 0xFFFFFFFF, 0.58f);
+            bottom = ColorUtil.blend(glow, 0xFFFFFFFF, 0.18f);
+        } else if (light) {
             top = ColorUtil.blend(0xFFFFFFFF, Ui.SURFACE_ALT, 0.10f);
             bottom = ColorUtil.blend(0xFFE9EEF4, Ui.SURFACE_ALT, 0.16f);
         } else {
@@ -321,7 +334,8 @@ final class GlassDrawable extends Drawable {
             top = ColorUtil.blend(top, glow, light ? 0.12f : 0.20f);
             bottom = ColorUtil.blend(bottom, glow, light ? 0.16f : 0.28f);
         }
-        int bodyAlpha = light ? 238 : 246;
+        int bodyAlpha = Math.round(
+                (light ? 238 : 246) * alphaF);
         paint.setShader(new LinearGradient(0, 0, w * 0.3f, h,
                 new int[]{ColorUtil.withAlpha(top, bodyAlpha),
                         ColorUtil.withAlpha(bottom, bodyAlpha)},
@@ -335,8 +349,11 @@ final class GlassDrawable extends Drawable {
         paint.setShader(new RadialGradient(w * 0.5f, h * 1.12f,
                 Math.max(w, h) * 0.92f,
                 new int[]{ColorUtil.withAlpha(glow,
-                                light ? (selected ? 92 : 62)
-                                        : (selected ? 190 : 150)),
+                                Math.round((pastel
+                                        ? (selected ? 70 : 44)
+                                        : light ? (selected ? 92 : 62)
+                                        : (selected ? 190 : 150))
+                                        * alphaF)),
                         ColorUtil.withAlpha(glow, 0)},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
@@ -345,7 +362,8 @@ final class GlassDrawable extends Drawable {
         paint.setShader(new RadialGradient(w * 0.5f, h * 0.02f,
                 Math.max(w, h) * 0.72f,
                 new int[]{ColorUtil.withAlpha(0xFFFFFFFF,
-                                light ? 175 : 64),
+                                Math.round((light ? 175 : 64)
+                                        * alphaF)),
                         ColorUtil.withAlpha(0xFFFFFFFF, 0)},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.save();
@@ -359,8 +377,11 @@ final class GlassDrawable extends Drawable {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f, w / 300f));
         int border = light
-                ? ColorUtil.withAlpha(0xFFFFFFFF, selected ? 235 : 200)
-                : ColorUtil.withAlpha(glow, selected ? 220 : 150);
+                ? ColorUtil.withAlpha(0xFFFFFFFF,
+                        Math.round((selected ? 235 : 200) * alphaF))
+                : ColorUtil.withAlpha(glow,
+                        Math.round((selected ? 220 : 150)
+                                * alphaF));
         paint.setColor(border);
         canvas.drawPath(shape, paint);
     }

@@ -111,7 +111,7 @@ final class UiChrome {
                 new GlassDrawable(GlassDrawable.TILE,
                         radiusDp * android.content.res.Resources
                                 .getSystem().getDisplayMetrics().density,
-                        Ui.SURFACE_ALT, 235, selected),
+                        Ui.SURFACE_ALT, Math.min(235, buttonAlpha()), selected),
                 null);
     }
 
@@ -124,7 +124,7 @@ final class UiChrome {
                 new GlassDrawable(GlassDrawable.PURE_TILE,
                         radiusDp * android.content.res.Resources
                                 .getSystem().getDisplayMetrics().density,
-                        Ui.SURFACE_ALT, 235, selected),
+                        Ui.SURFACE_ALT, Math.min(235, buttonAlpha()), selected),
                 null);
     }
 
@@ -134,6 +134,22 @@ final class UiChrome {
      *  do Victor, ícone direto sem tile, glow da cor do ícone.
      *  pure = contexto da caixa de menus pura (sem sombreado
      *  sob a caixa; o glow dos estilos mora dentro do botão). */
+    private static int buttonMode(int style) {
+        switch (style) {
+            case ButtonStyle.VIDRO_CLARO:
+                return GlassDrawable.BUTTON_GLASS_LIGHT;
+            case ButtonStyle.PASTEL_CLARO:
+                return GlassDrawable.BUTTON_PASTEL;
+            default:
+                return GlassDrawable.BUTTON_NEON;
+        }
+    }
+
+    private static int buttonAlpha() {
+        return ButtonStyle.alphaForTransparency(
+                Appearance.buttonTransparencyPercent);
+    }
+
     static Drawable buttonBg(String label, int radiusDp,
                              boolean selected, boolean pure) {
         int style = Appearance.buttonStyle;
@@ -141,9 +157,7 @@ final class UiChrome {
             return pure ? pureTileBg(radiusDp, selected)
                     : iconTileBg(radiusDp, selected);
         }
-        int mode = style == ButtonStyle.VIDRO_CLARO
-                ? GlassDrawable.BUTTON_GLASS_LIGHT
-                : GlassDrawable.BUTTON_NEON;
+        int mode = buttonMode(style);
         int radius = ButtonStyle.radiusForButtonDp(
                 Appearance.buttonShape, radiusDp);
         int glow = label == null ? 0
@@ -154,7 +168,8 @@ final class UiChrome {
                 new GlassDrawable(mode,
                         radius * android.content.res.Resources
                                 .getSystem().getDisplayMetrics().density,
-                        Ui.SURFACE_ALT, 255, selected, glow),
+                        Ui.SURFACE_ALT, buttonAlpha(),
+                        selected, glow),
                 null);
     }
 
@@ -166,9 +181,7 @@ final class UiChrome {
         if (!ButtonStyle.directIcon(style)) {
             return pureTileBg(Design.TILE_RADIUS_DP, selected);
         }
-        int mode = style == ButtonStyle.VIDRO_CLARO
-                ? GlassDrawable.BUTTON_GLASS_LIGHT
-                : GlassDrawable.BUTTON_NEON;
+        int mode = buttonMode(style);
         int radius = ButtonStyle.radiusDp(
                 Appearance.buttonShape, cellDp);
         int glow = label == null ? 0
@@ -179,7 +192,8 @@ final class UiChrome {
                 new GlassDrawable(mode,
                         radius * android.content.res.Resources
                                 .getSystem().getDisplayMetrics().density,
-                        Ui.SURFACE_ALT, 255, selected, glow),
+                        Ui.SURFACE_ALT, buttonAlpha(),
+                        selected, glow),
                 null);
     }
 
@@ -356,15 +370,17 @@ final class UiChrome {
             int padH = host.dp(Math.round(
                     ButtonLayoutStandard.BIG_PAD_H_DP
                             * widthPct / 100f));
-            int padV = host.dp(ButtonStyle.scaledDp(
-                    ButtonLayoutStandard.BIG_PAD_V_DP, sizePct));
+            int padV = host.dp(Math.round(ButtonStyle.scaledDp(
+                    ButtonLayoutStandard.BIG_PAD_V_DP, sizePct)
+                    * Appearance.buttonHeightPercent / 100f));
             button.setPadding(padH, padV, padH, padV);
         } else {
             int padH = host.dp(Math.round(
                     ButtonLayoutStandard.CHIP_PAD_H_DP
                             * widthPct / 100f));
-            int padV = host.dp(ButtonStyle.scaledDp(
-                    ButtonLayoutStandard.CHIP_PAD_V_DP, sizePct));
+            int padV = host.dp(Math.round(ButtonStyle.scaledDp(
+                    ButtonLayoutStandard.CHIP_PAD_V_DP, sizePct)
+                    * Appearance.buttonHeightPercent / 100f));
             button.setPadding(padH, padV, padH, padV);
         }
     }
@@ -406,7 +422,9 @@ final class UiChrome {
 
     static CharSequence iconText(MainActivity host, String label, int iconDp, int bg) {
         return iconTextRaw(host, label,
-                Design.tabIconDp(iconDp, Appearance.tabIconPercent), bg);
+                ButtonStyle.iconDp(Design.tabIconDp(iconDp,
+                        Appearance.tabIconPercent),
+                        Appearance.buttonIconPercent), bg);
     }
 
     static CharSequence iconTextRaw(MainActivity host, String label,
@@ -439,7 +457,9 @@ final class UiChrome {
                     Appearance.buttonStyle, Ui.SURFACE_ALT);
         }
         applyAppIconRaw(host, button, label,
-                Design.tabIconDp(iconDp, Appearance.tabIconPercent), bg);
+                ButtonStyle.iconDp(Design.tabIconDp(iconDp,
+                        Appearance.tabIconPercent),
+                        Appearance.buttonIconPercent), bg);
         // tag guarda a BASE: refresh de fundo reaplica a escala
         // uma vez só, sem crescer a cada troca de superfície
         button.setTag(R.id.vc_icon_dp, iconDp);
@@ -538,8 +558,10 @@ final class UiChrome {
         }
         String clean = AppIcons.clean(label);
         android.graphics.drawable.Drawable icon = AppIcons.forLabel(
-                label, host.dp(Design.tabIconDp(iconDp,
-                        Appearance.tabIconPercent)), bg);
+                label, host.dp(ButtonStyle.iconDp(
+                        Design.tabIconDp(iconDp,
+                                Appearance.tabIconPercent),
+                        Appearance.buttonIconPercent)), bg);
         if (icon == null) {
             button.setText(clean);
             return;
@@ -596,8 +618,9 @@ final class UiChrome {
             return;
         }
         int shown = Boolean.TRUE.equals(raw) ? (Integer) dp
-                : Design.tabIconDp((Integer) dp,
-                        Appearance.tabIconPercent);
+                : ButtonStyle.iconDp(Design.tabIconDp(
+                        (Integer) dp, Appearance.tabIconPercent),
+                        Appearance.buttonIconPercent);
         if (shown <= maxDp) return;
         applyAppIconRaw(host, button, (String) label,
                 Math.max(1, maxDp), 0);
@@ -1098,8 +1121,11 @@ final class UiChrome {
         item.setTextColor(buttonInk(selected));
         applyAppIconAboveLabel(host, item, label,
                 Design.FUNCTION_ICON_DP);
-        // escala de ícones no máximo não estica o quadrado
-        capButtonIcon(host, item, Design.FUNCTION_ICON_MAX_DP);
+        // teto acompanha o controle de ícone do botão,
+        // sem esticar o quadrado da célula
+        capButtonIcon(host, item, ButtonStyle.iconDp(
+                Design.FUNCTION_ICON_MAX_DP,
+                Appearance.buttonIconPercent));
         item.setGravity(android.view.Gravity.CENTER);
         item.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         item.setSingleLine(false);
@@ -1226,7 +1252,8 @@ final class UiChrome {
                         Appearance.buttonWidthPercent, innerW);
                 int cellH = ButtonStyle.cellHeightDp(cell,
                         Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent);
+                        Appearance.buttonWidthPercent,
+                        Appearance.buttonHeightPercent);
                 LinearLayout.LayoutParams cellLp =
                         new LinearLayout.LayoutParams(
                                 host.dp(cellW), host.dp(cellH));
