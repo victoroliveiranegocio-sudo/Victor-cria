@@ -1533,7 +1533,10 @@ must "botao vidro claro desenho" "BUTTON_GLASS_LIGHT" GlassDrawable.java
 must "botao neon desenho" "BUTTON_NEON" GlassDrawable.java
 must "fabrica unica botao estilo" "static Drawable buttonBg" UiChrome.java
 must "celula botao estilo" "buttonCellBg" UiChrome.java
-must "icone direto sem tile pacote" "ButtonStyle.directIcon(Appearance.buttonStyle)" AppIcons.java
+check "pacote ignorado estilo botao" "directIcon" AppIcons.java
+must "pacote manda todos estilos" "pacote manda em TODOS os estilos" AppIcons.java
+must "padrao cartoon aprovado" "padrão do app = cartoon aprovado" InstalledIconPacks.java
+must "sem particulas glifo" "sem partículas" ArtisticGlyphs.java
 must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
 must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java
 must "controle largura botoes" "Largura do botão" ThemeStore.java

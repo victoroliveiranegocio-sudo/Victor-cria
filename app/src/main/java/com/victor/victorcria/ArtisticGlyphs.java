@@ -330,10 +330,9 @@ final class ArtisticGlyphs {
                 fillAlpha(0xFFFFFFFF, 210);
                 circle(x, y, 3.4f * scale);
             } else if (glass()) {
-                fillAlpha(analogPlus, 200);
-                circle(x, y, 3.6f * scale);
-                fillAlpha(0xFFFFFFFF, 180);
-                circle(x - 1.2f * scale, y - 1.2f * scale, 1.5f * scale);
+                // sem partículas (pedido do Victor 2026-12-26):
+                // nada de pontinhos fora do desenho principal
+                return;
             } else if (glow()) {
                 fillAlpha(analogPlus, 235);
                 path(star(x, y, 7f * scale, 2.4f * scale, 4, -90));

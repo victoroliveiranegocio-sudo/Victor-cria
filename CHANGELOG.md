@@ -12,6 +12,13 @@
   recortada nela. O toque (ripple) também recorta na
   forma do botão e a sombra de elevação acompanha o
   contorno arredondado, nunca o retângulo da célula.
+- Ícones restaurados: os estilos de botão novos não
+  ignoram mais os pacotes instalados (era isso que
+  deixava todos os ícones iguais, mínimos, com
+  partículas). Cada pacote volta a ter sua cara em
+  todos os estilos de botão e temas; sem pacote
+  escolhido, o padrão é o cartoon aprovado. Glifo
+  embutido sem partículas fora do desenho principal.
 
 ## 3.49.0
 - Configuração dos botões com GRÁFICO de exemplos na
