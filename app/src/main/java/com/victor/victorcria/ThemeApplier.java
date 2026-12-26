@@ -58,10 +58,8 @@ final class ThemeApplier {
             int parsedBg = android.graphics.Color.parseColor(bg);
             int parsedSurface = android.graphics.Color.parseColor(surface);
             int parsedAccent = android.graphics.Color.parseColor(accent);
-            // saturacao ajustavel da INTERFACE (padrao mais vivo
-            // que o fator fixo anterior), sempre a partir das
-            // cores salvas originais: arrastar nao acumula efeito
-            // e midia do usuario nao e tocada
+            // paleta fixa viva a partir das cores salvas;
+            // midia do usuario nao e tocada
             Appearance.load(host);
             int rawBg = parsedBg, rawSurface = parsedSurface,
                     rawAccent = parsedAccent;
@@ -76,20 +74,6 @@ final class ThemeApplier {
                         .gradePaletteFromImage(rawBg, rawSurface,
                                 rawAccent,
                                 UiChrome.backgroundBlendColors(host));
-                rawBg = graded[0];
-                rawSurface = graded[1];
-                rawAccent = graded[2];
-            } else if (Appearance.readyThemeGrading) {
-                // todo tema pronto mescla com a tela inicial:
-                // color grading analogico de 4 pontos partindo
-                // das cores do hero do proprio tema, sempre
-                // das cores salvas originais, sem acumular
-                int[] startColors = new int[]{rawBg, rawSurface,
-                        rawAccent,
-                        TetradicColor.rotateHue(rawAccent, 60f),
-                        TetradicColor.rotateHue(rawAccent, 180f)};
-                int[] graded = AnalogousGrading.gradePalette(
-                        rawBg, rawSurface, rawAccent, startColors);
                 rawBg = graded[0];
                 rawSurface = graded[1];
                 rawAccent = graded[2];
@@ -109,8 +93,7 @@ final class ThemeApplier {
                 rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.26f);
             }
             int[] palette = VisualTuning.palette(rawBg,
-                    rawSurface, rawAccent,
-                    Appearance.saturationPercent);
+                    rawSurface, rawAccent);
             Ui.BG = palette[0];
             Ui.SURFACE = palette[1];
             Ui.ACCENT = palette[2];
@@ -125,15 +108,13 @@ final class ThemeApplier {
         }
         Ui.SEARCH_BG = Ui.SURFACE_ALT;
         Ui.SELECT = Ui.ACCENT;
-        // texto adaptativo ao fundo real (inclui estampa procedural,
-        // que clareia o fundo): nunca ilegível em preset/mescla
-        // texto nasce do ambiente real (foto sob veu /
-        // estampa), nao so do BG: era a cor do fundo vazando
-        // para a fonte e apagando a leitura
-        int effectiveBg = UiChrome.environmentBg(host);
-        Ui.TEXT = ColorUtil.contrastText(effectiveBg);
-        Ui.TEXT_DIM = ColorUtil.dimText(effectiveBg);
-        Ui.ACCENT_TEXT = ColorUtil.contrastText(Ui.ACCENT);
+        // tinta fixa por modo claro/noturno (sem texto
+        // adaptativo): legivel sobre o vidro do modo
+        boolean dark = Appearance.glassMode
+                == Appearance.GLASS_DARK;
+        Ui.TEXT = dark ? Ui.INK_DARK : Ui.INK_LIGHT;
+        Ui.TEXT_DIM = dark ? Ui.INK_DARK_DIM : Ui.INK_LIGHT_DIM;
+        Ui.ACCENT_TEXT = Ui.INK_DARK;
         return new int[]{photoActive ? 1 : 0, photoBlur};
     }
 

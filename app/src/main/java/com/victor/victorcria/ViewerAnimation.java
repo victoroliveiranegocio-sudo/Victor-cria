@@ -60,7 +60,8 @@ final class ViewerAnimation {
             zoom.setScaleY(sc[1]);
             zoom.setTranslationX(from.centerX() - w / 2f);
             zoom.setTranslationY(from.centerY() - h / 2f);
-            zoom.setAlpha(1f);
+            // zoom in + fade sincronizados, mesmo relogio
+            zoom.setAlpha(0f);
         } else {
             zoom.setScaleX(0.92f);
             zoom.setScaleY(0.92f);
@@ -93,12 +94,13 @@ final class ViewerAnimation {
         }
         zv.setPivotX(w / 2f);
         zv.setPivotY(h / 2f);
-        // sem alpha na imagem (transparência em bitmap grande é o que
-        // mais pesa)
+        // zoom out + fade sincronizados com o fundo, mesmo
+        // relogio da abertura; camada hardware segura o custo
+        zv.setAlpha(1f);
         zv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (topBar != null) topBar.setVisibility(8);
         if (hint != null) hint.setVisibility(8);
-        long dur = Motion.duration(Motion.TAB_SOFT_BASE_MS);
+        long dur = Motion.duration(Motion.TAB_BASE_MS); // mesmo relogio da abertura
         if (overlay != null) {
             // fundo preto da camada sai já: quem esmaece é o
             // desfoque/véu por cima dele, revelando o feed vivo
@@ -109,7 +111,7 @@ final class ViewerAnimation {
                         || child == hint) continue;
                 child.animate().cancel();
                 child.animate().alpha(0f).setDuration(dur)
-                        .setInterpolator(MotionCurves.STANDARD)
+                        .setInterpolator(MotionCurves.OUT)
                         .start();
             }
         }
@@ -119,8 +121,9 @@ final class ViewerAnimation {
                 .scaleY(sc[1])
                 .translationX(from.centerX() - w / 2f)
                 .translationY(from.centerY() - h / 2f)
+                .alpha(0f)
                 .setDuration(dur)
-                .setInterpolator(MotionCurves.STANDARD)
+                .setInterpolator(MotionCurves.OUT)
                 .withEndAction(onDone)
                 .start();
     }

@@ -49,7 +49,7 @@ public final class TetradicColorTest {
         // superficie tingida pela complementar, alternativa
         // pela parceira — sem virar outra cor nem perder o tema
         int[] pal = VisualTuning.palette(
-                0xFF14100E, 0xFF251B16, accent, 160);
+                0xFF14100E, 0xFF251B16, accent);
         ok("paleta estendida com a tetrade", pal.length == 7);
         ok("complementar na paleta", pal[4] == tetrad[2]
                 || hueDiff(TetradicColor.hue(pal[4]),

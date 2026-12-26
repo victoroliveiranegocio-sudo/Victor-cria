@@ -53,8 +53,10 @@ final class ProfileViews {
         editText.setTextColor(Ui.TEXT);
         editText.setTextSize(16.0f);
         editText.setSingleLine(true);
-        editText.setBackground(host.roundedBg(Ui.SEARCH_BG, 16));
-        editText.setPadding(host.dp(16), host.dp(13), host.dp(16), host.dp(13));
+        // caixa Nome/Foco: vidro referencia, sem faixa
+        // atravessando nem recorte nas bordas
+        editText.setBackground(UiChrome.glassBoxBg(host));
+        editText.setPadding(host.dp(18), host.dp(14), host.dp(18), host.dp(14));
         if (str2 != null) {
             editText.setText(str2);
             editText.setSelection(editText.getText().length());

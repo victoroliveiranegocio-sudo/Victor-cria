@@ -239,10 +239,8 @@ public final class AppIcons {
     /** Cor do quadrado de cada ícone (saturada, estilo ícone de app). */
     public static int colorFor(int glyph) {
         return ColorUtil.vivid(baseColorFor(glyph),
-                VisualTuning.iconSaturationFactor(
-                        Appearance.saturationPercent),
-                VisualTuning.iconSaturationFloor(
-                        Appearance.saturationPercent));
+                VisualTuning.iconVividFactor(),
+                VisualTuning.iconVividFloor());
     }
 
     private static int baseColorFor(int glyph) {
@@ -384,14 +382,10 @@ public final class AppIcons {
                 ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
     }
 
-    /** Garante contraste do glifo com o fundo real: aproxima a cor
-     *  do preto ou do branco (o lado oposto ao fundo) até a
-     *  luminância separar de verdade, mantendo o matiz o quanto der. */
+    /** Icone nas cores proprias do desenho, sem adaptacao
+     *  a cor do fundo (removida). */
     static int ensureContrast(int color, int bg) {
-        // razão de contraste de verdade contra o fundo real atrás do
-        // glifo: diferença de luminância simples deixava roxo sobre
-        // verde e rosa sobre laranja ilegíveis no menu desfocado
-        return ColorUtil.readableColor(color, bg, 4.2f);
+        return color;
     }
 
     private static int dotColor(String label) {

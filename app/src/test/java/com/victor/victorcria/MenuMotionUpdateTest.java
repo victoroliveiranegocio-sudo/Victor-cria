@@ -107,7 +107,6 @@ public final class MenuMotionUpdateTest {
         // animacoes calmas e sutis (2026-12-25): bases
         // longas e poses curtas, sem arrancada
         ok(Motion.TAB_BASE_MS >= 640L
-                && Motion.WAVE_SWITCH_MS >= 430L
                 && Motion.TAB_SOFT_BASE_MS >= 520L,
                 "bases calmas, nao rapidas");
         ok(Motion.ease(Motion.CURVE_OUT, 0.25f) < 0.45f,

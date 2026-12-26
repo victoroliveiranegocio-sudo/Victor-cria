@@ -118,20 +118,9 @@ final class Appearance {
     static int splashClock = 0; // 1 = relógio grande translúcido na tela de início
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
     static int backdropBlurLevel = 0; // nível contínuo 0..100 do desfoque do fundo (estampa ou imagem)
-    // estilo do menu popup: dimensao mesclavel da loja
-    // (0 atual mesclado, 1 vidro fosco translucido); trocar
-    // nao desmonta tema, cor, fonte nem icones em uso
-    static int popupStyle = MenuChromePolicy.POPUP_CURRENT;
-    // estilo do menu: dimensao mesclavel da loja (0 atual,
-    // 1 rodape ondulado); padrao atual preservado
-    static int menuStyle = MenuChromePolicy.MENU_CURRENT;
-    // ajustes finos da loja: menu separado das abas/menus;
-    // saturação só da interface (mídia continua fiel)
+    // ajustes finos da loja: tamanho dos icones
     static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     static int tabIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
-    static int recentIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
-    static int saturationPercent =
-            VisualTuning.SATURATION_DEFAULT_PERCENT;
     static final int GLASS_LIGHT = 0;
     static final int GLASS_DARK = 1;
     static int glassMode = GLASS_LIGHT; // UI vidro: claro ou noturno
@@ -195,26 +184,12 @@ final class Appearance {
             backdropBlurLevel = clamp(p.getInt("backdrop_blur_level",
                     backdropBlur == 1 ? 60 : 0), 0, 100);
             backdropBlur = backdropBlurLevel > 0 ? 1 : 0;
-            popupStyle = MenuChromePolicy.clampPopupStyle(
-                    p.getInt("popup_style",
-                            MenuChromePolicy.POPUP_CURRENT));
-            menuStyle = MenuChromePolicy.clampMenuStyle(
-                    p.getInt("menu_style",
-                            MenuChromePolicy.MENU_CURRENT));
-            popupStyle = MenuChromePolicy.POPUP_GLASS;
-            menuStyle = MenuChromePolicy.MENU_CURRENT;
             navIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("nav_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
             tabIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("tab_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
-            recentIconPercent = VisualTuning.clampIconPercent(
-                    p.getInt("recent_icon_percent",
-                            VisualTuning.ICON_DEFAULT_PERCENT));
-            saturationPercent = VisualTuning.clampSaturationPercent(
-                    p.getInt("interface_saturation_percent",
-                            VisualTuning.SATURATION_DEFAULT_PERCENT));
             loaded = true;
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
@@ -238,13 +213,8 @@ final class Appearance {
                     .putInt("splash_clock", splashClock)
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
-                    .putInt("popup_style", popupStyle)
-                    .putInt("menu_style", menuStyle)
                     .putInt("nav_icon_percent", navIconPercent)
                     .putInt("tab_icon_percent", tabIconPercent)
-                    .putInt("recent_icon_percent", recentIconPercent)
-                    .putInt("interface_saturation_percent",
-                            saturationPercent)
                     .putString("font_installed_id", installedFontId)
                     .putString("preset_installed_id", installedPresetId)
                     .putInt("ready_theme_grading",
@@ -488,17 +458,6 @@ final class Appearance {
 
     /** Ajustes finos não desmontam o tema aplicado: são
      *  dimensões próprias, mescláveis com qualquer tema. */
-    /** Estilo do popup nao desmonta o tema aplicado. */
-    static void setPopupStyle(Context ctx, int style) {
-        popupStyle = MenuChromePolicy.clampPopupStyle(style);
-        save(ctx);
-    }
-
-    static void setMenuStyle(Context ctx, int style) {
-        menuStyle = MenuChromePolicy.clampMenuStyle(style);
-        save(ctx);
-    }
-
     static void setNavIconPercent(Context ctx, int percent) {
         navIconPercent = VisualTuning.clampIconPercent(percent);
         save(ctx);
@@ -506,17 +465,6 @@ final class Appearance {
 
     static void setTabIconPercent(Context ctx, int percent) {
         tabIconPercent = VisualTuning.clampIconPercent(percent);
-        save(ctx);
-    }
-
-    static void setRecentIconPercent(Context ctx, int percent) {
-        recentIconPercent = VisualTuning.clampIconPercent(percent);
-        save(ctx);
-    }
-
-    static void setSaturationPercent(Context ctx, int percent) {
-        saturationPercent =
-                VisualTuning.clampSaturationPercent(percent);
         save(ctx);
     }
 

@@ -83,8 +83,6 @@ public final class DesignTest {
         ok("cascata: ícone grande",
                 Design.ICON_NAV_DP >= 50
                 && Design.ICON_NAV_SELECTED_DP >= 66);
-        ok("recentes: ícone preenche a miniatura",
-                Design.ICON_RECENT_DP >= 96);
         eq("fábrica grande selecionado",
                 Design.ICON_BIG_SELECTED_DP,
                 Design.iconDp(true, false, true, 100));

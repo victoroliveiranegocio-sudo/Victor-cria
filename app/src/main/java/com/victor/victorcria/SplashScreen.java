@@ -141,17 +141,13 @@ final class SplashScreen {
      *  alfa presente ate as pontas, sem linha dura nem borda.
      *  Com a previa da aba aberta, as ondas DESCEM para tras
      *  da borda inferior da previa, emoldurando/cobrindo essa
-     *  borda (regra pura wavePreviewOffsetFraction), com o
-     *  desfoque das bordas da previa atras delas ocultando o
-     *  corte; sem previa, voltam a posicao da capa. */
+     *  borda da capa. */
     static final class WaveView extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path wavePath = new Path();
         private final long shownAt =
                 android.os.SystemClock.uptimeMillis();
-        private float previewOffsetFraction = 0f;
-        private android.animation.ValueAnimator offsetAnim;
         private Shader[][] waveShaders;
         private int waveShaderW = -1;
         private int waveShaderC0;
@@ -164,55 +160,12 @@ final class SplashScreen {
             setFocusable(false);
         }
 
-        /** Desce/sobe as ondas entre a posicao da capa e a
-         *  borda inferior da previa, no mesmo relogio da
-         *  entrada/saida da previa. */
-        void setPreviewWaves(boolean previewOpen,
-                float previewBottomFraction, boolean animate,
-                long durationMs) {
-            float target = previewOpen
-                    ? StartScreenPolicy.wavePreviewOffsetFraction(
-                            previewBottomFraction)
-                    : 0f;
-            if (offsetAnim != null) offsetAnim.cancel();
-            if (!animate || durationMs <= 0
-                    || Math.abs(target - previewOffsetFraction)
-                            < 0.001f) {
-                previewOffsetFraction = target;
-                invalidate();
-                return;
-            }
-            final float from = previewOffsetFraction;
-            offsetAnim = android.animation.ValueAnimator
-                    .ofFloat(0f, 1f);
-            offsetAnim.setDuration(durationMs);
-            offsetAnim.setInterpolator(MotionCurves.OUT);
-            offsetAnim.addUpdateListener(a -> {
-                float t = (Float) a.getAnimatedValue();
-                previewOffsetFraction = from + (target - from) * t;
-                invalidate();
-            });
-            offsetAnim.start();
-        }
-
-        /** Acompanha a borda inferior da previa quadro a
-         *  quadro (expansao/reverso): mesmo comportamento em
-         *  todas as abas, sem relogio proprio brigando. */
-        void trackPreviewBottom(float previewBottomFraction) {
-            if (offsetAnim != null) offsetAnim.cancel();
-            previewOffsetFraction = StartScreenPolicy
-                    .wavePreviewOffsetFraction(
-                            previewBottomFraction);
-            invalidate();
-        }
-
         @Override protected void onDraw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
             drawParallelWaves(canvas, w, h,
-                    StartScreenPolicy.splitYPx(h)
-                            + h * previewOffsetFraction);
+                    StartScreenPolicy.splitYPx(h));
             // animacao calma das ondas so com a tela inicial na
             // tela e sem animacoes reduzidas; fora dela, parada
             // onda nao anima para sempre: 45s sem sair da tela
@@ -225,8 +178,7 @@ final class SplashScreen {
                 // onda calma nao precisa de 60fps em tela
                 // cheia: ~30fps so na faixa da divisao
                 int split = Math.round(
-                        StartScreenPolicy.splitYPx(h)
-                                + h * previewOffsetFraction);
+                        StartScreenPolicy.splitYPx(h));
                 int band = Math.round(h * 0.16f);
                 postInvalidateDelayed(33L, 0,
                         Math.max(0, split - band), w,
@@ -314,163 +266,6 @@ final class SplashScreen {
             }
             paint.setShader(null);
             paint.setStyle(Paint.Style.FILL);
-        }
-    }
-
-    /** Previa da aba no espaco da capa (VICTOR 001): mesma
-     *  estetica da capa — esmaecido ate transparencia real
-     *  nas bordas, sem caixa nem contorno. A mascara vale
-     *  para a vista INTEIRA (fundo + conteudo): antes era so
-     *  no dispatchDraw e o fundo opaco desenhava o corte
-     *  arredondado embaixo. Com o fundo mascarado, a borda
-     *  inferior some dentro das ondulacoes e do desfoque
-     *  atras delas, sem corte visivel. */
-    static final class TabPreviewView extends FrameLayout {
-        private final Paint maskPaint = new Paint(
-                Paint.ANTI_ALIAS_FLAG);
-        private final PorterDuffXfermode dstIn =
-                new PorterDuffXfermode(PorterDuff.Mode.DST_IN);
-        private Shader maskX;
-        private Shader maskY;
-        private int maskW = -1;
-        private int maskH = -1;
-        // altura visivel durante expansao/reverso (a vista
-        // ja nasce em tela cheia e o recorte revela, sem
-        // layout a cada quadro); 0 = altura inteira
-        int clipHeightPx;
-
-        TabPreviewView(MainActivity host) {
-            super(host);
-            // camada de hardware: transitar/esmaecer a
-            // previa nao redesenha mascara+conteudo por quadro
-            setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        }
-
-        @Override public void draw(Canvas canvas) {
-            int w = getWidth();
-            int h = clipHeightPx > 0
-                    ? Math.min(clipHeightPx, getHeight())
-                    : getHeight();
-            if (w <= 0 || h <= 0) {
-                super.draw(canvas);
-                return;
-            }
-            if (maskX == null || maskW != w || maskH != h) {
-                maskW = w;
-                maskH = h;
-                maskX = new LinearGradient(0, 0, w, 0,
-                        new int[]{0x00000000, 0xFF000000,
-                                0xFF000000, 0x00000000},
-                        new float[]{0f, 0.06f, 0.94f, 1f},
-                        Shader.TileMode.CLAMP);
-                maskY = new LinearGradient(0, 0, 0, h,
-                        new int[]{0x00000000, 0xFF000000,
-                                0xFF000000, 0x00000000},
-                        new float[]{0f, 0.05f,
-                                StartScreenPolicy
-                                        .PREVIEW_FADE_BOTTOM_START,
-                                1f},
-                        Shader.TileMode.CLAMP);
-            }
-            int layer = canvas.saveLayer(0, 0, w, h, null);
-            super.draw(canvas);
-            maskPaint.setXfermode(dstIn);
-            maskPaint.setShader(maskX);
-            canvas.drawRect(0, 0, w, h, maskPaint);
-            maskPaint.setShader(maskY);
-            canvas.drawRect(0, 0, w, h, maskPaint);
-            maskPaint.setShader(null);
-            maskPaint.setXfermode(null);
-            canvas.restoreToCount(layer);
-        }
-    }
-
-    /** Desfoque das bordas da previa, ATRAS das ondulacoes:
-     *  copia desfocada da propria previa, maior que ela
-     *  (passa para baixo e para os lados) e esmaecendo ate
-     *  sumir, para o corte da borda inferior se dissolver
-     *  dentro dele em vez de aparecer como linha. Sem copia
-     *  ainda, um brilho suave nas cores do tema segura o
-     *  lugar sem piscar. */
-    static final class PreviewEdgeBlurView extends View {
-        private final Paint paint = new Paint(
-                Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint maskPaint = new Paint(
-                Paint.ANTI_ALIAS_FLAG);
-        private Bitmap blurred;
-
-        private final PorterDuffXfermode dstIn =
-                new PorterDuffXfermode(PorterDuff.Mode.DST_IN);
-        private Shader maskX;
-        private Shader maskY;
-        private int maskW = -1;
-        private int maskH = -1;
-
-        PreviewEdgeBlurView(MainActivity host) {
-            super(host);
-            setClickable(false);
-            setFocusable(false);
-            setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        }
-
-        void setSource(Bitmap src) {
-            Bitmap next = CoverView.makeBlurred(src);
-            if (next != null) {
-                blurred = next;
-                invalidate();
-            }
-        }
-
-        /** Aba sem retrato nao herda o desfoque da anterior:
-         *  volta ao brilho do tema, igual em todas as abas. */
-        void clearSource() {
-            blurred = null;
-            invalidate();
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0 || h <= 0) return;
-            int layer = canvas.saveLayer(0, 0, w, h, null);
-            if (blurred != null && !blurred.isRecycled()) {
-                // expandida: a copia passa das bordas da
-                // previa e o esmaecido a dissolve no fundo
-                RectF dst = new RectF(-w * 0.06f, -h * 0.03f,
-                        w * 1.06f, h * 1.02f);
-                paint.setAlpha(215);
-                canvas.drawBitmap(blurred, null, dst, paint);
-                paint.setAlpha(255);
-            } else {
-                paint.setShader(new LinearGradient(0, 0, 0, h,
-                        FrostedGlass.withAlpha(Ui.SURFACE, 200),
-                        FrostedGlass.withAlpha(Ui.BG, 200),
-                        Shader.TileMode.CLAMP));
-                canvas.drawRect(0, 0, w, h, paint);
-                paint.setShader(null);
-            }
-            if (maskX == null || maskW != w || maskH != h) {
-                maskW = w;
-                maskH = h;
-                maskX = new LinearGradient(0, 0, w, 0,
-                        new int[]{0x00000000, 0xFF000000,
-                                0xFF000000, 0x00000000},
-                        new float[]{0f, 0.14f, 0.86f, 1f},
-                        Shader.TileMode.CLAMP);
-                maskY = new LinearGradient(0, 0, 0, h,
-                        new int[]{0x00000000, 0xFF000000,
-                                0xFF000000, 0x00000000},
-                        new float[]{0f, 0.10f, 0.72f, 1f},
-                        Shader.TileMode.CLAMP);
-            }
-            maskPaint.setXfermode(dstIn);
-            maskPaint.setShader(maskX);
-            canvas.drawRect(0, 0, w, h, maskPaint);
-            maskPaint.setShader(maskY);
-            canvas.drawRect(0, 0, w, h, maskPaint);
-            maskPaint.setShader(null);
-            maskPaint.setXfermode(null);
-            canvas.restoreToCount(layer);
         }
     }
 
@@ -776,62 +571,10 @@ final class SplashScreen {
             coverLp.setMargins(0, 0, 0, 0);
             splash.addView(cover, coverLp);
 
-            // desfoque das bordas da previa ATRAS das
-            // ondulacoes, e as ondas ATRAS da previa: com a
-            // previa aberta elas descem para a borda inferior
-            // dela, visiveis pelo esmaecido dessa borda e
-            // cobrindo o corte; sem previa, cobrem o recorte
-            // da capa atras da foto/textos (ondas acima da capa e atras da foto/textos)
-            PreviewEdgeBlurView previewEdgeBlur =
-                    new PreviewEdgeBlurView(host);
-            previewEdgeBlur.setTag("vc-wave-preview-edge-blur");
-            previewEdgeBlur.setVisibility(View.GONE);
-            previewEdgeBlur.setAlpha(0f);
-            FrameLayout.LayoutParams edgeBlurLp =
-                    new FrameLayout.LayoutParams(-1,
-                            host.dp(340 + StartScreenPolicy
-                                    .PREVIEW_EDGE_BLUR_EXTRA_DP));
-            edgeBlurLp.gravity = Gravity.TOP;
-            splash.addView(previewEdgeBlur, edgeBlurLp);
             WaveView waves = new WaveView(host);
             waves.setTag("vc-start-waves");
             splash.addView(waves,
                     new FrameLayout.LayoutParams(-1, -1));
-
-            // previa da aba ocupando o espaco da capa
-            // (VICTOR 001): nasce escondida; tocar/deslizar
-            // no rodape mostra, tocar de novo expande
-            TabPreviewView tabPreview = new TabPreviewView(host);
-            tabPreview.setTag("vc-wave-tab-preview");
-            tabPreview.setVisibility(View.GONE);
-            tabPreview.setAlpha(0f);
-            tabPreview.setBackground(UiChrome
-                    .reflectiveSurfaceBg(host, Ui.SURFACE, 0f, 255));
-            // sem recorte arredondado: e o esmaecido da
-            // mascara que dissolve as bordas nas ondas e
-            // no desfoque atras delas, sem corte desenhado
-            // conteudo real da aba (retrato da tela viva)
-            // preenchendo o espaco da capa, desfoque nas
-            // bordas pela mascara da TabPreviewView
-            ImageView previewShot = new ImageView(host);
-            // matriz pelo topo: mesma escala da tela aberta,
-            // a altura da previa recorta e a expansao revela
-            // o resto da tela sem esticar nem saltar
-            previewShot.setScaleType(
-                    ImageView.ScaleType.MATRIX);
-            previewShot.setVisibility(View.GONE);
-            tabPreview.addView(previewShot,
-                    new FrameLayout.LayoutParams(-1, -1));
-            FrameLayout.LayoutParams previewLp =
-                    new FrameLayout.LayoutParams(-1, host.dp(340));
-            previewLp.gravity = Gravity.TOP;
-            splash.addView(tabPreview, previewLp);
-            // regresso de onde parou: previa inicial ja e a
-            // aba de retorno, antes do primeiro sync do
-            // rodape — senao ele selecionava a casinha,
-            // rolava para o inicio e so depois voltava
-            host.wavePreviewTab = -1; // sem previa VICTOR 001
-            host.wavePreviewAction = null;
 
             String versao = "";
             try {
@@ -840,12 +583,11 @@ final class SplashScreen {
             } catch (Exception ignored) { }
             TextView appName = host.text("VICTOR CRIA", 13.0f,
                     Ui.TEXT_DIM, true);
-            // nome do app adaptativo ao fundo atras dele (capa/
+            // nome do app em tinta fixa do modo (capa/
             // imagem desfocada), recalculado quando a captura
             // do fundo assenta — nunca cinza fixo sumindo
             appName.setTag("vc-start-appname");
-            appName.setTextColor(ColorUtil.dimText(
-                    UiChrome.backgroundTint(host)));
+            appName.setTextColor(Ui.TEXT_DIM);
             appName.setLetterSpacing(0.18f);
             FrameLayout.LayoutParams appLp =
                     new FrameLayout.LayoutParams(-2, -2);
@@ -855,8 +597,7 @@ final class SplashScreen {
             TextView versionText = host.text(versao, 12.0f,
                     Ui.TEXT_DIM, false);
             versionText.setTag("vc-start-version");
-            versionText.setTextColor(ColorUtil.dimText(
-                    UiChrome.backgroundTint(host)));
+            versionText.setTextColor(Ui.TEXT_DIM);
             FrameLayout.LayoutParams versionLp =
                     new FrameLayout.LayoutParams(-2, -2);
             versionLp.gravity = Gravity.TOP | Gravity.END;
@@ -1048,14 +789,11 @@ final class SplashScreen {
 
             root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
             splash.bringToFront();
-            // VICTOR 001 substitui os 3 botoes do hero
-            // (Loja/Menu/Backup) pelo rodape ondulado com
-            // previa na capa; no estilo atual eles ficam
+            // rodape da tela inicial: Backup, Menu, Loja
             footer.setVisibility(View.VISIBLE);
             GlassNavBar.sync(host);
 
             final boolean[] dismissed = {false};
-            final boolean[] previewHeightAnim = {false};
             final boolean[] panelOpen = {false};
             final int[] selected = {StartScreenPolicy.clampTab(
                     host.tab, TAB_NAMES.length,
@@ -1075,23 +813,6 @@ final class SplashScreen {
                         h * (landscape ? 0.80f : 0.60f));
                 coverLp.height = coverViewH;
                 cover.setLayoutParams(coverLp);
-                if (!previewHeightAnim[0]) {
-                    previewLp.height = coverViewH;
-                    tabPreview.setLayoutParams(previewLp);
-                    edgeBlurLp.height = coverViewH + host.dp(
-                            StartScreenPolicy
-                                    .PREVIEW_EDGE_BLUR_EXTRA_DP);
-                    previewEdgeBlur.setLayoutParams(edgeBlurLp);
-                }
-                // girar/redimensionar com a previa aberta: as
-                // ondas acompanham a nova borda inferior dela
-                if (!previewHeightAnim[0]
-                        && tabPreview.getVisibility()
-                                == View.VISIBLE
-                        && host.wavePreviewTab >= 0) {
-                    waves.setPreviewWaves(true,
-                            (float) coverViewH / h, false, 0L);
-                }
                 cover.setImageFraction(
                         (float) coverH / coverViewH);
                 int photoSize = host.dp(landscape ? 84 : 112);
@@ -1117,11 +838,7 @@ final class SplashScreen {
                 heroRecents.setVisibility(
                         heroRecents.getChildCount() > 0
                                 && footerTop - recentsLp.topMargin
-                                        >= host.dp(Math.min(88,
-                                                Design.recentIconDp(
-                                                        Appearance
-                                                                .recentIconPercent))
-                                                + 54)
+                                        >= host.dp(88)
                                 ? View.VISIBLE : View.GONE);
                 heroRecents.setLayoutParams(recentsLp);
                 panelLp.height = StartScreenPolicy.panelHeightPx(h);
@@ -1295,381 +1012,6 @@ final class SplashScreen {
                 }
             };
 
-            // previa da aba no espaco da capa: conteudo real
-            // resumido (contagens/miniaturas), mesma estetica
-            // da capa; foto/nome do app esmaecem para nao
-            // duplicar nem cobrir a previa
-            final int[] previewToken = {0};
-            final Runnable[] clearPreviewRef = {null};
-            // UM relogio so (Motion.WAVE_SWITCH_MS, curva OUT):
-            // previa, desfoque, ondas, capa/foto e o rodape
-            // (GlassNavBar.sync) comecam no mesmo quadro e
-            // assentam juntos. A foto da aba NUNCA e tirada no
-            // caminho da animacao: retrato em cache entra na
-            // hora; sem cache, captura so depois de assentar
-            // e as vizinhas sao pre-carregadas em repouso,
-            // para a proxima deslizada ja nascer pronta.
-            final android.animation.ValueAnimator[] previewAnim =
-                    {null};
-            java.util.function.IntConsumer showPreview = tab -> {
-                if (dismissed[0] || !MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)) return;
-                if (tab == MenuChromePolicy.WAVE_HOME) {
-                    if (clearPreviewRef[0] != null) {
-                        clearPreviewRef[0].run();
-                    }
-                    return;
-                }
-                boolean wasVisible = tabPreview.getVisibility()
-                        == View.VISIBLE
-                        && host.wavePreviewTab >= 0;
-                int dir = tab >= host.wavePreviewTab ? 1 : -1;
-                host.wavePreviewTab = tab;
-                final int token = ++previewToken[0];
-                java.util.function.Consumer<
-                        android.graphics.Bitmap> setShot = bmp -> {
-                    previewShot.setImageBitmap(bmp);
-                    int vw = tabPreview.getWidth() > 0
-                            ? tabPreview.getWidth()
-                            : splash.getWidth();
-                    if (vw > 0 && bmp.getWidth() > 0) {
-                        android.graphics.Matrix m =
-                                new android.graphics.Matrix();
-                        float sc = (float) vw / bmp.getWidth();
-                        m.setScale(sc, sc);
-                        previewShot.setImageMatrix(m);
-                    }
-                    previewShot.setVisibility(View.VISIBLE);
-                };
-                // cadeia de recapturas ate assentar: capas de
-                // pasta/PDF e miniaturas carregam async e uma
-                // foto so aos 420ms pegava tudo vazio; o
-                // retrato so vira assentado na ultima foto e
-                // provisorio nunca encerra a captura
-                Runnable recaptureChain = () -> {
-                    long[] delays = tab == MainActivity.TAB_BOOKS
-                            ? new long[]{300L, 900L, 1800L, 3000L}
-                            : new long[]{300L, 800L, 1600L};
-                    for (int i = 0; i < delays.length; i++) {
-                        final boolean settled =
-                                i == delays.length - 1;
-                        tabPreview.postDelayed(() -> {
-                            if (token != previewToken[0]
-                                    || dismissed[0]
-                                    || !host.splashShowing
-                                    || host.wavePreviewTab
-                                            != tab) return;
-                            android.graphics.Bitmap again = host
-                                    .recaptureLiveTabPreview(tab);
-                            if (again == null
-                                    || again.isRecycled()) return;
-                            GlassNavBar.cacheSnapshot(
-                                    tab, again, settled);
-                            setShot.accept(again);
-                            previewEdgeBlur.setSource(again);
-                        }, delays[i]);
-                    }
-                };
-                // captura fora da animacao + cadeia ate as
-                // miniaturas assentarem; tudo em cache
-                Runnable capture = () -> {
-                    if (token != previewToken[0]
-                            || dismissed[0]) return;
-                    android.graphics.Bitmap shot =
-                            host.liveTabPreviewSnapshot(tab);
-                    if (shot == null) {
-                        shot = GlassNavBar.snapshotFor(tab);
-                    }
-                    if (shot == null || shot.isRecycled()) {
-                        previewShot.setVisibility(View.GONE);
-                        previewShot.setImageBitmap(null);
-                        previewEdgeBlur.clearSource();
-                        return;
-                    }
-                    GlassNavBar.cacheSnapshot(tab, shot);
-                    setShot.accept(shot);
-                    previewEdgeBlur.setSource(shot);
-                    previewShot.setAlpha(0.60f);
-                    previewShot.animate().alpha(1f)
-                            .setDuration(Motion.duration(240L))
-                            .setInterpolator(MotionCurves.OUT)
-                            .start();
-                    recaptureChain.run();
-                };
-                // vizinhas em repouso, uma por vez e so
-                // assentadas no cache: fotografar a vizinha
-                // na hora da montagem guardava capas vazias
-                // para sempre (cache envenenado) e trocar a
-                // aba viva atras invalidava as miniaturas da
-                // previa em uso
-                Runnable prefetchNeighbors = () -> {
-                    java.util.List<Integer> order =
-                            MainMenuViews.menuOrder(host);
-                    int idx = order.indexOf(tab);
-                    if (idx < 0) return;
-                    java.util.List<Integer> queue =
-                            new java.util.ArrayList<>();
-                    // todas as abas por distancia: previa
-                    // pronta na selecao, nao so vizinhas
-                    java.util.List<Integer> near =
-                            new java.util.ArrayList<>();
-                    for (int d = 1; d < order.size(); d++) {
-                        near.add(idx + d);
-                        near.add(idx - d);
-                    }
-                    for (int ni : near) {
-                        if (ni < 0 || ni >= order.size()) {
-                            continue;
-                        }
-                        int nTab = order.get(ni);
-                        if (!GlassNavBar.snapshotSettled(nTab)) {
-                            queue.add(nTab);
-                        }
-                    }
-                    Runnable[] step = {null};
-                    step[0] = () -> {
-                        if (queue.isEmpty()
-                                || token != previewToken[0]
-                                || dismissed[0]
-                                || !host.splashShowing
-                                || host.wavePreviewTab != tab) {
-                            return;
-                        }
-                        final int nTab = queue.remove(0);
-                        android.graphics.Bitmap shot = host
-                                .liveTabPreviewSnapshot(nTab);
-                        if (shot != null) {
-                            GlassNavBar.cacheSnapshot(
-                                    nTab, shot, false);
-                        }
-                        // espera as miniaturas da vizinha e
-                        // fotografa assentada antes da proxima
-                        tabPreview.postDelayed(() -> {
-                            if (token != previewToken[0]
-                                    || dismissed[0]
-                                    || !host.splashShowing
-                                    || host.wavePreviewTab
-                                            != tab) return;
-                            android.graphics.Bitmap again = host
-                                    .recaptureLiveTabPreview(nTab);
-                            if (again != null
-                                    && !again.isRecycled()) {
-                                GlassNavBar.cacheSnapshot(
-                                        nTab, again, true);
-                            }
-                            step[0].run();
-                        }, nTab == MainActivity.TAB_BOOKS ? 1500L : 700L);
-                    };
-                    step[0].run();
-                };
-                android.graphics.Bitmap cached =
-                        GlassNavBar.snapshotFor(tab);
-                boolean haveShot = cached != null
-                        && !cached.isRecycled();
-                long dur = Motion.duration(
-                        Motion.WAVE_SWITCH_MS);
-                float previewBottom = splash.getHeight() > 0
-                        ? (float) previewLp.height
-                                / splash.getHeight()
-                        : 0.60f;
-                tabPreview.setContentDescription(
-                        "Prévia de " + TabLabels.tabName(tab)
-                        + ". Toque de novo no ícone "
-                        + "para entrar.");
-                if (!TransitionAnim.enabled(host)) {
-                    if (haveShot) {
-                        setShot.accept(cached);
-                        previewEdgeBlur.setSource(cached);
-                        if (!GlassNavBar.snapshotSettled(tab)) {
-                            recaptureChain.run();
-                        }
-                    } else {
-                        capture.run();
-                    }
-                    tabPreview.setVisibility(View.VISIBLE);
-                    tabPreview.setAlpha(1f);
-                    tabPreview.setTranslationX(0f);
-                    tabPreview.setTranslationY(0f);
-                    previewEdgeBlur.setVisibility(View.VISIBLE);
-                    previewEdgeBlur.setAlpha(1f);
-                    waves.setPreviewWaves(true, previewBottom,
-                            false, 0L);
-                    cover.setAlpha(0.12f);
-                    photo.setAlpha(0f);
-                    appName.setAlpha(0f);
-                    versionText.setAlpha(0f);
-                    GlassNavBar.sync(host);
-                    tabPreview.postDelayed(prefetchNeighbors,
-                            350L);
-                    return;
-                }
-                // rodape comeca junto, no mesmo quadro
-                GlassNavBar.sync(host);
-                waves.setPreviewWaves(true, previewBottom,
-                        true, dur);
-                tabPreview.setVisibility(View.VISIBLE);
-                previewEdgeBlur.setVisibility(View.VISIBLE);
-                final float fromAlpha = wasVisible
-                        ? tabPreview.getAlpha() : 0f;
-                final float fromTx =
-                        tabPreview.getTranslationX();
-                final float fromTy = wasVisible
-                        ? tabPreview.getTranslationY()
-                        : host.dp(12);
-                final float fromBlur =
-                        previewEdgeBlur.getAlpha();
-                final float fromCover = cover.getAlpha();
-                final float fromPhoto = photo.getAlpha();
-                final float fromName = appName.getAlpha();
-                final float fromVer = versionText.getAlpha();
-                final boolean[] swapped = {!haveShot};
-                if (previewAnim[0] != null) {
-                    previewAnim[0].cancel();
-                }
-                android.animation.ValueAnimator anim =
-                        android.animation.ValueAnimator
-                                .ofFloat(0f, 1f);
-                previewAnim[0] = anim;
-                anim.setDuration(dur);
-                anim.setInterpolator(MotionCurves.OUT);
-                anim.addUpdateListener(a -> {
-                    float t = (Float) a.getAnimatedValue();
-                    // troca do conteudo no fundo do mergulho
-                    // de alfa: crossfade, sem corte seco
-                    if (!swapped[0] && t >= 0.35f) {
-                        swapped[0] = true;
-                        setShot.accept(cached);
-                        previewEdgeBlur.setSource(cached);
-                    }
-                    float alpha;
-                    if (wasVisible) {
-                        alpha = t < 0.35f
-                                ? fromAlpha
-                                        + (0.62f - fromAlpha)
-                                                * (t / 0.35f)
-                                : 0.62f + 0.38f
-                                        * ((t - 0.35f) / 0.65f);
-                    } else {
-                        alpha = fromAlpha
-                                + (1f - fromAlpha) * t;
-                    }
-                    tabPreview.setAlpha(alpha);
-                    tabPreview.setTranslationX(fromTx * (1f - t)
-                            + dir * host.dp(9)
-                                    * (float) Math.sin(
-                                            Math.PI * t));
-                    tabPreview.setTranslationY(
-                            fromTy * (1f - t));
-                    previewEdgeBlur.setAlpha(fromBlur
-                            + (1f - fromBlur) * t);
-                    cover.setAlpha(fromCover
-                            + (0.12f - fromCover) * t);
-                    photo.setAlpha(fromPhoto * (1f - t));
-                    appName.setAlpha(fromName * (1f - t));
-                    versionText.setAlpha(fromVer * (1f - t));
-                });
-                anim.addListener(new android.animation
-                        .AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(
-                            android.animation.Animator a) {
-                        if (token != previewToken[0]
-                                || dismissed[0]) return;
-                        tabPreview.setAlpha(1f);
-                        tabPreview.setTranslationX(0f);
-                        tabPreview.setTranslationY(0f);
-                        if (!haveShot) {
-                            capture.run();
-                        } else if (!GlassNavBar
-                                .snapshotSettled(tab)) {
-                            // retrato provisorio em cache nao
-                            // encerra: recaptura ate assentar
-                            recaptureChain.run();
-                        }
-                        // vizinhas so depois da cadeia da
-                        // previa em uso progredir, para nao
-                        // trocar a aba viva atras dela
-                        tabPreview.postDelayed(
-                                prefetchNeighbors, 350L);
-                    }
-                });
-                anim.start();
-            };
-
-            Runnable clearPreview = () -> {
-                if (host.wavePreviewTab < 0) return;
-                host.wavePreviewTab = -1;
-                final int clearToken = ++previewToken[0];
-                long dur = Motion.duration(
-                        Motion.WAVE_SWITCH_MS);
-                if (!TransitionAnim.enabled(host)) {
-                    host.restoreHomeBehindPreview();
-                    tabPreview.setVisibility(View.GONE);
-                    tabPreview.setAlpha(0f);
-                    previewEdgeBlur.setVisibility(View.GONE);
-                    previewEdgeBlur.setAlpha(0f);
-                    waves.setPreviewWaves(false, 0f, false, 0L);
-                    cover.setAlpha(1f);
-                    photo.setAlpha(1f);
-                    appName.setAlpha(1f);
-                    versionText.setAlpha(1f);
-                    GlassNavBar.sync(host);
-                    return;
-                }
-                GlassNavBar.sync(host);
-                waves.setPreviewWaves(false, 0f, true, dur);
-                final float fromAlpha = tabPreview.getAlpha();
-                final float fromTy =
-                        tabPreview.getTranslationY();
-                final float fromBlur =
-                        previewEdgeBlur.getAlpha();
-                final float fromCover = cover.getAlpha();
-                final float fromPhoto = photo.getAlpha();
-                final float fromName = appName.getAlpha();
-                final float fromVer = versionText.getAlpha();
-                if (previewAnim[0] != null) {
-                    previewAnim[0].cancel();
-                }
-                android.animation.ValueAnimator anim =
-                        android.animation.ValueAnimator
-                                .ofFloat(0f, 1f);
-                previewAnim[0] = anim;
-                anim.setDuration(dur);
-                anim.setInterpolator(MotionCurves.OUT);
-                anim.addUpdateListener(a -> {
-                    float t = (Float) a.getAnimatedValue();
-                    tabPreview.setAlpha(fromAlpha * (1f - t));
-                    tabPreview.setTranslationY(fromTy
-                            + (host.dp(12) - fromTy) * t);
-                    previewEdgeBlur.setAlpha(
-                            fromBlur * (1f - t));
-                    cover.setAlpha(fromCover
-                            + (1f - fromCover) * t);
-                    photo.setAlpha(fromPhoto
-                            + (1f - fromPhoto) * t);
-                    appName.setAlpha(fromName
-                            + (1f - fromName) * t);
-                    versionText.setAlpha(fromVer
-                            + (1f - fromVer) * t);
-                });
-                anim.addListener(new android.animation
-                        .AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(
-                            android.animation.Animator a) {
-                        if (clearToken != previewToken[0]) {
-                            return;
-                        }
-                        tabPreview.setVisibility(View.GONE);
-                        previewEdgeBlur.setVisibility(
-                                View.GONE);
-                        // remontar o Perfil atras do hero so
-                        // depois de assentar: nao trava a saida
-                        host.restoreHomeBehindPreview();
-                    }
-                });
-                anim.start();
-            };
-
-            clearPreviewRef[0] = clearPreview;
             java.util.function.BiConsumer<Integer, Boolean> dismiss =
                     (tab, expand) -> {
                 if (dismissed[0]) return;
@@ -1677,9 +1019,6 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
-                host.waveEnterTab = null;
-                host.wavePreviewAction = null;
-                host.wavePreviewTab = -1;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
@@ -1709,258 +1048,21 @@ final class SplashScreen {
                         host.splashVeil = null;
                     }
                 };
-                if (MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)
-                        && TransitionAnim.enabled(host)
-                        && tabPreview.getVisibility()
-                                == View.VISIBLE
-                        && tabPreview.getHeight() > 0) {
-                    // VICTOR 001: a previa da capa EXPANDE
-                    // para ocupar a tela inteira, revelando a
-                    // aba ja montada atras; o resto do hero
-                    // esmaece no mesmo relogio 1x
-                    long dur = Motion.duration(
-                            Motion.TAB_BASE_MS);
-                    // expansao de verdade: a previa CRESCE em
-                    // altura do espaco da capa ate preencher a
-                    // tela inteira (antes era so scaleY, que
-                    // esticava o desenho e nao ocupava a tela)
-                    previewHeightAnim[0] = true;
-                    final int fromH = tabPreview.getHeight();
-                    final int toH = splash.getHeight();
-                    final int prevW = tabPreview.getWidth();
-                    tabPreview.animate().cancel();
-                    tabPreview.setScaleY(1f);
-                    // vista ja em tela cheia e o recorte
-                    // revela: sem setLayoutParams (measure/
-                    // layout da tela inteira) a cada quadro,
-                    // que era o peso/dureza da expansao
-                    previewLp.height = toH;
-                    tabPreview.setLayoutParams(previewLp);
-                    edgeBlurLp.height = toH + host.dp(
-                            StartScreenPolicy
-                                    .PREVIEW_EDGE_BLUR_EXTRA_DP);
-                    previewEdgeBlur.setLayoutParams(edgeBlurLp);
-                    android.animation.ValueAnimator expandAnim =
-                            android.animation.ValueAnimator
-                                    .ofFloat(0f, 1f);
-                    expandAnim.setDuration(dur);
-                    expandAnim.setInterpolator(MotionCurves.OUT);
-                    expandAnim.addUpdateListener(a -> {
-                        // easing unico (OUT): sem smoothstep
-                        // por cima dessincronizando do resto
-                        float t = (Float) a
-                                .getAnimatedValue();
-                        int curH = Math.round(fromH
-                                + (toH - fromH) * t);
-                        tabPreview.clipHeightPx = curH;
-                        tabPreview.setClipBounds(
-                                new android.graphics.Rect(
-                                        0, 0, prevW, curH));
-                        float fade = t < 0.85f ? 1f
-                                : 1f - (t - 0.85f) / 0.15f;
-                        tabPreview.setAlpha(fade);
-                        // ondas atras da borda inferior e
-                        // desfoque atras delas acompanham a
-                        // expansao ate a tela inteira, em
-                        // todas as abas, esmaecendo juntos
-                        waves.trackPreviewBottom(toH > 0
-                                ? (float) curH / toH : 1f);
-                        waves.setAlpha(fade);
-                        previewEdgeBlur.setClipBounds(
-                                new android.graphics.Rect(0, 0,
-                                        prevW, curH + host.dp(
-                                                StartScreenPolicy
-                                                .PREVIEW_EDGE_BLUR_EXTRA_DP)));
-                        previewEdgeBlur.setAlpha(fade);
-                    });
-                    expandAnim.addListener(new android.animation
-                            .AnimatorListenerAdapter() {
-                        @Override public void onAnimationEnd(
-                                android.animation.Animator a) {
-                            previewHeightAnim[0] = false;
-                            removeSplash.run();
-                        }
-                    });
-                    expandAnim.start();
-                    View[] rest = {cover, photo, who,
-                            heroRecents, appName, versionText,
-                            panel, hero, footer};
-                    for (View v : rest) {
-                        v.animate().cancel();
-                        v.animate().alpha(0f).setDuration(dur)
-                                .setInterpolator(
-                                        MotionCurves.IN)
-                                .start();
-                    }
-                } else if (MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)
-                        && TransitionAnim.enabled(host)) {
-                    // VICTOR 001: o que ha acima das ondulacoes
-                    // desliza para baixo esmaecendo ate sumir,
-                    // dando lugar a aba com o rodape ondulado
-                    long dur = Motion.duration(Motion.TAB_BASE_MS);
-                    View[] aboveWaves = {cover, photo, who,
-                            heroRecents, appName, versionText,
-                            panel, previewEdgeBlur};
-                    for (View v : aboveWaves) {
-                        v.animate().cancel();
-                        v.animate().translationY(host.dp(140))
-                                .alpha(0f).setDuration(dur)
-                                .setInterpolator(MotionCurves.IN)
-                                .start();
-                    }
-                    hero.animate().alpha(0f).setDuration(dur)
-                            .setInterpolator(MotionCurves.IN).start();
-                    waves.animate().translationY(host.dp(60))
-                            .alpha(0f).setDuration(dur)
-                            .setInterpolator(MotionCurves.IN).start();
-                    footer.animate().translationY(host.dp(60))
-                            .alpha(0f).setDuration(dur)
-                            .setInterpolator(MotionCurves.IN).start();
-                    splash.animate().alpha(0f).setDuration(dur)
-                            .setInterpolator(MotionCurves.IN)
+                // escolher aba: tela inicial recolhe com
+                // zoom out + fade e o rodape some com ela
+                if (TransitionAnim.enabled(host)) {
+                    splash.animate().alpha(0f).scaleX(0.96f)
+                            .scaleY(0.96f)
+                            .setDuration(Motion.duration(
+                                    Motion.TAB_BASE_MS))
+                            .setInterpolator(MotionCurves.OUT)
                             .withEndAction(removeSplash).start();
                 } else {
-                    TransitionAnim.applyExit(host, splash, -1,
-                            false, removeSplash);
+                    removeSplash.run();
                 }
             };
             enterTab[0] = tab -> dismiss.accept(tab, false);
-            // rodape VICTOR 001 sobre o hero: 1o toque/
-            // deslize previa na capa, 2o toque entra
-            host.waveEnterTab = tab -> dismiss.accept(tab, false);
-            host.wavePreviewAction = showPreview::accept;
-            // pre-carga assentada de todas as abas ja na
-            // abertura do hero, uma por vez em repouso:
-            // previa pronta na selecao, sem carregar muito
-            // depois nem envenenar o cache com capas vazias
-            // capas de Livros aquecidas ja na abertura do
-            // hero: previa pronta na selecao
             host.readerController.warmBookCovers();
-            if (MenuChromePolicy.waveFooter(
-                    Appearance.menuStyle)) {
-                java.util.List<Integer> queue =
-                        new java.util.ArrayList<>(
-                                MainMenuViews.menuOrder(host));
-                Runnable[] step = {null};
-                step[0] = () -> {
-                    if (dismissed[0] || !host.splashShowing
-                            || host.wavePreviewTab >= 0) return;
-                    while (!queue.isEmpty()
-                            && GlassNavBar.snapshotSettled(
-                                    queue.get(0))) {
-                        queue.remove(0);
-                    }
-                    if (queue.isEmpty()) return;
-                    final int nTab = queue.remove(0);
-                    android.graphics.Bitmap shot = host
-                            .liveTabPreviewSnapshot(nTab);
-                    if (shot != null) {
-                        GlassNavBar.cacheSnapshot(
-                                nTab, shot, false);
-                    }
-                    splash.postDelayed(() -> {
-                        if (dismissed[0]
-                                || !host.splashShowing
-                                || host.wavePreviewTab >= 0) {
-                            return;
-                        }
-                        android.graphics.Bitmap again = host
-                                .recaptureLiveTabPreview(nTab);
-                        if (again != null
-                                && !again.isRecycled()) {
-                            GlassNavBar.cacheSnapshot(
-                                    nTab, again, true);
-                        }
-                        step[0].run();
-                    }, nTab == MainActivity.TAB_BOOKS ? 1500L : 700L);
-                };
-                splash.postDelayed(step[0], 400L);
-            }
-            // reverso da expansao: voltando de uma aba, a
-            // previa dela nasce ocupando a tela e ENCOLHE
-            // ate o espaco da capa, pronta para selecionar
-            // outra aba no rodape
-            if (host.waveReverseTab >= 0
-                    && MenuChromePolicy.waveFooter(
-                            Appearance.menuStyle)) {
-                final int reverseTab = host.waveReverseTab;
-                host.waveReverseTab = -1;
-                splash.post(() -> {
-                    if (dismissed[0]) return;
-                    showPreview.accept(reverseTab);
-                    int fullH = splash.getHeight();
-                    int coverH = Math.round(fullH
-                            * (splash.getWidth() > fullH
-                                    ? 0.80f : 0.60f));
-                    if (!TransitionAnim.enabled(host)
-                            || fullH <= 0) return;
-                    previewLp.height = fullH;
-                    tabPreview.setLayoutParams(previewLp);
-                    tabPreview.animate().cancel();
-                    tabPreview.setTranslationY(0f);
-                    tabPreview.setAlpha(1f);
-                    // reverso: ondas nascem atras da borda
-                    // inferior ocupando a tela e SOBEM com
-                    // ela ate a capa, desfoque atras delas —
-                    // mesmo comportamento em todas as abas
-                    waves.trackPreviewBottom(1f);
-                    waves.setAlpha(1f);
-                    previewEdgeBlur.animate().cancel();
-                    previewEdgeBlur.setVisibility(View.VISIBLE);
-                    previewEdgeBlur.setAlpha(1f);
-                    edgeBlurLp.height = fullH + host.dp(
-                            StartScreenPolicy
-                                    .PREVIEW_EDGE_BLUR_EXTRA_DP);
-                    previewEdgeBlur.setLayoutParams(edgeBlurLp);
-                    android.animation.ValueAnimator shrink =
-                            android.animation.ValueAnimator
-                                    .ofFloat(0f, 1f);
-                    previewHeightAnim[0] = true;
-                    shrink.setDuration(Motion.duration(
-                            Motion.TAB_BASE_MS));
-                    shrink.setInterpolator(MotionCurves.OUT);
-                    final int revW = tabPreview.getWidth();
-                    shrink.addUpdateListener(an -> {
-                        float t = (Float) an
-                                .getAnimatedValue();
-                        int curH = Math.round(fullH
-                                + (coverH - fullH) * t);
-                        tabPreview.clipHeightPx = curH;
-                        tabPreview.setClipBounds(
-                                new android.graphics.Rect(
-                                        0, 0, revW, curH));
-                        waves.trackPreviewBottom(
-                                (float) curH / fullH);
-                        previewEdgeBlur.setClipBounds(
-                                new android.graphics.Rect(0, 0,
-                                        revW, curH + host.dp(
-                                                StartScreenPolicy
-                                                .PREVIEW_EDGE_BLUR_EXTRA_DP)));
-                    });
-                    shrink.addListener(new android.animation
-                            .AnimatorListenerAdapter() {
-                        @Override public void onAnimationEnd(
-                                android.animation.Animator a) {
-                            previewHeightAnim[0] = false;
-                            tabPreview.clipHeightPx = 0;
-                            tabPreview.setClipBounds(null);
-                            previewLp.height = coverH;
-                            tabPreview.setLayoutParams(
-                                    previewLp);
-                            previewEdgeBlur.setClipBounds(null);
-                            edgeBlurLp.height = coverH
-                                    + host.dp(StartScreenPolicy
-                                            .PREVIEW_EDGE_BLUR_EXTRA_DP);
-                            previewEdgeBlur.setLayoutParams(
-                                    edgeBlurLp);
-                        }
-                    });
-                    shrink.start();
-                });
-            }
-
             heroRecents.removeAllViews();
             heroRecents.setBackground(
                     UiChrome.glassFadeBg(host));
@@ -1994,9 +1096,6 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
-                host.waveEnterTab = null;
-                host.wavePreviewAction = null;
-                host.wavePreviewTab = -1;
                 splash.setClickable(false);
                 for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);
@@ -2016,11 +1115,6 @@ final class SplashScreen {
             // hero; no hero vale o modo (abertura nao age atras
             // dela, camada retorna, base confirma a saida)
             host.startBackAction = () -> {
-                if (host.wavePreviewTab >= 0) {
-                    // voltar um nivel: previa sai, capa volta
-                    clearPreview.run();
-                    return;
-                }
                 if (panelOpen[0]) {
                     closePanel.run();
                     return;
@@ -2083,42 +1177,25 @@ final class SplashScreen {
 
             refreshFooter.run();
             if (hub) {
-                if (MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)
-                        && TransitionAnim.enabled(host)) {
-                    // VICTOR 001 reverso: o conteudo acima das
-                    // ondulacoes sobe esmaecendo de volta
-                    long dur = Motion.duration(Motion.TAB_BASE_MS);
-                    View[] aboveWaves = {cover, photo, who,
-                            heroRecents, appName, versionText};
+                if (TransitionAnim.enabled(host)) {
+                    // casinha retorna a tela inicial com
+                    // zoom in + fade sincronizados
                     splash.setAlpha(0f);
-                    for (View v : aboveWaves) {
-                        v.setTranslationY(host.dp(140));
-                        v.setAlpha(0f);
-                        v.animate().translationY(0f).alpha(1f)
-                                .setDuration(dur)
-                                .setInterpolator(MotionCurves.OUT)
-                                .start();
+                    splash.setScaleX(0.92f);
+                    splash.setScaleY(0.92f);
+                    splash.animate().alpha(1f).scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(Motion.duration(
+                                    Motion.TAB_BASE_MS))
+                            .setInterpolator(MotionCurves.OUT)
+                            .start();
+                    if (startWithPanel) {
+                        splash.post(() -> openPanel.accept(
+                                selected[0]));
                     }
-                    waves.setTranslationY(host.dp(60));
-                    waves.setAlpha(0f);
-                    waves.animate().translationY(0f).alpha(1f)
-                            .setDuration(dur)
-                            .setInterpolator(MotionCurves.OUT).start();
-                    footer.setTranslationY(host.dp(60));
-                    footer.setAlpha(0f);
-                    footer.animate().translationY(0f).alpha(1f)
-                            .setDuration(dur)
-                            .setInterpolator(MotionCurves.OUT).start();
-                    splash.animate().alpha(1f).setDuration(dur)
-                            .setInterpolator(MotionCurves.OUT).start();
                 } else {
-                    // hub entra na transicao escolhida sobre a
-                    // tela atual, no mesmo relogio das abas
                     TransitionAnim.applyEnter(host, splash, 1, false);
-                    if (startWithPanel
-                            && !MenuChromePolicy.waveFooter(
-                                    Appearance.menuStyle)) {
+                    if (startWithPanel) {
                         splash.post(() -> openPanel.accept(
                                 selected[0]));
                     }
@@ -2167,14 +1244,10 @@ final class SplashScreen {
     }
 
 
-    /** Textos da tela inicial adaptativos ao fundo/ambiente:
-     *  nome do app e versao sobre a capa/fundo desfocado,
-     *  nome/foco/data, recentes e rodape sobre a forma da
-     *  parte de baixo, titulo do painel sobre o painel —
-     *  todos recalculados da cor real atras deles. */
-    private static void recolorStartTexts(FrameLayout splash,
-                                          int tint) {
-        int topInk = ColorUtil.dimText(tint);
+    /** Textos da tela inicial com tinta FIXA legivel do
+     *  modo claro/noturno: nunca pegam a cor do fundo. */
+    private static void applyFixedStartInk(FrameLayout splash) {
+        int topInk = Ui.TEXT_DIM;
         View appName = splash.findViewWithTag("vc-start-appname");
         if (appName instanceof TextView) {
             ((TextView) appName).setTextColor(topInk);
@@ -2183,9 +1256,8 @@ final class SplashScreen {
         if (version instanceof TextView) {
             ((TextView) version).setTextColor(topInk);
         }
-        int heroBg = FrostedGlass.blend(Ui.BG, tint, 0.35f);
-        int ink = ColorUtil.contrastText(heroBg);
-        int dim = ColorUtil.dimText(heroBg);
+        int ink = Ui.TEXT;
+        int dim = Ui.TEXT_DIM;
         View who = splash.findViewWithTag("vc-start-who");
         if (who instanceof LinearLayout) {
             LinearLayout box = (LinearLayout) who;
@@ -2205,16 +1277,15 @@ final class SplashScreen {
         if (footer instanceof ViewGroup) {
             recolorFooterLabels((ViewGroup) footer, dim);
         }
-        int panelBg = FrostedGlass.blend(Ui.SURFACE, tint, 0.30f);
         View title = splash.findViewWithTag("vc-start-panel-title");
         if (title instanceof TextView) {
             ((TextView) title).setTextColor(
-                    ColorUtil.contrastText(panelBg));
+                    Ui.TEXT);
         }
         View hint = splash.findViewWithTag("vc-start-panel-hint");
         if (hint instanceof TextView) {
             ((TextView) hint).setTextColor(
-                    ColorUtil.dimText(panelBg));
+                    Ui.TEXT_DIM);
         }
     }
 
@@ -2353,7 +1424,7 @@ final class SplashScreen {
                 if (panel instanceof PanelView) {
                     ((PanelView) panel).setTint(tint);
                 }
-                recolorStartTexts(splash, tint);
+                applyFixedStartInk(splash);
                 return true;
             }
             if (attempt < 12) {
@@ -2407,14 +1478,14 @@ final class SplashScreen {
         if (panel instanceof PanelView) {
             ((PanelView) panel).setTint(tint);
         }
-        recolorStartTexts(splash, tint);
+        applyFixedStartInk(splash);
         View photoBox = splash.findViewWithTag("vc-splash-photo");
         if (photoBox instanceof FrameLayout
                 && ((FrameLayout) photoBox).getChildCount() > 0) {
             View initialView = ((FrameLayout) photoBox).getChildAt(0);
             if (initialView instanceof TextView) {
                 ((TextView) initialView).setTextColor(
-                        ColorUtil.contrastText(tint));
+                        Ui.TEXT);
             }
         }
         // desfoque e veu em alpha cheio desde o primeiro

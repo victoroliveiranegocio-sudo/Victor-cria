@@ -388,15 +388,6 @@ class ElasticScrollView extends ScrollView {
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
         super.onScrollChanged(l, t, oldl, oldt);
         Elastic.markScrolling();
-        // rodape VICTOR 001 oculta/retorna pela rolagem:
-        // so pelo movimento do dedo/embalo, nunca pela
-        // restauracao de posicao ao voltar a aba
-        if ((contentTouching || System.currentTimeMillis()
-                        - lastContentTouchMs < 1200L)
-                && getContext() instanceof MainActivity) {
-            GlassNavBar.onContentScroll(
-                    (MainActivity) getContext(), t - oldt);
-        }
     }
 
     @Override
@@ -618,10 +609,7 @@ class ElasticGridView extends GridView {
                                                 < 1200L)
                         && getContext()
                                 instanceof MainActivity) {
-                    GlassNavBar.onContentScroll(
-                            (MainActivity) getContext(),
-                            scrollPx - lastGridScrollPx);
-                }
+                        }
                 lastGridScrollPx = scrollPx;
             }
         }

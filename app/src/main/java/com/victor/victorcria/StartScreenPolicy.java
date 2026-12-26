@@ -129,40 +129,6 @@ final class StartScreenPolicy {
                 * WAVE_EDGE_ALPHA_FRACTION);
     }
 
-    /** Com a previa da aba aberta (VICTOR 001), as ondulacoes
-     *  descem para a borda inferior da previa: a faixa de cima
-     *  termina logo acima dessa borda e a de baixo a atravessa
-     *  e termina logo abaixo, emoldurando/cobrindo a borda em
-     *  vez de atravessarem o meio da previa. Atras das ondas
-     *  vai o desfoque das bordas da previa (copia desfocada
-     *  maior que ela), ocultando o corte. Sem previa, desloca-
-     *  mento zero: as ondas voltam a cobrir o recorte da capa
-     *  atras da foto, como antes. */
-    static float wavePreviewOffsetFraction(
-            float previewBottomFraction) {
-        return Math.max(0f, previewBottomFraction - 0.505f);
-    }
-
-    static float wavePreviewBandTopFraction(int band,
-            float previewBottomFraction) {
-        return waveBandTopFraction(band)
-                + wavePreviewOffsetFraction(previewBottomFraction);
-    }
-
-    static float wavePreviewBandBottomFraction(int band,
-            float previewBottomFraction) {
-        return waveBandBottomFraction(band)
-                + wavePreviewOffsetFraction(previewBottomFraction);
-    }
-
-    /** Esmaecido da borda inferior da previa: solido ate aqui
-     *  e transparente real no fim, revelando ondas + desfoque
-     *  atras dela em vez do corte arredondado opaco. */
-    static final float PREVIEW_FADE_BOTTOM_START = 0.74f;
-    /** Quanto o desfoque de borda passa da previa para baixo
-     *  (dp), para o corte sumir dentro dele. */
-    static final int PREVIEW_EDGE_BLUR_EXTRA_DP = 64;
-
     /** Altura de cada celula da grade do painel, em dp: todas as
      *  fileiras cabem no painel sem rolar nem cortar a ultima
      *  (o rotulo de duas linhas, ex. "Historico de links", tem

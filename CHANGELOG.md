@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.46.6
+- Varredura completa: grade 3x3 com brechinha em Imagens
+  e pasta aberta, zoom+fade em imagem/prancheta/início,
+  rodapé recolhido nas abas com 3 listras, popup só texto,
+  perfil em vidro sem faixas, sem saturação nem texto
+  adaptativo, código do VICTOR 001/feed removido.
+
 ## 3.46.5
 - Rodapé oculto dentro dos sites salvos.
 

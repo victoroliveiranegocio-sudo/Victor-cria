@@ -90,7 +90,6 @@ final class ArtisticGlyphs {
             key = key * 1000003L + sizePx;
             key = key * 1000003L + base;
             key = key * 1000003L + surfaceBg;
-            key = key * 31L + Appearance.saturationPercent;
             synchronized (ICON_CACHE) { bmp = ICON_CACHE.get(key); }
         }
         if (bmp == null || bmp.isRecycled()) {
@@ -152,27 +151,13 @@ final class ArtisticGlyphs {
                     set, base, -38f);
             int analogPlus = ArtisticIconSets.analogousColor(
                     set, base, 38f);
-            if (surfaceBg != 0) {
-                main = ColorUtil.readableColor(main, surfaceBg, 3.2f);
-                accent = ColorUtil.readableColor(accent, surfaceBg, 3.0f);
-                ink = ColorUtil.readableColor(ink, surfaceBg, 2.8f);
-                pale = ColorUtil.readableColor(pale, surfaceBg, 2.6f);
-                analogMinus = ColorUtil.readableColor(
-                        analogMinus, surfaceBg, 3.0f);
-                analogPlus = ColorUtil.readableColor(
-                        analogPlus, surfaceBg, 3.0f);
-            }
             this.main = main;
             this.accent = accent;
             this.ink = ink;
             this.pale = pale;
             this.analogMinus = analogMinus;
             this.analogPlus = analogPlus;
-            // detalhe legível SOBRE a cor principal (adaptada)
-            this.detail = surfaceBg != 0
-                    ? ColorUtil.readableColor(
-                            ArtisticIconSets.detailColor(set), main, 3.0f)
-                    : ArtisticIconSets.detailColor(set);
+            this.detail = ArtisticIconSets.detailColor(set);
         }
 
         boolean sam() { return set == ArtisticIconSets.SAMSUNG; }

@@ -7,8 +7,15 @@ public final class Ui {
     public static int SURFACE = Color.parseColor("#161616");
     public static int SURFACE_ALT = Color.parseColor("#262626");
     public static int SEARCH_BG = Color.parseColor("#1F1F1F");
-    public static int TEXT = Color.parseColor("#FFFFFF");
-    public static int TEXT_DIM = Color.parseColor("#A8A8A8");
+    // tinta FIXA por modo (texto adaptativo removido):
+    // claro = tinta escura, noturno = branca; nunca nasce
+    // da cor do fundo/papel de parede
+    public static final int INK_LIGHT = Color.parseColor("#241B35");
+    public static final int INK_LIGHT_DIM = Color.parseColor("#5A5170");
+    public static final int INK_DARK = Color.parseColor("#FFFFFF");
+    public static final int INK_DARK_DIM = Color.parseColor("#CFC8E8");
+    public static int TEXT = INK_LIGHT;
+    public static int TEXT_DIM = INK_LIGHT_DIM;
     public static int ACCENT = Color.parseColor("#FFFFFF");
     // tetrade do acento (complementacao quadrupla): doses
     // pequenas na interface — ondas/picos do hero, tingimentos

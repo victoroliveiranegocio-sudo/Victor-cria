@@ -83,17 +83,13 @@ final class FolderImageTabs {
     }
 
     static void showImagesTab(MainActivity host) {
-        String sig = host.retainedSignatureCore("imagens-feed1|"
+        String sig = host.retainedSignatureCore("imagens-grade3x3|"
                 + host.onlyWithNotes + "|" + host.openMenus.contains("imagens"));
         if (host.revealRetained("imagens", sig)) return;
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
-        // mesmo feed da pasta aberta, sem a fileira de pastas:
-        // título no topo e imagens grandes rolando na vertical
-        TextView feedTitle = host.text("Imagens", 22.0f, Ui.TEXT, true);
-        feedTitle.setPadding(host.dp(16), host.dp(2), host.dp(16), host.dp(4));
-        screenLayout.addView(feedTitle);
+        // grade 3x3 quadrada com brechinha, igual a pasta aberta
         if (host.openMenus.contains("imagens")) screenLayout.addView(host.searchRow("Buscar imagens ou notas", new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
@@ -106,8 +102,8 @@ final class FolderImageTabs {
             }
         }));
         FrameLayout frameLayout = new FrameLayout(host);
-        GridView imageGrid = FolderDetailViews.feedGrid(host);
-        ImageFeedAdapter imageGridAdapter = new ImageFeedAdapter(host, host.filteredImages, false);
+        GridView imageGrid = host.imageGrid();
+        ImageGridAdapter imageGridAdapter = new ImageGridAdapter(host, host.filteredImages, false);
         host.imageAdapter = imageGridAdapter;
         imageGrid.setAdapter((ListAdapter) imageGridAdapter);
         host.registerGrid(imageGrid);
@@ -127,8 +123,6 @@ final class FolderImageTabs {
         TextView emptyMessage = host.emptyMessage("Nenhuma imagem ainda.\n\nCrie uma pasta na aba Pastas e adicione imagens da sua galeria — sem limite de quantidade.");
         host.imageEmpty = emptyMessage;
         frameLayout.addView(emptyMessage, new FrameLayout.LayoutParams(-1, -2));
-        // submenus no ⋮ do canto inferior direito, como na pasta
-        frameLayout.addView(FolderDetailViews.dotsButton(host));
         screenLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         host.contentFrame.addView(screenLayout);
         host.refreshFilteredImages();

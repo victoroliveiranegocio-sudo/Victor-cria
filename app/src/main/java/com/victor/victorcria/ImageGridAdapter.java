@@ -48,9 +48,10 @@ final class ImageGridAdapter extends BaseAdapter {
     public View getView(int i, View view, ViewGroup viewGroup) {
         FrameLayout frameLayout;
         ViewHolders.ImageHolder imageHolder;
-        int imageColumns = (this.selectable && host.selectionMode) ? MainActivity.TAB_LESSONS : host.imageColumns();
-        int dp = host.getResources().getDisplayMetrics().widthPixels / imageColumns;
-        int min = (this.selectable && host.selectionMode) ? Math.min(dp, Math.max(host.dp(56), ((int) (host.getResources().getDisplayMetrics().heightPixels * 0.62f)) / MainActivity.TAB_LESSONS)) : dp;
+        // celula quadrada da grade 3x3, descontada a brechinha
+        int dp = (host.getResources().getDisplayMetrics().widthPixels
+                - host.dp(8)) / 3;
+        int min = dp;
         int i2 = 8;
         if ((view instanceof FrameLayout) && (view.getTag() instanceof ViewHolders.ImageHolder)) {
             frameLayout = (FrameLayout) view;

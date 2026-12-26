@@ -168,15 +168,6 @@ public class MainActivity extends Activity {
     int startScreenMode = StartScreenPolicy.MODE_OPEN;
     boolean homeMenuShownOnOpen = false;
     Runnable afterSplash = null;
-    // VICTOR 001 no hero: primeiro toque/deslize mostra a
-    // previa da aba no espaco da capa; segundo toque no
-    // mesmo icone entra nela expandindo a previa
-    int wavePreviewTab = -1;
-    // aba de onde voltou a tela inicial: a previa dela
-    // nasce expandida e encolhe (reverso da expansao)
-    int waveReverseTab = -1;
-    java.util.function.Consumer<Integer> wavePreviewAction = null;
-    java.util.function.Consumer<Integer> waveEnterTab = null;
     // abertura rastreável ao app atual: menu em tela cheia já
     // montado (assentado, sem animação de entrada) atrás da splash
     // opaca; o fundo desfocado captura esse menu vigente
@@ -394,6 +385,7 @@ public class MainActivity extends Activity {
     private int savedScrollY = 0;
     int tab = TAB_PROFILE; // abre por padrão na aba Perfil
     boolean boardOpen = false;
+    private boolean boardOpenAnimPrev = false;
     String query = "";
     int sortMode = 0;
     boolean boardFullscreen = false;
@@ -1415,17 +1407,18 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public int imageColumns() {
-        return adaptiveColumns(3, 118, TAB_PROFILE);
+        // grade 3x3 quadrada fixa (Imagens e pasta aberta)
+        return 3;
     }
 
     GridView imageGrid() {
         GridView gridView = new ElasticGridView(this);
-        gridView.setNumColumns(imageColumns());
-        // miniaturas coladas, sem espaçamento entre elas
-        gridView.setHorizontalSpacing(0);
-        gridView.setVerticalSpacing(0);
+        gridView.setNumColumns(3);
+        // grade 3x3 quadrada com brechinha separando as imagens
+        gridView.setHorizontalSpacing(dp(2));
+        gridView.setVerticalSpacing(dp(2));
         gridView.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-        gridView.setPadding(0, dp(8), 0, dp(16));
+        gridView.setPadding(dp(2), dp(2), dp(2), dp(96));
         gridView.setClipToPadding(false);
         gridView.setVerticalScrollBarEnabled(true);
         gridView.setScrollbarFadingEnabled(false);
@@ -2049,6 +2042,12 @@ public class MainActivity extends Activity {
         // fechando, o retrato e a aba nova animam no mesmo
         // relógio da saída dele; em site/PDF/visualizador quem
         // anima é o retrato, sem tocar na superfície viva.
+        // prancheta abrir/fechar: mesma animacao zoom+fade
+        // das imagens, sem a transicao generica por cima
+        boolean boardToggle = this.tab == 2
+                && this.boardOpen != this.boardOpenAnimPrev
+                && this.lastTransitionKey != null;
+        if (boardToggle) this.suppressNextTransition = true;
         boolean willAnimate = this.lastTransitionKey != null
                 && !currentTransitionKey().equals(this.lastTransitionKey)
                 && !this.suppressNextTransition
@@ -2065,9 +2064,20 @@ public class MainActivity extends Activity {
             animateContentTransition(this.pendingTransitionDirection,
                     this.pendingTransitionHeavy, this.pendingTransitionSoft);
         }
-        // VICTOR 001: rodape ondulado acompanha a tela
-        // (some em site/PDF/imagem/tela cheia/selecao e na
-        // tela inicial; no estilo atual nao existe)
+        if (boardToggle && this.contentFrame != null
+                && TransitionAnim.enabled(this)) {
+            float from = this.boardOpen ? 0.92f : 1.08f;
+            this.contentFrame.setAlpha(0f);
+            this.contentFrame.setScaleX(from);
+            this.contentFrame.setScaleY(from);
+            this.contentFrame.animate().alpha(1f)
+                    .scaleX(1f).scaleY(1f)
+                    .setDuration(Motion.duration(
+                            Motion.TAB_BASE_MS))
+                    .setInterpolator(MotionCurves.OUT)
+                    .start();
+        }
+        this.boardOpenAnimPrev = this.boardOpen;
         GlassNavBar.sync(this);
     }
 
@@ -2380,8 +2390,6 @@ public class MainActivity extends Activity {
                 + Appearance.folder + ","
                 + Appearance.backdrop + "," + Appearance.backdropBlurLevel
                 + "," + Appearance.tabIconPercent
-                + "," + Appearance.recentIconPercent
-                + "," + Appearance.saturationPercent
                 + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.SURFACE_ALT
                 + "," + Ui.ACCENT + "," + Ui.TEXT + "," + Ui.TEXT_DIM
                 + "," + Ui.ACCENT_TEXT + "," + Ui.SELECT + "," + Ui.SEARCH_BG
@@ -2830,7 +2838,7 @@ public class MainActivity extends Activity {
 
     void refreshFloatingThemeSurfaces() {
         ThemeApplier.refreshFloating(this);
-        // VICTOR 001 acompanha tema/tamanho na hora
+        // 3 listras acompanha tema/tamanho na hora
         GlassNavBar.sync(this);
     }
 
@@ -3744,11 +3752,6 @@ public class MainActivity extends Activity {
     /** Voltar da raiz: hero da nova tela inicial como base;
      *  voltar dele pede a confirmacao de saida. */
     void showStartHubBase() {
-        if (!this.splashShowing
-                && MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)) {
-            this.waveReverseTab = this.tab;
-        }
         SplashScreen.showHub(this, this.root, this.store,
                 StartScreenPolicy.MODE_HUB_BASE, false);
     }
@@ -3781,204 +3784,6 @@ public class MainActivity extends Activity {
      *  piscar), com a home como raiz da pilha — voltar da aba
      *  retorna a ela, um nivel. expandSubmenu abre o submenu da
      *  aba selecionada logo depois da saida da abertura. */
-    /** Prévia VICTOR 001 do mesmo jeito que abrir a aba:
-     *  monta a PRÓPRIA tela da aba atrás da tela inicial
-     *  (mesmo caminho de abertura: busca limpa, sem pasta,
-     *  prancheta na lista, loja na lista de seções) e
-     *  fotografa a tela inteira para recortar/escalar no
-     *  espaço da capa. Nada de resumo montado. Recentes e
-     *  pilha não registram com a tela inicial aberta, e
-     *  confirmar a aba revela esta mesma tela viva. Com
-     *  site/PDF abertos atrás do hub, estaciona a
-     *  superfície viva retida só para a foto e restaura
-     *  em seguida (página/rolagem/página do PDF intactas);
-     *  só imagem/seleção abertas caem no último retrato. */
-    /** Estaciona site/PDF abertos atrás do hub só para
-     *  fotografar a prévia: a superfície viva fica retida e
-     *  oculta (WebView não desanexa, página/rolagem intactas;
-     *  PDF reabre na mesma página) e é restaurada logo depois
-     *  da foto. Era por isso que, voltando dos links, as
-     *  prévias sumiam e só a dos sites salvos aparecia: com o
-     *  site aberto atrás, a prévia devolvia null para todas
-     *  as abas sem retrato guardado. */
-    private static final class ParkedHeavy {
-        boolean social;
-        boolean reader;
-        int tab;
-        Store.Topic topic;
-        boolean trash;
-        boolean boardOpen;
-    }
-
-    private ParkedHeavy parkHeavyForPreview() {
-        ParkedHeavy parked = new ParkedHeavy();
-        parked.social = this.socialWebOpen;
-        parked.reader = this.readerController.readerOpen;
-        parked.tab = this.tab;
-        parked.topic = this.currentTopic;
-        parked.trash = this.trashOpen;
-        parked.boardOpen = this.boardOpen;
-        if (parked.social) {
-            SocialBrowser.rememberSocialPage(this);
-            this.socialWebOpen = false;
-        }
-        if (parked.reader) {
-            this.readerController.readerOpen = false;
-        }
-        return parked;
-    }
-
-    private void restoreParkedHeavy(ParkedHeavy parked) {
-        if (parked == null || (!parked.social && !parked.reader)) {
-            return;
-        }
-        this.tab = parked.tab;
-        this.currentTopic = parked.topic;
-        this.trashOpen = parked.trash;
-        this.boardOpen = parked.boardOpen;
-        this.socialWebOpen = parked.social;
-        if (parked.reader) {
-            this.readerController.readerOpen = true;
-            // força remontar o leitor na mesma página atrás
-            // do hub (readerBuilt=true faria o render sair
-            // sem revelar o leitor de volta)
-            this.readerController.readerBuilt = false;
-        }
-        this.suppressNextTransition = true;
-        render();
-    }
-
-    Bitmap liveTabPreviewSnapshot(int tabIndex) {
-        if (!this.splashShowing || this.contentFrame == null
-                || this.contentFrame.getWidth() <= 0
-                || this.contentFrame.getHeight() <= 0
-                || this.viewerController.open
-                || this.selectionMode
-                || this.reorderImagesMode
-                || this.reorderFoldersMode) {
-            return null;
-        }
-        ParkedHeavy parked = parkHeavyForPreview();
-        try {
-            if (parked.social || parked.reader
-                    || this.tab != tabIndex
-                    || this.currentTopic != null
-                    || this.trashOpen) {
-                this.suppressNextTransition = true;
-                this.clearSearchState();
-                this.trashOpen = false;
-                this.exitSelection();
-                this.reorderImagesMode = false;
-                this.reorderFoldersMode = false;
-                if (tabIndex == TAB_THEME_STORE) {
-                    ThemeStore.resetSection();
-                }
-                this.tab = tabIndex;
-                this.currentTopic = null;
-                if (tabIndex == TAB_BOARD) {
-                    this.boardOpen = false;
-                }
-                render();
-            }
-            return drawContentFrameSnapshot();
-        } finally {
-            restoreParkedHeavy(parked);
-        }
-    }
-
-    /** Segunda foto da mesma tela viva, depois que as
-     *  miniaturas carregaram: a prévia troca o retrato
-     *  sem remontar nada. Com site/PDF atrás do hub,
-     *  estaciona de novo só para a foto. */
-    Bitmap recaptureLiveTabPreview(int tabIndex) {
-        if (!this.splashShowing
-                || this.viewerController.open
-                || this.selectionMode
-                || this.contentFrame == null
-                || this.contentFrame.getWidth() <= 0) {
-            return null;
-        }
-        ParkedHeavy parked = parkHeavyForPreview();
-        try {
-            if (parked.social || parked.reader
-                    || this.tab != tabIndex
-                    || this.currentTopic != null
-                    || this.trashOpen) {
-                this.suppressNextTransition = true;
-                this.trashOpen = false;
-                this.tab = tabIndex;
-                this.currentTopic = null;
-                if (tabIndex == TAB_BOARD) {
-                    this.boardOpen = false;
-                }
-                render();
-            }
-            return drawContentFrameSnapshot();
-        } finally {
-            restoreParkedHeavy(parked);
-        }
-    }
-
-    private Bitmap drawContentFrameSnapshot() {
-        try {
-            int w = this.contentFrame.getWidth();
-            int h = this.contentFrame.getHeight();
-            // mesmo respiro do rodapé de quando a aba abre,
-            // para o retrato ser a tela como ela fica aberta
-            int pad = this.contentFrame.getPaddingBottom();
-            int wantPad = MenuChromePolicy.waveFooter(
-                    Appearance.menuStyle)
-                    ? dp(MenuChromePolicy.waveBarHeightDp(
-                            Design.navIconDp(true,
-                                    Appearance.navIconPercent)))
-                    : pad;
-            if (pad != wantPad) {
-                this.contentFrame.setPadding(0, 0, 0, wantPad);
-            }
-            this.contentFrame.measure(
-                    View.MeasureSpec.makeMeasureSpec(w,
-                            View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(h,
-                            View.MeasureSpec.EXACTLY));
-            this.contentFrame.layout(
-                    this.contentFrame.getLeft(),
-                    this.contentFrame.getTop(),
-                    this.contentFrame.getLeft() + w,
-                    this.contentFrame.getTop() + h);
-            int bw = 720;
-            int bh = Math.max(1, Math.round(bw * (float) h / w));
-            Bitmap bmp = Bitmap.createBitmap(bw, bh,
-                    Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(bmp);
-            c.scale((float) bw / w, (float) bh / h);
-            this.contentFrame.draw(c);
-            if (pad != wantPad) {
-                this.contentFrame.setPadding(0, 0, 0, pad);
-                this.contentFrame.requestLayout();
-            }
-            return bmp;
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    /** Cancelar a prévia (casinha): a tela atrás da tela
-     *  inicial volta a ser o Perfil, como antes de
-     *  pré-visualizar qualquer aba. */
-    void restoreHomeBehindPreview() {
-        if (!this.splashShowing || this.socialWebOpen
-                || this.readerController.readerOpen
-                || this.viewerController.open) return;
-        if (this.tab == TAB_PROFILE && this.currentTopic == null
-                && !this.trashOpen) return;
-        this.suppressNextTransition = true;
-        this.clearSearchState();
-        this.trashOpen = false;
-        this.tab = TAB_PROFILE;
-        this.currentTopic = null;
-        render();
-    }
-
     void enterFromStartScreen(int tabIndex, boolean expandSubmenu) {
         this.homeMenuShownOnOpen = true;
         if (tabIndex == TAB_PROFILE) {

@@ -116,48 +116,11 @@ final class UiChrome {
                 new ColorDrawable(Color.TRANSPARENT), mask);
     }
 
-    /** Cor legivel derivada de uma cor de destaque/prioridade
-     *  sobre o fundo real, sem precisar de caixa colorida atras:
-     *  clareia/escurece o tom ate contrastar com o fundo. */
-    static int readableOn(int bg, int color) {
-        int out = color;
-        for (int i = 0; i < 12
-                && ColorUtil.contrastRatio(out, bg) < 4.5f; i++) {
-            out = ColorUtil.toneOf(out,
-                    ColorUtil.luminance(bg) > 0.55f ? -0.06f : 0.06f);
-        }
-        return ColorUtil.contrastRatio(out, bg) >= 3.0f ? out
-                : ColorUtil.contrastText(bg);
-    }
-
-    /** Fundo real do ambiente onde o texto solto vive: com foto
-     *  de tema, a cor media dela sob o veu da tela (nao so o BG
-     *  do tema, que ignorava a imagem e deixava texto ilegivel
-     *  sobre trecho claro/escuro); sem foto, fundo/estampa. */
-    static int environmentBg(MainActivity host) {
-        if (host != null && themePhotoOn(host)) {
-            float veil = host.themePhotoBlur <= 0 ? 180f / 255f
-                    : 150f / 255f;
-            return ColorUtil.blend(backgroundTint(host), Ui.BG, veil);
-        }
-        return AppIcons.effectiveBg();
-    }
-
-    /** Texto adaptativo ao fundo/ambiente: principal e
-     *  secundario sempre com contraste legivel sobre o fundo
-     *  real (tema, estampa ou imagem escolhida). */
-    static int adaptiveInk(MainActivity host, boolean dim) {
-        int bg = environmentBg(host);
-        return dim ? ColorUtil.dimText(bg)
-                : ColorUtil.contrastText(bg);
-    }
-
-    /** Tinta do botao solto: comum legivel sobre o fundo real;
-     *  selecionado na cor de destaque legivel + negrito. */
+    /** Tinta fixa do botao solto: comum = tinta do modo;
+     *  selecionado = acento vivo + negrito. Sem adaptacao
+     *  a cor do fundo. */
     static int looseInk(MainActivity host, boolean selected) {
-        int bg = environmentBg(host);
-        return selected ? readableOn(bg, Ui.ACCENT)
-                : ColorUtil.contrastText(bg);
+        return selected ? Ui.ACCENT : Ui.TEXT;
     }
 
     static int looseInk(boolean selected) {
@@ -402,7 +365,7 @@ final class UiChrome {
     }
 
     /** So o icone desenhado no botao, sem o nome ao lado:
-     *  celula estreita (rodape VICTOR 001) com icone+nome
+     *  celula estreita com icone+nome
      *  estourava a largura e o desenho nascia cortado em
      *  fatia. O rotulo mora fora do botao, embaixo dele. */
     static void applyAppIconOnlyRaw(MainActivity host,
@@ -646,12 +609,12 @@ final class UiChrome {
         editText.setHint(str);
         editText.setCompoundDrawables(AppIcons.forGlyph(AppIcons.SEARCH, host.dp(IconFitPolicy.fitDp(Design.tabIconDp(30, Appearance.tabIconPercent), 52, 52, 8)), Ui.SEARCH_BG), null, null, null);
         editText.setCompoundDrawablePadding(host.dp(Design.ICON_TEXT_GAP_DP));
-        editText.setHintTextColor(ColorUtil.dimText(Ui.SEARCH_BG));
-        editText.setTextColor(ColorUtil.contrastText(Ui.SEARCH_BG));
+        editText.setHintTextColor(Ui.TEXT_DIM);
+        editText.setTextColor(Ui.TEXT);
         editText.setTextSize(16.0f);
         editText.setSingleLine(true);
-        editText.setBackground(roundedBg(host, Ui.SEARCH_BG, Design.RADIUS_OVAL));
-        editText.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
+        editText.setBackground(glassBoxBg(host));
+        editText.setPadding(host.dp(Design.CARD_PAD_H_DP + 18), host.dp(Design.SPACE_M + 10), host.dp(Design.CARD_PAD_H_DP + 18), host.dp(Design.SPACE_M + 10));
         if (!host.query.isEmpty()) {
             editText.setText(host.query);
         }
@@ -693,13 +656,9 @@ final class UiChrome {
                 * Appearance.fontScaleFactor(z));
         textView.setLetterSpacing(Design.letterSpacing(size));
         textView.setLineSpacing(0f, Design.LINE_SPACING);
-        // adaptatividade: texto principal/secundário contrasta com o
-        // fundo efetivo (tema + estampa), não com um cinza fixo
-        // texto adaptativo ao fundo/ambiente em todo o app:
-        // principal/secundario contrastam com o fundo real
-        // (imagem escolhida incluida), nunca cinza fixo
-        if (i == Ui.TEXT) textView.setTextColor(adaptiveInk(host, false));
-        else if (i == Ui.TEXT_DIM) textView.setTextColor(adaptiveInk(host, true));
+        // tinta fixa do modo claro/noturno
+        if (i == Ui.TEXT) textView.setTextColor(Ui.TEXT);
+        else if (i == Ui.TEXT_DIM) textView.setTextColor(Ui.TEXT_DIM);
         else textView.setTextColor(i);
         textView.setTypeface(Appearance.typeface(z));
         return textView;
@@ -985,8 +944,8 @@ final class UiChrome {
         titleBox.addView(subView);
         bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
         int headerBg = backgroundTint(host);
-        titleView.setTextColor(ColorUtil.contrastText(headerBg));
-        subView.setTextColor(ColorUtil.dimText(headerBg));
+        titleView.setTextColor(Ui.TEXT);
+        subView.setTextColor(Ui.TEXT_DIM);
         // cabecalho limpo: avatar, titulo e ☰ (casinha so no
         // rodape dos popups, nao flutuando no topo da aba)
         // ☰ no canto superior direito: submenu da aba em pop-up de canto
@@ -1113,12 +1072,12 @@ final class UiChrome {
 
     /** Tinta principal legivel sobre o cartao do tema. */
     static int popupInk() {
-        return ColorUtil.contrastText(popupCardColor());
+        return Ui.TEXT;
     }
 
     /** Tinta secundaria legivel sobre o cartao do tema. */
     static int popupInkDim() {
-        return ColorUtil.dimText(popupCardColor());
+        return Ui.TEXT_DIM;
     }
 
     /** Fundo meio desfocado atras do dialogo, feito pelo app:
@@ -1330,6 +1289,16 @@ final class UiChrome {
      *  contorno), tingida pela mescla do fundo. A geometria
      *  interna ja reserva a faixa do esmaecido, entao nenhum
      *  canto nasce cortado. */
+    /** Caixa de vidro da referencia (Perfil Nome/Foco/
+     *  Gestual, busca): vidro inteiro arredondado na cor do
+     *  fundo um pouco mais clara, sem faixa atravessando,
+     *  sem recorte/esmaecido nas bordas e sem linha. */
+    static Drawable glassBoxBg(MainActivity host) {
+        return new GlassPopupDrawable(host.dp(24),
+                popupCardColor(host),
+                backgroundBlendColors(host));
+    }
+
     static Drawable glassFadeBg(MainActivity host) {
         return new GlassFadeDrawable(host.dp(Design.RADIUS_XL),
                 host.dp(18), popupCardColor(host),
@@ -1739,29 +1708,8 @@ final class UiChrome {
                 paint.setAlpha(contentAlpha);
                 canvas.drawCircle(cx, cy, r, paint);
             }
-            // duas ondas paralelas suaves nas complementares,
-            // linguagem da divisao da tela inicial
-            paint.setShader(null);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            int[] waveColors = {Ui.ACCENT_COMP,
-                    Ui.ACCENT_PARTNER_COMP};
-            for (int i = 0; i < waveColors.length; i++) {
-                float y = h * (0.30f + i * 0.34f);
-                Path wave = new Path();
-                wave.moveTo(-w * 0.08f, y + h * 0.035f);
-                wave.cubicTo(w * 0.24f, y - h * 0.055f,
-                        w * 0.42f, y + h * 0.045f,
-                        w * 0.62f, y - h * 0.012f);
-                wave.cubicTo(w * 0.80f, y - h * 0.060f,
-                        w * 0.92f, y + h * 0.020f,
-                        w * 1.08f, y - h * 0.030f);
-                paint.setStrokeWidth(Math.max(10f, h * 0.045f));
-                paint.setColor(ColorUtil.blend(blendAt(i + 1),
-                        waveColors[i], 0.45f));
-                paint.setAlpha(Math.round(contentAlpha * 62f * intensity / 255f));
-                canvas.drawPath(wave, paint);
-            }
+            // sem linhas/faixas atravessando a caixa (removidas
+            // a pedido dele): so gradiente e brilho de vidro
             // reflexo especular diagonal: faixa de luz macia
             // atravessando a superficie, como vidro sobre a
             // imagem de fundo — reflexo, nao cor chapada
@@ -1800,10 +1748,7 @@ final class UiChrome {
         }
     }
 
-    /** Garante tinta legivel sobre o cartao do tema: texto cuja
-     *  luminancia esta do mesmo lado da do cartao (claro sobre
-     *  claro, escuro sobre escuro) vira a tinta do cartao; o resto
-     *  (destaques, chips com fundo proprio) fica intacto. */
+    /** Tinta fixa do modo em todo popup (sem adaptacao). */
     static void recolorForPopupCard(View v) {
         if (v == null) return;
         if (v instanceof TextView) {
@@ -1814,22 +1759,11 @@ final class UiChrome {
                     && (v.getBackground() == null
                         || v.getBackground() instanceof RippleDrawable);
             if (!(v instanceof Button) || plainButton) {
-                int c = tv.getCurrentTextColor();
-                float cardLum = ColorUtil.luminance(popupCardColor());
-                float textLum = ColorUtil.luminance(c);
-                if (Math.abs(textLum - cardLum) < 0.35f) {
-                    tv.setTextColor(c == Ui.TEXT_DIM
-                            ? popupInkDim() : popupInk());
-                }
+                tv.setTextColor(tv.getCurrentTextColor()
+                        == Ui.TEXT_DIM ? Ui.TEXT_DIM : Ui.TEXT);
             }
             if (v instanceof EditText) {
-                EditText et = (EditText) v;
-                if (et.getHintTextColors() != null
-                        && Math.abs(ColorUtil.luminance(et.getHintTextColors()
-                                .getDefaultColor())
-                                - ColorUtil.luminance(popupCardColor())) < 0.35f) {
-                    et.setHintTextColor(popupInkDim());
-                }
+                ((EditText) v).setHintTextColor(Ui.TEXT_DIM);
             }
         }
         if (v instanceof android.view.ViewGroup) {
@@ -1939,7 +1873,7 @@ final class UiChrome {
                     boolean positive =
                             which == DialogInterface.BUTTON_POSITIVE;
                     b.setTextColor(positive
-                            ? readableOn(popupCardColor(), Ui.ACCENT)
+                            ? Ui.ACCENT
                             : popupInk());
                     b.setTypeface(Appearance.typeface(positive));
                     b.setElevation(0);
@@ -1957,7 +1891,7 @@ final class UiChrome {
         button.iconBaseDp = 44;
         applyAppIcon(host, button, str, 44, 0);
         button.setTextSize(16.0f);
-        button.setTextColor(adaptiveInk(host, false));
+        button.setTextColor(Ui.TEXT);
         button.setBackground(iconOnlyBg());
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);

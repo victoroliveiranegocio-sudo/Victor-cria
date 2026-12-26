@@ -294,10 +294,9 @@ final class FolderAdapter extends BaseAdapter {
         if (styleChanged) {
             folderHolder.name.setTypeface(Appearance.typeface(true));
             folderHolder.count.setTypeface(Appearance.typeface(false));
-            int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
-                    ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
-            folderHolder.name.setTextColor(ColorUtil.contrastText(effectiveBg));
-            folderHolder.count.setTextColor(ColorUtil.dimText(effectiveBg));
+            // texto fixo legivel do modo claro/noturno
+            folderHolder.name.setTextColor(Ui.TEXT);
+            folderHolder.count.setTextColor(Ui.TEXT_DIM);
         }
         folderHolder.dragBadge.setVisibility(host.reorderFoldersMode ? 0 : 8);
         if (host.reorderFoldersMode && i == host.dragFromPosition) {

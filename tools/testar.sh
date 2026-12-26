@@ -61,8 +61,6 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/MixColors.java \
   app/src/main/java/com/victor/victorcria/ShareOptions.java \
   app/src/test/java/com/victor/victorcria/ShareOptionsTest.java \
-  app/src/main/java/com/victor/victorcria/FeedPolicy.java \
-  app/src/test/java/com/victor/victorcria/FeedPolicyTest.java \
   app/src/main/java/com/victor/victorcria/MenuChromePolicy.java \
   app/src/test/java/com/victor/victorcria/MenuChromePolicyTest.java \
   app/src/main/java/com/victor/victorcria/PdfOpenPolicy.java \
@@ -154,7 +152,6 @@ if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name androi
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.EmbeddedFontsTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconStylesTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ShareOptionsTest
-"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FeedPolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuChromePolicyTest
 
 # auditoria de ponta a ponta (dados/sites/temas): compila o app

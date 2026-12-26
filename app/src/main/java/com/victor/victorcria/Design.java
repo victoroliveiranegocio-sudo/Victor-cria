@@ -159,7 +159,6 @@ final class Design {
     static final int ICON_NAV_SELECTED_DP = 72;
     /** Últimos acessos: ícone grande preenchendo a área vazia
      *  do cartão; nome/subtítulo continuam embaixo, no canto. */
-    static final int ICON_RECENT_DP = 104;
 
     /** Tamanho base do glifo do botão pela fábrica comum. */
     static int iconBaseDp(boolean big, boolean iconOnly,
@@ -195,7 +194,4 @@ final class Design {
 
     /** Últimos acessos: ajuste próprio, sem misturar com
      *  menu nem abas/menus. */
-    static int recentIconDp(int recentPercent) {
-        return VisualTuning.scaleDp(ICON_RECENT_DP, recentPercent);
-    }
 }

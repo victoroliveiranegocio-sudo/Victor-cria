@@ -1924,7 +1924,7 @@ final class InstalledIconPacks {
                 // monocromático: com desenho interno, a tinta
                 // segue a luminância (motivo claro continua
                 // claro); glifo de uma cor só tinge pela forma
-                int tint = ColorUtil.contrastText(surface);
+                int tint = Ui.TEXT;
                 return colorDetail
                         ? new ColorMatrixColorFilter(new ColorMatrix(
                                 IconPack.monoMatrix(tint)))

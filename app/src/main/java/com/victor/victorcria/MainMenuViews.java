@@ -99,6 +99,10 @@ final class MainMenuViews {
     private static void syncMenuTop(MainActivity host) {
         MenuFrame top = topFrame(host);
         host.mainMenuOverlay = top == null ? null : top.overlay;
+        // 3 listras some com submenu aberto e volta ao fechar
+        if (host.root != null) {
+            host.root.post(() -> GlassNavBar.sync(host));
+        }
         host.mainMenuDrawer = top == null ? null : top.drawer;
         host.mainMenuScrim = top == null ? null : top.scrim;
     }
@@ -846,8 +850,8 @@ final class MainMenuViews {
                         () -> goTab(host, MainActivity.TAB_PROFILE)));
                 break;
             case 11: // Loja de temas: funções em submenus
-                a.add(new MenuAction("🎨  Temas prontos", false,
-                        () -> ThemeStore.openSection(host, "temas")));
+                a.add(new MenuAction("🌓  Modo claro / noturno", false,
+                        () -> ThemeStore.openSection(host, "modo")));
                 a.add(new MenuAction("🎨  Cores do app", false,
                         () -> ThemeStore.openSection(host, "cores")));
                 a.add(new MenuAction("Forma dos botões e cartões", false,
@@ -866,15 +870,9 @@ final class MainMenuViews {
                         () -> ThemeStore.openSection(host, "geracao-ia")));
                 a.add(new MenuAction("Tela de início", false,
                         () -> ThemeStore.openSection(host, "dim-6")));
-                a.add(new MenuAction("🌊  Estilo do menu", false,
+                a.add(new MenuAction("🎚️  Tamanho dos ícones", false,
                         () -> ThemeStore.openSection(host,
-                                "estilo-menu")));
-                a.add(new MenuAction("🪟  Estilo do menu popup", false,
-                        () -> ThemeStore.openSection(host,
-                                "estilo-popup")));
-                a.add(new MenuAction("🎚️  Tamanho e saturação", false,
-                        () -> ThemeStore.openSection(host,
-                                "tamanho-saturacao")));
+                                "tamanho-icones")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
@@ -904,12 +902,6 @@ final class MainMenuViews {
                 break;
             default: // Ajuda e demais: tela cheia vem do global abaixo
                 break;
-        }
-        // VICTOR 001: sem painel, reordenar as abas do rodape
-        // continua alcancavel pelo submenu (camada interna)
-        if (MenuChromePolicy.waveFooter(Appearance.menuStyle)) {
-            a.add(new MenuAction("≡  Reordenar abas", false,
-                    () -> showMainMenu(host)));
         }
         // global útil em qualquer tela (a Loja de temas é aba do
         // menu agora, não função espalhada no submenu das outras)
@@ -979,7 +971,7 @@ final class MainMenuViews {
             if (ref.view instanceof Button) {
                 Button item = (Button) ref.view;
                 item.setTextColor(ref.selected
-                        ? ColorUtil.readableColor(Ui.ACCENT, card, 4.5f)
+                        ? Ui.ACCENT
                         : UiChrome.popupInk());
                 UiChrome.refreshIconBg(host, item, card);
             } else if (ref.view instanceof android.widget.TextView) {
@@ -1085,20 +1077,15 @@ final class MainMenuViews {
         footStack.setGravity(android.view.Gravity.END);
         // sem seta de voltar: gesto nativo fecha um nivel;
         // casinha fica no canto inferior direito do popup
-        Button home = host.chip("🏠", false);
+        // popup sem desenhos, so texto: casinha vira Início
+        Button home = host.chip("Início", false);
+        textOnlyItem(home, "Início", false);
         menuItemStyle(host, home, false);
-        UiChrome.applyAppIconRaw(host, home, "🏠",
-                Design.navIconDp(false, Appearance.navIconPercent),
-                UiChrome.popupCardColor());
         home.setContentDescription("Voltar à tela inicial");
         home.setOnClickListener(v -> closeMainMenuAnimated(host,
                 () -> host.showStartHubBase()));
-        int footHomeCell = Math.max(64,
-                Design.navIconDp(false,
-                        Appearance.navIconPercent) + 12);
         LinearLayout.LayoutParams homeLp = new LinearLayout.LayoutParams(
-                host.touchDp(footHomeCell),
-                host.touchDp(footHomeCell));
+                -2, host.touchDp(52));
         homeLp.gravity = android.view.Gravity.END;
         footStack.addView(home, homeLp);
         foot.addView(footStack);
@@ -1218,43 +1205,15 @@ final class MainMenuViews {
         // area vazia da gaveta consome o toque: nao cai no scrim
         // (no menu-base isso abria a confirmacao de saida)
         drawer.setClickable(true);
-        // cabeçalho em todas as abas, igual ao Perfil: só a foto
-        // do usuário com a capa por trás e, abaixo, o nome dele
-        // (versão/data/nome do app ficam no rodapé centralizado)
         String version = appVersion(host);
-        FrameLayout coverFrame = new FrameLayout(host);
-        coverFrame.setBackground(host.roundedBg(Ui.SURFACE, 18));
-        coverFrame.setClipToOutline(true);
-        coverFrame.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View view,
-                    android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(),
-                        view.getHeight(), host.dp(18));
-            }
-        });
-        LinearLayout.LayoutParams coverLp =
-                new LinearLayout.LayoutParams(-1, host.dp(150));
-        coverLp.bottomMargin = host.dp(-46);
-        coverFrame.setLayoutParams(coverLp);
-        ImageView coverImg = new ImageView(host);
-        coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        ProfileTab.loadCoverInto(host, coverImg);
-        coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
-        drawer.addView(coverFrame);
-        LinearLayout who = new LinearLayout(host);
-        who.setOrientation(1);
-        who.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        android.view.View menuAvatar = host.avatarView(128, 52.0f);
-        who.addView(menuAvatar);
-        // foto de perfil comum e parada no menu
+        // popup sem desenhos, so texto: sem capa/foto no
+        // cabecalho, so o nome
         android.widget.TextView whoName = host.text(
                 host.store.profileName == null || host.store.profileName.trim().isEmpty()
                         ? "Victor" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
         whoName.setGravity(android.view.Gravity.CENTER);
-        whoName.setPadding(0, host.dp(12), 0, 0);
-        who.addView(whoName);
+        drawer.addView(whoName);
         menuRefs.add(new MenuRef(whoName, false, false));
-        drawer.addView(who);
         // caminho do menu: voltar / título da seção / avançar, sem
         // perder o caminho anterior (MenuNavigation)
         // abre direto na grade de abas como raiz do caminho:

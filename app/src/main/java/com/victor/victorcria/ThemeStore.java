@@ -39,11 +39,6 @@ final class ThemeStore {
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
-    // Prévia dos temas prontos: mockup de celular grande o
-    // bastante para identificar o estilo só de olhar (capa,
-    // foto, nome, cartões, botões e navegação naquele tema),
-    // em grade de 2 colunas legível — nunca o quadradinho
-    // abstrato antigo de 86dp.
 
     // última posição da loja: voltar de janela de download ou
     // reabrir a loja retorna do ponto onde o usuário estava
@@ -188,7 +183,7 @@ final class ThemeStore {
                 (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(14), host.dp(8), host.dp(14), host.dp(32));
+        box.setPadding(host.dp(14), host.dp(8), host.dp(14), host.dp(96)); // largura toda, acima das 3 listras
         scroll.addView(box);
         screenLayout.addView(scroll,
                 new LinearLayout.LayoutParams(-1, 0, 1.0f));
@@ -248,7 +243,7 @@ final class ThemeStore {
                 addAiBackgroundSection(host, box, refresh, dismissDialog);
                 addBlurBar(host, box);
                 break;
-            case "tamanho-saturacao":
+            case "tamanho-icones":
                 buildVisualTuning(host, box, refresh);
                 break;
 
@@ -333,14 +328,10 @@ final class ThemeStore {
                     "dim-" + d);
         }
         addSectionButton(host, box, refresh,
-                "🎚️ Tamanho e saturação",
+                "🎚️ Tamanho dos ícones",
                 "menu " + Appearance.navIconPercent
-                        + "% · abas " + Appearance.tabIconPercent
-                        + "% · últimos acessos "
-                        + Appearance.recentIconPercent
-                        + "% · saturação "
-                        + Appearance.saturationPercent + "%",
-                "tamanho-saturacao");
+                        + "% · abas " + Appearance.tabIconPercent + "%",
+                "tamanho-icones");
         addSectionButton(host, box, refresh, "🎨 Cores do app",
                 host.themePhotoActive ? "tema por foto" : "", "cores");
     }
@@ -371,17 +362,12 @@ final class ThemeStore {
     }
 
 
-    /**
-     * Tamanho e saturação: quatro ajustes separados — ícones do
-     * menu, ícones das abas/menus, ícones dos últimos acessos
-     * e saturação da interface — com simulação da tela do app
-     * em tempo real. Mexer num não mistura nos outros; mídia
-     * continua fiel, sem filtro.
-     */
+    /** Tamanho dos icones: menu e abas/menus separados.
+     *  Saturacao da interface removida (paleta fixa viva). */
     private static void buildVisualTuning(MainActivity host,
             LinearLayout box, Runnable refresh) {
         Appearance.load(host);
-        box.addView(host.text("Tamanho e saturação",
+        box.addView(host.text("Tamanho dos ícones",
                 17.0f, Ui.TEXT, true));
         box.addView(host.text(
                 "Arraste: vale na hora no app inteiro. Cada "
@@ -390,15 +376,11 @@ final class ThemeStore {
                 12.5f, Ui.TEXT_DIM, false));
         final int[] draft = {
                 Appearance.navIconPercent,
-                Appearance.tabIconPercent,
-                Appearance.recentIconPercent,
-                Appearance.saturationPercent};
+                Appearance.tabIconPercent};
         final Runnable[] applyLive = new Runnable[1];
         applyLive[0] = () -> {
             Appearance.setNavIconPercent(host, draft[0]);
             Appearance.setTabIconPercent(host, draft[1]);
-            Appearance.setRecentIconPercent(host, draft[2]);
-            Appearance.setSaturationPercent(host, draft[3]);
             host.applySavedTheme();
             host.refreshFloatingThemeSurfaces();
         };
@@ -410,14 +392,6 @@ final class ThemeStore {
                 VisualTuning.ICON_MIN_PERCENT,
                 VisualTuning.ICON_MAX_PERCENT, 1, draft,
                 applyLive[0], refresh);
-        addTuningSlider(host, box, "Ícones dos últimos acessos",
-                VisualTuning.ICON_MIN_PERCENT,
-                VisualTuning.ICON_MAX_PERCENT, 2, draft,
-                applyLive[0], refresh);
-        addTuningSlider(host, box, "Saturação da interface",
-                VisualTuning.SATURATION_MIN_PERCENT,
-                VisualTuning.SATURATION_MAX_PERCENT, 3, draft,
-                applyLive[0], refresh);
 
         Button reset = host.bigButton(
                 "Voltar ao padrão", false);
@@ -428,8 +402,6 @@ final class ThemeStore {
         reset.setOnClickListener(v -> {
             draft[0] = VisualTuning.ICON_DEFAULT_PERCENT;
             draft[1] = VisualTuning.ICON_DEFAULT_PERCENT;
-            draft[2] = VisualTuning.ICON_DEFAULT_PERCENT;
-            draft[3] = VisualTuning.SATURATION_DEFAULT_PERCENT;
             applyLive[0].run();
             host.render();
         });
@@ -493,9 +465,6 @@ final class ThemeStore {
 
 
 
-
-    /** Cartão de tema pronto/instalado: mockup de celular rico
-     *  em cima, nome e descrição legíveis embaixo. */
 
     private static void buildDimension(MainActivity host, LinearLayout box,
                                        Runnable refresh, Runnable dismissDialog,
@@ -676,9 +645,6 @@ final class ThemeStore {
             show(host);
         }
     }
-
-    /** Temas instalados: mesmo mockup rico dos prontos, em
-     *  grade de 2 colunas, com remover. */
 
     /** Pacotes de ícones instalados na dimensão Ícones, com prévia,
      *  remover e o botão "+ ícones". Dimensão independente: o pacote
@@ -1656,7 +1622,7 @@ final class ThemeStore {
         card.setOrientation(0);
         card.setGravity(android.view.Gravity.CENTER_VERTICAL);
         card.setPadding(host.dp(12), host.dp(10), host.dp(12), host.dp(10));
-        card.setBackground(UiChrome.looseButtonBg(host.dp(18))); // sem caixa: mockup + nome soltos
+        card.setBackground(UiChrome.looseButtonBg(host.dp(18))); // sem caixa: previa do fundo + nome soltos
         android.widget.ImageView preview = new android.widget.ImageView(host);
         preview.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         LinearLayout.LayoutParams pvLp =
@@ -2001,11 +1967,4 @@ final class ThemeStore {
         return t;
     }
 
-    /** Mockup de celular do tema pronto, como nas referências
-     *  de layout: moldura de aparelho, capa com olho/desenho
-     *  (a capa real do perfil quando existe), foto de perfil,
-     *  nome e foco, botões das abas, cartão "Estudando agora",
-     *  faixa de pastas e navegação inferior — tudo nas cores,
-     *  forma, fonte, estampa e acento daquele tema, para
-     *  identificar o estilo só de olhar, antes de aplicar. */
 }

@@ -523,17 +523,15 @@ final class StudyController {
         LinearLayout linearLayout = new LinearLayout(host);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
-        linearLayout.setBackground(host.roundedBg(Ui.SURFACE, 16));
-        linearLayout.setPadding(host.dp(12), host.dp(10), host.dp(8), host.dp(10));
+        // caixa Gestual/estudo: vidro referencia, sem faixa
+        // atravessando nem recorte
+        linearLayout.setBackground(UiChrome.glassBoxBg(host));
+        linearLayout.setPadding(host.dp(16), host.dp(12), host.dp(8), host.dp(12));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = host.dp(8);
         linearLayout.setLayoutParams(layoutParams);
-        View view = new View(host);
-        view.setBackground(host.roundedBg(host.PRIORITY_COLORS[studyItem.priority], host.TAB_LESSONS));
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(host.dp(host.TAB_PROFILE), host.dp(44));
-        layoutParams2.rightMargin = host.dp(12);
-        view.setLayoutParams(layoutParams2);
-        linearLayout.addView(view);
+        // sem faixa de prioridade atravessando a caixa:
+        // a cor mora so no selo de prioridade
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(1);
         TextView text = host.text(studyItem.title, 17.0f, Ui.TEXT, true);
@@ -606,8 +604,7 @@ final class StudyController {
             boolean z = iArr[0] == i;
             buttonArr[i].setBackground(host.actionButtonBg(0, 18, z));
             buttonArr[i].setTextColor(z
-                    ? UiChrome.readableOn(AppIcons.effectiveBg(),
-                            host.PRIORITY_COLORS[i])
+                    ? host.PRIORITY_COLORS[i]
                     : UiChrome.looseInk(host, false));
             buttonArr[i].setTypeface(Appearance.typeface(z));
             Button button = buttonArr[i];

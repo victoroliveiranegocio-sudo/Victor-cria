@@ -983,7 +983,7 @@ final class ProfileTab {
         scrollView.setScrollbarFadingEnabled(false);
         LinearLayout linearLayout2 = new LinearLayout(host);
         linearLayout2.setOrientation(0);
-        linearLayout2.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(32));
+        linearLayout2.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(96));
         LinearLayout linearLayout3 = new LinearLayout(host);
         linearLayout3.setOrientation(1);
         if (host.isWide()) {

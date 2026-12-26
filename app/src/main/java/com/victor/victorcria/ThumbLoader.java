@@ -257,54 +257,6 @@ final class ThumbLoader {
         }
     }
 
-    /** Feed de imagens grandes: decodifica a fonte em tamanho
-     *  de feed (a miniatura de 512 da grade ficaria mole em
-     *  largura total), com chave própria no mesmo cache LRU e
-     *  a mesma espera/entrega da grade. Não grava thumb em
-     *  disco nem toca na miniatura da grade. */
-    void loadFeedInto(final ImageView imageView,
-            final Store.ImageItem imageItem) {
-        if (imageView == null) return;
-        if (imageItem == null || imageItem.id == null
-                || host.store == null) {
-            imageView.setTag(null);
-            imageView.setImageBitmap(null);
-            return;
-        }
-        java.io.File source = host.store.imageFile(imageItem);
-        final String key = imageItem.id + ":feed:"
-                + source.lastModified() + ":" + source.length();
-        imageView.setTag(key);
-        Bitmap bitmap = host.thumbCache.get(key);
-        if (bitmap != null) {
-            setBitmapIfChanged(imageView, bitmap);
-            return;
-        }
-        // enquanto o tamanho de feed não chega, a miniatura da
-        // grade segura o lugar sem piscar vazio
-        String known = knownKeys.get(imageItem.id);
-        Bitmap small = known == null ? null
-                : host.thumbCache.get(known);
-        setBitmapIfChanged(imageView, small);
-        if (!beginThumbLoad(key, imageView, key, null, null)) return;
-        try { host.thumbPool.execute(() -> {
-            try {
-                if (stillWanted(key, imageView, key)) {
-                    Bitmap big = ImageUtil.decodeSampled(
-                            host.store.imageFile(imageItem), 1080);
-                    if (big != null) {
-                        host.thumbCache.put(key, big);
-                        host.mainHandler.post(() -> {
-                            if (key.equals(imageView.getTag())) {
-                                setBitmapIfChanged(imageView, big);
-                            }
-                        });
-                    }
-                }
-            } finally { finishThumbLoad(key); }
-        }); } catch (RuntimeException e) { finishThumbLoad(key); }
-    }
-
     void loadWebThumbInto(ImageView imageView, NetUtil.WebImage webImage, int i) {
         loadWebThumbIntoTarget(imageView, webImage, i >= 8 ? 192 : i >= MainActivity.TAB_PROFILE ? 256 : 384);
     }
