@@ -79,15 +79,15 @@ public final class VisualTuning {
         // a superficie (cor oposta mistura cinza) e apaga o tema
         int surface = VividColor.vivid(
                 blend(blend(rawSurface, accent,
-                                0.03f + lift * 0.05f),
-                        complement, 0.015f + lift * 0.03f),
+                                0.10f + lift * 0.10f),
+                        complement, 0.04f + lift * 0.05f),
                 factor + 0.10f, 0.06f + lift * 0.08f);
         int bg = VividColor.vivid(
-                blend(rawBg, partnerComp, 0.02f + lift * 0.05f),
+                blend(rawBg, partnerComp, 0.08f + lift * 0.08f),
                 factor, 0.04f + lift * 0.06f);
         int surfaceAlt = VividColor.vivid(
                 blend(blend(surface, bg, 0.38f), partner,
-                        0.03f + lift * 0.05f),
+                        0.10f + lift * 0.08f),
                 factor, 0.03f + lift * 0.04f);
         return new int[]{bg, surface, accent, surfaceAlt,
                 complement, partner, partnerComp};

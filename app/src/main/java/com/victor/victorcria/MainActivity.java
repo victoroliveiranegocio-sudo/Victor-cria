@@ -730,7 +730,7 @@ public class MainActivity extends Activity {
     boolean denseGridLoading = false;
     int denseGridColumns = TAB_PROFILE;
     final ExecutorService ioPool = Executors.newFixedThreadPool(3);
-    final ExecutorService thumbPool = Executors.newFixedThreadPool(TAB_LESSONS);
+    final ThumbPool thumbPool = new ThumbPool(6);
     final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(CacheLimits.THUMB_BYTES) { // from class: com.victor.victorcria.MainActivity.4
         /* JADX INFO: Access modifiers changed from: protected */
         @Override // android.util.LruCache

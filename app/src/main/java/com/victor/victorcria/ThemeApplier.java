@@ -98,12 +98,15 @@ final class ThemeApplier {
             // roxo-azul escuro; splashes = mescla analoga de
             // 4 cores do plano de fundo (rawAccent ja gerado
             // da imagem quando ha papel de parede)
+            // splashes vivos da mescla: dose maior do acento
+            // gerado da imagem (antes 8-22% lavava tudo em
+            // cor chapada sem vida)
             if (Appearance.glassMode == Appearance.GLASS_DARK) {
-                rawBg = ColorUtil.blend(0xFF17122E, rawAccent, 0.18f);
-                rawSurface = ColorUtil.blend(0xFF241B45, rawAccent, 0.22f);
+                rawBg = ColorUtil.blend(0xFF17122E, rawAccent, 0.38f);
+                rawSurface = ColorUtil.blend(0xFF241B45, rawAccent, 0.42f);
             } else {
-                rawBg = ColorUtil.blend(0xFFF6F1FA, rawAccent, 0.10f);
-                rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.08f);
+                rawBg = ColorUtil.blend(0xFFF6F1FA, rawAccent, 0.30f);
+                rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.26f);
             }
             int[] palette = VisualTuning.palette(rawBg,
                     rawSurface, rawAccent,
@@ -124,8 +127,10 @@ final class ThemeApplier {
         Ui.SELECT = Ui.ACCENT;
         // texto adaptativo ao fundo real (inclui estampa procedural,
         // que clareia o fundo): nunca ilegível em preset/mescla
-        int effectiveBg = Appearance.backdrop != Appearance.BACKDROP_CURRENT
-                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+        // texto nasce do ambiente real (foto sob veu /
+        // estampa), nao so do BG: era a cor do fundo vazando
+        // para a fonte e apagando a leitura
+        int effectiveBg = UiChrome.environmentBg(host);
         Ui.TEXT = ColorUtil.contrastText(effectiveBg);
         Ui.TEXT_DIM = ColorUtil.dimText(effectiveBg);
         Ui.ACCENT_TEXT = ColorUtil.contrastText(Ui.ACCENT);

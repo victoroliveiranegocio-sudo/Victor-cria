@@ -1363,6 +1363,15 @@ must "popup item so texto" "textOnlyItem" MainMenuViews.java
 check "submenu sem desenho cap" "capButtonIcon" MainMenuViews.java
 check "painel sem botao Submenus" '"Submenus"' SplashScreen.java
 check "previa fora todas secoes loja" "Prévia ao vivo" ThemeStore.java
+# miniaturas rapidas + cores vivas/texto legivel (2026-12-25)
+must "pool miniatura prioridade visivel" "class ThumbPool" ThumbPool.java
+must "pool LIFO visivel primeiro" "mais novo primeiro" ThumbPool.java
+must "prefetch livros a frente" "prefetchBookThumb" BookGridAdapter.java
+must "prefetch imagens a frente" "prefetchImage" ImageGridAdapter.java
+must "aquecimento baixa prioridade" "executeLow" ReaderController.java
+must "texto do ambiente real" "environmentBg(host)" ThemeApplier.java
+must "splash vivo vidro escuro" "0xFF17122E, rawAccent, 0.38f" ThemeApplier.java
+check "pool FIFO antigo fora" "thumbPool = Executors.newFixedThreadPool" MainActivity.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

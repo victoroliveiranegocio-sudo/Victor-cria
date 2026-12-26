@@ -131,6 +131,14 @@ final class BookGridAdapter extends BaseAdapter {
             bookHolder.meta.setText(meta);
         }
         host.loadBookThumbInto(bookHolder.cover, bookHolder.placeholder, book);
+        // prefetch das proximas fileiras na direcao da rolagem
+        for (int k = 1; k <= bookColumns * 3; k++) {
+            int j = i + k;
+            if (j < host.readerController.filteredBooks.size()) {
+                host.readerController.prefetchBookThumb(
+                        host.readerController.filteredBooks.get(j));
+            }
+        }
         return linearLayout;
     }
 }

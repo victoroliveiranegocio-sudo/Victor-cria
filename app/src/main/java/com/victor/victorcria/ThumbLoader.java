@@ -190,6 +190,29 @@ final class ThumbLoader {
         return false;
     }
 
+    /** Prefetch baixa prioridade das proximas miniaturas. */
+    void prefetchImage(Store.ImageItem item) {
+        if (item == null || item.id == null || host.store == null) return;
+        String known = knownKeys.get(item.id);
+        if (known != null && host.thumbCache.get(known) != null) return;
+        java.io.File source = host.store.imageFile(item);
+        final String key = BoardView.thumbKey(item.id,
+                source.lastModified(), source.length());
+        knownKeys.put(item.id, key);
+        if (!beginWarmLoad(key)) return;
+        try {
+            host.thumbPool.executeLow(() -> {
+                try {
+                    Bitmap bmp = ImageUtil.loadOrCreateThumb(
+                            host.store.imageFile(item),
+                            host.store.thumbFile(item),
+                            MainActivity.THUMB_SIZE);
+                    if (bmp != null) host.thumbCache.put(key, bmp);
+                } finally { finishThumbLoad(key); }
+            });
+        } catch (RuntimeException e) { finishThumbLoad(key); }
+    }
+
     void loadThumbInto(final ImageView imageView, final Store.ImageItem imageItem) {
         loadThumbInto(imageView, imageItem, true);
     }

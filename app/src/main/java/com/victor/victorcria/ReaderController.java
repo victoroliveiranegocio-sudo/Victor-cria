@@ -628,14 +628,14 @@ final class ReaderController {
     void warmBookCovers() {
         java.util.List<Store.Book> books =
                 new java.util.ArrayList<>(host.store.books);
-        int max = Math.min(books.size(), 36);
+        int max = books.size();
         for (int i = 0; i < max; i++) {
             final Store.Book book = books.get(i);
             if (book == null || book.id == null) continue;
             final String key = bookThumbKey(book);
             if (!host.beginWarmThumbLoad(key)) continue;
             try {
-                host.thumbPool.execute(() -> {
+                host.thumbPool.executeLow(() -> {
                     try {
                         Bitmap bmp = PdfUtil.loadOrCreateThumb(
                                 bookFdSupplier(book),
@@ -650,6 +650,27 @@ final class ReaderController {
             } catch (RuntimeException e) {
                 host.finishThumbLoad(key);
             }
+        }
+    }
+
+    /** Prefetch a frente da rolagem (baixa prioridade):
+     *  capas seguintes ja estao no cache quando a grade
+     *  chega nelas rolando rapido. */
+    void prefetchBookThumb(Store.Book book) {
+        if (book == null || book.id == null) return;
+        final String key = bookThumbKey(book);
+        if (!host.beginWarmThumbLoad(key)) return;
+        try {
+            host.thumbPool.executeLow(() -> {
+                try {
+                    Bitmap bmp = PdfUtil.loadOrCreateThumb(
+                            bookFdSupplier(book),
+                            host.store.bookThumbFile(book), 360);
+                    if (bmp != null) host.thumbCache.put(key, bmp);
+                } finally { host.finishThumbLoad(key); }
+            });
+        } catch (RuntimeException e) {
+            host.finishThumbLoad(key);
         }
     }
 

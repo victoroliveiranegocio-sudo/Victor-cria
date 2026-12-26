@@ -133,6 +133,12 @@ final class ImageGridAdapter extends BaseAdapter {
             return frameLayout;
         }
         host.loadThumbInto(imageHolder.image, imageRef.item);
+        for (int k = 1; k <= 12; k++) {
+            int j = i + k;
+            if (j < this.refs.size() && this.refs.get(j) != null) {
+                host.thumbLoader.prefetchImage(this.refs.get(j).item);
+            }
+        }
         imageHolder.noteBadge.setVisibility(imageRef.item.hasNote() ? 0 : 8);
         if (imageRef.item.hasTitle()) {
             String title = imageRef.item.title.trim();

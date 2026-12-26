@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.46.4
+- Miniaturas rápidas rolando; cores vivas e textos
+  legíveis.
+
 ## 3.46.3
 - Popups e submenus só texto, sem desenhos nem botão
   Submenus.
