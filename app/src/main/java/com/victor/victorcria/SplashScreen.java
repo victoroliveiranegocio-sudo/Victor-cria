@@ -1135,10 +1135,12 @@ final class SplashScreen {
                 boolean open = panelOpen[0];
                 // painel sem botao de voltar (gesto nativo
                 // desce ao hero): celula esquerda vazia
+                // painel aberto: so Menu no centro; botao
+                // escrito Submenus removido (sem funcao)
                 String[] icons = open
-                        ? new String[]{"", "☰", "＋"} : heroIcons;
+                        ? new String[]{"", "☰", ""} : heroIcons;
                 String[] labels = open
-                        ? new String[]{"", "Menu", "Submenus"}
+                        ? new String[]{"", "Menu", ""}
                         : heroLabels;
                 for (int i = 0; i < 3; i++) {
                     UiChrome.applyAppIconRaw(host, footerBtn[i],
@@ -1148,7 +1150,7 @@ final class SplashScreen {
                     footerBtn[i].setBackground(UiChrome.iconOnlyBg());
                     footerBtn[i].setContentDescription(labels[i]);
                     footerLabel[i].setText(labels[i]);
-                    int vis = open && i == 0
+                    int vis = open && i != 1
                             ? View.INVISIBLE : View.VISIBLE;
                     footerBtn[i].setVisibility(vis);
                     footerLabel[i].setVisibility(vis);
@@ -1190,10 +1192,14 @@ final class SplashScreen {
                         boolean sel = tab == selected[0];
                         Button item = host.bigButton(
                                 (sel ? "✓ " : "") + TAB_NAMES[tab], sel);
-                        UiChrome.capButtonIcon(host, item,
-                                StartScreenPolicy.panelIconDp(
-                                        Appearance.tabIconPercent,
-                                        screenWDp));
+                        // janela de abas sem desenhos: so texto
+                        item.setText((sel ? "✓ " : "")
+                                + AppIcons.clean(TAB_NAMES[tab]));
+                        item.setCompoundDrawables(
+                                null, null, null, null);
+                        item.setTag(R.id.vc_icon_label, null);
+                        item.setTag(R.id.vc_icon_dp, null);
+                        item.setTag(R.id.vc_icon_raw, null);
                         item.setGravity(Gravity.CENTER);
                         item.setTextSize(14.0f);
                         item.setMaxLines(2);
@@ -2068,11 +2074,9 @@ final class SplashScreen {
                 }
             });
             footerBtn[2].setOnClickListener(v -> {
-                // Loja no hero; com painel aberto, o + abre
-                // popup com submenus/funcoes da aba escolhida
-                if (panelOpen[0]) {
-                    dismiss.accept(selected[0], true);
-                } else {
+                // Loja no hero; painel aberto nao tem botao
+                // Submenus (removido, sem funcao)
+                if (!panelOpen[0]) {
                     dismiss.accept(MainActivity.TAB_THEME_STORE, false);
                 }
             });

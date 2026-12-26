@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.46.3
+- Popups e submenus só texto, sem desenhos nem botão
+  Submenus.
+
 ## 3.46.2
 - Sem prévia ao vivo; popup de vidro menor e rolável
   nas cores do fundo, sem linhas de borda.

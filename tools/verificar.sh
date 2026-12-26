@@ -1049,11 +1049,11 @@ must "capa pre-renderizada" "renderedKey" SplashScreen.java
 must "ondas faixa limitada" "postInvalidateDelayed(33L" SplashScreen.java
 # icones contidos na celula/layout em qualquer escala
 must "politica encaixe icone" "fitDp" IconFitPolicy.java
-must "submenu icone limitado coluna" "fitBesideLabelDp" MainMenuViews.java
+check "submenu sem desenho fit" "fitBesideLabelDp" MainMenuViews.java
 must "cabecalho icone limitado zona" "HEADER_CONTENT_DP - 16" UiChrome.java
 must "busca icone limitado campo" "IconFitPolicy.fitDp(Design.tabIconDp(30" UiChrome.java
 must "tela cheia celula cresce icone" "eyeCell" UiChrome.java
-must "painel icone limitado meia tela" "panelIconDp" SplashScreen.java
+check "painel sem desenho icone" "panelIconDp" SplashScreen.java
 # previa ao vivo na loja: opcoes a direita, simulacao a
 # esquerda em todas as configuracoes, sem atraso
 check "loja sem simulacao embutida na secao" "host.dp(400)" ThemeStore.java
@@ -1358,6 +1358,11 @@ check "loja sem coluna previa" "Prévia ao vivo" ThemeStore.java
 for dead in VisualTuningPreview.java StorePreviewLayout.java; do
   if [ -e "$SRC/$dead" ]; then echo "FALHOU: previa ao vivo voltou $dead"; FAIL=1; else echo "ok: previa ao vivo fora $dead"; fi
 done
+# popup/submenu sem desenhos + sem botao Submenus (2026-12-25)
+must "popup item so texto" "textOnlyItem" MainMenuViews.java
+check "submenu sem desenho cap" "capButtonIcon" MainMenuViews.java
+check "painel sem botao Submenus" '"Submenus"' SplashScreen.java
+check "previa fora todas secoes loja" "Prévia ao vivo" ThemeStore.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

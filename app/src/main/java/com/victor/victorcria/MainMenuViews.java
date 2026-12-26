@@ -491,11 +491,12 @@ final class MainMenuViews {
             boolean selected = i == action.current;
             Button item = host.bigButton(
                     (selected ? "✓ " : "") + action.options[i], selected);
+            textOnlyItem(item, action.options[i], selected);
             menuItemStyle(host, item, selected);
             item.setGravity(android.view.Gravity.START
                     | android.view.Gravity.CENTER_VERTICAL);
             item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
-            item.setMinHeight(host.touchDp(Math.max(64, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 28)));
+            item.setMinHeight(host.touchDp(56));
             LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                     -1, LinearLayout.LayoutParams.WRAP_CONTENT);
             itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
@@ -536,6 +537,21 @@ final class MainMenuViews {
         frame.scrim = scrim;
         pushFrame(host, frame, false);
         overlay.post(() -> adaptMenuItems(host, refs));
+    }
+
+
+    /** Popup/submenu sem desenhos: item so com texto limpo
+     *  (pedido dele), sem icone decorativo ao lado. */
+    private static void textOnlyItem(Button item, String label,
+                                     boolean selected) {
+        String clean = AppIcons.clean(
+                label == null ? "" : label.replace("✓", ""));
+        item.setText((selected ? "✓ " : "") + clean);
+        item.setCompoundDrawables(null, null, null, null);
+        // sem tag de icone: adaptMenuItems nao redesenha
+        item.setTag(R.id.vc_icon_label, null);
+        item.setTag(R.id.vc_icon_dp, null);
+        item.setTag(R.id.vc_icon_raw, null);
     }
 
     private static String currentScreenName(MainActivity host) {
@@ -992,19 +1008,12 @@ final class MainMenuViews {
     private static Button menuGridButton(MainActivity host, String label,
                                          boolean selected, int minHeightDp) {
         Button item = host.bigButton(label, selected);
-        int screenWDp = Math.round(host.getResources()
-                .getDisplayMetrics().widthPixels
-                / host.getResources().getDisplayMetrics().density);
-        UiChrome.capButtonIcon(host, item,
-                StartScreenPolicy.panelIconDp(
-                        Appearance.tabIconPercent, screenWDp));
+        textOnlyItem(item, label, selected);
         menuItemStyle(host, item, selected);
         item.setGravity(android.view.Gravity.CENTER);
         item.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
         item.setTextSize(14.0f * Appearance.fontScaleFactor(false));
-        item.setMinHeight(host.dp(Math.max(minHeightDp,
-                Design.iconDp(true, false, selected,
-                        Appearance.tabIconPercent) + 38)));
+        item.setMinHeight(host.dp(Math.max(minHeightDp, 56)));
         return item;
     }
 
@@ -1145,19 +1154,12 @@ final class MainMenuViews {
                 Button item = host.bigButton(
                         (action.selected ? "✓ " : "") + action.label,
                         action.selected);
+                textOnlyItem(item, action.label, action.selected);
                 menuItemStyle(host, item, action.selected);
                 item.setGravity(android.view.Gravity.START
                         | android.view.Gravity.CENTER_VERTICAL);
-                UiChrome.capButtonIcon(host, item,
-                        IconFitPolicy.fitBesideLabelDp(
-                                Design.iconDp(true, false,
-                                        action.selected,
-                                        Appearance.tabIconPercent),
-                                popupW
-                                        - MenuNavigation.POPUP_PAD_DP,
-                                Design.SPACE_M, 64));
                 item.setPadding(host.dp(Design.SPACE_M), host.dp(10), host.dp(Design.SPACE_S), host.dp(10));
-                item.setMinHeight(host.touchDp(Math.max(64, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 28)));
+                item.setMinHeight(host.touchDp(56));
                 LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                         -1, LinearLayout.LayoutParams.WRAP_CONTENT);
                 itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
