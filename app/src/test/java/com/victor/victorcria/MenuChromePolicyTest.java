@@ -42,6 +42,19 @@ public final class MenuChromePolicyTest {
                 "hero seleciona aba em previa");
         ok(MenuChromePolicy.waveSelected(false, 3, 5) == 3,
                 "aba seleciona aba em uso");
+        ok(MenuChromePolicy.waveInitialPreviewTab(true, 7)
+                == 7,
+                "regresso previa da aba onde parou");
+        ok(MenuChromePolicy.waveInitialPreviewTab(true, -1)
+                == -1, "abertura sem previa, casinha");
+        ok(MenuChromePolicy.waveInitialPreviewTab(false, 7)
+                == -1, "estilo atual sem previa rodape");
+        ok(MenuChromePolicy.waveKeepFooterScroll(7, 7, true),
+                "mesma selecao preserva fileira");
+        ok(!MenuChromePolicy.waveKeepFooterScroll(7, 8, true),
+                "troca de selecao rola ate a aba");
+        ok(!MenuChromePolicy.waveKeepFooterScroll(7, 7,
+                false), "remontagem recentraliza");
         ok(MenuChromePolicy.waveTapAction(true, -1, 5)
                 == MenuChromePolicy.WAVE_TAP_PREVIEW,
                 "1o toque no hero mostra previa");

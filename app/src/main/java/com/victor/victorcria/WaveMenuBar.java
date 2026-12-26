@@ -71,6 +71,7 @@ final class WaveMenuBar {
     private static boolean userSliding;
     private static int slideToken;
     private static int prevTab = -999;
+    private static boolean selectionCentered;
     private static int lastLabelTab = -999;
     // retratos reais das abas visitadas: a previa no espaco
     // da capa mostra o conteudo de verdade da aba, nao um
@@ -656,6 +657,7 @@ final class WaveMenuBar {
         iconTab = -999;
         tintedTabs.clear();
         prevTab = -999;
+        selectionCentered = false;
         notchX = -1f;
         java.util.List<Integer> order =
                 new java.util.ArrayList<>();
@@ -814,6 +816,18 @@ final class WaveMenuBar {
             final int toScroll = want;
             final int fromTab = prevTab;
             if (animator != null) animator.cancel();
+            if (MenuChromePolicy.waveKeepFooterScroll(
+                    fromTab, tab, selectionCentered)) {
+                // regresso de onde parou: mesma selecao nao
+                // recentraliza nem rola a fileira; so o
+                // recorte acompanha a posicao atual
+                applySelection(host, tab,
+                        cellCenter - scroll.getScrollX()
+                                + scroll.getLeft(),
+                        1f, fromTab);
+                prevTab = tab;
+                return;
+            }
             if (userSliding) {
                 // dedo deslizando: bolha/recorte acompanham
                 // na hora, sem animacao brigando com a
@@ -823,6 +837,7 @@ final class WaveMenuBar {
                                 + scroll.getLeft(),
                         1f, fromTab);
                 prevTab = tab;
+                selectionCentered = true;
                 return;
             }
             if (!animate || !TransitionAnim.enabled(host)) {
@@ -831,6 +846,7 @@ final class WaveMenuBar {
                         cellCenter - toScroll + scroll.getLeft(),
                         1f, fromTab);
                 prevTab = tab;
+                selectionCentered = true;
                 return;
             }
             animator = ValueAnimator.ofFloat(0f, 1f);
@@ -858,7 +874,10 @@ final class WaveMenuBar {
                 float from = fromNotch < 0 ? center : fromNotch;
                 float shown = from + (center - from) * t;
                 applySelection(host, tab, shown, t, fromTab);
-                if (t >= 1f) prevTab = tab;
+                if (t >= 1f) {
+                    prevTab = tab;
+                    selectionCentered = true;
+                }
             });
             animator.start();
         };

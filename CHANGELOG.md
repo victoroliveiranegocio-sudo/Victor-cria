@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.45.18
+- Regresso à seleção de onde parou no rodapé.
+
 ## 3.45.17
 - Cor do rodapé da mescla do papel de parede; prévia
   pronta na seleção e sincronizada.

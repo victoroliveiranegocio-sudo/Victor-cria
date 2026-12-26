@@ -1416,6 +1416,12 @@ check "rodape sem branco mais acento" "blend(0xFFFFFFFF," WaveMenuBar.java
 must "previa pronta pre-carga hero" "pre-carga assentada de todas as abas" SplashScreen.java
 must "assentado nunca rebaixado" "nunca e rebaixado por provisorio" WaveMenuBar.java
 must "recorte sincronizado partida" "fromNotch" WaveMenuBar.java
+# regresso a selecao de onde parou (2026-12-25): previa
+# inicial e a aba de retorno e mesma selecao nao recentraliza
+must "previa inicial aba de retorno" "waveInitialPreviewTab" SplashScreen.java
+must "regra regresso onde parou" "waveInitialPreviewTab" MenuChromePolicy.java
+must "fileira preservada mesma selecao" "waveKeepFooterScroll" WaveMenuBar.java
+must "selecao centrada marcada" "selectionCentered = true" WaveMenuBar.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

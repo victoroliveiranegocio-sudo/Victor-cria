@@ -826,7 +826,15 @@ final class SplashScreen {
                     new FrameLayout.LayoutParams(-1, host.dp(340));
             previewLp.gravity = Gravity.TOP;
             splash.addView(tabPreview, previewLp);
-            host.wavePreviewTab = -1;
+            // regresso de onde parou: previa inicial ja e a
+            // aba de retorno, antes do primeiro sync do
+            // rodape — senao ele selecionava a casinha,
+            // rolava para o inicio e so depois voltava
+            host.wavePreviewTab = MenuChromePolicy
+                    .waveInitialPreviewTab(
+                            MenuChromePolicy.waveFooter(
+                                    Appearance.menuStyle),
+                            host.waveReverseTab);
             host.wavePreviewAction = null;
 
             String versao = "";

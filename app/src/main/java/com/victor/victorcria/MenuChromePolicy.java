@@ -78,6 +78,29 @@ final class MenuChromePolicy {
         return previewTab >= 0 ? previewTab : WAVE_HOME;
     }
 
+    /** Regresso a tela de selecao de onde parou (pedido
+     *  dele 25/12): voltando de uma aba, a previa inicial
+     *  ja e a aba em que estava, para o primeiro sync do
+     *  hero nao selecionar a casinha e rolar o rodape
+     *  para o inicio antes do reverso mostrar a previa.
+     *  Abertura do app (sem aba de retorno) segue na
+     *  casinha; estilo atual nao tem previa de rodape. */
+    static int waveInitialPreviewTab(boolean waveFooter,
+            int reverseTab) {
+        return waveFooter && reverseTab >= 0
+                ? reverseTab : -1;
+    }
+
+    /** Posicao da fileira preservada: selecao que nao
+     *  mudou nao recentraliza a fileira (era o rodape
+     *  rolando para o inicio/centro a cada retorno e a
+     *  cada sync); so troca de selecao ou remontagem
+     *  (centered=false) rola ate a aba. */
+    static boolean waveKeepFooterScroll(int prevTab,
+            int selectedTab, boolean centered) {
+        return centered && prevTab == selectedTab;
+    }
+
     /** Toque no icone do rodape: hero sem previa daquela
      *  aba = mostrar previa; hero com a previa dela = entrar
      *  (segundo toque); dentro de uma aba = trocar direto. */
