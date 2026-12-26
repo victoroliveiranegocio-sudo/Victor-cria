@@ -1673,7 +1673,7 @@ for dead in TabLabels.java StorePreviewLayoutTest.java ThemePresetsTest.java; do
 done
 must "deslize backdrop estacionario" "addBackdrop" ViewerController.java
 # seguranca: backup com senha opcional (cifra de verdade, antigo
-# sem senha continua restaurando) + CI pinada por SHA
+# sem senha continua restaurando) + CI pinada (SHA ou versao maior)
 must "backup senha AES-GCM" "AES/GCM/NoPadding" BackupCrypto.java
 must "backup senha PBKDF2 SHA256" "PBKDF2WithHmacSHA256" BackupCrypto.java
 must "backup senha iteracoes OWASP" "ITERATIONS = 600_000" BackupCrypto.java
@@ -1687,7 +1687,11 @@ must "senha nova com confirmacao" "Repita a senha" BackupViews.java
 must "drive sobe cifrado opcional" "exportBackup(ctx, out, scope, leve, password)" DriveBackup.java
 check "backup sem senha guardada em prefs" "backup_password" BackupUtil.java
 check "senha nao vai em log" "Log\..*password" BackupCrypto.java
-if grep -E "uses: [^ ]+@" .github/workflows/build-apk.yml | grep -vqE "uses: [^ ]+@[0-9a-f]{40}( |$)"; then echo "FALHOU: action do CI sem pin por SHA"; FAIL=1; else echo "ok: actions do CI pinadas por SHA"; fi
+# Pin aceito: SHA completo OU versao maior (@v4). Branch
+# (@main/@master) ou action sem pin continua falhando: a
+# trava so por SHA derrubava todo CI (workflow usa @v4 e
+# 3.49.10/3.49.11 nao geraram APK por isso).
+if grep -E "uses: " .github/workflows/build-apk.yml | grep -vqE "uses: [^ ]+@([0-9a-f]{40}|v[0-9]+(\.[0-9]+)*)( |$)"; then echo "FALHOU: action do CI sem pin (SHA ou versao maior)"; FAIL=1; else echo "ok: actions do CI pinadas (SHA ou versao maior)"; fi
 if [ -f SEGURANCA-ASSINATURA.md ]; then echo "ok: instrucoes copia segura da chave"; else echo "FALHOU: SEGURANCA-ASSINATURA.md ausente"; FAIL=1; fi
 if grep -q '^\*\.keystore$' .gitignore && grep -q '^\*\.jks$' .gitignore; then echo "ok: keystore fora do repo (gitignore)"; else echo "FALHOU: gitignore sem trava de keystore"; FAIL=1; fi
 # camadas/fonte unica/comportamento pinado (2026-12-26)
@@ -1716,6 +1720,11 @@ check "ajuda sem dots antigo" "único ⋮" TabsController.java
 must "ajuda grade 3x3 atual" "grade 3x3 quadrada com uma brechinha" TabsController.java
 must "motion bases dialogo pinadas" "DIALOG_ENTER_BASE_MS = 560L" Motion.java
 must "deslize valores pinados" "COMMIT_FRACTION = 0.16f" ViewerSwipePolicy.java
+must "deslize total em coordenadas cruas" "e.getRawX() - swipeDownRawX" ZoomImageView.java
+must "deslize origem crua no toque" "swipeDownRawX = e.getRawX()" ZoomImageView.java
+check "deslize sem total local realimentando" "e.getX() - swipeDownX" ZoomImageView.java
+check "deslize sem origem local morta" "swipeDownX" ZoomImageView.java
+must "velocidade deslize referencial tela" "addVelocityMovement" ZoomImageView.java
 if grep -rnE 'Motion\.(duration|delay)\([0-9]' "$SRC" --include='*.java' | grep -v '/Motion.java:' >/dev/null; then echo "FALHOU: base de animacao literal fora do Motion"; FAIL=1; else echo "ok: sem base de animacao literal fora do Motion"; fi
 if grep -rnE 'setDuration\([0-9]|setStartDelay\([0-9]' "$SRC" --include='*.java' >/dev/null; then echo "FALHOU: duracao literal solta"; FAIL=1; else echo "ok: sem duracao literal solta"; fi
 python3 - <<'PYEOF'

@@ -210,7 +210,15 @@ public class ZoomImageView extends ImageView {
         void onSwipePage(int direction);
     }
     private OnSwipePageListener swipeListener;
-    private float swipeDownX = 0f, swipeDownY = 0f, swipeDx = 0f;
+    private float swipeDx = 0f;
+    // Origem do deslize em coordenadas CRUAS da tela: a vista se
+    // translada com o dedo e a coordenada local entregue no
+    // MOVE ja vem descontada dessa translacao (o pai transforma
+    // pela matriz inversa). Medir o total na local realimentava
+    // o gesto: arrastando andava metade em degraus e, segurando
+    // parado, cada MOVE de ruido alternava a imagem entre a
+    // posicao arrastada e o repouso (tremor ao arrastar/segurar).
+    private float swipeDownRawX = 0f, swipeDownRawY = 0f;
     // deslocamento já percorrido quando o deslize é reconhecido:
     // sem descontar, a imagem dava um salto (tremulação) ao começar
     private float swipeOriginDx = 0f;
@@ -245,6 +253,23 @@ public class ZoomImageView extends ImageView {
         }
         return cachedTouchSlop;
     }
+    /** Velocidade no referencial da tela: o evento local ja vem
+     *  descontado da translacao da vista; sem devolver esse
+     *  deslocamento, o rastreador media o vai-e-vem da propria
+     *  vista e a decisao de troca recebia velocidade falsa. */
+    private void addVelocityMovement(MotionEvent e) {
+        if (velocity == null) velocity = VelocityTracker.obtain();
+        float tx = getTranslationX(), ty = getTranslationY();
+        if (tx == 0f && ty == 0f) {
+            velocity.addMovement(e);
+            return;
+        }
+        MotionEvent copy = MotionEvent.obtain(e);
+        copy.offsetLocation(tx, ty);
+        velocity.addMovement(copy);
+        copy.recycle();
+    }
+
     // ultimo estilo aplicado: identidade repetida nao chama
     // setter nenhum por quadro (segurar parado = zero trabalho)
     private float lastStyleAlpha = Float.NaN;
@@ -885,8 +910,7 @@ public class ZoomImageView extends ImageView {
                     lastSpan = span; lastFocusX = fx; lastFocusY = fy;
                 }
             }
-            if (velocity == null) velocity = VelocityTracker.obtain();
-            velocity.addMovement(e);
+            addVelocityMovement(e);
             return true;
         }
         if (pinching) {
@@ -907,7 +931,7 @@ public class ZoomImageView extends ImageView {
                     ? (e.getActionIndex() == 0 ? 1 : 0) : 0;
             if (idx < e.getPointerCount()) {
                 lastX = e.getX(idx); lastY = e.getY(idx);
-                swipeDownX = lastX; swipeDownY = lastY;
+                swipeDownRawX = e.getRawX(); swipeDownRawY = e.getRawY();
             }
             swipeDx = 0f; swipeOriginDx = 0f; panAxisLock = 0;
             dragging = true;
@@ -926,8 +950,7 @@ public class ZoomImageView extends ImageView {
                 && e.getActionMasked() == MotionEvent.ACTION_MOVE)) {
             gestureDetector.onTouchEvent(e);
         }
-        if (velocity == null) velocity = VelocityTracker.obtain();
-        velocity.addMovement(e);
+        addVelocityMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 cancelInertia(); // toque segura a página onde está
@@ -940,8 +963,8 @@ public class ZoomImageView extends ImageView {
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 lastX = e.getX();
                 lastY = e.getY();
-                swipeDownX = e.getX();
-                swipeDownY = e.getY();
+                swipeDownRawX = e.getRawX();
+                swipeDownRawY = e.getRawY();
                 swipeDx = 0f;
                 swipeOriginDx = 0f;
                 swipePointerId = e.getPointerId(0);
@@ -955,8 +978,11 @@ public class ZoomImageView extends ImageView {
                 break;
             case MotionEvent.ACTION_MOVE:
                 if (dragging && e.getPointerCount() == 1 && !pinching) {
-                    float totalDx = e.getX() - swipeDownX;
-                    float totalDy = e.getY() - swipeDownY;
+                    // total em coordenadas cruas: imune a
+                    // translacao da propria vista (local
+                    // realimentava e tremia ao segurar)
+                    float totalDx = e.getRawX() - swipeDownRawX;
+                    float totalDy = e.getRawY() - swipeDownRawY;
                     if (!swipeTracking && swipeEnabled() && !pinchedThisGesture
                             && !swipeSettling) {
                         float recognition = ViewerSwipePolicy.recognitionPx(
