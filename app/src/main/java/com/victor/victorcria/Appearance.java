@@ -201,6 +201,23 @@ final class Appearance {
             }
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
+            // correcao 3.51.2 (print do Victor): o pacote
+            // vermelho salvo continuava mandando por cima do
+            // monocromatico branco/preto pedido, com tile
+            // quadrado no rodape e na tela inicial. O pedido
+            // vence agora: desativa a escolha salva uma vez
+            // (o pacote continua instalado na loja para ele
+            // escolher depois; se escolher de novo, fica) e
+            // volta o estilo de botao ao vidro fosco atual,
+            // sem quadradinho colorido atras do icone.
+            boolean monoV3512 = !p.getBoolean(
+                    "icones_mono_v3512", false);
+            if (monoV3512) {
+                installedIconPackId = "";
+                p.edit().putBoolean("icones_mono_v3512", true)
+                        .putString("icon_pack_installed_id", "")
+                        .apply();
+            }
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
             // migração: quem tinha o liga/desliga ganha o
             // nível equivalente na barra (60%); nível salvo manda
@@ -215,6 +232,15 @@ final class Appearance {
                             VisualTuning.ICON_DEFAULT_PERCENT));
             buttonStyle = ButtonStyle.migrateStyle(
                     p.getInt("botao_estilo", ButtonStyle.ATUAL));
+            if (monoV3512) {
+                // junto da desativacao do pacote acima: sem
+                // estilo de quadradinho colorido salvo
+                buttonStyle = ButtonStyle.ATUAL;
+                buttonShape = ButtonStyle.SHAPE_SQUARE;
+                p.edit().putInt("botao_estilo", buttonStyle)
+                        .putInt("botao_forma", buttonShape)
+                        .apply();
+            }
             buttonShape = ButtonStyle.clampShape(
                     p.getInt("botao_forma", ButtonStyle.SHAPE_SQUARE));
             buttonSizePercent = ButtonStyle.clampSize(

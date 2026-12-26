@@ -116,8 +116,9 @@ public final class StartScreenPolicyTest {
                 && StartScreenPolicy.footerButtonWidthDp(true)
                 > StartScreenPolicy.footerButtonWidthDp(false),
                 "botao Menu maior que Loja/Backup");
-        ok(StartScreenPolicy.footerIconDp(false) >= 52,
-                "botoes do rodape grandes");
+        ok(StartScreenPolicy.footerIconDp(false) == 36
+                && StartScreenPolicy.footerIconDp(true) == 42,
+                "hero icone mono solto sem tile antigo");
         // hub sustentado: voltar do hero por modo
         ok(StartScreenPolicy.heroBackAction(
                 StartScreenPolicy.MODE_OPEN)

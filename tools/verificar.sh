@@ -78,7 +78,7 @@ check "sem duplo tom na loja" "Duplo tom" ThemeStore.java
 must "pacotes instalados continuam" "Pacotes instalados continuam abaixo" ThemeStore.java
 must "fonte instalavel magic" "isFontMagic" ThemePack.java
 must "fundo glow centro calmo" "GlassDrawable.SCREEN" UiChrome.java
-must "tile elegante unico" "iconTileBg" UiChrome.java
+check "sem tile elegante antigo" "iconTileBg" UiChrome.java
 must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAdapter.java
 must "menu unificado com funções da tela" "contextualActions" MainMenuViews.java
 must "abas após a linha no menu" "Abas do app" MainMenuViews.java
@@ -109,14 +109,14 @@ must "PDF avanço com deslocamento exato entre faixas" "pendingReaderOldOffset" 
 check "PDF sem shift pela página anterior (repetia página)" "readerPrevSize + (this.readerPrevSize" ReaderController.java
 must "ícone adaptativo à superfície real" "ensureContrast" AppIcons.java
 check "ícone sem sombra/halo em volta do glifo" "setShadowLayer" AppIcons.java
-must "tile icone adapta ao fundo" "tile de vidro: icone adapta ao fundo real" UiChrome.java
-must "botão só de ícone sobre tile de vidro" "iconOnlyBg" UiChrome.java
+must "icone adapta ao fundo" "icone adapta ao fundo real" UiChrome.java
+must "botao so icone transparente" "transparente de verdade" UiChrome.java
 check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" MiniPlayerViews.java
 check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
 check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
 # borda clara fina de vidro em botao/submenu/dialogo:
 # tile elegante translucido, sombra suave e glow:
-must "botao de acao tile de vidro" "tile/cartão de vidro fosco" UiChrome.java
+must "botao de acao vidro fosco" "Vidro fosco unico" UiChrome.java
 must "borda de vidro desenhada" "GLASS_BORDER_DP" Design.java
 must "borda de vidro icone 1dp" "ICON_BORDER_DP = GLASS_BORDER_DP" Design.java
 must "borda de vidro acao 1dp" "ACTION_BORDER_DP = GLASS_BORDER_DP" Design.java
@@ -124,9 +124,9 @@ must "fabrica botao grande estilo" "buttonBg(str, 18, z, false)" UiChrome.java
 must "fabrica chip estilo" "buttonBg(str, 20, z, false)" UiChrome.java
 must "dialogo botao tile" "b.setBackground(actionButtonBg(host, 0, 20, positive))" UiChrome.java
 must "botao de acao icone e nome no tile" "sem listra de borda, sombra difusa" UiChrome.java
-must "tile sem listra de borda" "tile sem listra" GlassDrawable.java
+check "sem tile listra antiga" "tile sem listra" GlassDrawable.java
 must "tile branco quente por baixo" "0xFFFFEFD8" GlassDrawable.java
-must "tile sombra difusa camadas" "sombra difusa embaixo" GlassDrawable.java
+check "sem tile sombra antiga" "sombra difusa embaixo" GlassDrawable.java
 must "sem botao solto, tile elegante" "LOOSE_ACTION_BUTTON = false" Design.java
 check "acao sem superficie atras" "return roundedBg(host, fill" UiChrome.java
 check "manual sem caixa de destaque" "actionButtonBg(z2 ? Ui.SELECT" BoardViews.java
@@ -958,9 +958,9 @@ must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
 must "nova abertura painel quase tela cheia" "PANEL_FRACTION = 0.93f" StartScreenPolicy.java
 must "capa mescla em todas as bordas" "coverAlphaY" StartScreenPolicy.java
 must "capa fade horizontal e vertical" "fadeY" SplashScreen.java
-must "painel celula cabe sem cortar" "panelCellHeightDp" SplashScreen.java
+must "painel abas lista textos" "lista de abas do painel" SplashScreen.java
 check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScreen.java
-must "rodape inicial botoes grandes menu maior" "footerIconDp" SplashScreen.java
+must "hero icone mono solto" "footerIconDp" SplashScreen.java
 must "politica rodape menu maior" "footerButtonHeightDp" StartScreenPolicy.java
 if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
 if grep -q "CoverFadePolicyTest" tools/testar.sh; then echo "ok: teste fade capa ligado"; else echo "FALHOU: CoverFadePolicyTest fora do testar.sh"; FAIL=1; fi
@@ -1055,7 +1055,7 @@ must "ondas grossas" "WAVE_THICKNESS_FRACTIONS = {0.046f, 0.058f}" StartScreenPo
 must "ondas alfa ate as pontas" "waveEdgeAlpha" SplashScreen.java
 must "icone teto slider alto" "ICON_MAX_PERCENT = 220" VisualTuning.java
 must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
-must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" SplashScreen.java
+check "sem celula painel antiga" "panelCellHeightDp" SplashScreen.java
 # popup estreito/longo e cores mescladas do fundo
 must "folha regra pura" "sheetHeightDp" MenuNavigation.java
 check "sem popup quadrado regra" "popupSquareSideDp" MenuNavigation.java
@@ -1340,7 +1340,7 @@ for dead in WaveMenuBar.java HomeRecents.java RecentAccess.java; do
 done
 # caixas hero/rodape sem recorte (2026-12-25): vidro com
 # gradiente de transparencia real esmaecendo nas bordas
-must "tile elegante vidro" "iconTileBg" UiChrome.java
+check "sem tile elegante vidro antigo" "iconTileBg" UiChrome.java
 must "vidro borda clara fina" "GLASS_BORDER_DP" Design.java
 check "rodape hero sem caixa dura" "popupBg" SplashScreen.java
 must "rodape hero icones soltos" "footer.setBackground(null)" SplashScreen.java
@@ -1534,9 +1534,9 @@ must "panorama alfa real continuo" "stopAlphas" GradientImageView.java
 must "raio por estilo pasta" "folderRadiusDp" FolderAdapter.java
 must "backup round-trip folder" "key.equals(\"folder\")" BackupUtil.java
 must "backup round-trip transition" "key.equals(\"transition\")" BackupUtil.java
-must "grade abas distribuida" "panelRowGapDp" SplashScreen.java
+check "sem grade antiga painel" "panelRowGapDp" SplashScreen.java
 must "grade abas sem teto 92" "PANEL_CELL_MAX_DP = 136" StartScreenPolicy.java
-must "tile pequeno grade abas" "panelTileDp" SplashScreen.java
+check "sem tile grade abas painel" "panelTileDp" SplashScreen.java
 must "abas em lista icone ao lado" "addGrid(host, listBox, buttons, 64, 1)" MainMenuViews.java
 check "sem shape ressuscitado" "SHAPE_CURRENT" Appearance.java
 check "sem glass_mode ressuscitado" "glassMode" Appearance.java
@@ -1549,7 +1549,7 @@ must "grade baixa selecionadas" "pickerDownload" SocialBrowser.java
 must "download salva na pasta" "downloadWebImages" ImportController.java
 must "menu site acima mascote" "menu.setElevation(host.dp(20))" SocialBrowser.java
 must "download site acima mascote" "dl.setElevation(host.dp(20))" SocialBrowser.java
-must "stripes acima mascote miniplayer" "Design.STRIPES_ELEVATION_DP" UiChrome.java
+must "stripes icone solto sem tile" "b.setBackground(iconOnlyBg())" UiChrome.java
 must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
 must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
 must "funcoes lista rolavel" "functionRow(host, label" MainMenuViews.java
@@ -1571,7 +1571,7 @@ must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
 must "previa botoes controles largura" "ButtonStyle.cellWidthDp(baseCell," ThemeStore.java
 must "previa botoes controles altura" "ButtonStyle.cellHeightDp(baseCell," ThemeStore.java
 must "caixa pura sem sombreado" "PURE_SHEET" GlassDrawable.java
-must "tile caixa puro" "pureTileBg" UiChrome.java
+check "sem tile caixa antigo" "pureTileBg" UiChrome.java
 must "caixa sem elevacao submenu" "pura, sem sombreado por baixo" MainMenuViews.java
 check "sem sombra caixa antiga" "janela inteira: sombra DIFUSA" GlassDrawable.java
 check "sem celula retangulo 76" "FUNCTION_CELL_DP = 76" Design.java
@@ -1580,9 +1580,10 @@ check "sem janela espremida baixo dialogo" "lp.y = host.dp(Design.SHEET_BOTTOM_D
 must "estilo vidro claro" "VIDRO_CLARO" ButtonStyle.java
 must "estilo neon escuro" "NEON_ESCURO" ButtonStyle.java
 must "botao vidro claro desenho" "BUTTON_GLASS_LIGHT" GlassDrawable.java
-must "botao neon desenho" "BUTTON_NEON" GlassDrawable.java
+check "sem botao neon desenho" "BUTTON_NEON" GlassDrawable.java
+must "botao vidro fosco desenho" "BUTTON_FROSTED" GlassDrawable.java
 must "fabrica unica botao estilo" "static Drawable buttonBg" UiChrome.java
-must "celula botao estilo" "buttonCellBg" UiChrome.java
+check "sem celula botao antiga" "buttonCellBg" UiChrome.java
 check "pacote ignorado estilo botao" "directIcon" AppIcons.java
 must "pacote manda todos estilos" "pacote manda em TODOS os estilos" AppIcons.java
 check "padrao nao e cartoon sem escolha" "padrão do app = cartoon aprovado" InstalledIconPacks.java
@@ -1594,7 +1595,7 @@ must "controle largura botoes" "Largura do botão" ThemeStore.java
 must "forma botoes loja" "SHAPE_NAMES" ThemeStore.java
 must "botao estilo persistido" "botao_estilo" Appearance.java
 must "backup round-trip botao estilo" "key.equals(\"botao_estilo\")" BackupUtil.java
-must "menu abas camada unica" "iconBtn.setBackground(null)" SplashScreen.java
+must "menu abas lista sem fundo" "item.setBackground(null)" SplashScreen.java
 must "submenu loja estilos botoes" "Estilos de botões" MainMenuViews.java
 # 3.49.0: graficos botoes, tema do usuario, paletas por referencia, fundos claro
 must "grafico exemplos topo botoes" "updatePreview" ThemeStore.java
@@ -1622,7 +1623,7 @@ must "botoes tons homogeneos" "smoothVertical" GlassDrawable.java
 check "sem faixa meio botao radial largura" "Math.max(w, h) * 0.92f" GlassDrawable.java
 check "sem brilho cortado meio botao" "h * 0.42f" GlassDrawable.java
 must "ripple recortado forma botao" "rippleMask" UiChrome.java
-if [ "$(grep -c rippleMask $SRC/UiChrome.java)" -ge 6 ]; then echo "ok: ripple mascarado nas 5 fabricas"; else echo "FALHOU: ripple sem mascara"; FAIL=1; fi
+if [ "$(grep -c rippleMask $SRC/UiChrome.java)" -ge 5 ]; then echo "ok: ripple mascarado nas 5 fabricas"; else echo "FALHOU: ripple sem mascara"; FAIL=1; fi
 # 3.49.3: deslize imagem colado opaco + velocidades na loja
 must "entrada imagem identidade opaca" "out\[3\] = 1f; out\[4\] = 0f" Motion.java
 check "entrada imagem sem alpha transicao" "alpha = 0.25f" Motion.java
@@ -1784,6 +1785,15 @@ must "neon migra vidro fosco" "migrateStyle" ButtonStyle.java
 must "escuro vidro fosco sem neon" "vidro fosco sem tile" ButtonStyle.java
 check "sem pilula gradiente loja" "colorForLabel(label)" UiChrome.java
 if grep -q "MonoIconPolicyTest" tools/testar.sh; then echo "ok: teste mono ligado"; else echo "FALHOU: MonoIconPolicyTest fora do testar.sh"; FAIL=1; fi
+# 3.51.2: interface antiga apagada, mono manda, backup restaura
+must "migracao mono desativa pacote salvo" "icones_mono_v3512" Appearance.java
+must "backup round-trip flag mono" "icones_mono_v3512" BackupUtil.java
+check "sem tile desenho antigo" "GlassDrawable.TILE" UiChrome.java
+check "sem tile nav antigo" "GlassDrawable.TILE" GlassNavBar.java
+check "sem iconTileBg antigo" "iconTileBg" UiChrome.java
+must "rodape rotulo loja inteiro" "\"Loja\"" GlassNavBar.java
+must "restaurar backup dados links midias" "Restaurar este backup?" MainActivity.java
+must "restauracao valida pacotes" "validateInstalledIcons" BackupUtil.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

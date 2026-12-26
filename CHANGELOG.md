@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 3.51.2
+- Interface antiga apagada e reescrita no estilo unico
+  (Pinterest+Telegram): sem botoes antigos grandes, sem
+  tile/pilula/caixa atras de icone ou texto, sem neon.
+- O pacote de icones vermelho salvo foi desativado uma
+  vez: o padrao monocromatico branco no escuro/AMOLED e
+  preto no claro manda agora; o pacote continua instalado
+  na loja para escolher depois (se escolher, fica).
+- Rodape com icones mono soltos e rotulos inteiros;
+  painel de abas da tela inicial em lista de textos.
+- Restaurar/importar backup continua existindo e
+  funcionando, instalando dados, links e midias,
+  inclusive de backup feito nas versoes antigas.
+
 ## 3.51.1
 - Correção literal: ícones padrão monocromáticos estilo
   rodapé do Pinterest (branco no escuro/AMOLED, preto no

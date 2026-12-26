@@ -162,7 +162,7 @@ final class GlassNavBar {
                 == UiPalette.SOURCE_BASE
                 && Appearance.uiMode == UiPalette.UI_PRETO_AMOLED;
         // AMOLED: preto puro, icones neon soltos, sem tile/borda
-        return new GlassDrawable(GlassDrawable.TILE,
+        return new GlassDrawable(GlassDrawable.CARD,
                 host.dp(34), amoled ? 0xFF000000 : Ui.SURFACE,
                 amoled ? 235 : 225, false);
     }
@@ -172,6 +172,7 @@ final class GlassNavBar {
         LinearLayout box = itemBox(host, label,
                 host.tab == tabIndex && host.currentTopic == null
                         && !host.splashShowing);
+        box.setContentDescription(label);
         box.setOnClickListener(v -> {
             host.footerOriginFraction = origin;
             if (host.splashShowing
@@ -300,7 +301,9 @@ final class GlassNavBar {
                 host.dp(MenuChromePolicy.FOOTER_ICON_DP),
                 host.dp(MenuChromePolicy.FOOTER_ICON_DP)));
         TextView text = host.text(
-                label.equals("+") ? "Funções" : label,
+                label.equals("+") ? "Funções"
+                        : label.equals("Loja de temas")
+                                ? "Loja" : label,
                 MenuChromePolicy.FOOTER_LABEL_SP,
                 selected ? Ui.TEXT : Ui.TEXT_DIM, selected);
         text.setGravity(Gravity.CENTER);

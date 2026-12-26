@@ -24,14 +24,12 @@ import android.graphics.drawable.Drawable;
  *  com glow medido topo/base, sem mesclar fontes).
  *  Assado em bitmap com cache: rolar não redesenha gradiente. */
 final class GlassDrawable extends Drawable {
-    static final int TILE = 0;   // tile elegante do ícone
     static final int CARD = 1;   // cartão/popup de vidro
     static final int SHEET = 2;  // folha: cantos de cima generosos
     static final int SCREEN = 3; // fundo: glow topo/base, centro calmo
     static final int PURE_SHEET = 4; // caixa de menus: pura, sem sombreado por baixo
-    static final int PURE_TILE = 5;  // tile da caixa: puro, sem sombra/glow por baixo
     static final int BUTTON_GLASS_LIGHT = 6; // botão vidro claro (bolha, ref-06)
-    static final int BUTTON_NEON = 7;        // botão neon escuro (ref-07)
+    static final int BUTTON_FROSTED = 7;        // vidro fosco escuro/AMOLED (ref-21), sem neon
     static final int BUTTON_PASTEL = 8;      // gelatina pastel tema claro (ref-09)
 
     private final int mode;
@@ -141,12 +139,10 @@ final class GlassDrawable extends Drawable {
     private float insetFor(float w, float h) {
         switch (mode) {
             case PURE_SHEET:
-            case PURE_TILE:
-            case SCREEN:
+                        case SCREEN:
                 return 0f;
-            case TILE:
             case BUTTON_GLASS_LIGHT:
-            case BUTTON_NEON:
+            case BUTTON_FROSTED:
             case BUTTON_PASTEL:
                 return Math.max(2f, Math.min(w, h) * 0.045f);
             case SHEET:
@@ -249,49 +245,20 @@ final class GlassDrawable extends Drawable {
             paint.setShader(null);
             return;
         }
-        if (mode == BUTTON_GLASS_LIGHT || mode == BUTTON_NEON
+        if (mode == BUTTON_GLASS_LIGHT || mode == BUTTON_FROSTED
                 || mode == BUTTON_PASTEL) {
             drawButtonStyle(canvas, w, h, r);
             return;
         }
         // tile reserva respiro em volta p/ sombra difusa e
         // glow vazarem por baixo sem corte na borda do bake
-        boolean pure = mode == PURE_SHEET || mode == PURE_TILE;
+        boolean pure = mode == PURE_SHEET;
         float inset = insetFor(w, h);
         Path shape = shapePath(w, h, r, inset);
         paint.setStyle(Paint.Style.FILL);
         if (pure) {
             // caixa pura (pedido do Victor 2026-12-26):
             // nenhum sombreado, sombra ou glow por baixo
-        } else if (mode == TILE) {
-            // NENHUMA forma quadrada fora do botão (pedido do
-            // Victor 2026-12-26): o glow antigo era um retângulo
-            // tingido pintado sem recorte, sobrando nos cantos
-            // fora da forma arredondada. Glow só DENTRO da forma
-            // (recortado abaixo); fora, só a sombra difusa que
-            // acompanha o contorno arredondado.
-            // sombra difusa embaixo: camadas que expandem e
-            // esmaecem (sem borda dura); no claro, cinza-azulado
-            // suave da escala fria, nunca preto chapado
-            int shadowColor = Ui.LIGHT ? 0xFF54657A : 0xFF000000;
-            int layers = 5;
-            for (int i = layers; i >= 1; i--) {
-                float grow = inset * i / layers;
-                // dy nunca passa do respiro: sombra cortada na
-                // borda do bake viraria linha reta embaixo
-                float dy = Math.min(inset * 0.85f,
-                        Math.max(1.5f, h * 0.018f) * i / layers
-                                + h * 0.012f);
-                int a = Ui.LIGHT
-                        ? Math.round(30f * (layers - i + 1) / layers)
-                        : Math.round(88f * (layers - i + 1) / layers);
-                paint.setColor(ColorUtil.withAlpha(shadowColor, a));
-                canvas.save();
-                canvas.translate(0, dy);
-                canvas.drawPath(shapePath(w, h, r + grow,
-                        Math.max(0f, inset - grow)), paint);
-                canvas.restore();
-            }
         } else {
             // sombra macia por baixo (cartão flutuante),
             // acompanhando a forma e sem passar do respiro
@@ -315,9 +282,7 @@ final class GlassDrawable extends Drawable {
             top = ColorUtil.blend(top, Ui.ACCENT, 0.28f);
             bottom = ColorUtil.blend(bottom, Ui.ACCENT, 0.18f);
         }
-        int bodyAlpha = mode == TILE || mode == PURE_TILE
-                ? Math.min(alphaScale, Ui.LIGHT ? 205 : 190)
-                : alphaScale;
+        int bodyAlpha = alphaScale;
         paint.setShader(smoothVertical(h,
                 ColorUtil.withAlpha(top, bodyAlpha),
                 ColorUtil.withAlpha(bottom, bodyAlpha)));
@@ -325,7 +290,6 @@ final class GlassDrawable extends Drawable {
         paint.setShader(null);
         if (pure) {
             // sem glow nem brilho vazando: superfície pura
-            if (mode == PURE_TILE) return;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, w / 360f));
             paint.setColor(ColorUtil.withAlpha(Ui.BORDER,
@@ -360,7 +324,6 @@ final class GlassDrawable extends Drawable {
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
         canvas.restore();
-        if (mode == TILE || mode == PURE_TILE) return; // tile sem listra
         // borda fina de vidro da escala da base (1dp no bake);
         // selecionado usa o acento do gradiente, contido
         paint.setStyle(Paint.Style.STROKE);
