@@ -35,9 +35,27 @@ public class BackupUtil {
     }
 
     public static String fileNameFor(int scope, boolean leve) {
-        if (scope == SCOPE_MEDIA) return "victor-cria-backup-midias.zip";
-        if (scope == SCOPE_SITES) return "victor-cria-backup-sites.zip";
-        return leve ? "victor-cria-backup-leve.zip" : BACKUP_NAME;
+        return fileNameFor(scope, leve, false);
+    }
+
+    /** Com senha o conteúdo é cifrado (BackupCrypto), mas o nome mantém
+     *  .zip p/ o seletor de arquivos do Android mostrar o arquivo na
+     *  importação; quem decide é o magic dentro dele, não a extensão. */
+    public static String fileNameFor(int scope, boolean leve, boolean protegido) {
+        String name;
+        if (scope == SCOPE_MEDIA) name = "victor-cria-backup-midias.zip";
+        else if (scope == SCOPE_SITES) name = "victor-cria-backup-sites.zip";
+        else name = leve ? "victor-cria-backup-leve.zip" : BACKUP_NAME;
+        return protegido ? name.replace(".zip", "-protegido.zip") : name;
+    }
+
+    /** Backup cifrado importado sem senha: a tela pede a senha e tenta
+     *  de novo com o mesmo arquivo (nada foi tocado ainda). */
+    public static final class PasswordRequiredException
+            extends java.io.IOException {
+        PasswordRequiredException() {
+            super("Esse backup tem senha.");
+        }
     }
 
     private static String scopeKey(int scope) {
@@ -90,9 +108,42 @@ public class BackupUtil {
 
     public static void exportBackup(Context ctx, OutputStream out, int scope, boolean leve)
             throws Exception {
+        exportBackup(ctx, out, scope, leve, null);
+    }
+
+    /**
+     * Com senha (opcional): o ZIP é gerado num temporário privado,
+     * validado relendo (validateBackupZip) e só então cifrado p/ o
+     * destino (BackupCrypto: AES-256-GCM + PBKDF2). Temporário em
+     * claro é apagado no finally. Sem senha (null/vazia), o caminho é
+     * exatamente o de sempre. A senha NÃO é guardada em lugar nenhum:
+     * esquecer = backup irrecuperável, e a tela avisa isso.
+     * Quem chama apaga o char[] depois do uso.
+     */
+    public static void exportBackup(Context ctx, OutputStream out, int scope,
+                                    boolean leve, char[] password)
+            throws Exception {
         lockBackup();
         try {
-            exportBackupLocked(ctx, out, scope, leve);
+            if (password == null || password.length == 0) {
+                exportBackupLocked(ctx, out, scope, leve, false);
+                return;
+            }
+            File tmp = new File(ctx.getCacheDir(),
+                    "backup-export-" + System.nanoTime() + ".zip");
+            try {
+                try (FileOutputStream tmpOut = new FileOutputStream(tmp)) {
+                    exportBackupLocked(ctx, tmpOut, scope, leve, true);
+                    tmpOut.flush();
+                    tmpOut.getFD().sync();
+                }
+                validateBackupZip(tmp);
+                try (FileInputStream tmpIn = new FileInputStream(tmp)) {
+                    BackupCrypto.encrypt(tmpIn, out, password);
+                }
+            } finally {
+                tmp.delete();
+            }
         } finally {
             BACKUP_LOCK.unlock();
         }
@@ -113,7 +164,8 @@ public class BackupUtil {
         }
     }
 
-    private static void exportBackupLocked(Context ctx, OutputStream out, int scope, boolean leve)
+    private static void exportBackupLocked(Context ctx, OutputStream out, int scope, boolean leve,
+                                           boolean protegido)
             throws Exception {
         File base = ctx.getFilesDir();
         File dataJson = new File(base, "data.json");
@@ -145,6 +197,7 @@ public class BackupUtil {
             manifest.put("app", "victor-cria");
             manifest.put("escopo", scopeKey(scope));
             manifest.put("leve", effectiveLeve);
+            manifest.put("protegido", protegido);
             manifest.put("criadoEm", System.currentTimeMillis());
             addJson(zip, manifest, "backup.json");
             if (scope == SCOPE_SITES) {
@@ -1008,15 +1061,30 @@ public class BackupUtil {
      * Devolve quantos arquivos havia no ZIP.
      */
     public static int importBackup(Context ctx, InputStream in) throws Exception {
+        return importBackup(ctx, in, null);
+    }
+
+    /**
+     * Importa com ou sem senha: arquivo cifrado (magic do BackupCrypto)
+     * sem senha lança PasswordRequiredException p/ a tela pedir e
+     * repetir; com senha, decifra p/ temporário conferindo a
+     * autenticação de cada quadro e segue EXATAMENTE o caminho do ZIP
+     * antigo (validação completa antes de tocar em qualquer dado).
+     * Backup antigo sem senha restaura como sempre, mesmo se uma senha
+     * for passada. Senha errada = WrongPasswordException, nada tocado.
+     */
+    public static int importBackup(Context ctx, InputStream in, char[] password)
+            throws Exception {
         lockBackup();
         try {
-            return importBackupLocked(ctx, in);
+            return importBackupLocked(ctx, in, password);
         } finally {
             BACKUP_LOCK.unlock();
         }
     }
 
-    private static int importBackupLocked(Context ctx, InputStream in) throws Exception {
+    private static int importBackupLocked(Context ctx, InputStream in,
+                                          char[] password) throws Exception {
         if (in == null) throw new java.io.IOException("sem acesso ao arquivo de backup");
         File base = ctx.getFilesDir();
         // valida primeiro numa pasta temporaria: ZIP estranho/truncado nao
@@ -1040,6 +1108,33 @@ public class BackupUtil {
             long zipBytes = FileUtil.copyLimitedToFile(in, tmpZip, zipCap, null);
             if (zipBytes == 0) {
                 throw new java.io.IOException("Arquivo de backup vazio");
+            }
+            if (isEncryptedBackupFile(tmpZip)) {
+                if (password == null || password.length == 0) {
+                    throw new PasswordRequiredException();
+                }
+                // decifra p/ temporário com teto de espaço e só então
+                // o ZIP em claro entra na validação de sempre; senha
+                // errada/adulteração morre aqui, antes de qualquer dado
+                File plainZip = new File(base, "restore-tmp-plain.zip");
+                plainZip.delete();
+                try {
+                    long plainCap = Math.max(0, base.getUsableSpace() - reserve);
+                    try (FileInputStream encIn = new FileInputStream(tmpZip);
+                         FileOutputStream plainOut =
+                                 new FileOutputStream(plainZip)) {
+                        BackupCrypto.decrypt(encIn, plainOut, password, plainCap);
+                        plainOut.flush();
+                        plainOut.getFD().sync();
+                    }
+                    tmpZip.delete();
+                    if (!plainZip.renameTo(tmpZip)) {
+                        throw new java.io.IOException(
+                                "Não consegui preparar o backup decifrado");
+                    }
+                } finally {
+                    plainZip.delete();
+                }
             }
             int count = extractValidated(tmpZip, tmpDir, base);
             int scope = detectScope(tmpDir);
@@ -1198,9 +1293,39 @@ public class BackupUtil {
      *  (tamanho -1), conferir CRC e total x espaço. Só depois disso o
      *  arquivo pode substituir o anterior/ser enviado: backup
      *  irrestaurável nunca toma o lugar do bom. */
+    /** Arquivo é backup com senha? (magic nos 8 primeiros bytes) */
+    public static boolean isEncryptedBackupFile(File f) {
+        if (f == null || !f.isFile() || f.length() < BackupCrypto.MAGIC.length) {
+            return false;
+        }
+        byte[] head = new byte[BackupCrypto.MAGIC.length];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int off = 0;
+            while (off < head.length) {
+                int n = in.read(head, off, head.length - off);
+                if (n < 0) return false;
+                off += n;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return BackupCrypto.looksEncrypted(head);
+    }
+
     public static void validateBackupZip(File zipFile) throws Exception {
         if (zipFile == null || !zipFile.isFile() || zipFile.length() == 0) {
             throw new java.io.IOException("Backup temporário vazio");
+        }
+        if (isEncryptedBackupFile(zipFile)) {
+            // cifrado não dá p/ validar por dentro sem a senha: aqui só
+            // o tamanho mínimo do formato. A validação completa roda
+            // na restauração, depois de decifrar e antes de tocar em
+            // qualquer dado (importBackup). Quem gera cifrado valida o
+            // ZIP em claro ANTES de cifrar (exportBackup/Drive).
+            if (zipFile.length() <= BackupCrypto.HEADER_BYTES) {
+                throw new java.io.IOException("Backup com senha truncado");
+            }
+            return;
         }
         boolean hasData = false;
         long realTotal = 0;

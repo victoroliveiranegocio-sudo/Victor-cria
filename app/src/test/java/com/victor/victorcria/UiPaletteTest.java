@@ -74,6 +74,14 @@ public final class UiPaletteTest {
         check(UiPalette.resolveSource(99, 0)
                 == UiPalette.SOURCE_BASE,
                 "fonte desconhecida -> base");
+        // cor do popup pinada: superficie do modo clareada
+        // (escuro +7%, claro +30%), neutra sem tinta da foto
+        check(UiPalette.popupCardColor(0xFF241A33) == 0xFF332A41,
+                "popup escuro pinado");
+        check(UiPalette.popupCardColor(0xFFE6E4F2) == 0xFFEDECF5,
+                "popup claro pinado");
+        check(UiPalette.popupCardColor(0xFF000000) == 0xFF111111,
+                "popup amoled pinado");
         // registro de gradientes do Victor
         check(VictorGradients.count() >= 9, "5 do Victor + 4 paletas");
         check(VictorGradients.clampIndex(999) == 0,

@@ -323,10 +323,12 @@ final class HeaderScreenLayout extends LinearLayout {
             GridView grid = (GridView) scrollable;
             sig = sig * 31 + grid.getFirstVisiblePosition();
             if (grid.getChildCount() > 0) {
-                sig = sig * 31 + grid.getChildAt(0).getTop();
+                sig = sig * 31 + FrostedGlass.scrollBucket(
+                        grid.getChildAt(0).getTop());
             }
         } else if (scrollable != null) {
-            sig = sig * 31 + scrollable.getScrollY();
+            sig = sig * 31 + FrostedGlass.scrollBucket(
+                    scrollable.getScrollY());
         }
         View root = getRootView();
         if (root instanceof ViewGroup) {
@@ -346,16 +348,22 @@ final class HeaderScreenLayout extends LinearLayout {
         long sig = frostSignatureNow();
         if (sig == frostSignature && frostBmp != null) return;
         long now = android.os.SystemClock.uptimeMillis();
-        if (frostBmp != null && now - frostCapturedAt < 90L) {
-            // rolagem/transicao: captura da faixa e trabalho
-            // pesado na UI — no maximo ~11x/s, coalescido num
-            // agendamento so, e o quadro final assenta certo
+        long minInterval = FrostedGlass.frostMinIntervalMs(
+                Elastic.scrollingRecently(150L));
+        if (frostBmp != null
+                && now - frostCapturedAt < minInterval) {
+            // rolagem/transicao: captura da faixa desenha a
+            // raiz inteira na UI — rolando no maximo ~4x/s
+            // (era ~11x/s), coalescido num agendamento so, e
+            // ao parar o quadro final assenta certo
             if (!frostRefreshScheduled) {
                 frostRefreshScheduled = true;
+                long delay = Math.max(30L, minInterval
+                        - (now - frostCapturedAt));
                 postDelayed(() -> {
                     frostRefreshScheduled = false;
                     invalidate();
-                }, 100L);
+                }, delay);
             }
             return;
         }

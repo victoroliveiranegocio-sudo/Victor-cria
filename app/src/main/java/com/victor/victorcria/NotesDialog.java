@@ -45,7 +45,7 @@ final class NotesDialog {
             final android.view.View clear = layer;
             clear.postDelayed(() -> clear.setLayerType(
                     android.view.View.LAYER_TYPE_NONE, null),
-                    Motion.delay(340L, Motion.CAT_JANELAS));
+                    Motion.delay(Motion.NOTES_LAYER_CLEAR_MS, Motion.CAT_JANELAS));
         }
         return dialog;
     }
@@ -169,6 +169,6 @@ final class NotesDialog {
         box.postDelayed(() -> {
             box.setLayerType(android.view.View.LAYER_TYPE_NONE, null);
             if (popup.isShowing()) editText.requestFocus();
-        }, Motion.delay(260L, Motion.CAT_JANELAS));
+        }, Motion.delay(Motion.NOTES_FOCUS_DELAY_MS, Motion.CAT_JANELAS));
     }
 }

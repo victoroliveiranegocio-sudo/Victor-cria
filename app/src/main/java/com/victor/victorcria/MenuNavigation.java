@@ -208,18 +208,31 @@ final class MenuNavigation {
         return Design.functionCellDp(screenWidthDp);
     }
 
+    static int functionCellDp(int screenWidthDp,
+                              int screenHeightDp) {
+        return Design.functionCellDp(screenWidthDp,
+                screenHeightDp);
+    }
+
     /** Janela centrada flutuando com folga: largura e
      *  altura pelo conteúdo, painel único inteiro. */
     static int windowWidthDp(int screenWidthDp) {
         return Design.windowWidthDp(screenWidthDp);
     }
 
+    static int windowWidthDp(int screenWidthDp,
+                             int screenHeightDp) {
+        return Design.windowWidthDp(screenWidthDp,
+                screenHeightDp);
+    }
+
     static int windowHeightDp(int screenWidthDp,
                               int screenHeightDp, int itemCount,
                               int headerDp, int footerDp) {
-        return Design.windowHeightDp(screenHeightDp, itemCount,
-                headerDp, footerDp,
-                Design.functionCellDp(screenWidthDp));
+        // mesma regra do Design ciente da orientacao:
+        // retrato 64% marcado, paisagem 92% p/ 2 fileiras
+        return Design.windowHeightDp(screenWidthDp,
+                screenHeightDp);
     }
 
     /** Posição de destino ao arrastar um botão da grade de abas

@@ -132,6 +132,17 @@ final class Design {
      *  de escolha e diálogos de opções saem daqui. */
     static final float WINDOW_WIDTH_FRACTION = 0.871f;
     static final float WINDOW_HEIGHT_FRACTION = 0.644f;
+    /** Paisagem: a caixa usa quase a altura toda e a
+     *  largura nasce da celula que cabe nas 2 fileiras
+     *  (antes largura/altura saiam so das fracoes do
+     *  retrato: em 873x393 a janela era 760x253 com
+     *  celula de 358dp, uma fileira nao cabia nela). */
+    static final float WINDOW_LANDSCAPE_HEIGHT_FRACTION = 0.92f;
+    /** Reserva do cabecalho+rodape da janela (titulo,
+     *  subtitulo e Inico do submenu, o mais alto dos
+     *  tres usos): mesma caixa em submenu, escolha e
+     *  dialogo, sem cada um inventar o tamanho. */
+    static final int WINDOW_RESERVED_DP = 136;
     static final int WINDOW_PAD_DP = SPACE_L; // respiro interno
     static final int WINDOW_GAP_DP = ITEM_GAP_DP; // entre quadradinhos
     static final int FUNCTION_ICON_DP = 64; // ícone expandido
@@ -170,6 +181,74 @@ final class Design {
                 * WINDOW_HEIGHT_FRACTION);
     }
 
+    static boolean windowLandscape(int screenWidthDp,
+                                   int screenHeightDp) {
+        return screenWidthDp > screenHeightDp
+                && screenHeightDp > 0;
+    }
+
+    /** Altura da caixa ciente da orientacao: retrato e a
+     *  fracao marcada (562 em 873); paisagem usa a
+     *  fracao de paisagem para as 2 fileiras caberem. */
+    static int windowHeightDp(int screenWidthDp,
+                              int screenHeightDp) {
+        if (screenHeightDp <= 0) return 562;
+        return Math.round(screenHeightDp
+                * (windowLandscape(screenWidthDp, screenHeightDp)
+                        ? WINDOW_LANDSCAPE_HEIGHT_FRACTION
+                        : WINDOW_HEIGHT_FRACTION));
+    }
+
+    /** Lado do quadradinho ciente da orientacao: retrato
+     *  sai da largura marcada (149 em 393); paisagem sai
+     *  da altura disponivel p/ 2 fileiras, nunca maior
+     *  que o quadrado da largura. */
+    static int functionCellDp(int screenWidthDp,
+                              int screenHeightDp) {
+        int byWidth = functionCellDp(screenWidthDp);
+        if (!windowLandscape(screenWidthDp, screenHeightDp)) {
+            return byWidth;
+        }
+        int gridH = windowHeightDp(screenWidthDp, screenHeightDp)
+                - WINDOW_RESERVED_DP - WINDOW_PAD_DP * 2
+                - WINDOW_GAP_DP * (FUNCTION_GRID_ROWS - 1);
+        int byHeight = Math.max(72, gridH / FUNCTION_GRID_ROWS);
+        return Math.min(byWidth, byHeight);
+    }
+
+    /** Largura da caixa ciente da orientacao: retrato e
+     *  a fracao marcada (342 em 393); paisagem encolhe
+     *  junto com a celula, centrada, sem virar faixa
+     *  larga com quadradinho gigante dentro. */
+    static int windowWidthDp(int screenWidthDp,
+                             int screenHeightDp) {
+        int byFraction = windowWidthDp(screenWidthDp);
+        if (!windowLandscape(screenWidthDp, screenHeightDp)) {
+            return byFraction;
+        }
+        int byCell = functionCellDp(screenWidthDp, screenHeightDp)
+                * FUNCTION_GRID_COLUMNS
+                + WINDOW_GAP_DP * (FUNCTION_GRID_COLUMNS - 1)
+                + WINDOW_PAD_DP * 2;
+        return Math.min(byFraction, byCell);
+    }
+
+    /** Icone da celula: expandido (64) na celula do
+     *  retrato; na celula menor da paisagem encolhe
+     *  junto p/ icone+nome caberem no quadrado. */
+    static int functionIconDp(int cellDp) {
+        return Math.max(40,
+                Math.min(FUNCTION_ICON_DP, cellDp - 42));
+    }
+
+    /** Teto do icone ja escalado pelos controles da
+     *  loja: retrato mantem o teto de sempre; celula
+     *  menor teto menor, sem vazar do quadrado. */
+    static int functionIconCapDp(int cellDp, int scaledMaxDp) {
+        return Math.min(scaledMaxDp,
+                Math.max(40, cellDp - 42));
+    }
+
     // ---- bordas: borda de vidro fina, nunca moldura dura ------
     static final int ACTION_BORDER_DP = GLASS_BORDER_DP;
     static final int ICON_BORDER_DP = GLASS_BORDER_DP;
@@ -200,6 +279,21 @@ final class Design {
     static final int ICON_ONLY_SELECTED_DP = 58;
     static final int ICON_CHIP_ONLY_DP = 46;
     static final int ICON_CHIP_ONLY_SELECTED_DP = 52;
+    /** Botao de 3 listras: tamanho, margem do canto,
+     *  elevacao e respiro de fim de conteudo p/ o ultimo
+     *  item nao nascer atras dele (64+12+20=96). Uma
+     *  fonte so: GlassNavBar, Loja, Perfil e grade. */
+    static final int STRIPES_SIZE_DP = 64;
+    static final int STRIPES_MARGIN_DP = 12;
+    static final int STRIPES_ELEVATION_DP = 20;
+    static final int STRIPES_CLEARANCE_DP = 96;
+    /** Icone dentro do tile das 3 listras: respiro de
+     *  4dp de cada lado, sem o glifo vazar do tile nos
+     *  tamanhos grandes da loja. */
+    static int stripesIconCapDp(int tileDp) {
+        return Math.max(32, tileDp - 8);
+    }
+
     /** Menu (botão inferior/casinha): normal e selecionado. */
     static final int ICON_NAV_DP = 54;
     static final int ICON_NAV_SELECTED_DP = 72;

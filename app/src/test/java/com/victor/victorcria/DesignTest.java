@@ -46,6 +46,42 @@ public final class DesignTest {
                 Design.functionCellDp(393));
         eq("caixa altura 64% da tela", 562,
                 Design.windowHeightDp(873, 6, 76, 60, 149));
+        // paisagem 873x393: 2 fileiras cabem (antes janela
+        // 760x253 com celula 358, uma fileira nao cabia)
+        eq("paisagem altura 92%", 362,
+                Design.windowHeightDp(873, 393));
+        eq("paisagem celula pela altura", 91,
+                Design.functionCellDp(873, 393));
+        eq("paisagem largura pela celula", 226,
+                Design.windowWidthDp(873, 393));
+        ok("paisagem 2 fileiras cabem na caixa",
+                Design.WINDOW_RESERVED_DP
+                        + Design.WINDOW_PAD_DP * 2
+                        + Design.functionCellDp(873, 393) * 2
+                        + Design.WINDOW_GAP_DP
+                        <= Design.windowHeightDp(873, 393));
+        eq("retrato intacto altura", 562,
+                Design.windowHeightDp(393, 873));
+        eq("retrato intacto celula", 149,
+                Design.functionCellDp(393, 873));
+        eq("retrato intacto largura", 342,
+                Design.windowWidthDp(393, 873));
+        eq("icone expandido retrato", 64,
+                Design.functionIconDp(149));
+        eq("icone encolhe na paisagem", 49,
+                Design.functionIconDp(91));
+        eq("teto icone retrato", 76,
+                Design.functionIconCapDp(149, 76));
+        eq("teto icone paisagem", 49,
+                Design.functionIconCapDp(91, 76));
+        // 3 listras: fonte unica de tamanho/respiro
+        eq("listras tamanho", 64, Design.STRIPES_SIZE_DP);
+        eq("listras respiro fim conteudo", 96,
+                Design.STRIPES_CLEARANCE_DP);
+        eq("listras icone contido", 56,
+                Design.stripesIconCapDp(64));
+        eq("listras icone tile leitor", 44,
+                Design.stripesIconCapDp(52));
         ok("caixa centrada com margem dos dois lados",
                 393 - Design.windowWidthDp(393) >= 40);
         eq("tile elegante raio", 24, Design.TILE_RADIUS_DP);

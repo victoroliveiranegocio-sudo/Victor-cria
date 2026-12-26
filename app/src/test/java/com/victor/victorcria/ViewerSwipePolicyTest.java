@@ -98,6 +98,43 @@ public final class ViewerSwipePolicyTest {
         ok(ViewerSwipePolicy.enteringProgress(-270f, width) == 0.75f,
                 "entrada proporcional a posicao");
 
+        // fronteiras pinadas: exatamente no limiar nao troca
+        ok(!ViewerSwipePolicy.shouldCommit(
+                        -width * ViewerSwipePolicy.COMMIT_FRACTION,
+                        0f, width, density),
+                "exatamente 16% ainda volta");
+        ok(!ViewerSwipePolicy.shouldCommit(-90f,
+                        -ViewerSwipePolicy.COMMIT_VELOCITY_DP_S
+                                * density, width, density),
+                "exatamente 360dp/s ainda volta");
+        ok(ViewerSwipePolicy.COMMIT_FRACTION == 0.16f
+                && ViewerSwipePolicy.COMMIT_MIN_DP == 24f
+                && ViewerSwipePolicy.HORIZONTAL_RATIO == 0.85f
+                && ViewerSwipePolicy.RECOGNITION_CAP_DP == 6f
+                && ViewerSwipePolicy.SETTLE_MIN_MS == 160L,
+                "valores do deslize pinados");
+        // segurar parado: ruido sub-pixel nao reaplica; passar
+        // do limiar aplica o acumulado; repouso sempre aplica
+        ok(!ViewerSwipePolicy.shouldApplyOffset(-300f, -300.3f),
+                "hold: tremida sub-pixel ignorada");
+        ok(!ViewerSwipePolicy.shouldApplyOffset(-300f, -299.7f),
+                "hold: tremida para tras ignorada");
+        ok(ViewerSwipePolicy.shouldApplyOffset(-300f, -301f),
+                "movimento real aplica 1:1");
+        ok(ViewerSwipePolicy.shouldApplyOffset(-0.3f, 0f),
+                "repouso exato sempre aplica");
+        // recorte da previa: so a faixa exposta, fundo e o
+        // backdrop estacionario (sem placa/veu dobrado)
+        ok(ViewerSwipePolicy.previewClipLeft(-270f, 1, width) == 0
+                && ViewerSwipePolicy.previewClipRight(-270f, 1, width) == 270,
+                "proxima recortada a faixa exposta a direita");
+        ok(ViewerSwipePolicy.previewClipLeft(270f, -1, width) == 810
+                && ViewerSwipePolicy.previewClipRight(270f, -1, width) == 1080,
+                "anterior recortada a faixa exposta a esquerda");
+        ok(ViewerSwipePolicy.previewClipRight(-2000f, 1, width) == 1080,
+                "recorte nao passa da largura");
+        ok(ViewerSwipePolicy.previewClipLeft(2000f, -1, width) == 0,
+                "recorte anterior nao passa da largura");
         System.out.println("ViewerSwipePolicyTest: " + checks
                 + " checagens ok");
     }

@@ -88,6 +88,23 @@ public final class FrostedGlassTest {
         ok(FrostedGlass.contentFadeAlpha(0.5f) > 90
                 && FrostedGlass.contentFadeAlpha(0.5f) < 165,
                 "meio da faixa meio transparente");
+        // recaptura do frost: rolando espacada (raiz inteira
+        // desenhada na UI nao disputa com a rolagem), parada
+        // assenta no intervalo curto; bucket ignora pixel solto
+        ok(FrostedGlass.frostMinIntervalMs(true) == 240L,
+                "frost rolando no maximo ~4x/s");
+        ok(FrostedGlass.frostMinIntervalMs(false) == 90L,
+                "frost parado assenta rapido");
+        ok(FrostedGlass.scrollBucket(0)
+                == FrostedGlass.scrollBucket(47),
+                "bucket: rolagem lenta nao recaptura por pixel");
+        ok(FrostedGlass.scrollBucket(48)
+                != FrostedGlass.scrollBucket(47),
+                "bucket: passou do limiar recaptura");
+        ok(FrostedGlass.scrollBucket(-1) == -1
+                && FrostedGlass.scrollBucket(-48) == -1
+                && FrostedGlass.scrollBucket(-49) == -2,
+                "bucket negativo consistente (grade)");
         System.out.println("FrostedGlassTest: " + checks
                 + " checagens ok");
     }

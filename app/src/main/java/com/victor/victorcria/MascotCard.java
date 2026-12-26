@@ -118,7 +118,7 @@ final class MascotCard {
         childAt2.setScaleX(0.82f);
         childAt2.setScaleY(0.82f);
         childAt2.setAlpha(0.0f);
-        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(Motion.delay(100L)).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS)).setInterpolator(MotionCurves.POP_STRONG).start();
+        childAt2.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setStartDelay(Motion.delay(Motion.MASCOT_STAGGER_DELAY_MS)).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS)).setInterpolator(MotionCurves.POP_STRONG).start();
         startIdle(host, childAt);
     }
 
@@ -176,7 +176,8 @@ final class MascotCard {
         float dp = host.dp((i * 5) + 5);
         float f = -dp;
         ObjectAnimator ofFloat = ObjectAnimator.ofFloat(host.mascotView, "translationX", 0.0f, f, dp, f * 0.7f, dp * 0.7f, f * 0.35f, 0.0f);
-        ofFloat.setDuration(Motion.duration((i * 90L) + 340L));
+        ofFloat.setDuration(Motion.duration((i * Motion.MASCOT_ENTER_STEP_MS)
+                        + Motion.MASCOT_ENTER_BASE_MS));
         ofFloat.setInterpolator(MotionCurves.STANDARD);
         ofFloat.addListener(new AnimatorListenerAdapter() { // from class: com.victor.victorcria.MainActivity.16
             @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
@@ -193,17 +194,17 @@ final class MascotCard {
             return;
         }
         ObjectAnimator ofFloat = ObjectAnimator.ofFloat(view, "translationY", 0.0f, -host.dp(7), 0.0f);
-        ofFloat.setDuration(Motion.duration(2125L));
+        ofFloat.setDuration(Motion.duration(Motion.MASCOT_IDLE_Y_MS));
         ofFloat.setRepeatCount(5);
         ofFloat.setInterpolator(MotionCurves.STANDARD);
         ObjectAnimator ofFloat2 = ObjectAnimator.ofFloat(view, "rotation", -1.6f, 1.6f, -1.6f);
-        ofFloat2.setDuration(Motion.duration(2875L));
+        ofFloat2.setDuration(Motion.duration(Motion.MASCOT_IDLE_ROT_MS));
         ofFloat2.setRepeatCount(4);
         ofFloat2.setInterpolator(MotionCurves.STANDARD);
         AnimatorSet animatorSet = new AnimatorSet();
         host.mascotIdleAnimator = animatorSet;
         animatorSet.playTogether(ofFloat, ofFloat2);
-        host.mascotIdleAnimator.setStartDelay(Motion.delay(600L));
+        host.mascotIdleAnimator.setStartDelay(Motion.delay(Motion.MASCOT_IDLE_DELAY_MS));
         host.mascotIdleAnimator.start();
     }
 

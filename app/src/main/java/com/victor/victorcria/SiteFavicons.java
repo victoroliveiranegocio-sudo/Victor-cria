@@ -48,14 +48,22 @@ final class SiteFavicons {
     private static final int ICON_PX = 144;
     private static final long RETRY_AFTER_MS = 24L * 60 * 60 * 1000;
 
-    private static final Map<String, Bitmap> MEMORY = new HashMap<>();
+    // LRU de verdade (acesso renova) com teto em bytes:
+    // 192 favicons de 144px seriam 15 MB teoricos e a
+    // eviccao antiga tirava um qualquer do HashMap
+    private static final Map<String, Bitmap> MEMORY =
+            new java.util.LinkedHashMap<>(64, 0.75f, true);
+    private static long memoryBytes = 0;
     private static final Set<String> IN_FLIGHT = new HashSet<>();
     /** Callbacks esperando o mesmo host: dedupe de download não
      *  pode perder quem pediu depois (selo ficava na letra). */
     private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
 
     static void trimCache() {
-        synchronized (SiteFavicons.class) { MEMORY.clear(); }
+        synchronized (SiteFavicons.class) {
+            MEMORY.clear();
+            memoryBytes = 0;
+        }
     }
 
     /** Decode do cache com dimensao conferida ANTES de alocar:
@@ -84,11 +92,21 @@ final class SiteFavicons {
 
     private static void putMemory(String hostKey, Bitmap bmp) {
         synchronized (SiteFavicons.class) {
-            if (!MEMORY.containsKey(hostKey) && MEMORY.size() >= 192) {
-                java.util.Iterator<String> it = MEMORY.keySet().iterator();
-                if (it.hasNext()) { it.next(); it.remove(); }
+            Bitmap old = MEMORY.put(hostKey, bmp);
+            memoryBytes += Math.max(0, bmp.getByteCount())
+                    - (old == null ? 0
+                            : Math.max(0, old.getByteCount()));
+            java.util.Iterator<Map.Entry<String, Bitmap>> it =
+                    MEMORY.entrySet().iterator();
+            while ((memoryBytes > CacheLimits.FAVICON_BYTES
+                    || MEMORY.size() > 192)
+                    && MEMORY.size() > 1 && it.hasNext()) {
+                Map.Entry<String, Bitmap> e = it.next();
+                if (e.getKey().equals(hostKey)) continue;
+                memoryBytes -= Math.max(0,
+                        e.getValue().getByteCount());
+                it.remove(); // so solta a referencia
             }
-            MEMORY.put(hostKey, bmp);
         }
     }
 
@@ -711,5 +729,6 @@ final class SiteFavicons {
     /** Esquece memória (restauração de backup troca os arquivos). */
     static synchronized void clearMemory() {
         MEMORY.clear();
+        memoryBytes = 0;
     }
 }

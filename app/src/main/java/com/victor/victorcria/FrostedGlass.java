@@ -62,6 +62,30 @@ public final class FrostedGlass {
         return headerAlpha(t, 0f, 255);
     }
 
+    /** Recaptura do frost durante a rolagem: a captura desenha
+     *  a raiz inteira na UI (1/12 + blur + alfa assado). A 90ms
+     *  eram ~11 capturas/s disputando com a rolagem; rolando,
+     *  240ms (~4/s) basta — o desfoque e pesado e a faixa nao
+     *  denuncia o atraso — e ao parar a captura assenta no
+     *  intervalo curto. Parado/mudanca de tema: 90ms. */
+    static final long FROST_SCROLL_INTERVAL_MS = 240L;
+    static final long FROST_IDLE_INTERVAL_MS = 90L;
+
+    static long frostMinIntervalMs(boolean scrolling) {
+        return scrolling ? FROST_SCROLL_INTERVAL_MS
+                : FROST_IDLE_INTERVAL_MS;
+    }
+
+    /** Bucket da posicao de rolagem na assinatura do frost:
+     *  a captura e 1/12 borrada, deslocamento menor que o
+     *  bucket nao muda a faixa de forma visivel — rolagem
+     *  lenta nao recaptura a cada pixel. */
+    static final int FROST_SCROLL_BUCKET_PX = 48;
+
+    static int scrollBucket(int px) {
+        return Math.floorDiv(px, FROST_SCROLL_BUCKET_PX);
+    }
+
     public static int withAlpha(int color, int alpha) {
         int a = Math.max(0, Math.min(255, alpha));
         return (a << 24) | (color & 0x00FFFFFF);

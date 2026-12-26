@@ -269,6 +269,7 @@ final class UiChrome {
         boolean iconOnlyBtn;
         boolean selectedBtn;
         int iconBaseDp;
+        int iconCapDp; // teto da celula (0 = sem teto proprio)
         VcButton(MainActivity host) { super(host); this.host = host; }
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
@@ -615,8 +616,13 @@ final class UiChrome {
                         (Integer) dp, bg);
             }
             // célula da janela padrão: teto do ícone vale
-            // também no refresh, quadrado não estica
-            if ((Integer) dp == Design.FUNCTION_ICON_DP
+            // também no refresh, quadrado não estica (na
+            // paisagem o teto e o da celula menor)
+            if (button instanceof VcButton
+                    && ((VcButton) button).iconCapDp > 0) {
+                capButtonIcon(host, button,
+                        ((VcButton) button).iconCapDp);
+            } else if ((Integer) dp == Design.FUNCTION_ICON_DP
                     && Boolean.TRUE.equals(
                             button.getTag(R.id.vc_icon_above))) {
                 capButtonIcon(host, button,
@@ -678,6 +684,25 @@ final class UiChrome {
         if (l.contains("▾")) return "Recolher";
         if (l.contains("▴")) return "Expandir";
         return "Botão";
+    }
+
+    /** Botao de 3 listras: uma fabrica so p/ aba
+     *  (GlassNavBar), imagem e leitor — mesmo tile,
+     *  padding zero e icone contido no tile (antes cada
+     *  tela montava o seu: 64/60/52dp com icone de 58dp
+     *  vazando do tile menor e estilo fora de sincronia
+     *  com a loja). Tamanho/posicao seguem de cada tela. */
+    static Button stripesButton(MainActivity host, int tileDp,
+                                String description) {
+        Button b = bigButton(host, "☰", false);
+        b.setTextSize(26.0f);
+        b.setPadding(0, 0, 0, 0);
+        b.setBackground(buttonBg(null,
+                Design.TILE_RADIUS_DP + 4, false, false));
+        capButtonIcon(host, b, Design.stripesIconCapDp(tileDp));
+        b.setElevation(host.dp(Design.STRIPES_ELEVATION_DP));
+        b.setContentDescription(description);
+        return b;
     }
 
     static Button chip(MainActivity host, String str, boolean z) {
@@ -807,6 +832,20 @@ final class UiChrome {
     static final int HEADER_CONTENT_DP = 60;
     static final int HEADER_FADE_DP = 72;
 
+    /** Nome de cada aba por indice: fonte unica do
+     *  cabecalho (compacto e Perfil) e do titulo do
+     *  submenu; menu de abas mantem rotulo com icone. */
+    private static final String[] TAB_NAMES = {
+            "Imagens", "Pastas", "Prancheta", "Livros",
+            "Aulas", "Cores", "Perfil", "Inspiração",
+            "Ajuda", "Histórico de links", "Backup",
+            "Loja de temas"};
+
+    static String tabName(int tab) {
+        return (tab >= 0 && tab < TAB_NAMES.length)
+                ? TAB_NAMES[tab] : "VICTOR CRIA";
+    }
+
     static LinearLayout screenLayout(MainActivity host) {
         // cabeçalho sobreposto ao conteúdo (HeaderScreenLayout):
         // sem isso o gradiente era simulação sobre o fundo e a
@@ -897,7 +936,7 @@ final class UiChrome {
                     moved[0] = false;
                     v.animate().cancel();
                     v.animate().scaleX(0.92f).scaleY(0.92f).alpha(0.92f)
-                            .setDuration(Motion.duration(180L)).setInterpolator(MotionCurves.STANDARD).start();
+                            .setDuration(Motion.duration(Motion.PRESS_BASE_MS)).setInterpolator(MotionCurves.STANDARD).start();
                     return true;
                 case android.view.MotionEvent.ACTION_MOVE:
                     float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
@@ -918,12 +957,12 @@ final class UiChrome {
                 case android.view.MotionEvent.ACTION_CANCEL:
                     v.animate().cancel();
                     v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(Motion.duration(260L)).setInterpolator(MotionCurves.OUT).start();
+                            .setDuration(Motion.duration(Motion.TOGGLE_CANCEL_BASE_MS)).setInterpolator(MotionCurves.OUT).start();
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                     v.animate().cancel();
                     v.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f)
-                            .setDuration(Motion.duration(300L)).setInterpolator(MotionCurves.OUT).start();
+                            .setDuration(Motion.duration(Motion.TOGGLE_RELEASE_BASE_MS)).setInterpolator(MotionCurves.OUT).start();
                     if (moved[0]) {
                         // Guarda onde o usuário deixou o botão, para ele não voltar ao canto ao abrir/fechar.
                         host.getSharedPreferences("victorcria_ui", android.content.Context.MODE_PRIVATE).edit()
@@ -1026,14 +1065,9 @@ final class UiChrome {
             compact.setPadding(host.dp(Design.PAGE_PAD_DP),
                     host.dp(Design.SPACE_M), host.dp(Design.PAGE_PAD_DP), 0);
             compact.setOnTouchListener((v, e) -> false);
-            String[] tabNames = {"Imagens", "Pastas", "Prancheta",
-                    "Livros", "Aulas", "Cores", "Perfil", "Inspiração",
-                    "Ajuda", "Histórico de links", "Backup",
-                    "Loja de temas"};
             String tabTitle = host.trashOpen ? "Lixeira"
                     : host.currentTopic != null ? host.currentTopic.name
-                    : (host.tab >= 0 && host.tab < tabNames.length)
-                            ? tabNames[host.tab] : "VICTOR CRIA";
+                    : tabName(host.tab);
             TextView bigTitle = text(host, tabTitle, 28.0f,
                     Ui.TEXT, true);
             bigTitle.setSingleLine(true);
@@ -1073,8 +1107,7 @@ final class UiChrome {
             host.render();
         });
         bar.addView(avatar);
-        String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores", "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup", "Loja de temas"};
-        String title = (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
+        String title = tabName(host.tab);
         LinearLayout titleBox = new LinearLayout(host);
         titleBox.setOrientation(1);
         titleBox.setPadding(host.dp(Design.SPACE_M), 0, 0, 0);
@@ -1103,7 +1136,14 @@ final class UiChrome {
         android.util.DisplayMetrics dm =
                 host.getResources().getDisplayMetrics();
         int screenWDp = Math.round(dm.widthPixels / dm.density);
-        int cellDp = Design.functionCellDp(screenWDp);
+        int screenHDp = Math.round(dm.heightPixels / dm.density);
+        styleFunctionCell(host, item, label, selected,
+                Design.functionCellDp(screenWDp, screenHDp));
+    }
+
+    static void styleFunctionCell(MainActivity host, Button item,
+                                  String label, boolean selected,
+                                  int cellDp) {
         item.setBackground(buttonCellBg(label, cellDp, selected));
         item.setElevation(0f);
         item.setStateListAnimator(null);
@@ -1111,12 +1151,16 @@ final class UiChrome {
         item.setTypeface(Appearance.typeface(selected));
         item.setTextColor(buttonInk(selected));
         applyAppIconAboveLabel(host, item, label,
-                Design.FUNCTION_ICON_DP);
-        // teto acompanha o controle de ícone do botão,
-        // sem esticar o quadrado da célula
-        capButtonIcon(host, item, ButtonStyle.iconDp(
-                Design.FUNCTION_ICON_MAX_DP,
-                Appearance.buttonIconPercent));
+                Design.functionIconDp(cellDp));
+        // teto acompanha o controle de ícone do botão e
+        // o tamanho da célula, sem esticar o quadrado
+        int cap = Design.functionIconCapDp(cellDp,
+                ButtonStyle.iconDp(Design.FUNCTION_ICON_MAX_DP,
+                        Appearance.buttonIconPercent));
+        if (item instanceof VcButton) {
+            ((VcButton) item).iconCapDp = cap;
+        }
+        capButtonIcon(host, item, cap);
         item.setGravity(android.view.Gravity.CENTER);
         item.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         item.setSingleLine(false);
@@ -1155,10 +1199,10 @@ final class UiChrome {
             dialog.getWindow().setGravity(
                     android.view.Gravity.CENTER);
             dialog.getWindow().setLayout(
-                    host.dp(Design.windowWidthDp(screenWDp)),
-                    host.dp(Design.windowHeightDp(screenHDp, count,
-                            reserved, 0,
-                            Design.functionCellDp(screenWDp))));
+                    host.dp(Design.windowWidthDp(screenWDp,
+                            screenHDp)),
+                    host.dp(Design.windowHeightDp(screenWDp,
+                            screenHDp)));
             android.view.WindowManager.LayoutParams lp =
                     dialog.getWindow().getAttributes();
             lp.x = 0;
@@ -1180,6 +1224,58 @@ final class UiChrome {
         }
     }
 
+    /** Grade 2x2 unica da janela de funcoes/opcoes:
+     *  submenu, escolha e dialogo montam por aqui (antes
+     *  submenu e dialogo tinham o laco duplicado, com
+     *  celula/controles podendo divergir). Quadradinhos
+     *  centrados, controles de tamanho/largura da loja
+     *  sem estourar a caixa, resto rolando. */
+    static void addFunctionGrid(MainActivity host,
+            LinearLayout listBox,
+            java.util.List<? extends View> buttons, int cellDp) {
+        listBox.setGravity(android.view.Gravity.CENTER);
+        listBox.setClipChildren(false);
+        listBox.setClipToPadding(false);
+        android.util.DisplayMetrics dm =
+                host.getResources().getDisplayMetrics();
+        int screenWDp = Math.round(dm.widthPixels / dm.density);
+        int screenHDp = Math.round(dm.heightPixels / dm.density);
+        int innerW = Design.windowWidthDp(screenWDp, screenHDp)
+                - Design.WINDOW_PAD_DP * 2;
+        for (int i = 0; i < buttons.size();
+                i += Design.FUNCTION_GRID_COLUMNS) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
+            LinearLayout.LayoutParams rowLp =
+                    new LinearLayout.LayoutParams(-2, -2);
+            rowLp.bottomMargin = host.dp(Design.WINDOW_GAP_DP);
+            row.setLayoutParams(rowLp);
+            int inRow = Math.min(Design.FUNCTION_GRID_COLUMNS,
+                    buttons.size() - i);
+            for (int j = i; j < i + inRow; j++) {
+                int cellW = ButtonStyle.cellWidthDp(cellDp,
+                        Appearance.buttonSizePercent,
+                        Appearance.buttonWidthPercent, innerW);
+                int cellH = ButtonStyle.cellHeightDp(cellDp,
+                        Appearance.buttonSizePercent,
+                        Appearance.buttonWidthPercent,
+                        Appearance.buttonHeightPercent);
+                LinearLayout.LayoutParams cell =
+                        new LinearLayout.LayoutParams(
+                                host.dp(cellW), host.dp(cellH));
+                if (j < i + inRow - 1) {
+                    cell.rightMargin = host.dp(Design.WINDOW_GAP_DP);
+                }
+                buttons.get(j).setLayoutParams(cell);
+                row.addView(buttons.get(j));
+            }
+            listBox.addView(row);
+        }
+    }
+
     /** Grade 2x2 rolável das opções: quadradinhos menores
      *  de cantos arredondados, nome abaixo do ícone
      *  expandido, duas fileiras visíveis e o resto
@@ -1191,7 +1287,8 @@ final class UiChrome {
         android.util.DisplayMetrics dm =
                 host.getResources().getDisplayMetrics();
         int screenWDp = Math.round(dm.widthPixels / dm.density);
-        int cell = Design.functionCellDp(screenWDp);
+        int screenHDp = Math.round(dm.heightPixels / dm.density);
+        int cell = Design.functionCellDp(screenWDp, screenHDp);
         android.widget.ScrollView scroll =
                 new ElasticScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
@@ -1209,53 +1306,26 @@ final class UiChrome {
         scroll.setClipChildren(false);
         scroll.setClipToPadding(false);
         scroll.addView(listBox);
-        for (int i = 0; i < items.length; i += Design.FUNCTION_GRID_COLUMNS) {
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(0);
-            row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            row.setClipChildren(false);
-            row.setClipToPadding(false);
-            LinearLayout.LayoutParams rowLp =
-                    new LinearLayout.LayoutParams(-2, -2);
-            rowLp.bottomMargin = host.dp(Design.WINDOW_GAP_DP);
-            row.setLayoutParams(rowLp);
-            for (int j = i; j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length); j++) {
-                final int which = j;
-                String label = items[j] == null ? ""
-                        : items[j].toString();
-                Button item = bigButton(host, label, false);
-                styleFunctionCell(host, item, label, false);
-                item.setOnClickListener(v -> {
-                    AlertDialog dialog = holder[0];
-                    if (listener != null) {
-                        listener.onClick(dialog, which);
-                    }
-                    if (dialog != null && dialog.isShowing()) {
-                        dialog.dismiss();
-                    }
-                });
-                // célula pela caixa + controles de tamanho/
-                // largura da loja, sem estourar a caixa pura
-                int innerW = Design.windowWidthDp(screenWDp)
-                        - Design.WINDOW_PAD_DP * 2;
-                int cellW = ButtonStyle.cellWidthDp(cell,
-                        Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent, innerW);
-                int cellH = ButtonStyle.cellHeightDp(cell,
-                        Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent,
-                        Appearance.buttonHeightPercent);
-                LinearLayout.LayoutParams cellLp =
-                        new LinearLayout.LayoutParams(
-                                host.dp(cellW), host.dp(cellH));
-                if (j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length) - 1) {
-                    cellLp.rightMargin = host.dp(Design.WINDOW_GAP_DP);
+        java.util.List<Button> buttons =
+                new java.util.ArrayList<>();
+        for (int i = 0; i < items.length; i++) {
+            final int which = i;
+            String label = items[i] == null ? ""
+                    : items[i].toString();
+            Button item = bigButton(host, label, false);
+            styleFunctionCell(host, item, label, false, cell);
+            item.setOnClickListener(v -> {
+                AlertDialog dialog = holder[0];
+                if (listener != null) {
+                    listener.onClick(dialog, which);
                 }
-                item.setLayoutParams(cellLp);
-                row.addView(item);
-            }
-            listBox.addView(row);
+                if (dialog != null && dialog.isShowing()) {
+                    dialog.dismiss();
+                }
+            });
+            buttons.add(item);
         }
+        addFunctionGrid(host, listBox, buttons, cell);
         return scroll;
     }
 
@@ -1384,9 +1454,9 @@ final class UiChrome {
      *  ativa um pouco clareada; borda clara fina e sombra
      *  suave desenham o limite do vidro. */
     static int lightenPopup(int base) {
-        float lum = ColorUtil.luminance(base);
-        return ColorUtil.blend(base, 0xFFFFFFFF,
-                lum < 0.5f ? 0.07f : 0.30f);
+        // regra pura unica no UiPalette (valores pinados
+        // em teste); aqui so a delegacao
+        return UiPalette.popupCardColor(base);
     }
 
     static int popupCardColor() {

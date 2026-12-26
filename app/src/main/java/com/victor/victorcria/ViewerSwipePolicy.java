@@ -10,10 +10,50 @@ package com.victor.victorcria;
 final class ViewerSwipePolicy {
     private ViewerSwipePolicy() { }
 
+    // valores pinados do deslize (teste trava cada um):
+    static final float RECOGNITION_CAP_DP = 6f;
+    static final float HORIZONTAL_RATIO = 0.85f;
+    static final float COMMIT_FRACTION = 0.16f;
+    static final float COMMIT_MIN_DP = 24f;
+    static final float COMMIT_VELOCITY_DP_S = 360f;
+    static final float CHROME_FADE_FRACTION = 0.22f;
+    static final long SETTLE_MIN_MS = 160L;
+    /** Segurar parado: tremida sub-pixel do dedo nao reaplica
+     *  deslocamento nem redesenha a pagina (era a imagem
+     *  "pirando" com o dedo parado, cada MOVE de ruido
+     *  invalidando as camadas de tela cheia). O deslocamento
+     *  continua calculado do total, entao passar do limiar
+     *  aplica o acumulado sem deriva nem atraso. */
+    static final float HOLD_DEADBAND_PX = 0.5f;
+
+    static boolean shouldApplyOffset(float shownPx, float offsetPx) {
+        return offsetPx == 0f
+                || Math.abs(offsetPx - shownPx) >= HOLD_DEADBAND_PX;
+    }
+
+    /** Recorte LOCAL da previa: so a faixa ja exposta pelo
+     *  deslize aparece; o resto fica recortado e o letterbox
+     *  das duas paginas mostra o backdrop ESTACIONARIO de
+     *  tras (fundo parado, sem faixa escura de veu dobrado
+     *  nem placa redesenhada a cada quadro). dx<0 (proxima,
+     *  a direita): faixa local [0, |dx|). dx>0 (anterior, a
+     *  esquerda): [largura-dx, largura). */
+    static int previewClipLeft(float dx, int direction, int widthPx) {
+        int w = Math.max(0, widthPx);
+        int exposed = Math.min(w, Math.round(Math.abs(dx)));
+        return direction < 0 ? w - exposed : 0;
+    }
+
+    static int previewClipRight(float dx, int direction, int widthPx) {
+        int w = Math.max(0, widthPx);
+        int exposed = Math.min(w, Math.round(Math.abs(dx)));
+        return direction < 0 ? w : exposed;
+    }
+
     /** Distância para reconhecer o deslize: cedo o bastante para
      *  pegar de primeira, sem roubar toque/pinça. */
     static float recognitionPx(float touchSlopPx, float density) {
-        float cap = 6f * Math.max(0.5f, density);
+        float cap = RECOGNITION_CAP_DP * Math.max(0.5f, density);
         return Math.max(4f, Math.min(Math.max(4f, touchSlopPx), cap));
     }
 
@@ -24,7 +64,7 @@ final class ViewerSwipePolicy {
     static boolean isHorizontalIntent(float totalDx, float totalDy,
                                       float recognitionPx) {
         return Math.abs(totalDx) > recognitionPx
-                && Math.abs(totalDx) >= Math.abs(totalDy) * 0.85f;
+                && Math.abs(totalDx) >= Math.abs(totalDy) * HORIZONTAL_RATIO;
     }
 
     /** Deslocamento exibido: 1:1 com o dedo depois do
@@ -43,9 +83,10 @@ final class ViewerSwipePolicy {
                                 int widthPx, float density) {
         if (widthPx <= 0 || offsetPx == 0f) return false;
         float d = Math.max(0.5f, density);
-        if (Math.abs(offsetPx) > widthPx * 0.16f) return true;
-        return Math.abs(offsetPx) > 24f * d
-                && Math.abs(velocityPxPerSec) > 360f * d
+        if (Math.abs(offsetPx) > widthPx * COMMIT_FRACTION) return true;
+        return Math.abs(offsetPx) > COMMIT_MIN_DP * d
+                && Math.abs(velocityPxPerSec)
+                        > COMMIT_VELOCITY_DP_S * d
                 && Math.signum(velocityPxPerSec)
                         == Math.signum(offsetPx);
     }
@@ -66,9 +107,10 @@ final class ViewerSwipePolicy {
         float speed = Math.abs(velocityPxPerSec);
         if (speed > 1f && remaining > 0f) {
             long byVelocity = Math.round(remaining / speed * 1000f);
-            duration = Math.min(duration, Math.max(160L, byVelocity));
+            duration = Math.min(duration,
+                    Math.max(SETTLE_MIN_MS, byVelocity));
         }
-        return Math.max(160L,
+        return Math.max(SETTLE_MIN_MS,
                 Math.min(Motion.IMAGE_BASE_MS, duration));
     }
 
@@ -80,7 +122,7 @@ final class ViewerSwipePolicy {
                 Math.abs(offsetPx) / (float) widthPx);
         long duration = Math.round(Motion.IMAGE_SOFT_BASE_MS
                 * Math.sqrt(Math.max(0.04f, fraction)));
-        return Math.max(160L,
+        return Math.max(SETTLE_MIN_MS,
                 Math.min(Motion.IMAGE_SOFT_BASE_MS, duration));
     }
 
@@ -103,7 +145,7 @@ final class ViewerSwipePolicy {
      *  com a imagem no deslize curto que retorna. */
     static float chromeAlpha(float dx, int widthPx) {
         if (widthPx <= 0) return 1f;
-        float p = Math.abs(dx) / (widthPx * 0.22f);
+        float p = Math.abs(dx) / (widthPx * CHROME_FADE_FRACTION);
         return Math.max(0f, Math.min(1f, 1f - p));
     }
 

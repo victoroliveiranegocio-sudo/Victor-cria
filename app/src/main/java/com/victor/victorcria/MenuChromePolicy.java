@@ -16,15 +16,7 @@ final class MenuChromePolicy {
         return viewerOpen ? DOTS_IMAGE : DOTS_TAB;
     }
 
-    /** Altura do popup enquadrada na tela, menor que ela:
-     *  margens cabem dentro da altura, sem cortar o cartao. */
-    static int popupFrameHeightDp(int screenHeightDp,
-            int topMarginDp, int bottomMarginDp) {
-        if (screenHeightDp <= 0) return 640;
-        int fit = screenHeightDp - Math.max(0, topMarginDp)
-                - Math.max(0, bottomMarginDp);
-        int wanted = Math.round(screenHeightDp * 0.88f);
-        return Math.max(240, Math.min(860,
-                Math.min(wanted, fit)));
-    }
+    // tamanho da janela 2x2 mora so no Design
+    // (windowWidthDp/windowHeightDp/functionCellDp,
+    // retrato e paisagem): sem segunda regra aqui.
 }

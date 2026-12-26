@@ -48,13 +48,41 @@ final class GlassDrawable extends Drawable {
     private static final java.util.LinkedHashMap<Long,
             android.graphics.Bitmap> CACHE =
             new java.util.LinkedHashMap<Long,
-                    android.graphics.Bitmap>(32, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(
-                        java.util.Map.Entry<Long,
-                                android.graphics.Bitmap> e) {
-                    return size() > 64;
-                }
-            };
+                    android.graphics.Bitmap>(32, 0.75f, true);
+    // teto em BYTES alem da contagem: 64 placas de 512x512
+    // seriam 64 MB teoricos (CacheLimits.GLASS_BYTES)
+    private static long cacheBytes = 0;
+
+    /** Pressao de memoria: solta as placas de vidro assadas. */
+    static void trimCache() {
+        synchronized (CACHE) {
+            CACHE.clear();
+            cacheBytes = 0;
+        }
+    }
+
+    private static void putCache(long key,
+                                 android.graphics.Bitmap bmp) {
+        synchronized (CACHE) {
+            android.graphics.Bitmap old = CACHE.put(key, bmp);
+            cacheBytes += Math.max(0, bmp.getByteCount())
+                    - (old == null ? 0
+                            : Math.max(0, old.getByteCount()));
+            java.util.Iterator<java.util.Map.Entry<Long,
+                    android.graphics.Bitmap>> it =
+                    CACHE.entrySet().iterator();
+            while ((cacheBytes > CacheLimits.GLASS_BYTES
+                    || CACHE.size() > 64)
+                    && CACHE.size() > 1 && it.hasNext()) {
+                java.util.Map.Entry<Long,
+                        android.graphics.Bitmap> e = it.next();
+                if (e.getKey() == key) continue;
+                cacheBytes -= Math.max(0,
+                        e.getValue().getByteCount());
+                it.remove(); // so solta a referencia
+            }
+        }
+    }
 
     GlassDrawable(int mode, float radiusPx, int base, int alphaScale,
                   boolean selected) {
@@ -98,7 +126,7 @@ final class GlassDrawable extends Drawable {
                     android.graphics.Bitmap.Config.ARGB_8888);
             drawContent(new Canvas(bmp), bakeW, bakeH,
                     radiusPx * bakeW / Math.max(1, b.width()));
-            synchronized (CACHE) { CACHE.put(key, bmp); }
+            putCache(key, bmp);
         }
         blit.setAlpha(alpha);
         canvas.drawBitmap(bmp, null, b, blit);

@@ -1031,7 +1031,7 @@ public class BoardView extends View {
         final float startTy = this.ty;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
         this.inertiaAnimator = animator;
-        animator.setDuration(Motion.duration(460L,
+        animator.setDuration(Motion.duration(Motion.BOARD_RECENTER_BASE_MS,
                 Motion.CAT_PRANCHETA));
         animator.setInterpolator(MotionCurves.OUT);
         animator.addUpdateListener(animation -> {

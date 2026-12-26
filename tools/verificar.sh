@@ -289,7 +289,7 @@ must "créditos das fontes" "SIL Open Font License" ../../../../../../../FONTES-
 # zoom do PDF: pinça contínua, detalhe acompanhando sem corte seco
 must "pinça por ID de dedo" "pinchId0" ZoomImageView.java
 must "pinça avisa a cada movimento (detalhe acompanha)" "detalhe do PDF acompanha a geometria" ZoomImageView.java
-must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture) gestureDetector" ZoomImageView.java
+must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture && !(swipeTracking" ZoomImageView.java
 must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
 must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
 must "PDF desliza dentro da faixa sem reinstalar" "slideWithinStrip(slot" ReaderController.java
@@ -620,7 +620,7 @@ must "gerado asset embutido" "icones-gerados/" GeneratedIconSets.java
 must "gerado 76 funcoes" "ICON_COUNT = 76" GeneratedIconSets.java
 must "gerado troca pelo modo" "setForMode" GeneratedIconSets.java
 must "gerado claro e branco frio" "UI_BRANCO_FRIO" GeneratedIconSets.java
-must "gerado entra no glifo" "generatedBitmapLocked" InstalledIconPacks.java
+must "gerado entra no glifo" "requestGenerated(set, key, cacheKey, pending)" InstalledIconPacks.java
 must "gerado cores preservadas" "preserveColors" InstalledIconPacks.java
 must "gerado valida manifesto" "gerado incompleto" InstalledIconPacks.java
 must "reserva canvas segue o modo" "GeneratedIconSets.setForMode" AppIcons.java
@@ -721,7 +721,7 @@ must "captura exclui so a splash" "captureBlurredExcluding" BlurUtil.java
 must "menu abaixo da splash" "addMenuOverlay" MainMenuViews.java
 must "menu abertura assentado" "menuSettledOnce" MainMenuViews.java
 must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
-must "splash recaptura capa foto" "Motion.delay(550L, Motion.CAT_TELAS)" SplashScreen.java
+must "splash recaptura capa foto" "Motion.SPLASH_RECAPTURE_DELAY_MS" SplashScreen.java
 must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
 must "abertura captura home vigente" "host.captureSplashBackdrop()" SplashScreen.java
 must "hub captura tela atual sem menu" "host.captureBlurredBackdrop()" SplashScreen.java
@@ -1282,7 +1282,7 @@ must "capa pasta recorte outline" "setClipToOutline" FolderAdapter.java
 must "vidro assado cache" "GlassDrawable" GlassDrawable.java
 check "sem estampa no UiChrome" "ThemeBackdrop" UiChrome.java
 must "vidro assado cache" "CACHE" GlassDrawable.java
-must "cache miniaturas folgado" "heapMb / 6" MainActivity.java
+must "cache miniaturas folgado" "thumbBytesForHeap(heapMb)" MainActivity.java
 must "raiz solida sem overdraw" "raiz so cor solida" MainActivity.java
 # cabecalho sem corte duro (2026-12-25): conteudo sob barra
 # fixa some em gradiente de transparencia real (DST_OUT so na
@@ -1344,7 +1344,7 @@ must "tile elegante vidro" "iconTileBg" UiChrome.java
 must "vidro borda clara fina" "GLASS_BORDER_DP" Design.java
 check "rodape hero sem caixa dura" "popupBg" SplashScreen.java
 must "rodape hero icones soltos" "footer.setBackground(null)" SplashScreen.java
-must "menu inferior botao estilo" "buttonBg" GlassNavBar.java
+must "menu inferior botao estilo" "UiChrome.stripesButton" GlassNavBar.java
 check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
 check "sem card data caixa dura" "vc-hero-recents" SplashScreen.java
 check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNavBar.java
@@ -1541,7 +1541,7 @@ must "grade baixa selecionadas" "pickerDownload" SocialBrowser.java
 must "download salva na pasta" "downloadWebImages" ImportController.java
 must "menu site acima mascote" "menu.setElevation(host.dp(20))" SocialBrowser.java
 must "download site acima mascote" "dl.setElevation(host.dp(20))" SocialBrowser.java
-must "stripes acima mascote miniplayer" "stripes.setElevation(host.dp(20))" GlassNavBar.java
+must "stripes acima mascote miniplayer" "Design.STRIPES_ELEVATION_DP" UiChrome.java
 must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
 must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
 must "funcoes grade 2x2" "addGrid2x2(host, listBox, actionButtons, cell)" MainMenuViews.java
@@ -1560,8 +1560,8 @@ must "nome abaixo do icone celula" "applyAppIconAboveLabel(host, item, label," U
 must "janela centrada submenu" "centeredWindowLp(host, screenWDp," MainMenuViews.java
 must "janela centrada escolha" "centeredWindowLp(host, screenWDp," MainMenuViews.java
 must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
-must "celula controles tamanho largura menu" "ButtonStyle.cellWidthDp(cellDp," MainMenuViews.java
-must "celula controles tamanho largura dialogo" "ButtonStyle.cellWidthDp(cell," UiChrome.java
+must "celula controles tamanho largura grade unica" "ButtonStyle.cellWidthDp(cellDp," UiChrome.java
+must "celula controles altura grade unica" "ButtonStyle.cellHeightDp(cellDp," UiChrome.java
 must "caixa pura sem sombreado" "PURE_SHEET" GlassDrawable.java
 must "tile caixa puro" "pureTileBg" UiChrome.java
 must "caixa sem elevacao submenu" "pura, sem sombreado por baixo" MainMenuViews.java
@@ -1637,11 +1637,29 @@ for dead in vc_dialog_enter.xml vc_dialog_exit.xml; do
   if [ -e "app/src/main/res/anim/$dead" ]; then echo "FALHOU: anim orfa voltou $dead"; FAIL=1; else echo "ok: anim orfa fora $dead"; fi
 done
 if [ -f app/src/main/res/anim/vc_trans_0_enter_s200.xml ] && [ -f app/src/main/res/anim/vc_trans_12_exit_s50.xml ]; then echo "ok: variantes velocidade dialogo"; else echo "FALHOU: variantes velocidade dialogo ausentes"; FAIL=1; fi
-must "deslize pagina opaca largura total" "pageSlab" ViewerViews.java
-must "deslize placa fundo travado atual" "slabOf(zoom, backdrop).setOffsetX(dx)" ViewerViews.java
-must "deslize placa fundo travado vizinha" "slabOf(preview, backdrop).setOffsetX(offset)" ViewerViews.java
-must "deslize fundo compensa translacao" "b.left - offsetX" ViewerViews.java
-check "deslize backdrop preso pagina" "LayerDrawable" ViewerViews.java
+# deslize segurar parado (video 2026-12-26): sem placa opaca
+# redesenhada por quadro (invalidateSelf nas camadas de tela
+# cheia = imagem pirando no hold + faixa escura de veu
+# dobrado); previa recortada a faixa exposta sobre o backdrop
+# estacionario, deadband sub-pixel, sem previa na ponta
+check "deslize sem placa redesenhada por quadro" "PageSlabDrawable" ViewerViews.java
+must "deslize previa recortada faixa exposta" "preview.setClipBounds(clip)" ViewerViews.java
+must "deslize recorte pela politica pura" "previewClipLeft" ViewerViews.java
+must "deslize sem previa sem vizinha" "host.canSwipe(1)" ViewerViews.java
+must "hold deadband sub-pixel" "shouldApplyOffset" ZoomImageView.java
+must "hold deadband na politica" "HOLD_DEADBAND_PX" ViewerSwipePolicy.java
+must "chrome cancela animador uma vez" "chromeAnimCancelled" ViewerController.java
+must "previa ponta sem bitmap velho" "ponta da lista: previa sem vizinha" ViewerController.java
+# otimizacao medida: tetos reais, trim por nivel, icones
+# gerados fora da UI, frost espacado na rolagem
+must "teto cache total real" "TOTAL_BYTES" CacheLimits.java
+must "trim por nivel real" "CacheLimits.trimTier(level)" MainActivity.java
+must "trim vidro assado" "GlassDrawable.trimCache()" MainActivity.java
+must "trim previas IA" "ThemeStore.trimAiPreviewCache()" MainActivity.java
+must "icones gerados decode fora UI" "requestGenerated" InstalledIconPacks.java
+must "icones gerados pre-carga fundo" "prewarmGeneratedAsync" Appearance.java
+must "frost espacado rolando" "frostMinIntervalMs" HeaderScreenLayout.java
+must "frost bucket rolagem" "scrollBucket" HeaderScreenLayout.java
 must "flushSave grava dirty sem pending" "if (dirty) return saveNowLocked" Store.java
 must "renderer webview nao derruba app" "onRenderProcessGone" SocialBrowser.java
 must "casinha glifo inicio" "return HOME" AppIcons.java
@@ -1650,7 +1668,69 @@ must "icones gerados cache dois conjuntos" "generatedPngsBySet" InstalledIconPac
 for dead in TabLabels.java StorePreviewLayoutTest.java ThemePresetsTest.java; do
   if [ -e "app/src/main/java/com/victor/victorcria/$dead" ] || [ -e "app/src/test/java/com/victor/victorcria/$dead" ]; then echo "FALHOU: morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
 done
-must "deslize backdrop na placa" "backdropBitmap);" ViewerController.java
+must "deslize backdrop estacionario" "addBackdrop" ViewerController.java
+# seguranca: backup com senha opcional (cifra de verdade, antigo
+# sem senha continua restaurando) + CI pinada por SHA
+must "backup senha AES-GCM" "AES/GCM/NoPadding" BackupCrypto.java
+must "backup senha PBKDF2 SHA256" "PBKDF2WithHmacSHA256" BackupCrypto.java
+must "backup senha iteracoes OWASP" "ITERATIONS = 600_000" BackupCrypto.java
+must "backup senha magic proprio" "VCBKENC" BackupCrypto.java
+must "backup senha quadro final amarrado" "só assim a flag" BackupCrypto.java
+must "export com senha valida antes de cifrar" "validateBackupZip(tmp);" BackupUtil.java
+must "import cifrado pede senha" "PasswordRequiredException" BackupUtil.java
+must "import decifra antes de validar" "BackupCrypto.decrypt(encIn, plainOut, password, plainCap)" BackupUtil.java
+must "restauracao pede senha e repete" "askRestorePassword" BackupRestore.java
+must "senha nova com confirmacao" "Repita a senha" BackupViews.java
+must "drive sobe cifrado opcional" "exportBackup(ctx, out, scope, leve, password)" DriveBackup.java
+check "backup sem senha guardada em prefs" "backup_password" BackupUtil.java
+check "senha nao vai em log" "Log\..*password" BackupCrypto.java
+if grep -E "uses: [^ ]+@" .github/workflows/build-apk.yml | grep -vqE "uses: [^ ]+@[0-9a-f]{40}( |$)"; then echo "FALHOU: action do CI sem pin por SHA"; FAIL=1; else echo "ok: actions do CI pinadas por SHA"; fi
+if [ -f SEGURANCA-ASSINATURA.md ]; then echo "ok: instrucoes copia segura da chave"; else echo "FALHOU: SEGURANCA-ASSINATURA.md ausente"; FAIL=1; fi
+if grep -q '^\*\.keystore$' .gitignore && grep -q '^\*\.jks$' .gitignore; then echo "ok: keystore fora do repo (gitignore)"; else echo "FALHOU: gitignore sem trava de keystore"; FAIL=1; fi
+# camadas/fonte unica/comportamento pinado (2026-12-26)
+must "popup paisagem fracao altura" "WINDOW_LANDSCAPE_HEIGHT_FRACTION = 0.92f" Design.java
+must "popup paisagem celula pela altura" "functionCellDp(int screenWidthDp," Design.java
+must "submenu janela paisagem" "MenuNavigation.windowWidthDp(screenWDp," MainMenuViews.java
+must "dialogo janela paisagem" "Design.windowWidthDp(screenWDp," UiChrome.java
+must "grade 2x2 unica" "addFunctionGrid" UiChrome.java
+must "submenu grade delega unica" "UiChrome.addFunctionGrid" MainMenuViews.java
+check "sem grade duplicada dialogo" "cellLp" UiChrome.java
+check "sem regra morta altura popup" "popupFrameHeightDp" MenuChromePolicy.java
+must "cor popup regra pura" "popupCardColor(int surface)" UiPalette.java
+must "cor popup delega pura" "UiPalette.popupCardColor(base)" UiChrome.java
+must "nome aba fonte unica" "static String tabName(int tab)" UiChrome.java
+must "submenu nome aba fonte unica" "UiChrome.tabName(host.tab)" MainMenuViews.java
+check "sem nomes aba duplicados cabecalho" "tabNames" UiChrome.java
+must "cabecalho zona titulo pinada" "HEADER_CONTENT_DP = 60" UiChrome.java
+must "listras fabrica unica" "static Button stripesButton" UiChrome.java
+must "listras aba fabrica unica" "UiChrome.stripesButton" GlassNavBar.java
+must "listras leitor fabrica unica" "UiChrome.stripesButton" ReaderController.java
+must "listras assinatura estilo loja" "Appearance.buttonStyle" GlassNavBar.java
+must "listras assinatura icone loja" "Appearance.buttonIconPercent" GlassNavBar.java
+must "loja respiro listras fonte unica" "Design.STRIPES_CLEARANCE_DP" ThemeStore.java
+check "ajuda sem feed antigo" "mesmo feed" TabsController.java
+check "ajuda sem dots antigo" "único ⋮" TabsController.java
+must "ajuda grade 3x3 atual" "grade 3x3 quadrada com uma brechinha" TabsController.java
+must "motion bases dialogo pinadas" "DIALOG_ENTER_BASE_MS = 560L" Motion.java
+must "deslize valores pinados" "COMMIT_FRACTION = 0.16f" ViewerSwipePolicy.java
+if grep -rnE 'Motion\.(duration|delay)\([0-9]' "$SRC" --include='*.java' | grep -v '/Motion.java:' >/dev/null; then echo "FALHOU: base de animacao literal fora do Motion"; FAIL=1; else echo "ok: sem base de animacao literal fora do Motion"; fi
+if grep -rnE 'setDuration\([0-9]|setStartDelay\([0-9]' "$SRC" --include='*.java' >/dev/null; then echo "FALHOU: duracao literal solta"; FAIL=1; else echo "ok: sem duracao literal solta"; fi
+python3 - <<'PYEOF'
+import pathlib, re, sys
+bad = []
+for f in sorted(pathlib.Path("app/src/main/res/anim").glob("*.xml")):
+    m = re.match(r"vc_trans_(\d+)_(enter|exit)(?:_s(\d+))?\.xml", f.name)
+    if not m:
+        bad.append(f.name); continue
+    base = 560 if m.group(2) == "enter" else 430
+    want = str(round(base * 100 / int(m.group(3) or 100)))
+    if set(re.findall(r'duration="(\d+)"', f.read_text())) != {want}:
+        bad.append(f.name)
+print("ok: dialogo XML nas bases do Motion" if not bad
+      else "FALHOU: dialogo XML fora das bases " + ",".join(bad))
+sys.exit(1 if bad else 0)
+PYEOF
+if [ $? -ne 0 ]; then FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

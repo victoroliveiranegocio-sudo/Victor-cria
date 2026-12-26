@@ -11,12 +11,11 @@ public final class MenuChromePolicyTest {
                 == MenuChromePolicy.DOTS_TAB, "sem imagem: aba");
         ok(MenuChromePolicy.dotsAction(true)
                 == MenuChromePolicy.DOTS_IMAGE, "com imagem: imagem");
-        ok(MenuChromePolicy.popupFrameHeightDp(800, 12, 12) < 800,
-                "popup menor que a tela");
-        ok(MenuChromePolicy.popupFrameHeightDp(800, 12, 12) > 600,
-                "popup aproveita a tela");
-        ok(MenuChromePolicy.popupFrameHeightDp(0, 0, 0) == 640,
-                "sem tela: padrao");
+        // tamanho da janela 2x2 e so do Design (retrato
+        // marcado e paisagem que cabe nas 2 fileiras)
+        ok(Design.windowHeightDp(393, 873) == 562
+                && Design.windowHeightDp(873, 393) == 362,
+                "janela retrato/paisagem fonte unica");
         System.out.println("MenuChromePolicyTest: " + checks
                 + " checagens ok");
     }

@@ -2,22 +2,16 @@ package com.victor.victorcria;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 /** Peças visuais do visualizador: fundo desfocado com véu, prévias
  *  da anterior/próxima e o listener de deslize entre imagens.
- *  Extraído da MainActivity sem mudar comportamento: o deslize só
- *  translada as prévias (camada de hardware), visibilidade só muda
- *  quando muda — era fonte da tremulação. */
+ *  O deslize só translada/recorta as prévias (camada de
+ *  hardware, sem redesenho por quadro) sobre o backdrop
+ *  estacionário; visibilidade só muda quando muda. */
 final class ViewerViews {
     private ViewerViews() { }
 
@@ -72,96 +66,15 @@ final class ViewerViews {
         void onSwipePage(int direction);
     }
 
-    /** Fundo opaco da pagina do deslize, com o padrao do
-     *  backdrop TRAVADO no espaco da tela. A placa anterior
-     *  carregava o backdrop preso a pagina: ao deslizar, o
-     *  fundo (faixas desfocadas do letterbox) se movia junto
-     *  com a imagem e a costura entre as placas aparecia no
-     *  meio da tela (video dele). Aqui a placa continua opaca
-     *  de largura total (vizinha nao vaza pelo letterbox, sem
-     *  vao entre paginas), mas desenha o backdrop deslocado
-     *  ao contrario da translacao da pagina: o fundo fica
-     *  parado, continuo atraves da costura, identico ao
-     *  backdrop estacionario de tras em qualquer dx. So a
-     *  imagem da pagina se move, 1:1 com o dedo. */
-    static final class PageSlabDrawable extends Drawable {
-        private final Bitmap backdrop;
-        private final Paint bitmapPaint = new Paint(
-                Paint.FILTER_BITMAP_FLAG);
-        private final Paint veilPaint = new Paint();
-        private float offsetX = 0f;
-
-        PageSlabDrawable(Bitmap backdrop) {
-            this.backdrop = backdrop;
-            veilPaint.setColor(0x66000000);
-        }
-
-        /** Translacao atual da pagina na tela; o padrao do
-         *  fundo compensa ao contrario e nao se move. */
-        void setOffsetX(float offsetX) {
-            if (this.offsetX == offsetX) return;
-            this.offsetX = offsetX;
-            invalidateSelf();
-        }
-
-        @Override public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (backdrop != null && !backdrop.isRecycled()) {
-                canvas.save();
-                canvas.clipRect(b);
-                // bitmap esticado sobre a tela inteira, nao
-                // sobre a pagina: origem local = -offsetX
-                RectF dst = new RectF(
-                        b.left - offsetX, b.top,
-                        b.left - offsetX + b.width(), b.bottom);
-                canvas.drawBitmap(backdrop, null, dst, bitmapPaint);
-                canvas.restore();
-            } else {
-                canvas.drawColor(0xFF000000);
-            }
-            canvas.drawRect(b, veilPaint);
-        }
-
-        @Override public void setAlpha(int alpha) {
-            bitmapPaint.setAlpha(alpha);
-            veilPaint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override public void setColorFilter(ColorFilter filter) {
-            bitmapPaint.setColorFilter(filter);
-            invalidateSelf();
-        }
-
-        @Override public int getOpacity() {
-            return PixelFormat.OPAQUE;
-        }
-    }
-
-    static PageSlabDrawable pageSlab(Bitmap backdrop) {
-        return new PageSlabDrawable(backdrop);
-    }
-
-    private static PageSlabDrawable slabOf(View view,
-                                           Bitmap backdrop) {
-        Drawable bg = view.getBackground();
-        if (bg instanceof PageSlabDrawable) {
-            return (PageSlabDrawable) bg;
-        }
-        PageSlabDrawable slab = pageSlab(backdrop);
-        view.setBackground(slab);
-        return slab;
-    }
-
     static ZoomImageView.OnSwipePageListener swipeListener(
             final ZoomImageView zoom, final ImageView prevPreview,
-            final ImageView nextPreview, final SwipeHost host,
-            final Bitmap backdrop) {
+            final ImageView nextPreview, final SwipeHost host) {
         return new ZoomImageView.OnSwipePageListener() {
             private ImageView shownPreview = null;
             @Override public boolean canSwipe(int direction) {
                 return host.canSwipe(direction);
             }
+            private final Rect clip = new Rect();
             private void hide(ImageView preview) {
                 // ja escondida: nao tocar em nada. Antes cada
                 // evento do dedo reaplicava alpha/translacao/
@@ -180,35 +93,45 @@ final class ViewerViews {
                 preview.setScaleX(1f);
                 preview.setScaleY(1f);
                 preview.setRotationY(0f);
+                preview.setClipBounds(null);
                 preview.setLayerType(View.LAYER_TYPE_NONE, null);
                 preview.setBackground(null);
             }
             private void show(ImageView preview, float dx,
                               int direction) {
                 // previa COLADA na atual (borda com borda, mesma
-                // velocidade 1:1), opaca e em identidade: antes
-                // ela entrava por fracao da largura com alpha/
-                // escala/rotação proprios atras da atual que
-                // encolhia, e a faixa dela vazava atraves da
-                // atual e pelos cantos (video dele). Colada, no
-                // fim do assentamento ela esta exatamente onde
-                // a nova atual nasce: troca sem salto nem faixa.
+                // velocidade 1:1) e RECORTADA a faixa ja exposta:
+                // o letterbox das duas paginas e transparente e
+                // mostra o backdrop+veu ESTACIONARIOS de tras —
+                // fundo parado de verdade, sem placa opaca com
+                // veu dobrado (faixa escura lateral) e sem
+                // redesenhar placa de tela cheia a cada quadro
+                // (a placa compensava o fundo com invalidateSelf
+                // por evento: as duas camadas de tela cheia eram
+                // redesenhadas no hold, imagem pirando e gesto
+                // pesado). Por quadro so mudam translationX e
+                // clipBounds, propriedades do compositor: a
+                // camada cacheada nao redesenha.
                 int width = Math.max(1, zoom.getWidth());
                 float offset = ViewerSwipePolicy
                         .previewOffset(dx, direction, width);
                 preview.setTranslationX(offset);
-                preview.setTranslationY(0f);
-                preview.setAlpha(1f);
-                preview.setScaleX(1f);
-                preview.setScaleY(1f);
-                preview.setRotationY(0f);
-                // placa opaca com fundo travado na tela:
-                // offset compensa a translacao da previa
-                slabOf(preview, backdrop).setOffsetX(offset);
+                int h = Math.max(1, preview.getHeight());
+                clip.set(ViewerSwipePolicy.previewClipLeft(
+                                dx, direction, width), 0,
+                        ViewerSwipePolicy.previewClipRight(
+                                dx, direction, width), h);
+                preview.setClipBounds(clip);
                 if (shownPreview != preview) {
-                    // camada so na virada para visivel, nao a
-                    // cada evento do dedo
+                    // identidade/camada so na virada para visivel,
+                    // nao a cada evento do dedo
                     shownPreview = preview;
+                    preview.setTranslationY(0f);
+                    preview.setAlpha(1f);
+                    preview.setScaleX(1f);
+                    preview.setScaleY(1f);
+                    preview.setRotationY(0f);
+                    preview.setBackground(null);
                     preview.setLayerType(
                             View.LAYER_TYPE_HARDWARE, null);
                     preview.setVisibility(0);
@@ -216,26 +139,27 @@ final class ViewerViews {
             }
             @Override public void onSwipeProgress(float dx) {
                 int width = zoom.getWidth();
-                // placa opaca na atual so durante o deslize:
-                // em repouso o letterbox mostra o backdrop da
-                // tela; deslizando, a placa (mesmo backdrop+veu)
-                // cobre a largura toda e nada vaza pelo lado
-                if (dx == 0f) {
-                    if (zoom.getBackground() != null) {
-                        zoom.setBackground(null);
-                    }
-                } else {
-                    slabOf(zoom, backdrop).setOffsetX(dx);
+                // sem placa na atual: letterbox transparente
+                // sobre o backdrop estacionario, deslizando ou
+                // parado (fundo nao se move nem escurece)
+                if (zoom.getBackground() != null) {
+                    zoom.setBackground(null);
                 }
+                // sem vizinha nessa direcao (ponta da lista,
+                // resistencia elastica) nenhuma previa aparece:
+                // antes a previa sem bitmap/velha virava faixa
+                // escura lateral ao arrastar e segurar na ponta
                 if (width == 0 || dx == 0f) {
                     hide(prevPreview);
                     hide(nextPreview);
                 } else if (dx < 0) {
                     hide(prevPreview);
-                    show(nextPreview, dx, 1);
+                    if (host.canSwipe(1)) show(nextPreview, dx, 1);
+                    else hide(nextPreview);
                 } else {
                     hide(nextPreview);
-                    show(prevPreview, dx, -1);
+                    if (host.canSwipe(-1)) show(prevPreview, dx, -1);
+                    else hide(prevPreview);
                 }
             }
             @Override public void onSwipePage(int direction) {

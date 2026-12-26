@@ -66,7 +66,7 @@ final class InstalledIconPacks {
     /** Cache de bitmaps com teto LRU em bytes: muitos pacotes não
      *  retêm ícones para sempre. Evictar só solta a referência,
      *  nunca recicla bitmap que um drawable ainda pode usar. */
-    static final long BITMAP_CACHE_MAX_BYTES = 24L * 1024 * 1024;
+    static final long BITMAP_CACHE_MAX_BYTES = CacheLimits.ICON_BYTES;
     private static final int SMALL_CACHE_MAX = 512;
     private static final Map<String, Bitmap> bitmapCache =
             new java.util.LinkedHashMap<>(64, 0.75f, true);
@@ -87,6 +87,42 @@ final class InstalledIconPacks {
             generatedPngsBySet = new HashMap<>();
     private static final Set<String> generatedFailedSets =
             new java.util.LinkedHashSet<>();
+    // Decode do conjunto gerado FORA da UI: antes o primeiro
+    // icone pagava asset de 2,5-3,7 MB + base64 + unzip de
+    // 76 PNGs + decode/validacao, tudo sincronizado na thread
+    // principal (e cada icone novo decodificava na UI). Agora
+    // um fio unico carrega o mapa e decodifica sob demanda; o
+    // drawable nasce com o glifo em Canvas e troca pelo PNG
+    // via invalidateSelf quando chega — sem re-render.
+    private static final java.util.concurrent.ExecutorService
+            generatedPool = java.util.concurrent.Executors
+                    .newSingleThreadExecutor(r -> {
+                        Thread t = new Thread(r, "icones-gerados");
+                        t.setPriority(Thread.NORM_PRIORITY - 2);
+                        t.setDaemon(true);
+                        return t;
+                    });
+    // lazy: inicializar Handler no <clinit> quebrava a
+    // auditoria JVM (stub do android.jar) e nao precisa
+    // existir antes do primeiro decode
+    private static volatile android.os.Handler mainHandler;
+
+    private static android.os.Handler mainHandler() {
+        android.os.Handler h = mainHandler;
+        if (h == null) {
+            h = new android.os.Handler(
+                    android.os.Looper.getMainLooper());
+            mainHandler = h;
+        }
+        return h;
+    }
+    private static final Map<String,
+            java.util.List<java.lang.ref.WeakReference<
+                    PackIconDrawable>>> generatedWaiting =
+            new HashMap<>();
+    private static final Set<String> generatedPrewarmed =
+            new HashSet<>();
+    private static volatile int cacheGeneration = 0;
 
     private static synchronized void putBitmap(String key, Bitmap bmp) {
         Bitmap old = bitmapCache.put(key, bmp);
@@ -145,6 +181,37 @@ final class InstalledIconPacks {
         avgCache.clear();
         detailCache.clear();
         generatedPngsBySet.clear();
+        generatedPrewarmed.clear();
+        // decode em curso entrega ao drawable visivel mas
+        // nao repovoa o cache que a pressao mandou soltar
+        cacheGeneration++;
+    }
+
+    /** Pre-carrega o mapa de PNGs do conjunto do modo ativo
+     *  em segundo plano (sem pacote do usuario aplicado):
+     *  o primeiro icone da tela nao paga asset+base64+unzip. */
+    static void prewarmGeneratedAsync() {
+        if (appContext == null
+                || (Appearance.installedIconPackId != null
+                        && !Appearance.installedIconPackId
+                                .isEmpty())) {
+            return;
+        }
+        int index = GeneratedIconSets.setForMode(
+                Appearance.themeSource, Appearance.uiMode,
+                Ui.LIGHT);
+        GeneratedIconSets.Set set = GeneratedIconSets.set(index);
+        if (set == null) return;
+        synchronized (InstalledIconPacks.class) {
+            if (!generatedPrewarmed.add(set.id)
+                    || generatedFailedSets.contains(set.id)
+                    || generatedPngsBySet.containsKey(set.id)) {
+                return;
+            }
+        }
+        try {
+            generatedPool.execute(() -> loadGeneratedPngs(set));
+        } catch (RuntimeException ignored) { }
     }
 
     static void rememberContext(Context ctx) {
@@ -1878,47 +1945,94 @@ final class InstalledIconPacks {
             if (bmp == null) {
                 // sem pacote aplicado, pacote sumido ou glifo que
                 // o pacote nao traz: pre-instalado gerado do modo
-                bmp = generatedBitmapLocked(key);
-                preserveColors = bmp != null;
+                GeneratedIconSets.Set set = GeneratedIconSets.set(
+                        GeneratedIconSets.setForMode(
+                                Appearance.themeSource,
+                                Appearance.uiMode, Ui.LIGHT));
+                if (set == null
+                        || generatedFailedSets.contains(set.id)) {
+                    return null;
+                }
+                String cacheKey = "gerado:" + set.id + "/" + key;
+                if (failedCache.contains(cacheKey)) return null;
+                Bitmap cached = bitmapCache.get(cacheKey);
+                if (cached != null && !cached.isRecycled()) {
+                    bmp = cached;
+                    preserveColors = true;
+                } else {
+                    // decode fora da UI: drawable com fallback
+                    // em Canvas troca pelo PNG quando chegar
+                    PackIconDrawable pending = new PackIconDrawable(
+                            null, 0, bg, true, true, glyph);
+                    pending.setBounds(0, 0, sizePx, sizePx);
+                    requestGenerated(set, key, cacheKey, pending);
+                    return pending;
+                }
             }
-            if (bmp == null) return null;
         }
         PackIconDrawable d = new PackIconDrawable(bmp, avg, bg,
-                colorDetail, preserveColors);
+                colorDetail, preserveColors, glyph);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;
     }
 
-    /** Bitmap do conjunto gerado do modo ativo, ou null para o
-     *  desenho em Canvas. Cores preservadas (preserveColors no
-     *  drawable): o Suave e squircle branco frio pensado para o
-     *  fundo claro e o Neon e contorno pensado para o escuro —
-     *  o resgate de legibilidade do pacote do usuario
-     *  escureceria o squircle e lavaria o halo. */
-    private static Bitmap generatedBitmapLocked(String key) {
-        int index = GeneratedIconSets.setForMode(
-                Appearance.themeSource, Appearance.uiMode, Ui.LIGHT);
-        GeneratedIconSets.Set set = GeneratedIconSets.set(index);
-        if (set == null || generatedFailedSets.contains(set.id)) {
-            return null;
+    /** Enfileira o decode de um icone gerado (dedupe por
+     *  chave: quem pede depois entra na mesma espera). */
+    private static void requestGenerated(
+            GeneratedIconSets.Set set, String key,
+            String cacheKey, PackIconDrawable drawable) {
+        final int generation = cacheGeneration;
+        synchronized (InstalledIconPacks.class) {
+            java.util.List<java.lang.ref.WeakReference<
+                    PackIconDrawable>> waiting =
+                    generatedWaiting.get(cacheKey);
+            if (waiting != null) {
+                waiting.add(new java.lang.ref.WeakReference<>(
+                        drawable));
+                return;
+            }
+            waiting = new ArrayList<>();
+            waiting.add(new java.lang.ref.WeakReference<>(drawable));
+            generatedWaiting.put(cacheKey, waiting);
         }
-        String cacheKey = "gerado:" + set.id + "/" + key;
-        if (failedCache.contains(cacheKey)) return null;
-        Bitmap bmp = bitmapCache.get(cacheKey);
-        if (bmp != null && !bmp.isRecycled()) return bmp;
-        Map<String, byte[]> pngs = generatedPngsLocked(set);
-        byte[] png = pngs == null ? null : pngs.get(key);
-        if (png == null) {
-            addFailed(cacheKey);
-            return null;
+        try {
+            generatedPool.execute(() -> {
+                Bitmap bmp = null;
+                Map<String, byte[]> pngs = loadGeneratedPngs(set);
+                byte[] png = pngs == null ? null : pngs.get(key);
+                if (png != null) {
+                    bmp = decodeIconBytes(png);
+                    if (bmp != null && !generatedPixelsOk(bmp)) {
+                        bmp.recycle();
+                        bmp = null;
+                    }
+                }
+                java.util.List<java.lang.ref.WeakReference<
+                        PackIconDrawable>> waiting;
+                synchronized (InstalledIconPacks.class) {
+                    waiting = generatedWaiting.remove(cacheKey);
+                    if (bmp != null
+                            && generation == cacheGeneration) {
+                        putBitmap(cacheKey, bmp);
+                    } else if (bmp == null) {
+                        addFailed(cacheKey);
+                    }
+                }
+                if (bmp == null || waiting == null) return;
+                final Bitmap ready = bmp;
+                mainHandler().post(() -> {
+                    for (java.lang.ref.WeakReference<
+                            PackIconDrawable> ref : waiting) {
+                        PackIconDrawable d = ref.get();
+                        if (d != null) d.setBitmap(ready);
+                    }
+                });
+            });
+        } catch (RuntimeException e) {
+            synchronized (InstalledIconPacks.class) {
+                generatedWaiting.remove(cacheKey);
+            }
         }
-        bmp = decodeIconBytes(png);
-        if (bmp == null || !generatedPixelsOk(bmp)) {
-            addFailed(cacheKey);
-            return null;
-        }
-        putBitmap(cacheKey, bmp);
-        return bmp;
     }
 
     /** PNGs do asset gerado (base64 -> .vcicones validado pelo
@@ -1926,10 +2040,16 @@ final class InstalledIconPacks {
      *  192x192 dentro dos tetos). Os dois conjuntos ficam
      *  em cache; conjunto ilegivel fica marcado e nao e relido
      *  a cada icone. */
-    private static Map<String, byte[]> generatedPngsLocked(
+    private static Map<String, byte[]> loadGeneratedPngs(
             GeneratedIconSets.Set set) {
-        Map<String, byte[]> cached = generatedPngsBySet.get(set.id);
-        if (cached != null) return cached;
+        synchronized (InstalledIconPacks.class) {
+            Map<String, byte[]> cached =
+                    generatedPngsBySet.get(set.id);
+            if (cached != null) return cached;
+            if (generatedFailedSets.contains(set.id)) return null;
+        }
+        // leitura/base64/unzip/validacao SEM segurar a trava
+        // da classe (a UI nao espera atras do unzip)
         try {
             byte[] zipBytes;
             try (InputStream in = appContext.getAssets()
@@ -2000,11 +2120,15 @@ final class InstalledIconPacks {
                             "gerado sem a funcao " + e.key);
                 }
             }
-            generatedPngsBySet.put(set.id, pngs);
+            synchronized (InstalledIconPacks.class) {
+                generatedPngsBySet.put(set.id, pngs);
+            }
             return pngs;
         } catch (Exception | OutOfMemoryError e) {
-            generatedFailedSets.add(set.id);
-            generatedPngsBySet.remove(set.id);
+            synchronized (InstalledIconPacks.class) {
+                generatedFailedSets.add(set.id);
+                generatedPngsBySet.remove(set.id);
+            }
             return null;
         }
     }
@@ -2068,7 +2192,8 @@ final class InstalledIconPacks {
      *  (tinge pela forma/alpha quando sumiria) e respeito aos estilos
      *  monocromáticos da loja. Nunca desenha caixinha atrás. */
     private static final class PackIconDrawable extends Drawable {
-        private final Bitmap bitmap;
+        private volatile Bitmap bitmap;
+        private final int glyph;
         private final int avgColor;
         private final int bg;
         private final boolean colorDetail;
@@ -2081,24 +2206,44 @@ final class InstalledIconPacks {
         private ColorFilter filter;
 
         PackIconDrawable(Bitmap bitmap, int avgColor, int bg,
-                         boolean colorDetail, boolean preserveColors) {
+                         boolean colorDetail, boolean preserveColors,
+                         int glyph) {
             this.bitmap = bitmap;
             this.avgColor = avgColor;
             this.bg = bg;
             this.colorDetail = colorDetail;
             this.preserveColors = preserveColors;
+            this.glyph = glyph;
+        }
+
+        /** PNG gerado chegou do decode fora da UI: troca o
+         *  fallback em Canvas sem reconstruir a tela. */
+        void setBitmap(Bitmap bmp) {
+            bitmap = bmp;
+            invalidateSelf();
         }
 
         @Override
         public void draw(Canvas canvas) {
             Rect b = getBounds();
             int s = Math.min(b.width(), b.height());
-            if (s <= 0 || bitmap.isRecycled()) return;
+            if (s <= 0) return;
             int x = b.left + (b.width() - s) / 2;
             int y = b.top + (b.height() - s) / 2;
+            Bitmap bmp = bitmap;
+            if (bmp == null || bmp.isRecycled()) {
+                // aguardando decode fora da UI: glifo desenhado
+                // do modo no lugar, nunca icone invisivel
+                int save = canvas.save();
+                canvas.translate(x, y);
+                AppIcons.drawBuiltIn(canvas, glyph, s, alpha,
+                        bg != 0 ? bg : AppIcons.effectiveBg());
+                canvas.restoreToCount(save);
+                return;
+            }
             paint.setAlpha(alpha);
             paint.setColorFilter(filter != null ? filter : tintFilter());
-            canvas.drawBitmap(bitmap, null,
+            canvas.drawBitmap(bmp, null,
                     new Rect(x, y, x + s, y + s), paint);
         }
 

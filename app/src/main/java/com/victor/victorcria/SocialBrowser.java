@@ -2392,7 +2392,7 @@ final class SocialBrowser {
     static void denseIndicatorFade(MainActivity host) {
         TextView textView = host.denseIndicator;
         if (textView != null) {
-            textView.animate().alpha(0.0f).setDuration(Motion.duration(440L, Motion.CAT_JANELAS)).withEndAction(new Runnable() {
+            textView.animate().alpha(0.0f).setDuration(Motion.duration(Motion.WINDOW_FADE_BASE_MS, Motion.CAT_JANELAS)).withEndAction(new Runnable() {
                 @Override // java.lang.Runnable
                 public final void run() {
                     denseIndicatorGone(host);

@@ -387,7 +387,17 @@ final class ViewerController {
         // imediatas ganham a vista da previa; segundas so cache
         for (int direction = -1; direction <= 1; direction += 2) {
             int target = index + direction;
-            if (target < 0 || target >= list.size()) continue;
+            if (target < 0 || target >= list.size()) {
+                // ponta da lista: previa sem vizinha nao guarda
+                // bitmap velho (arrastar na ponta revelava a
+                // imagem errada como faixa lateral)
+                ImageView stale = direction < 0
+                        ? prevPreview : nextPreview;
+                if (stale.getDrawable() != null) {
+                    stale.setImageBitmap(null);
+                }
+                continue;
+            }
             ImageRef ref = list.get(target);
             keep.add(previewKey(ref.item));
             Bitmap cached = previewCache.get(previewKey(ref.item));
@@ -531,34 +541,45 @@ final class ViewerController {
                     @Override public void onSwipePage(int direction) {
                         swipeTo(direction);
                     }
-                }, backdropBitmap);
+                });
         zoomImageView.setOnSwipePageListener(
                 new ZoomImageView.OnSwipePageListener() {
                     @Override public boolean canSwipe(int direction) {
                         return pageListener.canSwipe(direction);
                     }
+                    private float lastChromeAlpha = Float.NaN;
+                    private boolean chromeAnimCancelled = false;
                     @Override public void onSwipeProgress(float dx) {
                         pageListener.onSwipeProgress(dx);
                         // chrome no mesmo quadro do deslize:
                         // titulo/dica/progresso somem cedo em vez
-                        // de vazar sobre a imagem vizinha
+                        // de vazar sobre a imagem vizinha. Cancelar
+                        // animador e reaplicar alpha a CADA evento
+                        // era trabalho por quadro no hold: cancela
+                        // uma vez ao sair do repouso e so reaplica
+                        // quando o alpha muda de verdade.
                         float alpha = ViewerSwipePolicy.chromeAlpha(
                                 dx, zoomImageView.getWidth());
-                        if (topBar != null) {
-                            if (dx != 0f) topBar.animate().cancel();
-                            topBar.setAlpha(alpha);
+                        if (dx == 0f) chromeAnimCancelled = false;
+                        else if (!chromeAnimCancelled) {
+                            chromeAnimCancelled = true;
+                            if (topBar != null) {
+                                topBar.animate().cancel();
+                            }
+                            if (hint != null) hint.animate().cancel();
+                            if (dotsButton != null) {
+                                dotsButton.animate().cancel();
+                            }
                         }
-                        if (hint != null) {
-                            if (dx != 0f) hint.animate().cancel();
-                            hint.setAlpha(alpha);
-                        }
+                        if (Math.abs(alpha - lastChromeAlpha) < 0.004f
+                                && dx != 0f) return;
+                        lastChromeAlpha = alpha;
+                        if (topBar != null) topBar.setAlpha(alpha);
+                        if (hint != null) hint.setAlpha(alpha);
                         if (progressView != null) {
                             progressView.setAlpha(alpha);
                         }
                         if (dotsButton != null) {
-                            if (dx != 0f) {
-                                dotsButton.animate().cancel();
-                            }
                             dotsButton.setAlpha(alpha);
                         }
                     }

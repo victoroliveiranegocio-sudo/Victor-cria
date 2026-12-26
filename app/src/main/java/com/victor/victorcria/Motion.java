@@ -104,6 +104,38 @@ final class Motion {
     static final long IMAGE_BASE_MS = 780L;
     static final long IMAGE_SOFT_BASE_MS = 640L;
 
+    // bases nomeadas de todo o resto do app: nenhum
+    // chamador inventa numero (trava barra literal em
+    // Motion.duration/delay fora daqui). Valores sao os
+    // de sempre a 1x; mudar ritmo e mudar aqui, uma vez.
+    static final long PRESS_BASE_MS = 180L; // toque afunda
+    static final long TOGGLE_CANCEL_BASE_MS = 260L;
+    static final long TOGGLE_RELEASE_BASE_MS = 300L;
+    static final long WINDOW_SMALL_BASE_MS = 320L; // mini player, previa reordenar
+    static final long WINDOW_FADE_BASE_MS = 440L; // indicador some
+    static final long ELASTIC_BASE_MS = 560L; // retorno elastico
+    static final long MENU_STAY_DELAY_MS = 180L;
+    static final long AFTER_SPLASH_DELAY_MS = 450L;
+    static final long SPLASH_RECAPTURE_DELAY_MS = 550L;
+    static final long SPLASH_LAYOUT_WAIT_MS = 140L;
+    static final long SPLASH_RETRY_MS = 60L;
+    static final long NOTES_LAYER_CLEAR_MS = 340L;
+    static final long NOTES_FOCUS_DELAY_MS = 260L;
+    static final long IMAGE_ZOOM_BASE_MS = 420L; // toque duplo
+    static final long BOARD_ROTATE_BASE_MS = 440L;
+    static final long BOARD_RECENTER_BASE_MS = 460L;
+    static final long MASCOT_STAGGER_DELAY_MS = 100L;
+    static final long MASCOT_ENTER_BASE_MS = 340L;
+    static final long MASCOT_ENTER_STEP_MS = 90L;
+    static final long MASCOT_IDLE_Y_MS = 2125L;
+    static final long MASCOT_IDLE_ROT_MS = 2875L;
+    static final long MASCOT_IDLE_DELAY_MS = 600L;
+    /** Janela de dialogo (XML vc_trans_*): bases a 1x;
+     *  variantes _s50.._s200 sao round(base*100/velocidade),
+     *  conferidas na trava contra estes valores. */
+    static final long DIALOG_ENTER_BASE_MS = 560L;
+    static final long DIALOG_EXIT_BASE_MS = 430L;
+
     /** Duração efetiva na velocidade geral (caminhos sem
      *  categoria própria: mascote, retorno elástico, toque). */
     static long duration(long baseMs) {

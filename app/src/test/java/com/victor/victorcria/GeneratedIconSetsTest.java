@@ -83,8 +83,10 @@ public final class GeneratedIconSetsTest {
         String packs = new String(Files.readAllBytes(new File(root,
                 src + "InstalledIconPacks.java").toPath()),
                 StandardCharsets.UTF_8);
-        check(packs.contains("generatedBitmapLocked"),
-                "gerado entra no desenho do glifo");
+        check(packs.contains("requestGenerated"),
+                "gerado entra no desenho do glifo (decode fora da UI)");
+        check(packs.contains("prewarmGeneratedAsync"),
+                "gerado pre-carregado em segundo plano");
         check(packs.contains("preserveColors"),
                 "gerado sem resgate que apaga o desenho");
         check(!packs.contains("startsWith(\"Cartoon\")"),

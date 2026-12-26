@@ -84,6 +84,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/UpdateCheckPolicy.java \
   app/src/test/java/com/victor/victorcria/MenuMotionUpdateTest.java \
   app/src/main/java/com/victor/victorcria/FrostedGlass.java \
+  app/src/main/java/com/victor/victorcria/CacheLimits.java \
+  app/src/test/java/com/victor/victorcria/CacheLimitsTest.java \
   app/src/main/java/com/victor/victorcria/StartScreenPolicy.java \
   app/src/test/java/com/victor/victorcria/StartScreenPolicyTest.java \
   app/src/main/java/com/victor/victorcria/CoverFadePolicy.java \
@@ -92,6 +94,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/VictorGradients.java \
   app/src/main/java/com/victor/victorcria/UiPalette.java \
   app/src/test/java/com/victor/victorcria/UiPaletteTest.java \
+  app/src/main/java/com/victor/victorcria/BackupCrypto.java \
+  app/src/test/java/com/victor/victorcria/BackupCryptoTest.java \
   app/src/test/java/com/victor/victorcria/AuditNavMediaTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AdBlockTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.OrderUtilTest
@@ -129,9 +133,11 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardLayersTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AuditNavMediaTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FrostedGlassTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.CacheLimitsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.StartScreenPolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.CoverFadePolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.UiPaletteTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BackupCryptoTest
 # testes do lote final: fontes embutidas (JVM pura), FileUtil e
 # RetainedScreen (precisam de android.jar no classpath p/ compilar)
 AJAR=""

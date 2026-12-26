@@ -412,7 +412,7 @@ final class MainMenuViews {
             if (key != null && !key.equals(host.navKeyNow())) {
                 closeMainMenuAnimated(host, null);
             }
-        }, Motion.delay(180L, Motion.CAT_JANELAS));
+        }, Motion.delay(Motion.MENU_STAY_DELAY_MS, Motion.CAT_JANELAS));
     }
 
     private static void disableClicks(View v) {
@@ -538,50 +538,9 @@ final class MainMenuViews {
             LinearLayout listBox,
             java.util.List<? extends View> buttons,
             int cellDp) {
-        // grade encaixada no centro da caixa pura
-        listBox.setGravity(android.view.Gravity.CENTER);
-        listBox.setClipChildren(false);
-        listBox.setClipToPadding(false);
-        for (int i = 0; i < buttons.size();
-                i += Design.FUNCTION_GRID_COLUMNS) {
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(0);
-            row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            row.setClipChildren(false);
-            row.setClipToPadding(false);
-            LinearLayout.LayoutParams rowLp =
-                    new LinearLayout.LayoutParams(-2, -2);
-            rowLp.bottomMargin = host.dp(Design.WINDOW_GAP_DP);
-            row.setLayoutParams(rowLp);
-            int inRow = Math.min(Design.FUNCTION_GRID_COLUMNS,
-                    buttons.size() - i);
-            for (int j = i; j < i + inRow; j++) {
-                // controles de tamanho/largura da loja sem
-                // estourar a caixa de menus pura (87% da tela)
-                int screenWDp = Math.round(host.getResources()
-                        .getDisplayMetrics().widthPixels
-                        / host.getResources()
-                                .getDisplayMetrics().density);
-                int innerW = Design.windowWidthDp(screenWDp)
-                        - Design.WINDOW_PAD_DP * 2;
-                int cellW = ButtonStyle.cellWidthDp(cellDp,
-                        Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent, innerW);
-                int cellH = ButtonStyle.cellHeightDp(cellDp,
-                        Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent,
-                        Appearance.buttonHeightPercent);
-                LinearLayout.LayoutParams cell =
-                        new LinearLayout.LayoutParams(
-                                host.dp(cellW), host.dp(cellH));
-                if (j < i + inRow - 1) {
-                    cell.rightMargin = host.dp(Design.WINDOW_GAP_DP);
-                }
-                buttons.get(j).setLayoutParams(cell);
-                row.addView(buttons.get(j));
-            }
-            listBox.addView(row);
-        }
+        // grade unica do UiChrome (submenu, escolha e
+        // dialogo): sem laco duplicado p/ divergir
+        UiChrome.addFunctionGrid(host, listBox, buttons, cellDp);
     }
 
     /** Caixa de menus das abas: tamanho da marcação
@@ -591,7 +550,8 @@ final class MainMenuViews {
             MainActivity host, int screenWDp, int screenHDp,
             int itemCount, int headerDp, int footerDp) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                host.dp(MenuNavigation.windowWidthDp(screenWDp)),
+                host.dp(MenuNavigation.windowWidthDp(screenWDp,
+                        screenHDp)),
                 host.dp(MenuNavigation.windowHeightDp(
                         screenWDp, screenHDp, itemCount,
                         headerDp, footerDp)),
@@ -660,7 +620,8 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int cell = MenuNavigation.functionCellDp(screenWDp);
+        int cell = MenuNavigation.functionCellDp(screenWDp,
+                screenHDp);
         java.util.List<Button> optionButtons =
                 new java.util.ArrayList<>();
         for (int i = 0; i < action.options.length; i++) {
@@ -669,7 +630,8 @@ final class MainMenuViews {
             String label = (selected ? "✓ " : "")
                     + action.options[i];
             Button item = host.bigButton(label, selected);
-            UiChrome.styleFunctionCell(host, item, label, selected);
+            UiChrome.styleFunctionCell(host, item, label, selected,
+                    cell);
             item.setOnClickListener(v -> closeMainMenuAnimated(host,
                     () -> action.pick.accept(index)));
             optionButtons.add(item);
@@ -724,10 +686,7 @@ final class MainMenuViews {
         if (host.tab == 2 && host.boardOpen && host.currentBoard != null) {
             return host.currentBoard.name;
         }
-        String[] names = {"Imagens", "Pastas", "Prancheta", "Livros", "Aulas", "Cores",
-                "Perfil", "Inspiração", "Ajuda", "Histórico de links", "Backup",
-                "Loja de temas"};
-        return (host.tab >= 0 && host.tab < names.length) ? names[host.tab] : "VICTOR CRIA";
+        return UiChrome.tabName(host.tab);
     }
 
     /** Tocar numa aba do menu/painel: troca
@@ -1037,15 +996,16 @@ final class MainMenuViews {
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
-                        BackupViews.showScopeDialog(host, "Exportar backup", (scope, leve) -> {
+                        BackupViews.showScopeDialog(host, "Exportar backup", (scope, leve, password) -> {
                             host.pendingExportScope = scope;
                             host.pendingExportLeve = leve;
+                            host.pendingExportPassword = password;
                             android.content.Intent intent = new android.content.Intent(
                                     android.content.Intent.ACTION_CREATE_DOCUMENT);
                             intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
                             intent.setType("application/zip");
                             intent.putExtra(android.content.Intent.EXTRA_TITLE,
-                                    BackupUtil.fileNameFor(scope, leve));
+                                    BackupUtil.fileNameFor(scope, leve, password != null));
                             host.startActivityForResult(intent, MainActivity.REQ_EXPORT_BACKUP);
                         })));
                 a.add(MenuAction.stay("⬇  Importar backup e restaurar", false, () -> {
@@ -1196,7 +1156,8 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         // janela padrão: painel único centrado flutuando
         // com folga, quadradinhos menores, resto rolando
-        int cell = MenuNavigation.functionCellDp(screenWDp);
+        int cell = MenuNavigation.functionCellDp(screenWDp,
+                screenHDp);
         int actionCount = contextualActions(host).size();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
@@ -1309,7 +1270,7 @@ final class MainMenuViews {
                         + action.label;
                 Button item = host.bigButton(label, action.selected);
                 UiChrome.styleFunctionCell(host, item, label,
-                        action.selected);
+                        action.selected, cell);
                 item.setOnClickListener(v -> runMenuAction(host, action));
                 actionButtons.add(item);
                 refs.add(new MenuRef(item, action.selected, false));
@@ -1581,7 +1542,7 @@ final class MainMenuViews {
                                                 - (p2 % 3)) * cellW)
                                         .translationY(((previewPos / 3)
                                                 - (p2 / 3)) * cellH)
-                                        .setDuration(Motion.duration(320L,
+                                        .setDuration(Motion.duration(Motion.WINDOW_SMALL_BASE_MS,
                                                 Motion.CAT_JANELAS))
                                         .setInterpolator(MotionCurves.OUT)
                                         .start();

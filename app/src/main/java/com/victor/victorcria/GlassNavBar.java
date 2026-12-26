@@ -36,9 +36,20 @@ final class GlassNavBar {
             wasVisible = false;
             return;
         }
+        // assinatura completa: estilo/forma/transparencia/
+        // tamanhos da loja tambem redesenham as 3 listras
+        // na hora (antes so tema/fonte/pacote: trocar o
+        // estilo de botao na loja nao mudava o ☰)
         String sig = Appearance.themeSource + "|" + Appearance.uiMode + "|" + Appearance.victorGradient + "|" + Ui.BG + "|"
-                + Ui.ACCENT + "|" + Appearance.font + "|"
-                + Appearance.installedIconPackId;
+                + Ui.SURFACE + "|" + Ui.SURFACE_ALT + "|"
+                + Ui.ACCENT + "|" + Ui.TEXT + "|"
+                + Appearance.font + "|"
+                + Appearance.installedIconPackId + "|"
+                + Appearance.buttonStyle + "|"
+                + Appearance.buttonShape + "|"
+                + Appearance.buttonTransparencyPercent + "|"
+                + Appearance.tabIconPercent + "|"
+                + Appearance.buttonIconPercent;
         if (stripes == null || stripes.getParent() != host.root
                 || !sig.equals(signature)) {
             signature = sig;
@@ -72,21 +83,21 @@ final class GlassNavBar {
         }
         // ☰ canto inferior direito: abre a folha 2x2 da
         // aba em uso, tile elegante de vidro
-        stripes = host.bigButton("☰", false);
+        stripes = UiChrome.stripesButton(host,
+                Design.STRIPES_SIZE_DP, "Funções desta aba");
         stripes.setTag("vc-stripes");
-        stripes.setTextSize(26.0f);
-        stripes.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP + 4, false, false));
-        stripes.setContentDescription("Funções desta aba");
         stripes.setOnClickListener(v -> host.showTabSubmenu());
         FrameLayout.LayoutParams lp =
-                new FrameLayout.LayoutParams(host.dp(64),
-                        host.dp(64),
+                new FrameLayout.LayoutParams(
+                        host.dp(Design.STRIPES_SIZE_DP),
+                        host.dp(Design.STRIPES_SIZE_DP),
                         Gravity.BOTTOM | Gravity.END);
-        lp.setMargins(0, 0, host.dp(12), host.dp(12));
+        lp.setMargins(0, 0, host.dp(Design.STRIPES_MARGIN_DP),
+                host.dp(Design.STRIPES_MARGIN_DP));
         // elevação acima de mascote (12), mini player (10) e
         // retrato de transição (8): nada cobre o ☰ em uso;
         // abaixo do overlay do menu (24) e da splash (32)
-        stripes.setElevation(host.dp(20));
+        // (elevacao vem da fabrica unica)
         host.root.addView(stripes, lp);
     }
 }

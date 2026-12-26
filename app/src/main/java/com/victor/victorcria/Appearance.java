@@ -158,7 +158,12 @@ final class Appearance {
             // o desenho do glifo do pacote precisa da pasta do app
             InstalledIconPacks.rememberContext(appContext);
         }
-        if (loaded) return;
+        if (loaded) {
+            // troca de modo: pre-carrega o conjunto gerado do
+            // novo modo fora da UI (dedupe por conjunto)
+            InstalledIconPacks.prewarmGeneratedAsync();
+            return;
+        }
         try {
             SharedPreferences p = prefs(ctx);
             // migração 3.48.0: sem ui_modo salvo cai no Estilo A,
@@ -228,6 +233,7 @@ final class Appearance {
                         .apply();
             }
             loaded = true;
+            InstalledIconPacks.prewarmGeneratedAsync();
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
         }

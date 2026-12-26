@@ -88,6 +88,34 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.windowHeightDp(393, 873, 2, 76, 60)
                         == 562,
                 "mesmo tamanho em todas as abas, sem excecao");
+        // paisagem: mesma caixa pela regra do Design
+        ok(MenuNavigation.windowHeightDp(873, 393, 6, 76, 60)
+                        == 362,
+                "paisagem caixa 92% da altura");
+        ok(MenuNavigation.functionCellDp(873, 393) == 91,
+                "paisagem celula cabe nas 2 fileiras");
+        ok(MenuNavigation.windowWidthDp(873, 393) == 226,
+                "paisagem largura centrada pela celula");
+        // bases nomeadas do Motion: valores de sempre a 1x
+        ok(Motion.TAB_BASE_MS == 660L
+                && Motion.TAB_SOFT_BASE_MS == 540L
+                && Motion.IMAGE_BASE_MS == 780L
+                && Motion.IMAGE_SOFT_BASE_MS == 640L,
+                "bases principais pinadas");
+        ok(Motion.DIALOG_ENTER_BASE_MS == 560L
+                && Motion.DIALOG_EXIT_BASE_MS == 430L,
+                "bases do dialogo XML pinadas");
+        ok(Motion.PRESS_BASE_MS == 180L
+                && Motion.WINDOW_SMALL_BASE_MS == 320L
+                && Motion.WINDOW_FADE_BASE_MS == 440L
+                && Motion.ELASTIC_BASE_MS == 560L
+                && Motion.IMAGE_ZOOM_BASE_MS == 420L
+                && Motion.BOARD_ROTATE_BASE_MS == 440L
+                && Motion.BOARD_RECENTER_BASE_MS == 460L,
+                "bases nomeadas pinadas");
+        ok(Motion.duration(Motion.DIALOG_ENTER_BASE_MS,
+                        Motion.CAT_JANELAS) == 560L,
+                "dialogo a 1x mantem 560");
         ok(Design.FUNCTION_ICON_DP == 64
                 && Design.FUNCTION_ICON_MAX_DP == 76
                 && Design.FUNCTION_TEXT_SP == 16f,

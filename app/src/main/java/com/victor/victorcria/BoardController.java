@@ -1083,7 +1083,7 @@ final class BoardController {
                 v.animate()
                         .rotation(host.boardLandscape ? 0.0f : 90.0f)
                         .scaleX(0.92f).scaleY(0.92f)
-                        .setDuration(Motion.duration(440L,
+                        .setDuration(Motion.duration(Motion.BOARD_ROTATE_BASE_MS,
                                 Motion.CAT_PRANCHETA))
                         .setInterpolator(MotionCurves.OUT)
                         .withEndAction(() -> {

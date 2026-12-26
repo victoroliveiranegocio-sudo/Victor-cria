@@ -88,7 +88,8 @@ final class DriveViews {
             if (!DriveBackup.isConfigured()) { notConfiguredDialog(host); return; }
             if (a == null) { host.toast("Adicione uma conta Google primeiro."); return; }
             BackupViews.showScopeDialog(host, "Salvar no Drive de " + a.email,
-                    (scope, leve) -> saveToDrive(host, a, scope, leve));
+                    (scope, leve, password) ->
+                            saveToDrive(host, a, scope, leve, password));
         });
         content.addView(saveBtn);
         Button listBtn = host.chip("📋 Backups no Drive", false);
@@ -119,8 +120,13 @@ final class DriveViews {
                 .show();
     }
 
-    static void saveToDrive(MainActivity host, DriveBackup.Account account, int scope, boolean leve) {
-        if (host.driveBusy) { host.toast("Já tem uma operação no Drive em andamento…"); return; }
+    static void saveToDrive(MainActivity host, DriveBackup.Account account,
+                            int scope, boolean leve, char[] password) {
+        if (host.driveBusy) {
+            if (password != null) java.util.Arrays.fill(password, '\0');
+            host.toast("Já tem uma operação no Drive em andamento…");
+            return;
+        }
         host.driveBusy = true;
         host.toast("Enviando backup (" + BackupUtil.scopeLabel(scope) + ") para o Drive de " + account.email + "…");
         host.ioPool.execute(() -> {
@@ -130,11 +136,13 @@ final class DriveViews {
                     throw new java.io.IOException(
                             "Não consegui gravar os dados antes do backup; envio abortado.");
                 }
-                String name = DriveBackup.uploadBackup(host, account, scope, leve);
+                String name = DriveBackup.uploadBackup(
+                        host, account, scope, leve, password);
                 host.runOnUiThread(() -> host.toast("Backup salvo no Drive ☁️ " + name));
             } catch (Exception e) {
                 host.runOnUiThread(() -> host.toast("Não consegui salvar no Drive: " + e.getMessage()));
             } finally {
+                if (password != null) java.util.Arrays.fill(password, '\0');
                 host.driveBusy = false;
             }
             // nota: DriveBackup também tem trava própria (single-flight)

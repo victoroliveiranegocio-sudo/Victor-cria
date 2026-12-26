@@ -190,7 +190,9 @@ final class ThemeStore {
                 (v, x, y, oldX, oldY) -> savedStoreScrollY = y);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        box.setPadding(host.dp(14), host.dp(8), host.dp(14), host.dp(96)); // largura toda, acima das 3 listras
+        box.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(8),
+                host.dp(Design.PAGE_PAD_DP),
+                host.dp(Design.STRIPES_CLEARANCE_DP)); // largura toda, acima das 3 listras
         scroll.addView(box);
         screenLayout.addView(scroll,
                 new LinearLayout.LayoutParams(-1, 0, 1.0f));
@@ -2164,7 +2166,14 @@ final class ThemeStore {
             AI_PREVIEW_CACHE = new java.util.LinkedHashMap<>(
                     16, 0.75f, true);
     private static long aiPreviewCacheBytes = 0;
-    private static final long AI_PREVIEW_CACHE_MAX = 8L * 1024 * 1024;
+    private static final long AI_PREVIEW_CACHE_MAX =
+            CacheLimits.AI_PREVIEW_BYTES;
+
+    /** Pressao de memoria: solta as previas de fundo IA. */
+    static synchronized void trimAiPreviewCache() {
+        AI_PREVIEW_CACHE.clear();
+        aiPreviewCacheBytes = 0;
+    }
 
     private static synchronized Bitmap aiPreviewCached(String key) {
         Bitmap b = AI_PREVIEW_CACHE.get(key);

@@ -429,13 +429,18 @@ public class DriveBackup {
         return new JSONObject(readAll(p)).optString("id");
     }
 
-    /** Gera o ZIP no escopo escolhido e sobe para a pasta do app no Drive. Manual. */
-    public static String uploadBackup(Context ctx, Account a, int scope, boolean leve)
+    /** Gera o ZIP no escopo escolhido e sobe para a pasta do app no Drive.
+     *  Manual. Com senha (opcional), sobe cifrado: o ZIP em claro é
+     *  validado antes de cifrar e o temporário em claro é apagado;
+     *  a senha nunca é guardada (apagada aqui após o uso). */
+    public static String uploadBackup(Context ctx, Account a, int scope,
+                                      boolean leve, char[] password)
             throws Exception {
         lockOperation();
         try {
-            return uploadBackupLocked(ctx, a, scope, leve);
+            return uploadBackupLocked(ctx, a, scope, leve, password);
         } finally {
+            if (password != null) java.util.Arrays.fill(password, '\0');
             activeConnection = null;
             OPERATION_LOCK.unlock();
         }
@@ -458,17 +463,21 @@ public class DriveBackup {
      * Escopo drive.file basta (sessão resumível não pede escopo novo).
      */
     private static String uploadBackupLocked(Context ctx, Account a, int scope,
-                                             boolean leve) throws Exception {
+                                             boolean leve, char[] password)
+            throws Exception {
         checkCancelled();
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date());
         String suffix = scope == BackupUtil.SCOPE_MEDIA ? "-midias"
                 : scope == BackupUtil.SCOPE_SITES ? "-sites" : (leve ? "-leve" : "");
+        if (password != null && password.length > 0) suffix += "-protegido";
         String name = "victor-cria-backup" + suffix + "-" + stamp + ".zip";
         File tmp = new File(ctx.getCacheDir(),
                 "drive-upload-" + System.currentTimeMillis() + ".zip");
         try {
+            // exportBackup com senha já gera+valida em claro e cifra;
+            // sem senha, valida aqui como sempre
             try (OutputStream out = new FileOutputStream(tmp)) {
-                BackupUtil.exportBackup(ctx, out, scope, leve);
+                BackupUtil.exportBackup(ctx, out, scope, leve, password);
             }
             BackupUtil.validateBackupZip(tmp);
             long total = tmp.length();

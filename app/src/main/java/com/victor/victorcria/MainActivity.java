@@ -1279,7 +1279,7 @@ public class MainActivity extends Activity {
             Runnable r = this.afterSplash;
             this.afterSplash = null;
             this.mainHandler.postDelayed(r,
-                    Motion.delay(450L, Motion.CAT_TELAS));
+                    Motion.delay(Motion.AFTER_SPLASH_DELAY_MS, Motion.CAT_TELAS));
         }
     }
 
@@ -3160,6 +3160,8 @@ public class MainActivity extends Activity {
     boolean driveBusy = false;
     int pendingExportScope = BackupUtil.SCOPE_ALL;
     boolean pendingExportLeve = false;
+    /** Senha opcional do export em curso: só em memória, apagada após o uso. */
+    char[] pendingExportPassword = null;
 
     /** Aba Backup: local (completo/leve/pasta do celular/restaurar) + nuvem Drive. */
     private void showBackupTab() {
@@ -3224,7 +3226,7 @@ public class MainActivity extends Activity {
         }
         this.miniPlayerView.animate().cancel();
         this.miniPlayerView.setTranslationX(0.0f);
-        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(320L, Motion.CAT_JANELAS)).withEndAction(new Runnable() {
+        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(Motion.WINDOW_SMALL_BASE_MS, Motion.CAT_JANELAS)).withEndAction(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m247x783a4475(clampInt);
@@ -4549,6 +4551,13 @@ public class MainActivity extends Activity {
         Store.Topic topic;
         Uri[] uriArr;
         super.onActivityResult(i, i2, intent);
+        if (i == REQ_EXPORT_BACKUP
+                && (intent == null || intent.getData() == null)
+                && this.pendingExportPassword != null) {
+            // cancelou o seletor: senha do export não fica na memória
+            java.util.Arrays.fill(this.pendingExportPassword, '\0');
+            this.pendingExportPassword = null;
+        }
         if (i == REQ_WEB_FILE_CHOOSER) {
             if (this.webFileCallback != null) {
                 if (i2 == -1 && intent != null) {
@@ -4788,19 +4797,29 @@ public class MainActivity extends Activity {
         if (i == REQ_EXPORT_BACKUP && intent.getData() != null) {
             final int scope = this.pendingExportScope;
             final boolean leve = this.pendingExportLeve;
+            final char[] password = this.pendingExportPassword;
+            this.pendingExportPassword = null;
             new Thread(() -> {
-                // flush ANTES de abrir/truncar o destino: se salvar
-                // falhar, o backup anterior naquele arquivo fica intacto
-                if (!this.flushAllPendingSaves()) {
-                    runOnUiThread(() -> toast("Não consegui salvar os dados atuais; exportação cancelada para não gerar backup atrasado."));
-                    return;
-                }
-                try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
-                    BackupUtil.exportBackup(this, out, scope, leve);
-                    runOnUiThread(() -> toast("Backup exportado (" + BackupUtil.scopeLabel(scope)
-                            + (leve ? ", leve" : "") + ")! Guarde esse arquivo."));
-                } catch (Exception e) {
-                    runOnUiThread(() -> toast("Não consegui exportar o backup."));
+                try {
+                    // flush ANTES de abrir/truncar o destino: se salvar
+                    // falhar, o backup anterior naquele arquivo fica intacto
+                    if (!this.flushAllPendingSaves()) {
+                        runOnUiThread(() -> toast("Não consegui salvar os dados atuais; exportação cancelada para não gerar backup atrasado."));
+                        return;
+                    }
+                    try (java.io.OutputStream out = getContentResolver().openOutputStream(intent.getData())) {
+                        BackupUtil.exportBackup(this, out, scope, leve, password);
+                        runOnUiThread(() -> toast("Backup exportado (" + BackupUtil.scopeLabel(scope)
+                                + (leve ? ", leve" : "")
+                                + (password != null ? ", com senha" : "")
+                                + ")! Guarde esse arquivo."));
+                    } catch (Exception e) {
+                        runOnUiThread(() -> toast("Não consegui exportar o backup."));
+                    }
+                } finally {
+                    if (password != null) {
+                        java.util.Arrays.fill(password, '\0');
+                    }
                 }
             }).start();
             return;
@@ -4823,7 +4842,7 @@ public class MainActivity extends Activity {
         if (i == REQ_IMPORT_BACKUP && intent.getData() != null) {
             final android.net.Uri backupUri = intent.getData();
             themedDialog().setTitle("Restaurar este backup?")
-                    .setMessage("A restauração respeita o escopo do arquivo: backup de todos os dados substitui tudo; apenas mídias ou apenas sites mexem só naquela parte, sem apagar o resto. Se quiser, faça um backup local antes. O ZIP de backup não tem senha: guarde-o em lugar seguro.")
+                    .setMessage("A restauração respeita o escopo do arquivo: backup de todos os dados substitui tudo; apenas mídias ou apenas sites mexem só naquela parte, sem apagar o resto. Se quiser, faça um backup local antes. Se esse backup tiver senha, o app pede na sequência.")
                     .setPositiveButton("Restaurar",
                             (d, w) -> BackupRestore.restoreFrom(
                                     this, backupUri))
@@ -4988,10 +5007,8 @@ public class MainActivity extends Activity {
             android.app.ActivityManager am = (android.app.ActivityManager)
                     getSystemService(ACTIVITY_SERVICE);
             int heapMb = am == null ? 256 : am.getMemoryClass();
-            // cache de miniaturas folgado: 27MB despejava a
-            // grade no meio da rolagem e redecodificava tudo
-            int thumbMb = Math.max(16, Math.min(64, heapMb / 6));
-            this.thumbCache.resize(thumbMb * 1024 * 1024);
+            this.thumbCache.resize(
+                    CacheLimits.thumbBytesForHeap(heapMb));
         } catch (Exception ignored) { }
         Store store = new Store(this);
         this.store = store;
@@ -5192,18 +5209,41 @@ public class MainActivity extends Activity {
     @Override // android.app.Activity
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        // pressão de memória: devolve caches em vez de esperar o sistema matar
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            dropRetainedScreens(true);
+        // poda por NIVEL real (CacheLimits.trimTier): fundo
+        // (UI_HIDDEN/BACKGROUND) nao e pressao critica — a
+        // comparacao antiga destruia abas inativas e
+        // esvaziava miniaturas so de sair do app
+        int tier = CacheLimits.trimTier(level);
+        if (tier >= 1) {
+            // caches estaticos recriaveis (faltavam vidro e
+            // previas IA: ficavam retidos em qualquer pressao)
             this.viewerController.trimPreviews();
             ColorWheelView.clearCachedWheel();
-            this.thumbCache.trimToSize(this.thumbCache.size() / 2);
-            if (this.boardView != null) this.boardView.trimCache();
             InstalledIconPacks.trimCache();
             ArtisticGlyphs.trimCache();
+            GlassDrawable.trimCache();
             SiteFavicons.trimCache();
+            ThemeStore.trimAiPreviewCache();
         }
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+        if (tier >= 2) {
+            dropRetainedScreens(true);
+            this.thumbCache.trimToSize(this.thumbCache.size() / 2);
+            if (this.boardView != null) this.boardView.trimCache();
+            // paginas do PDF: metade (LRU) ja no nivel baixo,
+            // nao so no critico — 64 MB retidos ate o sistema
+            // matar era o maior bloco fora da poda
+            synchronized (this.readerController.readerPageCache) {
+                java.util.Map<String, android.graphics.Bitmap> c =
+                        this.readerController.readerPageCache;
+                int drop = c.size() / 2;
+                java.util.Iterator<String> it = c.keySet().iterator();
+                while (drop-- > 0 && it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+        }
+        if (tier >= 3) {
             // pressão crítica: destrói abas inativas (página/rolagem
             // já salvas, reabrem no mesmo lugar)
             java.util.List<String> evict = new java.util.ArrayList<>();
@@ -5227,6 +5267,7 @@ public class MainActivity extends Activity {
             }
             this.thumbCache.evictAll();
             synchronized (this.readerController.readerPageCache) { this.readerController.readerPageCache.clear(); }
+            if (this.boardView != null) this.boardView.clearCache();
             this.coverCache = null;
             this.coverCacheStamp = -1L;
         }

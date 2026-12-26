@@ -64,17 +64,39 @@ final class ArtisticGlyphs {
     // novo nao reaproveita desenho velho. Alfa vai no blit.
     private static final java.util.LinkedHashMap<Long, Bitmap>
             ICON_CACHE = new java.util.LinkedHashMap<Long, Bitmap>(
-                    96, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(
-                        java.util.Map.Entry<Long, Bitmap> eldest) {
-                    return size() > 160;
-                }
-            };
+                    96, 0.75f, true);
     private static final Paint BLIT = new Paint(
             Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
+    // teto em BYTES alem da contagem: 160 glyphs de 320px
+    // seriam 62 MB teoricos sem teto (CacheLimits.GLYPH_BYTES)
+    private static long iconCacheBytes = 0;
+
     static void trimCache() {
-        synchronized (ICON_CACHE) { ICON_CACHE.clear(); }
+        synchronized (ICON_CACHE) {
+            ICON_CACHE.clear();
+            iconCacheBytes = 0;
+        }
+    }
+
+    private static void putIcon(long key, Bitmap bmp) {
+        synchronized (ICON_CACHE) {
+            Bitmap old = ICON_CACHE.put(key, bmp);
+            iconCacheBytes += Math.max(0, bmp.getByteCount())
+                    - (old == null ? 0
+                            : Math.max(0, old.getByteCount()));
+            java.util.Iterator<java.util.Map.Entry<Long, Bitmap>>
+                    it = ICON_CACHE.entrySet().iterator();
+            while ((iconCacheBytes > CacheLimits.GLYPH_BYTES
+                    || ICON_CACHE.size() > 160)
+                    && ICON_CACHE.size() > 1 && it.hasNext()) {
+                java.util.Map.Entry<Long, Bitmap> e = it.next();
+                if (e.getKey() == key) continue;
+                iconCacheBytes -= Math.max(0,
+                        e.getValue().getByteCount());
+                it.remove(); // so solta a referencia
+            }
+        }
     }
 
     static void drawOnSurface(Canvas canvas, int glyph, int set,
@@ -114,11 +136,7 @@ final class ArtisticGlyphs {
             if (set == ArtisticIconSets.CORE_NEON) {
                 bmp = neonGlow(bmp, pen.main, sizePx);
             }
-            if (cacheable) {
-                synchronized (ICON_CACHE) {
-                    ICON_CACHE.put(key, bmp);
-                }
-            }
+            if (cacheable) putIcon(key, bmp);
         }
         BLIT.setAlpha(Math.max(0, Math.min(255, alpha)));
         canvas.drawBitmap(bmp, 0, 0, BLIT);
@@ -141,6 +159,10 @@ final class ArtisticGlyphs {
         oc.drawBitmap(alpha, 0, 0, glowPaint);
         oc.drawBitmap(alpha, 0, 0, glowPaint);
         oc.drawBitmap(glyph, 0, 0, BLIT);
+        // intermediarios nao vao para cache nenhum: recicla
+        // ja em vez de esperar o GC com bitmap grande vivo
+        if (alpha != null && alpha != glyph) alpha.recycle();
+        glyph.recycle();
         return out;
     }
 

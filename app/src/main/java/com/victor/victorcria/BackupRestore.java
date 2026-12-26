@@ -14,7 +14,16 @@ final class BackupRestore {
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
     static void restoreFrom(MainActivity host, android.net.Uri uri) {
+        restoreFrom(host, uri, null);
+    }
+
+    /** password null = ainda não sabe se tem senha: backup cifrado
+     *  lança PasswordRequiredException e a tela pede, repetindo com o
+     *  mesmo arquivo; senha errada idem. Senha apagada após o uso. */
+    static void restoreFrom(MainActivity host, android.net.Uri uri,
+                            char[] password) {
         if (!RESTORING.compareAndSet(false, true)) {
+            if (password != null) java.util.Arrays.fill(password, '\0');
             host.toast("Já tem uma restauração em andamento…");
             return;
         }
@@ -30,7 +39,14 @@ final class BackupRestore {
             boolean[] dataReplaced = {false};
             try (java.io.InputStream in = host.getContentResolver().openInputStream(uri)) {
                 if (in == null) throw new java.io.IOException("sem acesso ao backup");
-                int n = BackupUtil.importBackup(host, in);
+                int n;
+                try {
+                    n = BackupUtil.importBackup(host, in, password);
+                } finally {
+                    if (password != null) {
+                        java.util.Arrays.fill(password, '\0');
+                    }
+                }
                 dataReplaced[0] = true;
                 int[] mediaFailed = {0};
                 Store restored = new Store(host);
@@ -155,8 +171,20 @@ final class BackupRestore {
                     host.restoringBackup = false;
                     if (host.store != null) host.store.unfreezeAfterRestore();
                 }
+                // backup com senha / senha errada: nada foi tocado,
+                // pede a senha e repete com o mesmo arquivo
+                boolean needsPassword = !dataReplaced[0]
+                        && e instanceof BackupUtil.PasswordRequiredException;
+                boolean wrongPassword = !dataReplaced[0]
+                        && e instanceof BackupCrypto.WrongPasswordException;
                 host.runOnUiThread(() -> {
                     restoring.dismiss();
+                    if (needsPassword || wrongPassword) {
+                        if (host.isFinishing() || host.isDestroyed()) return;
+                        BackupViews.askRestorePassword(host, wrongPassword,
+                                pw -> restoreFrom(host, uri, pw));
+                        return;
+                    }
                     host.toast(dataReplaced[0]
                             ? "Backup restaurado. Feche e abra o app para ver os dados."
                             : "Não consegui restaurar esse backup.");

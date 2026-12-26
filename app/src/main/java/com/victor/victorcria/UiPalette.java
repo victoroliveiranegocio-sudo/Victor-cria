@@ -281,6 +281,24 @@ final class UiPalette {
         return out;
     }
 
+    /** Cor do cartao/folha popup: superficie do modo um
+     *  pouco clareada (escuro +7% p/ branco, claro +30%),
+     *  neutra do modo, sem tinta da imagem/acento. Regra
+     *  pura unica (UiChrome delega); aritmetica identica
+     *  a de sempre (luminancia simples, truncamento). */
+    static int popupCardColor(int surface) {
+        float lum = (0.299f * ((surface >> 16) & 0xFF)
+                + 0.587f * ((surface >> 8) & 0xFF)
+                + 0.114f * (surface & 0xFF)) / 255f;
+        float t = lum < 0.5f ? 0.07f : 0.30f;
+        int r = (int) (((surface >> 16) & 0xFF) * (1 - t)
+                + 255 * t);
+        int g = (int) (((surface >> 8) & 0xFF) * (1 - t)
+                + 255 * t);
+        int b = (int) ((surface & 0xFF) * (1 - t) + 255 * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
     static int blend(int a, int b, float t) {
         float u = Math.max(0f, Math.min(1f, t));
         int r = Math.round(((a >> 16) & 0xFF) * (1 - u)

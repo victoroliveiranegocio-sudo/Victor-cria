@@ -228,9 +228,29 @@ public class ZoomImageView extends ImageView {
     private int swipeGrabbedEntering = 0;
     private int swipePointerId = -1;
     private final float[] swipeStyleScratch = new float[5];
+    // densidades/slop lidos uma vez: getResources/ViewConfiguration
+    // a cada MOVE era trabalho repetido no meio do gesto
+    private float cachedDensity = 0f;
+    private int cachedTouchSlop = -1;
     private float density() {
-        return getResources().getDisplayMetrics().density;
+        if (cachedDensity <= 0f) {
+            cachedDensity = getResources().getDisplayMetrics().density;
+        }
+        return cachedDensity;
     }
+    private int touchSlop() {
+        if (cachedTouchSlop < 0) {
+            cachedTouchSlop = ViewConfiguration.get(getContext())
+                    .getScaledTouchSlop();
+        }
+        return cachedTouchSlop;
+    }
+    // ultimo estilo aplicado: identidade repetida nao chama
+    // setter nenhum por quadro (segurar parado = zero trabalho)
+    private float lastStyleAlpha = Float.NaN;
+    private float lastStyleScale = Float.NaN;
+    private float lastStyleTy = Float.NaN;
+    private float lastStyleRotY = Float.NaN;
 
     /** Aplica o deslocamento agora, no evento do dedo: imagem
      *  que sai e previa que entra no mesmo quadro. */
@@ -356,14 +376,39 @@ public class ZoomImageView extends ImageView {
         float p = Math.min(1f, Math.abs(dx) / w);
         float[] style = Motion.swipeStyleInto(
                 Appearance.transition, p, swipeStyleScratch);
-        setAlpha(style[0]);
-        setScaleX(style[1]); setScaleY(style[1]);
-        setTranslationY(style[2] * density());
+        applyStyleValues(style[0], style[1],
+                style[2] * density(), 0f);
+    }
+
+    private void applyStyleValues(float alpha, float scale,
+                                  float ty, float rotY) {
+        if (alpha != lastStyleAlpha) {
+            lastStyleAlpha = alpha; setAlpha(alpha);
+        }
+        if (scale != lastStyleScale) {
+            lastStyleScale = scale;
+            setScaleX(scale); setScaleY(scale);
+        }
+        if (ty != lastStyleTy) {
+            lastStyleTy = ty; setTranslationY(ty);
+        }
+        if (rotY != lastStyleRotY) {
+            lastStyleRotY = rotY;
+            if (rotY != 0f) setCameraDistance(900f * density());
+            setRotationY(rotY);
+        }
     }
 
     private void clearSwipeStyle() {
-        setAlpha(1f); setScaleX(1f); setScaleY(1f);
-        setTranslationY(0f); setRotationY(0f);
+        // identidade forcada conferindo o valor REAL da vista
+        // (animacao de abertura/fechamento mexe direto nela)
+        if (getAlpha() != 1f) setAlpha(1f);
+        if (getScaleX() != 1f) setScaleX(1f);
+        if (getScaleY() != 1f) setScaleY(1f);
+        if (getTranslationY() != 0f) setTranslationY(0f);
+        if (getRotationY() != 0f) setRotationY(0f);
+        lastStyleAlpha = 1f; lastStyleScale = 1f;
+        lastStyleTy = 0f; lastStyleRotY = 0f;
     }
 
     /** Estilo da imagem que entra (sem prévia pronta), na mesma
@@ -373,11 +418,8 @@ public class ZoomImageView extends ImageView {
         float[] style = Motion.incomingSwipeStyleInto(
                 Appearance.transition, progress, direction,
                 swipeStyleScratch);
-        setAlpha(style[0]);
-        setScaleX(style[1]); setScaleY(style[1]);
-        setTranslationY(style[2] * density());
-        setCameraDistance(900f * density());
-        setRotationY(style[4]);
+        applyStyleValues(style[0], style[1],
+                style[2] * density(), style[4]);
     }
 
     /** Assenta o deslize: sai da tela (troca) ou volta ao lugar (curto). */
@@ -674,7 +716,7 @@ public class ZoomImageView extends ImageView {
         target.getValues(to);
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         zoomAnimator = animator;
-        animator.setDuration(Motion.duration(420L,
+        animator.setDuration(Motion.duration(Motion.IMAGE_ZOOM_BASE_MS,
                 Motion.CAT_IMAGEM));
         animator.setInterpolator(MotionCurves.OUT);
         animator.addUpdateListener(animation -> {
@@ -875,7 +917,12 @@ public class ZoomImageView extends ImageView {
         // gesto que pinçou nunca alimenta o detector de toque duplo:
         // DOWN+UP de uma pinça contava como toque e a pinça seguinte
         // virava "toque duplo", voltando ao tamanho original sozinha
-        if (!pinchedThisGesture) gestureDetector.onTouchEvent(e);
+        // deslize ja reconhecido: detector de toque duplo nao
+        // recebe os MOVE (trabalho e long-press no meio do hold)
+        if (!pinchedThisGesture && !(swipeTracking
+                && e.getActionMasked() == MotionEvent.ACTION_MOVE)) {
+            gestureDetector.onTouchEvent(e);
+        }
         if (velocity == null) velocity = VelocityTracker.obtain();
         velocity.addMovement(e);
         switch (e.getActionMasked()) {
@@ -910,8 +957,7 @@ public class ZoomImageView extends ImageView {
                     if (!swipeTracking && swipeEnabled() && !pinchedThisGesture
                             && !swipeSettling) {
                         float recognition = ViewerSwipePolicy.recognitionPx(
-                                ViewConfiguration.get(getContext())
-                                        .getScaledTouchSlop(), density());
+                                touchSlop(), density());
                         // reconhecimento cedo e diagonal claro pega:
                         // esperar o slop inteiro + 1,2x o vertical
                         // fazia o gesto parecer tardio/nao pegar
@@ -937,7 +983,13 @@ public class ZoomImageView extends ImageView {
                                 ? effectiveDx
                                 : swipeBaseX + (effectiveDx - swipeBaseX)
                                         * 0.35f;
-                        applySwipeOffset(offset);
+                        // segurar parado: ruido sub-pixel nao
+                        // reaplica nem redesenha; passar do
+                        // limiar aplica o total acumulado (1:1)
+                        if (ViewerSwipePolicy.shouldApplyOffset(
+                                swipeShownX, offset)) {
+                            applySwipeOffset(offset);
+                        }
                     } else if (!swipeSettling && !swipeEnabled()) {
                         float dx = e.getX() - lastX;
                         float dy = e.getY() - lastY;
@@ -949,8 +1001,7 @@ public class ZoomImageView extends ImageView {
                             if (verticalContinuous()) dx = 0f; else dy = 0f;
                         } else if (fitMode != 0) {
                             if (panAxisLock == 0) {
-                                int slop = ViewConfiguration.get(getContext())
-                                        .getScaledTouchSlop();
+                                int slop = touchSlop();
                                 if (Math.abs(totalDx) > slop || Math.abs(totalDy) > slop) {
                                     panAxisLock = Math.abs(totalDx) >= Math.abs(totalDy) ? 1 : 2;
                                 }

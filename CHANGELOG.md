@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 3.49.10
+- Plano estrutural: deslize segurar estável sem faixa,
+  animações sincronizadas, otimização, backup com senha
+  opcional e CI pinada.
+
 ## 3.49.9
 - Deslize de imagem: fundo parado travado na tela,
   página opaca colada sem costura nem vizinha vazando.

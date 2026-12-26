@@ -1036,7 +1036,7 @@ final class SplashScreen {
                     Runnable r = host.afterSplash;
                     host.afterSplash = null;
                     host.mainHandler.postDelayed(r,
-                            Motion.delay(450L, Motion.CAT_TELAS));
+                            Motion.delay(Motion.AFTER_SPLASH_DELAY_MS, Motion.CAT_TELAS));
                 }
                 Runnable removeSplash = () -> {
                     if (splash.getParent() instanceof ViewGroup) {
@@ -1191,7 +1191,7 @@ final class SplashScreen {
                         scheduleBackdrop(host, splash, dismissed,
                                 0, false);
                     }
-                }, Motion.delay(550L, Motion.CAT_TELAS));
+                }, Motion.delay(Motion.SPLASH_RECAPTURE_DELAY_MS, Motion.CAT_TELAS));
             }
         } catch (Exception ignored) {
             // excecao no meio da montagem nao deixa a abertura
@@ -1338,7 +1338,8 @@ final class SplashScreen {
                 }
                 captureBackdrop(host, splash, dismissed, attempt,
                         animateIn);
-            }, Motion.delay(140L));
+            }, Motion.delay(Motion.SPLASH_LAYOUT_WAIT_MS,
+                            Motion.CAT_TELAS));
         } else {
             splash.post(() -> captureBackdrop(host, splash, dismissed,
                     attempt, animateIn));
@@ -1370,7 +1371,8 @@ final class SplashScreen {
             if (attempt < 12) {
                 splash.postDelayed(() -> scheduleBackdrop(host, splash,
                         dismissed, attempt + 1, animateIn),
-                        Motion.delay(60L));
+                        Motion.delay(Motion.SPLASH_RETRY_MS,
+                                Motion.CAT_TELAS));
             }
             return false;
         }
