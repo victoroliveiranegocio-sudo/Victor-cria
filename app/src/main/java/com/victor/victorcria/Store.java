@@ -192,6 +192,10 @@ public final class Store {
         public String title = "";
         public String sourceKey = "";
         public String sourceOrigin = ""; // "local:<uri do arquivo no celular/SD>" ou "web:<url da mídia no site>"
+        // proporcao real p/ alvenaria Pinterest; 0 = ainda nao
+        // conhecida (JSON antigo sem w/h continua valendo)
+        public int width = 0;
+        public int height = 0;
 
         ImageItem(String str, String str2, long j) {
             this.id = str;
@@ -527,6 +531,8 @@ public final class Store {
         imageItem.title = jSONObject.optString("title", "");
         imageItem.sourceKey = jSONObject.optString("sourceKey", "");
         imageItem.sourceOrigin = jSONObject.optString("sourceOrigin", "");
+        imageItem.width = jSONObject.optInt("w", 0);
+        imageItem.height = jSONObject.optInt("h", 0);
         return imageItem;
     }
 
@@ -539,6 +545,10 @@ public final class Store {
         jSONObject.put("title", imageItem.title == null ? "" : imageItem.title);
         jSONObject.put("sourceKey", imageItem.sourceKey != null ? imageItem.sourceKey : "");
         jSONObject.put("sourceOrigin", imageItem.sourceOrigin != null ? imageItem.sourceOrigin : "");
+        if (imageItem.width > 0 && imageItem.height > 0) {
+            jSONObject.put("w", imageItem.width);
+            jSONObject.put("h", imageItem.height);
+        }
         return jSONObject;
     }
 

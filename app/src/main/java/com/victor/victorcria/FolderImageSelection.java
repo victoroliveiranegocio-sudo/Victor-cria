@@ -164,6 +164,10 @@ final class FolderImageSelection {
                         host.currentGridView.getHeight())) {
             baseAdapter.notifyDataSetChanged();
         }
+        if (host.masonryFeed != null && host.currentTopic == null
+                && host.tab == MainActivity.TAB_IMAGES) {
+            host.masonryFeed.setRefs(host.filteredImages);
+        }
         TextView textView = host.imageEmpty;
         if (textView != null) {
             textView.setVisibility(host.filteredImages.isEmpty() ? 0 : 8);

@@ -16,6 +16,24 @@ public final class MenuChromePolicyTest {
         ok(Design.windowHeightDp(393, 873) == 562
                 && Design.windowHeightDp(873, 393) == 362,
                 "janela retrato/paisagem fonte unica");
+        ok(MenuChromePolicy.telegramBarVisible(false, false,
+                false, false, false, false, false, false),
+                "barra telegram nas abas");
+        ok(!MenuChromePolicy.telegramBarVisible(true, false,
+                false, false, false, false, false, false),
+                "barra some no inicio");
+        ok(!MenuChromePolicy.telegramBarVisible(false, false,
+                false, true, false, false, false, false),
+                "barra some no visualizador");
+        ok(!MenuChromePolicy.telegramBarVisible(false, false,
+                true, false, false, false, false, false),
+                "barra some no site");
+        ok(!MenuChromePolicy.telegramBarVisible(false, false,
+                false, false, false, true, false, false),
+                "barra some em tela cheia");
+        ok(!MenuChromePolicy.telegramBarVisible(false, false,
+                false, false, false, false, false, true),
+                "barra some selecionando");
         System.out.println("MenuChromePolicyTest: " + checks
                 + " checagens ok");
     }

@@ -1380,7 +1380,10 @@ check "sem base pastel arroxeada" "0xFFF6F1FA" ThemeApplier.java
 check "pool FIFO antigo fora" "thumbPool = Executors.newFixedThreadPool" MainActivity.java
 # rodape oculto em site/PDF/tela cheia (2026-12-25)
 must "rodape oculto site aberto" "host.socialWebOpen" GlassNavBar.java
-must "rodape oculto respiro liberado" "host.contentFrame.setPadding(0, 0, 0, 0)" GlassNavBar.java
+must "barra telegram reserva respiro" "host.contentFrame.setPadding(0, 0, 0, pad)" GlassNavBar.java
+must "barra telegram destinos" "goTabFromBar" GlassNavBar.java
+must "barra telegram todas abas" "host.showMainMenu()" GlassNavBar.java
+must "barra telegram regra pura" "telegramBarVisible" MenuChromePolicy.java
 
 # varredura completa 3.46.6 (pedido por pedido, anti-retorno)
 # 1 UI vidro claro pastel/noturno roxo-azul, splashes
@@ -1423,8 +1426,13 @@ check "gestual sem faixa prioridade" "PRIORITY_COLORS[studyItem.priority], host.
 must "grade 3 colunas fixa" "gridView.setNumColumns(3)" MainActivity.java
 must "grade brechinha horizontal" "setHorizontalSpacing(dp(2))" MainActivity.java
 must "grade brechinha vertical" "setVerticalSpacing(dp(2))" MainActivity.java
-must "imagens grade 3x3" "imagens-grade3x3" FolderImageTabs.java
-must "pasta grade 3x3" "pasta-grade3x3" FolderDetailViews.java
+must "imagens alvenaria pinterest" "imagens-alvenaria2" FolderImageTabs.java
+must "pasta alvenaria pinterest" "pasta-alvenaria2" FolderDetailViews.java
+must "feed alvenaria lotes" "MasonryPolicy.batchEnd" MasonryFeedView.java
+must "feed alvenaria coluna curta" "MasonryPolicy.nextColumn" MasonryFeedView.java
+must "proporcao imagem persistida" "optInt(\"w\"" Store.java
+must "relacionadas visualizador" "Mais desta pasta" ViewerController.java
+must "salto relacionada" "jumpToRelated" ViewerController.java
 must "celula quadrada grade" "celula quadrada da grade 3x3" ImageGridAdapter.java
 must "viewer zoom in fade" "zoom in + fade sincronizados" ViewerAnimation.java
 must "viewer zoom out fade" "zoom out + fade sincronizados" ViewerAnimation.java
@@ -1717,7 +1725,7 @@ must "listras assinatura icone loja" "Appearance.buttonIconPercent" GlassNavBar.
 must "loja respiro listras fonte unica" "Design.STRIPES_CLEARANCE_DP" ThemeStore.java
 check "ajuda sem feed antigo" "mesmo feed" TabsController.java
 check "ajuda sem dots antigo" "único ⋮" TabsController.java
-must "ajuda grade 3x3 atual" "grade 3x3 quadrada com uma brechinha" TabsController.java
+must "ajuda alvenaria atual" "feed de alvenaria estilo Pinterest" TabsController.java
 must "motion bases dialogo pinadas" "DIALOG_ENTER_BASE_MS = 560L" Motion.java
 must "deslize valores pinados" "COMMIT_FRACTION = 0.16f" ViewerSwipePolicy.java
 must "deslize total em coordenadas cruas" "e.getRawX() - swipeDownRawX" ZoomImageView.java

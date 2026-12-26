@@ -210,6 +210,7 @@ public class MainActivity extends Activity {
     BaseAdapter folderDetailAdapter;
     TextView folderEmpty;
     BaseAdapter imageAdapter;
+    MasonryFeedView masonryFeed; // feed Pinterest da aba Imagens/pasta
     TextView imageEmpty;
     Store.Topic importFolderTarget;
     Store.Topic importTarget;
@@ -2548,6 +2549,9 @@ public class MainActivity extends Activity {
         } else if ("imagens".equals(key)) {
             this.imageAdapter = s.adapter;
             this.imageEmpty = s.empty;
+            if (s.scroll instanceof MasonryFeedView) {
+                this.masonryFeed = (MasonryFeedView) s.scroll;
+            }
         } else if (key.startsWith("pasta:")) {
             this.folderDetailAdapter = s.adapter;
         } else if ("livros".equals(key)) {

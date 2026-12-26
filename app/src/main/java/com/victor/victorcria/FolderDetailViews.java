@@ -24,7 +24,7 @@ final class FolderDetailViews {
 
     static void showFolderDetail(MainActivity host) {
         final Store.Topic topic = host.currentTopic;
-        String sig = host.retainedSignatureCore("pasta-grade3x3|" + host.imageSortMode
+        String sig = host.retainedSignatureCore("pasta-alvenaria2|" + host.imageSortMode
                 + "|" + host.selectionMode + "|" + host.reorderImagesMode
                 + "|" + topic.images.isEmpty());
         if (host.revealRetained("pasta:" + topic.id, sig)) return;
@@ -57,15 +57,34 @@ final class FolderDetailViews {
         }
         final ArrayList arrayList = host.folderImageRefs(topic);
         final GridView[] detailGrid = new GridView[1];
+        final MasonryFeedView[] detailFeed = new MasonryFeedView[1];
         final BaseAdapter[] detailAdapter = new BaseAdapter[1];
         if (arrayList.isEmpty()) {
             FrameLayout emptyBox = new FrameLayout(host);
             emptyBox.addView(host.emptyMessage("Esta pasta ainda não tem imagens.\n\nToque nas 3 listras e em \"Adicionar imagens\" para abrir a galeria padrão do seu celular e escolher quantas quiser. Elas são copiadas para o app e ficam disponíveis offline (inclusive na Prancheta)."), new FrameLayout.LayoutParams(-1, -1));
             screenLayout.addView(emptyBox, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        } else if (!host.selectionMode && !host.reorderImagesMode) {
+            // Pinterest: pasta (quadro) em alvenaria 2 colunas;
+            // selecao e reorganizar seguem na grade quadrada,
+            // onde arrastar/tocar tem posicao exata
+            MasonryFeedView feed = new MasonryFeedView(host,
+                    new MasonryFeedView.Listener() {
+                @Override public void onTap(ImageRef ref, View cell) {
+                    host.captureGridAnchor(ref.item.id);
+                    host.openViewer(ref.topic, ref.item, cell);
+                }
+                @Override public void onLongPress(ImageRef ref, View cell) {
+                    host.imageOptions(ref.topic, ref.item, true);
+                }
+            });
+            detailFeed[0] = feed;
+            host.masonryFeed = feed;
+            host.currentScrollView = feed;
+            host.applyPendingScroll(feed);
+            feed.setRefs(arrayList);
+            screenLayout.addView(feed,
+                    new LinearLayout.LayoutParams(-1, 0, 1.0f));
         } else {
-            // grade 3x3 quadrada com brechinha em todos os
-            // modos (normal, selecao e reorganizacao): a
-            // posicao de retorno e a mesma sempre
             GridView imageGrid = host.imageGrid();
             detailGrid[0] = imageGrid;
             final BaseAdapter imageGridAdapter =
@@ -159,13 +178,16 @@ final class FolderDetailViews {
         }
         host.contentFrame.addView(screenLayout);
         host.retainScreen("pasta:" + topic.id, sig, screenLayout,
-                detailGrid[0], detailAdapter[0], null, null, () -> {
+                detailGrid[0], detailAdapter[0], null, detailFeed[0], () -> {
                     // dados no lugar: lista e contagem atualizam sem
                     // reconstruir a tela nem perder a rolagem
                     arrayList.clear();
                     arrayList.addAll(host.folderImageRefs(topic));
                     if (detailAdapter[0] != null) {
                         detailAdapter[0].notifyDataSetChanged();
+                    }
+                    if (detailFeed[0] != null) {
+                        detailFeed[0].setRefs(arrayList);
                     }
                     int n = topic.images.size();
                     subtitle.setText(n + (n == 1 ? " imagem" : " imagens")
