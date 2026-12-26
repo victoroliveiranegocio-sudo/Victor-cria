@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 3.49.1
+- Removida a forma quadrada que ficava do lado de fora
+  do botão, de todo o app: o glow era um retângulo
+  tingido pintado sem recorte, sobrando nos cantos fora
+  da forma arredondada (menu de abas, caixa de menus,
+  janelas 2x2, atalhos, grades, chips, botões de ação,
+  flutuantes, loja/prévia e diálogos, em todos os
+  estilos e temas). Fora do botão agora é transparente,
+  fundo limpo; a iluminação mora dentro da forma,
+  recortada nela. O toque (ripple) também recorta na
+  forma do botão e a sombra de elevação acompanha o
+  contorno arredondado, nunca o retângulo da célula.
+
 ## 3.49.0
 - Configuração dos botões com GRÁFICO de exemplos na
   parte superior, em tempo real, sem atraso e sem

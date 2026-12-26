@@ -109,6 +109,46 @@ final class GlassDrawable extends Drawable {
         return Math.max(32, ((capped + 31) / 32) * 32);
     }
 
+    /** Respiro em volta da forma (sombra/glow internos). */
+    private float insetFor(float w, float h) {
+        switch (mode) {
+            case PURE_SHEET:
+            case PURE_TILE:
+            case SCREEN:
+                return 0f;
+            case TILE:
+            case BUTTON_GLASS_LIGHT:
+            case BUTTON_NEON:
+            case BUTTON_PASTEL:
+                return Math.max(2f, Math.min(w, h) * 0.045f);
+            case SHEET:
+                return Math.max(3f, Math.min(w, h) * 0.035f);
+            default:
+                return Math.max(1f, w * 0.012f);
+        }
+    }
+
+    /** Contorno = forma arredondada do botão/cartão, nunca o
+     *  retângulo da célula: sem isto, qualquer elevação
+     *  projetava sombra quadrada fora do botão (a forma
+     *  quadrada que o Victor mandou remover, 2026-12-26). */
+    @Override public void getOutline(android.graphics.Outline outline) {
+        Rect b = getBounds();
+        if (b.width() <= 0 || b.height() <= 0) {
+            outline.setEmpty();
+            return;
+        }
+        float inset = insetFor(b.width(), b.height());
+        float r = Math.min(radiusPx,
+                Math.min(b.width(), b.height()) / 2f);
+        outline.setRoundRect(
+                b.left + Math.round(inset),
+                b.top + Math.round(inset),
+                b.right - Math.round(inset),
+                b.bottom - Math.round(inset), r);
+        outline.setAlpha(1f);
+    }
+
     private Path shapePath(float w, float h, float r, float inset) {
         RectF rect = new RectF(inset, inset, w - inset, h - inset);
         Path path = new Path();
@@ -161,33 +201,19 @@ final class GlassDrawable extends Drawable {
         // tile reserva respiro em volta p/ sombra difusa e
         // glow vazarem por baixo sem corte na borda do bake
         boolean pure = mode == PURE_SHEET || mode == PURE_TILE;
-        float inset = pure ? 0f
-                : mode == TILE
-                ? Math.max(2f, Math.min(w, h) * 0.045f)
-                : mode == SHEET
-                        ? Math.max(3f, Math.min(w, h) * 0.035f)
-                        : Math.max(1f, w * 0.012f);
+        float inset = insetFor(w, h);
         Path shape = shapePath(w, h, r, inset);
         paint.setStyle(Paint.Style.FILL);
         if (pure) {
             // caixa pura (pedido do Victor 2026-12-26):
             // nenhum sombreado, sombra ou glow por baixo
         } else if (mode == TILE) {
-            // brilho por baixo do tile: no branco frio (claro)
-            // branco quente contido; nas outras escolhas, glow
-            // na colorimetria ativa (GRADIENT_B da fonte)
-            int glowColor = Ui.LIGHT ? 0xFFFFEFD8 : Ui.GRADIENT_B;
-            int glowAlpha = Ui.LIGHT
-                    ? (selected ? 150 : 115)
-                    : (selected ? 72 : 44);
-            paint.setShader(new RadialGradient(w * 0.5f, h * 0.92f,
-                    Math.max(w, h) * 0.72f,
-                    new int[]{ColorUtil.withAlpha(glowColor,
-                                    glowAlpha),
-                            ColorUtil.withAlpha(glowColor, 0)},
-                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawRect(0, 0, w, h, paint);
-            paint.setShader(null);
+            // NENHUMA forma quadrada fora do botão (pedido do
+            // Victor 2026-12-26): o glow antigo era um retângulo
+            // tingido pintado sem recorte, sobrando nos cantos
+            // fora da forma arredondada. Glow só DENTRO da forma
+            // (recortado abaixo); fora, só a sombra difusa que
+            // acompanha o contorno arredondado.
             // sombra difusa embaixo: camadas que expandem e
             // esmaecem (sem borda dura); no claro, cinza-azulado
             // suave da escala fria, nunca preto chapado
@@ -195,8 +221,11 @@ final class GlassDrawable extends Drawable {
             int layers = 5;
             for (int i = layers; i >= 1; i--) {
                 float grow = inset * i / layers;
-                float dy = Math.max(1.5f, h * 0.018f) * i / layers
-                        + h * 0.012f;
+                // dy nunca passa do respiro: sombra cortada na
+                // borda do bake viraria linha reta embaixo
+                float dy = Math.min(inset * 0.85f,
+                        Math.max(1.5f, h * 0.018f) * i / layers
+                                + h * 0.012f);
                 int a = Ui.LIGHT
                         ? Math.round(30f * (layers - i + 1) / layers)
                         : Math.round(88f * (layers - i + 1) / layers);
@@ -208,11 +237,14 @@ final class GlassDrawable extends Drawable {
                 canvas.restore();
             }
         } else {
-            // sombra macia por baixo (cartão flutuante)
+            // sombra macia por baixo (cartão flutuante),
+            // acompanhando a forma e sem passar do respiro
+            // (cortada na borda viraria linha reta)
             paint.setColor(ColorUtil.withAlpha(0xFF000000,
                     Ui.LIGHT ? 36 : 90));
             canvas.save();
-            canvas.translate(0, Math.max(2f, h * 0.025f));
+            canvas.translate(0, Math.min(inset * 0.85f,
+                    Math.max(2f, h * 0.025f)));
             canvas.drawPath(shape, paint);
             canvas.restore();
         }
@@ -247,14 +279,17 @@ final class GlassDrawable extends Drawable {
             canvas.drawPath(shape, paint);
             return;
         }
-        // glow por baixo nos tons do gradiente (tile/ícone)
+        // glow dentro da forma, recortado nela (tile/ícone):
+        // branco quente no claro, tons do gradiente nas
+        // outras escolhas — nunca retângulo fora do botão
+        int glowInside = Ui.LIGHT ? 0xFFFFEFD8 : Ui.GRADIENT_B;
         canvas.save();
         canvas.clipPath(shape);
         paint.setShader(new RadialGradient(w * 0.5f, h * 1.08f,
                 Math.max(w, h) * 0.85f,
-                new int[]{ColorUtil.withAlpha(Ui.GRADIENT_B,
+                new int[]{ColorUtil.withAlpha(glowInside,
                                 selected ? 76 : 44),
-                        ColorUtil.withAlpha(Ui.GRADIENT_B, 0)},
+                        ColorUtil.withAlpha(glowInside, 0)},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
@@ -300,19 +335,15 @@ final class GlassDrawable extends Drawable {
         // todos os alfas do corpo/glow/brilho/borda
         float alphaF = alphaScale / 255f;
         int glow = glowColor != 0 ? glowColor : Ui.ACCENT;
-        float inset = Math.max(2f, Math.min(w, h) * 0.045f);
+        float inset = insetFor(w, h);
         Path shape = shapePath(w, h, r, inset);
         paint.setStyle(Paint.Style.FILL);
-        // glow suave da cor do ícone vazando por baixo do botão
-        paint.setShader(new RadialGradient(w * 0.5f, h * 0.98f,
-                Math.max(w, h) * 0.78f,
-                new int[]{ColorUtil.withAlpha(glow,
-                                Math.round((selected ? 120 : 84)
-                                        * alphaF)),
-                        ColorUtil.withAlpha(glow, 0)},
-                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, w, h, paint);
-        paint.setShader(null);
+        // NENHUMA forma quadrada fora do botão (pedido do
+        // Victor 2026-12-26, print do menu de abas): o glow
+        // antigo era um retângulo tingido sem recorte sobrando
+        // nos cantos fora da forma arredondada. Fora do botão
+        // é transparente, fundo limpo; a iluminação da cor do
+        // ícone mora DENTRO da forma, recortada nela abaixo.
         // corpo: vidro claro quase branco / vidro escuro quase
         // preto, com pitada da superfície da fonte ativa
         int top;

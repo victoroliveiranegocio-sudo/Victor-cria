@@ -13,9 +13,12 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RoundRectShape;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -98,6 +101,28 @@ final class UiChrome {
         return buttonBg(null, Design.TILE_RADIUS_DP, false, false);
     }
 
+    /** Máscara do ripple na forma do botão: sem ela o toque
+     *  pintava o retângulo inteiro da célula, a forma quadrada
+     *  fora do botão que o Victor mandou remover de todo o
+     *  app (2026-12-26). Recorta na forma arredondada, com o
+     *  mesmo respiro que o GlassDrawable reserva em volta. */
+    private static Drawable rippleMask(float radiusPx,
+                                       float insetFraction) {
+        float[] radii = new float[8];
+        java.util.Arrays.fill(radii, radiusPx);
+        ShapeDrawable mask = new ShapeDrawable(
+                new RoundRectShape(radii, null, null));
+        mask.getPaint().setColor(0xFFFFFFFF);
+        return insetFraction > 0f
+                ? new InsetDrawable(mask, insetFraction)
+                : mask;
+    }
+
+    private static float dpPx(int dp) {
+        return dp * android.content.res.Resources
+                .getSystem().getDisplayMetrics().density;
+    }
+
     /** Tile elegante de vidro do ícone (fábrica única: menu,
      *  submenu, loja, atalhos, flutuantes): base translúcida
      *  arredondada, sombra difusa embaixo e glow por baixo
@@ -109,10 +134,9 @@ final class UiChrome {
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
                 new GlassDrawable(GlassDrawable.TILE,
-                        radiusDp * android.content.res.Resources
-                                .getSystem().getDisplayMetrics().density,
+                        dpPx(radiusDp),
                         Ui.SURFACE_ALT, Math.min(235, buttonAlpha()), selected),
-                null);
+                rippleMask(dpPx(radiusDp), 0.045f));
     }
 
     /** Tile da caixa de menus: puro, sem sombra nem
@@ -122,10 +146,9 @@ final class UiChrome {
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
                 new GlassDrawable(GlassDrawable.PURE_TILE,
-                        radiusDp * android.content.res.Resources
-                                .getSystem().getDisplayMetrics().density,
+                        dpPx(radiusDp),
                         Ui.SURFACE_ALT, Math.min(235, buttonAlpha()), selected),
-                null);
+                rippleMask(dpPx(radiusDp), 0f));
     }
 
     /** Fundo do botão no estilo escolhido na loja (fábrica
@@ -166,11 +189,10 @@ final class UiChrome {
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
                 new GlassDrawable(mode,
-                        radius * android.content.res.Resources
-                                .getSystem().getDisplayMetrics().density,
+                        dpPx(radius),
                         Ui.SURFACE_ALT, buttonAlpha(),
                         selected, glow),
-                null);
+                rippleMask(dpPx(radius), 0.045f));
     }
 
     /** Fundo do quadradinho da grade (lado conhecido): raio
@@ -190,11 +212,10 @@ final class UiChrome {
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
                 new GlassDrawable(mode,
-                        radius * android.content.res.Resources
-                                .getSystem().getDisplayMetrics().density,
+                        dpPx(radius),
                         Ui.SURFACE_ALT, buttonAlpha(),
                         selected, glow),
-                null);
+                rippleMask(dpPx(radius), 0.045f));
     }
 
     /** Tinta do texto do botão pelo estilo escolhido. */
@@ -216,10 +237,9 @@ final class UiChrome {
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 40)),
                 new GlassDrawable(GlassDrawable.CARD,
-                        radiusDp * android.content.res.Resources
-                                .getSystem().getDisplayMetrics().density,
+                        dpPx(radiusDp),
                         Ui.SURFACE, 232, selected),
-                null);
+                rippleMask(dpPx(radiusDp), 0.012f));
     }
 
     static Drawable looseButtonBg(int radiusDp) {
