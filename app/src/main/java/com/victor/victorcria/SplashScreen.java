@@ -947,8 +947,8 @@ final class SplashScreen {
             FrameLayout.LayoutParams recentsLp =
                     new FrameLayout.LayoutParams(-1, -2);
             recentsLp.gravity = Gravity.TOP | Gravity.START;
-            recentsLp.setMargins(host.dp(24), host.dp(560),
-                    host.dp(24), 0);
+            recentsLp.setMargins(host.dp(14), host.dp(560),
+                    host.dp(14), 0);
             splash.addView(heroRecents, recentsLp);
 
             // ---- painel de abas (desce de cima) ----
@@ -1002,11 +1002,14 @@ final class SplashScreen {
             footer.setTag("vc-start-footer");
             footer.setOrientation(0);
             footer.setGravity(Gravity.CENTER_VERTICAL);
-            footer.setPadding(host.dp(18), host.dp(6),
-                    host.dp(18), host.dp(14));
-            footer.setElevation(host.dp(8));
-            footer.setBackground(UiChrome.popupBg(host));
-            footer.setClipToOutline(true);
+            // caixa sem recorte: vista maior que o corpo, o
+            // esmaecido do vidro ocupa a faixa externa e o
+            // conteudo fica dentro do corpo assentado
+            footer.setPadding(host.dp(24), host.dp(18),
+                    host.dp(24), host.dp(20));
+            footer.setElevation(0f);
+            footer.setBackground(UiChrome.glassFadeBg(host));
+            footer.setClipToOutline(false);
             Button[] footerBtn = new Button[3];
             TextView[] footerLabel = new TextView[3];
             String[] heroIcons = {"💾", "☰", "🛍️"};
@@ -1039,7 +1042,7 @@ final class SplashScreen {
             }
             FrameLayout.LayoutParams footerLp =
                     new FrameLayout.LayoutParams(-1, -2);
-            footerLp.setMargins(host.dp(18), 0, host.dp(18), host.dp(14));
+            footerLp.setMargins(host.dp(6), 0, host.dp(6), host.dp(2));
             footerLp.gravity = Gravity.BOTTOM;
             splash.addView(footer, footerLp);
 
@@ -1953,10 +1956,12 @@ final class SplashScreen {
             }
 
             heroRecents.removeAllViews();
-            heroRecents.setBackground(UiChrome.popupBg(host));
-            heroRecents.setClipToOutline(true);
-            heroRecents.setPadding(host.dp(20), host.dp(16),
-                    host.dp(20), host.dp(16));
+            heroRecents.setBackground(
+                    UiChrome.glassFadeBg(host));
+            heroRecents.setClipToOutline(false);
+            heroRecents.setElevation(0f);
+            heroRecents.setPadding(host.dp(28), host.dp(24),
+                    host.dp(28), host.dp(24));
             java.text.SimpleDateFormat metaFmt =
                     new java.text.SimpleDateFormat(
                             "EEEE, d 'de' MMMM", new Locale("pt", "BR"));

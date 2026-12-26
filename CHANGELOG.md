@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.46.1
+- Caixas de vidro esmaecidas sem recorte, rodapé com
+  gradiente de transparência real.
+
 ## 3.46.0
 - UI de vidro claro/noturno, rodapé novo com menu
   central e +, tela inicial com data/hora/meta.

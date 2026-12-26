@@ -84,11 +84,13 @@ final class GlassNavBar {
         LinearLayout pill = new LinearLayout(host);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setPadding(host.dp(14), host.dp(8),
-                host.dp(14), host.dp(8));
-        pill.setBackground(UiChrome.popupBg(host));
-        pill.setClipToOutline(true);
-        pill.setElevation(host.dp(6));
+        // vidro esmaecendo nas bordas, sem recorte duro:
+        // faixa externa e o gradiente de transparencia real
+        pill.setPadding(host.dp(24), host.dp(18),
+                host.dp(24), host.dp(18));
+        pill.setBackground(UiChrome.glassFadeBg(host));
+        pill.setClipToOutline(false);
+        pill.setElevation(0f);
 
         pill.addView(cell(host, "🏠", "Início",
                 v -> host.showStartHubBase()),
@@ -125,14 +127,14 @@ final class GlassNavBar {
 
         FrameLayout.LayoutParams pillLp =
                 new FrameLayout.LayoutParams(-1, -2);
-        pillLp.setMargins(host.dp(18), 0, host.dp(18),
-                host.dp(14));
+        pillLp.setMargins(host.dp(6), 0, host.dp(6),
+                host.dp(2));
         pillLp.gravity = Gravity.BOTTOM;
         bar.addView(pill, pillLp);
         FrameLayout.LayoutParams barLp =
                 new FrameLayout.LayoutParams(-1, -2,
                         Gravity.BOTTOM);
-        bar.setElevation(host.dp(24));
+        bar.setElevation(0f);
         host.root.addView(bar, barLp);
     }
 

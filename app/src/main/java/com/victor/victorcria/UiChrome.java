@@ -1319,6 +1319,148 @@ final class UiChrome {
                 255, 1.0f);
     }
 
+    /** Caixa de vidro do hero/rodape: gradiente de
+     *  transparencia real esmaecendo em TODAS as bordas
+     *  (alfa zero na beirada, sem recorte duro nem fio de
+     *  contorno), tingida pela mescla do fundo. A geometria
+     *  interna ja reserva a faixa do esmaecido, entao nenhum
+     *  canto nasce cortado. */
+    static Drawable glassFadeBg(MainActivity host) {
+        return new GlassFadeDrawable(host.dp(Design.RADIUS_XL),
+                host.dp(18), popupCardColor(host),
+                backgroundBlendColors(host));
+    }
+
+    static final class GlassFadeDrawable extends Drawable {
+        private final float radiusPx;
+        private final float fadePx;
+        private final int base;
+        private final int[] blends;
+        private int alpha = 255;
+        private final Paint blitPaint = new Paint(
+                Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private static final java.util.LinkedHashMap<Long,
+                android.graphics.Bitmap> FADE_CACHE =
+                new java.util.LinkedHashMap<Long,
+                        android.graphics.Bitmap>(16, 0.75f, true) {
+                    @Override protected boolean removeEldestEntry(
+                            java.util.Map.Entry<Long,
+                                    android.graphics.Bitmap> e) {
+                        return size() > 24;
+                    }
+                };
+
+        GlassFadeDrawable(float radiusPx, float fadePx,
+                int base, int[] blends) {
+            this.radiusPx = radiusPx;
+            this.fadePx = Math.max(1f, fadePx);
+            this.base = base;
+            this.blends = blends == null || blends.length == 0
+                    ? new int[]{base} : blends;
+        }
+
+        private int blendAt(int i) {
+            return blends[Math.min(i, blends.length - 1)];
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            int bakeW = BlendedPopupDrawable.bakeDim(b.width());
+            int bakeH = BlendedPopupDrawable.bakeDim(b.height());
+            long key = bakeW * 1000003L + bakeH;
+            key = key * 1000003L + base;
+            key = key * 31L + Math.round(radiusPx);
+            key = key * 31L + Math.round(fadePx);
+            for (int c : blends) key = key * 1000003L + c;
+            key = key * 1000003L + Ui.ACCENT;
+            android.graphics.Bitmap bmp;
+            synchronized (FADE_CACHE) { bmp = FADE_CACHE.get(key); }
+            if (bmp == null || bmp.isRecycled()) {
+                bmp = android.graphics.Bitmap.createBitmap(
+                        bakeW, bakeH,
+                        android.graphics.Bitmap.Config.ARGB_8888);
+                float sx = bakeW / (float) b.width();
+                float sy = bakeH / (float) b.height();
+                drawContent(new Canvas(bmp), bakeW, bakeH,
+                        radiusPx * sx, fadePx * sx, fadePx * sy);
+                synchronized (FADE_CACHE) {
+                    FADE_CACHE.put(key, bmp);
+                }
+            }
+            blitPaint.setAlpha(alpha);
+            canvas.drawBitmap(bmp, null, b, blitPaint);
+        }
+
+        private void drawContent(Canvas canvas, int w, int h,
+                float radius, float fadeX, float fadeY) {
+            // corpo recuado pela faixa do esmaecido: a forma
+            // inteira cabe nos limites, nada cortado
+            RectF rect = new RectF(fadeX, fadeY,
+                    w - fadeX, h - fadeY);
+            float r = Math.min(radius,
+                    Math.min(rect.width(), rect.height()) / 2f);
+            int layer = canvas.saveLayer(0, 0, w, h, null);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, blendAt(0), 0.35f), 175),
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, blendAt(2), 0.28f), 155),
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, blendAt(4), 0.35f), 180)},
+                    new float[]{0f, 0.52f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, r, r, paint);
+            // brilho macio do vidro descendo do topo
+            paint.setShader(new RadialGradient(w * 0.5f,
+                    -h * 0.12f, Math.max(w, h) * 0.75f,
+                    ColorUtil.withAlpha(0xFFFFFFFF, 64),
+                    ColorUtil.withAlpha(0xFFFFFFFF, 0),
+                    Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, r, r, paint);
+            paint.setShader(null);
+            // esmaecido de alfa real nas quatro bordas:
+            // apaga a camada em gradiente ate transparencia
+            // total na beirada (sem linha, sem recorte)
+            Paint erase = new Paint(Paint.ANTI_ALIAS_FLAG);
+            erase.setXfermode(new android.graphics
+                    .PorterDuffXfermode(
+                            android.graphics.PorterDuff.Mode.DST_OUT));
+            float fx = fadeX * 2f, fy = fadeY * 2f;
+            erase.setShader(new LinearGradient(0, 0, 0, fy,
+                    0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, fy, erase);
+            erase.setShader(new LinearGradient(0, h, 0, h - fy,
+                    0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, h - fy, w, h, erase);
+            erase.setShader(new LinearGradient(0, 0, fx, 0,
+                    0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, fx, h, erase);
+            erase.setShader(new LinearGradient(w, 0, w - fx, 0,
+                    0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
+            canvas.drawRect(w - fx, 0, w, h, erase);
+            canvas.restoreToCount(layer);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            this.alpha = Math.max(0, Math.min(255, alpha));
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(
+                android.graphics.ColorFilter colorFilter) {
+            blitPaint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
     /** Cartao de vidro fosco: veu translucido tingido pelos
      *  pontos da imagem de fundo/tema, brilho macio no topo
      *  e fio de luz no contorno, como a referencia. O

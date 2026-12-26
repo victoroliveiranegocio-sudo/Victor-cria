@@ -1383,6 +1383,16 @@ check "sem presets no Appearance" "PRESETS" Appearance.java
 for dead in WaveMenuBar.java HomeRecents.java RecentAccess.java; do
   if [ -e "$SRC/$dead" ]; then echo "FALHOU: arquivo morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
 done
+# caixas hero/rodape sem recorte (2026-12-25): vidro com
+# gradiente de transparencia real esmaecendo nas bordas
+must "vidro esmaecido bordas" "glassFadeBg" UiChrome.java
+must "esmaecido alfa real DST_OUT" "PorterDuff.Mode.DST_OUT" UiChrome.java
+must "rodape hero vidro esmaecido" "glassFadeBg(host)" SplashScreen.java
+must "caixa data vidro esmaecido" "glassFadeBg(host)" SplashScreen.java
+must "rodape abas vidro esmaecido" "glassFadeBg(host)" GlassNavBar.java
+check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
+check "caixa data sem caixa dura" "heroRecents.setBackground(UiChrome.popupBg" SplashScreen.java
+check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNavBar.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
