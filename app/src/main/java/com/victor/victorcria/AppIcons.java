@@ -381,10 +381,12 @@ public final class AppIcons {
         return Ui.BG;
     }
 
-    /** Icone nas cores proprias do desenho, sem adaptacao
-     *  a cor do fundo (removida). */
+    /** Ícone adaptativo: ajusta a cor do desenho até contraste
+     *  legível sobre o fundo real da UI ativa (função central
+     *  UiPalette, a mesma do texto). */
     static int ensureContrast(int color, int bg) {
-        return color;
+        return UiPalette.adjustToContrast(color,
+                bg == 0 ? Ui.SURFACE_ALT : bg, 3.0f);
     }
 
     private static int dotColor(String label) {
@@ -456,7 +458,7 @@ public final class AppIcons {
             paint.setAlpha(alpha);
             canvas.drawCircle(cx, cy, s * 0.30f, paint);
             paint.setColor(ColorUtil.withAlpha(0xFFFFFFFF,
-                    ThemeBackdrop.multiplyAlpha(0x66, alpha)));
+                    (0x66 * Math.max(0, Math.min(255, alpha)) + 127) / 255));
             canvas.drawCircle(cx - s * 0.10f, cy - s * 0.10f,
                     s * 0.09f, paint);
         }

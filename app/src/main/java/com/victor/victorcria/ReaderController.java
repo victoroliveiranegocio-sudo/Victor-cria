@@ -1757,9 +1757,13 @@ final class ReaderController {
         readerMenu.setTextSize(20.0f);
         FrameLayout.LayoutParams menuLp =
                 new FrameLayout.LayoutParams(host.dp(52), host.dp(52));
-        menuLp.gravity = android.view.Gravity.TOP
+        // ☰ inferior direito, empilhado acima da barra de
+        // leitura sem conflitar com o 📖 (inferior esquerdo)
+        menuLp.gravity = android.view.Gravity.BOTTOM
                 | android.view.Gravity.END;
-        menuLp.setMargins(0, host.dp(16), host.dp(16), 0);
+        menuLp.setMargins(0, 0, host.dp(14), host.dp(86));
+        readerMenu.setBackground(UiChrome.iconTileBg(
+                Design.TILE_RADIUS_DP + 4, false));
         readerMenu.setLayoutParams(menuLp);
         readerMenu.setOnClickListener(v -> host.showTabSubmenu());
         frameLayout.addView(readerMenu);

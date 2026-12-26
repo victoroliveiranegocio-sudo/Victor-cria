@@ -121,8 +121,7 @@ final class ThemePhotoController {
                 InstalledAiBackgrounds.setAppliedId(host, "");
                 // mesma barra de desfoque do Fundo da loja: um nível só
                 Appearance.setBackdropBlurLevel(blur);
-                Appearance.backdrop = Appearance.BACKDROP_CURRENT;
-                Appearance.detachPreset(host);
+                Appearance.setUiMode(host, UiPalette.UI_IMAGEM_FUNDO);
                 host.applySavedTheme();
                 applyThemePhotoBackground(host);
                 host.refreshFloatingThemeSurfaces();
@@ -134,11 +133,58 @@ final class ThemePhotoController {
     }
 
     // ---- imagem de fundo da galeria (Fundo da loja) -----------------
-    // Mesmo arquivo/preferências do tema por foto, sem duplicar: a
-    // diferença é que aqui as cores do tema atual ficam (a imagem é
-    // só o fundo, em qualquer tema); "Tema por foto" continua sendo
-    // imagem + cores derivadas dela. Escolher estampa/"do tema"
-    // desativa a imagem sem apagar arquivo nem nível de desfoque.
+    // Mesmo arquivo/preferências do tema por foto, sem duplicar.
+    // A imagem serve de fundo em qualquer UI; na UI Imagem de
+    // fundo as cores derivadas dela (deriveThemeColors) mandam
+    // em fundo/superfície/acento — por isso ativar qualquer
+    // fundo (galeria/IA/salvo) deriva e salva as cores na hora.
+
+    /** Garante cores derivadas salvas p/ a UI Imagem de fundo:
+     *  sem elas (fundo antigo só-imagem), deriva da imagem
+     *  salva e reaplica. Sem imagem, não faz nada (a UI cai
+     *  no Estilo A e a loja orienta escolher). */
+    static void ensureDerivedColors(MainActivity host, Runnable after) {
+        android.content.SharedPreferences prefs =
+                host.getSharedPreferences("victorcria",
+                        android.content.Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("theme_photo", false)
+                || !host.store.hasThemePhoto()) return;
+        if (prefs.getString("theme_bg", null) != null
+                && prefs.getString("theme_surface", null) != null
+                && prefs.getString("theme_accent", null) != null) return;
+        deriveAndSaveColors(host, after);
+    }
+
+    private static void deriveAndSaveColors(MainActivity host,
+                                            Runnable after) {
+        host.ioPool.execute(() -> {
+            android.graphics.Bitmap small = ImageUtil.decodeSampled(
+                    host.store.themePhotoFile(), 320);
+            final int[] colors = small != null
+                    ? ColorUtil.deriveThemeColors(small) : null;
+            if (small != null) {
+                try { small.recycle(); } catch (Exception ignored) { }
+            }
+            if (colors == null) return;
+            host.runOnUiThread(() -> {
+                host.getSharedPreferences("victorcria",
+                        android.content.Context.MODE_PRIVATE).edit()
+                    .putString("theme_bg",
+                            String.format("#%06X", colors[0] & 0xFFFFFF))
+                    .putString("theme_surface",
+                            String.format("#%06X", colors[1] & 0xFFFFFF))
+                    .putString("theme_accent",
+                            String.format("#%06X", colors[2] & 0xFFFFFF))
+                    .apply();
+                if (Appearance.uiMode == UiPalette.UI_IMAGEM_FUNDO) {
+                    host.applySavedTheme();
+                    host.refreshFloatingThemeSurfaces();
+                    host.render();
+                }
+                if (after != null) after.run();
+            });
+        });
+    }
 
     static void pickBackgroundImage(MainActivity host) {
         host.pickBackgroundOnly = true;
@@ -194,13 +240,11 @@ final class ThemePhotoController {
     }
 
     /** Centraliza appliedId: só após sucesso, fundo IA guarda o id
-     *  dele; galeria/salvo/foto limpam. Trocar o fundo na mão
-     *  desmonta o preset ativo (mescla manual). */
+     *  dele; galeria/salvo/foto limpam. Deriva as cores da nova
+     *  imagem p/ a UI Imagem de fundo usar de verdade. */
     private static void activateBackgroundImage(MainActivity host,
                                                 String appliedId) {
         InstalledAiBackgrounds.setAppliedId(host, appliedId);
-        Appearance.backdrop = Appearance.BACKDROP_CURRENT;
-        Appearance.detachPreset(host);
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", true)
             .putInt("theme_photo_blur", Appearance.backdropBlurLevel)
@@ -211,9 +255,10 @@ final class ThemePhotoController {
         applyThemePhotoBackground(host);
         host.refreshFloatingThemeSurfaces();
         host.render();
+        deriveAndSaveColors(host, null);
     }
 
-    /** Estampa ou "do tema" escolhido: imagem sai de cena, mas o
+    /** Sem imagem: sai de cena, mas o
      *  arquivo e o nível de desfoque continuam salvos. */
     static void deactivateBackgroundImage(MainActivity host) {
         InstalledAiBackgrounds.setAppliedId(host, "");
@@ -224,8 +269,7 @@ final class ThemePhotoController {
         host.refreshFloatingThemeSurfaces();
     }
 
-    /** Barra de desfoque do fundo: um nível para imagem e estampa,
-     *  em qualquer tema. */
+    /** Barra de desfoque do fundo: um nível só, em qualquer UI. */
     static void setBackgroundBlurLevel(MainActivity host, int level) {
         Appearance.setBackdropBlurLevel(level);
         Appearance.save(host);
@@ -248,7 +292,7 @@ final class ThemePhotoController {
         host.applySavedTheme();
         applyThemePhotoBackground(host);
         host.refreshFloatingThemeSurfaces();
-        host.toast("Foto do tema removida; as cores dela ficaram como tema.");
+        host.toast("Imagem de fundo removida.");
         host.render();
     }
 

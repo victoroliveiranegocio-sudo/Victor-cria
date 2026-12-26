@@ -1,5 +1,30 @@
 # Histórico de versões
 
+## 3.48.0
+- Reconstrução de interface: quatro UIs (Estilo A padrão,
+  Branco frio, Preto AMOLED, Imagem de fundo com cores
+  derivadas da imagem) + Temas do Victor (gradientes dele:
+  Magenta Azul, Vermelho Rosa, Ciano Azul, Rosa Azul,
+  Magenta Roxo e as 4 paletas aprovadas) sobre qualquer UI,
+  com prévia na loja e aplicar na hora.
+- Glassmorphism de verdade em todas as telas: vidro fosco
+  translúcido tingido, borda clara fina, cantos generosos,
+  sombra suave, brilho superior e glow do gradiente por
+  baixo dos ícones (tile elegante, sem tile quadrado).
+- Fundo com brilho vivo no topo/base e centro calmo;
+  texto/ícone/acento adaptativos com contraste verificado.
+- ☰ inferior direito em todas as abas e telas abrindo folha
+  de vidro deslizável de baixo com funções em grade 3x3
+  rolável, título, ✕ e Início (submenu, escolha, diálogos
+  de opções, painel de abas e menu interno em 3 colunas).
+- Removidos: 18 cores rápidas, cor personalizada, estampas
+  procedurais, forma, forma de pastas, 12 transições (fica
+  deslize+fade), relógio splash como opção, glass_mode,
+  presets instaláveis, TabPreviewContent, showSocialMenu.
+  Backup antigo restaura sem travar (chaves antigas
+  ignoradas/migradas; sem ui_modo cai no Estilo A).
+- Botão + fontes religado: instalar fonte de verdade.
+
 ## 3.47.0
 - Pacote Galeria Imersiva aprovado aplicado nos tokens e
   componentes centrais (vale para todas as abas, menus e

@@ -193,33 +193,20 @@ final class MenuNavigation {
         return 1;
     }
 
-    /** Lado do popup de funcoes/submenus: quadrado
-     *  (aproximado) centralizado, nunca a janela alta de
-     *  antes. Cabe na menor dimensao da tela com respiro
-     *  nas bordas e teto para nao virar tela cheia em
-     *  aparelho grande/paisagem. */
-    static int popupSquareSideDp(int screenWidthDp,
-                                 int screenHeightDp) {
-        int available = Math.min(screenWidthDp, screenHeightDp);
-        if (available <= 0) return 336;
-        int side = Math.min(360, available - 24);
-        return Math.max(200, Math.min(side, available - 16));
+    /** Altura da folha deslizável de funções 3x3 (fração
+     *  da tela; grade rolável até o fim das funções). */
+    static int sheetHeightDp(int screenHeightDp) {
+        if (screenHeightDp <= 0) return 640;
+        return Math.round(screenHeightDp * 0.82f);
     }
 
-    /** Altura de cada celula da grade 2x2 visivel: o
-     *  viewport da grade mostra exatamente duas fileiras;
-     *  as funcoes seguintes aparecem rolando para baixo
-     *  dentro do popup. header/footer sao o que o cartao
-     *  reserva fora da grade (titulo, rodape, respiros). */
-    static int popupCellHeightDp(int sideDp, int headerDp,
-                                 int footerDp, int rowGapDp) {
-        int viewport = sideDp - Math.max(0, headerDp)
-                - Math.max(0, footerDp);
-        return Math.max(56, (viewport - Math.max(0, rowGapDp)) / 2);
+    /** Altura da célula da grade 3x3 de funções. */
+    static int functionCellHeightDp() {
+        return 112;
     }
 
     /** Posição de destino ao arrastar um botão da grade de abas
-     *  (2 colunas): deslocamento em linhas/colunas, preso às pontas. */
+     *  (3 colunas): deslocamento em linhas/colunas, preso às pontas. */
     static int gridTarget(int position, int count, int columns,
                           float dxPx, float dyPx, float cellWPx, float cellHPx) {
         if (count <= 0 || columns <= 0) return 0;

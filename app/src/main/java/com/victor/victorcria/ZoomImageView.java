@@ -354,8 +354,7 @@ public class ZoomImageView extends ImageView {
     private void applySwipeStyle(float dx) {
         float w = Math.max(1f, getWidth());
         float p = Math.min(1f, Math.abs(dx) / w);
-        float[] style = Motion.swipeStyleInto(
-                Appearance.transition, p, swipeStyleScratch);
+        float[] style = Motion.swipeStyleInto(p, swipeStyleScratch);
         setAlpha(style[0]);
         setScaleX(style[1]); setScaleY(style[1]);
         setTranslationY(style[2] * density());
@@ -370,8 +369,7 @@ public class ZoomImageView extends ImageView {
      *  transição escolhida: alpha/escala/ty/rotação pelo
      *  progresso, assentando em identidade exata. */
     private void applyIncomingStyle(float progress, int direction) {
-        float[] style = Motion.incomingSwipeStyleInto(
-                Appearance.transition, progress, direction,
+        float[] style = Motion.incomingSwipeStyleInto(progress, direction,
                 swipeStyleScratch);
         setAlpha(style[0]);
         setScaleX(style[1]); setScaleY(style[1]);
@@ -389,14 +387,6 @@ public class ZoomImageView extends ImageView {
     private void animateSwipeTo(float target, long duration,
                                 Runnable endAction,
                                 int enteringDirection) {
-        if (Appearance.transition == Appearance.TRANS_NONE) {
-            swipeShownX = target; swipeTargetX = target;
-            setTranslationX(target);
-            clearSwipeStyle();
-            if (swipeListener != null) swipeListener.onSwipeProgress(target);
-            if (endAction != null) endAction.run();
-            return;
-        }
         if (swipeAnimator != null) swipeAnimator.cancel();
         swipeSettling = true;
         swipeEnteringDirection = enteringDirection;

@@ -154,7 +154,7 @@ final class StartScreenPolicy {
      *  a largura real da celula com respiro — no teto do
      *  slider ele nao vaza para a celula vizinha. */
     static int panelIconDp(int tabPercent, int screenWidthDp) {
-        int cellW = Math.max(96, screenWidthDp / 2 - 28);
+        int cellW = Math.max(72, screenWidthDp / 3 - 24);
         return IconFitPolicy.fitDp(
                 Design.iconDp(true, false, true, tabPercent),
                 cellW, Integer.MAX_VALUE / 2, 8);
@@ -171,7 +171,7 @@ final class StartScreenPolicy {
         int cell = (panelDp - reserved - gaps) / rows;
         int fit = Math.max(68, Math.min(92, cell));
         int icon = panelIconDp(tabPercent, screenWidthDp);
-        int cellW = Math.max(96, screenWidthDp / 2 - 28);
+        int cellW = Math.max(72, screenWidthDp / 3 - 24);
         // rotulo ao lado se couber; senao embaixo, e a celula
         // cresce com os dois (a grade rola) sem sobrepor
         boolean labelBelow = icon + Design.ICON_TEXT_GAP_DP + 64

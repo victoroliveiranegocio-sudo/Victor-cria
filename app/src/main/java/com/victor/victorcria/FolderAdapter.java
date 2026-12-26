@@ -44,12 +44,11 @@ final class FolderAdapter extends BaseAdapter {
      *  aqui no bind: holder reciclado nunca fica quadrado nem
      *  com raio do tema anterior, em qualquer tema. */
     private void applyStripStyle(final FrameLayout strip, final int frameH) {
-        String sig = Ui.SURFACE_ALT + ":" + Appearance.folderRadiusDp()
-                + ":" + Appearance.folder;
+        String sig = Ui.SURFACE_ALT + ":" + Design.CARD_LARGE_DP;
         if (sig.equals(styleSigs.get(strip))) return;
         styleSigs.put(strip, sig);
         strip.setBackground(host.monoGradientExact(Ui.SURFACE_ALT,
-                Appearance.folderRadiusDp()));
+                Design.CARD_LARGE_DP));
         // raio do estilo atual entra no outline na hora, sem
         // depender do proximo layout da celula reciclada
         strip.invalidateOutline();
@@ -75,7 +74,7 @@ final class FolderAdapter extends BaseAdapter {
                     float density = view.getResources()
                             .getDisplayMetrics().density;
                     float r = Math.min(
-                            Appearance.folderRadiusDp() * density,
+                            Design.CARD_LARGE_DP * density,
                             Math.min(view.getWidth(),
                                     view.getHeight()) / 2f);
                     outline.setRoundRect(0, 0, view.getWidth(),
@@ -114,19 +113,6 @@ final class FolderAdapter extends BaseAdapter {
      *  estilo; a sobreposição é só a largura do gradiente. */
     private void layoutCover(ViewHolders.FolderHolder holder, int cellW, int frameH) {
         int fade = host.dp(CoverFadePolicy.FADE_DP);
-        if (Appearance.folderPanorama()) {
-            GradientImageView[] strip = {holder.big, holder.top,
-                    holder.bottom, holder.extra1};
-            int quarter = cellW / 4;
-            for (int k = 0; k < strip.length; k++) {
-                int x = k * quarter - (k > 0 ? fade : 0);
-                int w = (k == strip.length - 1 ? cellW - k * quarter : quarter)
-                        + (k > 0 ? fade : 0);
-                place(strip[k], x, 0, w, frameH);
-                strip[k].setVisibility(View.VISIBLE);
-            }
-            if (holder.extra2 != null) holder.extra2.setVisibility(View.GONE);
-        } else {
             int bigW = cellW * 2 / 3;
             int sideX = bigW - fade;
             int sideW = cellW - bigW + fade;
@@ -136,7 +122,6 @@ final class FolderAdapter extends BaseAdapter {
             place(holder.bottom, sideX, halfH - fade, sideW, frameH - halfH + fade);
             if (holder.extra1 != null) holder.extra1.setVisibility(View.GONE);
             if (holder.extra2 != null) holder.extra2.setVisibility(View.GONE);
-        }
     }
 
     private void loadCover(ImageView imageView, Store.Topic topic, int i) {
@@ -176,12 +161,10 @@ final class FolderAdapter extends BaseAdapter {
             // recorte são reaplicados abaixo com o estilo ATUAL
             linearLayout = (LinearLayout) view;
             folderHolder = (ViewHolders.FolderHolder) view.getTag();
-            folderHolder.folderStyle = Appearance.folder;
         } else {
             linearLayout = new LinearLayout(host);
             linearLayout.setOrientation(1);
             folderHolder = new ViewHolders.FolderHolder();
-            folderHolder.folderStyle = Appearance.folder;
             FrameLayout strip = new CoverStripLayout(host);
             folderHolder.strip = strip;
             folderHolder.big = collageImage();
@@ -219,7 +202,7 @@ final class FolderAdapter extends BaseAdapter {
         int folderColumns = host.folderColumns();
         int cellW = ((host.getResources().getDisplayMetrics().widthPixels - host.dp(32))
                 - host.dp((folderColumns - 1) * 12)) / folderColumns;
-        int frameH = (int) (cellW * (Appearance.folderPanorama() ? 0.36f : 0.82f));
+        int frameH = (int) (cellW * 0.82f);
         if (folderHolder.coverFrame != null
                 && (folderHolder.coverFrame.getLayoutParams() == null
                         || folderHolder.coverFrame.getLayoutParams().height
@@ -233,7 +216,7 @@ final class FolderAdapter extends BaseAdapter {
         if (folderHolder.strip != null) applyStripStyle(folderHolder.strip, frameH);
         layoutCover(folderHolder, cellW, frameH);
         String cellSig = Ui.SELECT + ":" + Ui.BG + ":" + Ui.ACCENT
-                + ":" + Appearance.backdrop + ":" + Appearance.font;
+                + ":" + Appearance.uiMode + ":" + Appearance.font;
         boolean styleChanged = !cellSig.equals(styleSigs.get(linearLayout));
         if (styleChanged) {
             styleSigs.put(linearLayout, cellSig);
@@ -284,7 +267,7 @@ final class FolderAdapter extends BaseAdapter {
         folderHolder.top.setFadeTopPx(0);
         folderHolder.bottom.setFadeLeftPx(size > 2 ? fade : 0);
         folderHolder.bottom.setFadeTopPx(
-                !Appearance.folderPanorama() && size > 2 ? fade : 0);
+                size > 2 ? fade : 0);
         if (folderHolder.extra1 != null) {
             folderHolder.extra1.setFadeLeftPx(size > 3 ? fade : 0);
             folderHolder.extra1.setFadeTopPx(0);

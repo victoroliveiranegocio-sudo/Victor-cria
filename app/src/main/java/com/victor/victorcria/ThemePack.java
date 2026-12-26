@@ -4,23 +4,10 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Formato de tema instalável do VICTOR CRIA (puro, testável sem
- * aparelho). Um pacote é um JSON (.json/.vctema) ou um ZIP com
- * tema.json + fonte opcional (fonte.ttf/fonte.otf):
- *
- * {"formato":"victor-cria-tema","versao":1,"nome":"Meu tema",
- *  "descricao":"...","forma":0,"icones":0,"fonte":6,"pastas":0,
- *  "transicao":0,"fundo":0,"relogio":false,
- *  "cores":{"fundo":"#101418","superficie":"#1A2027",
- *           "destaque":"#7FD4E6"}}
- *
- * forma 0..2, icones 0..13, fonte 0..9 (sistema/embutidas; fonte do
- * pacote ZIP entra instalada e manda), pastas 0..3, transicao 0..4,
- * fundo 0..7. Cores só #RRGGBB. Qualquer desvio = pacote recusado
- * inteiro, sem tocar aparência nem dados. Só forma/cor/fonte: tema
- * nunca carrega código, imagem externa nem material proprietário.
- */
+/** Utilidades puras de pacotes instaláveis (fontes/ícones):
+ *  nomes/IDs seguros, assinaturas e tetos. Temas instaláveis
+ *  (preset) foram removidos na 3.48.0 — restam as 4 UIs e os
+ *  Temas do Victor (VictorGradients). */
 final class ThemePack {
     private ThemePack() { }
 
@@ -28,119 +15,6 @@ final class ThemePack {
     static final long MAX_PACK_BYTES = 16L * 1024 * 1024;
     static final long MAX_JSON_BYTES = 64L * 1024;
     static final int MAX_INSTALLED_FONTS = 32;
-    static final int MAX_INSTALLED_PRESETS = 64;
-
-    static final class Parsed {
-        String name, desc, bg, surface, accent;
-        int shape, icon, font, folder, transition, backdrop;
-        boolean clock;
-    }
-
-    private static final Pattern STRING_FIELD =
-            Pattern.compile("\"([A-Za-z]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
-    private static final Pattern INT_FIELD =
-            Pattern.compile("\"([A-Za-z]+)\"\\s*:\\s*(-?\\d+)");
-    private static final Pattern COLOR =
-            Pattern.compile("^#[0-9A-Fa-f]{6}$");
-
-    /** Parse estrito: devolve null para qualquer pacote inválido. */
-    static Parsed parse(String json) {
-        if (json == null || json.length() > MAX_JSON_BYTES) return null;
-        String s = json.trim();
-        if (!s.startsWith("{") || !s.endsWith("}")) return null;
-        if (!"victor-cria-tema".equals(stringField(s, "formato"))) return null;
-        Integer version = intField(s, "versao");
-        if (version == null || version != 1) return null;
-        Parsed p = new Parsed();
-        p.name = cleanName(stringField(s, "nome"), 40);
-        if (p.name == null) return null;
-        String desc = stringField(s, "descricao");
-        p.desc = desc == null ? "Tema instalado do celular."
-                : cleanName(desc, 120);
-        if (p.desc == null) p.desc = "Tema instalado do celular.";
-        Integer shape = intField(s, "forma");
-        Integer icon = intField(s, "icones");
-        Integer font = intField(s, "fonte");
-        Integer folder = intField(s, "pastas");
-        Integer transition = intField(s, "transicao");
-        Integer backdrop = intField(s, "fundo");
-        if (!in(shape, 0, 2) || !in(icon, 0, 13) || !in(font, 0, 9)
-                || !in(folder, 0, 3) || !in(transition, 0, 12)
-                || !in(backdrop, 0, 7)) return null;
-        p.shape = shape; p.icon = 0; // legado 1..13: um só estilo embutido
-        p.font = font;
-        p.folder = folder; p.transition = transition; p.backdrop = backdrop;
-        p.clock = s.contains("\"relogio\"") && Pattern.compile(
-                "\"relogio\"\\s*:\\s*true").matcher(s).find();
-        // cores dentro do objeto "cores": fundo/superficie/destaque
-        int coresAt = s.indexOf("\"cores\"");
-        if (coresAt < 0) return null;
-        String cores = s.substring(coresAt);
-        p.bg = stringField(cores, "fundo");
-        p.surface = stringField(cores, "superficie");
-        p.accent = stringField(cores, "destaque");
-        if (!isColor(p.bg) || !isColor(p.surface) || !isColor(p.accent)) {
-            return null;
-        }
-        p.bg = p.bg.toUpperCase(Locale.ROOT);
-        p.surface = p.surface.toUpperCase(Locale.ROOT);
-        p.accent = p.accent.toUpperCase(Locale.ROOT);
-        return p;
-    }
-
-    private static boolean in(Integer v, int min, int max) {
-        return v != null && v >= min && v <= max;
-    }
-
-    static boolean isColor(String c) {
-        return c != null && COLOR.matcher(c).matches();
-    }
-
-    private static String stringField(String s, String key) {
-        Matcher m = STRING_FIELD.matcher(s);
-        while (m.find()) {
-            if (key.equals(m.group(1))) return unescape(m.group(2));
-        }
-        return null;
-    }
-
-    private static Integer intField(String s, String key) {
-        Matcher m = INT_FIELD.matcher(s);
-        while (m.find()) {
-            if (key.equals(m.group(1))) {
-                try { return Integer.valueOf(m.group(2)); }
-                catch (NumberFormatException e) { return null; }
-            }
-        }
-        return null;
-    }
-
-    private static String unescape(String s) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\' && i + 1 < s.length()) {
-                char n = s.charAt(++i);
-                switch (n) {
-                    case 'n': out.append(' '); break;
-                    case 't': out.append(' '); break;
-                    case 'u':
-                        if (i + 4 < s.length()) {
-                            try {
-                                out.append((char) Integer.parseInt(
-                                        s.substring(i + 1, i + 5), 16));
-                                i += 4;
-                            } catch (NumberFormatException e) { return null; }
-                        } else return null;
-                        break;
-                    default: out.append(n); break;
-                }
-            } else {
-                out.append(c);
-            }
-        }
-        return out.toString();
-    }
 
     /** Nome exibível seguro: sem controle, sem caminho, com teto. */
     static String cleanName(String raw, int maxLen) {
@@ -179,16 +53,6 @@ final class ThemePack {
 
     static boolean isFontExtension(String ext) {
         return "ttf".equals(ext) || "otf".equals(ext);
-    }
-
-    /** Entrada aceita num ZIP de tema: só tema.json e fonte.ttf/.otf
-     *  chapados — subpasta, .., executável ou extra = pacote recusado. */
-    static boolean isThemeZipEntry(String name) {
-        if (name == null || name.isEmpty() || name.length() > 128) return false;
-        if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return false;
-        String lower = name.toLowerCase(Locale.ROOT);
-        return lower.equals("tema.json") || lower.equals("fonte.ttf")
-                || lower.equals("fonte.otf");
     }
 
     /** ID estável e seguro a partir de nome + hash do conteúdo. */

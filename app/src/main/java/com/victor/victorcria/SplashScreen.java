@@ -415,7 +415,7 @@ final class SplashScreen {
                 shape.cubicTo(w * 0.26f, h * 1.010f,
                         w * 0.12f, h * 0.950f, 0, h * 0.980f);
                 shape.close();
-                int top = Ui.SURFACE; // neutro do modo, sem tinta da imagem
+                int top = Ui.SURFACE; // vidro tingido da UI/gradiente ativo
                 shaderCache = new LinearGradient(0, 0, 0, h,
                         new int[]{
                                 FrostedGlass.withAlpha(top,
@@ -629,17 +629,6 @@ final class SplashScreen {
                     Ui.TEXT_DIM, false);
             dateText.setPadding(0, host.dp(10), 0, 0);
             who.addView(dateText);
-            if (Appearance.splashClock == 1) {
-                java.text.SimpleDateFormat clockFmt =
-                        new java.text.SimpleDateFormat("HH:mm",
-                                new Locale("pt", "BR"));
-                TextView clock = host.text(
-                        clockFmt.format(new java.util.Date()), 44.0f,
-                        Ui.TEXT, false);
-                clock.setAlpha(0.55f);
-                clock.setPadding(0, host.dp(8), 0, 0);
-                who.addView(clock);
-            }
             FrameLayout.LayoutParams whoLp =
                     new FrameLayout.LayoutParams(-1, -2);
             whoLp.gravity = Gravity.TOP | Gravity.START;
@@ -662,7 +651,7 @@ final class SplashScreen {
             panelTitle.setTag("vc-start-panel-title");
             panelBox.addView(panelTitle);
             TextView panelHint = host.text(
-                    "Toque numa aba para entrar · ⤢ mostra os submenus",
+                    "Toque numa aba para entrar",
                     12.0f, Ui.TEXT_DIM, false);
             panelHint.setTag("vc-start-panel-hint");
             panelHint.setPadding(0, host.dp(4), 0, host.dp(8));
@@ -831,7 +820,7 @@ final class SplashScreen {
                         .getDisplayMetrics().heightPixels
                         / host.getResources()
                                 .getDisplayMetrics().density);
-                int rows = (order.size() + 1) / 2;
+                int rows = (order.size() + 2) / 3;
                 int screenWDp = Math.round(host.getResources()
                         .getDisplayMetrics().widthPixels
                         / host.getResources()
@@ -839,26 +828,20 @@ final class SplashScreen {
                 int cellDp = StartScreenPolicy.panelCellHeightDp(
                         screenHDp, rows, hub,
                         Appearance.tabIconPercent, screenWDp);
-                for (int i = 0; i < order.size(); i += 2) {
+                for (int i = 0; i < order.size(); i += 3) {
                     LinearLayout row = new LinearLayout(host);
                     row.setOrientation(0);
                     LinearLayout.LayoutParams rowLp =
                             new LinearLayout.LayoutParams(-1, -2);
                     rowLp.bottomMargin = host.dp(10);
                     row.setLayoutParams(rowLp);
-                    for (int j = i; j < Math.min(i + 2, order.size()); j++) {
+                    for (int j = i; j < Math.min(i + 3, order.size()); j++) {
                         final int tab = order.get(j);
                         boolean sel = tab == selected[0];
                         Button item = host.bigButton(
                                 (sel ? "✓ " : "") + TAB_NAMES[tab], sel);
-                        // janela de abas sem desenhos: so texto
-                        item.setText((sel ? "✓ " : "")
-                                + AppIcons.clean(TAB_NAMES[tab]));
-                        item.setCompoundDrawables(
-                                null, null, null, null);
-                        item.setTag(R.id.vc_icon_label, null);
-                        item.setTag(R.id.vc_icon_dp, null);
-                        item.setTag(R.id.vc_icon_raw, null);
+                        item.setBackground(UiChrome.iconTileBg(
+                                Design.TILE_RADIUS_DP, sel));
                         item.setGravity(Gravity.CENTER);
                         item.setTextSize(14.0f);
                         item.setMaxLines(2);
@@ -880,18 +863,18 @@ final class SplashScreen {
                         LinearLayout.LayoutParams cell =
                                 new LinearLayout.LayoutParams(
                                         0, host.dp(cellDp), 1f);
-                        if (j == i) {
+                        if (j < Math.min(i + 3, order.size()) - 1) {
                             cell.rightMargin =
                                     host.dp(ButtonLayoutStandard.ROW_GAP_DP);
                         }
                         item.setLayoutParams(cell);
                         row.addView(item);
                     }
-                    if (order.size() - i == 1) {
+                    for (int k = order.size() - i; k < 3; k++) {
                         View spacer = new View(host);
                         LinearLayout.LayoutParams cell =
                                 new LinearLayout.LayoutParams(0, 1, 1f);
-                        cell.leftMargin =
+                        if (k > 0) cell.leftMargin =
                                 host.dp(ButtonLayoutStandard.ROW_GAP_DP);
                         spacer.setLayoutParams(cell);
                         row.addView(spacer);
@@ -1159,8 +1142,8 @@ final class SplashScreen {
     }
 
 
-    /** Textos da tela inicial com tinta FIXA legivel do
-     *  modo claro/noturno: nunca pegam a cor do fundo. */
+    /** Textos da tela inicial com a tinta adaptativa da
+     *  UI ativa (contraste verificado em UiPalette). */
     private static void applyFixedStartInk(FrameLayout splash) {
         int topInk = Ui.TEXT_DIM;
         View appName = splash.findViewWithTag("vc-start-appname");

@@ -4,50 +4,6 @@
         <item name="android:windowEnterAnimation">@anim/vc_trans_0_enter</item>
         <item name="android:windowExitAnimation">@anim/vc_trans_0_exit</item>
     </style>
-    <style name="VcDialogTrans1">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_1_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_1_exit</item>
-    </style>
-    <style name="VcDialogTrans2">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_2_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_2_exit</item>
-    </style>
-    <style name="VcDialogTrans3">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_3_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_3_exit</item>
-    </style>
-    <style name="VcDialogTrans5">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_5_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_5_exit</item>
-    </style>
-    <style name="VcDialogTrans6">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_6_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_6_exit</item>
-    </style>
-    <style name="VcDialogTrans7">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_7_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_7_exit</item>
-    </style>
-    <style name="VcDialogTrans8">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_8_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_8_exit</item>
-    </style>
-    <style name="VcDialogTrans9">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_9_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_9_exit</item>
-    </style>
-    <style name="VcDialogTrans10">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_10_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_10_exit</item>
-    </style>
-    <style name="VcDialogTrans11">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_11_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_11_exit</item>
-    </style>
-    <style name="VcDialogTrans12">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_12_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_12_exit</item>
-    </style>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_start</item>
     </style>

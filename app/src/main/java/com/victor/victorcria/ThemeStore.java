@@ -15,9 +15,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Loja interna de temas: temas prontos com prévia desenhada (aplicar
- * com um toque) e controles separados para mesclar cada dimensão da
- * aparência — forma dos botões, ícones, fonte, pastas e transição.
+ * Loja interna: 4 UIs (Estilo A, Branco frio, Preto AMOLED,
+ * Imagem de fundo) + Temas do Victor com prévia ao vivo
+ * (aplicar direto, ✓ no ativo), fundo/IA, ícones, fonte e
+ * tamanho dos ícones.
  * Tudo grátis e dentro do app; fontes são as do sistema Android
  * mais fontes livres embutidas no APK (OFL 1.1, sem rede — ver
  * FONTES-LICENCAS.md).
@@ -26,18 +27,13 @@ final class ThemeStore {
     private ThemeStore() { }
 
     private static final String[][] DIMENSIONS = {
-        {"Forma dos botões e cartões", "Atual arredondada", "Quadrada", "Suave"},
         {"Ícones (sem moldura)", "VICTOR CRIA (desenho próprio)"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
-        {"Pastas", "Atual arredondada", "Quadradas", "Redondas", "Panorâmicas (fotos dentro)"},
-        {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação",
-                "Subir suave", "Deslize vertical", "Expandir do centro", "Esmaecer cruzado",
-                "Deslize diagonal", "Virar página", "Assentar suave", "Íris"},
-        {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas", "Liso neutro", "Editorial fosco", "Grade modular"},
-        {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
+    static final String[] UI_NAMES = {
+        "Estilo A", "Branco frio", "Preto AMOLED", "Imagem de fundo"};
 
 
     // última posição da loja: voltar de janela de download ou
@@ -174,9 +170,9 @@ final class ThemeStore {
         host.clearContentFrame();
         LinearLayout screenLayout = host.screenLayout();
         screenLayout.addView(host.tabsHeader());
-        // sem janela de previa ao vivo (removida a pedido
-        // dele): as opcoes ocupam a largura toda acima do
-        // rodape de vidro, sem funcao cortada pela coluna
+        // previa mora nos cartoes (aplicar direto, sem
+        // janela separada): opcoes na largura toda acima
+        // do menu inferior direito
         ScrollView scroll = new ElasticScrollView(host);
         host.currentScrollView = scroll;
         scroll.setOnScrollChangeListener(
@@ -235,30 +231,39 @@ final class ThemeStore {
         }
         // secao aberta: so as opcoes; voltar e pelo gesto nativo
         switch (openSection) {
-            case "modo":
-                buildGlassMode(host, box, refresh);
+            case "ui":
+            case "modo": // atalho antigo
+                buildUiMode(host, box, refresh);
                 break;
             case "geracao-ia":
                 box.addView(sectionTitle(host, "✨ Geração por IA"));
                 addAiBackgroundSection(host, box, refresh, dismissDialog);
                 addBlurBar(host, box);
                 break;
+            case "fundo":
+                box.addView(sectionTitle(host, "🖼️ Imagem de fundo"));
+                addBackgroundImageControls(host, box, refresh,
+                        dismissDialog);
+                break;
             case "tamanho-icones":
                 buildVisualTuning(host, box, refresh);
-                break;
-
-            case "cores":
-                ThemeDialogs.buildColorsSection(host, box, refresh);
                 break;
             default:
                 if (openSection.startsWith("dim-")) {
                     int d = Integer.parseInt(openSection.substring(4));
+                    if (d < 0 || d >= DIMENSIONS.length) {
+                        openSection = null;
+                        buildSectionList(host, box, refresh, dismissDialog);
+                        break;
+                    }
                     buildDimension(host, box, refresh, dismissDialog, d);
-                    if (d == 2) {
+                    if (d == 1) {
                         box.addView(host.text("Embutidas são livres (OFL 1.1).",
                                 12.0f, Ui.TEXT_DIM, false));
                     }
                 } else {
+                    // seção antiga removida (cores/forma/etc.):
+                    // cai na lista, sem quebrar atalho salvo
                     openSection = null;
                     buildSectionList(host, box, refresh, dismissDialog);
                 }
@@ -268,62 +273,182 @@ final class ThemeStore {
 
     /** Lista reduzida da loja: um botao por funcao, com o valor
      *  atual; tocar abre so aquela secao. */
-    /** UI vidro: só modo claro (branco quente ambientado) e noturno
-     *  (preto AMOLED), sem splash/brilho colorido. */
-    private static void buildGlassMode(MainActivity host,
+    /** Quatro UIs + Temas do Victor: tocar aplica direto na
+     *  hora com ✓ no ativo (mesmo padrão do resto da loja:
+     *  "vale na hora", sem confirmar/desfazer). Prévia de cada
+     *  um em cartão de vidro com o gradiente real. */
+    private static void buildUiMode(MainActivity host,
             LinearLayout box, Runnable refresh) {
-        box.addView(sectionTitle(host, "Modo claro / noturno"));
-        String[] names = {"☀️ Claro", "🌙 Noturno"};
-        for (int i = 0; i < 2; i++) {
+        box.addView(sectionTitle(host, "Interface"));
+        box.addView(host.text(
+                "Quatro UIs. Tocar aplica na hora no app inteiro.",
+                12.5f, Ui.TEXT_DIM, false));
+        String[] descs = {
+            "Centro escuro calmo, brilho vivo topo/base, vidro fosco",
+            "Branco frio, vidro claro, texto escuro",
+            "Preto puro, superfícies neutras, acento contido",
+            host.themePhotoActive
+                    ? "Cores derivadas da sua imagem de fundo"
+                    : "Escolha uma imagem em Fundo da tela p/ ativar"};
+        for (int i = 0; i < 4; i++) {
             final int mode = i;
-            Button b = host.bigButton(
-                    (Appearance.glassMode == i ? "✓ " : "") + names[i],
-                    Appearance.glassMode == i);
-            b.setOnClickListener(v -> {
-                Appearance.glassMode = mode;
-                Appearance.save(host);
-                host.render();
-                refresh.run();
-            });
-            box.addView(b);
+            UiPalette.Palette pal = UiPalette.palette(mode, null,
+                    Appearance.victorGradient);
+            box.addView(previewCard(host,
+                    (Appearance.uiMode == i ? "✓ " : "") + UI_NAMES[i],
+                    descs[i], pal, Appearance.uiMode == i, v -> {
+                        Appearance.setUiMode(host, mode);
+                        if (mode == UiPalette.UI_IMAGEM_FUNDO) {
+                            ThemePhotoController
+                                    .ensureDerivedColors(host, refresh);
+                        }
+                        host.applySavedTheme();
+                        host.refreshFloatingThemeSurfaces();
+                        host.render();
+                        refresh.run();
+                    }));
         }
+        box.addView(sectionTitle(host, "Temas do Victor"));
+        box.addView(host.text(
+                "Gradientes seus sobre a UI ativa: brilho, destaques "
+                        + "e glow dos ícones. Tocar aplica na hora.",
+                12.5f, Ui.TEXT_DIM, false));
+        for (int i = 0; i < VictorGradients.count(); i++) {
+            final int index = i;
+            VictorGradients.Gradient g = VictorGradients.get(i);
+            UiPalette.Palette pal = UiPalette.palette(
+                    Appearance.uiMode, null, i);
+            box.addView(gradientCard(host,
+                    (Appearance.victorGradient == i ? "✓ " : "")
+                            + g.name,
+                    g, pal, Appearance.victorGradient == i, v -> {
+                        Appearance.setVictorGradient(host, index);
+                        host.applySavedTheme();
+                        host.refreshFloatingThemeSurfaces();
+                        host.render();
+                        refresh.run();
+                    }));
+        }
+    }
+
+    /** Cartão de prévia de UI: fundo da paleta + vidro + acento. */
+    private static View previewCard(MainActivity host, String title,
+            String desc, UiPalette.Palette pal, boolean selected,
+            View.OnClickListener click) {
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(1);
+        card.setPadding(host.dp(16), host.dp(14),
+                host.dp(16), host.dp(14));
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable
+                                .Orientation.TOP_BOTTOM,
+                        new int[]{pal.glowA, pal.bg, pal.bg, pal.glowB});
+        bg.setCornerRadius(host.dp(Design.CARD_LARGE_DP));
+        bg.setStroke(host.dp(1), ColorUtil.withAlpha(
+                selected ? pal.accent : 0xFFFFFFFF, selected ? 220 : 110));
+        card.setBackground(bg);
+        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        TextView t = host.text(title, 17.0f, pal.text, true);
+        t.setTextColor(pal.text);
+        card.addView(t);
+        TextView d = host.text(desc, 12.5f, pal.textDim, false);
+        d.setTextColor(pal.textDim);
+        card.addView(d);
+        LinearLayout chips = new LinearLayout(host);
+        chips.setOrientation(0);
+        chips.setPadding(0, host.dp(10), 0, 0);
+        for (int c : new int[]{pal.surface, pal.surfaceAlt, pal.accent}) {
+            View chip = new View(host);
+            android.graphics.drawable.GradientDrawable cg =
+                    new android.graphics.drawable.GradientDrawable();
+            cg.setColor(ColorUtil.withAlpha(c, 225));
+            cg.setCornerRadius(host.dp(14));
+            cg.setStroke(host.dp(1),
+                    ColorUtil.withAlpha(0xFFFFFFFF, 110));
+            chip.setBackground(cg);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(host.dp(52), host.dp(32));
+            lp.rightMargin = host.dp(8);
+            chips.addView(chip, lp);
+        }
+        card.addView(chips);
+        card.setClickable(true);
+        card.setOnClickListener(click);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = host.dp(10);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    /** Cartão de prévia de gradiente do Victor: topo vivo →
+     *  centro calmo → base viva, nome e ✓ no ativo. */
+    private static View gradientCard(MainActivity host, String title,
+            VictorGradients.Gradient g, UiPalette.Palette pal,
+            boolean selected, View.OnClickListener click) {
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(1);
+        card.setPadding(host.dp(16), host.dp(14),
+                host.dp(16), host.dp(14));
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable
+                                .Orientation.TOP_BOTTOM,
+                        new int[]{g.topA, g.topB, g.center,
+                                g.baseA, g.baseB});
+        bg.setCornerRadius(host.dp(Design.CARD_LARGE_DP));
+        bg.setStroke(host.dp(1), ColorUtil.withAlpha(
+                selected ? 0xFFFFFFFF : 0xFFFFFFFF,
+                selected ? 230 : 110));
+        card.setBackground(bg);
+        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        // nome sobre o centro calmo: tinta compensada da paleta
+        TextView t = host.text(title, 17.0f, 0xFFFFFFFF, true);
+        t.setTextColor(UiPalette.inkOn(g.center));
+        t.setPadding(0, host.dp(18), 0, host.dp(18));
+        card.addView(t);
+        card.setClickable(true);
+        card.setOnClickListener(click);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = host.dp(10);
+        card.setLayoutParams(lp);
+        return card;
     }
 
     private static void buildSectionList(MainActivity host, LinearLayout box,
                                          Runnable refresh, Runnable dismissDialog) {
-        box.addView(host.text("Loja de temas", 17.0f, Ui.TEXT, true));
+        box.addView(host.text("Loja de temas", 24.0f, Ui.TEXT, true));
         box.addView(host.text("Toque numa função. Vale na hora.",
                 12.5f, Ui.TEXT_DIM, false));
-        addSectionButton(host, box, refresh, "🌓 Modo claro / noturno",
-                Appearance.glassMode == Appearance.GLASS_DARK
-                        ? "noturno" : "claro", "modo");
+        addSectionButton(host, box, refresh, "🎨 Interface e Temas do Victor",
+                UI_NAMES[Appearance.uiMode] + " · "
+                        + VictorGradients.get(Appearance.victorGradient).name,
+                "ui");
+        addSectionButton(host, box, refresh, "🖼️ Fundo da tela",
+                host.themePhotoActive ? "imagem em uso" : "sem imagem",
+                "fundo");
+        String applied = InstalledAiBackgrounds.appliedId(host);
+        String aiSummary = InstalledAiBackgrounds.items(host).size()
+                + " fundos";
+        for (InstalledAiBackgrounds.Item it
+                : InstalledAiBackgrounds.items(host)) {
+            if (it.id.equals(applied) && host.themePhotoActive) {
+                aiSummary = it.name + " em uso";
+                break;
+            }
+        }
+        addSectionButton(host, box, refresh, "✨ Geração por IA",
+                aiSummary, "geracao-ia");
         for (int d = 0; d < DIMENSIONS.length; d++) {
-            if (d == 5) {
-                addSectionButton(host, box, refresh, "🖼️ Fundo da tela",
-                        host.themePhotoActive ? "imagem em uso"
-                                : DIMENSIONS[d][Appearance.dimensionValue(d) + 1],
-                        "dim-5");
-                String applied = InstalledAiBackgrounds.appliedId(host);
-                String aiSummary = InstalledAiBackgrounds.items(host).size()
-                        + " fundos";
-                for (InstalledAiBackgrounds.Item it
-                        : InstalledAiBackgrounds.items(host)) {
-                    if (it.id.equals(applied) && host.themePhotoActive) {
-                        aiSummary = it.name + " em uso";
-                        break;
-                    }
-                }
-                addSectionButton(host, box, refresh, "✨ Geração por IA",
-                        aiSummary, "geracao-ia");
-                continue;
-            }
-            String summary = DIMENSIONS[d][Appearance.dimensionValue(d) + 1];
-            if (d == 1 && !Appearance.installedIconPackId.isEmpty()) {
-                summary = "pacote de ícones em uso";
-            }
-            if (d == 2 && !Appearance.installedFontId.isEmpty()) {
-                summary = "fonte instalada em uso";
-            }
+            String summary = d == 0
+                    ? (!Appearance.installedIconPackId.isEmpty()
+                            ? "pacote de ícones em uso"
+                            : DIMENSIONS[d][1])
+                    : (!Appearance.installedFontId.isEmpty()
+                            ? "fonte instalada em uso"
+                            : DIMENSIONS[d][Appearance.font + 1]);
             addSectionButton(host, box, refresh, DIMENSIONS[d][0], summary,
                     "dim-" + d);
         }
@@ -332,8 +457,6 @@ final class ThemeStore {
                 "menu " + Appearance.navIconPercent
                         + "% · abas " + Appearance.tabIconPercent + "%",
                 "tamanho-icones");
-        addSectionButton(host, box, refresh, "🎨 Cores do app",
-                host.themePhotoActive ? "tema por foto" : "", "cores");
     }
 
     private static void addSectionButton(MainActivity host, LinearLayout box,
@@ -469,88 +592,56 @@ final class ThemeStore {
     private static void buildDimension(MainActivity host, LinearLayout box,
                                        Runnable refresh, Runnable dismissDialog,
                                        int d) {
-        final int dim = d;
         box.addView(sectionTitle(host, DIMENSIONS[d][0]));
-        if (dim == 1) {
-            // um só estilo embutido (chip desenhado em
-            // addInstalledIconPacks) + pacotes instalados abaixo
+        if (d == 0) {
+            // ícones: um só estilo embutido + pacotes instalados
             box.addView(host.text("Um só estilo embutido, bem desenhado. Pacotes instalados continuam abaixo.",
                     12.0f, Ui.TEXT_DIM, false));
             addInstalledIconPacks(host, box, refresh, dismissDialog);
             return;
         }
+        // fonte: 10 opções (sistema + embutidas) + instaladas
+        // + botão "+ fontes" religado (instalar de verdade)
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(1);
         for (int o = 1; o < DIMENSIONS[d].length; o++) {
             final int value = o - 1;
-            boolean selected = Appearance.dimensionValue(dim) == value
-                    && !(dim == 5 && host.themePhotoActive)
-                    && !(dim == 2 && !Appearance.installedFontId.isEmpty());
-            Button chip = host.chip(DIMENSIONS[d][o], selected);
-            chip.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            chip.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
-            if (dim == 1) { // ícone: o botão mostra o glifo de verdade no estilo
-                int savedStyle = Appearance.iconStyle;
-                String savedPack = Appearance.installedIconPackId;
-                try {
-                    Appearance.iconStyle = value;
-                    // prévia do estilo desenhado, mesmo com pacote em uso
-                    Appearance.installedIconPackId = "";
-                    chip.setCompoundDrawables(AppIcons.forGlyph(
-                            AppIcons.PALETTE, host.dp(30),
-                            0),
-                            null, null, null);
-                    chip.setCompoundDrawablePadding(host.dp(10));
-                } finally {
-                    Appearance.iconStyle = savedStyle;
-                    Appearance.installedIconPackId = savedPack;
-                }
+            boolean selected = Appearance.font == value
+                    && Appearance.installedFontId.isEmpty();
+            Button chip = host.chip(
+                    (selected ? "✓ " : "") + DIMENSIONS[d][o], selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10),
+                    host.dp(Design.PAGE_PAD_DP), host.dp(10));
+            int saved = Appearance.font;
+            String savedInstalled = Appearance.installedFontId;
+            try {
+                Appearance.font = value;
+                Appearance.installedFontId = "";
+                chip.setTypeface(Appearance.typeface(false));
+            } finally {
+                Appearance.font = saved;
+                Appearance.installedFontId = savedInstalled;
             }
-            if (dim == 2) { // fonte: o próprio botão mostra a fonte
-                int saved = Appearance.font;
-                String savedInstalled = Appearance.installedFontId;
-                try {
-                    Appearance.font = value;
-                    // sem limpar a instalada, todos os botões
-                    // mostravam a fonte instalada
-                    Appearance.installedFontId = "";
-                    chip.setTypeface(Appearance.typeface(false));
-                } finally {
-                    Appearance.font = saved;
-                    Appearance.installedFontId = savedInstalled;
-                }
-            }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = host.dp(6);
             chip.setLayoutParams(lp);
             chip.setOnClickListener(v -> {
-                if (dim == 5) {
-                    // fundo: estampa/"do tema" troca a imagem de
-                    // fundo (arquivo e desfoque ficam salvos)
-                    if (!host.themePhotoActive
-                            && Appearance.dimensionValue(dim) == value) return;
-                    ThemePhotoController.deactivateBackgroundImage(host);
-                    Appearance.setDimension(host, dim, value);
-                    host.render();
-                    refresh.run();
-                    return;
-                }
-                // fonte embutida já salva mas com instalada ativa:
-                // tocar nela volta para a embutida (não é no-op)
-                if (Appearance.dimensionValue(dim) == value
-                        && !(dim == 2
-                                && !Appearance.installedFontId.isEmpty()))
-                    return;
-                Appearance.setDimension(host, dim, value);
+                if (Appearance.font == value
+                        && Appearance.installedFontId.isEmpty()) return;
+                Appearance.font = value;
+                Appearance.installedFontId = "";
+                Appearance.save(host);
                 host.render();
                 refresh.run();
             });
             row.addView(chip);
         }
         box.addView(row);
-        if (dim == 1) addInstalledIconPacks(host, box, refresh, dismissDialog);
-        if (dim == 2) addInstalledFonts(host, box, refresh);
-        if (dim == 5) addBackgroundImageControls(host, box, refresh, dismissDialog);
+        addInstalledFonts(host, box, refresh);
+        addMoreThemesButton(host, box, refresh, dismissDialog);
     }
 
     /** Botão de ação "+ fontes": instalar do celular ou buscar online. */
@@ -1211,7 +1302,7 @@ final class ThemeStore {
             row.setOrientation(0);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             row.setPadding(host.dp(10), host.dp(8), host.dp(10), host.dp(8));
-            row.setBackground(UiChrome.looseButtonBg(host.dp(14))); // sem caixa: icone + nome
+            row.setBackground(UiChrome.looseButtonBg(host.dp(14))); // tile de vidro: icone + nome
             // glifo desenhado atual da função (identificação visual)
             String savedPack = Appearance.installedIconPackId;
             android.widget.ImageView preview = new android.widget.ImageView(host);
@@ -1323,8 +1414,6 @@ final class ThemeStore {
             chip.setOnClickListener(v -> {
                 if (selected) return;
                 Appearance.installedFontId = f.id;
-                Appearance.preset = -1;
-                Appearance.installedPresetId = "";
                 Appearance.save(host);
                 host.render();
                 refresh.run();
