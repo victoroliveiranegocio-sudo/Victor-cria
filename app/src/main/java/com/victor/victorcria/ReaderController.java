@@ -1762,8 +1762,8 @@ final class ReaderController {
         menuLp.gravity = android.view.Gravity.BOTTOM
                 | android.view.Gravity.END;
         menuLp.setMargins(0, 0, host.dp(14), host.dp(86));
-        readerMenu.setBackground(UiChrome.iconTileBg(
-                Design.TILE_RADIUS_DP + 4, false));
+        readerMenu.setBackground(UiChrome.buttonBg(null, 
+                Design.TILE_RADIUS_DP + 4, false, false));
         readerMenu.setLayoutParams(menuLp);
         readerMenu.setElevation(host.dp(20));
         readerMenu.setOnClickListener(v -> host.showTabSubmenu());

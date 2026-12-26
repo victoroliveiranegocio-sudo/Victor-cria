@@ -677,7 +677,7 @@ final class ViewerController {
         Button dots = host.bigButton("☰", false);
         dots.setTextSize(26.0f);
         dots.setContentDescription("Funções da imagem");
-        dots.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, false));
+        dots.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP + 4, false, false));
         FrameLayout.LayoutParams dotsLp =
                 new FrameLayout.LayoutParams(host.dp(60),
                         host.dp(60),

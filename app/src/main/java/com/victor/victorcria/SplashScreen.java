@@ -879,8 +879,12 @@ final class SplashScreen {
                         LinearLayout item = new LinearLayout(host);
                         item.setOrientation(1);
                         item.setGravity(Gravity.CENTER);
-                        item.setBackground(UiChrome.iconTileBg(
-                                Design.TILE_RADIUS_DP, sel));
+                        // camada única: a célula É o botão no
+                        // estilo escolhido, ícone direto sem
+                        // tile interno (disposição aprovada)
+                        item.setBackground(UiChrome.buttonCellBg(
+                                TAB_NAMES[tab],
+                                Math.max(96, cellDp), sel));
                         item.setElevation(host.dp(2));
                         item.setPadding(host.dp(6), host.dp(8),
                                 host.dp(6), host.dp(8));
@@ -891,8 +895,7 @@ final class SplashScreen {
                         UiChrome.applyAppIconOnlyRaw(host, iconBtn,
                                 TAB_NAMES[tab],
                                 Math.max(28, tileDp - 18), 0);
-                        iconBtn.setBackground(UiChrome.iconTileBg(
-                                Design.RADIUS_M, sel));
+                        iconBtn.setBackground(null);
                         iconBtn.setElevation(host.dp(2));
                         iconBtn.setClickable(false);
                         iconBtn.setFocusable(false);
@@ -905,7 +908,7 @@ final class SplashScreen {
                         TextView label = host.text(
                                 (sel ? "✓ " : "")
                                         + AppIcons.clean(TAB_NAMES[tab]),
-                                13.5f, sel ? Ui.ACCENT : Ui.TEXT, sel);
+                                13.5f, UiChrome.buttonInk(sel), sel);
                         label.setGravity(Gravity.CENTER);
                         label.setTextAlignment(
                                 View.TEXT_ALIGNMENT_CENTER);

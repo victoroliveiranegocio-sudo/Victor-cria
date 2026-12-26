@@ -95,7 +95,7 @@ final class UiChrome {
     }
 
     static Drawable iconOnlyBg() {
-        return iconTileBg(Design.TILE_RADIUS_DP, false);
+        return buttonBg(null, Design.TILE_RADIUS_DP, false, false);
     }
 
     /** Tile elegante de vidro do ícone (fábrica única: menu,
@@ -128,6 +128,74 @@ final class UiChrome {
                 null);
     }
 
+    /** Fundo do botão no estilo escolhido na loja (fábrica
+     *  única, todo o app): atual = tile/cartão de vidro da
+     *  escala ativa; vidro claro/neon = botão das referências
+     *  do Victor, ícone direto sem tile, glow da cor do ícone.
+     *  pure = contexto da caixa de menus pura (sem sombreado
+     *  sob a caixa; o glow dos estilos mora dentro do botão). */
+    static Drawable buttonBg(String label, int radiusDp,
+                             boolean selected, boolean pure) {
+        int style = Appearance.buttonStyle;
+        if (!ButtonStyle.directIcon(style)) {
+            return pure ? pureTileBg(radiusDp, selected)
+                    : iconTileBg(radiusDp, selected);
+        }
+        int mode = style == ButtonStyle.VIDRO_CLARO
+                ? GlassDrawable.BUTTON_GLASS_LIGHT
+                : GlassDrawable.BUTTON_NEON;
+        int radius = ButtonStyle.radiusForButtonDp(
+                Appearance.buttonShape, radiusDp);
+        int glow = label == null ? 0
+                : AppIcons.colorForLabel(label);
+        return new RippleDrawable(
+                ColorStateList.valueOf(
+                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
+                new GlassDrawable(mode,
+                        radius * android.content.res.Resources
+                                .getSystem().getDisplayMetrics().density,
+                        Ui.SURFACE_ALT, 255, selected, glow),
+                null);
+    }
+
+    /** Fundo do quadradinho da grade (lado conhecido): raio
+     *  pela forma escolhida proporcional ao lado da célula. */
+    static Drawable buttonCellBg(String label, int cellDp,
+                                 boolean selected) {
+        int style = Appearance.buttonStyle;
+        if (!ButtonStyle.directIcon(style)) {
+            return pureTileBg(Design.TILE_RADIUS_DP, selected);
+        }
+        int mode = style == ButtonStyle.VIDRO_CLARO
+                ? GlassDrawable.BUTTON_GLASS_LIGHT
+                : GlassDrawable.BUTTON_NEON;
+        int radius = ButtonStyle.radiusDp(
+                Appearance.buttonShape, cellDp);
+        int glow = label == null ? 0
+                : AppIcons.colorForLabel(label);
+        return new RippleDrawable(
+                ColorStateList.valueOf(
+                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
+                new GlassDrawable(mode,
+                        radius * android.content.res.Resources
+                                .getSystem().getDisplayMetrics().density,
+                        Ui.SURFACE_ALT, 255, selected, glow),
+                null);
+    }
+
+    /** Tinta do texto do botão pelo estilo escolhido. */
+    static int buttonInk(boolean selected) {
+        if (!ButtonStyle.directIcon(Appearance.buttonStyle)) {
+            return selected ? Ui.ACCENT : Ui.TEXT;
+        }
+        boolean dark = ButtonStyle.darkInk(
+                Appearance.buttonStyle, Ui.LIGHT);
+        if (selected) {
+            return dark ? 0xFF10202E : 0xFFFFFFFF;
+        }
+        return dark ? 0xFF1B2433 : 0xFFF2F5F9;
+    }
+
     /** Cartão/folha de vidro da fábrica única. */
     static Drawable glassCardBg(int radiusDp, boolean selected) {
         return new RippleDrawable(
@@ -141,14 +209,14 @@ final class UiChrome {
     }
 
     static Drawable looseButtonBg(int radiusDp) {
-        return iconTileBg(radiusDp, false);
+        return buttonBg(null, radiusDp, false, false);
     }
 
     /** Tinta fixa do botao solto: comum = tinta do modo;
      *  selecionado = acento vivo + negrito. Sem adaptacao
      *  a cor do fundo. */
     static int looseInk(MainActivity host, boolean selected) {
-        return selected ? Ui.ACCENT : Ui.TEXT;
+        return buttonInk(selected);
     }
 
     static int looseInk(boolean selected) {
@@ -278,18 +346,26 @@ final class UiChrome {
         button.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
+        // controles da loja: tamanho escala o respiro vertical,
+        // largura escala o respiro horizontal do botão
+        int sizePct = Appearance.buttonSizePercent;
+        int widthPct = Appearance.buttonWidthPercent;
         if (iconOnly) {
             button.setPadding(0, 0, 0, 0);
         } else if (big) {
-            button.setPadding(host.dp(ButtonLayoutStandard.BIG_PAD_H_DP),
-                    host.dp(ButtonLayoutStandard.BIG_PAD_V_DP),
-                    host.dp(ButtonLayoutStandard.BIG_PAD_H_DP),
-                    host.dp(ButtonLayoutStandard.BIG_PAD_V_DP));
+            int padH = host.dp(Math.round(
+                    ButtonLayoutStandard.BIG_PAD_H_DP
+                            * widthPct / 100f));
+            int padV = host.dp(ButtonStyle.scaledDp(
+                    ButtonLayoutStandard.BIG_PAD_V_DP, sizePct));
+            button.setPadding(padH, padV, padH, padV);
         } else {
-            button.setPadding(host.dp(ButtonLayoutStandard.CHIP_PAD_H_DP),
-                    host.dp(ButtonLayoutStandard.CHIP_PAD_V_DP),
-                    host.dp(ButtonLayoutStandard.CHIP_PAD_H_DP),
-                    host.dp(ButtonLayoutStandard.CHIP_PAD_V_DP));
+            int padH = host.dp(Math.round(
+                    ButtonLayoutStandard.CHIP_PAD_H_DP
+                            * widthPct / 100f));
+            int padV = host.dp(ButtonStyle.scaledDp(
+                    ButtonLayoutStandard.CHIP_PAD_V_DP, sizePct));
+            button.setPadding(padH, padV, padH, padV);
         }
     }
 
@@ -310,15 +386,16 @@ final class UiChrome {
         button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
         button.setTextColor(looseInk(host, z));
-        button.setBackground(actionButtonBg(host, 0, 18, z));
-        button.setElevation(0); // sombra suave vem do tile de vidro
+        button.setBackground(buttonBg(str, 18, z, false));
+        button.setElevation(0); // sombra suave vem do botão de vidro
         button.setStateListAnimator(null);
-        button.setMinHeight(host.dp(Math.max(
+        button.setMinHeight(host.dp(ButtonStyle.scaledDp(Math.max(
                 ButtonLayoutStandard.BIG_MIN_HEIGHT_DP,
                 Design.iconDp(true, iconOnly, z,
                         Appearance.tabIconPercent)
                         + ButtonLayoutStandard.BIG_PAD_V_DP * 2
-                        + Design.SPACE_XS)));
+                        + Design.SPACE_XS),
+                Appearance.buttonSizePercent)));
         standardButtonText(host, button, true, iconOnly);
         return button;
     }
@@ -356,6 +433,11 @@ final class UiChrome {
      *  crua com a escala própria dele, sem misturar os ajustes. */
     static void applyAppIcon(MainActivity host, Button button, String label,
                              int iconDp, int bg) {
+        if (bg == 0 && ButtonStyle.directIcon(
+                Appearance.buttonStyle)) {
+            bg = ButtonStyle.surfaceColor(
+                    Appearance.buttonStyle, Ui.SURFACE_ALT);
+        }
         applyAppIconRaw(host, button, label,
                 Design.tabIconDp(iconDp, Appearance.tabIconPercent), bg);
         // tag guarda a BASE: refresh de fundo reaplica a escala
@@ -448,6 +530,11 @@ final class UiChrome {
         button.setTag(R.id.vc_icon_above, Boolean.TRUE);
         if (button instanceof VcButton) {
             ((VcButton) button).iconBaseDp = iconDp;
+        }
+        if (bg == 0 && ButtonStyle.directIcon(
+                Appearance.buttonStyle)) {
+            bg = ButtonStyle.surfaceColor(
+                    Appearance.buttonStyle, Ui.SURFACE_ALT);
         }
         String clean = AppIcons.clean(label);
         android.graphics.drawable.Drawable icon = AppIcons.forLabel(
@@ -563,15 +650,16 @@ final class UiChrome {
         button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
         button.setTextColor(looseInk(host, z));
-        button.setBackground(actionButtonBg(host, 0, 20, z));
+        button.setBackground(buttonBg(str, 20, z, false));
         button.setElevation(0);
         button.setStateListAnimator(null);
-        button.setMinHeight(host.touchDp(Math.max(
+        button.setMinHeight(host.touchDp(ButtonStyle.scaledDp(Math.max(
                 ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP,
                 Design.iconDp(false, iconOnly, z,
                         Appearance.tabIconPercent)
                         + ButtonLayoutStandard.CHIP_PAD_V_DP * 2
-                        + Design.SPACE_XS)));
+                        + Design.SPACE_XS),
+                Appearance.buttonSizePercent)));
         standardButtonText(host, button, false, iconOnly);
         return button;
     }
@@ -636,6 +724,9 @@ final class UiChrome {
         // selecionado ganha tinta do acento + glow mais vivo
         int radius = Math.max(Design.TILE_RADIUS_DP,
                 Appearance.radiusFor(baseRadiusDp));
+        if (ButtonStyle.directIcon(Appearance.buttonStyle)) {
+            return buttonBg(null, radius, selected, false);
+        }
         return baseRadiusDp >= 24
                 ? glassCardBg(radius, selected)
                 : iconTileBg(radius, selected);
@@ -995,12 +1086,16 @@ final class UiChrome {
      *  por baixo. Uma fábrica só: ☰, escolha e diálogos. */
     static void styleFunctionCell(MainActivity host, Button item,
                                   String label, boolean selected) {
-        item.setBackground(pureTileBg(Design.TILE_RADIUS_DP, selected));
+        android.util.DisplayMetrics dm =
+                host.getResources().getDisplayMetrics();
+        int screenWDp = Math.round(dm.widthPixels / dm.density);
+        int cellDp = Design.functionCellDp(screenWDp);
+        item.setBackground(buttonCellBg(label, cellDp, selected));
         item.setElevation(0f);
         item.setStateListAnimator(null);
         item.setSelected(selected);
         item.setTypeface(Appearance.typeface(selected));
-        item.setTextColor(selected ? Ui.ACCENT : Ui.TEXT);
+        item.setTextColor(buttonInk(selected));
         applyAppIconAboveLabel(host, item, label,
                 Design.FUNCTION_ICON_DP);
         // escala de ícones no máximo não estica o quadrado
@@ -1122,10 +1217,19 @@ final class UiChrome {
                         dialog.dismiss();
                     }
                 });
-                // quadrado de verdade: largura = altura
+                // célula pela caixa + controles de tamanho/
+                // largura da loja, sem estourar a caixa pura
+                int innerW = Design.windowWidthDp(screenWDp)
+                        - Design.WINDOW_PAD_DP * 2;
+                int cellW = ButtonStyle.cellWidthDp(cell,
+                        Appearance.buttonSizePercent,
+                        Appearance.buttonWidthPercent, innerW);
+                int cellH = ButtonStyle.cellHeightDp(cell,
+                        Appearance.buttonSizePercent,
+                        Appearance.buttonWidthPercent);
                 LinearLayout.LayoutParams cellLp =
                         new LinearLayout.LayoutParams(
-                                host.dp(cell), host.dp(cell));
+                                host.dp(cellW), host.dp(cellH));
                 if (j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length) - 1) {
                     cellLp.rightMargin = host.dp(Design.WINDOW_GAP_DP);
                 }
@@ -1591,9 +1695,10 @@ final class UiChrome {
                     b.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
                     boolean positive =
                             which == DialogInterface.BUTTON_POSITIVE;
-                    b.setTextColor(positive
-                            ? Ui.ACCENT
-                            : popupInk());
+                    b.setTextColor(ButtonStyle.directIcon(
+                            Appearance.buttonStyle)
+                            ? buttonInk(positive)
+                            : positive ? Ui.ACCENT : popupInk());
                     b.setTypeface(Appearance.typeface(positive));
                     b.setElevation(0);
                     b.setStateListAnimator(null);
@@ -1610,8 +1715,9 @@ final class UiChrome {
         button.iconBaseDp = 44;
         applyAppIcon(host, button, str, 44, 0);
         button.setTextSize(16.0f);
-        button.setTextColor(Ui.TEXT);
-        button.setBackground(iconOnlyBg());
+        button.setTextColor(buttonInk(false));
+        button.setBackground(buttonBg(str,
+                Design.TILE_RADIUS_DP, false, false));
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
         int smallCell = Design.tabIconDp(44,

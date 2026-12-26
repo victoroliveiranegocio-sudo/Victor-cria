@@ -550,9 +550,23 @@ final class MainMenuViews {
             int inRow = Math.min(Design.FUNCTION_GRID_COLUMNS,
                     buttons.size() - i);
             for (int j = i; j < i + inRow; j++) {
+                // controles de tamanho/largura da loja sem
+                // estourar a caixa de menus pura (87% da tela)
+                int screenWDp = Math.round(host.getResources()
+                        .getDisplayMetrics().widthPixels
+                        / host.getResources()
+                                .getDisplayMetrics().density);
+                int innerW = Design.windowWidthDp(screenWDp)
+                        - Design.WINDOW_PAD_DP * 2;
+                int cellW = ButtonStyle.cellWidthDp(cellDp,
+                        Appearance.buttonSizePercent,
+                        Appearance.buttonWidthPercent, innerW);
+                int cellH = ButtonStyle.cellHeightDp(cellDp,
+                        Appearance.buttonSizePercent,
+                        Appearance.buttonWidthPercent);
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(
-                                host.dp(cellDp), host.dp(cellDp));
+                                host.dp(cellW), host.dp(cellH));
                 if (j < i + inRow - 1) {
                     cell.rightMargin = host.dp(Design.WINDOW_GAP_DP);
                 }
@@ -1003,6 +1017,9 @@ final class MainMenuViews {
                 a.add(new MenuAction("🎚️  Tamanho dos ícones", false,
                         () -> ThemeStore.openSection(host,
                                 "tamanho-icones")));
+                a.add(new MenuAction("🔘  Estilos de botões", false,
+                        () -> ThemeStore.openSection(host,
+                                "botoes")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
@@ -1045,7 +1062,11 @@ final class MainMenuViews {
      *  o desfoque. Selecionado se marca por negrito + cor de destaque
      *  adaptada, não por faixa colorida atrás. */
     private static void menuItemStyle(MainActivity host, Button item, boolean selected) {
-        item.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP, selected));
+        Object tag = item.getTag(R.id.vc_icon_label);
+        item.setBackground(UiChrome.buttonBg(
+                tag instanceof String ? (String) tag : null,
+                Design.TILE_RADIUS_DP, selected, true));
+        item.setTextColor(UiChrome.buttonInk(selected));
         item.setElevation(0f);
         item.setStateListAnimator(null);
         item.setSelected(selected);
@@ -1100,9 +1121,12 @@ final class MainMenuViews {
             if (ref.view.getParent() == null) continue;
             if (ref.view instanceof Button) {
                 Button item = (Button) ref.view;
-                item.setTextColor(ref.selected
-                        ? Ui.ACCENT
-                        : UiChrome.popupInk());
+                item.setTextColor(ButtonStyle.directIcon(
+                        Appearance.buttonStyle)
+                        ? UiChrome.buttonInk(ref.selected)
+                        : ref.selected
+                                ? Ui.ACCENT
+                                : UiChrome.popupInk());
                 UiChrome.refreshIconBg(host, item, card);
             } else if (ref.view instanceof android.widget.TextView) {
                 ((android.widget.TextView) ref.view).setTextColor(

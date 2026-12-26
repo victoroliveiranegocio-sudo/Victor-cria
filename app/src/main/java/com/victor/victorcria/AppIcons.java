@@ -314,6 +314,13 @@ public final class AppIcons {
         }
     }
 
+    /** Cor viva do ícone do rótulo (glow do botão nos estilos
+     *  novos), ou 0 sem glifo conhecido. */
+    public static int colorForLabel(String label) {
+        int g = glyphFor(label);
+        return g < 0 ? 0 : colorFor(g);
+    }
+
     /** Ícone pronto para o rótulo, no tamanho pedido (px), ou null. */
     public static Drawable forLabel(String label, int sizePx) {
         return forLabel(label, sizePx, 0);
@@ -330,8 +337,14 @@ public final class AppIcons {
         // ele traz, em abas/menus/submenus/diálogos (tudo passa por
         // aqui), combinando com qualquer tema; sem o glifo no pacote,
         // cai para o desenhado abaixo — nunca ícone invisível
-        Drawable pack = InstalledIconPacks.drawableForGlyph(g, sizePx, bg);
-        if (pack != null) return pack;
+        // estilos de botões novos (vidro claro/neon): ícone
+        // DIRETO no botão, sem o tile/squircle do pacote atrás
+        // (pedido do Victor 2026-12-26) — o desenho colorido
+        // mora no botão, como nas referências dele
+        if (!ButtonStyle.directIcon(Appearance.buttonStyle)) {
+            Drawable pack = InstalledIconPacks.drawableForGlyph(g, sizePx, bg);
+            if (pack != null) return pack;
+        }
         int color = colorFor(g);
         if (g == COLOR_DOT) color = dotColor(label);
         IconDrawable d = new IconDrawable(g, color, bg);
@@ -344,8 +357,10 @@ public final class AppIcons {
     }
 
     public static Drawable forGlyph(int glyph, int sizePx, int bg) {
-        Drawable pack = InstalledIconPacks.drawableForGlyph(glyph, sizePx, bg);
-        if (pack != null) return pack;
+        if (!ButtonStyle.directIcon(Appearance.buttonStyle)) {
+            Drawable pack = InstalledIconPacks.drawableForGlyph(glyph, sizePx, bg);
+            if (pack != null) return pack;
+        }
         IconDrawable d = new IconDrawable(glyph, colorFor(glyph), bg);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;
