@@ -24,7 +24,7 @@ final class ButtonStyle {
     static final String[] STYLE_NAMES = {
             "Atual (vidro do tema)",
             "Vidro claro (bolha)",
-            "Neon escuro",
+            "Vidro fosco (sem neon)",
             "Pastel do tema claro"};
 
     // formas do botão: canto do quadradinho/pílula
@@ -101,16 +101,24 @@ final class ButtonStyle {
                 * clampIcon(iconPercent) / 100f));
     }
 
-    /** Estilo que cada tema veste ao ser escolhido, à risca
-     *  dos exemplos dele: claro = gelatina pastel, escuro e
-     *  preto AMOLED = neon aceso. -1 = mantém o escolhido. */
+    /** Estilo que cada tema veste ao ser escolhido: claro =
+     *  gelatina pastel, escuro/AMOLED = vidro fosco sem tile,
+     *  moldura, borda nem neon (correcao 2026-12-26).
+     *  -1 = mantém o escolhido. */
     static int styleForBase(int uiMode) {
         switch (uiMode) {
             case UiPalette.UI_BRANCO_FRIO: return PASTEL_CLARO;
             case UiPalette.UI_ESTILO_A:
-            case UiPalette.UI_PRETO_AMOLED: return NEON_ESCURO;
+            case UiPalette.UI_PRETO_AMOLED: return ATUAL;
             default: return -1;
         }
+    }
+
+    /** Neon saiu do padrao e da loja: valor salvo antigo
+     *  migra para o vidro fosco atual, sem neon. */
+    static int migrateStyle(int style) {
+        return clampStyle(style) == NEON_ESCURO
+                ? ATUAL : clampStyle(style);
     }
 
     /** Estilo novo ativo (vidro claro ou neon): o ícone vai

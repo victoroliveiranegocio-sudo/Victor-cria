@@ -94,15 +94,18 @@ public final class GeneratedIconSetsTest {
         String icons = new String(Files.readAllBytes(new File(root,
                 src + "AppIcons.java").toPath()),
                 StandardCharsets.UTF_8);
-        check(icons.contains("GeneratedIconSets.setForMode"),
-                "reserva em Canvas segue o mesmo modo");
+        check(icons.contains("ArtisticIconSets.MONO"),
+                "padrao em Canvas monocromatico branco/preto");
+        check(packs.contains("useGeneratedPack"),
+                "gerado so entra se ele escolher o pacote");
         String store = new String(Files.readAllBytes(new File(root,
                 src + "ThemeStore.java").toPath()),
                 StandardCharsets.UTF_8);
-        check(store.contains("\"VICTOR CRIA (Suave/Neon gerado)\""),
-                "loja mostra o pre-instalado por modo");
-        check(store.contains("Pacote aplicado continua"),
-                "loja diz que pacote aplicado manda");
+        check(store.contains(
+                "\"VICTOR CRIA (monocromático branco/preto)\""),
+                "loja mostra o padrao monocromatico");
+        check(store.contains("Pacote só vale se você escolher"),
+                "loja diz que pacote so com escolha dele");
 
         System.out.println("GeneratedIconSetsTest ok ("
                 + checks + " checks)");

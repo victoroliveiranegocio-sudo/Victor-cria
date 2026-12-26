@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 3.51.1
+- Correção literal: ícones padrão monocromáticos estilo
+  rodapé do Pinterest (branco no escuro/AMOLED, preto no
+  claro), sem neon; pacotes de ícones só se escolher na
+  loja (gerado Suave/Neon vira pacote opcional).
+- Rodapé Pinterest presente e reconhecível em todas as
+  páginas de navegação, inclusive tela inicial (que fica
+  como está) e com lista de abas/caixa de funções abertas,
+  sem sumir nem ficar coberto: casa (segurar = tela
+  inicial), backup, + contextual (segurar = inserir
+  mídia), loja e foto do perfil, maiores e legíveis.
+- Menu só textos: lista de abas e caixa de funções em
+  lista de textos, sem caixas, tiles ou pílulas atrás;
+  ícone monocromático pequeno ao lado, sem fundo.
+- Loja e perfil sem pílulas gradiente antigas: seções e
+  funções em lista de textos; botões de ação em vidro
+  fosco sem tile/moldura/borda/glow neon (claro segue
+  gelatina pastel), estilo neon salvo migra sozinho.
+
 ## 3.51.0
 - Refinamento em lote (14 pedidos): Pastas grade/
   detalhada (fileira no topo com posicao gravada +

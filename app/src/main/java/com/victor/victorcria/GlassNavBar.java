@@ -20,8 +20,10 @@ import android.widget.TextView;
 final class GlassNavBar {
     private GlassNavBar() { }
 
-    static final int BAR_HEIGHT_DP = 68;
-    static final int BAR_MARGIN_DP = 10;
+    static final int BAR_HEIGHT_DP =
+            MenuChromePolicy.FOOTER_BAR_HEIGHT_DP;
+    static final int BAR_MARGIN_DP =
+            MenuChromePolicy.FOOTER_BAR_MARGIN_DP;
 
     private static LinearLayout bar;
     private static Button stripes;
@@ -42,8 +44,6 @@ final class GlassNavBar {
         // ☰ solto so quando a barra some por imersao; nos
         // demais casos ha ☰ proprio ou o da barra
         boolean stripesVisible = !barVisible
-                && !host.splashShowing
-                && host.mainMenuOverlay == null
                 && !host.socialWebOpen
                 && !host.viewerController.open
                 && !host.readerController.readerOpen;
@@ -66,6 +66,8 @@ final class GlassNavBar {
                 + "|" + Appearance.buttonIconPercent
                 + "|" + Appearance.profileBorderColor
                 + "|" + host.tab
+                + "|" + host.splashShowing
+                + "|" + (host.mainMenuOverlay != null)
                 + "|" + (host.currentTopic != null);
         if (bar == null || bar.getParent() != host.root
                 || stripes == null || stripes.getParent() != host.root
@@ -107,7 +109,8 @@ final class GlassNavBar {
         bar.setPadding(host.dp(6), host.dp(6),
                 host.dp(6), host.dp(6));
         bar.setBackground(barBackground(host));
-        bar.setElevation(host.dp(20));
+        bar.setElevation(host.dp(
+                MenuChromePolicy.FOOTER_ELEVATION_DP));
         bar.setTag("vc-telegram-bar");
         // rodape Pinterest (ref-13) com funcoes do Victor:
         // casa=menu+inicio, backup, +=funcoes extras da aba
@@ -167,12 +170,29 @@ final class GlassNavBar {
     private static View item(MainActivity host, String label,
             int tabIndex, float origin) {
         LinearLayout box = itemBox(host, label,
-                host.tab == tabIndex && host.currentTopic == null);
+                host.tab == tabIndex && host.currentTopic == null
+                        && !host.splashShowing);
         box.setOnClickListener(v -> {
             host.footerOriginFraction = origin;
+            if (host.splashShowing
+                    && host.startDismissToTab != null) {
+                host.startDismissToTab.accept(tabIndex);
+                return;
+            }
+            if (host.mainMenuOverlay != null) {
+                MainMenuViews.closeMainMenuImmediately(host);
+            }
             MainMenuViews.goTabFromBar(host, tabIndex);
         });
         return box;
+    }
+
+    /** Sair da tela inicial ficando na aba atual, para a
+     *  lista de abas/caixa de funcoes abrirem na frente. */
+    private static void leaveSplashStaying(MainActivity host) {
+        if (host.splashShowing && host.startDismissStay != null) {
+            host.startDismissStay.run();
+        }
     }
 
     private static View homeItem(MainActivity host) {
@@ -181,11 +201,19 @@ final class GlassNavBar {
                 "Menu de abas; segurar volta a tela inicial");
         box.setOnClickListener(v -> {
             host.footerOriginFraction = 0.1f;
+            leaveSplashStaying(host);
+            if (host.mainMenuOverlay != null) {
+                // alternar: fecha a camada aberta e abre a lista
+                MainMenuViews.closeMainMenuImmediately(host);
+            }
             host.showMainMenu();
         });
         box.setOnLongClickListener(v -> {
             host.footerOriginFraction = 0.1f;
-            host.showStartHubBase();
+            if (host.mainMenuOverlay != null) {
+                MainMenuViews.closeMainMenuImmediately(host);
+            }
+            if (!host.splashShowing) host.showStartHubBase();
             return true;
         });
         return box;
@@ -197,10 +225,18 @@ final class GlassNavBar {
                 "Funcoes extras da aba; segurar insere midia");
         box.setOnClickListener(v -> {
             host.footerOriginFraction = 0.5f;
+            leaveSplashStaying(host);
+            if (host.mainMenuOverlay != null) {
+                MainMenuViews.closeMainMenuImmediately(host);
+            }
             host.showTabSubmenu();
         });
         box.setOnLongClickListener(v -> {
             host.footerOriginFraction = 0.5f;
+            leaveSplashStaying(host);
+            if (host.mainMenuOverlay != null) {
+                MainMenuViews.closeMainMenuImmediately(host);
+            }
             MainMenuViews.insertMediaContextual(host);
             return true;
         });
@@ -214,11 +250,15 @@ final class GlassNavBar {
         box.setPadding(host.dp(2), host.dp(4),
                 host.dp(2), host.dp(4));
         boolean selected = host.tab == MainActivity.TAB_PROFILE
-                && host.currentTopic == null;
-        FrameLayout avatar = host.avatarView(30, 14.0f);
+                && host.currentTopic == null
+                && !host.splashShowing;
+        FrameLayout avatar = host.avatarView(
+                MenuChromePolicy.FOOTER_AVATAR_DP, 16.0f);
         box.addView(avatar, new LinearLayout.LayoutParams(
-                host.dp(30), host.dp(30)));
-        TextView text = host.text("Perfil", 10.0f,
+                host.dp(MenuChromePolicy.FOOTER_AVATAR_DP),
+                host.dp(MenuChromePolicy.FOOTER_AVATAR_DP)));
+        TextView text = host.text("Perfil",
+                MenuChromePolicy.FOOTER_LABEL_SP,
                 selected ? Ui.TEXT : Ui.TEXT_DIM, selected);
         text.setGravity(Gravity.CENTER);
         text.setSingleLine(true);
@@ -228,6 +268,15 @@ final class GlassNavBar {
         box.setContentDescription("Perfil");
         box.setOnClickListener(v -> {
             host.footerOriginFraction = 0.9f;
+            if (host.splashShowing
+                    && host.startDismissToTab != null) {
+                host.startDismissToTab.accept(
+                        MainActivity.TAB_PROFILE);
+                return;
+            }
+            if (host.mainMenuOverlay != null) {
+                MainMenuViews.closeMainMenuImmediately(host);
+            }
             MainMenuViews.goTabFromBar(host,
                     MainActivity.TAB_PROFILE);
         });
@@ -241,17 +290,18 @@ final class GlassNavBar {
         box.setGravity(Gravity.CENTER);
         box.setPadding(host.dp(2), host.dp(4),
                 host.dp(2), host.dp(4));
-        if (selected && Appearance.themeSource
-                == UiPalette.SOURCE_BASE
-                && Appearance.uiMode == UiPalette.UI_ESTILO_A) {
-            box.setBackground(host.roundedBg(Ui.SURFACE_ALT, 20));
-        }
+        // sem caixa atras do item: selecionado e negrito +
+        // tinta cheia, icone monocromatico branco/preto
         ImageView icon = new ImageView(host);
         icon.setImageDrawable(AppIcons.forLabel(label,
-                host.dp(28)));
+                host.dp(MenuChromePolicy.FOOTER_ICON_DP),
+                Ui.LIGHT ? 0xFFFFFFFF : 0xFF000000));
         box.addView(icon, new LinearLayout.LayoutParams(
-                host.dp(28), host.dp(28)));
-        TextView text = host.text(label, 10.0f,
+                host.dp(MenuChromePolicy.FOOTER_ICON_DP),
+                host.dp(MenuChromePolicy.FOOTER_ICON_DP)));
+        TextView text = host.text(
+                label.equals("+") ? "Funções" : label,
+                MenuChromePolicy.FOOTER_LABEL_SP,
                 selected ? Ui.TEXT : Ui.TEXT_DIM, selected);
         text.setGravity(Gravity.CENTER);
         text.setSingleLine(true);

@@ -191,10 +191,11 @@ final class InstalledIconPacks {
      *  em segundo plano (sem pacote do usuario aplicado):
      *  o primeiro icone da tela nao paga asset+base64+unzip. */
     static void prewarmGeneratedAsync() {
+        // gerado e pacote opcional: so pre-carrega se ele
+        // escolheu; padrao e o monocromatico branco/preto
         if (appContext == null
-                || (Appearance.installedIconPackId != null
-                        && !Appearance.installedIconPackId
-                                .isEmpty())) {
+                || !MonoIconPolicy.useGeneratedPack(
+                        Appearance.installedIconPackId)) {
             return;
         }
         int index = GeneratedIconSets.setForMode(
@@ -1813,6 +1814,14 @@ final class InstalledIconPacks {
         Appearance.save(host);
     }
 
+    /** Pacote gerado Suave/Neon: so com escolha dele. */
+    static void applyGeneratedPack(MainActivity host) {
+        Appearance.installedIconPackId =
+                MonoIconPolicy.GENERATED_PACK_ID;
+        Appearance.save(host);
+        prewarmGeneratedAsync();
+    }
+
     /** Reordena pacote na lista (↑/↓ na aba "mais ícones"): a
      *  ordem vive no registry.json, então persiste e entra no
      *  backup completo junto dos pacotes. Falha ao salvar desfaz. */
@@ -1875,10 +1884,9 @@ final class InstalledIconPacks {
     /**
      * Glifo deste icone do app, nesta ordem: 1) pacote instalado
      * e aplicado pelo usuario (manda em qualquer modo, como
-     * sempre); 2) pre-instalado gerado do modo ativo (claro
-     * Suave, escuro/AMOLED Neon, troca automatica com o modo);
-     * 3) null, e o AppIcons desenha o glifo proprio em Canvas
-     * (asset gerado ilegivel, nunca icone invisivel).
+     * sempre); 2) gerado Suave/Neon SOMENTE se ele escolheu esse
+     * pacote na loja; 3) null, e o AppIcons desenha o padrao
+     * monocromatico branco/preto em Canvas (sem neon).
      * bg = fundo real da superficie (0 = fundo da tela).
      */
     static Drawable drawableForGlyph(int glyph, int sizePx, int bg) {
@@ -1943,8 +1951,10 @@ final class InstalledIconPacks {
                 bmp = null;
             }
             if (bmp == null) {
-                // sem pacote aplicado, pacote sumido ou glifo que
-                // o pacote nao traz: pre-instalado gerado do modo
+                if (!MonoIconPolicy.useGeneratedPack(packId)) {
+                    return null; // padrao monocromatico
+                }
+                // pacote gerado escolhido por ele na loja
                 GeneratedIconSets.Set set = GeneratedIconSets.set(
                         GeneratedIconSets.setForMode(
                                 Appearance.themeSource,

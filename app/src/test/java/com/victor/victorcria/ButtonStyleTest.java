@@ -89,10 +89,12 @@ public final class ButtonStyleTest {
                 ButtonStyle.darkInk(ButtonStyle.PASTEL_CLARO, false));
         eq("claro veste pastel", ButtonStyle.PASTEL_CLARO,
                 ButtonStyle.styleForBase(UiPalette.UI_BRANCO_FRIO));
-        eq("escuro veste neon", ButtonStyle.NEON_ESCURO,
+        eq("escuro veste vidro fosco sem neon", ButtonStyle.ATUAL,
                 ButtonStyle.styleForBase(UiPalette.UI_ESTILO_A));
-        eq("amoled veste neon", ButtonStyle.NEON_ESCURO,
+        eq("amoled veste vidro fosco sem neon", ButtonStyle.ATUAL,
                 ButtonStyle.styleForBase(UiPalette.UI_PRETO_AMOLED));
+        eq("neon salvo migra p/ vidro fosco", ButtonStyle.ATUAL,
+                ButtonStyle.migrateStyle(ButtonStyle.NEON_ESCURO));
         eq("altura clamp", ButtonStyle.HEIGHT_MAX,
                 ButtonStyle.clampHeight(999));
         ok("altura maior sobe celula",

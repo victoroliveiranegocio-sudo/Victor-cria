@@ -36,7 +36,8 @@ final class ArtisticGlyphsD {
     private ArtisticGlyphsD() { }
 
     static boolean draw(ArtisticGlyphs.Pen p, int glyph) {
-        if (p.coreNeon()) coreNeon(p, glyph);
+        if (p.mono()) mono(p, glyph);
+        else if (p.coreNeon()) coreNeon(p, glyph);
         else if (p.soft()) soft(p, glyph);
         else if (p.card()) card(p, glyph);
         else if (p.neon()) neon(p, glyph);
@@ -93,6 +94,20 @@ final class ArtisticGlyphsD {
         p.canvas.save();
         p.canvas.scale(1.16f, 1.16f, 50, 50);
         motifOutline(p, glyph, p.main);
+        p.canvas.restore();
+        p.canvas.restoreToCount(layer);
+    }
+
+    // ---- padrao monocromatico (rodape Pinterest) ---------------
+    // Contorno vazado de UMA cor so: branco no escuro/AMOLED,
+    // preto no claro. Sem halo, sem gradiente, sem caixa.
+
+    private static void mono(ArtisticGlyphs.Pen p, int glyph) {
+        int layer = p.canvas.saveLayer(
+                new android.graphics.RectF(0, 0, 100, 100), null);
+        p.canvas.save();
+        p.canvas.scale(1.16f, 1.16f, 50, 50);
+        motifOutline(p, glyph, p.monoColor);
         p.canvas.restore();
         p.canvas.restoreToCount(layer);
     }

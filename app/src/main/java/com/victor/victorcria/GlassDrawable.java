@@ -404,19 +404,20 @@ final class GlassDrawable extends Drawable {
         if (pastel) {
             // gelatina pastel (ref-09) + glass claro
             // neumórfico (ref-22): superfície macia quase
-            // branca, cor pastel do ícone como sopro e
-            // glow suave, sem tile nem borda
-            top = ColorUtil.blend(glow, 0xFFFFFFFF, 0.78f);
-            bottom = ColorUtil.blend(glow, 0xFFFFFFFF, 0.30f);
+            // branca com sopro pastel da escala clara,
+            // sem tile, borda nem cor neon por icone
+            int breath = glow != 0 ? glow : Ui.GLOW_A;
+            top = ColorUtil.blend(breath, 0xFFFFFFFF, 0.82f);
+            bottom = ColorUtil.blend(breath, 0xFFFFFFFF, 0.45f);
         } else if (light) {
             top = ColorUtil.blend(0xFFFFFFFF, Ui.SURFACE_ALT, 0.10f);
             bottom = ColorUtil.blend(0xFFE9EEF4, Ui.SURFACE_ALT, 0.16f);
         } else {
-            // glass AMOLED (ref-21): vidro fosco com
-            // profundidade, brilho violeta/azul descendo
-            // para a base acesa na cor do ícone
-            top = ColorUtil.blend(0xFF1B2340, Ui.SURFACE_ALT, 0.30f);
-            bottom = ColorUtil.blend(0xFF05070D, glow, 0.22f);
+            // glass AMOLED (ref-21): vidro fosco neutro da
+            // escala ativa, sem tile/moldura/borda e sem
+            // base acesa neon na cor do icone
+            top = ColorUtil.blend(Ui.SURFACE_ALT, 0xFFFFFFFF, 0.08f);
+            bottom = ColorUtil.blend(Ui.SURFACE_ALT, 0xFF000000, 0.22f);
         }
         if (selected) {
             top = ColorUtil.blend(top, glow, light ? 0.12f : 0.20f);
@@ -443,8 +444,7 @@ final class GlassDrawable extends Drawable {
                         Math.round((pastel
                                 ? (selected ? 56 : 34)
                                 : light ? (selected ? 72 : 46)
-                                : (selected ? 128 : 96))
-                                * alphaF))));
+                                : 0) * alphaF)))); // escuro: sem base acesa
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
         // brilho de bolha no topo dissolvendo pela altura

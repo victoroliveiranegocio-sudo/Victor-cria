@@ -28,8 +28,9 @@ final class ArtisticIconSets {
     static final int GLASS = 6;
     static final int GLOW = 7;
     static final int SOFT = 8;      // claro: squircle suave + glifo gradiente
-    static final int CORE_NEON = 9; // escuro/AMOLED: contorno neon brilhante
-    static final int COUNT = 10;
+    static final int CORE_NEON = 9; // pacote opcional: contorno neon
+    static final int MONO = 10; // padrao: monocromatico branco/preto
+    static final int COUNT = 10; // conjuntos instalaveis (MONO nao e pacote)
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
     static final int VERSION = 6;

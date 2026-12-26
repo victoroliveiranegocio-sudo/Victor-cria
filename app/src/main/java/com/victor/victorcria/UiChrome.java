@@ -177,14 +177,13 @@ final class UiChrome {
                              boolean selected, boolean pure) {
         int style = Appearance.buttonStyle;
         if (!ButtonStyle.directIcon(style)) {
-            return pure ? pureTileBg(radiusDp, selected)
-                    : iconTileBg(radiusDp, selected);
+            // vidro fosco sem tile/moldura/borda/glow neon
+            return pureTileBg(radiusDp, selected);
         }
         int mode = buttonMode(style);
         int radius = ButtonStyle.radiusForButtonDp(
                 Appearance.buttonShape, radiusDp);
-        int glow = label == null ? 0
-                : AppIcons.colorForLabel(label);
+        int glow = 0; // sem glow da cor do icone (sem neon)
         return new RippleDrawable(
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
@@ -206,8 +205,7 @@ final class UiChrome {
         int mode = buttonMode(style);
         int radius = ButtonStyle.radiusDp(
                 Appearance.buttonShape, cellDp);
-        int glow = label == null ? 0
-                : AppIcons.colorForLabel(label);
+        int glow = 0; // sem glow da cor do icone (sem neon)
         return new RippleDrawable(
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
@@ -255,6 +253,17 @@ final class UiChrome {
 
     static int looseInk(boolean selected) {
         return looseInk(null, selected);
+    }
+
+    /** Linha de texto de lista (loja/perfil/menu, ref-15):
+     *  sem caixa, tile ou pilula atras; selecionado em
+     *  negrito, icone monocromatico pequeno ao lado. */
+    static void textRowStyle(Button button, boolean selected) {
+        button.setBackground(null);
+        button.setElevation(0f);
+        button.setStateListAnimator(null);
+        button.setTextColor(Ui.TEXT);
+        button.setTypeface(Appearance.typeface(selected));
     }
 
     /** Botão da fábrica comum: ao entrar numa pilha/fileira ele
@@ -795,9 +804,8 @@ final class UiChrome {
         if (ButtonStyle.directIcon(Appearance.buttonStyle)) {
             return buttonBg(null, radius, selected, false);
         }
-        return baseRadiusDp >= 24
-                ? glassCardBg(radius, selected)
-                : iconTileBg(radius, selected);
+        // vidro fosco puro, sem tile/sombra/glow neon
+        return pureTileBg(radius, selected);
     }
 
     static Drawable roundedBg(MainActivity host, int i, int i2) {
@@ -1164,33 +1172,26 @@ final class UiChrome {
     static void styleFunctionCell(MainActivity host, Button item,
                                   String label, boolean selected,
                                   int cellDp) {
-        item.setBackground(buttonCellBg(label, cellDp, selected));
+        // caixa de funcoes so textos em lista: sem caixa,
+        // tile ou pilula atras; icone mono pequeno ao lado
+        item.setBackground(null);
         item.setElevation(0f);
         item.setStateListAnimator(null);
         item.setSelected(selected);
         item.setTypeface(Appearance.typeface(selected));
-        item.setTextColor(buttonInk(selected));
-        applyAppIconAboveLabel(host, item, label,
-                Design.functionIconDp(cellDp));
-        // teto acompanha o controle de ícone do botão e
-        // o tamanho da célula, sem esticar o quadrado
-        int cap = Design.functionIconCapDp(cellDp,
-                ButtonStyle.iconDp(Design.FUNCTION_ICON_MAX_DP,
-                        Appearance.buttonIconPercent));
-        if (item instanceof VcButton) {
-            ((VcButton) item).iconCapDp = cap;
-        }
-        capButtonIcon(host, item, cap);
-        item.setGravity(android.view.Gravity.CENTER);
-        item.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        item.setTextColor(Ui.TEXT);
+        applyAppIcon(host, item, label, 24);
+        item.setGravity(android.view.Gravity.CENTER_VERTICAL
+                | android.view.Gravity.START);
+        item.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
         item.setSingleLine(false);
         item.setMaxLines(3);
         item.setEllipsize(null);
         item.setLineSpacing(0f, 1.05f);
-        item.setTextSize(Design.FUNCTION_TEXT_SP
+        item.setTextSize(16.0f
                 * Appearance.fontScaleFactor(false));
-        item.setPadding(host.dp(8), host.dp(8),
-                host.dp(8), host.dp(8));
+        item.setPadding(host.dp(4), host.dp(8),
+                host.dp(4), host.dp(8));
         item.setMinWidth(0);
         item.setMinimumWidth(0);
         item.setMinHeight(0);
@@ -1253,50 +1254,20 @@ final class UiChrome {
     static void addFunctionGrid(MainActivity host,
             LinearLayout listBox,
             java.util.List<? extends View> buttons, int cellDp) {
-        listBox.setGravity(android.view.Gravity.CENTER);
+        // so textos em lista (ref-15): uma linha por funcao,
+        // largura toda, sem caixa/tile/pilula atras
         listBox.setClipChildren(false);
         listBox.setClipToPadding(false);
-        android.util.DisplayMetrics dm =
-                host.getResources().getDisplayMetrics();
-        int screenWDp = Math.round(dm.widthPixels / dm.density);
-        int screenHDp = Math.round(dm.heightPixels / dm.density);
-        int innerW = Design.windowWidthDp(screenWDp, screenHDp)
-                - Design.WINDOW_PAD_DP * 2;
-        for (int i = 0; i < buttons.size();
-                i += Design.FUNCTION_GRID_COLUMNS) {
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(0);
-            row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            row.setClipChildren(false);
-            row.setClipToPadding(false);
-            LinearLayout.LayoutParams rowLp =
-                    new LinearLayout.LayoutParams(-2, -2);
-            rowLp.bottomMargin = host.dp(Design.WINDOW_GAP_DP);
-            row.setLayoutParams(rowLp);
-            int inRow = Math.min(Design.FUNCTION_GRID_COLUMNS,
-                    buttons.size() - i);
-            for (int j = i; j < i + inRow; j++) {
-                int cellW = ButtonStyle.cellWidthDp(cellDp,
-                        Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent, innerW);
-                int cellH = ButtonStyle.cellHeightDp(cellDp,
-                        Appearance.buttonSizePercent,
-                        Appearance.buttonWidthPercent,
-                        Appearance.buttonHeightPercent);
-                LinearLayout.LayoutParams cell =
-                        new LinearLayout.LayoutParams(
-                                host.dp(cellW), host.dp(cellH));
-                if (j < i + inRow - 1) {
-                    cell.rightMargin = host.dp(Design.WINDOW_GAP_DP);
-                }
-                buttons.get(j).setLayoutParams(cell);
-                row.addView(buttons.get(j));
-            }
-            listBox.addView(row);
+        for (View button : buttons) {
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(
+                            -1, host.dp(56));
+            button.setLayoutParams(lp);
+            listBox.addView(button);
         }
     }
 
-    /** Grade 2x2 rolável das opções: quadradinhos menores
+    /** Lista rolavel das opcoes: textos em lista, rolável das opções: quadradinhos menores
      *  de cantos arredondados, nome abaixo do ícone
      *  expandido, duas fileiras visíveis e o resto
      *  rolando dentro da janela centrada. */
