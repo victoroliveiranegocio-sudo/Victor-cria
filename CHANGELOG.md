@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## 3.48.8
+- Cabeçalho com gradiente de transparência REAL de
+  verdade, em todos os temas/fontes (bases de
+  interface, temas do Victor, tema de imagem), todas
+  as abas onde surge cabeçalho e por todo o app.
+- Causa da faixa sólida corrigida: o vidro desfocado
+  e o véu tingido empilhavam ~72% de tinta sobre o
+  conteúdo, com dissolução tardia e curta — o
+  conteúdo só aparecia de repente perto da borda,
+  lendo como corte seco (Perfil rolado).
+- Agora o alfa combinado vidro+véu tem teto baixo
+  travado em teste, a dissolução começa no topo e a
+  zona de esmaecimento é mais longa: o conteúdo
+  rolando aparece por baixo desde o topo, desfocado
+  e tingido, sumindo suavemente até totalmente
+  transparente, sem corte nem emenda. Título e
+  avatar continuam legíveis.
+- Caixa de menus 87%x64% pura, menu de abas
+  aprovado, ☰ sempre presente, download de sites,
+  temas separados, panorama e transições intactos.
+
 ## 3.48.7
 - Caixa de menus das abas no tamanho da marcação do
   Victor (caixa amarela no print): ~87% da largura e
