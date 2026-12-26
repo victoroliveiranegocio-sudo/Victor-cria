@@ -143,7 +143,9 @@ final class GlassDrawable extends Drawable {
         // glow vazarem por baixo sem corte na borda do bake
         float inset = mode == TILE
                 ? Math.max(2f, Math.min(w, h) * 0.045f)
-                : Math.max(1f, w * 0.012f);
+                : mode == SHEET
+                        ? Math.max(3f, Math.min(w, h) * 0.035f)
+                        : Math.max(1f, w * 0.012f);
         Path shape = shapePath(w, h, r, inset);
         paint.setStyle(Paint.Style.FILL);
         if (mode == TILE) {
@@ -181,8 +183,28 @@ final class GlassDrawable extends Drawable {
                         Math.max(0f, inset - grow)), paint);
                 canvas.restore();
             }
+        } else if (mode == SHEET) {
+            // janela inteira: sombra DIFUSA em camadas que
+            // expandem e esmaecem, sem faixa vazada
+            // sobrepondo em cima/embaixo do painel único
+            int shadowColor = Ui.LIGHT ? 0xFF54657A : 0xFF000000;
+            int layers = 6;
+            for (int i = layers; i >= 1; i--) {
+                float grow = inset * i / layers;
+                float dy = Math.max(2f, h * 0.014f) * i / layers
+                        + h * 0.006f;
+                int a = Ui.LIGHT
+                        ? Math.round(26f * (layers - i + 1) / layers)
+                        : Math.round(70f * (layers - i + 1) / layers);
+                paint.setColor(ColorUtil.withAlpha(shadowColor, a));
+                canvas.save();
+                canvas.translate(0, dy);
+                canvas.drawPath(shapePath(w, h, r + grow,
+                        Math.max(0f, inset - grow)), paint);
+                canvas.restore();
+            }
         } else {
-            // sombra macia por baixo (cartão/folha flutuante)
+            // sombra macia por baixo (cartão flutuante)
             paint.setColor(ColorUtil.withAlpha(0xFF000000,
                     Ui.LIGHT ? 36 : 90));
             canvas.save();
@@ -222,13 +244,18 @@ final class GlassDrawable extends Drawable {
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
-        // brilho superior sutil do vidro
-        paint.setShader(new LinearGradient(0, 0, 0, h * 0.42f,
-                new int[]{ColorUtil.withAlpha(0xFFFFFFFF,
-                                Ui.LIGHT ? 90 : 52),
+        // brilho superior sutil do vidro; na janela inteira
+        // ele desce suave pela altura toda, sem virar faixa
+        // vazada sobrepondo na extremidade de cima
+        float shineH = mode == SHEET ? h : h * 0.42f;
+        int shineA = mode == SHEET
+                ? (Ui.LIGHT ? 55 : 34)
+                : (Ui.LIGHT ? 90 : 52);
+        paint.setShader(new LinearGradient(0, 0, 0, shineH,
+                new int[]{ColorUtil.withAlpha(0xFFFFFFFF, shineA),
                         ColorUtil.withAlpha(0xFFFFFFFF, 0)},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, w, h * 0.42f, paint);
+        canvas.drawRect(0, 0, w, shineH, paint);
         paint.setShader(null);
         canvas.restore();
         if (mode == TILE) return; // tile sem listra de borda

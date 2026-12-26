@@ -202,9 +202,24 @@ final class MenuNavigation {
                 * Design.SHEET_HEIGHT_FRACTION);
     }
 
-    /** Altura da célula da grade 2x2 (tile menor). */
-    static int functionCellHeightDp() {
-        return Design.FUNCTION_CELL_DP;
+    /** Lado do quadradinho da grade 2x2 (quadrado menor,
+     *  nome abaixo do ícone expandido). */
+    static int functionCellDp(int screenWidthDp) {
+        return Design.functionCellDp(screenWidthDp);
+    }
+
+    /** Janela centrada flutuando com folga: largura e
+     *  altura pelo conteúdo, painel único inteiro. */
+    static int windowWidthDp(int screenWidthDp) {
+        return Design.windowWidthDp(screenWidthDp);
+    }
+
+    static int windowHeightDp(int screenWidthDp,
+                              int screenHeightDp, int itemCount,
+                              int headerDp, int footerDp) {
+        return Design.windowHeightDp(screenHeightDp, itemCount,
+                headerDp, footerDp,
+                Design.functionCellDp(screenWidthDp));
     }
 
     /** Posição de destino ao arrastar um botão da grade de abas

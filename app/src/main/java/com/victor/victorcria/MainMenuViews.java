@@ -524,13 +524,62 @@ final class MainMenuViews {
         }
     }
 
-    /** Funções/opções: grade 2x2 rolável, tile menor. */
+    /** Funções/opções: grade 2x2 de QUADRADINHOS menores
+     *  de cantos arredondados (largura = altura), nome
+     *  abaixo do ícone expandido, rolando até o fim sem
+     *  espremer nem recortar sombra/glow nas bordas. */
     private static void addGrid2x2(MainActivity host,
             LinearLayout listBox,
             java.util.List<? extends View> buttons,
-            int cellHeightDp) {
-        addGrid(host, listBox, buttons, cellHeightDp,
-                Design.FUNCTION_GRID_COLUMNS);
+            int cellDp) {
+        listBox.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        listBox.setClipChildren(false);
+        listBox.setClipToPadding(false);
+        for (int i = 0; i < buttons.size();
+                i += Design.FUNCTION_GRID_COLUMNS) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
+            LinearLayout.LayoutParams rowLp =
+                    new LinearLayout.LayoutParams(-2, -2);
+            rowLp.bottomMargin = host.dp(Design.WINDOW_GAP_DP);
+            row.setLayoutParams(rowLp);
+            int inRow = Math.min(Design.FUNCTION_GRID_COLUMNS,
+                    buttons.size() - i);
+            for (int j = i; j < i + inRow; j++) {
+                LinearLayout.LayoutParams cell =
+                        new LinearLayout.LayoutParams(
+                                host.dp(cellDp), host.dp(cellDp));
+                if (j < i + inRow - 1) {
+                    cell.rightMargin = host.dp(Design.WINDOW_GAP_DP);
+                }
+                buttons.get(j).setLayoutParams(cell);
+                row.addView(buttons.get(j));
+            }
+            listBox.addView(row);
+        }
+    }
+
+    /** Janela padrão do app: painel ÚNICO de vidro,
+     *  inteiro, CENTRADO flutuando com folga em volta
+     *  para se construir sem se espremer; altura pelo
+     *  conteúdo, sem vazado nas extremidades. */
+    private static FrameLayout.LayoutParams centeredWindowLp(
+            MainActivity host, int screenWDp, int screenHDp,
+            int itemCount, int headerDp, int footerDp) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                host.dp(MenuNavigation.windowWidthDp(screenWDp)),
+                host.dp(MenuNavigation.windowHeightDp(
+                        screenWDp, screenHDp, itemCount,
+                        headerDp, footerDp)),
+                android.view.Gravity.CENTER);
+        lp.setMargins(host.dp(Design.WINDOW_SLACK_DP),
+                host.dp(Design.WINDOW_SLACK_DP),
+                host.dp(Design.WINDOW_SLACK_DP),
+                host.dp(Design.WINDOW_SLACK_DP));
+        return lp;
     }
 
     /** Menu de abas aprovado: 3 colunas distribuídas. */
@@ -568,10 +617,15 @@ final class MainMenuViews {
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
-        card.setPadding(host.dp(Design.CARD_PAD_H_DP), host.dp(Design.CARD_PAD_V_DP), host.dp(Design.CARD_PAD_H_DP), host.dp(Design.SPACE_M));
+        card.setPadding(host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP));
         card.setBackground(UiChrome.sheetBg(host));
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(false);
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
         // area vazia do cartao consome o toque (nao cai no scrim)
         card.setClickable(true);
         android.widget.TextView title = host.text(
@@ -587,27 +641,22 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int cellH = MenuNavigation.functionCellHeightDp();
+        int cell = MenuNavigation.functionCellDp(screenWDp);
         java.util.List<Button> optionButtons =
                 new java.util.ArrayList<>();
         for (int i = 0; i < action.options.length; i++) {
             final int index = i;
             boolean selected = i == action.current;
-            Button item = host.bigButton(
-                    (selected ? "✓ " : "") + action.options[i], selected);
-            menuItemStyle(host, item, selected);
-            item.setGravity(android.view.Gravity.CENTER);
-            item.setTextSize(14.5f
-                    * Appearance.fontScaleFactor(false));
-            item.setPadding(host.dp(8), host.dp(8),
-                    host.dp(8), host.dp(8));
-            item.setMinHeight(host.dp(cellH));
+            String label = (selected ? "✓ " : "")
+                    + action.options[i];
+            Button item = host.bigButton(label, selected);
+            UiChrome.styleFunctionCell(host, item, label, selected);
             item.setOnClickListener(v -> closeMainMenuAnimated(host,
                     () -> action.pick.accept(index)));
             optionButtons.add(item);
             refs.add(new MenuRef(item, selected, false));
         }
-        addGrid2x2(host, listBox, optionButtons, cellH);
+        addGrid2x2(host, listBox, optionButtons, cell);
         LinearLayout.LayoutParams listLp =
                 new LinearLayout.LayoutParams(-1, 0, 1.0f);
         listLp.topMargin = host.dp(8);
@@ -621,7 +670,8 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        overlay.addView(card, floatingSheetLp(host, screenHDp));
+        overlay.addView(card, centeredWindowLp(host, screenWDp,
+                screenHDp, action.options.length, 52, 0));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_CHOICE);
         frame.overlay = overlay;
         frame.drawer = card;
@@ -1108,16 +1158,21 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // janela suspensa 2x2: painel menor sobre a tela
-        // viva, tiles menores, resto rolando dentro dela
-        int cellH = MenuNavigation.functionCellHeightDp();
+        // janela padrão: painel único centrado flutuando
+        // com folga, quadradinhos menores, resto rolando
+        int cell = MenuNavigation.functionCellDp(screenWDp);
+        int actionCount = contextualActions(host).size();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
-        card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),
-                host.dp(12), host.dp(Design.SPACE_M));
+        card.setPadding(host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP),
+                host.dp(Design.WINDOW_PAD_DP));
         card.setBackground(UiChrome.sheetBg(host));
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         card.setClipToOutline(false);
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
         card.setClickable(true);
         // --- submenus da tela em uso (sem cascata) ---
         LinearLayout right = new LinearLayout(host);
@@ -1191,8 +1246,10 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { });
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        // painel suspenso sobre a tela viva atrás
-        overlay.addView(card, floatingSheetLp(host, screenHDp));
+        // painel único centrado sobre a tela viva atrás,
+        // folga em volta, altura pelo conteúdo
+        overlay.addView(card, centeredWindowLp(host, screenWDp,
+                screenHDp, actionCount, 76, 60));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_SUBMENU);
         frame.overlay = overlay;
         frame.drawer = card;
@@ -1211,21 +1268,16 @@ final class MainMenuViews {
             java.util.List<Button> actionButtons =
                     new java.util.ArrayList<>();
             for (MenuAction action : contextualActions(host)) {
-                Button item = host.bigButton(
-                        (action.selected ? "✓ " : "") + action.label,
+                String label = (action.selected ? "✓ " : "")
+                        + action.label;
+                Button item = host.bigButton(label, action.selected);
+                UiChrome.styleFunctionCell(host, item, label,
                         action.selected);
-                menuItemStyle(host, item, action.selected);
-                item.setGravity(android.view.Gravity.CENTER);
-                item.setTextSize(13.5f
-                        * Appearance.fontScaleFactor(false));
-                item.setPadding(host.dp(8), host.dp(8),
-                        host.dp(8), host.dp(8));
-                item.setMinHeight(host.dp(cellH));
                 item.setOnClickListener(v -> runMenuAction(host, action));
                 actionButtons.add(item);
                 refs.add(new MenuRef(item, action.selected, false));
             }
-            addGrid2x2(host, listBox, actionButtons, cellH);
+            addGrid2x2(host, listBox, actionButtons, cell);
             adaptMenuItems(host, refs);
         };
         refresh[0].run();
