@@ -835,130 +835,61 @@ final class SplashScreen {
                 }
             };
 
-            // grade de abas do painel, na ordem salva do menu
+            // lista de abas do painel (interface reescrita
+            // 3.51.2): so textos em lista, icone mono pequeno
+            // ao lado, sem caixa/tile/pilula atras, como os
+            // caminhos das configuracoes do Pinterest
             Runnable[] refreshGrid = new Runnable[1];
             java.util.function.IntConsumer[] enterTab = {tab -> { }};
             refreshGrid[0] = () -> {
                 grid.removeAllViews();
                 java.util.List<Integer> order =
                         MainMenuViews.menuOrder(host);
-                // altura de celula que cabe no painel inteiro:
-                // a ultima fileira (Historico de links, rotulo
-                // de duas linhas) nao nasce cortada nem na zona
-                // de fade — regra pura, sem depender de rolar
-                int screenHDp = Math.round(host.getResources()
-                        .getDisplayMetrics().heightPixels
-                        / host.getResources()
-                                .getDisplayMetrics().density);
-                int rows = (order.size() + 2) / 3;
-                int screenWDp = Math.round(host.getResources()
-                        .getDisplayMetrics().widthPixels
-                        / host.getResources()
-                                .getDisplayMetrics().density);
-                int cellDp = StartScreenPolicy.panelCellHeightDp(
-                        screenHDp, rows, hub,
-                        Appearance.tabIconPercent, screenWDp);
-                int rowGapDp = StartScreenPolicy.panelRowGapDp(
-                        screenHDp, rows, hub,
-                        Appearance.tabIconPercent, screenWDp);
-                int tileDp = Math.min(StartScreenPolicy.panelTileDp(
-                        Appearance.tabIconPercent, screenWDp),
-                        Math.max(44, cellDp - 54));
-                for (int i = 0; i < order.size(); i += 3) {
-                    LinearLayout row = new LinearLayout(host);
-                    row.setOrientation(0);
-                    LinearLayout.LayoutParams rowLp =
-                            new LinearLayout.LayoutParams(-1, -2);
-                    // respiro uniforme entre fileiras: a grade
-                    // distribui pelo painel, sem vazio embaixo
-                    rowLp.bottomMargin = host.dp(
-                            i + 3 < order.size() ? rowGapDp : 0);
-                    row.setLayoutParams(rowLp);
-                    for (int j = i; j < Math.min(i + 3, order.size()); j++) {
-                        final int tab = order.get(j);
-                        boolean sel = tab == selected[0];
-                        // card igual em todas as abas: tile
-                        // pequeno de vidro (sombrinha/glow da
-                        // fábrica única) com o ícone centrado e
-                        // o nome centrado embaixo, em 2 linhas
-                        // fixas — ícone/nome alinhados igual,
-                        // sem texto quebrado ao lado do glifo
-                        LinearLayout item = new LinearLayout(host);
-                        item.setOrientation(1);
-                        item.setGravity(Gravity.CENTER);
-                        // camada única: a célula É o botão no
-                        // estilo escolhido, ícone direto sem
-                        // tile interno (disposição aprovada)
-                        item.setBackground(UiChrome.buttonCellBg(
-                                TAB_NAMES[tab],
-                                Math.max(96, cellDp), sel));
-                        item.setElevation(host.dp(2));
-                        item.setPadding(host.dp(6), host.dp(8),
-                                host.dp(6), host.dp(8));
-                        item.setClickable(true);
-                        item.setFocusable(true);
-                        Button iconBtn = host.bigButton(
-                                TAB_NAMES[tab], sel);
-                        UiChrome.applyAppIconOnlyRaw(host, iconBtn,
-                                TAB_NAMES[tab],
-                                Math.max(28, tileDp - 18), 0);
-                        iconBtn.setBackground(null);
-                        iconBtn.setElevation(host.dp(2));
-                        iconBtn.setClickable(false);
-                        iconBtn.setFocusable(false);
-                        LinearLayout.LayoutParams tileLp =
-                                new LinearLayout.LayoutParams(
-                                        host.dp(tileDp),
-                                        host.dp(tileDp));
-                        tileLp.gravity = Gravity.CENTER_HORIZONTAL;
-                        item.addView(iconBtn, tileLp);
-                        TextView label = host.text(
-                                (sel ? "✓ " : "")
-                                        + AppIcons.clean(TAB_NAMES[tab]),
-                                13.5f, UiChrome.buttonInk(sel), sel);
-                        label.setGravity(Gravity.CENTER);
-                        label.setTextAlignment(
-                                View.TEXT_ALIGNMENT_CENTER);
-                        label.setLines(2);
-                        label.setMaxLines(2);
-                        label.setEllipsize(
-                                android.text.TextUtils.TruncateAt.END);
-                        LinearLayout.LayoutParams labelLp =
-                                new LinearLayout.LayoutParams(-1, -2);
-                        labelLp.topMargin = host.dp(6);
-                        item.addView(label, labelLp);
-                        item.setContentDescription(
-                                AppIcons.clean(TAB_NAMES[tab])
-                                        + (sel ? ", selecionada" : ""));
-                        item.setOnClickListener(v -> {
-                            if (StartScreenPolicy.tapEntersTab(
-                                    selected[0], tab)) {
-                                enterTab[0].accept(tab);
-                            } else {
-                                selected[0] = tab;
-                                refreshGrid[0].run();
-                            }
-                        });
-                        LinearLayout.LayoutParams cell =
-                                new LinearLayout.LayoutParams(
-                                        0, host.dp(cellDp), 1f);
-                        if (j < Math.min(i + 3, order.size()) - 1) {
-                            cell.rightMargin =
-                                    host.dp(ButtonLayoutStandard.ROW_GAP_DP);
+                for (int idx = 0; idx < order.size(); idx++) {
+                    final int tab = order.get(idx);
+                    boolean sel = tab == selected[0];
+                    LinearLayout item = new LinearLayout(host);
+                    item.setOrientation(0);
+                    item.setGravity(Gravity.CENTER_VERTICAL);
+                    item.setBackground(null);
+                    item.setElevation(0f);
+                    item.setPadding(host.dp(4), host.dp(14),
+                            host.dp(4), host.dp(14));
+                    item.setClickable(true);
+                    item.setFocusable(true);
+                    android.widget.ImageView icon =
+                            new android.widget.ImageView(host);
+                    icon.setImageDrawable(AppIcons.forLabel(
+                            TAB_NAMES[tab], host.dp(24),
+                            Ui.LIGHT ? 0xFFFFFFFF : 0xFF000000));
+                    item.addView(icon,
+                            new LinearLayout.LayoutParams(
+                                    host.dp(24), host.dp(24)));
+                    TextView label = host.text(
+                            (sel ? "\u2713 " : "")
+                                    + AppIcons.clean(TAB_NAMES[tab]),
+                            17.0f, Ui.TEXT, sel);
+                    LinearLayout.LayoutParams labelLp =
+                            new LinearLayout.LayoutParams(0, -2, 1f);
+                    labelLp.leftMargin = host.dp(16);
+                    item.addView(label, labelLp);
+                    TextView chevron = host.text(">",
+                            17.0f, Ui.TEXT_DIM, false);
+                    item.addView(chevron);
+                    item.setContentDescription(
+                            AppIcons.clean(TAB_NAMES[tab])
+                                    + (sel ? ", selecionada" : ""));
+                    item.setOnClickListener(v -> {
+                        if (StartScreenPolicy.tapEntersTab(
+                                selected[0], tab)) {
+                            enterTab[0].accept(tab);
+                        } else {
+                            selected[0] = tab;
+                            refreshGrid[0].run();
                         }
-                        item.setLayoutParams(cell);
-                        row.addView(item);
-                    }
-                    for (int k = order.size() - i; k < 3; k++) {
-                        View spacer = new View(host);
-                        LinearLayout.LayoutParams cell =
-                                new LinearLayout.LayoutParams(0, 1, 1f);
-                        if (k > 0) cell.leftMargin =
-                                host.dp(ButtonLayoutStandard.ROW_GAP_DP);
-                        spacer.setLayoutParams(cell);
-                        row.addView(spacer);
-                    }
-                    grid.addView(row);
+                    });
+                    grid.addView(item,
+                            new LinearLayout.LayoutParams(-1, -2));
                 }
             };
 

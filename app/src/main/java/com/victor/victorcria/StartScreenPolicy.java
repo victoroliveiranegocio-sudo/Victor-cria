@@ -230,15 +230,16 @@ final class StartScreenPolicy {
      *  (Menu) maior que os dos lados (Loja/Backup; no painel,
      *  Voltar/Submenus). */
     static int footerIconDp(boolean center) {
-        return center ? 78 : 64;
+        // icone solto monocromatico, sem tile (3.51.2)
+        return center ? 42 : 36;
     }
 
     static int footerButtonWidthDp(boolean center) {
-        return center ? 122 : 104;
+        return center ? 84 : 76;
     }
 
     static int footerButtonHeightDp(boolean center) {
-        return center ? 104 : 92;
+        return center ? 64 : 56;
     }
 
     static int footerMode(boolean panelOpen) {

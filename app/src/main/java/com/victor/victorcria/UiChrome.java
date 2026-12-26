@@ -98,7 +98,13 @@ final class UiChrome {
     }
 
     static Drawable iconOnlyBg() {
-        return buttonBg(null, Design.TILE_RADIUS_DP, false, false);
+        // transparente de verdade: so o ripple ao tocar,
+        // nenhum tile/caixa atras do icone (3.51.2)
+        return new RippleDrawable(
+                ColorStateList.valueOf(
+                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
+                null,
+                rippleMask(dpPx(Design.TILE_RADIUS_DP), 0f));
     }
 
     /** Máscara do ripple na forma do botão: sem ela o toque
@@ -123,32 +129,17 @@ final class UiChrome {
                 .getSystem().getDisplayMetrics().density;
     }
 
-    /** Tile elegante de vidro do ícone (fábrica única: menu,
-     *  submenu, loja, atalhos, flutuantes): base translúcida
-     *  arredondada, sombra difusa embaixo e glow por baixo
-     *  (branco quente no branco frio; colorimetria ativa nas
-     *  outras escolhas), SEM listra de borda — sem tile
-     *  quadrado chapado, sem moldura dura. Adapta à UI ativa. */
-    static Drawable iconTileBg(int radiusDp, boolean selected) {
+    /** Vidro fosco unico da interface reescrita (3.51.2):
+     *  superficie translucida sem tile, caixa, pilula,
+     *  moldura, borda ou glow atras do icone/texto. */
+    static Drawable frostedBg(int radiusDp, boolean selected) {
         return new RippleDrawable(
                 ColorStateList.valueOf(
                         ColorUtil.withAlpha(Ui.ACCENT, 48)),
-                new GlassDrawable(GlassDrawable.TILE,
+                new GlassDrawable(GlassDrawable.CARD,
                         dpPx(radiusDp),
                         Ui.SURFACE_ALT, Math.min(235, buttonAlpha()), selected),
-                rippleMask(dpPx(radiusDp), 0.045f));
-    }
-
-    /** Tile da caixa de menus: puro, sem sombra nem
-     *  glow por baixo (pedido do Victor 2026-12-26). */
-    static Drawable pureTileBg(int radiusDp, boolean selected) {
-        return new RippleDrawable(
-                ColorStateList.valueOf(
-                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
-                new GlassDrawable(GlassDrawable.PURE_TILE,
-                        dpPx(radiusDp),
-                        Ui.SURFACE_ALT, Math.min(235, buttonAlpha()), selected),
-                rippleMask(dpPx(radiusDp), 0f));
+                rippleMask(dpPx(radiusDp), 0.012f));
     }
 
     /** Fundo do botão no estilo escolhido na loja (fábrica
@@ -164,7 +155,7 @@ final class UiChrome {
             case ButtonStyle.PASTEL_CLARO:
                 return GlassDrawable.BUTTON_PASTEL;
             default:
-                return GlassDrawable.BUTTON_NEON;
+                return GlassDrawable.BUTTON_FROSTED;
         }
     }
 
@@ -178,33 +169,11 @@ final class UiChrome {
         int style = Appearance.buttonStyle;
         if (!ButtonStyle.directIcon(style)) {
             // vidro fosco sem tile/moldura/borda/glow neon
-            return pureTileBg(radiusDp, selected);
+            return frostedBg(radiusDp, selected);
         }
         int mode = buttonMode(style);
         int radius = ButtonStyle.radiusForButtonDp(
                 Appearance.buttonShape, radiusDp);
-        int glow = 0; // sem glow da cor do icone (sem neon)
-        return new RippleDrawable(
-                ColorStateList.valueOf(
-                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
-                new GlassDrawable(mode,
-                        dpPx(radius),
-                        Ui.SURFACE_ALT, buttonAlpha(),
-                        selected, glow),
-                rippleMask(dpPx(radius), 0.045f));
-    }
-
-    /** Fundo do quadradinho da grade (lado conhecido): raio
-     *  pela forma escolhida proporcional ao lado da célula. */
-    static Drawable buttonCellBg(String label, int cellDp,
-                                 boolean selected) {
-        int style = Appearance.buttonStyle;
-        if (!ButtonStyle.directIcon(style)) {
-            return pureTileBg(Design.TILE_RADIUS_DP, selected);
-        }
-        int mode = buttonMode(style);
-        int radius = ButtonStyle.radiusDp(
-                Appearance.buttonShape, cellDp);
         int glow = 0; // sem glow da cor do icone (sem neon)
         return new RippleDrawable(
                 ColorStateList.valueOf(
@@ -241,7 +210,8 @@ final class UiChrome {
     }
 
     static Drawable looseButtonBg(int radiusDp) {
-        return buttonBg(null, radiusDp, false, false);
+        // solto de verdade: sem caixa atras (3.51.2)
+        return iconOnlyBg();
     }
 
     /** Tinta fixa do botao solto: comum = tinta do modo;
@@ -425,14 +395,15 @@ final class UiChrome {
         // ícone adaptativo à superfície real do botão (selecionado =
         // destaque, que pode ser claro: glifo branco sumiria nele);
         // só ícone não tem superfície: adapta ao fundo da tela
-        // tile de vidro: icone adapta ao fundo real da UI
+        // icone adapta ao fundo real da UI, sem tile
         applyAppIcon(host, button, str,
                 Design.iconBaseDp(true, iconOnly, z), 0);
         button.setTextSize(16.0f * Appearance.fontScaleFactor(false));
         button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
         button.setTextColor(looseInk(host, z));
-        button.setBackground(buttonBg(str, 18, z, false));
+        button.setBackground(iconOnly
+                ? iconOnlyBg() : buttonBg(str, 18, z, false));
         button.setElevation(0); // sombra suave vem do botão de vidro
         button.setStateListAnimator(null);
         button.setMinHeight(host.dp(ButtonStyle.scaledDp(Math.max(
@@ -706,10 +677,9 @@ final class UiChrome {
         Button b = bigButton(host, "☰", false);
         b.setTextSize(26.0f);
         b.setPadding(0, 0, 0, 0);
-        b.setBackground(buttonBg(null,
-                Design.TILE_RADIUS_DP + 4, false, false));
+        b.setBackground(iconOnlyBg());
         capButtonIcon(host, b, Design.stripesIconCapDp(tileDp));
-        b.setElevation(host.dp(Design.STRIPES_ELEVATION_DP));
+        b.setElevation(0f);
         b.setContentDescription(description);
         return b;
     }
@@ -727,7 +697,8 @@ final class UiChrome {
         button.setTypeface(Appearance.typeface(z));
         button.setAllCaps(false);
         button.setTextColor(looseInk(host, z));
-        button.setBackground(buttonBg(str, 20, z, false));
+        button.setBackground(iconOnly
+                ? iconOnlyBg() : buttonBg(str, 20, z, false));
         button.setElevation(0);
         button.setStateListAnimator(null);
         button.setMinHeight(host.touchDp(ButtonStyle.scaledDp(Math.max(
@@ -805,7 +776,7 @@ final class UiChrome {
             return buttonBg(null, radius, selected, false);
         }
         // vidro fosco puro, sem tile/sombra/glow neon
-        return pureTileBg(radius, selected);
+        return frostedBg(radius, selected);
     }
 
     static Drawable roundedBg(MainActivity host, int i, int i2) {
@@ -878,7 +849,7 @@ final class UiChrome {
         editText.setTextColor(Ui.TEXT);
         editText.setTextSize(16.0f);
         editText.setSingleLine(true);
-        editText.setBackground(new GlassDrawable(GlassDrawable.TILE, host.dp(999), Ui.SURFACE_ALT, 225, false));
+        editText.setBackground(new GlassDrawable(GlassDrawable.CARD, host.dp(999), Ui.SURFACE_ALT, 225, false));
         editText.setPadding(host.dp(Design.CARD_PAD_H_DP + 18), host.dp(Design.SPACE_M + 10), host.dp(Design.CARD_PAD_H_DP + 18), host.dp(Design.SPACE_M + 10));
         if (!host.query.isEmpty()) {
             editText.setText(host.query);
