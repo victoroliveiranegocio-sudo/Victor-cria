@@ -949,9 +949,9 @@ check "abertura sem veu tingido" "SPLASH_VEIL" SplashScreen.java
 check "abertura sem botao iniciar" "\"Iniciar\"" SplashScreen.java
 must "nova abertura capa gradiente transparente real" "PorterDuff.Mode.DST_IN" SplashScreen.java
 check "hero sem picos de luz" "peakShaders" SplashScreen.java
-must "nova abertura rodape loja menu backup" "heroLabels" SplashScreen.java
+check "tela inicial sem botoes duplicados do rodape" "heroLabels" SplashScreen.java
+check "tela inicial sem rodape proprio duplicado" "vc-start-footer" SplashScreen.java
 must "nova abertura painel desce de cima" "surge de cima para baixo" SplashScreen.java
-must "nova abertura rodape transformado" "Submenus" SplashScreen.java
 must "nova abertura voltar um nivel do painel" "startBackAction" MainActivity.java
 must "nova abertura entra na aba escolhida" "enterFromStartScreen" MainActivity.java
 must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
@@ -960,8 +960,6 @@ must "capa mescla em todas as bordas" "coverAlphaY" StartScreenPolicy.java
 must "capa fade horizontal e vertical" "fadeY" SplashScreen.java
 must "painel abas lista textos" "lista de abas do painel" SplashScreen.java
 check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScreen.java
-must "hero icone mono solto" "footerIconDp" SplashScreen.java
-must "politica rodape menu maior" "footerButtonHeightDp" StartScreenPolicy.java
 if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
 if grep -q "CoverFadePolicyTest" tools/testar.sh; then echo "ok: teste fade capa ligado"; else echo "FALHOU: CoverFadePolicyTest fora do testar.sh"; FAIL=1; fi
 must "foto abertura sem moldura" "canto sobre a capa, sem moldura nenhuma" SplashScreen.java
@@ -1082,7 +1080,6 @@ must "paleta slots reutilizados" "ensurePaletteSwatchSlots" ColorsController.jav
 must "mescla quadros reutilizados" "ensureHarmonyMixCards" ColorsController.java
 must "mescla atualiza no lugar" "updateHarmonyMixCard" ColorsController.java
 check "paleta sem recompor no arrasto" "harmonyMixCard(" ColorsController.java
-must "menu segundo toque volta hero" "MENU_TAP_CLOSE_TO_HERO" StartScreenPolicy.java
 must "menu fecha painel no 2o toque" "closePanel.run()" SplashScreen.java
 check "menu nao entra aba selecionada" "dismiss.accept(selected[0], false)" SplashScreen.java
 must "vidro assa limitado" "bakeDim" GlassDrawable.java
@@ -1180,7 +1177,6 @@ must "onpause flush so se mudou" "flushAllPendingSaves(false)" MainActivity.java
 must "gradiente capas alfa continuo DST_IN" "PorterDuff.Mode.DST_IN" GradientImageView.java
 check "gradiente capas sem bandas de alfa" "STEPS" GradientImageView.java
 must "fade capa largura unica" "CoverFadePolicy.FADE_DP" FolderAdapter.java
-must "backup hero entra direto" "BACKUP_TAP_ENTER_BACKUP" StartScreenPolicy.java
 check "backup hero sem abrir painel" "openPanel.accept(MainActivity.TAB_BACKUP)" SplashScreen.java
 must "onda tela inicial assenta" "45000L" SplashScreen.java
 must "cabecalho oculto sem captura" "tela retida oculta nao captura" HeaderScreenLayout.java
@@ -1328,7 +1324,6 @@ check "escuro sem tinta do acento" "rawAccent" ThemeApplier.java
 must "tema claro paleta" "0xFFF2F7FC" UiPalette.java
 check "sem branco quente paleta" "0xFFFFF9F2" UiPalette.java
 must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
-must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
 check "sem card data duplicado hero" "metaFmt" SplashScreen.java
 check "sem heroRecents card" "heroRecents" SplashScreen.java
 check "sem temas prontos na loja" "Temas prontos" ThemeStore.java
@@ -1343,7 +1338,6 @@ done
 check "sem tile elegante vidro antigo" "iconTileBg" UiChrome.java
 must "vidro borda clara fina" "GLASS_BORDER_DP" Design.java
 check "rodape hero sem caixa dura" "popupBg" SplashScreen.java
-must "rodape hero icones soltos" "footer.setBackground(null)" SplashScreen.java
 must "menu inferior botao estilo" "UiChrome.stripesButton" GlassNavBar.java
 check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
 check "sem card data caixa dura" "vc-hero-recents" SplashScreen.java
@@ -1448,7 +1442,6 @@ must "3 listras canto inferior direito" "vc-stripes" GlassNavBar.java
 must "3 listras abre submenus aba" "host.showTabSubmenu()" GlassNavBar.java
 must "rodape recolhido selecao submenu" "host.mainMenuOverlay != null" GlassNavBar.java
 must "rodape oculto site pdf imagem" "host.readerController.readerOpen" GlassNavBar.java
-must "hero rodape backup menu loja" '"Backup", "Menu", "Loja de temas"' SplashScreen.java
 check "sem card data duplicado hero" "metaFmt" SplashScreen.java
 check "sem heroRecents card" "heroRecents" SplashScreen.java
 check "hero sem recentes" "HomeRecents" SplashScreen.java

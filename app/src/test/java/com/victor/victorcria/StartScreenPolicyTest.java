@@ -57,29 +57,10 @@ public final class StartScreenPolicyTest {
                 "painel ocupa quase toda a tela");
         ok(StartScreenPolicy.panelHeightPx(0) == 0, "altura zero segura");
         ok(StartScreenPolicy.splitYPx(1000) == 520, "forma divide a tela");
-        ok(StartScreenPolicy.footerMode(false)
-                == StartScreenPolicy.FOOTER_HERO, "rodape do hero");
-        ok(StartScreenPolicy.footerMode(true)
-                == StartScreenPolicy.FOOTER_PANEL, "rodape transformado");
         ok(StartScreenPolicy.tapEntersTab(6, 11),
                 "um toque entra direto na aba");
         ok(StartScreenPolicy.tapEntersTab(11, 11),
                 "toque na aba atual tambem entra direto");
-        ok(StartScreenPolicy.menuTapAction(false)
-                == StartScreenPolicy.MENU_TAP_OPEN_PANEL,
-                "menu 1o toque abre as abas");
-        ok(StartScreenPolicy.menuTapAction(true)
-                == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO,
-                "menu 2o toque volta a tela inicial, nao entra em aba");
-        // roteamento do rodape simulado: Backup no hero entra
-        // direto nas opcoes de backup (nunca abre o painel);
-        // com painel aberto o botao e Submenus; Menu abre/fecha
-        ok(StartScreenPolicy.backupTapAction(false)
-                == StartScreenPolicy.BACKUP_TAP_ENTER_BACKUP,
-                "backup no hero entra direto no backup, sem menu");
-        ok(StartScreenPolicy.backupTapAction(true)
-                == StartScreenPolicy.BACKUP_TAP_SUBMENUS,
-                "backup com painel aberto vira submenus");
         ok(StartScreenPolicy.clampTab(11, 12, 6) == 11, "aba valida");
         ok(StartScreenPolicy.clampTab(99, 12, 6) == 6, "aba invalida cai no perfil");
         // grade de abas distribuida (3.48.4): celula sem o
@@ -107,18 +88,6 @@ public final class StartScreenPolicyTest {
         ok(StartScreenPolicy.panelTileDp(115, 392) >= 52
                 && StartScreenPolicy.panelTileDp(115, 392) <= 72,
                 "tile pequeno elegante do icone");
-        // rodape grande, Menu maior que Loja/Backup
-        ok(StartScreenPolicy.footerIconDp(true)
-                > StartScreenPolicy.footerIconDp(false),
-                "icone do Menu maior que os lados");
-        ok(StartScreenPolicy.footerButtonHeightDp(true)
-                > StartScreenPolicy.footerButtonHeightDp(false)
-                && StartScreenPolicy.footerButtonWidthDp(true)
-                > StartScreenPolicy.footerButtonWidthDp(false),
-                "botao Menu maior que Loja/Backup");
-        ok(StartScreenPolicy.footerIconDp(false) == 36
-                && StartScreenPolicy.footerIconDp(true) == 42,
-                "hero icone mono solto sem tile antigo");
         // hub sustentado: voltar do hero por modo
         ok(StartScreenPolicy.heroBackAction(
                 StartScreenPolicy.MODE_OPEN)
