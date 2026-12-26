@@ -8,7 +8,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.Gravity;
@@ -46,27 +45,16 @@ final class SplashScreen {
             "💡  Inspiração", "❓  Ajuda", "🔗  Histórico de links",
             "💾  Backup", "🛍️  Loja de temas"};
 
-    /** Forma de baixo do hero: divide a tela em dois com picos
-     *  suaves, cor do tema e reflexos da imagem de fundo como
-     *  picos de luz desfocados mesclados nela. */
+    /** Forma de baixo do hero: divide a tela em dois com
+     *  picos suaves, na cor neutra do modo (claro branco
+     *  frio / escuro preto AMOLED), sem picos de luz
+     *  coloridos nem tinta da imagem por cima. A capa e
+     *  o fundo desfocado atras mantem as cores reais. */
     static final class HeroView extends View {
-        private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int tint = Ui.BG;
-        private LinearGradient shapeShader;
-        private long shapeKey = Long.MIN_VALUE;
-        private final RadialGradient[] peakShaders =
-                new RadialGradient[3];
-        private long peakKey = Long.MIN_VALUE;
 
         HeroView(MainActivity host) {
             super(host);
-            this.host = host;
-        }
-
-        void setTint(int tint) {
-            this.tint = tint;
-            invalidate();
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -85,47 +73,9 @@ final class SplashScreen {
             shape.lineTo(w, h);
             shape.lineTo(0, h);
             shape.close();
-            long sKey = tint * 1000003L + h * 31L + Ui.BG;
-            if (sKey != shapeKey || shapeShader == null) {
-                shapeShader = new LinearGradient(0, split, 0, h,
-                        FrostedGlass.withAlpha(
-                                FrostedGlass.blend(Ui.BG, tint, 0.35f),
-                                242),
-                        Ui.BG, Shader.TileMode.CLAMP);
-                shapeKey = sKey;
-            }
-            paint.setShader(shapeShader);
+            paint.setShader(null);
+            paint.setColor(FrostedGlass.withAlpha(Ui.BG, 242));
             canvas.drawPath(shape, paint);
-            paint.setShader(null);
-            // picos de luz em blur: reflexos da imagem de fundo
-            // mesclados na cor do tema, recortados pela forma
-            canvas.save();
-            canvas.clipPath(shape);
-            float[][] peaks = {
-                    {0.16f, 0.66f, 0.42f}, {0.82f, 0.60f, 0.36f},
-                    {0.55f, 0.88f, 0.48f}};
-            // picos nas cores da tetrade do acento
-            int[] colors = {Ui.ACCENT_COMP, Ui.ACCENT,
-                    Ui.ACCENT_PARTNER_COMP};
-            long pKey = w * 1000003L + h;
-            for (int c : colors) pKey = pKey * 31L + c;
-            boolean rebuildPeaks = pKey != peakKey;
-            for (int i = 0; i < peaks.length; i++) {
-                float cx = w * peaks[i][0];
-                float cy = h * peaks[i][1];
-                float r = Math.max(w, h) * peaks[i][2];
-                if (rebuildPeaks || peakShaders[i] == null) {
-                    peakShaders[i] = new RadialGradient(cx, cy, r,
-                            FrostedGlass.withAlpha(colors[i], 72),
-                            FrostedGlass.withAlpha(colors[i], 0),
-                            Shader.TileMode.CLAMP);
-                }
-                paint.setShader(peakShaders[i]);
-                canvas.drawCircle(cx, cy, r, paint);
-            }
-            peakKey = pKey;
-            paint.setShader(null);
-            canvas.restore();
         }
     }
 
@@ -136,12 +86,9 @@ final class SplashScreen {
      *  aparecia como linha horizontal. Antes nasciam dentro do
      *  HeroView, atras da capa, finas e abaixo da divisao —
      *  nao cobriam recorte nenhum. Duas ondas paralelas
-     *  animadas em fase calma, nas variacoes complementares da
-     *  tetrade do acento, com borda macia (camadas de traco) e
-     *  alfa presente ate as pontas, sem linha dura nem borda.
-     *  Com a previa da aba aberta, as ondas DESCEM para tras
-     *  da borda inferior da previa, emoldurando/cobrindo essa
-     *  borda da capa. */
+     *  animadas em fase calma, monocromaticas da cor
+     *  dominante da capa (cor real dela), com borda macia
+     *  e alfa presente ate as pontas, sem linha dura. */
     static final class WaveView extends View {
         private final MainActivity host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -447,24 +394,17 @@ final class SplashScreen {
      *  pura), deixando o rodape transformado a mostra. */
     static final class PanelView extends FrameLayout {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int tint = Ui.SURFACE;
         private Path shapeCache;
         private LinearGradient shaderCache;
         private long cacheKey = Long.MIN_VALUE;
 
         PanelView(MainActivity host) { super(host); }
 
-        void setTint(int tint) {
-            this.tint = tint;
-            invalidate();
-        }
-
         @Override protected void dispatchDraw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
             if (w > 0 && h > 0) {
-              long key = w * 1000003L + h * 31L + tint * 7L
-                      + Ui.SURFACE;
+              long key = w * 1000003L + h * 31L + Ui.SURFACE;
               if (key != cacheKey || shapeCache == null) {
                 Path shape = new Path();
                 shape.moveTo(0, 0);
@@ -475,7 +415,7 @@ final class SplashScreen {
                 shape.cubicTo(w * 0.26f, h * 1.010f,
                         w * 0.12f, h * 0.950f, 0, h * 0.980f);
                 shape.close();
-                int top = FrostedGlass.blend(Ui.SURFACE, tint, 0.30f);
+                int top = Ui.SURFACE; // neutro do modo, sem tinta da imagem
                 shaderCache = new LinearGradient(0, 0, 0, h,
                         new int[]{
                                 FrostedGlass.withAlpha(top,
@@ -550,7 +490,7 @@ final class SplashScreen {
             FrameLayout splash = new FrameLayout(host);
             // ja nasce pronta e opaca no primeiro quadro (sem a
             // tela do app piscar antes da escolha)
-            // fundo reflexivo mesclado, nao cor chapada
+            // fundo neutro do modo, sem brilho de canto
             splash.setBackground(UiChrome.reflectiveSurfaceBg(
                     host, Ui.BG, 0f, 255));
             splash.setClickable(true);
@@ -559,7 +499,6 @@ final class SplashScreen {
                     MenuNavigation.SPLASH_ELEVATION_DP));
             host.splashView = splash;
             host.splashBackdropView = null;
-            host.splashVeil = null;
 
             Appearance.load(host);
             String nome = store.profileName == null ? ""
@@ -759,13 +698,13 @@ final class SplashScreen {
             footer.setTag("vc-start-footer");
             footer.setOrientation(0);
             footer.setGravity(Gravity.CENTER_VERTICAL);
-            // caixa sem recorte: vista maior que o corpo, o
-            // esmaecido do vidro ocupa a faixa externa e o
-            // conteudo fica dentro do corpo assentado
+            // sem caixa/borda atras dos icones principais
+            // (Backup/Menu/Loja): so icone e rotulo soltos
+            // sobre o fundo, sem recorte nem vidro atras
             footer.setPadding(host.dp(24), host.dp(18),
                     host.dp(24), host.dp(20));
             footer.setElevation(0f);
-            footer.setBackground(UiChrome.glassFadeBg(host));
+            footer.setBackground(null);
             footer.setClipToOutline(false);
             Button[] footerBtn = new Button[3];
             TextView[] footerLabel = new TextView[3];
@@ -1048,7 +987,6 @@ final class SplashScreen {
                     if (host.splashView == splash) {
                         host.splashView = null;
                         host.splashBackdropView = null;
-                        host.splashVeil = null;
                     }
                 };
                 // escolher aba: tela inicial recolhe com
@@ -1087,7 +1025,6 @@ final class SplashScreen {
                     if (host.splashView == splash) {
                         host.splashView = null;
                         host.splashBackdropView = null;
-                        host.splashVeil = null;
                     }
                 });
             };
@@ -1124,7 +1061,6 @@ final class SplashScreen {
                     if (host.splashView == splash) {
                         host.splashView = null;
                         host.splashBackdropView = null;
-                        host.splashVeil = null;
                     }
                     MainMenuViews.showMainMenu(host);
                 });
@@ -1210,7 +1146,6 @@ final class SplashScreen {
             host.startBackAction = null;
             host.splashView = null;
             host.splashBackdropView = null;
-            host.splashVeil = null;
             if (host.mainMenuOverlay != null) {
                 host.mainMenuOverlay.setImportantForAccessibility(
                         View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
@@ -1367,25 +1302,7 @@ final class SplashScreen {
                 : host.captureSplashBackdrop();
         if (backdrop == null) {
             if (hub && host.socialWebOpen) {
-                int tint = FrostedGlass.tintFor(
-                        UiChrome.backgroundTint(host), Ui.BG);
-                View veil = host.splashVeil;
-                if (veil == null || veil.getParent() != splash) {
-                    veil = new View(host);
-                    splash.addView(veil, 0,
-                            new FrameLayout.LayoutParams(-1, -1));
-                    host.splashVeil = veil;
-                }
-                veil.setBackgroundColor(FrostedGlass.withAlpha(tint,
-                        FrostedGlass.SPLASH_VEIL_ALPHA));
-                View hero = splash.findViewWithTag("vc-start-hero");
-                if (hero instanceof HeroView) {
-                    ((HeroView) hero).setTint(tint);
-                }
-                View panel = splash.findViewWithTag("vc-start-panel");
-                if (panel instanceof PanelView) {
-                    ((PanelView) panel).setTint(tint);
-                }
+                // sem veu tingido: fundo neutro do modo atras
                 applyFixedStartInk(splash);
                 return true;
             }
@@ -1421,25 +1338,8 @@ final class SplashScreen {
                 oldBmp.recycle();
             }
         }
-        int avg = BlurUtil.averageColor(backdrop, Ui.BG);
-        int tint = FrostedGlass.tintFor(avg, Ui.BG);
-        View veil = host.splashVeil;
-        if (veil == null || veil.getParent() != splash) {
-            veil = new View(host);
-            veil.setAlpha(1f);
-            splash.addView(veil, 1, new FrameLayout.LayoutParams(-1, -1));
-            host.splashVeil = veil;
-        }
-        veil.setBackgroundColor(FrostedGlass.withAlpha(tint,
-                FrostedGlass.SPLASH_VEIL_ALPHA));
-        View hero = splash.findViewWithTag("vc-start-hero");
-        if (hero instanceof HeroView) {
-            ((HeroView) hero).setTint(tint);
-        }
-        View panel = splash.findViewWithTag("vc-start-panel");
-        if (panel instanceof PanelView) {
-            ((PanelView) panel).setTint(tint);
-        }
+        // sem veu tingido sobre o fundo desfocado: a imagem
+        // aparece nas cores reais, sem neblina colorida
         applyFixedStartInk(splash);
         View photoBox = splash.findViewWithTag("vc-splash-photo");
         if (photoBox instanceof FrameLayout
@@ -1455,8 +1355,6 @@ final class SplashScreen {
         // atrasado); quem anima e o hub/painel na transicao
         backdropView.animate().cancel();
         backdropView.setAlpha(1f);
-        veil.animate().cancel();
-        veil.setAlpha(1f);
         return true;
     }
 }

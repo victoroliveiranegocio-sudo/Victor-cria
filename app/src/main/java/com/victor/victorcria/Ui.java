@@ -17,12 +17,8 @@ public final class Ui {
     public static int TEXT = INK_LIGHT;
     public static int TEXT_DIM = INK_LIGHT_DIM;
     public static int ACCENT = Color.parseColor("#FFFFFF");
-    // tetrade do acento (complementacao quadrupla): doses
-    // pequenas na interface — ondas/picos do hero, tingimentos
-    public static int ACCENT_PARTNER = Color.parseColor("#FFFFFF");
-    public static int ACCENT_COMP = Color.parseColor("#FFFFFF");
-    public static int ACCENT_PARTNER_COMP =
-            Color.parseColor("#FFFFFF");
+    // sem tetrade/mescla analoga: nenhum brilho colorido
+    // derivado do acento entra nas superficies
     public static int ACCENT_TEXT = Color.parseColor("#000000");
     public static int SELECT = Color.parseColor("#FFB300");
     public static final int DANGER = Color.parseColor("#E53935");

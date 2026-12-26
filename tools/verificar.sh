@@ -53,7 +53,8 @@ must "estampa brilho quente" "BACKDROP_WARM_GLOW = 5" Appearance.java
 must "estampa editorial fosco" "BACKDROP_EDITORIAL = 6" Appearance.java
 must "estampa grade modular" "BACKDROP_GRID = 7" Appearance.java
 must "fundo desenha brilho quente" "BACKDROP_WARM_GLOW" ThemeBackdrop.java
-must "loja oferece brilho quente" "Brilho quente" ThemeStore.java
+check "loja sem brilho quente" "Brilho quente" ThemeStore.java
+must "loja liso neutro no lugar do brilho" "Liso neutro" ThemeStore.java
 must "tema instalavel aceita fundo 7" "!in(backdrop, 0, 7)" ThemePack.java
 check "sem miniatura abstrata 86dp" "host.dp(86), host.dp(86)" ThemeStore.java
 must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
@@ -396,6 +397,7 @@ if python3 - <<'PYEOF'
 import glob, re, sys
 bad = 0
 for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
+    if f.endswith('/UiChrome.java'): continue  # definicao do builder: grade 2x2 mostra mensagem+opcoes
     s = open(f, encoding='utf-8').read()
     for m in re.finditer(r'setMessage\(', s):
         chunk = s[m.start():m.start()+900]
@@ -434,6 +436,7 @@ if python3 - <<'PYEOF'
 import glob, re, sys
 bad = []
 for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
+    if f.endswith('/UiChrome.java'): continue  # definicao do builder: grade 2x2 mostra mensagem+opcoes
     if f.endswith('ColorsController.java'):
         continue  # amostra de cor: grade apertada de propósito
     s = open(f, encoding='utf-8').read()
@@ -568,7 +571,7 @@ must "cartoon na loja" "CartoonIconSets" ThemeStore.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central
-must "cartao popup acompanha o tema" "blend(Ui.SURFACE, Ui.BG" UiChrome.java
+must "cartao popup neutro do modo" "lightenPopup(Ui.SURFACE)" UiChrome.java
 must "blur atras do popup API31" "FLAG_BLUR_BEHIND" UiChrome.java
 must "divisoria fina dos itens do menu" "list.setDivider" UiChrome.java
 must "tinta legivel no cartao do tema" "recolorForPopupCard" UiChrome.java
@@ -625,8 +628,10 @@ check "download sem toast de erro calado" "Não consegui iniciar o download da a
 # submenu da aba: pop-up de canto no superior direito, desfoque atras
 must "submenu da aba existe" "showTabSubmenu" MainMenuViews.java
 must "submenu so funcoes da aba" "contextualActions(host)" MainMenuViews.java
-must "popup largura de canto" "submenuWidthDp" MainMenuViews.java
-must "popup altura com rolagem interna" "submenuMaxHeightDp" MainMenuViews.java
+must "popup quadrado submenu" "popupSquareSideDp" MainMenuViews.java
+check "popup sem largura antiga" "submenuWidthDp" MainMenuViews.java
+must "popup grade 2x2 rolavel" "addGrid2x2" MainMenuViews.java
+check "popup sem altura alta antiga" "submenuMaxHeightDp" MainMenuViews.java
 must "popup mantem abas do app" "Abas do app" MainMenuViews.java
 must "botao 3 tracinhos abre submenu" "host.showTabSubmenu()" UiChrome.java
 must "submenu nome falado" "Abrir submenu da aba" UiChrome.java
@@ -863,16 +868,17 @@ must "pilha raiz tela inicial" "resetToHome" NavStack.java
 check "rotulos sem borda desenhada" "setStroke" TabLabels.java
 # vidro fosco: cabecalho/abertura/menu na cor do fundo, desfoque real
 must "cabecalho faixa desfocada real" "captureBlurredTopStrip" HeaderScreenLayout.java
-must "cabecalho tinta da cor media do fundo" "FrostedGlass.tintFor" HeaderScreenLayout.java
+must "cabecalho veu neutro do modo" "veu neutro do modo" HeaderScreenLayout.java
+check "cabecalho sem tinta da imagem" "tintFor" HeaderScreenLayout.java
 must "cabecalho vidro entre conteudo e titulo" "drawFrost" HeaderScreenLayout.java
 check "cabecalho sem fundo chapado opaco" "bar.setBackground(headerFadeBg" UiChrome.java
 must "tinta baseada na imagem de fundo" "backgroundTint" UiChrome.java
-must "menu inicial cartao translucido sobre desfoque" "BlendedPopupDrawable" UiChrome.java
+must "superficie neutra sobre desfoque" "NeutralSurfaceDrawable" UiChrome.java
 must "menu inicial fallback tingido pelo fundo" "UiChrome.backgroundTint(host)" MainMenuViews.java
-must "abertura veu tingido pelo fundo desfocado" "SPLASH_VEIL_ALPHA" SplashScreen.java
+check "abertura sem veu tingido" "SPLASH_VEIL" SplashScreen.java
 check "abertura sem botao iniciar" "\"Iniciar\"" SplashScreen.java
 must "nova abertura capa gradiente transparente real" "PorterDuff.Mode.DST_IN" SplashScreen.java
-must "nova abertura forma dividida picos de luz" "picos de luz em blur" SplashScreen.java
+check "hero sem picos de luz" "peakShaders" SplashScreen.java
 must "nova abertura rodape loja menu backup" "heroLabels" SplashScreen.java
 must "nova abertura painel desce de cima" "surge de cima para baixo" SplashScreen.java
 must "nova abertura rodape transformado" "Submenus" SplashScreen.java
@@ -906,9 +912,9 @@ check "icone rodape pequeno antigo fora" "ICON_DP = 36" TabLabels.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 # interface viva: saturacao sobe, midia fiel
 must "vivacidade pura existe" "class VividColor" VividColor.java
-must "acento saturado ao aplicar tema" "VisualTuning.palette" ThemeApplier.java
-must "superficie tingida e saturada" "Ui.SURFACE = palette" ThemeApplier.java
-must "fundo tingido e saturado" "Ui.BG = palette" ThemeApplier.java
+check "tema sem paleta derivada" "VisualTuning.palette" ThemeApplier.java
+must "superficie neutra escura" "Ui.SURFACE = 0xFF0B0D10" ThemeApplier.java
+must "fundo preto AMOLED puro" "Ui.BG = 0xFF000000" ThemeApplier.java
 must "icone saturado na fabrica" "ColorUtil.vivid(baseColorFor(glyph)" AppIcons.java
 check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
 if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
@@ -969,10 +975,10 @@ check "capa sem recorte arredondado" "addRoundRect" SplashScreen.java
 must "ondas paralelas divisao" "drawParallelWaves" SplashScreen.java
 must "ondas monocromaticas capa" "variacao monocromatica da cor dominante da" SplashScreen.java
 must "ondas cor dominante capa" "dominantColors(coverBmp" SplashScreen.java
-must "tetrade offsets" "HUE_OFFSETS" TetradicColor.java
-must "paleta tetradica interface" "TetradicColor.tetrad" VisualTuning.java
-must "tetrade aplicada tema" "Ui.ACCENT_COMP = palette" ThemeApplier.java
-if grep -q "TetradicColorTest" tools/testar.sh; then echo "ok: teste tetrade ligado"; else echo "FALHOU: TetradicColorTest fora do testar.sh"; FAIL=1; fi
+check "sem tetrade no tema" "TetradicColor" ThemeApplier.java
+check "sem paleta tetradica" "TetradicColor" VisualTuning.java
+check "sem acento complementar" "ACCENT_COMP" ThemeApplier.java
+if grep -q "TetradicColorTest" tools/testar.sh; then echo "FALHOU: teste tetrade voltou"; FAIL=1; else echo "ok: tetrade fora dos testes"; fi
 # ondas subidas/grossas sobre a capa + icones maiores, teto alto
 must "ondas camada acima da capa" "vc-start-waves" SplashScreen.java
 must "ondas centros acima da divisao" "WAVE_CENTER_FRACTIONS = {-0.052f, -0.020f}" StartScreenPolicy.java
@@ -982,21 +988,23 @@ must "icone teto slider alto" "ICON_MAX_PERCENT = 220" VisualTuning.java
 must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
 must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" SplashScreen.java
 # popup estreito/longo e cores mescladas do fundo
-must "popup largura total estreita" "0.82f" MenuNavigation.java
-must "popup mais longo" "0.92f" MenuNavigation.java
+must "popup quadrado regra pura" "popupSquareSideDp" MenuNavigation.java
+check "popup sem largura 82 antiga" "0.82f" MenuNavigation.java
+must "celula grade 2x2 regra pura" "popupCellHeightDp" MenuNavigation.java
+check "popup sem altura 92 antiga" "0.92f" MenuNavigation.java
 check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
-must "popup pontos de mescla do fundo" "backgroundBlendColors" UiChrome.java
-must "popup mescla regioes da imagem" "averageColorRegion" UiChrome.java
-must "popup sem base chapada" "BlendedPopupDrawable" UiChrome.java
-must "popup picos de luz mesclados" "picos de luz em blur, como na tela inicial" UiChrome.java
+check "popup sem mescla de cantos" "backgroundBlendColors" UiChrome.java
+check "popup sem regioes da imagem" "averageColorRegion" UiChrome.java
+check "popup sem superficie mesclada antiga" "BlendedPopupDrawable" UiChrome.java
+check "popup sem picos de luz" "picos de luz em blur, como na tela inicial" UiChrome.java
 must "casinha desenho conjuntos antigos" "case AppIcons.HOME: home(p)" ArtisticGlyphsC.java
-must "grading analogico 4 pontos" "HUE_OFFSETS = {-45f, -15f, 15f, 45f}" AnalogousGrading.java
-must "papel de parede gera cores" "gradePaletteFromImage" ThemeApplier.java
-must "papel de parede sem cinza chapado" "nada de cinza chapado" AnalogousGrading.java
+check "sem grading analogico" "AnalogousGrading" ThemeApplier.java
+check "papel de parede nao gera paleta" "gradePaletteFromImage" ThemeApplier.java
+check "sem splashes analogos" "fourPoints" ThemeApplier.java
 must "imagem chegou reaplica paleta" "as cores da interface" ThemePhotoController.java
 must "superficie reflexiva mesclada" "reflectiveSurfaceBg" UiChrome.java
-must "reflexo especular superficie" "reflexo especular diagonal" UiChrome.java
-must "mono reflexivo nada chapado" "superficie reflexiva, nada chapado" ThemeApplier.java
+check "superficie sem reflexo especular" "reflexo especular" UiChrome.java
+check "mono sem reflexivo colorido" "superficie reflexiva, nada chapado" ThemeApplier.java
 # paletas automaticas fixas + menu 2o toque + desempenho
 must "paleta slots fixos" "SWATCH_SLOTS = 5" PaletteLayoutPolicy.java
 must "paleta quadros mescla fixos" "MIX_CARDS = 4" PaletteLayoutPolicy.java
@@ -1238,8 +1246,9 @@ must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
 # UI vidro claro/noturno (2026-12-25): sem temas alem claro/escuro,
 # sem VICTOR 001, sem ultimos acessos no hero
 must "modo claro noturno persistido" "glass_mode" Appearance.java
-must "escuro preto AMOLED" "0xFF000000, rawAccent, 0.05f" ThemeApplier.java
-must "claro branco frio" "0xFFF7FAFF, rawAccent, 0.04f" ThemeApplier.java
+must "escuro preto AMOLED puro" "Ui.BG = 0xFF000000" ThemeApplier.java
+check "escuro sem tinta do acento" "rawAccent" ThemeApplier.java
+must "claro branco frio puro" "Ui.BG = 0xFFF7FAFF" ThemeApplier.java
 must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
 must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
 check "sem card data duplicado hero" "metaFmt" SplashScreen.java
@@ -1255,8 +1264,8 @@ done
 # gradiente de transparencia real esmaecendo nas bordas
 must "vidro esmaecido bordas" "glassFadeBg" UiChrome.java
 must "esmaecido alfa real DST_OUT" "PorterDuff.Mode.DST_OUT" UiChrome.java
-must "rodape hero vidro esmaecido" "glassFadeBg(host)" SplashScreen.java
-must "rodape hero vidro esmaecido 2" "glassFadeBg(host)" SplashScreen.java
+check "rodape hero sem caixa de vidro" "glassFadeBg(host)" SplashScreen.java
+must "rodape hero icones soltos" "footer.setBackground(null)" SplashScreen.java
 must "rodape abas vidro esmaecido" "glassFadeBg(host)" GlassNavBar.java
 check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
 check "sem card data caixa dura" "vc-hero-recents" SplashScreen.java
@@ -1264,11 +1273,13 @@ check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNa
 # popup vidro referencia + sem previa ao vivo (2026-12-25):
 # painel menor que a tela, rolando por dentro, cor do fundo
 # um pouco mais clara, sem linha de borda em caixa/popup
-must "popup cor fundo mais clara" "lightenPopup(backgroundTint(host))" UiChrome.java
+must "popup vidro neutro claro escuro" "lightenPopup(Ui.SURFACE)" UiChrome.java
+check "popup sem tinta do fundo" "lightenPopup(backgroundTint" UiChrome.java
 must "popup sem fio de borda" "SEM linha de borda" UiChrome.java
 check "popup sem stroke contorno" "strokePx" UiChrome.java
-must "painel abas menor que tela" "screenWDp2 \* 0.90f" MainMenuViews.java
-must "painel submenu menor que tela" "screenHDp \* 0.88f" MainMenuViews.java
+check "painel abas sem 90 antigo" "screenWDp2 \* 0.90f" MainMenuViews.java
+must "painel abas quadrado" "drawerSide" MainMenuViews.java
+check "painel submenu sem 88 antigo" "screenHDp \* 0.88f" MainMenuViews.java
 must "loja largura toda sem previa" "sem janela de previa ao vivo" ThemeStore.java
 check "loja sem coluna previa" "Prévia ao vivo" ThemeStore.java
 for dead in VisualTuningPreview.java StorePreviewLayout.java; do
@@ -1285,7 +1296,7 @@ must "pool LIFO visivel primeiro" "mais novo primeiro" ThumbPool.java
 must "prefetch livros a frente" "prefetchBookThumb" BookGridAdapter.java
 must "prefetch imagens a frente" "prefetchImage" ImageGridAdapter.java
 must "aquecimento baixa prioridade" "executeLow" ReaderController.java
-must "sem veu arroxeado escuro" "preto AMOLED" ThemeApplier.java
+must "sem veu arroxeado escuro" "AMOLED/texto branco" ThemeApplier.java
 check "sem base arroxeada antiga" "0xFF17122E" ThemeApplier.java
 check "sem base pastel arroxeada" "0xFFF6F1FA" ThemeApplier.java
 check "pool FIFO antigo fora" "thumbPool = Executors.newFixedThreadPool" MainActivity.java
@@ -1298,9 +1309,9 @@ must "rodape oculto respiro liberado" "host.contentFrame.setPadding(0, 0, 0, 0)"
 # mescla analoga 4 cores do fundo, cores vivas nao chapadas
 must "vidro claro branco frio" "0xFFF7FAFF" ThemeApplier.java
 must "vidro escuro AMOLED" "0xFF000000" ThemeApplier.java
-must "splash mescla analoga fundo" "gradePaletteFromImage" ThemeApplier.java
-must "splashes 4 cores analogas" "fourPoints" AnalogousGrading.java
-must "cores vivas paleta fixa" "VividColor.vivid" VisualTuning.java
+check "splash sem mescla analoga" "gradePaletteFromImage" ThemeApplier.java
+check "sem splashes 4 cores" "AnalogousGrading" ThemeApplier.java
+check "sem paleta viva derivada" "VividColor" VisualTuning.java
 # 2 saturacao e texto adaptativo removidos na raiz
 check "sem secao saturacao loja" "Saturação da interface" ThemeStore.java
 check "sem saturacao persistida" "interface_saturation_percent" Appearance.java
@@ -1314,9 +1325,10 @@ must "texto fixo claro escuro" "INK_LIGHT" Ui.java
 must "tinta fixa splash" "applyFixedStartInk" SplashScreen.java
 # 3 popup referencia: menor, submenus dentro, rolavel,
 # fundo mais claro, sem borda/desenho/Submenus
-must "popup menor tela submenu" "screenHDp \* 0.88f" MainMenuViews.java
+check "popup sem janela alta" "screenHDp \* 0.88f" MainMenuViews.java
+must "popup quadrado centralizado" "Gravity.CENTER" MainMenuViews.java
 must "popup rolavel submenus" "listScroll" MainMenuViews.java
-must "popup fundo mais claro" "lightenPopup(backgroundTint(host))" UiChrome.java
+must "popup fundo neutro do modo" "lightenPopup(Ui.SURFACE)" UiChrome.java
 must "popup sem linha borda" "SEM linha de borda" UiChrome.java
 must "popup so texto" "textOnlyItem" MainMenuViews.java
 check "popup sem botao Submenus" '"Submenus"' SplashScreen.java
@@ -1363,7 +1375,7 @@ must "prancheta zoom out fechar" "this.boardOpen ? 0.92f : 1.08f" MainActivity.j
 check "sem temas prontos loja" "Temas prontos" ThemeStore.java
 check "sem previa ao vivo loja" "Prévia ao vivo" ThemeStore.java
 must "loja largura toda acima listras" "largura toda, acima das 3 listras" ThemeStore.java
-must "rodape esmaecido" "glassFadeBg(host)" SplashScreen.java
+check "rodape inicial sem caixa" "glassFadeBg(host)" SplashScreen.java
 must "miniaturas rapidas pool" "class ThumbPool" ThumbPool.java
 must "foto fundo preservada" "theme_photo" ThemeApplier.java
 must "blur fundo preservado" "backdropBlurLevel" ThemeStore.java
@@ -1380,9 +1392,27 @@ check "sem snapshot previa" "liveTabPreviewSnapshot" MainActivity.java
 
 # sem neblina arroxeada (2026-12-25): fundo mesclado por baixo
 must "fundo mesclado alfa baixo" "themePhotoBlur <= 0 ? 104 : 76" UiChrome.java
-must "veu splash leve" "SPLASH_VEIL_ALPHA = 30" FrostedGlass.java
+check "sem veu splash" "SPLASH_VEIL" FrostedGlass.java
 must "texto negro claro" "#05070A" Ui.java
 must "texto branco escuro" "INK_DARK = Color.parseColor(\"#FFFFFF\")" Ui.java
+# popup quadrado 2x2 + sem brilhos verde/roxo (3.46.8)
+must "dialogo opcoes grade 2x2" "itemsGridView" UiChrome.java
+must "dialogo opcoes janela quadrada" "applySquareDialogWindow" UiChrome.java
+must "dialogo opcoes marcado quadrado" "vc-items-grid" UiChrome.java
+must "submenu lado igual largura altura" "host.dp(side), host.dp(side)" MainMenuViews.java
+check "sem brilho radial ui" "RadialGradient" UiChrome.java
+check "sem brilho radial hero" "RadialGradient" SplashScreen.java
+check "sem brilho radial estampa" "RadialGradient" ThemeBackdrop.java
+check "sem tetrade no Ui" "ACCENT_COMP" Ui.java
+check "sem mescla cantos imagem" "backgroundBlendColors" UiChrome.java
+check "sem amostragem regioes" "averageColorRegion" BlurUtil.java
+check "sem largura popup antiga regra" "submenuWidthDp" MenuNavigation.java
+check "sem altura popup antiga regra" "submenuMaxHeightDp" MenuNavigation.java
+must "fundo mesclado por baixo alfa" "themePhotoBlur <= 0 ? 104 : 76" UiChrome.java
+must "claro texto negro" "#05070A" Ui.java
+for dead in AnalogousGrading.java TetradicColor.java; do
+  if [ -e "$SRC/$dead" ]; then echo "FALHOU: mescla colorida voltou $dead"; FAIL=1; else echo "ok: mescla colorida fora $dead"; fi
+done
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

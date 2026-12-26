@@ -8,19 +8,18 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
 /**
- * Fundo procedural dos temas inspirados nas referências enviadas pelo
- * usuário (esferas pastel, gradiente de paisagem, formas geométricas,
- * ondas translúcidas, brilho quente, editorial fosco e grade
- * modular das referências dark premium): tudo desenhado a partir das cores do tema
- * atual, sem imagem externa, sem papel de parede copiado. Só aparece
- * quando a dimensão "fundo" da loja está numa estampa; imagem de
- * fundo da galeria é a outra opção do mesmo Fundo (uma ou outra).
+ * Fundo procedural das estampas da loja (esferas,
+ * gradiente de paisagem, formas geométricas, ondas,
+ * editorial fosco e grade modular): formas neutras do
+ * modo claro/noturno, sem brilho colorido de canto e
+ * sem tinta do acento. Só aparece quando a dimensão
+ * "fundo" da loja está numa estampa; imagem de fundo
+ * da galeria é a outra opção do mesmo Fundo.
  */
 final class ThemeBackdrop extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -46,7 +45,6 @@ final class ThemeBackdrop extends Drawable {
     private long bakeKey(int bakeW, int bakeH) {
         long key = bakeW * 1000003L + bakeH;
         key = key * 1000003L + Ui.BG;
-        key = key * 1000003L + Ui.ACCENT;
         key = key * 1000003L + Ui.SURFACE;
         key = key * 31L + Appearance.backdrop;
         key = key * 31L + Appearance.backdropBlur;
@@ -97,13 +95,15 @@ final class ThemeBackdrop extends Drawable {
     private void drawContent(Canvas canvas, float w, float h) {
         Rect b = new Rect(0, 0, Math.round(w), Math.round(h));
         int bg = Ui.BG;
-        int accent = Ui.ACCENT;
+        // forma neutra do modo: tinta do texto em alfa
+        // baixo, sem matiz do acento nem brilho de canto
+        int accent = Ui.TEXT;
         boolean light = ColorUtil.luminance(bg) > 0.55f;
-        // base: gradiente suave do fundo até um tom do destaque
+        // base neutra do modo, so luminosidade
         paint.setStyle(Paint.Style.FILL);
         paint.setAlpha(255);
         paint.setShader(new LinearGradient(0, 0, 0, h,
-                translucent(ColorUtil.blend(bg, accent, light ? 0.18f : 0.10f), 255),
+                translucent(bg, 255),
                 translucent(ColorUtil.toneOf(bg, light ? -0.03f : -0.02f), 255),
                 Shader.TileMode.CLAMP));
         canvas.drawRect(b, paint);
@@ -187,14 +187,9 @@ final class ThemeBackdrop extends Drawable {
                 break;
             }
             case Appearance.BACKDROP_WARM_GLOW: {
-                // halo quente das referências dark premium: brilho
-                // coral/âmbar no canto alto e eco baixo, centro
-                // calmo para texto e ícones continuarem legíveis
-                glow(canvas, w * 0.86f, h * 0.08f, w * 0.85f,
-                        accent, light ? 46 : 58);
-                glow(canvas, w * 0.05f, h * 0.96f, w * 0.70f,
-                        ColorUtil.blend(accent, Ui.SURFACE, 0.35f),
-                        light ? 30 : 38);
+                // valor salvo antigo do "brilho quente":
+                // brilho de canto removido, fica so a base
+                // neutra do modo (sem migrar a escolha)
                 break;
             }
             case Appearance.BACKDROP_EDITORIAL: {
@@ -240,26 +235,10 @@ final class ThemeBackdrop extends Drawable {
         paint.setMaskFilter(null);
     }
 
-    /** Brilho radial que nasce no acento e some no fundo. */
-    private void glow(Canvas canvas, float cx, float cy, float r,
-                      int color, int a) {
-        paint.setStyle(Paint.Style.FILL);
-        paint.setAlpha(255);
-        paint.setShader(new RadialGradient(cx, cy, Math.max(1f, r),
-                translucent(color, a),
-                translucent(color, 0),
-                Shader.TileMode.CLAMP));
-        canvas.drawCircle(cx, cy, r, paint);
-        paint.setShader(null);
-    }
-
     private void sphere(Canvas canvas, float cx, float cy, float r, int color, int a) {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(translucent(color, a));
         canvas.drawCircle(cx, cy, r, paint);
-        // brilho deslocado, leitura de esfera de vidro
-        paint.setColor(translucent(0xFFFFFFFF, Math.min(90, a + 24)));
-        canvas.drawCircle(cx - r * 0.32f, cy - r * 0.36f, r * 0.42f, paint);
     }
 
     @Override public void setAlpha(int a) {

@@ -37,8 +37,8 @@ import android.widget.ScrollView;
  *
  *  Vidro fosco de verdade: atrás do título vai a faixa do topo
  *  da tela capturada em 1/8 e desfocada (conteúdo rolando por
- *  baixo aparece borrado), tingida pela cor média da imagem de
- *  fundo atrás, com transparência real sumindo em gradiente até
+ *  baixo aparece borrado), neutra do modo sobre o conteudo
+ *  desfocado atras, com transparência real sumindo em gradiente até
  *  totalmente transparente na borda. A captura só refaz quando a
  *  rolagem/fundo muda (assinatura no pre-draw), nunca por quadro
  *  parado. */
@@ -56,9 +56,8 @@ final class HeaderScreenLayout extends LinearLayout {
     private boolean headerEmpty;
     private boolean headerCompact;
     // vidro fosco do cabeçalho completo (Perfil): faixa desfocada
-    // do que está atrás + tinta da cor média do fundo
+    // do que está atrás + veu neutro do modo
     private Bitmap frostBmp;
-    private int frostTint;
     private long frostSignature = Long.MIN_VALUE;
     private long frostCapturedAt;
     private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -370,8 +369,6 @@ final class HeaderScreenLayout extends LinearLayout {
         // vidro vira um blit so, sem saveLayer+mascara por quadro
         bakeFrostAlpha(bmp, header.getMeasuredHeight());
         frostBmp = bmp;
-        int avg = BlurUtil.averageColor(bmp, Ui.BG);
-        frostTint = FrostedGlass.tintFor(avg, Ui.BG);
         frostSignature = sig;
         frostCapturedAt = now;
     }
@@ -426,8 +423,9 @@ final class HeaderScreenLayout extends LinearLayout {
                             frostBmp.getHeight()),
                     new RectF(0, 0, w, h), frostPaint);
         }
-        // veu tingido, shader cacheado por tinta/altura
-        int tint = frostBmp != null ? frostTint : Ui.BG;
+        // veu neutro do modo, shader cacheado por altura:
+        // sem tinta media da imagem colorindo o cabecalho
+        int tint = Ui.BG;
         long key = tint * 1000003L + h;
         if (key != frostVeilKey || frostVeilShader == null) {
             int stops = 9;

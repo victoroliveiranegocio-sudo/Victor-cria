@@ -1,7 +1,7 @@
 package com.victor.victorcria;
 
-/** Tamanho dos icones + paleta fixa viva (sem ajuste de
- *  saturacao, removido): contas puras da loja e da tela. */
+/** Tamanho dos icones (sem ajuste de saturacao nem
+ *  paleta derivada do acento): contas puras da loja. */
 public final class VisualTuningTest {
     private static int checks = 0;
     private static void eq(String name, Object expected, Object actual) {
@@ -22,11 +22,6 @@ public final class VisualTuningTest {
         eq("rodape padrao", Design.ICON_NAV_DP, Design.navIconDp(false, 100));
         ok("selecionado maior", Design.navIconDp(true, 70)
                 > Design.navIconDp(false, 70));
-        int[] pal = VisualTuning.palette(0xFFF6F1FA, 0xFFFFFFFF, 0xFF7C5CFF);
-        eq("paleta 7 cores", 7, pal.length);
-        int[] again = VisualTuning.palette(0xFFF6F1FA, 0xFFFFFFFF, 0xFF7C5CFF);
-        eq("paleta deterministica", pal[1], again[1]);
-        eq("alfa preservado", 0xFF, (pal[2] >>> 24) & 0xFF);
         ok("glifo vivo fixo", VisualTuning.iconVividFactor() > 1.25f);
         System.out.println("VisualTuningTest: " + checks + " checagens ok");
     }

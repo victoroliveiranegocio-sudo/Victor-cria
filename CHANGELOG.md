@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.46.8
+- Popup de funções quadrado centralizado, grade 2x2
+  rolável (submenu, escolha, menu e diálogos de opções);
+  sem brilhos verde/roxo de canto em abas, popups e
+  tela inicial — vidro neutro claro/noturno, fundo e
+  capa nas cores reais; rodapé inicial sem caixa atrás
+  de Backup/Menu/Loja.
+
 ## 3.46.7
 - Sem neblina arroxeada: claro branco frio/texto negro,
   escuro preto AMOLED/texto branco, fundo mesclado por

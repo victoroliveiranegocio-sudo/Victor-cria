@@ -110,7 +110,7 @@ final class Appearance {
     static final int BACKDROP_GRADIENT = 2;  // gradiente de paisagem
     static final int BACKDROP_GEOMETRIC = 3; // formas geométricas
     static final int BACKDROP_WAVES = 4;     // ondas translúcidas
-    static final int BACKDROP_WARM_GLOW = 5; // brilho quente coral/âmbar
+    static final int BACKDROP_WARM_GLOW = 5; // legado: liso neutro (brilho removido)
     static final int BACKDROP_EDITORIAL = 6; // faixa e fios editoriais
     static final int BACKDROP_GRID = 7;      // grade modular discreta
     static final int BACKDROP_MAX = BACKDROP_GRID;
@@ -130,11 +130,8 @@ final class Appearance {
     // o valor numérico de font enquanto a fonte existir no aparelho
     static String installedFontId = "";
     static String installedPresetId = "";
-    // color grading analogico de 4 pontos: todo tema PRONTO
-    // (embutido ou instalado) mescla as cores dele com as da
-    // tela inicial; cor manual/foto desliga, trocar o fundo
-    // mantem (a mescla acompanha a nova imagem)
-    static boolean readyThemeGrading = true;
+    // sem color grading/mescla analoga: superficies
+    // neutras do modo claro/noturno
     // pacote de ícones instalado em uso ("+ ícones"): dimensão
     // INDEPENDENTE e mesclável — combina com qualquer tema aplicado;
     // trocar de tema não troca os ícones e trocar os ícones não
@@ -174,7 +171,6 @@ final class Appearance {
             glassMode = clamp(p.getInt("glass_mode", GLASS_LIGHT), 0, 1);
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedPresetId = ""; // temas instalados removidos
-            readyThemeGrading = true; // mescla analoga do fundo sempre
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
             backdrop = clamp(p.getInt("backdrop", BACKDROP_CURRENT), 0, BACKDROP_MAX);
             splashClock = clamp(p.getInt("splash_clock", 0), 0, 1);
@@ -217,8 +213,6 @@ final class Appearance {
                     .putInt("tab_icon_percent", tabIconPercent)
                     .putString("font_installed_id", installedFontId)
                     .putString("preset_installed_id", installedPresetId)
-                    .putInt("ready_theme_grading",
-                            readyThemeGrading ? 1 : 0)
                     .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();
         } catch (Exception ignored) { }
@@ -402,13 +396,8 @@ final class Appearance {
     /** Mudança manual de cor/foto/fundo: preset deixa de ser "o
      *  tema" e vira mescla do usuário (loja não marca ativo). */
     static void detachPreset(Context ctx) {
-        detachPreset(ctx, false);
-    }
-
-    static void detachPreset(Context ctx, boolean keepGrading) {
         preset = -1;
         installedPresetId = "";
-        if (!keepGrading) readyThemeGrading = false;
         save(ctx);
     }
 

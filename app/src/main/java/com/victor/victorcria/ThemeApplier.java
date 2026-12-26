@@ -14,9 +14,8 @@ final class ThemeApplier {
      *  (luminosidade HSL) da cor do tema. */
     static android.graphics.drawable.Drawable monoGradient(
             MainActivity host, int base, int cornerDp) {
-        // superficie reflexiva, nada chapado: mescla dos pontos
-        // da imagem de fundo + tetrade, picos de luz e reflexo
-        // especular diagonal, sem linha de borda
+        // superficie neutra do modo, sem linha de borda e
+        // sem brilho colorido de canto
         return UiChrome.reflectiveSurfaceBg(host, base,
                 host.dp(Appearance.radiusFor(cornerDp)), 255);
     }
@@ -33,84 +32,52 @@ final class ThemeApplier {
 
     static android.graphics.drawable.Drawable glassGradient(
             MainActivity host, int base, int cornerDp, int alpha) {
-        // vidro reflexivo translucido: o desfoque de tras e os
-        // pontos de mescla do fundo aparecem na superficie
+        // vidro neutro translucido: o desfoque de tras
+        // aparece, sem tinta colorida por cima
         return UiChrome.reflectiveSurfaceBg(host, base,
                 host.dp(Appearance.radiusFor(cornerDp)), alpha);
     }
 
     static int[] applySaved(MainActivity host) {
         android.content.SharedPreferences prefs = host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE);
-        boolean photoActive; int photoBlur; String bg;
+        boolean photoActive; int photoBlur; String accent;
         try {
             photoActive = prefs.getBoolean("theme_photo", false);
             photoBlur = Math.max(0, Math.min(100, prefs.getInt("theme_photo_blur", 35)));
-            bg = prefs.getString("theme_bg", null);
+            accent = prefs.getString("theme_accent", null);
         } catch (ClassCastException e) {
             return new int[]{0, 35}; // pref com tipo errado não trava a abertura
         }
-        if (bg == null) return new int[]{photoActive ? 1 : 0, photoBlur};
-        String surface = prefs.getString("theme_surface", "#161616");
-        String accent = prefs.getString("theme_accent", "#FFFFFF");
+        Appearance.load(host);
+        boolean dark = Appearance.glassMode
+                == Appearance.GLASS_DARK;
+        // claro = branco frio/texto negro; escuro = preto
+        // AMOLED/texto branco. Nenhuma mescla da imagem de
+        // fundo nem do acento tinge fundo/superficie: a
+        // imagem aparece mesclada por baixo (screenBg
+        // translucido), nas cores reais dela, sem neblina
+        // nem brilho verde/roxo de canto. O acento salvo
+        // fica so como tinta pequena de selecao.
+        if (dark) {
+            Ui.BG = 0xFF000000;
+            Ui.SURFACE = 0xFF0B0D10;
+            Ui.SURFACE_ALT = 0xFF15181D;
+        } else {
+            Ui.BG = 0xFFF7FAFF;
+            Ui.SURFACE = 0xFFFFFFFF;
+            Ui.SURFACE_ALT = 0xFFEDF1F7;
+        }
         try {
-            // parseia os três antes de aplicar: tema parcial corrompido
-            // não mistura cores novas com as do tema anterior
-            int parsedBg = android.graphics.Color.parseColor(bg);
-            int parsedSurface = android.graphics.Color.parseColor(surface);
-            int parsedAccent = android.graphics.Color.parseColor(accent);
-            // paleta fixa viva a partir das cores salvas;
-            // midia do usuario nao e tocada
-            Appearance.load(host);
-            int rawBg = parsedBg, rawSurface = parsedSurface,
-                    rawAccent = parsedAccent;
-            if (UiChrome.hasBackgroundImage(host)) {
-                // papel de parede da galeria GERA as cores da
-                // interface (ondas, parte inferior, rodape,
-                // vidro e textos nascem desta paleta), valendo
-                // em qualquer tema/mescla — nao so com tema
-                // pronto ativo: mescla manual nao pode deixar
-                // a imagem sem gerar cor nenhuma
-                int[] graded = AnalogousGrading
-                        .gradePaletteFromImage(rawBg, rawSurface,
-                                rawAccent,
-                                UiChrome.backgroundBlendColors(host));
-                rawBg = graded[0];
-                rawSurface = graded[1];
-                rawAccent = graded[2];
-            }
-            // claro = branco frio, textos negros; escuro =
-            // preto AMOLED, textos brancos. A imagem de fundo
-            // aparece mesclada por baixo (screenBg translucido),
-            // sem veu arroxeado/neblina sobre tudo: a base so
-            // recebe um toque da mescla analoga de 4 cores, que
-            // vive nos splashes/acentos, nao como nevoa na tela
-            if (Appearance.glassMode == Appearance.GLASS_DARK) {
-                rawBg = ColorUtil.blend(0xFF000000, rawAccent, 0.05f);
-                rawSurface = ColorUtil.blend(0xFF05070A, rawAccent, 0.12f);
-            } else {
-                rawBg = ColorUtil.blend(0xFFF7FAFF, rawAccent, 0.04f);
-                rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.07f);
-            }
-            int[] palette = VisualTuning.palette(rawBg,
-                    rawSurface, rawAccent);
-            Ui.BG = palette[0];
-            Ui.SURFACE = palette[1];
-            Ui.ACCENT = palette[2];
-            Ui.SURFACE_ALT = palette[3];
-            if (palette.length > 6) {
-                Ui.ACCENT_COMP = palette[4];
-                Ui.ACCENT_PARTNER = palette[5];
-                Ui.ACCENT_PARTNER_COMP = palette[6];
-            }
+            Ui.ACCENT = accent == null
+                    ? (dark ? 0xFFFFFFFF : 0xFF05070A)
+                    : android.graphics.Color.parseColor(accent);
         } catch (Exception e) {
-            return new int[]{photoActive ? 1 : 0, photoBlur}; // tema salvo corrompido: mantém o padrão, não trava a abertura
+            Ui.ACCENT = dark ? 0xFFFFFFFF : 0xFF05070A;
         }
         Ui.SEARCH_BG = Ui.SURFACE_ALT;
         Ui.SELECT = Ui.ACCENT;
         // tinta fixa por modo claro/noturno (sem texto
         // adaptativo): legivel sobre o vidro do modo
-        boolean dark = Appearance.glassMode
-                == Appearance.GLASS_DARK;
         Ui.TEXT = dark ? Ui.INK_DARK : Ui.INK_LIGHT;
         Ui.TEXT_DIM = dark ? Ui.INK_DARK_DIM : Ui.INK_LIGHT_DIM;
         Ui.ACCENT_TEXT = Ui.INK_DARK;

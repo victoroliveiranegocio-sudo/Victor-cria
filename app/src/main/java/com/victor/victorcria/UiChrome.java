@@ -9,7 +9,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -540,7 +539,7 @@ final class UiChrome {
             return host.glassGradient(Ui.BG, 0, host.themePhotoBlur <= 0 ? 104 : 76);
         }
         // fundo procedural da loja (esferas/gradiente/geométrico/ondas/
-        // brilho quente/editorial/grade modular),
+        // liso neutro/editorial/grade modular),
         // desenhado das cores do tema; padrão continua o gradiente atual
         if (Appearance.backdrop != Appearance.BACKDROP_CURRENT) {
             return new ThemeBackdrop();
@@ -754,35 +753,13 @@ final class UiChrome {
 
     // tinta do vidro fosco derivada da imagem de fundo vigente
     // (foto do tema/geração IA/galeria), cacheada pelo carimbo dela
-    private static int frostTintCache;
-    private static long frostTintStamp = Long.MIN_VALUE;
-
-    /** Cor do vidro fosco baseada na imagem de fundo: média da
-     *  faixa superior da foto do tema puxada para a base do tema;
-     *  sem foto, a cor efetiva do fundo/estampa. Vale para
-     *  cabeçalho, menu inicial e cartões popup. */
+    /** Base neutra do modo (claro branco frio / escuro
+     *  preto AMOLED): nenhuma tinta media da imagem nem
+     *  do acento vira veu/neblina colorida sobre a tela.
+     *  A imagem de fundo aparece mesclada por baixo, nas
+     *  cores reais dela; o vidro por cima e neutro. */
     static int backgroundTint(MainActivity host) {
-        long stamp = host.themePhotoStamp * 31L + host.themePhotoBlur;
-        stamp = stamp * 31L + Ui.BG;
-        stamp = stamp * 31L + (themePhotoOn(host) ? 1 : 0);
-        stamp = stamp * 31L + Appearance.backdrop;
-        if (stamp == frostTintStamp) return frostTintCache;
-        int avg;
-        if (themePhotoOn(host) && host.themePhotoBase != null) {
-            avg = BlurUtil.averageColor(host.themePhotoBase, Ui.BG, 0.22f);
-        } else if (themePhotoOn(host) && host.themePhotoDisplay != null) {
-            avg = BlurUtil.averageColor(host.themePhotoDisplay, Ui.BG, 0.22f);
-        } else {
-            avg = AppIcons.effectiveBg();
-        }
-        // vidro nasce da base do modo (branco frio/preto
-        // AMOLED) com so um toque da imagem: nada de tinta
-        // arroxeada media cobrindo tudo como neblina
-        frostTintCache = ColorUtil.blend(Ui.BG, avg,
-                Appearance.glassMode == Appearance.GLASS_DARK
-                        ? 0.16f : 0.12f);
-        frostTintStamp = stamp;
-        return frostTintCache;
+        return Ui.BG;
     }
 
     /** Gradiente de alpha real do cabeçalho sobreposto: opaco em
@@ -970,18 +947,160 @@ final class UiChrome {
         return bar;
     }
 
+    /** Janela quadrada centralizada dos popups de funcoes:
+     *  mesmo lado do submenu da aba, nunca a janela alta. */
+    static void applySquareDialogWindow(MainActivity host,
+                                        AlertDialog dialog) {
+        try {
+            if (dialog == null || dialog.getWindow() == null) return;
+            int screenWDp = Math.round(host.getResources()
+                    .getDisplayMetrics().widthPixels
+                    / host.getResources().getDisplayMetrics().density);
+            int screenHDp = Math.round(host.getResources()
+                    .getDisplayMetrics().heightPixels
+                    / host.getResources().getDisplayMetrics().density);
+            int side = host.dp(MenuNavigation.popupSquareSideDp(
+                    screenWDp, screenHDp));
+            dialog.getWindow().setGravity(
+                    android.view.Gravity.CENTER);
+            dialog.getWindow().setLayout(side, side);
+        } catch (Exception ignored) { }
+    }
+
+    static boolean isItemsGridDialog(AlertDialog dialog) {
+        try {
+            return dialog != null && dialog.getWindow() != null
+                    && "vc-items-grid".equals(dialog.getWindow()
+                            .getDecorView().getTag());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Grade 2x2 rolavel das opcoes de um dialogo de
+     *  funcoes: duas fileiras visiveis, o resto aparece
+     *  rolando para baixo dentro do popup quadrado. So
+     *  texto, sem desenho decorativo nem linha de borda. */
+    private static View itemsGridView(MainActivity host,
+            CharSequence[] items,
+            DialogInterface.OnClickListener listener,
+            AlertDialog[] holder, int reservedDp) {
+        int screenWDp = Math.round(host.getResources()
+                .getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        int screenHDp = Math.round(host.getResources()
+                .getDisplayMetrics().heightPixels
+                / host.getResources().getDisplayMetrics().density);
+        int side = MenuNavigation.popupSquareSideDp(
+                screenWDp, screenHDp);
+        int cellH = MenuNavigation.popupCellHeightDp(
+                side, reservedDp, 28,
+                ButtonLayoutStandard.STACK_GAP_DP);
+        android.widget.ScrollView scroll =
+                new ElasticScrollView(host);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout listBox = new LinearLayout(host);
+        listBox.setOrientation(1);
+        listBox.setPadding(host.dp(14), host.dp(6),
+                host.dp(14), host.dp(14));
+        scroll.addView(listBox);
+        for (int i = 0; i < items.length; i += 2) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            LinearLayout.LayoutParams rowLp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            rowLp.bottomMargin = host.dp(
+                    ButtonLayoutStandard.STACK_GAP_DP);
+            row.setLayoutParams(rowLp);
+            for (int j = i; j < Math.min(i + 2, items.length); j++) {
+                final int which = j;
+                Button item = bigButton(host,
+                        items[j] == null ? "" : items[j].toString(),
+                        false);
+                item.setText(items[j] == null ? ""
+                        : AppIcons.clean(items[j].toString()));
+                item.setCompoundDrawables(null, null, null, null);
+                item.setTag(R.id.vc_icon_label, null);
+                item.setTag(R.id.vc_icon_dp, null);
+                item.setTag(R.id.vc_icon_raw, null);
+                item.setBackground(iconOnlyBg());
+                item.setElevation(0f);
+                item.setStateListAnimator(null);
+                item.setTextColor(Ui.TEXT);
+                item.setGravity(android.view.Gravity.CENTER);
+                item.setTextSize(14.5f
+                        * Appearance.fontScaleFactor(false));
+                item.setPadding(host.dp(8), host.dp(8),
+                        host.dp(8), host.dp(8));
+                item.setMinHeight(host.dp(cellH));
+                item.setOnClickListener(v -> {
+                    AlertDialog dialog = holder[0];
+                    if (listener != null) {
+                        listener.onClick(dialog, which);
+                    }
+                    if (dialog != null && dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                });
+                LinearLayout.LayoutParams cell =
+                        new LinearLayout.LayoutParams(
+                                0, host.dp(cellH), 1.0f);
+                if (j == i) {
+                    cell.rightMargin = host.dp(
+                            ButtonLayoutStandard.ROW_GAP_DP);
+                }
+                item.setLayoutParams(cell);
+                row.addView(item);
+            }
+            if (items.length - i == 1) {
+                View spacer = new View(host);
+                LinearLayout.LayoutParams cell =
+                        new LinearLayout.LayoutParams(0, 1, 1.0f);
+                cell.leftMargin = host.dp(
+                        ButtonLayoutStandard.ROW_GAP_DP);
+                spacer.setLayoutParams(cell);
+                row.addView(spacer);
+            }
+            listBox.addView(row);
+        }
+        return scroll;
+    }
+
     static AlertDialog.Builder themedDialog(MainActivity host) {
-        // cartao fosco translucido acompanhando o tema aplicado:
-        // tema escuro = cartao escuro/tinta clara, tema claro =
-        // cartao claro/tinta escura; o tema do sistema acompanha
-        // para titulo/mensagem/itens/botoes nascerem legiveis
+        // cartao fosco neutro do modo claro/noturno; o tema
+        // do sistema acompanha para titulo/mensagem/botoes
+        // nascerem legiveis. Dialogo de opcoes (setItems)
+        // vira popup quadrado centralizado com grade 2x2
+        // rolavel, igual ao submenu da aba — nunca a lista
+        // alta de uma coluna.
         return new AlertDialog.Builder(host,
                     ColorUtil.luminance(popupCardColor()) > 0.5f
                             ? android.R.style.Theme_Material_Light_Dialog_Alert
                             : android.R.style.Theme_Material_Dialog_Alert) {
+            private CharSequence[] pendingItems;
+            private DialogInterface.OnClickListener pendingListener;
+            private boolean hasTitle;
+            private boolean hasMessage;
+            private boolean hasButtons;
+
             @Override
             public AlertDialog.Builder setTitle(CharSequence title) {
+                hasTitle = title != null;
                 return super.setTitle(title == null ? null : AppIcons.clean(title.toString()));
+            }
+
+            @Override
+            public AlertDialog.Builder setMessage(CharSequence message) {
+                hasMessage = message != null;
+                return super.setMessage(message);
+            }
+
+            @Override
+            public AlertDialog.Builder setView(View view) {
+                // vista explicita depois das opcoes vence
+                pendingItems = null;
+                pendingListener = null;
+                return super.setView(view);
             }
 
             @Override
@@ -991,12 +1110,15 @@ final class UiChrome {
                 for (int i = 0; i < items.length; i++) {
                     clean[i] = items[i] == null ? null : AppIcons.clean(items[i].toString());
                 }
-                return super.setItems(clean, listener);
+                pendingItems = clean;
+                pendingListener = listener;
+                return this;
             }
 
             @Override
             public AlertDialog.Builder setPositiveButton(CharSequence text,
                     DialogInterface.OnClickListener listener) {
+                hasButtons = true;
                 return super.setPositiveButton(
                         text == null ? null : AppIcons.clean(text.toString()), listener);
             }
@@ -1004,6 +1126,7 @@ final class UiChrome {
             @Override
             public AlertDialog.Builder setNegativeButton(CharSequence text,
                     DialogInterface.OnClickListener listener) {
+                hasButtons = true;
                 return super.setNegativeButton(
                         text == null ? null : AppIcons.clean(text.toString()), listener);
             }
@@ -1011,19 +1134,14 @@ final class UiChrome {
             @Override
             public AlertDialog.Builder setNeutralButton(CharSequence text,
                     DialogInterface.OnClickListener listener) {
+                hasButtons = true;
                 return super.setNeutralButton(
                         text == null ? null : AppIcons.clean(text.toString()), listener);
             }
 
             @Override
             public AlertDialog show() {
-                AlertDialog d = super.create();
-                prepareDialogWindow(host, d);
-                // desfoque proprio atras ANTES de mostrar (sem flash
-                // de fundo nitido); FLAG_BLUR_BEHIND sozinho nao
-                // desfoca fora da janela e o HyperOS pode desliga-lo
-                attachDialogBackdrop(host, d);
-                trackMenuDialog(host, d);
+                AlertDialog d = create();
                 d.show();
                 stylePopup(host, d);
                 return d;
@@ -1031,7 +1149,21 @@ final class UiChrome {
 
             @Override
             public AlertDialog create() {
+                final AlertDialog[] holder = new AlertDialog[1];
+                boolean itemsGrid = pendingItems != null;
+                if (itemsGrid) {
+                    int reserved = (hasTitle ? 64 : 12)
+                            + (hasMessage ? 56 : 0)
+                            + (hasButtons ? 56 : 0);
+                    super.setView(itemsGridView(host, pendingItems,
+                            pendingListener, holder, reserved));
+                }
                 AlertDialog d = super.create();
+                holder[0] = d;
+                if (itemsGrid && d.getWindow() != null) {
+                    d.getWindow().getDecorView()
+                            .setTag("vc-items-grid");
+                }
                 prepareDialogWindow(host, d);
                 // desfoque ja na criacao, antes da janela
                 // aparecer: anexar so no OnShow deixava o
@@ -1063,13 +1195,13 @@ final class UiChrome {
     }
 
     static int popupCardColor() {
-        return lightenPopup(frostTintStamp != Long.MIN_VALUE
-                ? frostTintCache
-                : ColorUtil.blend(Ui.SURFACE, Ui.BG, 0.22f));
+        // vidro neutro do modo: superficie clara no claro,
+        // quase preta no escuro, sem tinta da imagem/acento
+        return lightenPopup(Ui.SURFACE);
     }
 
     static int popupCardColor(MainActivity host) {
-        return lightenPopup(backgroundTint(host));
+        return popupCardColor();
     }
 
     /** Tinta principal legivel sobre o cartao do tema. */
@@ -1215,103 +1347,37 @@ final class UiChrome {
         } catch (Throwable ignored) { }
     }
 
-    /** Pontos de mescla dos popups: cores amostradas de regioes
-     *  da imagem de fundo do app (cantos e centro), como os
-     *  picos de luz da tela inicial; sem foto, a tetrade do
-     *  acento sobre fundo/superficie do tema. Nunca uma cor
-     *  chapada so. */
-    static boolean hasBackgroundImage(MainActivity host) {
-        return themePhotoOn(host)
-                && (host.themePhotoBase != null
-                        || host.themePhotoDisplay != null);
-    }
-
-    private static int[] blendColorsCache;
-    private static long blendColorsStamp = Long.MIN_VALUE;
-
-    static int[] backgroundBlendColors(MainActivity host) {
-        long stamp = host.themePhotoStamp * 31L + host.themePhotoBlur;
-        stamp = stamp * 31L + Ui.BG;
-        stamp = stamp * 31L + Ui.ACCENT;
-        stamp = stamp * 31L + (hasBackgroundImage(host) ? 1 : 0);
-        if (stamp == blendColorsStamp && blendColorsCache != null) {
-            return blendColorsCache;
-        }
-        int[] colors = computeBackgroundBlendColors(host);
-        blendColorsCache = colors;
-        blendColorsStamp = stamp;
-        return colors;
-    }
-
-    private static int[] computeBackgroundBlendColors(
-            MainActivity host) {
-        int tint = backgroundTint(host);
-        android.graphics.Bitmap bmp = null;
-        if (themePhotoOn(host)) {
-            bmp = host.themePhotoBase != null
-                    ? host.themePhotoBase : host.themePhotoDisplay;
-        }
-        if (bmp != null) {
-            return new int[]{
-                    BlurUtil.averageColorRegion(bmp, tint,
-                            0f, 0f, 0.45f, 0.35f),
-                    BlurUtil.averageColorRegion(bmp, tint,
-                            0.55f, 0f, 1f, 0.35f),
-                    BlurUtil.averageColorRegion(bmp, tint,
-                            0.25f, 0.35f, 0.75f, 0.65f),
-                    BlurUtil.averageColorRegion(bmp, tint,
-                            0f, 0.65f, 0.45f, 1f),
-                    BlurUtil.averageColorRegion(bmp, tint,
-                            0.55f, 0.65f, 1f, 1f)};
-        }
-        return new int[]{Ui.ACCENT_COMP, Ui.ACCENT,
-                Ui.ACCENT_PARTNER, Ui.ACCENT_PARTNER_COMP, tint};
-    }
-
-    /** Fundo de popup/submenu/dialogo nos tons do menu inicial:
-     *  mescla translucida dos pontos de cor da imagem de fundo
-     *  com a tetrade do acento, picos de luz em blur e ondas
-     *  suaves, sobre o desfoque de tras — sem base de cor
-     *  chapada, sem caixa nem borda. */
+    /** Fundo de popup/submenu/dialogo: vidro neutro do
+     *  modo (claro branco frio / escuro preto AMOLED),
+     *  translucido sobre o desfoque de tras, cantos bem
+     *  arredondados, SEM linha de borda, sem mescla de
+     *  cantos da imagem e sem brilho colorido. A imagem
+     *  de fundo continua visivel por baixo, nas cores
+     *  reais dela. */
     static Drawable popupBg(MainActivity host) {
-        // painel de vidro da referencia: translucido na cor
-        // do plano de fundo um pouco mais clara, cantos
-        // bem arredondados, SEM linha de borda nem fio de
-        // luz — o limite se le pelo vidro mais claro sobre
-        // o desfoque de tras
         return new GlassPopupDrawable(
-                host.dp(Design.RADIUS_XL),
-                popupCardColor(host),
-                backgroundBlendColors(host));
+                host.dp(Design.RADIUS_XL), popupCardColor(host));
     }
 
-    /** Caixa de vidro do hero/rodape: gradiente de
-     *  transparencia real esmaecendo em TODAS as bordas
-     *  (alfa zero na beirada, sem recorte duro nem fio de
-     *  contorno), tingida pela mescla do fundo. A geometria
-     *  interna ja reserva a faixa do esmaecido, entao nenhum
-     *  canto nasce cortado. */
-    /** Caixa de vidro da referencia (Perfil Nome/Foco/
-     *  Gestual, busca): vidro inteiro arredondado na cor do
-     *  fundo um pouco mais clara, sem faixa atravessando,
-     *  sem recorte/esmaecido nas bordas e sem linha. */
+    /** Caixa de vidro neutra (Perfil Nome/Foco/Gestual,
+     *  busca): vidro inteiro arredondado na cor neutra do
+     *  modo, sem faixa, sem recorte e sem linha. */
     static Drawable glassBoxBg(MainActivity host) {
         return new GlassPopupDrawable(host.dp(24),
-                popupCardColor(host),
-                backgroundBlendColors(host));
+                popupCardColor(host));
     }
 
+    /** Vidro com esmaecido de alfa real nas bordas (botao
+     *  de 3 listras): neutro do modo, sem caixa dura. */
     static Drawable glassFadeBg(MainActivity host) {
         return new GlassFadeDrawable(host.dp(Design.RADIUS_XL),
-                host.dp(18), popupCardColor(host),
-                backgroundBlendColors(host));
+                host.dp(18), popupCardColor(host));
     }
 
     static final class GlassFadeDrawable extends Drawable {
         private final float radiusPx;
         private final float fadePx;
         private final int base;
-        private final int[] blends;
         private int alpha = 255;
         private final Paint blitPaint = new Paint(
                 Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -1327,29 +1393,21 @@ final class UiChrome {
                 };
 
         GlassFadeDrawable(float radiusPx, float fadePx,
-                int base, int[] blends) {
+                int base) {
             this.radiusPx = radiusPx;
             this.fadePx = Math.max(1f, fadePx);
             this.base = base;
-            this.blends = blends == null || blends.length == 0
-                    ? new int[]{base} : blends;
-        }
-
-        private int blendAt(int i) {
-            return blends[Math.min(i, blends.length - 1)];
         }
 
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
-            int bakeW = BlendedPopupDrawable.bakeDim(b.width());
-            int bakeH = BlendedPopupDrawable.bakeDim(b.height());
+            int bakeW = NeutralSurfaceDrawable.bakeDim(b.width());
+            int bakeH = NeutralSurfaceDrawable.bakeDim(b.height());
             long key = bakeW * 1000003L + bakeH;
             key = key * 1000003L + base;
             key = key * 31L + Math.round(radiusPx);
             key = key * 31L + Math.round(fadePx);
-            for (int c : blends) key = key * 1000003L + c;
-            key = key * 1000003L + Ui.ACCENT;
             android.graphics.Bitmap bmp;
             synchronized (FADE_CACHE) { bmp = FADE_CACHE.get(key); }
             if (bmp == null || bmp.isRecycled()) {
@@ -1379,25 +1437,10 @@ final class UiChrome {
             int layer = canvas.saveLayer(0, 0, w, h, null);
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, 0, h,
-                    new int[]{
-                            ColorUtil.withAlpha(ColorUtil.blend(
-                                    base, blendAt(0), 0.35f), 175),
-                            ColorUtil.withAlpha(ColorUtil.blend(
-                                    base, blendAt(2), 0.28f), 155),
-                            ColorUtil.withAlpha(ColorUtil.blend(
-                                    base, blendAt(4), 0.35f), 180)},
-                    new float[]{0f, 0.52f, 1f},
-                    Shader.TileMode.CLAMP));
+            // vidro neutro do modo, sem gradiente colorido
+            // nem brilho radial de canto
+            paint.setColor(ColorUtil.withAlpha(base, 175));
             canvas.drawRoundRect(rect, r, r, paint);
-            // brilho macio do vidro descendo do topo
-            paint.setShader(new RadialGradient(w * 0.5f,
-                    -h * 0.12f, Math.max(w, h) * 0.75f,
-                    ColorUtil.withAlpha(0xFFFFFFFF, 64),
-                    ColorUtil.withAlpha(0xFFFFFFFF, 0),
-                    Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(rect, r, r, paint);
-            paint.setShader(null);
             // esmaecido de alfa real nas quatro bordas:
             // apaga a camada em gradiente ate transparencia
             // total na beirada (sem linha, sem recorte)
@@ -1437,14 +1480,12 @@ final class UiChrome {
         }
     }
 
-    /** Cartao de vidro fosco: veu translucido tingido pelos
-     *  pontos da imagem de fundo/tema, brilho macio no topo
-     *  e brilho macio, sem linha de borda. O
-     *  desfoque de verdade vem da camada atras do popup. */
+    /** Cartao de vidro fosco neutro do modo: translucido
+     *  sobre o desfoque de tras, sem linha de borda, sem
+     *  tinta da imagem/acento e sem brilho de canto. */
     static final class GlassPopupDrawable extends Drawable {
         private final float radiusPx;
         private final int base;
-        private final int[] blends;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint blitPaint = new Paint(
                 Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -1464,29 +1505,20 @@ final class UiChrome {
                     }
                 };
 
-        GlassPopupDrawable(float radiusPx, int base,
-                int[] blends) {
+        GlassPopupDrawable(float radiusPx, int base) {
             this.radiusPx = radiusPx;
             this.base = base;
-            this.blends = blends == null || blends.length == 0
-                    ? new int[]{base} : blends;
-        }
-
-        private int blendAt(int i) {
-            return blends[Math.min(i, blends.length - 1)];
         }
 
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
-            int bakeW = BlendedPopupDrawable.bakeDim(b.width());
-            int bakeH = BlendedPopupDrawable.bakeDim(b.height());
+            int bakeW = NeutralSurfaceDrawable.bakeDim(b.width());
+            int bakeH = NeutralSurfaceDrawable.bakeDim(b.height());
             long key = bakeW * 1000003L + bakeH;
             key = key * 1000003L + base;
             key = key * 31L + Math.round(radiusPx
                     * bakeW / Math.max(1, b.width()));
-            for (int c : blends) key = key * 1000003L + c;
-            key = key * 1000003L + Ui.ACCENT;
             android.graphics.Bitmap bmp;
             synchronized (GLASS_CACHE) { bmp = GLASS_CACHE.get(key); }
             if (bmp == null || bmp.isRecycled()) {
@@ -1521,27 +1553,11 @@ final class UiChrome {
             canvas.save();
             canvas.clipPath(clip);
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, 0, h,
-                    new int[]{
-                            ColorUtil.withAlpha(ColorUtil.blend(
-                                    base, blendAt(0), 0.35f), 168),
-                            ColorUtil.withAlpha(ColorUtil.blend(
-                                    base, blendAt(2), 0.28f), 148),
-                            ColorUtil.withAlpha(ColorUtil.blend(
-                                    base, blendAt(4), 0.35f), 172)},
-                    new float[]{0f, 0.52f, 1f},
-                    Shader.TileMode.CLAMP));
+            // vidro neutro translucido: so a base do modo,
+            // sem gradiente de cantos nem brilho radial
+            paint.setColor(ColorUtil.withAlpha(base, 196));
             paint.setAlpha(alpha);
             canvas.drawRect(b, paint);
-            // brilho do vidro: luz macia descendo do topo
-            paint.setShader(new RadialGradient(w * 0.5f,
-                    -h * 0.12f, Math.max(w, h) * 0.75f,
-                    ColorUtil.withAlpha(0xFFFFFFFF, 72),
-                    ColorUtil.withAlpha(0xFFFFFFFF, 0),
-                    Shader.TileMode.CLAMP));
-            paint.setAlpha(alpha);
-            canvas.drawRect(b, paint);
-            paint.setShader(null);
             canvas.restore();
             paint.setAlpha(255);
         }
@@ -1562,50 +1578,34 @@ final class UiChrome {
         }
     }
 
-    /** Superficie reflexiva do tema: mesma mescla dos popups
-     *  (pontos da imagem de fundo + tetrade, picos de luz,
-     *  ondas e reflexo especular), nada chapado. Amostras de
-     *  cor/paleta nao passam por aqui: cor mostrada e fiel. */
+    /** Superficie neutra do modo: gradiente vertical so
+     *  de luminosidade da propria base (claro branco frio
+     *  / escuro preto AMOLED nas superficies do tema),
+     *  sem mescla de cantos da imagem, sem tetrade, sem
+     *  picos/brilhos radiais e sem reflexo colorido.
+     *  Amostras de cor/paleta nao passam por aqui: a cor
+     *  mostrada continua fiel. */
     static Drawable reflectiveSurfaceBg(MainActivity host,
             int base, float radiusPx, int alpha) {
-        // intensidade alta: textura reflexiva de verdade
-        // (mescla analoga + picos + reflexo), nao cor chapada
-        // com um veuzinho por cima
-        return new BlendedPopupDrawable(radiusPx, base,
-                backgroundBlendColors(host), alpha, 1.0f);
+        return new NeutralSurfaceDrawable(radiusPx, base, alpha);
     }
 
-    static final class BlendedPopupDrawable extends Drawable {
+    static final class NeutralSurfaceDrawable extends Drawable {
         private final float radiusPx;
         private final int base;
-        private final int[] blends;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int alphaScale;
-        private final float intensity;
         private int alpha = 255;
 
-        BlendedPopupDrawable(float radiusPx, int base, int[] blends,
-                             int alphaScale, float intensity) {
+        NeutralSurfaceDrawable(float radiusPx, int base,
+                               int alphaScale) {
             this.radiusPx = radiusPx;
             this.base = base;
-            this.blends = blends == null || blends.length == 0
-                    ? new int[]{base} : blends;
             this.alphaScale = Math.max(0, Math.min(255, alphaScale));
-            this.intensity = intensity;
         }
 
-        private int blendAt(int i) {
-            return blends[Math.min(i, blends.length - 1)];
-        }
-
-        private int mix(int color, float t, int a) {
-            return ColorUtil.withAlpha(
-                    ColorUtil.blend(base, color, t), a);
-        }
-
-        // cache do fundo pronto por tamanho/cores: redesenhar
-        // 5 gradientes radiais + clip a cada quadro, em cada
-        // superficie da lista, travava rolagem e animacoes
+        // cache por tamanho/base: redesenhar gradiente em
+        // tela cheia a cada quadro travava rolagem/animacao
         private static final java.util.LinkedHashMap<Long,
                 android.graphics.Bitmap> BG_CACHE =
                 new java.util.LinkedHashMap<Long,
@@ -1622,24 +1622,13 @@ final class UiChrome {
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
-            // assa SEMPRE em tamanho limitado e quantizado e
-            // estica no blit: superficie grande (popup/painel/
-            // tela) nao redesenha gradientes em tela cheia a
-            // cada quadro, e tamanhos vizinhos reusam o cache
-            // em vez de estourar ele durante rolagem/transicao
             int bakeW = bakeDim(b.width());
             int bakeH = bakeDim(b.height());
             long key = bakeW * 1000003L + bakeH;
             key = key * 1000003L + base;
             key = key * 31L + alphaScale;
-            key = key * 31L + Math.round(intensity * 100f);
             key = key * 31L + Math.round(radiusPx
                     * bakeW / Math.max(1, b.width()));
-            for (int c : blends) key = key * 1000003L + c;
-            key = key * 1000003L + Ui.ACCENT;
-            key = key * 1000003L + Ui.ACCENT_COMP;
-            key = key * 1000003L + Ui.ACCENT_PARTNER;
-            key = key * 1000003L + Ui.ACCENT_PARTNER_COMP;
             android.graphics.Bitmap bmp;
             synchronized (BG_CACHE) { bmp = BG_CACHE.get(key); }
             if (bmp == null || bmp.isRecycled()) {
@@ -1647,9 +1636,7 @@ final class UiChrome {
                         bakeW, bakeH,
                         android.graphics.Bitmap.Config.ARGB_8888);
                 Canvas c = new Canvas(bmp);
-                // assa em alfa cheio; o alfa da animacao
-                // entra so no blit, sem poluir o cache
-                drawContent(c, new Rect(0, 0, bakeW, bakeH), 255,
+                drawContent(c, new Rect(0, 0, bakeW, bakeH),
                         radiusPx * bakeW / Math.max(1, b.width()));
                 synchronized (BG_CACHE) {
                     BG_CACHE.put(key, bmp);
@@ -1660,15 +1647,14 @@ final class UiChrome {
         }
 
         /** Dimensao de assar: teto 384px, quantizada em
-         *  degraus de 32 — reflexo/gradiente estica sem
-         *  perda visivel e o cache acerta de verdade. */
+         *  degraus de 32 — o gradiente estica sem perda
+         *  visivel e o cache acerta de verdade. */
         static int bakeDim(int dim) {
             int capped = Math.min(dim, 384);
             return Math.max(32, ((capped + 31) / 32) * 32);
         }
 
         private void drawContent(Canvas canvas, Rect b,
-                                 int contentAlpha,
                                  float bakeRadiusPx) {
             float w = b.width(), h = b.height();
             Path clip = new Path();
@@ -1677,60 +1663,23 @@ final class UiChrome {
             canvas.save();
             canvas.clipPath(clip);
             canvas.translate(b.left, b.top);
-            // veu translucido em gradiente diagonal entre os
-            // pontos de mescla da imagem de fundo e o tema
+            // so luminosidade da base: topo um toque mais
+            // claro, fim um toque mais escuro, sem matiz novo
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, w, h,
+            paint.setShader(new LinearGradient(0, 0, 0, h,
                     new int[]{
-                            mix(blendAt(0), 0.42f, Math.round(alphaScale * 214f / 255f)),
-                            mix(blendAt(2), 0.30f, Math.round(alphaScale * 198f / 255f)),
-                            mix(blendAt(4), 0.42f, Math.round(alphaScale * 214f / 255f))},
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, 0xFFFFFFFF, 0.05f),
+                                    alphaScale),
+                            ColorUtil.withAlpha(base, alphaScale),
+                            ColorUtil.withAlpha(ColorUtil.blend(
+                                    base, 0xFF000000, 0.05f),
+                                    alphaScale)},
                     new float[]{0f, 0.52f, 1f},
                     Shader.TileMode.CLAMP));
-            paint.setAlpha(contentAlpha);
-            canvas.drawRect(0, 0, w, h, paint);
-            // picos de luz em blur, como na tela inicial
-            float[][] peaks = {
-                    {0.10f, 0.06f, 0.62f}, {0.92f, 0.20f, 0.55f},
-                    {0.48f, 0.52f, 0.70f}, {0.08f, 0.86f, 0.58f},
-                    {0.90f, 0.96f, 0.62f}};
-            int[] tetrad = {Ui.ACCENT_COMP, Ui.ACCENT,
-                    Ui.ACCENT_PARTNER, Ui.ACCENT_PARTNER_COMP,
-                    Ui.ACCENT_COMP};
-            for (int i = 0; i < peaks.length; i++) {
-                int color = ColorUtil.blend(blendAt(i),
-                        tetrad[i], 0.38f);
-                float cx = w * peaks[i][0];
-                float cy = h * peaks[i][1];
-                float r = Math.max(w, h) * peaks[i][2];
-                paint.setShader(new RadialGradient(cx, cy, r,
-                        ColorUtil.withAlpha(color, Math.round(128f * intensity)),
-                        ColorUtil.withAlpha(color, 0),
-                        Shader.TileMode.CLAMP));
-                paint.setAlpha(contentAlpha);
-                canvas.drawCircle(cx, cy, r, paint);
-            }
-            // sem linhas/faixas atravessando a caixa (removidas
-            // a pedido dele): so gradiente e brilho de vidro
-            // reflexo especular diagonal: faixa de luz macia
-            // atravessando a superficie, como vidro sobre a
-            // imagem de fundo — reflexo, nao cor chapada
-            paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, w, h,
-                    new int[]{
-                            ColorUtil.withAlpha(0xFFFFFFFF, 0),
-                            ColorUtil.withAlpha(0xFFFFFFFF,
-                                    Math.round(64f * intensity)),
-                            ColorUtil.withAlpha(0xFFFFFFFF,
-                                    Math.round(10f * intensity)),
-                            ColorUtil.withAlpha(0xFFFFFFFF, 0)},
-                    new float[]{0.08f, 0.34f, 0.52f, 0.78f},
-                    Shader.TileMode.CLAMP));
-            paint.setAlpha(Math.round(
-                    contentAlpha * alphaScale / 255f));
+            paint.setAlpha(255);
             canvas.drawRect(0, 0, w, h, paint);
             paint.setShader(null);
-            paint.setAlpha(contentAlpha);
             canvas.restore();
         }
 
@@ -1790,6 +1739,9 @@ final class UiChrome {
             if (dialog.getWindow() != null) {
                 // fundo vidro já antes do primeiro frame (sem flash)
                 dialog.getWindow().setBackgroundDrawable(popupBg(host));
+                if (isItemsGridDialog(dialog)) {
+                    applySquareDialogWindow(host, dialog);
+                }
                 // entrada e saída na transição escolhida na loja
                 // (animação de janela por transição, a 1x):
                 // vale para botão, toque fora e voltar, sem cada
@@ -1854,6 +1806,9 @@ final class UiChrome {
         try {
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setBackgroundDrawable(popupBg(host));
+                if (isItemsGridDialog(dialog)) {
+                    applySquareDialogWindow(host, dialog);
+                }
                 // conteudo customizado pensado p/ fundo do tema:
                 // tinta legivel sobre o cartao do tema
                 recolorForPopupCard(dialog.getWindow().getDecorView());

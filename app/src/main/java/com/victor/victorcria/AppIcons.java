@@ -375,11 +375,10 @@ public final class AppIcons {
                 ArtisticIconSets.GLASS, sizePx, alpha, surfaceBg);
     }
 
-    /** Fundo efetivo da tela quando a superfície não é conhecida:
-     *  tema + estampa procedural (mesma conta do texto adaptativo). */
+    /** Fundo efetivo da tela quando a superfície não é
+     *  conhecida: base neutra do modo, sem tinta do acento. */
     static int effectiveBg() {
-        return Appearance.backdrop != Appearance.BACKDROP_CURRENT
-                ? ColorUtil.blend(Ui.BG, Ui.ACCENT, 0.30f) : Ui.BG;
+        return Ui.BG;
     }
 
     /** Icone nas cores proprias do desenho, sem adaptacao

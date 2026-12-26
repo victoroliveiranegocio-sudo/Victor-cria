@@ -200,7 +200,7 @@ final class ThemePhotoController {
                                                 String appliedId) {
         InstalledAiBackgrounds.setAppliedId(host, appliedId);
         Appearance.backdrop = Appearance.BACKDROP_CURRENT;
-        Appearance.detachPreset(host, true); // fundo novo: grading acompanha
+        Appearance.detachPreset(host);
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", true)
             .putInt("theme_photo_blur", Appearance.backdropBlurLevel)

@@ -466,10 +466,52 @@ final class MainMenuViews {
         }
     }
 
-    /** Camada de escolha (ordenação etc.) como pop-up de canto
-     *  por cima do menu: opção atual marcada, Voltar/toque fora/
-     *  botão do celular retornam ao menu anterior; escolher
-     *  fecha a pilha e aplica na tela. */
+    /** Grade 2x2 rolavel dos popups quadrados: duas
+     *  colunas, celulas de altura fixa para duas fileiras
+     *  caberem na primeira vista e as seguintes aparecerem
+     *  rolando para baixo dentro do popup. */
+    private static void addGrid2x2(MainActivity host,
+            LinearLayout listBox,
+            java.util.List<? extends View> buttons,
+            int cellHeightDp) {
+        for (int i = 0; i < buttons.size(); i += 2) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(0);
+            LinearLayout.LayoutParams rowLp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            rowLp.bottomMargin = host.dp(
+                    ButtonLayoutStandard.STACK_GAP_DP);
+            row.setLayoutParams(rowLp);
+            for (int j = i; j < Math.min(i + 2, buttons.size()); j++) {
+                LinearLayout.LayoutParams cell =
+                        new LinearLayout.LayoutParams(
+                                0, host.dp(cellHeightDp), 1.0f);
+                if (j == i) {
+                    cell.rightMargin = host.dp(
+                            ButtonLayoutStandard.ROW_GAP_DP);
+                }
+                buttons.get(j).setLayoutParams(cell);
+                row.addView(buttons.get(j));
+            }
+            if (buttons.size() - i == 1) {
+                // impar: celula vazia mantem a grade alinhada
+                View spacer = new View(host);
+                LinearLayout.LayoutParams cell =
+                        new LinearLayout.LayoutParams(0, 1, 1.0f);
+                cell.leftMargin = host.dp(
+                        ButtonLayoutStandard.ROW_GAP_DP);
+                spacer.setLayoutParams(cell);
+                row.addView(spacer);
+            }
+            listBox.addView(row);
+        }
+    }
+
+    /** Camada de escolha (ordenação etc.) como popup
+     *  quadrado centralizado por cima do menu, opcoes em
+     *  grade 2x2 rolavel: opção atual marcada, Voltar/
+     *  botão do celular retornam ao menu anterior;
+     *  escolher fecha a pilha e aplica na tela. */
     private static void showChoice(MainActivity host, MenuAction action) {
         if (host.root == null || host.mainMenuClosing) return;
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
@@ -490,6 +532,16 @@ final class MainMenuViews {
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
         listScroll.addView(listBox);
+        int screenWDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
+                / host.getResources().getDisplayMetrics().density);
+        int side = MenuNavigation.popupSquareSideDp(
+                screenWDp, screenHDp);
+        int cellH = MenuNavigation.popupCellHeightDp(side, 76, 24,
+                ButtonLayoutStandard.STACK_GAP_DP);
+        java.util.List<Button> optionButtons =
+                new java.util.ArrayList<>();
         for (int i = 0; i < action.options.length; i++) {
             final int index = i;
             boolean selected = i == action.current;
@@ -497,27 +549,20 @@ final class MainMenuViews {
                     (selected ? "✓ " : "") + action.options[i], selected);
             textOnlyItem(item, action.options[i], selected);
             menuItemStyle(host, item, selected);
-            item.setGravity(android.view.Gravity.START
-                    | android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(host.dp(Design.SPACE_L), host.dp(10), host.dp(Design.SPACE_L), host.dp(10));
-            item.setMinHeight(host.touchDp(56));
-            LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                    -1, LinearLayout.LayoutParams.WRAP_CONTENT);
-            itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
-            item.setLayoutParams(itemLp);
+            item.setGravity(android.view.Gravity.CENTER);
+            item.setTextSize(14.5f
+                    * Appearance.fontScaleFactor(false));
+            item.setPadding(host.dp(8), host.dp(8),
+                    host.dp(8), host.dp(8));
+            item.setMinHeight(host.dp(cellH));
             item.setOnClickListener(v -> closeMainMenuAnimated(host,
                     () -> action.pick.accept(index)));
-            listBox.addView(item);
+            optionButtons.add(item);
             refs.add(new MenuRef(item, selected, false));
         }
-        int screenWDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
-                / host.getResources().getDisplayMetrics().density);
-        int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
-                / host.getResources().getDisplayMetrics().density);
-        int listH = Math.max(58, Math.min(action.options.length * Math.max(84, Design.iconDp(true, false, true, Appearance.tabIconPercent) + 40),
-                MenuNavigation.submenuMaxHeightDp(screenHDp) - 170));
+        addGrid2x2(host, listBox, optionButtons, cellH);
         LinearLayout.LayoutParams listLp =
-                new LinearLayout.LayoutParams(-1, host.dp(listH));
+                new LinearLayout.LayoutParams(-1, 0, 1.0f);
         listLp.topMargin = host.dp(8);
         card.addView(listScroll, listLp);
         // sem botao de voltar: gesto nativo desce um nivel
@@ -530,8 +575,7 @@ final class MainMenuViews {
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                host.dp(MenuNavigation.submenuWidthDp(screenWDp)),
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                host.dp(side), host.dp(side),
                 android.view.Gravity.CENTER);
         cardLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         overlay.addView(card, cardLp);
@@ -1010,8 +1054,9 @@ final class MainMenuViews {
     }
 
 
-    /** Menu do ☰/⋮ flutuante: popup à direita com o fundo
-     *  desfocado atrás e SÓ os submenus da tela em uso —
+    /** Menu do ☰/⋮ flutuante: popup quadrado centralizado
+     *  com o fundo desfocado atrás, funcoes em grade 2x2
+     *  rolavel, e SÓ os submenus da tela em uso —
      *  sem cascata de ícones das outras abas (removida a
      *  pedido dele: trocar de aba é pela tela inicial, e o
      *  retorno a ela é a casinha no fim deste popup ou o
@@ -1031,11 +1076,13 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // painel de vidro menor que a tela (referencia):
-        // submenus encaixados dentro e rolando por dentro
-        // ate os que nao cabem na primeira vista
-        int popupW = MenuNavigation.submenuWidthDp(screenWDp);
-        int popupH = Math.round(screenHDp * 0.88f);
+        // popup quadrado centralizado: grade 2x2 visivel e
+        // as funcoes seguintes rolando para baixo dentro
+        // dele, sem a janela alta de antes
+        int side = MenuNavigation.popupSquareSideDp(
+                screenWDp, screenHDp);
+        int cellH = MenuNavigation.popupCellHeightDp(side, 84, 72,
+                ButtonLayoutStandard.STACK_GAP_DP);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),
@@ -1113,14 +1160,11 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { });
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        // painel menor que a tela, centrado na vertical e
-        // encostado a direita sobre o conteudo desfocado,
-        // como o painel de vidro da referencia
+        // quadrado centralizado sobre o conteudo desfocado
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                host.dp(popupW), host.dp(popupH),
-                android.view.Gravity.CENTER_VERTICAL
-                        | android.view.Gravity.END);
-        cardLp.setMargins(host.dp(8), host.dp(12), host.dp(10), host.dp(12));
+                host.dp(side), host.dp(side),
+                android.view.Gravity.CENTER);
+        cardLp.setMargins(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         overlay.addView(card, cardLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_SUBMENU);
         frame.overlay = overlay;
@@ -1137,24 +1181,25 @@ final class MainMenuViews {
             title.setText(currentScreenName(host));
             listBox.removeAllViews();
             listScroll.scrollTo(0, 0);
+            java.util.List<Button> actionButtons =
+                    new java.util.ArrayList<>();
             for (MenuAction action : contextualActions(host)) {
                 Button item = host.bigButton(
                         (action.selected ? "✓ " : "") + action.label,
                         action.selected);
                 textOnlyItem(item, action.label, action.selected);
                 menuItemStyle(host, item, action.selected);
-                item.setGravity(android.view.Gravity.START
-                        | android.view.Gravity.CENTER_VERTICAL);
-                item.setPadding(host.dp(Design.SPACE_M), host.dp(10), host.dp(Design.SPACE_S), host.dp(10));
-                item.setMinHeight(host.touchDp(56));
-                LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                        -1, LinearLayout.LayoutParams.WRAP_CONTENT);
-                itemLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
-                item.setLayoutParams(itemLp);
+                item.setGravity(android.view.Gravity.CENTER);
+                item.setTextSize(14.5f
+                        * Appearance.fontScaleFactor(false));
+                item.setPadding(host.dp(8), host.dp(8),
+                        host.dp(8), host.dp(8));
+                item.setMinHeight(host.dp(cellH));
                 item.setOnClickListener(v -> runMenuAction(host, action));
-                listBox.addView(item);
+                actionButtons.add(item);
                 refs.add(new MenuRef(item, action.selected, false));
             }
+            addGrid2x2(host, listBox, actionButtons, cellH);
             adaptMenuItems(host, refs);
         };
         refresh[0].run();
@@ -1196,9 +1241,8 @@ final class MainMenuViews {
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(18), host.dp(18), host.dp(18), host.dp(Design.SPACE_L));
-        // painel de vidro menor que a tela (referencia):
-        // abas encaixadas dentro e rolando por dentro ate
-        // as que nao cabem na primeira vista
+        // popup quadrado centralizado, igual ao submenu:
+        // abas/funcoes em grade 2x2 rolando por dentro
         drawer.setBackground(UiChrome.popupBg(host));
         drawer.setElevation(0f);
         drawer.setClipToOutline(false);
@@ -1257,34 +1301,10 @@ final class MainMenuViews {
             all.addAll(pageRefs);
             adaptMenuItems(host, all);
         };
-        // grade 2 colunas de botões com ícone lado a lado
+        // grade 2x2 rolavel, mesma do submenu/escolha
         java.util.function.BiConsumer<java.util.List<? extends View>, Integer> addGrid =
-                (buttons, minHeightDp) -> {
-            for (int i = 0; i < buttons.size(); i += 2) {
-                LinearLayout row = new LinearLayout(host);
-                row.setOrientation(0);
-                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
-                rowLp.bottomMargin = host.dp(ButtonLayoutStandard.STACK_GAP_DP);
-                row.setLayoutParams(rowLp);
-                for (int j = i; j < Math.min(i + 2, buttons.size()); j++) {
-                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(
-                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-                    if (j == i) cell.rightMargin = host.dp(ButtonLayoutStandard.ROW_GAP_DP);
-                    buttons.get(j).setLayoutParams(cell);
-                    row.addView(buttons.get(j));
-                }
-                if (buttons.size() - i == 1) {
-                    // ímpar: célula vazia mantém a grade alinhada
-                    View spacer = new View(host);
-                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(
-                            0, 1, 1.0f);
-                    cell.leftMargin = host.dp(ButtonLayoutStandard.ROW_GAP_DP);
-                    spacer.setLayoutParams(cell);
-                    row.addView(spacer);
-                }
-                listBox.addView(row);
-            }
-        };
+                (buttons, minHeightDp) ->
+                        addGrid2x2(host, listBox, buttons, minHeightDp);
         renderPage[0] = () -> {
             // refs da pagina anterior saem junto com as vistas:
             // menuRefs nao cresce a cada troca de pagina
@@ -1609,10 +1629,10 @@ final class MainMenuViews {
         int screenHDp2 = Math.round(host.getResources()
                 .getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
+        int drawerSide = MenuNavigation.popupSquareSideDp(
+                screenWDp2, screenHDp2);
         FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
-                host.dp(Math.min(360,
-                        Math.round(screenWDp2 * 0.90f))),
-                host.dp(Math.round(screenHDp2 * 0.90f)),
+                host.dp(drawerSide), host.dp(drawerSide),
                 android.view.Gravity.CENTER);
         overlay.addView(drawer, drawerLp);
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_MAIN);

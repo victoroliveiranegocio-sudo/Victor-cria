@@ -173,7 +173,6 @@ public class MainActivity extends Activity {
     // opaca; o fundo desfocado captura esse menu vigente
     FrameLayout splashView;
     ImageView splashBackdropView;
-    View splashVeil;
     boolean menuSettledOnce = false;
     // aviso interno de atualizacao tambem com o app em uso:
     // checagem periodica em primeiro plano (pop-up sem navegador)
@@ -1267,7 +1266,6 @@ public class MainActivity extends Activity {
             }
             this.splashView = null;
             this.splashBackdropView = null;
-            this.splashVeil = null;
         }
         if (this.afterSplash != null) {
             Runnable r = this.afterSplash;

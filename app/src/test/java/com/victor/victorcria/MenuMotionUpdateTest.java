@@ -37,16 +37,22 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.gridTarget(0, 11, 2, 0f, 100f, 100f, 100f) == 2, "uma linha p/ baixo = +2");
         ok(MenuNavigation.gridTarget(0, 11, 2, 100f, 0f, 100f, 100f) == 1, "uma coluna p/ direita = +1");
         ok(MenuNavigation.gridTarget(5, 11, 2, -500f, -500f, 100f, 100f) == 0, "preso no inicio");
-        ok(MenuNavigation.submenuWidthDp(360) == 295,
-                "popup mais estreito no celular");
-        ok(MenuNavigation.submenuWidthDp(1200) == 304,
-                "popup nao cobre tela larga");
-        ok(MenuNavigation.submenuWidthDp(240) == 216,
-                "popup minimo legivel sem passar da tela");
-        ok(MenuNavigation.submenuMaxHeightDp(800) == 736,
-                "popup mais longo, quase a tela toda");
-        ok(MenuNavigation.submenuMaxHeightDp(2000) == 860,
-                "popup altura teto");
+        // popup de funcoes quadrado centralizado, grade 2x2
+        ok(MenuNavigation.popupSquareSideDp(360, 800) == 336,
+                "popup quadrado no celular, sem janela alta");
+        ok(MenuNavigation.popupSquareSideDp(1200, 800) == 360,
+                "popup quadrado com teto em tela larga");
+        ok(MenuNavigation.popupSquareSideDp(800, 360) == 336,
+                "popup quadrado em paisagem cabe na altura");
+        ok(MenuNavigation.popupSquareSideDp(240, 400) == 216,
+                "popup quadrado minimo sem passar da tela");
+        ok(MenuNavigation.popupSquareSideDp(0, 0) == 336,
+                "popup quadrado padrao sem medida");
+        int cell = MenuNavigation.popupCellHeightDp(336, 84, 72, 8);
+        ok(cell * 2 + 8 + 84 + 72 == 336,
+                "grade 2x2: duas fileiras cabem no quadrado");
+        ok(MenuNavigation.popupCellHeightDp(200, 500, 500, 8) == 56,
+                "celula minima legivel");
         ok(MenuNavigation.gridTarget(5, 11, 2, 500f, 500f, 100f, 100f) == 10, "preso no fim");
         ok(MenuNavigation.gridTarget(3, 11, 2, 10f, 10f, 100f, 100f) == 3, "arrasto curto fica");
 

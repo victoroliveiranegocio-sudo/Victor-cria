@@ -22,12 +22,12 @@ public final class IconFitPolicyTest {
         // na casinha do popup sem vazar
         int sel220 = Design.navIconDp(true, 220);
         eq("menu selecionado 220", 158, sel220);
-        ok("popup sem cascata nao passa da tela",
-                MenuNavigation.submenuWidthDp(360) <= 360 - 16);
-        eq("popup padrao estreito", 295,
-                MenuNavigation.submenuWidthDp(360));
-        ok("popup estreito na tela",
-                MenuNavigation.submenuWidthDp(280) <= 280 - 16);
+        ok("popup quadrado nao passa da tela",
+                MenuNavigation.popupSquareSideDp(360, 800) <= 360 - 16);
+        eq("popup quadrado padrao", 336,
+                MenuNavigation.popupSquareSideDp(360, 800));
+        ok("popup quadrado na tela estreita",
+                MenuNavigation.popupSquareSideDp(280, 600) <= 280 - 16);
         // regra geral de encaixe
         eq("fit limita pela largura", 84,
                 IconFitPolicy.fitDp(158, 100, 200, 8));

@@ -35,7 +35,7 @@ final class ThemeStore {
         {"Transição de telas", "Atual (deslize + fade)", "Fade", "Deslize", "Zoom", "Sem animação",
                 "Subir suave", "Deslize vertical", "Expandir do centro", "Esmaecer cruzado",
                 "Deslize diagonal", "Virar página", "Assentar suave", "Íris"},
-        {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas", "Brilho quente", "Editorial fosco", "Grade modular"},
+        {"Fundo da tela", "Do tema (sem estampa)", "Esferas suaves", "Gradiente de paisagem", "Geométrico", "Ondas translúcidas", "Liso neutro", "Editorial fosco", "Grade modular"},
         {"Tela de início", "Atual", "Relógio grande translúcido"},
     };
 
@@ -268,8 +268,8 @@ final class ThemeStore {
 
     /** Lista reduzida da loja: um botao por funcao, com o valor
      *  atual; tocar abre so aquela secao. */
-    /** UI vidro: só modo claro pastel e noturno roxo-azul;
-     *  splashes das cores analogas do plano de fundo. */
+    /** UI vidro: só modo claro (branco frio) e noturno
+     *  (preto AMOLED), sem splash/brilho colorido. */
     private static void buildGlassMode(MainActivity host,
             LinearLayout box, Runnable refresh) {
         box.addView(sectionTitle(host, "Modo claro / noturno"));
