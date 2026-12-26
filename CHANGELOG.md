@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 3.48.1
+- Cabeçalho com gradiente de transparência real em todo o
+  app: a faixa desfocada atrás do título não é mais opaca
+  (era faixa sólida cortando a capa no Perfil); agora o
+  conteúdo aparece por baixo, tingido pela UI ativa, e
+  dissolve em curva suave desde perto do topo até totalmente
+  transparente, com zona de dissolução mais longa. Vale
+  para o Perfil e para o título das demais abas, nas 4 UIs
+  e nos Temas do Victor.
+
 ## 3.48.0
 - Reconstrução de interface: quatro UIs (Estilo A padrão,
   Branco frio, Preto AMOLED, Imagem de fundo com cores

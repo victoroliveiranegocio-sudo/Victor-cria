@@ -11,7 +11,7 @@ public final class FrostedGlassTest {
     }
 
     public static void main(String[] args) {
-        float fadeStart = 60f / 82f;
+        float fadeStart = FrostedGlass.HEADER_FADE_START;
         ok(FrostedGlass.headerAlpha(0f, fadeStart, 132) == 132,
                 "alfa cheio no topo");
         ok(FrostedGlass.headerAlpha(fadeStart, fadeStart, 132) == 132,
@@ -24,6 +24,16 @@ public final class FrostedGlassTest {
                 "alfa limitado a 255");
         ok(FrostedGlass.HEADER_VEIL_ALPHA < 255,
                 "transparencia real no cabecalho neutro");
+        // 3.48.1: faixa desfocada nunca opaca e dissolucao desde
+        // perto do topo — faixa solida cortando a capa nao volta
+        ok(FrostedGlass.HEADER_FROST_ALPHA < 200,
+                "faixa do cabecalho translucida no topo");
+        ok(FrostedGlass.HEADER_FADE_START < 0.3f,
+                "gradiente dissolve desde perto do topo");
+        int meio = FrostedGlass.headerAlpha(0.5f, fadeStart,
+                FrostedGlass.HEADER_FROST_ALPHA);
+        ok(meio > 0 && meio < FrostedGlass.HEADER_FROST_ALPHA * 2 / 3,
+                "meio do cabecalho ja bem transparente");
         // conteudo sob barra fixa: apagamento cheio na borda,
         // zero no fim da faixa e monotono suave no meio, para
         // esmaecer em transparencia real sem emenda dura

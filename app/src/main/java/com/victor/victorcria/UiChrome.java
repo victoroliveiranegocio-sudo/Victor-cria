@@ -604,7 +604,7 @@ final class UiChrome {
      *  zona de esmaecimento abaixo dela, onde o conteúdo rolável
      *  passa por baixo do gradiente e some de verdade. */
     static final int HEADER_CONTENT_DP = 60;
-    static final int HEADER_FADE_DP = 22;
+    static final int HEADER_FADE_DP = 48;
 
     static LinearLayout screenLayout(MainActivity host) {
         // cabeçalho sobreposto ao conteúdo (HeaderScreenLayout):
@@ -795,8 +795,7 @@ final class UiChrome {
         int base = backgroundTint(host);
         int stops = 25;
         int[] colors = new int[stops];
-        float fadeStart = (float) HEADER_CONTENT_DP
-                / (HEADER_CONTENT_DP + HEADER_FADE_DP);
+        float fadeStart = FrostedGlass.HEADER_FADE_START;
         for (int i = 0; i < stops; i++) {
             float t = i / (float) (stops - 1);
             colors[i] = FrostedGlass.withAlpha(base,
