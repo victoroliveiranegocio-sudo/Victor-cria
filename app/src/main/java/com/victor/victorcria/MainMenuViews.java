@@ -531,7 +531,7 @@ final class MainMenuViews {
         close.setContentDescription("Fechar");
         close.setOnClickListener(v -> backMenuLevel(host));
         row.addView(close, new LinearLayout.LayoutParams(
-                host.dp(52), host.dp(52)));
+                host.dp(44), host.dp(44)));
         return row;
     }
 
@@ -559,7 +559,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        int cellH = 112;
+        int cellH = MenuNavigation.functionCellHeightDp();
         java.util.List<Button> optionButtons =
                 new java.util.ArrayList<>();
         for (int i = 0; i < action.options.length; i++) {
@@ -593,16 +593,26 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                -1, host.dp(MenuNavigation.sheetHeightDp(screenHDp)),
-                android.view.Gravity.BOTTOM);
-        overlay.addView(card, cardLp);
+        overlay.addView(card, floatingSheetLp(host, screenHDp));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_CHOICE);
         frame.overlay = overlay;
         frame.drawer = card;
         frame.scrim = scrim;
         pushFrame(host, frame, false);
         overlay.post(() -> adaptMenuItems(host, refs));
+    }
+
+    /** Janela suspensa: painel menor com margens em volta,
+     *  flutuando sobre a tela viva (exemplos do Victor). */
+    private static FrameLayout.LayoutParams floatingSheetLp(
+            MainActivity host, int screenHDp) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                -1, host.dp(MenuNavigation.sheetHeightDp(screenHDp)),
+                android.view.Gravity.BOTTOM);
+        lp.setMargins(host.dp(Design.SHEET_MARGIN_DP), 0,
+                host.dp(Design.SHEET_MARGIN_DP),
+                host.dp(Design.SHEET_BOTTOM_DP));
+        return lp;
     }
 
     private static String currentScreenName(MainActivity host) {
@@ -1063,9 +1073,9 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // folha 3x3: três fileiras visíveis e as funções
-        // seguintes rolando para baixo dentro dela
-        int cellH = 112;
+        // janela suspensa 3x3: painel menor sobre a tela
+        // viva, tiles menores, resto rolando dentro dela
+        int cellH = MenuNavigation.functionCellHeightDp();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(1);
         card.setPadding(host.dp(10), host.dp(Design.CARD_PAD_V_DP),
@@ -1078,7 +1088,7 @@ final class MainMenuViews {
         LinearLayout right = new LinearLayout(host);
         right.setOrientation(1);
         android.widget.TextView title = host.text(
-                currentScreenName(host), 22.0f, Ui.TEXT, true);
+                currentScreenName(host), 20.0f, Ui.TEXT, true);
         right.addView(sheetHeader(host, title));
         android.widget.TextView sub = host.text(
                 "Funções desta aba", 11.0f, Ui.TEXT_DIM, false);
@@ -1134,7 +1144,7 @@ final class MainMenuViews {
         View scrim = new View(host);
         scrim.setBackgroundColor(backdrop.bmp != null
                 ? ColorUtil.withAlpha(
-                        UiChrome.backgroundTint(host), 64)
+                        UiChrome.backgroundTint(host), 36)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
         scrim.setAlpha(1.0f);
         // tocar fora NÃO fecha: só o Voltar do fim do popup ou
@@ -1142,11 +1152,8 @@ final class MainMenuViews {
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { });
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        // folha deslizável de baixo sobre o conteúdo desfocado
-        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                -1, host.dp(MenuNavigation.sheetHeightDp(screenHDp)),
-                android.view.Gravity.BOTTOM);
-        overlay.addView(card, cardLp);
+        // painel suspenso sobre a tela viva atrás
+        overlay.addView(card, floatingSheetLp(host, screenHDp));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_SUBMENU);
         frame.overlay = overlay;
         frame.drawer = card;
@@ -1170,7 +1177,7 @@ final class MainMenuViews {
                         action.selected);
                 menuItemStyle(host, item, action.selected);
                 item.setGravity(android.view.Gravity.CENTER);
-                item.setTextSize(14.5f
+                item.setTextSize(13.5f
                         * Appearance.fontScaleFactor(false));
                 item.setPadding(host.dp(8), host.dp(8),
                         host.dp(8), host.dp(8));
@@ -1612,7 +1619,7 @@ final class MainMenuViews {
         // sem bitmap de desfoque, véu de fallback mais presente
         scrim.setBackgroundColor(backdrop.bmp != null
                 ? ColorUtil.withAlpha(
-                        UiChrome.backgroundTint(host), 64)
+                        UiChrome.backgroundTint(host), 36)
                 : ColorUtil.withAlpha(backdrop.fallback, 235));
         scrim.setAlpha(1.0f);
         scrim.setClickable(true);
@@ -1626,11 +1633,7 @@ final class MainMenuViews {
         int screenHDp2 = Math.round(host.getResources()
                 .getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams drawerLp = new FrameLayout.LayoutParams(
-                -1, Math.round(host.getResources()
-                        .getDisplayMetrics().heightPixels * 0.86f),
-                android.view.Gravity.BOTTOM);
-        overlay.addView(drawer, drawerLp);
+        overlay.addView(drawer, floatingSheetLp(host, screenHDp2));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_MAIN);
         frame.overlay = overlay;
         frame.drawer = drawer;

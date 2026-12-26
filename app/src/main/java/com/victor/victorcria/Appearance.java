@@ -4,8 +4,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 
-/** Aparência do app: UMA dimensão de UI (quatro UIs, ver
- *  UiPalette) + fonte, pacote de ícones, desfoque da imagem de
+/** Aparência do app: temas separados, uma escolha ativa
+ *  (bases / temas do Victor / tema de imagem, ver UiPalette)
+ *  + fonte, pacote de ícones, desfoque da imagem de
  *  fundo e tamanho dos ícones. Forma/pastas/transição/estampa/
  *  relógio/preset/cores rápidas foram removidos na 3.48.0:
  *  chaves antigas salvas/backup são ignoradas na leitura.
@@ -67,9 +68,14 @@ final class Appearance {
 
     static int iconStyle = ICON_CURRENT;
     static int font = FONT_SYSTEM;
-    // UI ativa: única dimensão de tema (UiPalette.UI_*)
+    // temas separados: UMA fonte ativa por vez
+    // (UiPalette.SOURCE_*), sem mesclar
+    static int themeSource = UiPalette.SOURCE_BASE;
+    // base de interface escolhida (UiPalette.UI_* 0..2;
+    // 3 = imagem, legado que migra p/ SOURCE_IMAGE)
     static int uiMode = UiPalette.UI_ESTILO_A;
-    // tema do Victor (gradiente sobre a UI base, VictorGradients)
+    // tema do Victor escolhido (VictorGradients); só veste
+    // o app quando a fonte ativa é SOURCE_VICTOR
     static int victorGradient = 0;
 
     static int backdropBlur = 0; // legado: 1 = desfoque ligado (sincronizado com o nível)
@@ -116,6 +122,13 @@ final class Appearance {
                     p.getInt("ui_modo", UiPalette.UI_ESTILO_A));
             victorGradient = VictorGradients.clampIndex(
                     p.getInt("tema_victor_gradiente", 0));
+            // migração 3.48.3: sem tema_fonte salvo, a
+            // escolha única equivalente ao estado antigo
+            themeSource = UiPalette.resolveSource(
+                    p.getInt("tema_fonte", -1), uiMode);
+            if (uiMode == UiPalette.UI_IMAGEM_FUNDO) {
+                uiMode = UiPalette.UI_ESTILO_A; // base lembrada
+            }
             iconStyle = ICON_CURRENT; // legado 1..13 migra p/ o único
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
             installedFontId = safeId(p.getString("font_installed_id", ""));
@@ -145,6 +158,7 @@ final class Appearance {
         try {
             prefs(ctx).edit()
                     .putInt("ui_modo", uiMode)
+                    .putInt("tema_fonte", themeSource)
                     .putInt("tema_victor_gradiente", victorGradient)
                     .putInt("icon", iconStyle)
                     .putInt("font", font)
@@ -304,16 +318,44 @@ final class Appearance {
         }
     }
 
-    /** Troca a UI ativa (loja): persiste na hora. */
-    static void setUiMode(Context ctx, int mode) {
-        uiMode = UiPalette.clampMode(mode);
+    /** Escolhe uma base de interface: vira a fonte ativa. */
+    static void setBaseUi(Context ctx, int mode) {
+        int m = UiPalette.clampMode(mode);
+        if (m == UiPalette.UI_IMAGEM_FUNDO) {
+            setImageTheme(ctx);
+            return;
+        }
+        uiMode = m;
+        themeSource = UiPalette.SOURCE_BASE;
         save(ctx);
     }
 
-    /** Troca o gradiente do Victor (loja): persiste na hora. */
-    static void setVictorGradient(Context ctx, int index) {
+    /** Legado: ui_modo 3 = tema de imagem, resto = base. */
+    static void setUiMode(Context ctx, int mode) {
+        setBaseUi(ctx, mode);
+    }
+
+    /** Escolhe um tema do Victor: o gradiente veste o app
+     *  inteiro, sem mesclar com a base. */
+    static void setVictorTheme(Context ctx, int index) {
         victorGradient = VictorGradients.clampIndex(index);
+        themeSource = UiPalette.SOURCE_VICTOR;
         save(ctx);
+    }
+
+    /** Tema de imagem: a imagem selecionada ambienta tudo. */
+    static void setImageTheme(Context ctx) {
+        themeSource = UiPalette.SOURCE_IMAGE;
+        save(ctx);
+    }
+
+    /** Sai do tema de imagem (imagem removida): volta à
+     *  base de interface lembrada. */
+    static void leaveImageTheme(Context ctx) {
+        if (themeSource == UiPalette.SOURCE_IMAGE) {
+            themeSource = UiPalette.SOURCE_BASE;
+            save(ctx);
+        }
     }
 
     /** Barra de desfoque do fundo: nível contínuo, vale para a

@@ -790,7 +790,7 @@ public class BackupUtil {
             // chaves antigas (glass_mode/shape/folder/transition/
             // backdrop/splash_clock/preset*) restauradas são
             // aceitas e ignoradas na leitura (migração segura)
-            if (key.equals("ui_modo")
+            if (key.equals("ui_modo") || key.equals("tema_fonte")
                     || key.equals("tema_victor_gradiente")
                     || key.equals("icon") || key.equals("font")
                     || key.equals("backdrop_blur")

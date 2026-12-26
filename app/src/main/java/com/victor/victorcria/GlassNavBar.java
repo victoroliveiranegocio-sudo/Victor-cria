@@ -36,7 +36,7 @@ final class GlassNavBar {
             wasVisible = false;
             return;
         }
-        String sig = Appearance.uiMode + "|" + Appearance.victorGradient + "|" + Ui.BG + "|"
+        String sig = Appearance.themeSource + "|" + Appearance.uiMode + "|" + Appearance.victorGradient + "|" + Ui.BG + "|"
                 + Ui.ACCENT + "|" + Appearance.font + "|"
                 + Appearance.installedIconPackId;
         if (stripes == null || stripes.getParent() != host.root

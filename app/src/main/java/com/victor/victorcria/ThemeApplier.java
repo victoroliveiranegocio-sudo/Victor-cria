@@ -52,9 +52,9 @@ final class ThemeApplier {
         }
         Appearance.load(host);
         // cores derivadas da imagem (deriveThemeColors, salvas
-        // ao aplicar a foto): na UI Imagem de fundo o app
-        // inteiro se ambienta nelas; nas outras bases a imagem
-        // é fundo sob o vidro monocromático da UI ativa
+        // ao aplicar a foto): só mandam quando a fonte ativa
+        // é o tema de imagem; nas outras escolhas a imagem é
+        // só fundo sob o vidro da escolha ativa, sem mesclar
         int[] derived = null;
         if (photoActive && bgHex != null && surfaceHex != null
                 && accentHex != null) {
@@ -65,8 +65,9 @@ final class ThemeApplier {
                         android.graphics.Color.parseColor(accentHex)};
             } catch (Exception ignored) { derived = null; }
         }
-        UiPalette.Palette pal = UiPalette.palette(
-                Appearance.uiMode, derived, Appearance.victorGradient);
+        UiPalette.Palette pal = UiPalette.paletteFor(
+                Appearance.themeSource, Appearance.uiMode,
+                derived, Appearance.victorGradient);
         Ui.BG = pal.bg;
         Ui.SURFACE = pal.surface;
         Ui.SURFACE_ALT = pal.surfaceAlt;
@@ -80,11 +81,11 @@ final class ThemeApplier {
         Ui.GLOW_A = pal.glowA;
         Ui.GLOW_B = pal.glowB;
         Ui.LIGHT = pal.light;
-        VictorGradients.Gradient g =
-                VictorGradients.get(Appearance.victorGradient);
-        Ui.GRADIENT_A = g.topB;
-        Ui.GRADIENT_B = g.baseA;
-        Ui.GRADIENT_C = g.baseB;
+        // glow/brilho saem da escolha ativa (base pastel,
+        // gradiente do Victor ou imagem), nunca de outra fonte
+        Ui.GRADIENT_A = pal.glowA;
+        Ui.GRADIENT_B = pal.glowB;
+        Ui.GRADIENT_C = pal.accent;
         return new int[]{photoActive ? 1 : 0, photoBlur};
     }
 

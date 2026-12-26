@@ -1005,7 +1005,7 @@ must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" Spl
 # popup estreito/longo e cores mescladas do fundo
 must "folha regra pura" "sheetHeightDp" MenuNavigation.java
 check "sem popup quadrado regra" "popupSquareSideDp" MenuNavigation.java
-must "folha 82 por cento" "0.82f" MenuNavigation.java
+must "janela suspensa fracao design" "SHEET_HEIGHT_FRACTION" MenuNavigation.java
 must "celula grade 3x3 regra pura" "functionCellHeightDp" MenuNavigation.java
 check "popup sem altura 92 antiga" "0.92f" MenuNavigation.java
 check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
@@ -1447,16 +1447,20 @@ must "backup chaves antigas ignoradas" "glass_mode" BackupUtil.java
 check "sem showSocialMenu morto" "showSocialMenu" SocialBrowser.java
 check "sem relogio splash opcao" "splashClock" Appearance.java
 if grep -q "UiPaletteTest" tools/testar.sh; then echo "ok: teste contraste 4 UIs ligado"; else echo "FALHOU: UiPaletteTest fora do testar.sh"; FAIL=1; fi
-# bases monocromaticas 3.48.2: gradiente so acento/glow,
-# imagem de fundo nao tinge a interface
-must "bases monocromaticas paleta" "Bases monocromáticas" UiPalette.java
-check "gradiente nao vira fundo" "g.center : base.bg" UiPalette.java
-check "gradiente nao tinge superficie" "0.65f" UiPalette.java
+# temas separados 3.48.3: uma escolha ativa, sem mescla
+must "temas separados paleta" "Temas atuando SEPARADAMENTE" UiPalette.java
+must "tema victor layout inteiro" "compõe o layout" UiPalette.java
+must "branco sopro pastel" "sopro pastel" UiPalette.java
 must "imagem ambienta app inteiro" "app INTEIRO nela" UiPalette.java
-must "loja previa base real" "escala monocromática real" ThemeStore.java
-must "ajuda imagem ambientada" "tudo ambientado" TabsController.java
-must "loja imagem ambientada" "ambientado na sua imagem" ThemeStore.java
-must "glow contido vidro" "glow CONTIDO" GlassDrawable.java
+must "loja tres secoes" "Bases de interface" ThemeStore.java
+must "loja tema de imagem" "Tema de imagem" ThemeStore.java
+must "ajuda temas separados" "uma escolha ativa por vez" TabsController.java
+must "backup whitelist tema_fonte" "tema_fonte" BackupUtil.java
+must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.62f" Design.java
+must "tile menor" "FUNCTION_CELL_DP = 88" Design.java
+must "painel suspenso margens" "floatingSheetLp" MainMenuViews.java
+check "sem folha gigante 82" "0.82f" MenuNavigation.java
+check "sem celula gigante 112 menu" "cellH = 112" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

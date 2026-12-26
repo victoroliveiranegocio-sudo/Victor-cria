@@ -121,6 +121,14 @@ final class Design {
     /** Grade de funções: 3 colunas, 3 fileiras visíveis. */
     static final int FUNCTION_GRID_COLUMNS = 3;
     static final int FUNCTION_GRID_ROWS = 3;
+    /** Janela de funções suspensa (exemplos do Victor):
+     *  painel de vidro menor flutuando sobre a tela viva,
+     *  margens em volta, cards/tiles menores — nada
+     *  espremido de ponta a ponta nem gigante. */
+    static final int SHEET_MARGIN_DP = 14;
+    static final int SHEET_BOTTOM_DP = 18;
+    static final float SHEET_HEIGHT_FRACTION = 0.62f;
+    static final int FUNCTION_CELL_DP = 88;
 
     // ---- bordas: borda de vidro fina, nunca moldura dura ------
     static final int ACTION_BORDER_DP = GLASS_BORDER_DP;

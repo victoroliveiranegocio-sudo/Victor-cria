@@ -24,7 +24,7 @@ public final class IconFitPolicyTest {
         eq("menu selecionado 220", 158, sel220);
         ok("folha 3x3 nao passa da tela",
                 MenuNavigation.sheetHeightDp(800) <= 800 - 16);
-        eq("celula de funcao 3x3", 112,
+        eq("celula de funcao 3x3 menor", 88,
                 MenuNavigation.functionCellHeightDp());
         // regra geral de encaixe
         eq("fit limita pela largura", 84,

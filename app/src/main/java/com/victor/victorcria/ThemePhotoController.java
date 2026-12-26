@@ -121,7 +121,7 @@ final class ThemePhotoController {
                 InstalledAiBackgrounds.setAppliedId(host, "");
                 // mesma barra de desfoque do Fundo da loja: um nível só
                 Appearance.setBackdropBlurLevel(blur);
-                Appearance.setUiMode(host, UiPalette.UI_IMAGEM_FUNDO);
+                Appearance.setImageTheme(host);
                 host.applySavedTheme();
                 applyThemePhotoBackground(host);
                 host.refreshFloatingThemeSurfaces();
@@ -134,10 +134,9 @@ final class ThemePhotoController {
 
     // ---- imagem de fundo da galeria (Fundo da loja) -----------------
     // Mesmo arquivo/preferências do tema por foto, sem duplicar.
-    // A imagem serve de fundo em qualquer UI; na UI Imagem de
-    // fundo as cores derivadas dela (deriveThemeColors) mandam
-    // em fundo/superfície/acento — por isso ativar qualquer
-    // fundo (galeria/IA/salvo) deriva e salva as cores na hora.
+    // Ativar qualquer fundo (galeria/IA/salvo/pastas) escolhe
+    // o tema de imagem: as cores derivadas dela
+    // (deriveThemeColors) ambientam o app inteiro.
 
     /** Garante cores derivadas salvas p/ a UI Imagem de fundo:
      *  sem elas (fundo antigo só-imagem), deriva da imagem
@@ -176,7 +175,7 @@ final class ThemePhotoController {
                     .putString("theme_accent",
                             String.format("#%06X", colors[2] & 0xFFFFFF))
                     .apply();
-                if (Appearance.uiMode == UiPalette.UI_IMAGEM_FUNDO) {
+                if (Appearance.themeSource == UiPalette.SOURCE_IMAGE) {
                     host.applySavedTheme();
                     host.refreshFloatingThemeSurfaces();
                     host.render();
@@ -244,6 +243,10 @@ final class ThemePhotoController {
      *  imagem p/ a UI Imagem de fundo usar de verdade. */
     private static void activateBackgroundImage(MainActivity host,
                                                 String appliedId) {
+        // qualquer caminho de imagem (galeria, pasta GERAÇÃO
+        // POR IA, pré-instalada, internet/pastas do app)
+        // alimenta o tema de imagem: ele vira a escolha ativa
+        Appearance.setImageTheme(host);
         InstalledAiBackgrounds.setAppliedId(host, appliedId);
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", true)
@@ -261,6 +264,7 @@ final class ThemePhotoController {
     /** Sem imagem: sai de cena, mas o
      *  arquivo e o nível de desfoque continuam salvos. */
     static void deactivateBackgroundImage(MainActivity host) {
+        Appearance.leaveImageTheme(host);
         InstalledAiBackgrounds.setAppliedId(host, "");
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", false).apply();
@@ -282,6 +286,7 @@ final class ThemePhotoController {
     }
 
     static void removePhotoTheme(MainActivity host) {
+        Appearance.leaveImageTheme(host);
         InstalledAiBackgrounds.setAppliedId(host, "");
         host.getSharedPreferences("victorcria", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("theme_photo", false).apply();
