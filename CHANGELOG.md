@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 3.49.2
+- Ícones do app por modo: claro squircle suave com glifo em gradiente; escuro/preto AMOLED contorno neon brilhante.
+
 ## 3.49.1
 - Removida a forma quadrada que ficava do lado de fora
   do botão, de todo o app: o glow era um retângulo

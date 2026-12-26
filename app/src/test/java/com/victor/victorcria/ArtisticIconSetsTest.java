@@ -14,12 +14,13 @@ public final class ArtisticIconSetsTest {
     }
 
     public static void main(String[] args) {
-        check(ArtisticIconSets.COUNT == 8, "oito conjuntos");
-        check(ArtisticIconSets.VERSION >= 4,
+        check(ArtisticIconSets.COUNT == 10, "dez conjuntos");
+        check(ArtisticIconSets.VERSION >= 5,
                 "desenho novo substitui o pacote antigo");
         String[] inspirations = {"Samsung", "Xiaomi", "Apple", "RedMagic",
                 "cartões gradiente", "squircle neon", "vidro colorido análogo",
-                "gradiente vibrante com brilho"};
+                "gradiente vibrante com brilho",
+                "squircle suave claro", "neon contorno escuro"};
         java.util.Set<String> ids = new java.util.HashSet<>();
         java.util.Set<Integer> forms = new java.util.HashSet<>();
         java.util.Set<Integer> fills = new java.util.HashSet<>();
@@ -46,7 +47,7 @@ public final class ArtisticIconSetsTest {
                     "canto distinto: " + set.label);
         }
         check(ArtisticIconSets.set(-1) == null
-                && ArtisticIconSets.set(8) == null,
+                && ArtisticIconSets.set(10) == null,
                 "índice fora recusa");
         int[] bases = {0xFF1E88E5, 0xFFE53935, 0xFFFFB300, 0xFF43A047};
         for (int base : bases) {
@@ -63,9 +64,9 @@ public final class ArtisticIconSetsTest {
                 check(ArtisticIconSets.paleColor(i, base) != primary,
                         "tom claro distinto do principal");
             }
-            check(primaries.size() == 8,
-                    "oito cores principais distintas");
-            check(accents.size() == 8, "oito acentos distintos");
+            check(primaries.size() == 10,
+                    "dez cores principais distintas");
+            check(accents.size() == 10, "dez acentos distintos");
         }
         int apple = ArtisticIconSets.primaryColor(
                 ArtisticIconSets.APPLE, 0xFF1E88E5);

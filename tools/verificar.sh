@@ -140,7 +140,7 @@ check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
 check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
 must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
-must "versao desenho icones subiu" "VERSION = 4" ArtisticIconSets.java
+must "versao desenho icones subiu" "VERSION = 5" ArtisticIconSets.java
 # superficies/cartao/menu com borda clara fina de vidro,
 # sombra macia, glow e desfoque:
 check "sem fio de contorno na superficie" "hairline" ThemeApplier.java
@@ -572,11 +572,16 @@ must "vidro faixas translucidas mescladas" "faixas diagonais translúcidas de co
 must "vidro motivo rico grande" "motivo rico e grande, preenchendo a célula" ArtisticGlyphsD.java
 must "vidro sem caixa declarada" "sem caixa/moldura atrás" ArtisticGlyphsD.java
 must "artistico brilho vibrante" "brilho-vibrante-inspirado" ArtisticIconSets.java
+must "artistico suave claro" "suave-claro-inspirado" ArtisticIconSets.java
+must "artistico neon escuro" "neon-escuro-inspirado" ArtisticIconSets.java
+must "icone claro squircle" "ArtisticIconSets.SOFT" AppIcons.java
+must "icone escuro neon" "ArtisticIconSets.CORE_NEON" AppIcons.java
+must "halo neon" "neonGlow" ArtisticGlyphs.java
 must "brilho gradiente tres analogas" "gradiente vibrante de três cores análogas" ArtisticGlyphsD.java
 must "brilho colorido embaixo" "brilho colorido embaixo: poça de luz" ArtisticGlyphsD.java
 must "brilho motivo rico grande" "motivo rico e grande, preenchendo a célula, em" ArtisticGlyphsD.java
 must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" ArtisticGlyphsD.java
-must "artistico versao do desenho" "VERSION = 4" ArtisticIconSets.java
+must "artistico versao do desenho" "VERSION = 5" ArtisticIconSets.java
 must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
 must "cartoon padrao ultravioleta" "cartoon-ultravioleta" CartoonIconSets.java
 must "cartoon padrao rosa incandescente" "cartoon-rosa-incandescente" CartoonIconSets.java
@@ -975,7 +980,7 @@ must "casinha volta tela inicial" "showStartHubBase()" MainMenuViews.java
 must "voltar seta girando esquerda" "seta girando para a esquerda" ArtisticGlyphsD.java
 must "um toque entra direto na aba" "um toque" StartScreenPolicy.java
 check "sem dois toques p/ aba" "Toque para selecionar" SplashScreen.java
-must "icone embutido vidro reflexivo" "ArtisticIconSets.GLASS" AppIcons.java
+must "icone embutido por modo" "UI_BRANCO_FRIO" AppIcons.java
 must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
 must "cache bitmap vidro" "CACHE" GlassDrawable.java
 check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java

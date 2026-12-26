@@ -111,6 +111,9 @@ final class ArtisticGlyphs {
                 pen.circle(50, 50, 6);
             }
             c.restoreToCount(save);
+            if (set == ArtisticIconSets.CORE_NEON) {
+                bmp = neonGlow(bmp, pen.main, sizePx);
+            }
             if (cacheable) {
                 synchronized (ICON_CACHE) {
                     ICON_CACHE.put(key, bmp);
@@ -119,6 +122,26 @@ final class ArtisticGlyphs {
         }
         BLIT.setAlpha(Math.max(0, Math.min(255, alpha)));
         canvas.drawBitmap(bmp, 0, 0, BLIT);
+    }
+
+    /** Halo neon: alfa do contorno borrado na cor viva,
+     *  desenhado sob o contorno (referência escura). */
+    private static Bitmap neonGlow(Bitmap glyph, int color,
+                                   int sizePx) {
+        Bitmap out = Bitmap.createBitmap(sizePx, sizePx,
+                Bitmap.Config.ARGB_8888);
+        Canvas oc = new Canvas(out);
+        Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        glowPaint.setColor(color);
+        glowPaint.setAlpha(190);
+        glowPaint.setMaskFilter(new android.graphics.BlurMaskFilter(
+                Math.max(1.5f, sizePx * 0.045f),
+                android.graphics.BlurMaskFilter.Blur.NORMAL));
+        Bitmap alpha = glyph.extractAlpha();
+        oc.drawBitmap(alpha, 0, 0, glowPaint);
+        oc.drawBitmap(alpha, 0, 0, glowPaint);
+        oc.drawBitmap(glyph, 0, 0, BLIT);
+        return out;
     }
 
     /** Caneta de uma linguagem artística, em grade 0..100. */
@@ -162,25 +185,32 @@ final class ArtisticGlyphs {
 
         boolean sam() { return set == ArtisticIconSets.SAMSUNG; }
         boolean xia() { return set == ArtisticIconSets.XIAOMI; }
-        boolean app() { return set == ArtisticIconSets.APPLE; }
+        boolean app() { return set == ArtisticIconSets.APPLE
+                || set == ArtisticIconSets.CORE_NEON; }
         boolean red() { return set == ArtisticIconSets.REDMAGIC; }
         boolean card() { return set == ArtisticIconSets.CARD; }
         boolean neon() { return set == ArtisticIconSets.NEON; }
         boolean glass() { return set == ArtisticIconSets.GLASS; }
         boolean glow() { return set == ArtisticIconSets.GLOW; }
+        boolean soft() { return set == ArtisticIconSets.SOFT; }
+        boolean coreNeon() {
+            return set == ArtisticIconSets.CORE_NEON;
+        }
 
         /** Raio de canto da linguagem: redondo, vidro, calmo, cortado. */
         float corner() {
             return sam() ? 14f : xia() ? 11f : app() ? 7f
                     : card() ? 13f : neon() ? 25f : glass() ? 18f
-                    : glow() ? 22f : 2f;
+                    : glow() ? 22f : soft() ? 28f
+                    : coreNeon() ? 9f : 2f;
         }
 
         /** Espessura de traço da linguagem. */
         float line() {
             return sam() ? 7f : xia() ? 6f : app() ? 4.2f
                     : card() ? 6.6f : neon() ? 7.6f : glass() ? 5.8f
-                    : glow() ? 7.2f : 8.5f;
+                    : glow() ? 7.2f : soft() ? 6.4f
+                    : coreNeon() ? 4.8f : 8.5f;
         }
 
         private void prep(int color, Paint.Style style, float width) {
@@ -312,6 +342,7 @@ final class ArtisticGlyphs {
          *  brilho análoga (brilho vibrante). Usar onde faz
          *  sentido na função. */
         void accentMark(float x, float y, float scale) {
+            if (soft() || coreNeon()) return; // sem partículas
             if (sam()) {
                 fillAccent();
                 circle(x, y, 6f * scale);

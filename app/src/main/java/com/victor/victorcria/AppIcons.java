@@ -385,8 +385,11 @@ public final class AppIcons {
      *  que ele mandou) — nunca silhueta dura de cor chapada. */
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
                             int alpha, int surfaceBg) {
-        ArtisticGlyphs.drawOnSurface(canvas, glyph,
-                ArtisticIconSets.GLASS, sizePx, alpha, surfaceBg);
+        int set = Appearance.uiMode == UiPalette.UI_BRANCO_FRIO
+                ? ArtisticIconSets.SOFT
+                : ArtisticIconSets.CORE_NEON;
+        ArtisticGlyphs.drawOnSurface(canvas, glyph, set,
+                sizePx, alpha, surfaceBg);
     }
 
     /** Fundo efetivo da tela quando a superfície não é

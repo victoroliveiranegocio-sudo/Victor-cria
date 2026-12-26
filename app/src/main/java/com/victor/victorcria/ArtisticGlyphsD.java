@@ -31,12 +31,49 @@ final class ArtisticGlyphsD {
     private ArtisticGlyphsD() { }
 
     static boolean draw(ArtisticGlyphs.Pen p, int glyph) {
-        if (p.card()) card(p, glyph);
+        if (p.soft()) soft(p, glyph);
+        else if (p.card()) card(p, glyph);
         else if (p.neon()) neon(p, glyph);
         else if (p.glass()) glass(p, glyph);
         else if (p.glow()) glow(p, glyph);
         else return false;
         return true;
+    }
+
+    // ---- composição: suave claro (referência 1) ------------------
+    // Squircle branco frio com sombra macia e glifo cheio em
+    // gradiente vivo de cores análogas, sem partículas.
+
+    private static void soft(ArtisticGlyphs.Pen p, int glyph) {
+        Path tile = new Path();
+        tile.addRoundRect(new android.graphics.RectF(7, 7, 93, 93),
+                28, 28, Path.Direction.CW);
+        p.canvas.save();
+        p.canvas.translate(0, 3.4f);
+        p.fillAlpha(0xFF9AA7C4, 92);
+        p.path(tile);
+        p.canvas.restore();
+        p.gradient(tile, 0xFFF7F9FD, 0xFFE2E8F3);
+        p.canvas.save();
+        p.canvas.clipPath(tile);
+        p.fillAlpha(0xFFFFFFFF, 150);
+        p.oval(8, 2, 92, 34);
+        p.canvas.restore();
+        int layer = p.canvas.saveLayer(
+                new android.graphics.RectF(0, 0, 100, 100), null);
+        int[] bandColors = {p.analogMinus, p.main, p.analogPlus};
+        float[][] bands = {
+                {-6, -6, 106, 42}, {-6, 34, 106, 68},
+                {-6, 60, 106, 106}};
+        for (int i = 0; i < bands.length; i++) {
+            int save = p.canvas.save();
+            p.canvas.clipRect(bands[i][0], bands[i][1],
+                    bands[i][2], bands[i][3]);
+            p.canvas.scale(0.94f, 0.94f, 50, 50);
+            motif(p, glyph, bandColors[i], 255);
+            p.canvas.restoreToCount(save);
+        }
+        p.canvas.restoreToCount(layer);
     }
 
     // ---- composição: vibrante solto (sem cartão) ------------------

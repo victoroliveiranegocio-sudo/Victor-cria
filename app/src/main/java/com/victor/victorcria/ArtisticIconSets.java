@@ -27,10 +27,12 @@ final class ArtisticIconSets {
     static final int NEON = 5;
     static final int GLASS = 6;
     static final int GLOW = 7;
-    static final int COUNT = 8;
+    static final int SOFT = 8;      // claro: squircle suave + glifo gradiente
+    static final int CORE_NEON = 9; // escuro/AMOLED: contorno neon brilhante
+    static final int COUNT = 10;
     /** Versão do desenho: sobe quando as composições mudam, para
      *  o pacote instalado antigo ser substituído pelo novo. */
-    static final int VERSION = 4;
+    static final int VERSION = 5;
 
     static final class Set {
         final String id, label, inspiration, description;
@@ -101,6 +103,20 @@ final class ArtisticIconSets {
                         + "acento — sem caixa, cartão nem borda em "
                         + "volta do ícone, desenho próprio do app, "
                         + "distinto por função."),
+        new Set("suave-claro-inspirado",
+                "Suave claro inspirado (artístico)",
+                "squircle suave claro",
+                "Squircle branco frio suave com sombra macia e glifo "
+                        + "cheio em gradiente vivo de cores análogas, "
+                        + "no clima da referência clara do Victor — "
+                        + "desenho próprio do app, distinto por função."),
+        new Set("neon-escuro-inspirado",
+                "Neon escuro inspirado (artístico)",
+                "neon contorno escuro",
+                "Contorno neon brilhante de uma cor viva por função, "
+                        + "sem preenchimento nem partículas, no clima "
+                        + "da referência escura do Victor — desenho "
+                        + "próprio do app, distinto por função."),
     };
 
     static Set set(int index) {
@@ -131,6 +147,8 @@ final class ArtisticIconSets {
             case NEON: return 76;
             case GLASS: return 58;
             case GLOW: return 72;
+            case SOFT: return 64;
+            case CORE_NEON: return 48;
             default: return 60;
         }
     }
@@ -145,6 +163,8 @@ final class ArtisticIconSets {
             case NEON: return 25;
             case GLASS: return 18;
             case GLOW: return 22;
+            case SOFT: return 28;
+            case CORE_NEON: return 9;
             default: return 8;
         }
     }
@@ -205,6 +225,16 @@ final class ArtisticIconSets {
                 return argb(scale(c[0], 1.14f), scale(c[1], 1.00f),
                         scale(c[2], 1.16f));
             }
+            case SOFT: {
+                int[] c = saturate(r, g, b, 1.62f);
+                return hueRotate(argb(scale(c[0], 1.06f),
+                        scale(c[1], 1.00f), scale(c[2], 1.12f)), -18f);
+            }
+            case CORE_NEON: {
+                int[] c = saturate(r, g, b, 1.75f);
+                return hueRotate(argb(scale(c[0], 1.16f),
+                        scale(c[1], 1.12f), scale(c[2], 1.20f)), 24f);
+            }
             default:
                 return base | 0xFF000000;
         }
@@ -223,6 +253,8 @@ final class ArtisticIconSets {
             case NEON: return hueRotate(primaryColor(set, base), -64f);
             case GLASS: return hueRotate(primaryColor(set, base), 36f);
             case GLOW: return hueRotate(primaryColor(set, base), 52f);
+            case SOFT: return hueRotate(primaryColor(set, base), 58f);
+            case CORE_NEON: return hueRotate(primaryColor(set, base), -96f);
             default: return base | 0xFF000000;
         }
     }
@@ -244,6 +276,8 @@ final class ArtisticIconSets {
             case NEON: return 0xFFFFFFFF;
             case GLASS: return 0xFFFFFFFF;
             case GLOW: return 0xFFFFFFFF;
+            case SOFT: return 0xFFFFFFFF;
+            case CORE_NEON: return 0xFFFFFFFF;
             default: return 0xFFFFFFFF;
         }
     }
@@ -255,7 +289,8 @@ final class ArtisticIconSets {
         int b = main & 0xFF;
         float f = set == REDMAGIC ? 0.42f
                 : set == CARD || set == NEON || set == GLASS
-                        || set == GLOW ? 0.66f : 0.58f;
+                        || set == GLOW || set == SOFT
+                        || set == CORE_NEON ? 0.66f : 0.58f;
         return argb(scale(r, f), scale(g, f), scale(b, f));
     }
 
@@ -266,7 +301,8 @@ final class ArtisticIconSets {
         int b = main & 0xFF;
         float t = set == APPLE ? 0.45f
                 : set == CARD || set == NEON || set == GLASS
-                        || set == GLOW ? 0.30f : 0.38f;
+                        || set == GLOW || set == SOFT
+                        || set == CORE_NEON ? 0.30f : 0.38f;
         return argb(blend(r, 255, t), blend(g, 255, t),
                 blend(b, 255, t));
     }
