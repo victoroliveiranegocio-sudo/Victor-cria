@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 3.48.7
+- Caixa de menus das abas no tamanho da marcação do
+  Victor (caixa amarela no print): ~87% da largura e
+  ~64% da altura da tela, centrada, forma quadrada de
+  cantos arredondados, em todas as abas sem exceção
+  (janela do ☰, camada de escolha e diálogos de opções).
+- Caixa pura, sem sombreados por baixo: sem sombra,
+  glow ou elevação sob a caixa nem sob os tiles dela.
+- Ícones das opções encaixando perfeitamente: grade
+  2x2 de quadradinhos proporcionais à caixa maior,
+  ícone expandido com nome abaixo, texto expandido,
+  grade centrada e rolagem até o fim das funções.
+  Menu de abas aprovado, ☰ sempre presente, download
+  de sites, temas separados, panorama e transições
+  intactos.
+
 ## 3.48.6
 - Janela de funções/opções refeita no padrão pedido: painel
   ÚNICO de vidro, inteiro, CENTRADO flutuando com folga em

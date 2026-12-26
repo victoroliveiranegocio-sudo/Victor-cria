@@ -532,7 +532,8 @@ final class MainMenuViews {
             LinearLayout listBox,
             java.util.List<? extends View> buttons,
             int cellDp) {
-        listBox.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        // grade encaixada no centro da caixa pura
+        listBox.setGravity(android.view.Gravity.CENTER);
         listBox.setClipChildren(false);
         listBox.setClipToPadding(false);
         for (int i = 0; i < buttons.size();
@@ -562,10 +563,9 @@ final class MainMenuViews {
         }
     }
 
-    /** Janela padrão do app: painel ÚNICO de vidro,
-     *  inteiro, CENTRADO flutuando com folga em volta
-     *  para se construir sem se espremer; altura pelo
-     *  conteúdo, sem vazado nas extremidades. */
+    /** Caixa de menus das abas: tamanho da marcação
+     *  do Victor (~87% x ~64% da tela), centrada,
+     *  quadrada de cantos arredondados, pura. */
     private static FrameLayout.LayoutParams centeredWindowLp(
             MainActivity host, int screenWDp, int screenHDp,
             int itemCount, int headerDp, int footerDp) {
@@ -575,10 +575,7 @@ final class MainMenuViews {
                         screenWDp, screenHDp, itemCount,
                         headerDp, footerDp)),
                 android.view.Gravity.CENTER);
-        lp.setMargins(host.dp(Design.WINDOW_SLACK_DP),
-                host.dp(Design.WINDOW_SLACK_DP),
-                host.dp(Design.WINDOW_SLACK_DP),
-                host.dp(Design.WINDOW_SLACK_DP));
+        lp.setMargins(0, 0, 0, 0);
         return lp;
     }
 
@@ -622,7 +619,7 @@ final class MainMenuViews {
                 host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP));
         card.setBackground(UiChrome.sheetBg(host));
-        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        card.setElevation(0f); // pura, sem sombreado por baixo
         card.setClipToOutline(false);
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -634,6 +631,7 @@ final class MainMenuViews {
         refs.add(new MenuRef(title, false, false));
         ScrollView listScroll = new ElasticScrollView(host);
         listScroll.setVerticalScrollBarEnabled(false);
+        listScroll.setFillViewport(true);
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
         listScroll.addView(listBox);
@@ -1169,7 +1167,7 @@ final class MainMenuViews {
                 host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP));
         card.setBackground(UiChrome.sheetBg(host));
-        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        card.setElevation(0f); // pura, sem sombreado por baixo
         card.setClipToOutline(false);
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -1188,6 +1186,7 @@ final class MainMenuViews {
         right.addView(sub);
         ScrollView listScroll = new ElasticScrollView(host);
         listScroll.setVerticalScrollBarEnabled(false);
+        listScroll.setFillViewport(true);
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
         listBox.setClipChildren(false);
@@ -1322,7 +1321,7 @@ final class MainMenuViews {
         // folha deslizável de baixo, igual ao submenu:
         // abas em grade de 3 colunas rolando por dentro
         drawer.setBackground(UiChrome.sheetBg(host));
-        drawer.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        drawer.setElevation(0f); // pura, sem sombreado por baixo
         drawer.setClipToOutline(false);
         // area vazia da gaveta consome o toque: nao cai no scrim
         // (no menu-base isso abria a confirmacao de saida)

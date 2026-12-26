@@ -28,6 +28,8 @@ final class GlassDrawable extends Drawable {
     static final int CARD = 1;   // cartão/popup de vidro
     static final int SHEET = 2;  // folha: cantos de cima generosos
     static final int SCREEN = 3; // fundo: glow topo/base, centro calmo
+    static final int PURE_SHEET = 4; // caixa de menus: pura, sem sombreado por baixo
+    static final int PURE_TILE = 5;  // tile da caixa: puro, sem sombra/glow por baixo
 
     private final int mode;
     private final float radiusPx;
@@ -141,14 +143,19 @@ final class GlassDrawable extends Drawable {
         }
         // tile reserva respiro em volta p/ sombra difusa e
         // glow vazarem por baixo sem corte na borda do bake
-        float inset = mode == TILE
+        boolean pure = mode == PURE_SHEET || mode == PURE_TILE;
+        float inset = pure ? 0f
+                : mode == TILE
                 ? Math.max(2f, Math.min(w, h) * 0.045f)
                 : mode == SHEET
                         ? Math.max(3f, Math.min(w, h) * 0.035f)
                         : Math.max(1f, w * 0.012f);
         Path shape = shapePath(w, h, r, inset);
         paint.setStyle(Paint.Style.FILL);
-        if (mode == TILE) {
+        if (pure) {
+            // caixa pura (pedido do Victor 2026-12-26):
+            // nenhum sombreado, sombra ou glow por baixo
+        } else if (mode == TILE) {
             // brilho por baixo do tile: no branco frio (claro)
             // branco quente contido; nas outras escolhas, glow
             // na colorimetria ativa (GRADIENT_B da fonte)
@@ -183,26 +190,6 @@ final class GlassDrawable extends Drawable {
                         Math.max(0f, inset - grow)), paint);
                 canvas.restore();
             }
-        } else if (mode == SHEET) {
-            // janela inteira: sombra DIFUSA em camadas que
-            // expandem e esmaecem, sem faixa vazada
-            // sobrepondo em cima/embaixo do painel único
-            int shadowColor = Ui.LIGHT ? 0xFF54657A : 0xFF000000;
-            int layers = 6;
-            for (int i = layers; i >= 1; i--) {
-                float grow = inset * i / layers;
-                float dy = Math.max(2f, h * 0.014f) * i / layers
-                        + h * 0.006f;
-                int a = Ui.LIGHT
-                        ? Math.round(26f * (layers - i + 1) / layers)
-                        : Math.round(70f * (layers - i + 1) / layers);
-                paint.setColor(ColorUtil.withAlpha(shadowColor, a));
-                canvas.save();
-                canvas.translate(0, dy);
-                canvas.drawPath(shapePath(w, h, r + grow,
-                        Math.max(0f, inset - grow)), paint);
-                canvas.restore();
-            }
         } else {
             // sombra macia por baixo (cartão flutuante)
             paint.setColor(ColorUtil.withAlpha(0xFF000000,
@@ -223,7 +210,7 @@ final class GlassDrawable extends Drawable {
             top = ColorUtil.blend(top, Ui.ACCENT, 0.28f);
             bottom = ColorUtil.blend(bottom, Ui.ACCENT, 0.18f);
         }
-        int bodyAlpha = mode == TILE
+        int bodyAlpha = mode == TILE || mode == PURE_TILE
                 ? Math.min(alphaScale, Ui.LIGHT ? 205 : 190)
                 : alphaScale;
         paint.setShader(new LinearGradient(0, 0, w * 0.35f, h,
@@ -233,6 +220,16 @@ final class GlassDrawable extends Drawable {
                 new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawPath(shape, paint);
         paint.setShader(null);
+        if (pure) {
+            // sem glow nem brilho vazando: superfície pura
+            if (mode == PURE_TILE) return;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, w / 360f));
+            paint.setColor(ColorUtil.withAlpha(Ui.BORDER,
+                    Design.glassBorderAlpha(Ui.LIGHT)));
+            canvas.drawPath(shape, paint);
+            return;
+        }
         // glow por baixo nos tons do gradiente (tile/ícone)
         canvas.save();
         canvas.clipPath(shape);
@@ -258,7 +255,7 @@ final class GlassDrawable extends Drawable {
         canvas.drawRect(0, 0, w, shineH, paint);
         paint.setShader(null);
         canvas.restore();
-        if (mode == TILE) return; // tile sem listra de borda
+        if (mode == TILE || mode == PURE_TILE) return; // tile sem listra
         // borda fina de vidro da escala da base (1dp no bake);
         // selecionado usa o acento do gradiente, contido
         paint.setStyle(Paint.Style.STROKE);
