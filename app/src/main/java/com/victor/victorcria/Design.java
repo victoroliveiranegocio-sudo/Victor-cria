@@ -42,7 +42,7 @@ final class Design {
     static final int RADIUS_L = 26;   // degrau grande; cartão grande/capa usa CARD_LARGE_DP
     static final int RADIUS_XL = 28;  // diálogos e menu
     static final int POPUP_RADIUS_DP = 30; // folha/popup de vidro
-    static final int SHEET_RADIUS_DP = 32; // folha deslizável 3x3
+    static final int SHEET_RADIUS_DP = 32; // folha deslizável 2x2
     static final int TILE_RADIUS_DP = 24;  // tile elegante do ícone
     static final int CARD_LARGE_DP = 28; // cartão grande/capa (pacote)
     static final int CARD_MEDIUM_DP = RADIUS_M;
@@ -118,17 +118,18 @@ final class Design {
     static int glassBorderAlpha(boolean light) {
         return light ? 150 : 110;
     }
-    /** Grade de funções: 3 colunas, 3 fileiras visíveis. */
-    static final int FUNCTION_GRID_COLUMNS = 3;
-    static final int FUNCTION_GRID_ROWS = 3;
+    /** Grade de funções: 2 colunas, 2 fileiras visíveis
+     *  (2x2, pedido do Victor 2026-12-26), resto rolando. */
+    static final int FUNCTION_GRID_COLUMNS = 2;
+    static final int FUNCTION_GRID_ROWS = 2;
     /** Janela de funções suspensa (exemplos do Victor):
      *  painel de vidro menor flutuando sobre a tela viva,
      *  margens em volta, cards/tiles menores — nada
      *  espremido de ponta a ponta nem gigante. */
     static final int SHEET_MARGIN_DP = 14;
     static final int SHEET_BOTTOM_DP = 18;
-    static final float SHEET_HEIGHT_FRACTION = 0.62f;
-    static final int FUNCTION_CELL_DP = 88;
+    static final float SHEET_HEIGHT_FRACTION = 0.56f;
+    static final int FUNCTION_CELL_DP = 76;
 
     // ---- bordas: borda de vidro fina, nunca moldura dura ------
     static final int ACTION_BORDER_DP = GLASS_BORDER_DP;

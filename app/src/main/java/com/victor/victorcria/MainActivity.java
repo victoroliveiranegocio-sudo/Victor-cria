@@ -5226,6 +5226,10 @@ public class MainActivity extends Activity {
         ImageView imageView;
         super.onResume();
         applySystemBars();
+        // ☰ sempre presente ao voltar ao app
+        if (this.root != null) {
+            this.root.post(() -> GlassNavBar.sync(this));
+        }
         if (this.socialWebOpen && this.socialWebView != null) {
             try { this.socialWebView.onResume(); } catch (Exception ignored) { }
         }

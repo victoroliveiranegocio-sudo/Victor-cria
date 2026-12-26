@@ -38,12 +38,12 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.gridTarget(0, 11, 3, 100f, 0f, 100f, 100f) == 1, "uma coluna p/ direita = +1");
         ok(MenuNavigation.gridTarget(5, 11, 3, -500f, -500f, 100f, 100f) == 0, "preso no inicio");
         // janela suspensa menor sobre a tela viva, rolavel
-        ok(MenuNavigation.sheetHeightDp(800) == 496,
-                "janela suspensa ocupa 62% da altura");
-        ok(MenuNavigation.sheetHeightDp(0) == 520,
+        ok(MenuNavigation.sheetHeightDp(800) == 448,
+                "janela suspensa ocupa 56% da altura");
+        ok(MenuNavigation.sheetHeightDp(0) == 448,
                 "janela padrao sem medida");
-        ok(MenuNavigation.functionCellHeightDp() == 88,
-                "tile menor de funcao 3x3 com icone+rotulo");
+        ok(MenuNavigation.functionCellHeightDp() == 76,
+                "tile menor de funcao 2x2 com icone+rotulo");
         ok(Design.SHEET_MARGIN_DP >= 12
                 && Design.SHEET_BOTTOM_DP >= 14,
                 "margens em volta da janela suspensa");

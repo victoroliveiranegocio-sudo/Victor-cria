@@ -193,16 +193,16 @@ final class MenuNavigation {
         return 1;
     }
 
-    /** Altura da janela suspensa de funções 3x3: painel
+    /** Altura da janela suspensa de funções 2x2: painel
      *  menor sobre a tela viva (exemplos do Victor), grade
      *  rolável até o fim das funções. */
     static int sheetHeightDp(int screenHeightDp) {
-        if (screenHeightDp <= 0) return 520;
+        if (screenHeightDp <= 0) return 448;
         return Math.round(screenHeightDp
                 * Design.SHEET_HEIGHT_FRACTION);
     }
 
-    /** Altura da célula da grade 3x3 (tile menor). */
+    /** Altura da célula da grade 2x2 (tile menor). */
     static int functionCellHeightDp() {
         return Design.FUNCTION_CELL_DP;
     }

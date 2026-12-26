@@ -685,6 +685,7 @@ final class ViewerController {
                                 | android.view.Gravity.END);
         dotsLp.setMargins(0, 0, host.dp(14), host.dp(14));
         dots.setLayoutParams(dotsLp);
+        dots.setElevation(host.dp(20));
         dots.setOnClickListener(view -> {
             if (MenuChromePolicy.dotsAction(open)
                     == MenuChromePolicy.DOTS_IMAGE) {

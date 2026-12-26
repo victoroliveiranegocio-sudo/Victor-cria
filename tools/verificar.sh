@@ -652,8 +652,8 @@ must "submenu so funcoes da aba" "contextualActions(host)" MainMenuViews.java
 must "folha submenu altura regra pura" "sheetHeightDp(screenHDp)" MainMenuViews.java
 check "sem popup quadrado submenu" "popupSquareSideDp" MainMenuViews.java
 check "popup sem largura antiga" "submenuWidthDp" MainMenuViews.java
-must "folha grade 3x3 rolavel" "addGrid3x3" MainMenuViews.java
-check "sem grade 2x2" "addGrid2x2" MainMenuViews.java
+must "folha grade 2x2 rolavel" "addGrid2x2" MainMenuViews.java
+check "sem grade 3x3 funcoes" "addGrid3x3" MainMenuViews.java
 must "folha titulo e fechar" "sheetHeader" MainMenuViews.java
 check "popup sem altura alta antiga" "submenuMaxHeightDp" MainMenuViews.java
 must "popup mantem abas do app" "Abas do app" MainMenuViews.java
@@ -1018,7 +1018,7 @@ must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" Spl
 must "folha regra pura" "sheetHeightDp" MenuNavigation.java
 check "sem popup quadrado regra" "popupSquareSideDp" MenuNavigation.java
 must "janela suspensa fracao design" "SHEET_HEIGHT_FRACTION" MenuNavigation.java
-must "celula grade 3x3 regra pura" "functionCellHeightDp" MenuNavigation.java
+must "celula grade 2x2 regra pura" "functionCellHeightDp" MenuNavigation.java
 check "popup sem altura 92 antiga" "0.92f" MenuNavigation.java
 check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
 check "popup sem mescla de cantos" "backgroundBlendColors" UiChrome.java
@@ -1311,7 +1311,7 @@ check "popup sem tinta do fundo" "lightenPopup(backgroundTint" UiChrome.java
 must "folha borda clara vidro" "borda clara fina" UiChrome.java
 check "popup sem stroke contorno" "strokePx" UiChrome.java
 check "painel abas sem 90 antigo" "screenWDp2 \* 0.90f" MainMenuViews.java
-must "painel abas folha 3 colunas" "addGrid3x3" MainMenuViews.java
+must "painel abas folha 3 colunas" "addGridTabs" MainMenuViews.java
 check "sem painel quadrado" "drawerSide" MainMenuViews.java
 check "painel submenu sem 88 antigo" "screenHDp \* 0.88f" MainMenuViews.java
 must "loja previa no cartao aplica direto" "previewCard" ThemeStore.java
@@ -1430,8 +1430,8 @@ must "veu imagem fundo legivel" "themePhotoBlur <= 0 ? 120 : 96" UiChrome.java
 check "sem veu splash" "SPLASH_VEIL" FrostedGlass.java
 must "texto negro claro" "#05070A" Ui.java
 must "texto branco escuro" "INK_DARK = Color.parseColor(\"#FFFFFF\")" Ui.java
-# folha 3x3 deslizavel + vidro (3.48.0)
-must "dialogo opcoes grade 3x3" "itemsGridView" UiChrome.java
+# folha 2x2 deslizavel + vidro (3.48.5)
+must "dialogo opcoes grade 2x2" "itemsGridView" UiChrome.java
 must "dialogo opcoes folha de baixo" "applySheetDialogWindow" UiChrome.java
 check "sem janela quadrada dialogo" "applySquareDialogWindow" UiChrome.java
 must "dialogo opcoes marcado folha" "vc-items-grid" UiChrome.java
@@ -1468,8 +1468,9 @@ must "loja tres secoes" "Bases de interface" ThemeStore.java
 must "loja tema de imagem" "Tema de imagem" ThemeStore.java
 must "ajuda temas separados" "uma escolha ativa por vez" TabsController.java
 must "backup whitelist tema_fonte" "tema_fonte" BackupUtil.java
-must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.62f" Design.java
-must "tile menor" "FUNCTION_CELL_DP = 88" Design.java
+must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.56f" Design.java
+must "tile menor 2x2" "FUNCTION_CELL_DP = 76" Design.java
+must "grade funcoes 2 colunas" "FUNCTION_GRID_COLUMNS = 2" Design.java
 must "painel suspenso margens" "floatingSheetLp" MainMenuViews.java
 check "sem folha gigante 82" "0.82f" MenuNavigation.java
 check "sem celula gigante 112 menu" "cellH = 112" MainMenuViews.java
@@ -1488,6 +1489,23 @@ must "icone acima do nome menu abas" "applyAppIconAboveLabel" MainMenuViews.java
 check "sem shape ressuscitado" "SHAPE_CURRENT" Appearance.java
 check "sem glass_mode ressuscitado" "glassMode" Appearance.java
 check "sem backdrop procedural ressuscitado" "BACKDROP_SPHERES" Appearance.java
+# 3.48.5: download sites inteiro, menu sempre presente, 2x2
+must "site botao download coleta" "dl.setOnClickListener(v -> collectImagesFromPage(host))" SocialBrowser.java
+must "site ponte coleta registrada" "addJavascriptInterface(new ImageCollectorBridge(host), \"VictorCriaImages\")" SocialBrowser.java
+must "coleta abre grade download" "showWebImagePicker" ImageCollectorBridge.java
+must "grade baixa selecionadas" "pickerDownload" SocialBrowser.java
+must "download salva na pasta" "downloadWebImages" ImportController.java
+must "menu site acima mascote" "menu.setElevation(host.dp(20))" SocialBrowser.java
+must "download site acima mascote" "dl.setElevation(host.dp(20))" SocialBrowser.java
+must "stripes acima mascote miniplayer" "stripes.setElevation(host.dp(20))" GlassNavBar.java
+must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
+must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
+must "funcoes grade 2x2" "addGrid2x2(host, listBox, actionButtons, cellH)" MainMenuViews.java
+must "escolha grade 2x2" "addGrid2x2(host, listBox, optionButtons, cellH)" MainMenuViews.java
+must "dialogo grade 2 colunas" "i += Design.FUNCTION_GRID_COLUMNS" UiChrome.java
+must "abas grade aprovada 3 colunas" "addGridTabs" MainMenuViews.java
+must "painel abas ultima fileira sem recorte" "grid.setPadding(0, 0, 0, host.dp(12))" SplashScreen.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
+

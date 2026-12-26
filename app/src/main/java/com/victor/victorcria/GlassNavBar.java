@@ -7,7 +7,7 @@ import android.widget.FrameLayout;
 
 /** ☰ inferior direito em TODAS as abas e telas (visualizador,
  *  leitor, lixeira, pasta aberta, prancheta, tela cheia):
- *  abre a folha deslizável de vidro 3x3 com as funções da
+ *  abre a folha deslizável de vidro 2x2 com as funções da
  *  tela. Só some na tela inicial (rodapé próprio), com a
  *  folha aberta e dentro de site (lá o ☰ empilha sobre o ⬇). */
 final class GlassNavBar {
@@ -70,7 +70,7 @@ final class GlassNavBar {
         if (stripes != null && stripes.getParent() == host.root) {
             host.root.removeView(stripes);
         }
-        // ☰ canto inferior direito: abre a folha 3x3 da
+        // ☰ canto inferior direito: abre a folha 2x2 da
         // aba em uso, tile elegante de vidro
         stripes = host.bigButton("☰", false);
         stripes.setTag("vc-stripes");
@@ -83,7 +83,10 @@ final class GlassNavBar {
                         host.dp(64),
                         Gravity.BOTTOM | Gravity.END);
         lp.setMargins(0, 0, host.dp(12), host.dp(12));
-        stripes.setElevation(host.dp(4));
+        // elevação acima de mascote (12), mini player (10) e
+        // retrato de transição (8): nada cobre o ☰ em uso;
+        // abaixo do overlay do menu (24) e da splash (32)
+        stripes.setElevation(host.dp(20));
         host.root.addView(stripes, lp);
     }
 }
