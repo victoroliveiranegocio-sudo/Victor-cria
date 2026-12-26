@@ -66,9 +66,7 @@ final class TabPreviewContent {
             case MainActivity.TAB_HISTORY:
                 return s.socialLinks.size() + " sites salvos";
             case MainActivity.TAB_THEME_STORE:
-                return "Temas, ícones, fontes e "
-                        + MenuChromePolicy.menuStyleName(
-                                Appearance.menuStyle);
+                return "Temas, ícones e fontes";
             case MainActivity.TAB_BACKUP:
                 return "Backup completo e Drive";
             case MainActivity.TAB_HELP:
@@ -322,8 +320,9 @@ final class TabPreviewContent {
             java.util.List<String[]> items) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(1);
-        int[] dots = {Ui.ACCENT, Ui.ACCENT_COMP,
-                Ui.ACCENT_PARTNER, Ui.ACCENT_PARTNER_COMP};
+        // pontos nas cores vivas das paletas aprovadas
+        int[] dots = {0xFF7B1FE0, 0xFFE20C75,
+                0xFFFF7A59, 0xFFF26D0D};
         int n = Math.max(1, Math.min(5, items.size()));
         for (int i = 0; i < n; i++) {
             String[] it = items.isEmpty()
@@ -491,13 +490,18 @@ final class TabPreviewContent {
             case MainActivity.TAB_THEME_STORE: {
                 LinearLayout box = new LinearLayout(host);
                 box.setOrientation(1);
-                int n = Math.min(4, Appearance.PRESETS.length);
-                for (int i = 0; i < n; i++) {
-                    Appearance.Preset p = Appearance.PRESETS[i];
+                // previa da loja: as 4 paletas aprovadas do pacote
+                String[][] palettes = {
+                        {"Ultravioleta", "#2A0A5E", "#7B1FE0", "#F92EDC"},
+                        {"Rosa Incandescente", "#3D0A2E", "#E20C75", "#F74D97"},
+                        {"Coral Ameixa", "#2E0A1E", "#B81F4D", "#FF7A59"},
+                        {"Sol Laranja", "#331A00", "#F26D0D", "#FFC93C"}};
+                for (int i = 0; i < palettes.length; i++) {
+                    String[] p = palettes[i];
                     LinearLayout strip = new LinearLayout(host);
                     strip.setOrientation(0);
                     strip.setGravity(Gravity.CENTER_VERTICAL);
-                    String[] cols = {p.bg, p.surface, p.accent};
+                    String[] cols = {p[1], p[2], p[3]};
                     for (String col : cols) {
                         View sw = new View(host);
                         try { sw.setBackgroundColor(Color.parseColor(col)); } catch (Exception e) { sw.setBackgroundColor(Ui.ACCENT); }
@@ -506,7 +510,7 @@ final class TabPreviewContent {
                                         0, host.dp(44), 1f);
                         strip.addView(sw, slp);
                     }
-                    TextView t = host.text(p.name, 15f,
+                    TextView t = host.text(p[0], 15f,
                             Ui.TEXT, true);
                     t.setPadding(host.dp(12), 0, 0, 0);
                     strip.addView(t,
