@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 3.49.4
+- Mesclagem dos tons dos botões homogênea em todo o
+  app: corpo, glow da base e brilho do topo em rampa
+  vertical suave pela altura toda, sem faixa horizontal
+  de corte no meio dos botões largos.
+
 ## 3.49.3
 - Deslize entre imagens sem vazamento da vizinha: a imagem
   que entra não encolhe nem esmaece mais em nenhuma

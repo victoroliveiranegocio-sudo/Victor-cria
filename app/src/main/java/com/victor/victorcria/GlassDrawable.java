@@ -166,6 +166,34 @@ final class GlassDrawable extends Drawable {
         return path;
     }
 
+    /** Mesclagem homogênea dos tons (pedido do Victor
+     *  2026-12-26, print do Perfil): rampa vertical em
+     *  muitos degraus com curva suave (smoothstep) entre
+     *  duas cores/alfa — sem faixa horizontal de corte no
+     *  meio do botão, sem variação lateral. Vale p/ corpo,
+     *  glow da base e brilho do topo, em todo o app. */
+    private static LinearGradient smoothVertical(float h,
+            int topColor, int bottomColor) {
+        int steps = 9;
+        int[] colors = new int[steps];
+        float[] pos = new float[steps];
+        for (int i = 0; i < steps; i++) {
+            float t = i / (float) (steps - 1);
+            float eased = t * t * (3f - 2f * t);
+            pos[i] = t;
+            // alfa também interpola (blend comum o descarta)
+            int a = Math.round(android.graphics.Color
+                    .alpha(topColor) * (1f - eased)
+                    + android.graphics.Color.alpha(bottomColor)
+                    * eased);
+            colors[i] = ColorUtil.withAlpha(
+                    ColorUtil.blend(topColor, bottomColor, eased),
+                    a);
+        }
+        return new LinearGradient(0, 0, 0, h, colors, pos,
+                Shader.TileMode.CLAMP);
+    }
+
     private void drawContent(Canvas canvas, int w, int h, float r) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (mode == SCREEN) {
@@ -262,11 +290,9 @@ final class GlassDrawable extends Drawable {
         int bodyAlpha = mode == TILE || mode == PURE_TILE
                 ? Math.min(alphaScale, Ui.LIGHT ? 205 : 190)
                 : alphaScale;
-        paint.setShader(new LinearGradient(0, 0, w * 0.35f, h,
-                new int[]{ColorUtil.withAlpha(top, bodyAlpha),
-                        ColorUtil.withAlpha(base, bodyAlpha),
-                        ColorUtil.withAlpha(bottom, bodyAlpha)},
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        paint.setShader(smoothVertical(h,
+                ColorUtil.withAlpha(top, bodyAlpha),
+                ColorUtil.withAlpha(bottom, bodyAlpha)));
         canvas.drawPath(shape, paint);
         paint.setShader(null);
         if (pure) {
@@ -285,26 +311,25 @@ final class GlassDrawable extends Drawable {
         int glowInside = Ui.LIGHT ? 0xFFFFEFD8 : Ui.GRADIENT_B;
         canvas.save();
         canvas.clipPath(shape);
-        paint.setShader(new RadialGradient(w * 0.5f, h * 1.08f,
-                Math.max(w, h) * 0.85f,
-                new int[]{ColorUtil.withAlpha(glowInside,
-                                selected ? 76 : 44),
-                        ColorUtil.withAlpha(glowInside, 0)},
-                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        // glow da base em rampa vertical homogênea pela
+        // altura toda (o radial dimensionado pela largura
+        // inundava botão largo e encontrava o brilho do
+        // topo numa faixa reta no meio)
+        paint.setShader(smoothVertical(h,
+                ColorUtil.withAlpha(glowInside, 0),
+                ColorUtil.withAlpha(glowInside,
+                        selected ? 64 : 36)));
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
-        // brilho superior sutil do vidro; na janela inteira
-        // ele desce suave pela altura toda, sem virar faixa
-        // vazada sobrepondo na extremidade de cima
-        float shineH = mode == SHEET ? h : h * 0.42f;
+        // brilho superior sutil descendo suave pela altura
+        // toda, sem terminar em faixa no meio do botão
         int shineA = mode == SHEET
                 ? (Ui.LIGHT ? 55 : 34)
-                : (Ui.LIGHT ? 90 : 52);
-        paint.setShader(new LinearGradient(0, 0, 0, shineH,
-                new int[]{ColorUtil.withAlpha(0xFFFFFFFF, shineA),
-                        ColorUtil.withAlpha(0xFFFFFFFF, 0)},
-                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, w, shineH, paint);
+                : (Ui.LIGHT ? 72 : 42);
+        paint.setShader(smoothVertical(h,
+                ColorUtil.withAlpha(0xFFFFFFFF, shineA),
+                ColorUtil.withAlpha(0xFFFFFFFF, 0)));
+        canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
         canvas.restore();
         if (mode == TILE || mode == PURE_TILE) return; // tile sem listra
@@ -367,40 +392,37 @@ final class GlassDrawable extends Drawable {
         }
         int bodyAlpha = Math.round(
                 (light ? 238 : 246) * alphaF);
-        paint.setShader(new LinearGradient(0, 0, w * 0.3f, h,
-                new int[]{ColorUtil.withAlpha(top, bodyAlpha),
-                        ColorUtil.withAlpha(bottom, bodyAlpha)},
-                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        paint.setShader(smoothVertical(h,
+                ColorUtil.withAlpha(top, bodyAlpha),
+                ColorUtil.withAlpha(bottom, bodyAlpha)));
         canvas.drawPath(shape, paint);
         paint.setShader(null);
         canvas.save();
         canvas.clipPath(shape);
         // brilho da cor do ícone subindo pela base (neon aceso
         // na base; vidro claro só um sopro)
-        paint.setShader(new RadialGradient(w * 0.5f, h * 1.12f,
-                Math.max(w, h) * 0.92f,
-                new int[]{ColorUtil.withAlpha(glow,
-                                Math.round((pastel
-                                        ? (selected ? 70 : 44)
-                                        : light ? (selected ? 92 : 62)
-                                        : (selected ? 190 : 150))
-                                        * alphaF)),
-                        ColorUtil.withAlpha(glow, 0)},
-                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        // brilho da cor subindo pela base em rampa vertical
+        // homogênea (sem radial pela largura: era ele que
+        // pintava a metade de baixo de outro tom, com faixa
+        // reta no meio dos botões largos do Perfil)
+        paint.setShader(smoothVertical(h,
+                ColorUtil.withAlpha(glow, 0),
+                ColorUtil.withAlpha(glow,
+                        Math.round((pastel
+                                ? (selected ? 56 : 34)
+                                : light ? (selected ? 72 : 46)
+                                : (selected ? 128 : 96))
+                                * alphaF))));
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
-        // brilho de bolha no topo: elipse clara dissolvendo
-        paint.setShader(new RadialGradient(w * 0.5f, h * 0.02f,
-                Math.max(w, h) * 0.72f,
-                new int[]{ColorUtil.withAlpha(0xFFFFFFFF,
-                                Math.round((light ? 175 : 64)
-                                        * alphaF)),
-                        ColorUtil.withAlpha(0xFFFFFFFF, 0)},
-                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.save();
-        canvas.scale(1f, 0.55f, w * 0.5f, 0f);
+        // brilho de bolha no topo dissolvendo pela altura
+        // toda, na mesma rampa suave — sem encontro de
+        // camadas no meio do botão
+        paint.setShader(smoothVertical(h,
+                ColorUtil.withAlpha(0xFFFFFFFF,
+                        Math.round((light ? 120 : 44) * alphaF)),
+                ColorUtil.withAlpha(0xFFFFFFFF, 0)));
         canvas.drawRect(0, 0, w, h, paint);
-        canvas.restore();
         paint.setShader(null);
         canvas.restore();
         // borda fina de vidro: clara no vidro claro, da cor do

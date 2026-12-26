@@ -1572,6 +1572,9 @@ if [ -f app/src/main/assets/tema-claro/fundo-claro-01.b64 ] && [ -f app/src/main
 must "sem retangulo externo botao" "NENHUMA forma quadrada fora do botão" GlassDrawable.java
 must "glow dentro da forma" "glow dentro da forma, recortado nela" GlassDrawable.java
 must "contorno arredondado vidro" "getOutline" GlassDrawable.java
+must "botoes tons homogeneos" "smoothVertical" GlassDrawable.java
+check "sem faixa meio botao radial largura" "Math.max(w, h) * 0.92f" GlassDrawable.java
+check "sem brilho cortado meio botao" "h * 0.42f" GlassDrawable.java
 must "ripple recortado forma botao" "rippleMask" UiChrome.java
 if [ "$(grep -c rippleMask $SRC/UiChrome.java)" -ge 6 ]; then echo "ok: ripple mascarado nas 5 fabricas"; else echo "FALHOU: ripple sem mascara"; FAIL=1; fi
 # 3.49.3: deslize imagem colado opaco + velocidades na loja
