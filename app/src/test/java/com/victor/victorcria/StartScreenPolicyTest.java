@@ -82,19 +82,31 @@ public final class StartScreenPolicyTest {
                 "backup com painel aberto vira submenus");
         ok(StartScreenPolicy.clampTab(11, 12, 6) == 11, "aba valida");
         ok(StartScreenPolicy.clampTab(99, 12, 6) == 6, "aba invalida cai no perfil");
-        // celula do painel cabe inteira: grade 3 colunas,
-        // 4 fileiras + respiros dentro do painel
-        for (int screen : new int[]{720, 800, 820, 900}) {
+        // grade de abas distribuida (3.48.4): celula sem o
+        // teto de 92dp + respiro uniforme ocupam o painel
+        // inteiro, sem vazio embaixo nem cortar a ultima
+        for (int screen : new int[]{720, 800, 820, 873, 900}) {
             for (boolean chip : new boolean[]{false, true}) {
                 int cell = StartScreenPolicy.panelCellHeightDp(
-                        screen, 4, chip, 70);
+                        screen, 4, chip, 115, 392);
+                int gap = StartScreenPolicy.panelRowGapDp(
+                        screen, 4, chip, 115, 392);
                 int total = 24 + 54 + 76 + (chip ? 56 : 0)
-                        + 4 * cell + 3 * 10;
-                ok(total <= Math.round(screen * 0.93f) + 6,
+                        + 4 * cell + 3 * gap;
+                int panel = Math.round(screen * 0.93f);
+                ok(total <= panel + 6,
                         "grade cabe no painel em " + screen + "dp");
-                ok(cell >= 68, "celula com altura de verdade");
+                ok(total >= panel - 24,
+                        "grade distribui sem vazio em " + screen + "dp");
+                ok(cell > 92, "celula sem teto antigo de 92dp");
+                ok(gap >= StartScreenPolicy.PANEL_ROW_GAP_MIN_DP
+                        && gap <= StartScreenPolicy.PANEL_ROW_GAP_MAX_DP,
+                        "respiro uniforme entre fileiras");
             }
         }
+        ok(StartScreenPolicy.panelTileDp(115, 392) >= 52
+                && StartScreenPolicy.panelTileDp(115, 392) <= 72,
+                "tile pequeno elegante do icone");
         // rodape grande, Menu maior que Loja/Backup
         ok(StartScreenPolicy.footerIconDp(true)
                 > StartScreenPolicy.footerIconDp(false),

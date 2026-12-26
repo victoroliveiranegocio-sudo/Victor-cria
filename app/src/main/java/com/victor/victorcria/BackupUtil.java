@@ -787,9 +787,10 @@ public class BackupUtil {
                     && (key.endsWith("_x") || key.endsWith("_y"))) return "f";
         } else if ("victorcria_aparencia".equals(file)) {
             // ui_modo/tema_victor_gradiente: dimensão atual;
-            // chaves antigas (glass_mode/shape/folder/transition/
-            // backdrop/splash_clock/preset*) restauradas são
-            // aceitas e ignoradas na leitura (migração segura)
+            // folder/transition restauradas na 3.48.4 fazem
+            // round-trip no backup; chaves antigas restantes
+            // (glass_mode/shape/backdrop/splash_clock/preset*)
+            // são aceitas e ignoradas na leitura
             if (key.equals("ui_modo") || key.equals("tema_fonte")
                     || key.equals("tema_victor_gradiente")
                     || key.equals("icon") || key.equals("font")

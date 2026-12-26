@@ -123,7 +123,10 @@ must "borda de vidro acao 1dp" "ACTION_BORDER_DP = GLASS_BORDER_DP" Design.java
 must "fabrica botao grande tile" "actionButtonBg(host, 0, 18, z)" UiChrome.java
 must "fabrica chip tile" "actionButtonBg(host, 0, 20, z)" UiChrome.java
 must "dialogo botao tile" "b.setBackground(actionButtonBg(host, 0, 20, positive))" UiChrome.java
-must "botao de acao icone e nome no tile" "borda clara fina, sombra suave" UiChrome.java
+must "botao de acao icone e nome no tile" "sem listra de borda, sombra difusa" UiChrome.java
+must "tile sem listra de borda" "tile sem listra de borda" GlassDrawable.java
+must "tile branco quente por baixo" "0xFFFFEFD8" GlassDrawable.java
+must "tile sombra difusa camadas" "sombra difusa embaixo" GlassDrawable.java
 must "sem botao solto, tile elegante" "LOOSE_ACTION_BUTTON = false" Design.java
 check "acao sem superficie atras" "return roundedBg(host, fill" UiChrome.java
 check "manual sem caixa de destaque" "actionButtonBg(z2 ? Ui.SELECT" BoardViews.java
@@ -494,9 +497,13 @@ must "menu rodape versao nomeada" "versão " MainMenuViews.java
 must "animacoes velocidade 1x" "SPEED = 1.0f" Motion.java
 check "animacoes sem velocidade 0.80" "SPEED = 0.80" Motion.java
 check "animacoes sem velocidade 0.50" "SPEED = 0.50" Motion.java
-check "sem transicoes na loja" "Subir suave" ThemeStore.java
-check "sem dimensao transicao" "TRANS_EXPAND" Appearance.java
-must "transicao unica deslize fade" "deslize+fade" Motion.java
+must "transicoes restauradas na loja" "Subir suave" ThemeStore.java
+must "dimensao transicao restaurada" "TRANS_EXPAND" Appearance.java
+must "transicao atual deslize fade" "deslize+fade" Motion.java
+must "estilo pastas na loja" "Panorâmicas (fotos dentro)" ThemeStore.java
+must "estilo pastas nas funcoes" "Estilo das pastas" MainMenuViews.java
+must "chave folder volta a valer" "getInt(\"folder\"" Appearance.java
+must "chave transition volta a valer" "getInt(\"transition\"" Appearance.java
 must "atualizacao pop-up interno" "maybeShowUpdatePopup" UpdateUtil.java
 must "atualizacao em uso periodica" "updateTicker" MainActivity.java
 must "download atualizacao sem navegador" "DownloadManager" UpdateUtil.java
@@ -599,11 +606,15 @@ if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java |
 must "curvas unicas de movimento" "MotionCurves" Motion.java
 must "pose das transicoes numa tabela so" "float.. pose" Motion.java
 must "deslize de imagens na mesma tabela" "float.. swipeStyle" Motion.java
-check "sem transicao diagonal na loja" "Deslize diagonal" ThemeStore.java
-check "sem virar pagina na loja" "Virar página" ThemeStore.java
-check "sem assentar na loja" "Assentar suave" ThemeStore.java
-check "sem iris na loja" "Íris" ThemeStore.java
-check "sem teto de transicao" "TRANS_MAX" Appearance.java
+must "transicao diagonal na loja" "Deslize diagonal" ThemeStore.java
+must "virar pagina na loja" "Virar página" ThemeStore.java
+must "assentar na loja" "Assentar suave" ThemeStore.java
+must "iris na loja" "Íris" ThemeStore.java
+must "teto de transicao 12" "TRANS_MAX = TRANS_IRIS" Appearance.java
+must "pose recebe transicao" "pose(int transition" Motion.java
+must "caso 0 alfa 3483" "soft ? 0.92f : 0.85f" Motion.java
+must "caso 0 tx 3483" "soft ? 14f : 18f" Motion.java
+must "sem animacao respeitado" "TRANS_NONE" TransitionAnim.java
 check "sem transicao em pacote" "transition" ThemePack.java
 must "splash a 1x" "TransitionAnim.applyExit(host, splash" SplashScreen.java
 must "visualizador abre a 1x" "Motion.duration(Motion.TAB_BASE_MS)" ViewerAnimation.java
@@ -771,8 +782,9 @@ must "pagina do menu na transicao escolhida" "TransitionAnim.applyEnter(host, li
 must "secao da loja na transicao escolhida" "TransitionAnim.applyEnter(host, box" ThemeStore.java
 must "popup na transicao escolhida" "TransitionAnim.applyEnter(host, view, 1, true)" UiChrome.java
 must "dialogo estilo por transicao" "dialogAnimationStyle" UiChrome.java
-must "dialogo transicao unica" "VcDialogTrans0" UiChrome.java
-check "sem dialogo iris" "VcDialogTrans12" UiChrome.java
+must "dialogo transicao atual" "VcDialogTrans0" UiChrome.java
+must "dialogo iris restaurado" "VcDialogTrans12" UiChrome.java
+if [ -e app/src/main/res/anim/vc_trans_12_enter.xml ] && [ -e app/src/main/res/anim/vc_trans_1_exit.xml ] && [ ! -e app/src/main/res/anim/vc_trans_4_enter.xml ]; then echo "ok: xml vc_trans restaurados sem o 4"; else echo "FALHOU: xml vc_trans"; FAIL=1; fi
 must "render anima toda troca de contexto" "currentTransitionKey" MainActivity.java
 must "render sem excluir menu da transicao" "com o menu fechando (mesmo relógio" MainActivity.java
 check "menu sem suprimir pose da aba" "suppressNextTransition = true" MainMenuViews.java
@@ -1461,6 +1473,21 @@ must "tile menor" "FUNCTION_CELL_DP = 88" Design.java
 must "painel suspenso margens" "floatingSheetLp" MainMenuViews.java
 check "sem folha gigante 82" "0.82f" MenuNavigation.java
 check "sem celula gigante 112 menu" "cellH = 112" MainMenuViews.java
+# restauradas 3.48.4: pastas/transicoes/grade distribuida
+must "panorama 4 miniaturas" "holder.extra1}" FolderAdapter.java
+must "panorama faixa" "folderPanorama() ? 0.36f" FolderAdapter.java
+must "panorama uma coluna" "folderPanorama()) return 1" MainActivity.java
+must "panorama alfa real continuo" "stopAlphas" GradientImageView.java
+must "raio por estilo pasta" "folderRadiusDp" FolderAdapter.java
+must "backup round-trip folder" "key.equals(\"folder\")" BackupUtil.java
+must "backup round-trip transition" "key.equals(\"transition\")" BackupUtil.java
+must "grade abas distribuida" "panelRowGapDp" SplashScreen.java
+must "grade abas sem teto 92" "PANEL_CELL_MAX_DP = 136" StartScreenPolicy.java
+must "tile pequeno grade abas" "panelTileDp" SplashScreen.java
+must "icone acima do nome menu abas" "applyAppIconAboveLabel" MainMenuViews.java
+check "sem shape ressuscitado" "SHAPE_CURRENT" Appearance.java
+check "sem glass_mode ressuscitado" "glassMode" Appearance.java
+check "sem backdrop procedural ressuscitado" "BACKDROP_SPHERES" Appearance.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

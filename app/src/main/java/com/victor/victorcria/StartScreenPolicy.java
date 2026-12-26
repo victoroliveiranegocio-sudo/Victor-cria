@@ -129,11 +129,30 @@ final class StartScreenPolicy {
                 * WAVE_EDGE_ALPHA_FRACTION);
     }
 
-    /** Altura de cada celula da grade do painel, em dp: todas as
-     *  fileiras cabem no painel sem rolar nem cortar a ultima
-     *  (o rotulo de duas linhas, ex. "Historico de links", tem
-     *  altura de verdade). Teto para nao esticar em tela alta;
-     *  piso para paisagem/tela baixa rolar com celula legivel. */
+    /** Grade de abas DISTRIBUÍDA pelo painel (3.48.4, print
+     *  dele: 12 abas espremidas na metade de cima, vazio em
+     * baixo e Menu perdido): a célula não tem mais o teto de
+     *  92dp que encolhia a grade — célula e respiro uniforme
+     *  entre fileiras dividem a altura real do painel até
+     *  perto do rodapé, em qualquer tela. Tela baixa/paisagem
+     *  mantém o piso legível e a grade rola. */
+    static final int PANEL_CELL_MAX_DP = 136;
+    static final int PANEL_ROW_GAP_MAX_DP = 34;
+    static final int PANEL_ROW_GAP_MIN_DP = 12;
+
+    private static int panelAvailableDp(int screenHeightDp, int rows,
+                                        boolean reorderChip) {
+        int panelDp = Math.round(screenHeightDp * PANEL_FRACTION);
+        // topo 24 + titulo/dica ~54 + respiro do rodape 76
+        int reserved = 24 + 54 + 76 + (reorderChip ? 56 : 0);
+        return Math.max(0, panelDp - reserved);
+    }
+
+    /** Altura de cada celula da grade do painel, em dp: todas
+     *  as fileiras + respiros uniformes ocupam o painel sem
+     *  vazio embaixo nem cortar a ultima fileira (o rotulo de
+     *  duas linhas, ex. "Historico de links", tem altura de
+     *  verdade). Piso para paisagem/tela baixa rolar. */
     static int panelCellHeightDp(int screenHeightDp, int rows,
                                  boolean reorderChip) {
         return panelCellHeightDp(screenHeightDp, rows, reorderChip,
@@ -143,16 +162,16 @@ final class StartScreenPolicy {
     /** Celula do painel com o ajuste de tamanho das abas: no
      *  teto do slider o icone selecionado e grande e a celula
      *  cresce com ele (a grade rola) — nunca corta o glifo nem
-     *  sobrepoe o rotulo. No padrao, cabe inteiro sem rolar. */
+     *  sobrepoe o rotulo. No padrao, distribui e cabe inteiro. */
     static int panelCellHeightDp(int screenHeightDp, int rows,
                                  boolean reorderChip, int tabPercent) {
         return panelCellHeightDp(screenHeightDp, rows, reorderChip,
                 tabPercent, 360);
     }
 
-    /** Icone mostrado na celula do painel (meia tela): limita
-     *  a largura real da celula com respiro — no teto do
-     *  slider ele nao vaza para a celula vizinha. */
+    /** Icone mostrado na celula do painel: limita a largura
+     *  real da celula com respiro — no teto do slider ele nao
+     *  vaza para a celula vizinha. */
     static int panelIconDp(int tabPercent, int screenWidthDp) {
         int cellW = Math.max(72, screenWidthDp / 3 - 24);
         return IconFitPolicy.fitDp(
@@ -160,25 +179,51 @@ final class StartScreenPolicy {
                 cellW, Integer.MAX_VALUE / 2, 8);
     }
 
+    /** Tile pequeno elegante do ícone dentro do card da aba. */
+    static int panelTileDp(int tabPercent, int screenWidthDp) {
+        int cellW = Math.max(72, screenWidthDp / 3 - 24);
+        int scaled = Math.round(62f * VisualTuning
+                .clampIconPercent(tabPercent)
+                / VisualTuning.ICON_DEFAULT_PERCENT);
+        return Math.max(52, Math.min(cellW - 20, scaled));
+    }
+
     static int panelCellHeightDp(int screenHeightDp, int rows,
                                  boolean reorderChip, int tabPercent,
                                  int screenWidthDp) {
-        if (rows <= 0) return 84;
-        int panelDp = Math.round(screenHeightDp * PANEL_FRACTION);
-        // topo 24 + titulo/dica ~54 + respiro do rodape 76
-        int reserved = 24 + 54 + 76 + (reorderChip ? 56 : 0);
-        int gaps = (rows - 1) * 10;
-        int cell = (panelDp - reserved - gaps) / rows;
-        int fit = Math.max(68, Math.min(92, cell));
-        int icon = panelIconDp(tabPercent, screenWidthDp);
-        int cellW = Math.max(72, screenWidthDp / 3 - 24);
-        // rotulo ao lado se couber; senao embaixo, e a celula
-        // cresce com os dois (a grade rola) sem sobrepor
-        boolean labelBelow = icon + Design.ICON_TEXT_GAP_DP + 64
-                > cellW - 16;
-        int needed = IconFitPolicy.cellHeightFor(icon, 8,
-                labelBelow, 40);
-        return Math.max(fit, needed);
+        if (rows <= 0) return 96;
+        int available = panelAvailableDp(screenHeightDp, rows,
+                reorderChip);
+        int gaps = Math.max(0, rows - 1);
+        int cell = (available - gaps * 18) / rows;
+        cell = Math.max(76, Math.min(PANEL_CELL_MAX_DP, cell));
+        // sobra depois do respiro máximo volta p/ a célula:
+        // a grade encosta no rodapé, sem vazio embaixo
+        int leftover = available - rows * cell
+                - gaps * PANEL_ROW_GAP_MAX_DP;
+        if (leftover > 0) cell += leftover / rows;
+        // conteúdo real no teto do slider: tile + nome; no
+        // padrão quem manda é a distribuição (tela baixa
+        // encolhe o tile dentro da célula, sem estourar)
+        int needed = tabPercent > VisualTuning.ICON_DEFAULT_PERCENT
+                ? panelTileDp(tabPercent, screenWidthDp) + 54 : 0;
+        return Math.max(cell, needed);
+    }
+
+    /** Respiro uniforme entre fileiras da grade de abas: o
+     *  que sobra do painel depois das células, igual entre
+     *  todas as fileiras (nunca um vazio só embaixo). */
+    static int panelRowGapDp(int screenHeightDp, int rows,
+                             boolean reorderChip, int tabPercent,
+                             int screenWidthDp) {
+        if (rows <= 1) return 0;
+        int available = panelAvailableDp(screenHeightDp, rows,
+                reorderChip);
+        int cell = panelCellHeightDp(screenHeightDp, rows,
+                reorderChip, tabPercent, screenWidthDp);
+        int gap = (available - rows * cell) / (rows - 1);
+        return Math.max(PANEL_ROW_GAP_MIN_DP,
+                Math.min(PANEL_ROW_GAP_MAX_DP, gap));
     }
 
     /** Rodape da tela inicial: botoes grandes, o do centro

@@ -190,7 +190,8 @@ final class MainMenuViews {
         top.overlay.setOnTouchListener((v, e) -> true);
         long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS);
         android.view.animation.Interpolator curve =
-                MotionCurves.forKind(Math.round(Motion.pose(-1, false, false)
+                MotionCurves.forKind(Math.round(Motion.pose(
+                        Appearance.transition, -1, false, false)
                         [Motion.POSE_CURVE]));
         MenuFrame below = host.menuFrames.size() > 1
                 ? host.menuFrames.get(host.menuFrames.size() - 2) : null;
@@ -794,6 +795,13 @@ final class MainMenuViews {
                             host.sortMode = mode; host.store.folderSortMode = mode;
                             host.store.save(); host.render();
                         }));
+                a.add(MenuAction.choice("🗂️  Estilo das pastas",
+                        new String[]{"Atual arredondada", "Quadradas",
+                                "Redondas", "Panorâmicas (fotos dentro)"},
+                        Appearance.folder, style -> {
+                            Appearance.setFolder(host, style);
+                            host.render();
+                        }));
                 a.add(new MenuAction("↕  Reorganizar pastas", host.reorderFoldersMode, () -> {
                     if (host.reorderFoldersMode) host.finishReorder(); else host.enterFolderReorder();
                 }));
@@ -1372,7 +1380,13 @@ final class MainMenuViews {
                     final int myPos = pos;
                     boolean current = host.tab == tabIndex && host.currentTopic == null
                             && !host.trashOpen && !host.socialWebOpen;
-                    Button item = menuGridButton(host, names[tabIndex], current, 72);
+                    Button item = menuGridButton(host, names[tabIndex], current, 104);
+                    // ícone acima do nome, alinhado igual em
+                    // todos os cards da grade de abas
+                    UiChrome.applyAppIconAboveLabel(host, item,
+                            names[tabIndex],
+                            Design.iconBaseDp(true, false, current));
+                    item.setMaxLines(3);
                     item.setOnClickListener(v ->
                             closeMainMenuAnimated(host, () -> goTab(host, tabIndex)));
                     // alça de 3 tracinhos no canto: segurar por
@@ -1540,7 +1554,7 @@ final class MainMenuViews {
                     buttons.add(cell);
                     pageRefs.add(new MenuRef(item, current, false));
                 }
-                addGrid.accept(buttons, 72);
+                addGrid.accept(buttons, 104);
             }
             // troca de página do menu na transição escolhida,
             // no sentido do caminho, a 1x, sem bloquear o

@@ -793,11 +793,28 @@ final class SplashScreen {
                 for (int i = 0; i < 3; i++) {
                     UiChrome.applyAppIconRaw(host, footerBtn[i],
                             icons[i],
-                            StartScreenPolicy.footerIconDp(i == 1),
+                            open && i == 1 ? 54
+                                    : StartScreenPolicy
+                                            .footerIconDp(i == 1),
                             Ui.BG);
                     footerBtn[i].setBackground(UiChrome.iconOnlyBg());
                     footerBtn[i].setContentDescription(labels[i]);
                     footerLabel[i].setText(labels[i]);
+                    if (i == 1) {
+                        // painel aberto: Menu integrado ao fim
+                        // da grade distribuída, menor que no
+                        // hero — não fica perdido no vazio
+                        LinearLayout.LayoutParams blp =
+                                (LinearLayout.LayoutParams)
+                                        footerBtn[i].getLayoutParams();
+                        blp.width = host.dp(open ? 92
+                                : StartScreenPolicy
+                                        .footerButtonWidthDp(true));
+                        blp.height = host.dp(open ? 80
+                                : StartScreenPolicy
+                                        .footerButtonHeightDp(true));
+                        footerBtn[i].setLayoutParams(blp);
+                    }
                     int vis = open && i != 1
                             ? View.INVISIBLE : View.VISIBLE;
                     footerBtn[i].setVisibility(vis);
@@ -828,26 +845,72 @@ final class SplashScreen {
                 int cellDp = StartScreenPolicy.panelCellHeightDp(
                         screenHDp, rows, hub,
                         Appearance.tabIconPercent, screenWDp);
+                int rowGapDp = StartScreenPolicy.panelRowGapDp(
+                        screenHDp, rows, hub,
+                        Appearance.tabIconPercent, screenWDp);
+                int tileDp = Math.min(StartScreenPolicy.panelTileDp(
+                        Appearance.tabIconPercent, screenWDp),
+                        Math.max(44, cellDp - 54));
                 for (int i = 0; i < order.size(); i += 3) {
                     LinearLayout row = new LinearLayout(host);
                     row.setOrientation(0);
                     LinearLayout.LayoutParams rowLp =
                             new LinearLayout.LayoutParams(-1, -2);
-                    rowLp.bottomMargin = host.dp(10);
+                    // respiro uniforme entre fileiras: a grade
+                    // distribui pelo painel, sem vazio embaixo
+                    rowLp.bottomMargin = host.dp(
+                            i + 3 < order.size() ? rowGapDp : 0);
                     row.setLayoutParams(rowLp);
                     for (int j = i; j < Math.min(i + 3, order.size()); j++) {
                         final int tab = order.get(j);
                         boolean sel = tab == selected[0];
-                        Button item = host.bigButton(
-                                (sel ? "✓ " : "") + TAB_NAMES[tab], sel);
+                        // card igual em todas as abas: tile
+                        // pequeno de vidro (sombrinha/glow da
+                        // fábrica única) com o ícone centrado e
+                        // o nome centrado embaixo, em 2 linhas
+                        // fixas — ícone/nome alinhados igual,
+                        // sem texto quebrado ao lado do glifo
+                        LinearLayout item = new LinearLayout(host);
+                        item.setOrientation(1);
+                        item.setGravity(Gravity.CENTER);
                         item.setBackground(UiChrome.iconTileBg(
                                 Design.TILE_RADIUS_DP, sel));
-                        item.setGravity(Gravity.CENTER);
-                        item.setTextSize(14.0f);
-                        item.setMaxLines(2);
-                        item.setPadding(host.dp(10), host.dp(6),
-                                host.dp(10), host.dp(6));
-                        item.setMinHeight(host.dp(cellDp));
+                        item.setElevation(host.dp(2));
+                        item.setPadding(host.dp(6), host.dp(8),
+                                host.dp(6), host.dp(8));
+                        item.setClickable(true);
+                        item.setFocusable(true);
+                        Button iconBtn = host.bigButton(
+                                TAB_NAMES[tab], sel);
+                        UiChrome.applyAppIconOnlyRaw(host, iconBtn,
+                                TAB_NAMES[tab],
+                                Math.max(28, tileDp - 18), 0);
+                        iconBtn.setBackground(UiChrome.iconTileBg(
+                                Design.RADIUS_M, sel));
+                        iconBtn.setElevation(host.dp(2));
+                        iconBtn.setClickable(false);
+                        iconBtn.setFocusable(false);
+                        LinearLayout.LayoutParams tileLp =
+                                new LinearLayout.LayoutParams(
+                                        host.dp(tileDp),
+                                        host.dp(tileDp));
+                        tileLp.gravity = Gravity.CENTER_HORIZONTAL;
+                        item.addView(iconBtn, tileLp);
+                        TextView label = host.text(
+                                (sel ? "✓ " : "")
+                                        + AppIcons.clean(TAB_NAMES[tab]),
+                                13.5f, sel ? Ui.ACCENT : Ui.TEXT, sel);
+                        label.setGravity(Gravity.CENTER);
+                        label.setTextAlignment(
+                                View.TEXT_ALIGNMENT_CENTER);
+                        label.setLines(2);
+                        label.setMaxLines(2);
+                        label.setEllipsize(
+                                android.text.TextUtils.TruncateAt.END);
+                        LinearLayout.LayoutParams labelLp =
+                                new LinearLayout.LayoutParams(-1, -2);
+                        labelLp.topMargin = host.dp(6);
+                        item.addView(label, labelLp);
                         item.setContentDescription(
                                 AppIcons.clean(TAB_NAMES[tab])
                                         + (sel ? ", selecionada" : ""));

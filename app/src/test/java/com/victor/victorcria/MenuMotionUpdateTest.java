@@ -112,7 +112,7 @@ public final class MenuMotionUpdateTest {
         ok(Motion.ease(Motion.CURVE_OUT, 0.25f) < 0.45f,
                 "entrada ainda mais sem arrancada");
         for (int dir = -1; dir <= 1; dir += 2) {
-            float[] pose = Motion.pose(dir, false, false);
+            float[] pose = Motion.pose(0, dir, false, false);
             ok(pose[Motion.POSE_ALPHA] >= 0.68f,
                     "pose sutil: alfa perto do repouso");
             ok(Math.abs(pose[Motion.POSE_TX_DP]) <= 18f
@@ -125,9 +125,9 @@ public final class MenuMotionUpdateTest {
                 "saida acelera (atrasa no comeco)");
         ok(Motion.delay(200L) == 200L, "atraso tambem a 1x");
 
-        // pose unica deslize+fade: ida/retorno/soft/heavy
+        // transicao atual (0) deslize+fade: ida/retorno/soft/heavy
         for (int rep = 0; rep < 1; rep++) {
-            float[] heavy = Motion.pose(1, false, true);
+            float[] heavy = Motion.pose(0, 1, false, true);
             ok(heavy[Motion.POSE_ALPHA] == 1f
                     && heavy[Motion.POSE_TX_DP] == 0f
                     && heavy[Motion.POSE_TY_DP] == 0f
@@ -135,8 +135,8 @@ public final class MenuMotionUpdateTest {
                     && heavy[Motion.POSE_ROT_Y] == 0f
                     && heavy[Motion.POSE_DURATION_BASE] == 0f,
                     "site/PDF sem transform em toda transicao");
-            float[] ida = Motion.pose(1, false, false);
-            float[] volta = Motion.pose(-1, false, false);
+            float[] ida = Motion.pose(0, 1, false, false);
+            float[] volta = Motion.pose(0, -1, false, false);
             ok(ida[Motion.POSE_ALPHA] > 0f && ida[Motion.POSE_ALPHA] <= 1f,
                     "alpha valido");
             ok(ida[Motion.POSE_SCALE] > 0.8f && ida[Motion.POSE_SCALE] <= 1f,
@@ -146,20 +146,20 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
             ok(Math.signum(ida[Motion.POSE_TX_DP])
                     == -Math.signum(volta[Motion.POSE_TX_DP])
                     || ida[Motion.POSE_TX_DP] == 0f, "ida/volta espelhadas");
-            float[] soft = Motion.pose(1, true, false);
+            float[] soft = Motion.pose(0, 1, true, false);
             ok(soft[Motion.POSE_DURATION_BASE]
                     <= ida[Motion.POSE_DURATION_BASE], "retorno suave nao demora mais");
             // deslize de imagens na mesma transicao
-            float[] rest = Motion.swipeStyle(0f);
+            float[] rest = Motion.swipeStyle(0, 0f);
             ok(rest[0] == 1f && rest[1] == 1f && rest[2] == 0f,
                     "deslize em repouso e identidade");
-            float[] out = Motion.swipeStyle(1f);
+            float[] out = Motion.swipeStyle(0, 1f);
             ok(out[0] == 1f && out[1] == 1f && out[2] == 0f,
                     "saida opaca sem encolher sobre a vizinha");
         }
-        ok(Motion.pose(1, false, false)[Motion.POSE_ROT_Y] == 0f,
+        ok(Motion.pose(0, 1, false, false)[Motion.POSE_ROT_Y] == 0f,
                 "deslize+fade sem giro");
-        ok(Motion.pose(1, false, false)[Motion.POSE_TX_DP] != 0f,
+        ok(Motion.pose(0, 1, false, false)[Motion.POSE_TX_DP] != 0f,
                 "deslize horizontal curto");
 
         // tela de carregamento do download: progresso, tamanho, erro
@@ -276,10 +276,10 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
         ok(MenuNavigation.REVEAL_AFTER_MS == 0L,
                 "troca de tela embaixo do menu opaco, sem atraso");
         for (int rep = 0; rep < 1; rep++) {
-            ok(Motion.pose(1, false, false)[Motion.POSE_DURATION_BASE]
+            ok(Motion.pose(0, 1, false, false)[Motion.POSE_DURATION_BASE]
                     == Motion.TAB_BASE_MS,
                     "pose da aba na duracao unica da troca");
-            ok(Motion.pose(-1, true, false)[Motion.POSE_DURATION_BASE]
+            ok(Motion.pose(0, -1, true, false)[Motion.POSE_DURATION_BASE]
                     <= Motion.TAB_BASE_MS,
                     "retorno suave nao passa do relogio unico");
         }
@@ -315,12 +315,13 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
         ok(UpdateCheckPolicy.compareVersions("3.22", "3.22.0") == 0,
                 "versao curta igual a longa zerada");
 
-        // transicao unica deslize+fade em todos os caminhos:
-        // nenhuma pose nasce identidade, em ida, volta, neutro
-        // e retorno suave
+        // transicoes restauradas 0..12 (3.48.4): nenhuma pose
+        // nasce identidade (exceto sem animacao/heavy), em ida,
+        // volta, neutro e retorno suave; caso 0 mantem os
+        // valores da 3.48.3 (alfa .92/.85, tx 14/18dp)
         for (int dir = -1; dir <= 1; dir++) {
             for (boolean soft : new boolean[]{false, true}) {
-                float[] pose = Motion.pose(dir, soft, false);
+                float[] pose = Motion.pose(0, dir, soft, false);
                 ok(pose[Motion.POSE_DURATION_BASE] > 0f,
                         "deslize+fade anima em todo caminho");
                 ok(pose[Motion.POSE_ALPHA] < 1f
@@ -328,22 +329,22 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
                         "pose nunca nasce identidade");
             }
         }
-        float[] in0 = Motion.incomingSwipeStyle(0f, 1);
-        float[] in1 = Motion.incomingSwipeStyle(1f, 1);
+        float[] in0 = Motion.incomingSwipeStyle(0, 0f, 1);
+        float[] in1 = Motion.incomingSwipeStyle(0, 1f, 1);
         ok(in1[0] == 1f && in1[1] == 1f && in1[2] == 0f
                 && in1[4] == 0f, "entrada assenta em identidade");
         ok(in0[3] == 0.7f && in0[0] < 1f, "deslize+fade curto, sem largura inteira");
         float prevAlpha = -1f;
         for (int i = 0; i <= 10; i++) {
-            float[] in = Motion.incomingSwipeStyle(i / 10f, -1);
+            float[] in = Motion.incomingSwipeStyle(0, i / 10f, -1);
             ok(in[0] >= prevAlpha - 0.0001f,
                     "alpha da entrada monotonico");
             prevAlpha = in[0];
         }
-        float[] outEnd = Motion.swipeStyle(1f);
+        float[] outEnd = Motion.swipeStyle(0, 1f);
         ok(outEnd[0] == 1f && outEnd[1] == 1f && outEnd[2] == 0f,
                 "saida identidade");
-        float[] outMid = Motion.swipeStyle(0.5f);
+        float[] outMid = Motion.swipeStyle(0, 0.5f);
         ok(outMid[0] == 1f && outMid[1] == 1f && outMid[2] == 0f,
                 "meio do deslize sem encolher");
         ok(MenuNavigation.OPEN_BASE_MS == Motion.TAB_BASE_MS
@@ -351,6 +352,55 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
                 "abrir/fechar menu e assentar aba um relogio so");
         ok(MenuNavigation.PAGE_BASE_MS == Motion.TAB_SOFT_BASE_MS,
                 "pagina do menu no retorno suave");
+
+        float[] atual = Motion.pose(0, 1, false, false);
+        ok(atual[Motion.POSE_ALPHA] == 0.85f
+                && atual[Motion.POSE_TX_DP] == 18f,
+                "caso 0 mantem alfa/tx da 3.48.3");
+        float[] atualSoft = Motion.pose(0, -1, true, false);
+        ok(atualSoft[Motion.POSE_ALPHA] == 0.92f
+                && atualSoft[Motion.POSE_TX_DP] == -14f,
+                "caso 0 soft mantem alfa/tx da 3.48.3");
+        for (int trans = 0; trans <= 12; trans++) {
+            for (int dir = -1; dir <= 1; dir++) {
+                for (boolean soft : new boolean[]{false, true}) {
+                    float[] pose = Motion.pose(trans, dir, soft, false);
+                    if (trans == 4) {
+                        ok(pose[Motion.POSE_DURATION_BASE] == 0f
+                                && pose[Motion.POSE_ALPHA] == 1f,
+                                "sem animacao nasce identidade");
+                    } else {
+                        ok(pose[Motion.POSE_DURATION_BASE] > 0f,
+                                "transicao " + trans + " anima");
+                        ok(pose[Motion.POSE_ALPHA] < 1f
+                                || pose[Motion.POSE_TX_DP] != 0f
+                                || pose[Motion.POSE_TY_DP] != 0f
+                                || pose[Motion.POSE_SCALE] != 1f
+                                || pose[Motion.POSE_ROT_Y] != 0f,
+                                "transicao " + trans
+                                        + " nao nasce identidade");
+                    }
+                    float[] heavy = Motion.pose(trans, dir, soft, true);
+                    ok(heavy[Motion.POSE_DURATION_BASE] == 0f
+                            && heavy[Motion.POSE_ALPHA] == 1f,
+                            "heavy identidade em toda transicao");
+                }
+            }
+            float[] inEnd = Motion.incomingSwipeStyle(trans, 1f, 1);
+            ok(inEnd[0] == 1f && inEnd[1] == 1f && inEnd[2] == 0f
+                    && inEnd[4] == 0f,
+                    "entrada assenta identidade transicao " + trans);
+            float[] outStyle = Motion.swipeStyle(trans, 0.5f);
+            ok(outStyle[0] == 1f && outStyle[1] == 1f
+                    && outStyle[2] == 0f,
+                    "saida opaca transicao " + trans);
+        }
+        ok(Motion.pose(10, 1, false, false)[Motion.POSE_ROT_Y] != 0f,
+                "virar pagina gira em Y");
+        ok(Motion.pose(11, 1, false, false)[Motion.POSE_CURVE]
+                == Motion.CURVE_OVERSHOOT, "assentar usa overshoot");
+        ok(Motion.pose(9, 1, false, false)[Motion.POSE_TY_DP] > 0f,
+                "diagonal desloca em Y");
 
         System.out.println("MenuMotionUpdateTest: " + checks + " checagens ok");
     }

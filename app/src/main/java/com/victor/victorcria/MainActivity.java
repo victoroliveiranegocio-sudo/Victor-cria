@@ -581,7 +581,8 @@ public class MainActivity extends Activity {
      *  pose espelhada sobre a nova, revelando-a sincronizada. */
     private void animateContentTransition(int direction, boolean heavySurface, boolean soft) {
         if (this.contentFrame == null) return;
-        if (animationsReduced()) {
+        if (Appearance.transition == Appearance.TRANS_NONE
+                || animationsReduced()) {
             this.contentFrame.animate().cancel();
             clearTransitionSnapshot();
             resetContentTransform();
@@ -589,7 +590,7 @@ public class MainActivity extends Activity {
             return;
         }
         final int seq = ++this.transitionSeq;
-        float[] pose = Motion.pose(direction, soft, false);
+        float[] pose = Motion.pose(Appearance.transition, direction, soft, false);
         if (pose[Motion.POSE_DURATION_BASE] <= 0f) {
             clearTransitionSnapshot();
             resetContentTransform();
@@ -606,7 +607,7 @@ public class MainActivity extends Activity {
         // quadro fantasma parado nem corte seco
         if (this.transitionSnapshot != null) {
             ImageView shot = this.transitionSnapshot;
-            float[] exitPose = Motion.pose(
+            float[] exitPose = Motion.pose(Appearance.transition,
                     -direction, soft, false);
             shot.setCameraDistance(dp(900));
             shot.animate().cancel();
@@ -1230,6 +1231,7 @@ public class MainActivity extends Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public int folderColumns() {
+        if (Appearance.folderPanorama()) return 1;
         return adaptiveColumns(2, 230, TAB_LESSONS);
     }
 
@@ -2048,6 +2050,7 @@ public class MainActivity extends Activity {
         boolean willAnimate = this.lastTransitionKey != null
                 && !currentTransitionKey().equals(this.lastTransitionKey)
                 && !this.suppressNextTransition
+                && Appearance.transition != Appearance.TRANS_NONE
                 && !animationsReduced();
         if (willAnimate) captureTransitionSnapshot();
         renderNow();
@@ -2384,6 +2387,7 @@ public class MainActivity extends Activity {
                 + "," + Appearance.iconStyle + ":"
                 + Appearance.installedIconPackId + ","
                 + Appearance.font + ":" + Appearance.installedFontId + ","
+                + Appearance.folder + ","
                 + Appearance.backdropBlurLevel
                 + "," + Appearance.tabIconPercent
                 + "|" + Ui.BG + "," + Ui.SURFACE + "," + Ui.SURFACE_ALT

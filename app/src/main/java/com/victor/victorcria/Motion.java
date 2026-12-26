@@ -119,17 +119,87 @@ final class Motion {
     static final int POSE_DURATION_BASE = 5;
     static final int POSE_CURVE = 6;
 
-    /** Pose de onde a tela nova nasce: transição ÚNICA do app,
-     *  deslize curto + fade leve (as outras 12 saíram na
-     *  3.48.0). direction -1/0/1; soft = retorno suave;
-     *  heavy = site/PDF, pose identidade sem animação. */
-    static float[] pose(int direction, boolean soft, boolean heavy) {
+    /** Pose de onde a tela nova nasce e assenta até o repouso.
+     *  transition usa os valores de Appearance.TRANS_* (0..12);
+     *  direction -1/0/1 (retorno/neutro/ida); soft = retorno suave
+     *  (mesma tela voltando, gesto menor); heavy = site/PDF, que
+     *  nunca recebe alpha/escala/rotação (tremulava e mexia na
+     *  página congelada) — pose identidade, sem animação. */
+    static float[] pose(int transition, int direction,
+                        boolean soft, boolean heavy) {
         float[] p = {1f, 0f, 0f, 1f, 0f, 0f, CURVE_OUT};
-        if (heavy) return p;
+        if (heavy || transition == 4) return p; // TRANS_NONE
         int dir = direction < 0 ? -1 : direction > 0 ? 1 : 0;
         p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
-        p[POSE_ALPHA] = soft ? 0.92f : 0.85f;
-        p[POSE_TX_DP] = (dir == 0 ? 1 : dir) * (soft ? 14f : 18f);
+        switch (transition) {
+            case 1: // fade
+                p[POSE_ALPHA] = soft ? 0.88f : 0.76f;
+                break;
+            case 2: // deslize
+                p[POSE_TX_DP] = (dir == 0 ? 1 : dir)
+                        * (soft ? 12f : 18f);
+                p[POSE_ALPHA] = soft ? 0.99f : 0.98f;
+                break;
+            case 3: // zoom
+                p[POSE_ALPHA] = soft ? 0.94f : 0.88f;
+                p[POSE_SCALE] = soft ? 0.997f : 0.994f;
+                break;
+            case 5: // subir suave
+                p[POSE_ALPHA] = soft ? 0.90f : 0.82f;
+                p[POSE_TY_DP] = soft ? 7f : 14f;
+                break;
+            case 6: // deslize vertical
+                p[POSE_TY_DP] = dir == 0 ? (soft ? 12f : 20f)
+                        : dir * (soft ? 12f : 20f);
+                p[POSE_ALPHA] = soft ? 0.94f : 0.88f;
+                break;
+            case 7: // expandir do centro
+                p[POSE_ALPHA] = soft ? 0.93f : 0.86f;
+                p[POSE_SCALE] = soft ? 0.99f : 0.975f;
+                break;
+            case 8: // esmaecer cruzado
+                p[POSE_ALPHA] = soft ? 0.85f : 0.68f;
+                p[POSE_TX_DP] = dir * 5f;
+                break;
+            case 9: // deslize diagonal
+                p[POSE_ALPHA] = soft ? 0.93f : 0.86f;
+                p[POSE_TX_DP] = (dir == 0 ? 1 : dir) * (soft ? 8f : 13f);
+                p[POSE_TY_DP] = (dir == 0 ? 1 : dir)
+                        * (soft ? 5f : 10f);
+                p[POSE_SCALE] = 0.995f;
+                break;
+            case 10: // virar página (rotação Y curta, sem espelhar)
+                p[POSE_ALPHA] = soft ? 0.94f : 0.88f;
+                p[POSE_TX_DP] = dir * 6f;
+                p[POSE_ROT_Y] = (dir == 0 ? -1 : -dir) * (soft ? 2.5f : 4.5f);
+                p[POSE_SCALE] = 0.99f;
+                p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
+                p[POSE_CURVE] = CURVE_STANDARD;
+                break;
+            case 11: // assentar suave (overshoot curto)
+                p[POSE_ALPHA] = soft ? 0.95f : 0.90f;
+                p[POSE_TY_DP] = soft ? 7f : 12f;
+                p[POSE_SCALE] = soft ? 0.995f : 0.99f;
+                p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
+                p[POSE_CURVE] = CURVE_OVERSHOOT;
+                break;
+            case 12: // íris (expande de um ponto calmo)
+                p[POSE_ALPHA] = soft ? 0.85f : 0.70f;
+                p[POSE_SCALE] = soft ? 0.975f : 0.95f;
+                p[POSE_DURATION_BASE] = soft ? TAB_SOFT_BASE_MS : TAB_BASE_MS;
+                break;
+            default: // 0 atual (deslize+fade): valores da
+                // 3.48.3, mantidos ao restaurar as outras
+                p[POSE_ALPHA] = soft ? 0.92f : 0.85f;
+                p[POSE_TX_DP] = (dir == 0 ? 1 : dir)
+                        * (soft ? 14f : 18f);
+                break;
+        }
+        if (p[POSE_ALPHA] == 1f && p[POSE_TX_DP] == 0f
+                && p[POSE_TY_DP] == 0f && p[POSE_SCALE] == 1f
+                && p[POSE_ROT_Y] == 0f) {
+            p[POSE_DURATION_BASE] = 0f;
+        }
         return p;
     }
 
@@ -142,33 +212,81 @@ final class Motion {
      *  na vizinha. A transicao escolhida continua valendo em
      *  telas/menus/dialogos e na entrada sozinha sem previa
      *  pronta (incomingSwipeStyle). */
-    static float[] swipeStyle(float p) {
-        return swipeStyleInto(p, new float[3]);
+    static float[] swipeStyle(int transition, float p) {
+        return swipeStyleInto(transition, p, new float[3]);
     }
 
     /** Mesmo estilo sem alocar: o deslize chama isto a cada
      *  evento do dedo/quadro e array novo por quadro virava
      *  coleta de lixo no meio do gesto. */
-    static float[] swipeStyleInto(float p, float[] out) {
+    static float[] swipeStyleInto(int transition, float p, float[] out) {
         out[0] = 1f; out[1] = 1f; out[2] = 0f;
         return out;
     }
 
-    /** Estilo da imagem que ENTRA no deslize (deslize+fade):
-     *  {alpha, escala, tyDp, fração de largura restante,
-     *  rotação Y}; em p=1 é identidade exata. */
-    static float[] incomingSwipeStyle(float p, int direction) {
-        return incomingSwipeStyleInto(p, direction, new float[5]);
+    /** Estilo da imagem que ENTRA no deslize, na mesma transição
+     *  escolhida: devolve {alpha, escala, tyDp, fração de largura
+     *  do deslocamento horizontal restante, rotação Y} para o
+     *  progresso p (0 fora .. 1 assentada). Antes a prévia sempre
+     *  deslizava a largura inteira, fosse qual fosse a transição
+     *  (Fade/Zoom/Íris não se aplicavam à passagem de imagem).
+     *  Em p=1 é identidade exata: a prévia vira a imagem sem
+     *  piscada nem salto. */
+    static float[] incomingSwipeStyle(int transition, float p,
+                                      int direction) {
+        return incomingSwipeStyleInto(transition, p, direction,
+                new float[5]);
     }
 
-    static float[] incomingSwipeStyleInto(float p, int direction,
-                                          float[] out) {
+    /** Mesmo estilo de entrada sem alocar por quadro. */
+    static float[] incomingSwipeStyleInto(int transition, float p,
+                                          int direction, float[] out) {
         float q = Math.max(0f, Math.min(1f, p));
-        out[0] = 0.75f + 0.25f * q;
-        out[1] = 0.995f + 0.005f * q;
-        out[2] = 0f;
-        out[3] = 0.7f * (1f - q);
-        out[4] = 0f;
+        float left = 1f - q;
+        int dir = direction < 0 ? -1 : 1;
+        float alpha;
+        float scale = 1f;
+        float ty = 0f;
+        float fraction = 0f;
+        float rotation = 0f;
+        switch (transition) {
+            case 1: alpha = q; fraction = 0.06f; break;
+            case 2: alpha = 1f; fraction = 1f; break;
+            case 3:
+                alpha = 0.35f + 0.65f * q;
+                scale = 0.94f + 0.06f * q; break;
+            case 5:
+                alpha = 0.4f + 0.6f * q; ty = 28f * left; break;
+            case 6:
+                alpha = 0.6f + 0.4f * q; ty = dir * 60f * left; break;
+            case 7:
+                alpha = 0.35f + 0.65f * q;
+                scale = 0.92f + 0.08f * q; break;
+            case 8:
+                alpha = q; scale = 0.99f + 0.01f * q;
+                fraction = 0.12f; break;
+            case 9:
+                alpha = 0.45f + 0.55f * q;
+                scale = 0.985f + 0.015f * q;
+                ty = dir * 18f * left; fraction = 0.55f; break;
+            case 10:
+                alpha = 0.45f + 0.55f * q;
+                scale = 0.96f + 0.04f * q; fraction = 0.35f;
+                rotation = -dir * 7f * left; break;
+            case 11:
+                alpha = 0.5f + 0.5f * q;
+                scale = 0.97f + 0.03f * q; ty = 14f * left;
+                fraction = 0.25f; break;
+            case 12:
+                alpha = 0.25f + 0.75f * q;
+                scale = 0.88f + 0.12f * q; break;
+            case 4: alpha = 1f; fraction = 1f; break;
+            default:
+                alpha = 0.75f + 0.25f * q;
+                scale = 0.995f + 0.005f * q; fraction = 0.7f; break;
+        }
+        out[0] = alpha; out[1] = scale; out[2] = ty;
+        out[3] = fraction; out[4] = rotation;
         return out;
     }
 }
