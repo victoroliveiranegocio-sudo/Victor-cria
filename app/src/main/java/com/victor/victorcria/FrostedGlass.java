@@ -8,7 +8,19 @@ public final class FrostedGlass {
     private FrostedGlass() { }
 
     /** Alfa do veu tingido no topo do cabecalho (sobre o desfoque). */
-    static final int HEADER_VEIL_ALPHA = 58;
+    static final int HEADER_VEIL_ALPHA = 84;
+
+    /** Alfa da faixa desfocada no topo do cabecalho: NUNCA opaco.
+     *  Opaco (255) ate a zona do titulo virava faixa solida
+     *  cortando a capa/conteudo por cima (print do Perfil na
+     *  3.48.0); com alfa real o conteudo aparece por baixo,
+     *  desfocado e tingido, dissolvendo ate transparente. */
+    static final int HEADER_FROST_ALPHA = 148;
+
+    /** Onde a dissolucao comeca (fracao da altura do cabecalho):
+     *  perto do topo, para o gradiente ser continuo em toda a
+     *  faixa — nao so um rabo curto de fade sob uma faixa solida. */
+    static final float HEADER_FADE_START = 0.12f;
 
     /** Alfa em cada ponto do cabecalho: cheio na zona do titulo,
      *  sumindo em smoothstep ate 0 na borda inferior. */

@@ -317,6 +317,7 @@ final class HeaderScreenLayout extends LinearLayout {
      *  cor do tema e camadas da raiz (menu/splash por cima). */
     private long frostSignatureNow() {
         long sig = getWidth() * 31L + Ui.BG;
+        sig = sig * 31 + backdropHeightPx();
         View scrollable = anyScrollable();
         if (scrollable instanceof GridView) {
             GridView grid = (GridView) scrollable;
@@ -338,7 +339,7 @@ final class HeaderScreenLayout extends LinearLayout {
         // tela retida oculta nao captura faixa: era draw+blur
         // na UI por tela escondida durante a rolagem da visivel
         if (!isShown()) return;
-        if (header == null || headerEmpty || headerCompact
+        if (header == null || headerEmpty
                 || getWidth() <= 0 || header.getMeasuredHeight() <= 0) {
             return;
         }
@@ -360,33 +361,44 @@ final class HeaderScreenLayout extends LinearLayout {
         }
         View root = getRootView();
         Bitmap bmp = BlurUtil.captureBlurredTopStrip(root,
-                header.getMeasuredHeight(), Ui.BG, header);
+                backdropHeightPx(), Ui.BG, header);
         if (bmp == null) return;
         if (frostBmp != null && !frostBmp.isRecycled()) {
             frostBmp.recycle();
         }
         // alfa do fade assado no bitmap pequeno: desenhar o
         // vidro vira um blit so, sem saveLayer+mascara por quadro
-        bakeFrostAlpha(bmp, header.getMeasuredHeight());
+        bakeFrostAlpha(bmp, backdropHeightPx());
         frostBmp = bmp;
         frostSignature = sig;
         frostCapturedAt = now;
     }
 
+    /** Altura da faixa de vidro atras do cabecalho: no completo
+     *  e a altura dele (titulo + zona de dissolucao); no compacto
+     *  (titulo grande das demais abas) estende fadePx abaixo do
+     *  titulo, para o gradiente dissolver sobre o conteudo em
+     *  vez de o titulo flutuar sem faixa nenhuma. */
+    private int backdropHeightPx() {
+        if (header == null) return 0;
+        int h = header.getMeasuredHeight();
+        return headerCompact ? h + fadePx : h;
+    }
+
     private void bakeFrostAlpha(Bitmap bmp, int headerPx) {
         try {
-            float fadeStart = (float) contentZonePx
-                    / Math.max(1, contentZonePx + fadePx);
+            // alfa real continuo: comeca translucido no topo
+            // (conteudo visivel por baixo) e dissolve em
+            // smoothstep ate totalmente transparente na borda —
+            // nada de faixa opaca com rabo curto de fade
             int w = bmp.getWidth(), h = bmp.getHeight();
             int[] px = new int[w * h];
             bmp.getPixels(px, 0, w, 0, 0, w, h);
             for (int y = 0; y < h; y++) {
                 float t = h <= 1 ? 0f : y / (float) (h - 1);
-                int a = t <= fadeStart ? 255
-                        : Math.round(255f * (1f
-                                - (t - fadeStart)
-                                        / Math.max(0.01f, 1f - fadeStart)));
-                if (a >= 255) continue;
+                int a = FrostedGlass.headerAlpha(t,
+                        FrostedGlass.HEADER_FADE_START,
+                        FrostedGlass.HEADER_FROST_ALPHA);
                 for (int x = 0; x < w; x++) {
                     int c = px[y * w + x];
                     px[y * w + x] = (Math.min(
@@ -404,17 +416,16 @@ final class HeaderScreenLayout extends LinearLayout {
         // ordem manual porque o vidro mora entre os dois
         stack.draw(canvas);
         if (header != null && header.getVisibility() != GONE) {
-            if (!headerCompact && !headerEmpty) drawFrost(canvas);
+            if (!headerEmpty) drawFrost(canvas);
             header.draw(canvas);
         }
     }
 
     private void drawFrost(Canvas canvas) {
         int w = getWidth();
-        int h = header.getMeasuredHeight();
+        int h = backdropHeightPx();
         if (w <= 0 || h <= 0) return;
-        float fadeStart = (float) contentZonePx
-                / Math.max(1, contentZonePx + fadePx);
+        float fadeStart = FrostedGlass.HEADER_FADE_START;
         if (frostBmp != null && !frostBmp.isRecycled()) {
             // alfa ja assado na captura: um blit, sem saveLayer
             // nem mascara redesenhados a cada quadro da rolagem

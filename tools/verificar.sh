@@ -1036,6 +1036,9 @@ must "vidro teto assar" "bakeDim" GlassDrawable.java
 must "captura fundo barata" "src.getWidth() / 24" BlurUtil.java
 must "cabecalho captura coalescida" "frostRefreshScheduled" HeaderScreenLayout.java
 must "cabecalho alfa assado" "bakeFrostAlpha" HeaderScreenLayout.java
+must "cabecalho alfa real translucido" "HEADER_FROST_ALPHA" HeaderScreenLayout.java
+must "cabecalho gradiente desde o topo" "HEADER_FADE_START" FrostedGlass.java
+check "cabecalho sem faixa opaca" "t <= fadeStart ? 255" HeaderScreenLayout.java
 check "cabecalho sem saveLayer por quadro" "canvas.saveLayer" HeaderScreenLayout.java
 must "transicao camada hardware" "LAYER_TYPE_HARDWARE" TransitionAnim.java
 must "menu desfoque primeiro quadro" "captureMenuBackdrop(host)" MainMenuViews.java
