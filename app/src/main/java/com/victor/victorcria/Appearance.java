@@ -7,8 +7,10 @@ import android.graphics.Typeface;
 /** Aparência do app: temas separados, uma escolha ativa
  *  (bases / temas do Victor / tema de imagem, ver UiPalette)
  *  + fonte, pacote de ícones, desfoque da imagem de
- *  fundo e tamanho dos ícones. Forma/pastas/transição/estampa/
- *  relógio/preset/cores rápidas foram removidos na 3.48.0:
+ *  fundo, tamanho dos ícones, estilo das pastas e transição
+ *  de telas (estas duas restauradas na 3.48.4 a pedido dele:
+ *  as chaves antigas "folder"/"transition" voltam a valer).
+ *  Forma/estampa/relógio/preset/cores rápidas continuam fora:
  *  chaves antigas salvas/backup são ignoradas na leitura.
  *
  *  Persistido em SharedPreferences própria ("victorcria_aparencia").
@@ -55,6 +57,29 @@ final class Appearance {
     static final int FONT_CAVEAT = 9;     // embutida, manuscrita
     static final int FONT_MAX = FONT_CAVEAT;
 
+    // estilo das pastas (restaurado na 3.48.4; valores antigos)
+    static final int FOLDER_CURRENT = 0;  // atual arredondada
+    static final int FOLDER_SQUARE = 1;   // quadradas
+    static final int FOLDER_ROUND = 2;    // redondas
+    static final int FOLDER_PANORAMA = 3; // panorâmicas: 4 fotos em faixa
+    static final int FOLDER_MAX = FOLDER_PANORAMA;
+
+    // transição de telas (restaurada na 3.48.4; valores antigos)
+    static final int TRANS_CURRENT = 0;   // deslize + fade (atual)
+    static final int TRANS_FADE = 1;
+    static final int TRANS_SLIDE = 2;
+    static final int TRANS_ZOOM = 3;
+    static final int TRANS_NONE = 4;
+    static final int TRANS_RISE = 5;      // subir suave
+    static final int TRANS_VERTICAL = 6;  // deslize vertical
+    static final int TRANS_EXPAND = 7;    // expandir do centro
+    static final int TRANS_CROSS = 8;     // esmaecer cruzado
+    static final int TRANS_DIAGONAL = 9;  // deslize diagonal
+    static final int TRANS_PAGE = 10;     // virar página
+    static final int TRANS_SETTLE = 11;   // assentar suave
+    static final int TRANS_IRIS = 12;     // íris
+    static final int TRANS_MAX = TRANS_IRIS;
+
     /** Arquivo em assets da fonte embutida, ou null se for do sistema. */
     static String embeddedFontAsset(int fontValue) {
         switch (fontValue) {
@@ -68,6 +93,8 @@ final class Appearance {
 
     static int iconStyle = ICON_CURRENT;
     static int font = FONT_SYSTEM;
+    static int folder = FOLDER_CURRENT;
+    static int transition = TRANS_CURRENT;
     // temas separados: UMA fonte ativa por vez
     // (UiPalette.SOURCE_*), sem mesclar
     static int themeSource = UiPalette.SOURCE_BASE;
@@ -116,8 +143,9 @@ final class Appearance {
         try {
             SharedPreferences p = prefs(ctx);
             // migração 3.48.0: sem ui_modo salvo cai no Estilo A,
-            // independente de glass_mode/shape/folder/transition/
-            // backdrop/splash_clock/preset antigos (ignorados)
+            // independente de glass_mode/shape/backdrop/
+            // splash_clock/preset antigos (ignorados);
+            // folder/transition antigos voltam a valer (3.48.4)
             uiMode = UiPalette.clampMode(
                     p.getInt("ui_modo", UiPalette.UI_ESTILO_A));
             victorGradient = VictorGradients.clampIndex(
@@ -131,6 +159,10 @@ final class Appearance {
             }
             iconStyle = ICON_CURRENT; // legado 1..13 migra p/ o único
             font = clamp(p.getInt("font", FONT_SYSTEM), 0, FONT_MAX);
+            folder = clamp(p.getInt("folder", FOLDER_CURRENT),
+                    0, FOLDER_MAX);
+            transition = clamp(p.getInt("transition", TRANS_CURRENT),
+                    0, TRANS_MAX);
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
@@ -162,6 +194,8 @@ final class Appearance {
                     .putInt("tema_victor_gradiente", victorGradient)
                     .putInt("icon", iconStyle)
                     .putInt("font", font)
+                    .putInt("folder", folder)
+                    .putInt("transition", transition)
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
                     .putInt("nav_icon_percent", navIconPercent)
@@ -186,6 +220,35 @@ final class Appearance {
     static int radiusFor(int baseDp) {
         if (baseDp <= 0) return 0;
         return Design.radiusTier(baseDp);
+    }
+
+    /** Raio de canto das capas de pasta por estilo: atual é o
+     *  cartão grande de hoje, quadrada quase reta, redonda bem
+     *  curva e panorâmica no degrau grande. */
+    static int folderRadiusDp() {
+        switch (folder) {
+            case FOLDER_SQUARE: return 6;
+            case FOLDER_ROUND: return 44;
+            case FOLDER_PANORAMA: return Design.RADIUS_L;
+            default: return Design.CARD_LARGE_DP;
+        }
+    }
+
+    static boolean folderPanorama() {
+        return folder == FOLDER_PANORAMA;
+    }
+
+    /** Estilo das pastas: dimensão própria, veste qualquer
+     *  fonte de tema ativa sem mesclar com ela. */
+    static void setFolder(Context ctx, int value) {
+        folder = clamp(value, 0, FOLDER_MAX);
+        save(ctx);
+    }
+
+    /** Transição de telas: dimensão própria, idem. */
+    static void setTransition(Context ctx, int value) {
+        transition = clamp(value, 0, TRANS_MAX);
+        save(ctx);
     }
 
     /** Fonte dos textos principais conforme a dimensão escolhida. */

@@ -13,9 +13,13 @@ import android.graphics.drawable.Drawable;
 
 /** Vidro de verdade (glassmorphism das referências do Victor):
  *  superfície fosca translúcida na escala monocromática da
- *  escolha ativa, borda fina da mesma escala (1dp), brilho
- *  superior sutil, glow na medida por baixo e
- *  sombra macia. Um desenho só p/ tile de ícone, cartão,
+ *  escolha ativa, brilho superior sutil, glow na medida por
+ *  baixo e sombra difusa. O TILE não tem listra de borda
+ *  (pedido dele, 3.48.4): no branco frio, sombra difusa
+ *  suave embaixo + brilho branco quente por baixo do tile;
+ *  nas outras escolhas, sombra/glow na colorimetria ativa,
+ *  também sem contorno riscado. Cartão/folha mantêm a
+ *  borda fina da escala. Um desenho só p/ tile de ícone, cartão,
  *  janela suspensa e fundo de tela (escala da escolha ativa
  *  com glow medido topo/base, sem mesclar fontes).
  *  Assado em bitmap com cache: rolar não redesenha gradiente. */
@@ -135,16 +139,57 @@ final class GlassDrawable extends Drawable {
             paint.setShader(null);
             return;
         }
-        float inset = Math.max(1f, w * 0.012f);
+        // tile reserva respiro em volta p/ sombra difusa e
+        // glow vazarem por baixo sem corte na borda do bake
+        float inset = mode == TILE
+                ? Math.max(2f, Math.min(w, h) * 0.045f)
+                : Math.max(1f, w * 0.012f);
         Path shape = shapePath(w, h, r, inset);
-        // sombra macia por baixo (tile/cartão flutuante)
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(ColorUtil.withAlpha(0xFF000000,
-                Ui.LIGHT ? 36 : 90));
-        canvas.save();
-        canvas.translate(0, Math.max(2f, h * 0.025f));
-        canvas.drawPath(shape, paint);
-        canvas.restore();
+        if (mode == TILE) {
+            // brilho por baixo do tile: no branco frio (claro)
+            // branco quente contido; nas outras escolhas, glow
+            // na colorimetria ativa (GRADIENT_B da fonte)
+            int glowColor = Ui.LIGHT ? 0xFFFFEFD8 : Ui.GRADIENT_B;
+            int glowAlpha = Ui.LIGHT
+                    ? (selected ? 150 : 115)
+                    : (selected ? 72 : 44);
+            paint.setShader(new RadialGradient(w * 0.5f, h * 0.92f,
+                    Math.max(w, h) * 0.72f,
+                    new int[]{ColorUtil.withAlpha(glowColor,
+                                    glowAlpha),
+                            ColorUtil.withAlpha(glowColor, 0)},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, paint);
+            paint.setShader(null);
+            // sombra difusa embaixo: camadas que expandem e
+            // esmaecem (sem borda dura); no claro, cinza-azulado
+            // suave da escala fria, nunca preto chapado
+            int shadowColor = Ui.LIGHT ? 0xFF54657A : 0xFF000000;
+            int layers = 5;
+            for (int i = layers; i >= 1; i--) {
+                float grow = inset * i / layers;
+                float dy = Math.max(1.5f, h * 0.018f) * i / layers
+                        + h * 0.012f;
+                int a = Ui.LIGHT
+                        ? Math.round(30f * (layers - i + 1) / layers)
+                        : Math.round(88f * (layers - i + 1) / layers);
+                paint.setColor(ColorUtil.withAlpha(shadowColor, a));
+                canvas.save();
+                canvas.translate(0, dy);
+                canvas.drawPath(shapePath(w, h, r + grow,
+                        Math.max(0f, inset - grow)), paint);
+                canvas.restore();
+            }
+        } else {
+            // sombra macia por baixo (cartão/folha flutuante)
+            paint.setColor(ColorUtil.withAlpha(0xFF000000,
+                    Ui.LIGHT ? 36 : 90));
+            canvas.save();
+            canvas.translate(0, Math.max(2f, h * 0.025f));
+            canvas.drawPath(shape, paint);
+            canvas.restore();
+        }
         // corpo de vidro fosco: variações monocromáticas da
         // própria base (mais aberto em cima, menos embaixo),
         // sem tinta do gradiente no corpo do cartão/botão
@@ -186,6 +231,7 @@ final class GlassDrawable extends Drawable {
         canvas.drawRect(0, 0, w, h * 0.42f, paint);
         paint.setShader(null);
         canvas.restore();
+        if (mode == TILE) return; // tile sem listra de borda
         // borda fina de vidro da escala da base (1dp no bake);
         // selecionado usa o acento do gradiente, contido
         paint.setStyle(Paint.Style.STROKE);

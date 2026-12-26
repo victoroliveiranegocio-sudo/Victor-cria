@@ -18,8 +18,10 @@ import android.widget.TextView;
  * Loja interna: temas atuando separadamente, uma escolha
  * ativa por vez — Bases de interface, Temas do Victor e
  * Tema de imagem — com prévia ao vivo (aplicar direto, ✓
- * só na escolha ativa), fundo/IA, ícones, fonte e
- * tamanho dos ícones.
+ * só na escolha ativa), fundo/IA, ícones, fonte, estilo
+ * das pastas, transição de telas e tamanho dos ícones.
+ * Pastas/transição são dimensões próprias: vestem a
+ * colorimetria da fonte de tema ativa, sem mesclar fontes.
  * Tudo grátis e dentro do app; fontes são as do sistema Android
  * mais fontes livres embutidas no APK (OFL 1.1, sem rede — ver
  * FONTES-LICENCAS.md).
@@ -32,6 +34,13 @@ final class ThemeStore {
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
+        {"Pastas", "Atual arredondada", "Quadradas", "Redondas",
+                "Panorâmicas (fotos dentro)"},
+        {"Transição de telas", "Atual (deslize + fade)", "Fade",
+                "Deslize", "Zoom", "Sem animação", "Subir suave",
+                "Deslize vertical", "Expandir do centro",
+                "Esmaecer cruzado", "Deslize diagonal",
+                "Virar página", "Assentar suave", "Íris"},
     };
     static final String[] UI_NAMES = {
         "Estilo A", "Branco frio", "Preto AMOLED", "Imagem de fundo"};
@@ -502,9 +511,13 @@ final class ThemeStore {
                     ? (!Appearance.installedIconPackId.isEmpty()
                             ? "pacote de ícones em uso"
                             : DIMENSIONS[d][1])
-                    : (!Appearance.installedFontId.isEmpty()
+                    : d == 1
+                    ? (!Appearance.installedFontId.isEmpty()
                             ? "fonte instalada em uso"
-                            : DIMENSIONS[d][Appearance.font + 1]);
+                            : DIMENSIONS[d][Appearance.font + 1])
+                    : d == 2
+                    ? DIMENSIONS[d][Appearance.folder + 1]
+                    : DIMENSIONS[d][Appearance.transition + 1];
             addSectionButton(host, box, refresh, DIMENSIONS[d][0], summary,
                     "dim-" + d);
         }
@@ -654,6 +667,59 @@ final class ThemeStore {
             box.addView(host.text("Um só estilo embutido, bem desenhado. Pacotes instalados continuam abaixo.",
                     12.0f, Ui.TEXT_DIM, false));
             addInstalledIconPacks(host, box, refresh, dismissDialog);
+            return;
+        }
+        if (d >= 2) {
+            // pastas (2) e transição de telas (3), restauradas:
+            // chips na linguagem de vidro atual, ✓ no ativo,
+            // vale na hora e salva na chave antiga dele
+            if (d == 2) {
+                box.addView(host.text(
+                        "Panorâmicas: 4 fotos em faixa mescladas "
+                                + "por gradiente. Vale em qualquer tema.",
+                        12.0f, Ui.TEXT_DIM, false));
+            } else {
+                box.addView(host.text(
+                        "Vale em trocas de tela/aba, menus e diálogos. "
+                                + "Tocar mostra a transição aqui mesmo.",
+                        12.0f, Ui.TEXT_DIM, false));
+            }
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(1);
+            int current = d == 2 ? Appearance.folder
+                    : Appearance.transition;
+            for (int o = 1; o < DIMENSIONS[d].length; o++) {
+                final int value = o - 1;
+                boolean selected = current == value;
+                Button chip = host.chip(
+                        (selected ? "✓ " : "") + DIMENSIONS[d][o],
+                        selected);
+                chip.setGravity(android.view.Gravity.START
+                        | android.view.Gravity.CENTER_VERTICAL);
+                chip.setPadding(host.dp(Design.PAGE_PAD_DP),
+                        host.dp(10), host.dp(Design.PAGE_PAD_DP),
+                        host.dp(10));
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(-1, -2);
+                lp.topMargin = host.dp(6);
+                chip.setLayoutParams(lp);
+                chip.setOnClickListener(v -> {
+                    if (d == 2) {
+                        if (Appearance.folder == value) return;
+                        Appearance.setFolder(host, value);
+                        host.render();
+                        refresh.run();
+                    } else {
+                        Appearance.setTransition(host, value);
+                        host.render();
+                        refresh.run();
+                        // prévia na hora, na transição escolhida
+                        TransitionAnim.applyEnter(host, box, 1, true);
+                    }
+                });
+                row.addView(chip);
+            }
+            box.addView(row);
             return;
         }
         // fonte: 10 opções (sistema + embutidas) + instaladas

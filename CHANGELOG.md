@@ -1,5 +1,29 @@
 # Histórico de versões
 
+## 3.48.4
+- Estilo das pastas de volta (loja de temas e funções da
+  aba Pastas): atual arredondada, quadradas, redondas e
+  panorâmicas — 4 fotos em faixa mescladas por gradiente
+  com transparência real, sem emenda. A escolha antiga
+  salva volta a valer e entra no backup.
+- Transição de telas de volta (loja de temas): atual
+  (deslize + fade), fade, deslize, zoom, sem animação,
+  subir suave, deslize vertical, expandir do centro,
+  esmaecer cruzado, deslize diagonal, virar página,
+  assentar suave e íris — em trocas de tela/aba, menus,
+  diálogos e passagem de imagem. Escolha antiga salva
+  volta a valer e entra no backup.
+- Tela de abas redistribuída: grade ocupando o painel até
+  perto do rodapé, respiro uniforme entre fileiras, tile
+  pequeno de vidro com ícone e nome alinhados igual em
+  todos os cards e Menu integrado ao fim da grade, sem
+  vazio embaixo. Janela de funções continua suspensa
+  (62%, célula 88dp).
+- Tile sem listra de borda: no branco frio, sombra difusa
+  suave embaixo e brilho branco quente por baixo do tile;
+  nas outras escolhas, sombra/glow na colorimetria ativa,
+  também sem contorno riscado.
+
 ## 3.48.3
 - Temas atuando separadamente, uma escolha ativa por vez,
   sem mesclar: Bases de interface (Estilo A, Branco frio,

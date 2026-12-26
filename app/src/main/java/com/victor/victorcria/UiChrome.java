@@ -100,8 +100,9 @@ final class UiChrome {
 
     /** Tile elegante de vidro do ícone (fábrica única: menu,
      *  submenu, loja, atalhos, flutuantes): base translúcida
-     *  arredondada, sombrinha macia, glow por baixo nos tons
-     *  do gradiente do Victor, borda clara fina — sem tile
+     *  arredondada, sombra difusa embaixo e glow por baixo
+     *  (branco quente no branco frio; colorimetria ativa nas
+     *  outras escolhas), SEM listra de borda — sem tile
      *  quadrado chapado, sem moldura dura. Adapta à UI ativa. */
     static Drawable iconTileBg(int radiusDp, boolean selected) {
         return new RippleDrawable(
@@ -348,6 +349,7 @@ final class UiChrome {
         // uma vez só, sem crescer a cada troca de superfície
         button.setTag(R.id.vc_icon_dp, iconDp);
         button.setTag(R.id.vc_icon_raw, Boolean.FALSE);
+        button.setTag(R.id.vc_icon_above, Boolean.FALSE);
         if (button instanceof VcButton) {
             ((VcButton) button).iconBaseDp = iconDp;
         }
@@ -360,6 +362,7 @@ final class UiChrome {
         button.setTag(R.id.vc_icon_label, label);
         button.setTag(R.id.vc_icon_dp, iconDp);
         button.setTag(R.id.vc_icon_raw, Boolean.TRUE);
+        button.setTag(R.id.vc_icon_above, Boolean.FALSE);
         // tamanho cru já vem na escala própria (rodapé,
         // últimos acessos): o espaçamento não pode reaplicar
         // a escala das abas e misturar os ajustes
@@ -394,6 +397,7 @@ final class UiChrome {
         button.setTag(R.id.vc_icon_label, label);
         button.setTag(R.id.vc_icon_dp, iconDp);
         button.setTag(R.id.vc_icon_raw, Boolean.TRUE);
+        button.setTag(R.id.vc_icon_above, Boolean.FALSE);
         if (button instanceof VcButton) {
             ((VcButton) button).iconBaseDp = 0;
             ((VcButton) button).iconOnlyBtn = true;
@@ -411,6 +415,45 @@ final class UiChrome {
         button.setText(ss);
     }
 
+    /** Ícone centrado ACIMA do nome, igual em todo card da
+     *  grade de abas: o span inline ao lado do texto quebrava
+     *  ("Loja de / temas") e desalinhava ícone/nome entre
+     *  cards conforme o tamanho do nome. */
+    static void applyAppIconAboveLabel(MainActivity host,
+            Button button, String label, int iconDp) {
+        applyAppIconAboveLabel(host, button, label, iconDp, 0);
+    }
+
+    static void applyAppIconAboveLabel(MainActivity host,
+            Button button, String label, int iconDp, int bg) {
+        button.setCompoundDrawables(null, null, null, null);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        button.setTag(R.id.vc_icon_label, label);
+        button.setTag(R.id.vc_icon_dp, iconDp);
+        button.setTag(R.id.vc_icon_raw, Boolean.FALSE);
+        button.setTag(R.id.vc_icon_above, Boolean.TRUE);
+        if (button instanceof VcButton) {
+            ((VcButton) button).iconBaseDp = iconDp;
+        }
+        String clean = AppIcons.clean(label);
+        android.graphics.drawable.Drawable icon = AppIcons.forLabel(
+                label, host.dp(Design.tabIconDp(iconDp,
+                        Appearance.tabIconPercent)), bg);
+        if (icon == null) {
+            button.setText(clean);
+            return;
+        }
+        android.text.SpannableString ss =
+                new android.text.SpannableString("\uFFFC\n" + clean);
+        ss.setSpan(new IconSpan(icon, 0), 0, 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        button.setText(ss);
+        if (host.accessibilityOn()) {
+            button.setContentDescription(clean);
+        }
+    }
+
     /** Reaplica o ícone adaptando a cor a uma nova superfície
      *  (ex.: item de menu translúcido sobre o desfoque). */
     static void refreshIconBg(MainActivity host, Button button, int bg) {
@@ -418,7 +461,11 @@ final class UiChrome {
         Object dp = button.getTag(R.id.vc_icon_dp);
         Object raw = button.getTag(R.id.vc_icon_raw);
         if (label instanceof String && dp instanceof Integer) {
-            if (Boolean.TRUE.equals(raw)) {
+            if (Boolean.TRUE.equals(
+                    button.getTag(R.id.vc_icon_above))) {
+                applyAppIconAboveLabel(host, button,
+                        (String) label, (Integer) dp, bg);
+            } else if (Boolean.TRUE.equals(raw)) {
                 applyAppIconRaw(host, button, (String) label,
                         (Integer) dp, bg);
             } else {
@@ -559,13 +606,13 @@ final class UiChrome {
     }
 
     /** Fundo do botão de ação: tile/cartão de vidro fosco
-     *  translúcido com borda clara fina, sombra suave e glow
+     *  translúcido sem listra de borda, sombra difusa e glow
      *  do gradiente; selecionado tingido pelo acento. */
     static Drawable actionButtonBg(MainActivity host, int fill,
                                    int baseRadiusDp,
                                    boolean selected) {
         // botão de ação sobre tile/cartão de vidro elegante;
-        // selecionado ganha tinta do acento + borda mais viva
+        // selecionado ganha tinta do acento + glow mais vivo
         int radius = Math.max(Design.TILE_RADIUS_DP,
                 Appearance.radiusFor(baseRadiusDp));
         return baseRadiusDp >= 24
@@ -1425,10 +1472,24 @@ final class UiChrome {
         } catch (Exception ignored) { }
     }
 
-    /** Estilo de janela do diálogo: transição única deslize+fade. */
+    /** Estilo de janela do diálogo p/ a transição escolhida
+     *  na loja (vc_trans_* por transição; sem animação = 0). */
     static int dialogAnimationStyle() {
-        // transição única: deslize + fade
-        return R.style.VcDialogTrans0;
+        switch (Appearance.transition) {
+            case 0: return R.style.VcDialogTrans0;
+            case 1: return R.style.VcDialogTrans1;
+            case 2: return R.style.VcDialogTrans2;
+            case 3: return R.style.VcDialogTrans3;
+            case 5: return R.style.VcDialogTrans5;
+            case 6: return R.style.VcDialogTrans6;
+            case 7: return R.style.VcDialogTrans7;
+            case 8: return R.style.VcDialogTrans8;
+            case 9: return R.style.VcDialogTrans9;
+            case 10: return R.style.VcDialogTrans10;
+            case 11: return R.style.VcDialogTrans11;
+            case 12: return R.style.VcDialogTrans12;
+            default: return 0; // sem animação
+        }
     }
 
     static void stylePopup(MainActivity host, AlertDialog dialog) {
