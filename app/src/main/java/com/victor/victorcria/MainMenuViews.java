@@ -281,7 +281,7 @@ final class MainMenuViews {
         // invalidada), o menu nao fica fechando para sempre
         host.mainHandler.postDelayed(() -> {
             if (host.mainMenuClosing && !finishDone[0]) finish.run();
-        }, 1500L);
+        }, Math.max(1500L, dur + 900L));
         if (!TransitionAnim.enabled(host) || top.drawer == null) {
             finish.run();
             if (after != null) after.run();

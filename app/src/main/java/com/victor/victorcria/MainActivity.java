@@ -765,7 +765,7 @@ public class MainActivity extends Activity {
     }
 
     boolean isPatoncio() {
-        return "patoncio".equals(this.store.mascotId);
+        return this.store != null && "patoncio".equals(this.store.mascotId);
     }
 
     String mascotName() {
@@ -5140,8 +5140,10 @@ public class MainActivity extends Activity {
         }
         this.viewerController.shutdownPool();
         this.readerController.shutdownPool();
-        try { this.store.flushSave(); } catch (Exception ignored) { }
-        this.store.shutdown();
+        if (this.store != null) {
+            try { this.store.flushSave(); } catch (Exception ignored) { }
+            try { this.store.shutdown(); } catch (Exception ignored) { }
+        }
         super.onDestroy();
         this.ioPool.shutdownNow();
         this.thumbPool.shutdownNow();

@@ -94,6 +94,8 @@ public final class AppIcons {
         if (label == null) return -1;
         String l = label.toLowerCase(Locale.ROOT);
         // ações específicas antes do emoji genérico
+        if (l.equals("início") || l.equals("inicio")
+                || l.contains("tela inicial")) return HOME;
         if (l.contains("limpar cache")) return SPARKLE;
         if (l.contains("drive") || l.contains("nuvem")) return CLOUD;
         if (l.contains("exportar")) return UPLOAD;
@@ -129,7 +131,13 @@ public final class AppIcons {
         if (l.contains("mesclar") || l.contains("mistura")) return FLASK;
         if (l.contains("perfil") || l.contains("conta")) return PROFILE;
         if (l.contains("ajuda") || l.contains("como usar")) return HELP;
-        if (l.contains("imagem") || l.contains("foto")) return IMAGE;
+        if (l.contains("ícones") || l.contains("icones")) return GRID;
+        if (l.contains("fonte")) return NOTE;
+        if (l.contains("transição") || l.contains("transicao")) return REFRESH;
+        if (l.contains("próxima página") || l.contains("proxima pagina")) return NEXT;
+        if (l.contains("português") || l.contains("portugues")) return GLOBE;
+        if (l.contains("imagem") || l.contains("imagens")
+                || l.contains("foto")) return IMAGE;
         if (l.contains("salvar") || l.contains("guardar")) return CHECK;
         if (l.contains("fechar") || l.contains("cancelar")) return CLOSE;
         if (l.contains("voltar")) return BACK;

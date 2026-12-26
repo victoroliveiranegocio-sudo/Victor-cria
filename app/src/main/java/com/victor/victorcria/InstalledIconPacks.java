@@ -79,11 +79,12 @@ final class InstalledIconPacks {
      *  de legibilidade deles é por matriz, nunca achatando. */
     private static final Set<String> detailCache =
             new java.util.LinkedHashSet<>();
-    /** PNGs do conjunto gerado em uso (chave -> bytes), um
-     *  conjunto por vez: trocar de modo relê o outro asset e
-     *  solta este, sem reter os dois na memória. */
-    private static String generatedSetId;
-    private static Map<String, byte[]> generatedPngs;
+    /** PNGs dos dois conjuntos gerados (id -> chave -> bytes):
+     *  alternar claro/escuro nao relê nem revalida o asset
+     *  inteiro a cada troca (era travamento na troca de modo).
+     *  ~4,6 MB de PNG comprimido; trimCache solta tudo. */
+    private static final Map<String, Map<String, byte[]>>
+            generatedPngsBySet = new HashMap<>();
     private static final Set<String> generatedFailedSets =
             new java.util.LinkedHashSet<>();
 
@@ -143,8 +144,7 @@ final class InstalledIconPacks {
         bitmapCacheBytes = 0;
         avgCache.clear();
         detailCache.clear();
-        generatedSetId = null;
-        generatedPngs = null;
+        generatedPngsBySet.clear();
     }
 
     static void rememberContext(Context ctx) {
@@ -1923,14 +1923,13 @@ final class InstalledIconPacks {
 
     /** PNGs do asset gerado (base64 -> .vcicones validado pelo
      *  manifesto: nome, 76 funcoes do catalogo, so PNG chapado
-     *  192x192 dentro dos tetos). Um conjunto por vez na
-     *  memoria; conjunto ilegivel fica marcado e nao e relido
+     *  192x192 dentro dos tetos). Os dois conjuntos ficam
+     *  em cache; conjunto ilegivel fica marcado e nao e relido
      *  a cada icone. */
     private static Map<String, byte[]> generatedPngsLocked(
             GeneratedIconSets.Set set) {
-        if (set.id.equals(generatedSetId) && generatedPngs != null) {
-            return generatedPngs;
-        }
+        Map<String, byte[]> cached = generatedPngsBySet.get(set.id);
+        if (cached != null) return cached;
         try {
             byte[] zipBytes;
             try (InputStream in = appContext.getAssets()
@@ -2001,15 +2000,11 @@ final class InstalledIconPacks {
                             "gerado sem a funcao " + e.key);
                 }
             }
-            generatedSetId = set.id;
-            generatedPngs = pngs;
+            generatedPngsBySet.put(set.id, pngs);
             return pngs;
         } catch (Exception | OutOfMemoryError e) {
             generatedFailedSets.add(set.id);
-            if (set.id.equals(generatedSetId)) {
-                generatedSetId = null;
-                generatedPngs = null;
-            }
+            generatedPngsBySet.remove(set.id);
             return null;
         }
     }

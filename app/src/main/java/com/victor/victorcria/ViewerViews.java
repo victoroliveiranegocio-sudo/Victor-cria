@@ -2,10 +2,13 @@ package com.victor.victorcria;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.ColorDrawable;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -69,24 +72,85 @@ final class ViewerViews {
         void onSwipePage(int direction);
     }
 
-    /** Fundo opaco da pagina do deslize: o mesmo backdrop
-     *  desfocado + veu da tela, preso a pagina. Sem ele a
-     *  pagina e so o bitmap ajustado (letterbox transparente):
-     *  imagem mais estreita que a tela deixava a vizinha
-     *  aparecer como faixa lateral e um vao de backdrop entre
-     *  as duas (video dele, regressao recorrente). Com a
-     *  pagina opaca de largura total, atual e vizinha sao
-     *  placas coladas borda a borda, 1:1 com o dedo, e a
-     *  vizinha so aparece quando a placa dela entra. */
-    static Drawable pageSlab(Context ctx, Bitmap backdrop) {
-        if (backdrop == null || backdrop.isRecycled()) {
-            return new ColorDrawable(0xFF000000);
+    /** Fundo opaco da pagina do deslize, com o padrao do
+     *  backdrop TRAVADO no espaco da tela. A placa anterior
+     *  carregava o backdrop preso a pagina: ao deslizar, o
+     *  fundo (faixas desfocadas do letterbox) se movia junto
+     *  com a imagem e a costura entre as placas aparecia no
+     *  meio da tela (video dele). Aqui a placa continua opaca
+     *  de largura total (vizinha nao vaza pelo letterbox, sem
+     *  vao entre paginas), mas desenha o backdrop deslocado
+     *  ao contrario da translacao da pagina: o fundo fica
+     *  parado, continuo atraves da costura, identico ao
+     *  backdrop estacionario de tras em qualquer dx. So a
+     *  imagem da pagina se move, 1:1 com o dedo. */
+    static final class PageSlabDrawable extends Drawable {
+        private final Bitmap backdrop;
+        private final Paint bitmapPaint = new Paint(
+                Paint.FILTER_BITMAP_FLAG);
+        private final Paint veilPaint = new Paint();
+        private float offsetX = 0f;
+
+        PageSlabDrawable(Bitmap backdrop) {
+            this.backdrop = backdrop;
+            veilPaint.setColor(0x66000000);
         }
-        BitmapDrawable image = new BitmapDrawable(
-                ctx.getResources(), backdrop);
-        image.setGravity(android.view.Gravity.FILL);
-        return new LayerDrawable(new Drawable[] {
-                image, new ColorDrawable(0x66000000) });
+
+        /** Translacao atual da pagina na tela; o padrao do
+         *  fundo compensa ao contrario e nao se move. */
+        void setOffsetX(float offsetX) {
+            if (this.offsetX == offsetX) return;
+            this.offsetX = offsetX;
+            invalidateSelf();
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (backdrop != null && !backdrop.isRecycled()) {
+                canvas.save();
+                canvas.clipRect(b);
+                // bitmap esticado sobre a tela inteira, nao
+                // sobre a pagina: origem local = -offsetX
+                RectF dst = new RectF(
+                        b.left - offsetX, b.top,
+                        b.left - offsetX + b.width(), b.bottom);
+                canvas.drawBitmap(backdrop, null, dst, bitmapPaint);
+                canvas.restore();
+            } else {
+                canvas.drawColor(0xFF000000);
+            }
+            canvas.drawRect(b, veilPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            bitmapPaint.setAlpha(alpha);
+            veilPaint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(ColorFilter filter) {
+            bitmapPaint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.OPAQUE;
+        }
+    }
+
+    static PageSlabDrawable pageSlab(Bitmap backdrop) {
+        return new PageSlabDrawable(backdrop);
+    }
+
+    private static PageSlabDrawable slabOf(View view,
+                                           Bitmap backdrop) {
+        Drawable bg = view.getBackground();
+        if (bg instanceof PageSlabDrawable) {
+            return (PageSlabDrawable) bg;
+        }
+        PageSlabDrawable slab = pageSlab(backdrop);
+        view.setBackground(slab);
+        return slab;
     }
 
     static ZoomImageView.OnSwipePageListener swipeListener(
@@ -130,17 +194,17 @@ final class ViewerViews {
                 // fim do assentamento ela esta exatamente onde
                 // a nova atual nasce: troca sem salto nem faixa.
                 int width = Math.max(1, zoom.getWidth());
-                preview.setTranslationX(ViewerSwipePolicy
-                        .previewOffset(dx, direction, width));
+                float offset = ViewerSwipePolicy
+                        .previewOffset(dx, direction, width);
+                preview.setTranslationX(offset);
                 preview.setTranslationY(0f);
                 preview.setAlpha(1f);
                 preview.setScaleX(1f);
                 preview.setScaleY(1f);
                 preview.setRotationY(0f);
-                if (preview.getBackground() == null) {
-                    preview.setBackground(pageSlab(
-                            preview.getContext(), backdrop));
-                }
+                // placa opaca com fundo travado na tela:
+                // offset compensa a translacao da previa
+                slabOf(preview, backdrop).setOffsetX(offset);
                 if (shownPreview != preview) {
                     // camada so na virada para visivel, nao a
                     // cada evento do dedo
@@ -160,9 +224,8 @@ final class ViewerViews {
                     if (zoom.getBackground() != null) {
                         zoom.setBackground(null);
                     }
-                } else if (zoom.getBackground() == null) {
-                    zoom.setBackground(pageSlab(
-                            zoom.getContext(), backdrop));
+                } else {
+                    slabOf(zoom, backdrop).setOffsetX(dx);
                 }
                 if (width == 0 || dx == 0f) {
                     hide(prevPreview);

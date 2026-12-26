@@ -226,7 +226,7 @@ must "goTab limpa seleção/reorganizar" "host.exitSelection();" MainMenuViews.j
 must "save tenta de novo em mutação concorrente" "ConcurrentModificationException cme" Store.java
 must "load tenta data.json.tmp antes de zerar" "o .tmp pode ser a cópia boa" Store.java
 must "exclusão persiste antes de apagar arquivo" "remoção persistida ANTES de apagar o arquivo" Store.java
-check "sem allowBackup com tokens/mídia" 'android:allowBackup="true"' ../../../AndroidManifest.xml
+check "sem allowBackup com tokens/mídia" 'android:allowBackup="true"' ../../../../AndroidManifest.xml
 must "mini player posição fracionária" "(float) layoutParams.leftMargin / max" MiniPlayerController.java
 must "rascunho Pinterest não se perde" "host.store.pinterestUrl = s.toString().trim()" ProfileTab.java
 # página do site congelada atrás da janela: sem ir ao topo e voltar
@@ -925,8 +925,6 @@ must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
 must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
 if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
 # nova navegacao: icones no rodape + tela inicial com recentes
-must "tela total sem menu centro inferior" "sem botao de menu no centro inferior" TabLabels.java
-check "rotulos sem barra rolavel" "HorizontalScrollView" TabLabels.java
 must "menu rodape icone maior" "ICON_NAV_DP = 54" Design.java
 must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
 must "cascata salva ordem no painel" "saveMenuOrder" MainMenuViews.java
@@ -934,7 +932,6 @@ must "abertura cai na tela inicial" "goHome();" MainActivity.java
 must "inicio capa foto nome foco" "whoRow" ProfileTab.java
 check "ultimos acessos fora do Perfil" "HomeRecents" ProfileTab.java
 must "pilha raiz tela inicial" "resetToHome" NavStack.java
-check "rotulos sem borda desenhada" "setStroke" TabLabels.java
 # vidro fosco: cabecalho/abertura/menu na cor do fundo, desfoque real
 must "cabecalho faixa desfocada real" "captureBlurredTopStrip" HeaderScreenLayout.java
 must "cabecalho veu neutro do modo" "veu neutro do modo" HeaderScreenLayout.java
@@ -981,7 +978,6 @@ must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 72" Design.java
 must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
 must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
 check "sem barra de rodape no design" "NAV_BAR_HEIGHT_DP" Design.java
-check "icone rodape pequeno antigo fora" "ICON_DP = 36" TabLabels.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 # interface viva: saturacao sobe, midia fiel
 must "vivacidade pura existe" "class VividColor" VividColor.java
@@ -1642,8 +1638,18 @@ for dead in vc_dialog_enter.xml vc_dialog_exit.xml; do
 done
 if [ -f app/src/main/res/anim/vc_trans_0_enter_s200.xml ] && [ -f app/src/main/res/anim/vc_trans_12_exit_s50.xml ]; then echo "ok: variantes velocidade dialogo"; else echo "FALHOU: variantes velocidade dialogo ausentes"; FAIL=1; fi
 must "deslize pagina opaca largura total" "pageSlab" ViewerViews.java
-must "deslize placa na atual" "zoom.setBackground(pageSlab(" ViewerViews.java
-must "deslize placa na vizinha" "preview.setBackground(pageSlab(" ViewerViews.java
+must "deslize placa fundo travado atual" "slabOf(zoom, backdrop).setOffsetX(dx)" ViewerViews.java
+must "deslize placa fundo travado vizinha" "slabOf(preview, backdrop).setOffsetX(offset)" ViewerViews.java
+must "deslize fundo compensa translacao" "b.left - offsetX" ViewerViews.java
+check "deslize backdrop preso pagina" "LayerDrawable" ViewerViews.java
+must "flushSave grava dirty sem pending" "if (dirty) return saveNowLocked" Store.java
+must "renderer webview nao derruba app" "onRenderProcessGone" SocialBrowser.java
+must "casinha glifo inicio" "return HOME" AppIcons.java
+must "watchdog menu respeita velocidade" "dur + 900L" MainMenuViews.java
+must "icones gerados cache dois conjuntos" "generatedPngsBySet" InstalledIconPacks.java
+for dead in TabLabels.java StorePreviewLayoutTest.java ThemePresetsTest.java; do
+  if [ -e "app/src/main/java/com/victor/victorcria/$dead" ] || [ -e "app/src/test/java/com/victor/victorcria/$dead" ]; then echo "FALHOU: morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
+done
 must "deslize backdrop na placa" "backdropBitmap);" ViewerController.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi

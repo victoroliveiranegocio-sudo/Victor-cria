@@ -1404,8 +1404,16 @@ public final class Store {
         if (this.pendingSave != null) {
             this.pendingSave.cancel(false);
             this.pendingSave = null;
-            return saveNowLocked();
         }
+        if (this.pendingRetry != null) {
+            this.pendingRetry.cancel(false);
+            this.pendingRetry = null;
+        }
+        // dirty sem pendingSave (falha anterior aguardando
+        // retry): gravar agora, nunca dizer que gravou sem
+        // gravar — o shutdown matava o retry e a ultima
+        // alteracao se perdia
+        if (dirty) return saveNowLocked();
         return true;
     }
 

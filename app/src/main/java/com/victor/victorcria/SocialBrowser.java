@@ -1527,6 +1527,19 @@ final class SocialBrowser {
             }
 
             @Override // android.webkit.WebViewClient
+            public boolean onRenderProcessGone(WebView webView,
+                    android.webkit.RenderProcessGoneDetail detail) {
+                // renderer morreu (OOM de pagina pesada): sem
+                // isto o Android mata o processo inteiro e o
+                // app cai com todas as abas. Recarrega a aba.
+                try {
+                    host.toast("A página travou e foi recarregada.");
+                    webView.reload();
+                } catch (Exception ignored) { }
+                return true;
+            }
+
+            @Override // android.webkit.WebViewClient
             public void onReceivedSslError(WebView webView, SslErrorHandler sslErrorHandler, SslError sslError) {
                 sslErrorHandler.cancel();
                 if (!z) clearTabLoading(host, tab, webView);

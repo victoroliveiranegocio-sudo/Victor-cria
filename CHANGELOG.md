@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.49.9
+- Deslize de imagem: fundo parado travado na tela,
+  página opaca colada sem costura nem vizinha vazando.
+
 ## 3.49.8
 - Ícones gerados pré-instalados por modo: claro Suave
   gerado, escuro/AMOLED Neon gerado (76 funções cada,
