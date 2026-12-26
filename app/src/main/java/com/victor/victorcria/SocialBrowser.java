@@ -627,7 +627,7 @@ final class SocialBrowser {
         frame.addView(progressBar, new FrameLayout.LayoutParams(-1, host.dp(3), android.view.Gravity.TOP));
         // ☰ menu unificado (funções do site + abas do app)
         Button menu = host.chip("☰", true);
-        menu.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, true));
+        menu.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP + 4, true, false));
         menu.setTextSize(20.0f);
         FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         menuLp.setMargins(0, 0, host.dp(12), host.dp(80));
@@ -638,7 +638,7 @@ final class SocialBrowser {
         frame.addView(menu);
         // ⬇ download
         Button dl = host.chip("⬇", true);
-        dl.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, false));
+        dl.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP + 4, false, false));
         dl.setTextSize(20.0f);
         FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         dlLp.setMargins(0, 0, host.dp(12), host.dp(16));
@@ -1796,7 +1796,7 @@ final class SocialBrowser {
         stop.setTextSize(22.0f);
         stop.setTextColor(-16777216);
         stop.setAllCaps(false);
-        stop.setBackground(UiChrome.iconOnlyBg());
+        stop.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP, false, false));
         // 🚫 da leitura acima de mascote/mini player/transição
         stop.setElevation(host.dp(20));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54),

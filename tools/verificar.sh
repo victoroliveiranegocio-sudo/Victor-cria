@@ -120,8 +120,8 @@ must "botao de acao tile de vidro" "tile/cartão de vidro fosco" UiChrome.java
 must "borda de vidro desenhada" "GLASS_BORDER_DP" Design.java
 must "borda de vidro icone 1dp" "ICON_BORDER_DP = GLASS_BORDER_DP" Design.java
 must "borda de vidro acao 1dp" "ACTION_BORDER_DP = GLASS_BORDER_DP" Design.java
-must "fabrica botao grande tile" "actionButtonBg(host, 0, 18, z)" UiChrome.java
-must "fabrica chip tile" "actionButtonBg(host, 0, 20, z)" UiChrome.java
+must "fabrica botao grande estilo" "buttonBg(str, 18, z, false)" UiChrome.java
+must "fabrica chip estilo" "buttonBg(str, 20, z, false)" UiChrome.java
 must "dialogo botao tile" "b.setBackground(actionButtonBg(host, 0, 20, positive))" UiChrome.java
 must "botao de acao icone e nome no tile" "sem listra de borda, sombra difusa" UiChrome.java
 must "tile sem listra de borda" "tile sem listra" GlassDrawable.java
@@ -750,7 +750,7 @@ check "raio-bolha antigo" "baseDp + (baseDp >= 14 ? 6 : 3)" Appearance.java
 check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
 must "gradiente suave do sistema" "reflectiveSurfaceBg" ThemeApplier.java
 check "gradiente pesado antigo" "0.045f" ThemeApplier.java
-must "botao sombra suave do tile" "sombra suave vem do tile de vidro" UiChrome.java
+must "botao sombra suave do vidro" "sombra suave vem do botão de vidro" UiChrome.java
 must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
 must "folha raio generoso" "Design.SHEET_RADIUS_DP" UiChrome.java
 must "popup raio generoso" "Design.POPUP_RADIUS_DP" UiChrome.java
@@ -1302,7 +1302,7 @@ must "tile elegante vidro" "iconTileBg" UiChrome.java
 must "vidro borda clara fina" "GLASS_BORDER_DP" Design.java
 check "rodape hero sem caixa dura" "popupBg" SplashScreen.java
 must "rodape hero icones soltos" "footer.setBackground(null)" SplashScreen.java
-must "menu inferior tile vidro" "iconTileBg" GlassNavBar.java
+must "menu inferior botao estilo" "buttonBg" GlassNavBar.java
 check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
 check "sem card data caixa dura" "vc-hero-recents" SplashScreen.java
 check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNavBar.java
@@ -1518,14 +1518,30 @@ must "nome abaixo do icone celula" "applyAppIconAboveLabel(host, item, label," U
 must "janela centrada submenu" "centeredWindowLp(host, screenWDp," MainMenuViews.java
 must "janela centrada escolha" "centeredWindowLp(host, screenWDp," MainMenuViews.java
 must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
-must "quadrado largura igual altura" "host.dp(cellDp), host.dp(cellDp)" MainMenuViews.java
-must "quadrado dialogo largura altura" "host.dp(cell), host.dp(cell)" UiChrome.java
+must "celula controles tamanho largura menu" "ButtonStyle.cellWidthDp(cellDp," MainMenuViews.java
+must "celula controles tamanho largura dialogo" "ButtonStyle.cellWidthDp(cell," UiChrome.java
 must "caixa pura sem sombreado" "PURE_SHEET" GlassDrawable.java
 must "tile caixa puro" "pureTileBg" UiChrome.java
 must "caixa sem elevacao submenu" "pura, sem sombreado por baixo" MainMenuViews.java
 check "sem sombra caixa antiga" "janela inteira: sombra DIFUSA" GlassDrawable.java
 check "sem celula retangulo 76" "FUNCTION_CELL_DP = 76" Design.java
 check "sem janela espremida baixo dialogo" "lp.y = host.dp(Design.SHEET_BOTTOM_DP)" UiChrome.java
+# 3.48.9: estilos de botoes, icone direto sem tile, controles
+must "estilo vidro claro" "VIDRO_CLARO" ButtonStyle.java
+must "estilo neon escuro" "NEON_ESCURO" ButtonStyle.java
+must "botao vidro claro desenho" "BUTTON_GLASS_LIGHT" GlassDrawable.java
+must "botao neon desenho" "BUTTON_NEON" GlassDrawable.java
+must "fabrica unica botao estilo" "static Drawable buttonBg" UiChrome.java
+must "celula botao estilo" "buttonCellBg" UiChrome.java
+must "icone direto sem tile pacote" "ButtonStyle.directIcon(Appearance.buttonStyle)" AppIcons.java
+must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
+must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java
+must "controle largura botoes" "Largura dos botões" ThemeStore.java
+must "forma botoes loja" "SHAPE_NAMES" ThemeStore.java
+must "botao estilo persistido" "botao_estilo" Appearance.java
+must "backup round-trip botao estilo" "key.equals(\"botao_estilo\")" BackupUtil.java
+must "menu abas camada unica" "iconBtn.setBackground(null)" SplashScreen.java
+must "submenu loja estilos botoes" "Estilos de botões" MainMenuViews.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

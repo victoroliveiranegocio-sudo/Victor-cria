@@ -19,7 +19,7 @@ import android.widget.TextView;
  * ativa por vez — Bases de interface, Temas do Victor e
  * Tema de imagem — com prévia ao vivo (aplicar direto, ✓
  * só na escolha ativa), fundo/IA, ícones, fonte, estilo
- * das pastas, transição de telas e tamanho dos ícones.
+ * das pastas, transição de telas, estilos de botões e tamanho dos ícones.
  * Pastas/transição são dimensões próprias: vestem a
  * colorimetria da fonte de tema ativa, sem mesclar fontes.
  * Tudo grátis e dentro do app; fontes são as do sistema Android
@@ -257,6 +257,9 @@ final class ThemeStore {
                 break;
             case "tamanho-icones":
                 buildVisualTuning(host, box, refresh);
+                break;
+            case "botoes":
+                buildButtonStyles(host, box, refresh);
                 break;
             default:
                 if (openSection.startsWith("dim-")) {
@@ -522,6 +525,12 @@ final class ThemeStore {
                     "dim-" + d);
         }
         addSectionButton(host, box, refresh,
+                "🔘 Estilos de botões",
+                ButtonStyle.STYLE_NAMES[Appearance.buttonStyle]
+                        + " · " + ButtonStyle.SHAPE_NAMES[
+                                Appearance.buttonShape],
+                "botoes");
+        addSectionButton(host, box, refresh,
                 "🎚️ Tamanho dos ícones",
                 "menu " + Appearance.navIconPercent
                         + "% · abas " + Appearance.tabIconPercent + "%",
@@ -553,6 +562,141 @@ final class ThemeStore {
         box.addView(b);
     }
 
+
+    /** Estilos de botões (2026-12-26): ícone direto no botão,
+     *  sem tile — Atual, Vidro claro (bolha) e Neon escuro,
+     *  com forma, tamanho e largura valendo no app inteiro
+     *  pela fábrica comum. Prévia ao vivo aqui mesmo. */
+    private static void buildButtonStyles(MainActivity host,
+            LinearLayout box, Runnable refresh) {
+        Appearance.load(host);
+        box.addView(sectionTitle(host, "🔘 Estilos de botões"));
+        box.addView(host.text(
+                "Ícone direto no botão, sem tile atrás. "
+                        + "Vale na hora em todas as abas e menus.",
+                12.5f, Ui.TEXT_DIM, false));
+        Runnable apply = () -> {
+            host.applySavedTheme();
+            host.refreshFloatingThemeSurfaces();
+            host.render();
+            refresh.run();
+        };
+        // prévia ao vivo: quadradinhos com ícone + nome e
+        // botões de ação, no estilo/forma/tamanho atuais
+        LinearLayout preview = new LinearLayout(host);
+        preview.setOrientation(0);
+        preview.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        preview.setPadding(0, host.dp(14), 0, host.dp(6));
+        String[] samples = {"🗂️  Pastas", "🖼️  Imagens",
+                "🌈  Cores", "🎓  Aulas"};
+        int baseCell = 76;
+        int cellW = ButtonStyle.cellWidthDp(baseCell,
+                Appearance.buttonSizePercent,
+                Appearance.buttonWidthPercent, 10000);
+        int cellH = ButtonStyle.cellHeightDp(baseCell,
+                Appearance.buttonSizePercent,
+                Appearance.buttonWidthPercent);
+        for (String sample : samples) {
+            Button b = host.bigButton(sample, false);
+            UiChrome.styleFunctionCell(host, b, sample, false);
+            b.setTextSize(12.5f);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(
+                            host.dp(cellW), host.dp(cellH));
+            lp.rightMargin = host.dp(Design.WINDOW_GAP_DP);
+            b.setLayoutParams(lp);
+            b.setClickable(false);
+            preview.addView(b);
+        }
+        box.addView(preview);
+        LinearLayout previewRow = new LinearLayout(host);
+        previewRow.setOrientation(0);
+        previewRow.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        Button sampleBig = host.bigButton("⬇  Baixar", true);
+        Button sampleChip = host.chip("✓  Confirmar", false);
+        previewRow.addView(sampleBig,
+                new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams chipLp =
+                new LinearLayout.LayoutParams(-2, -2);
+        chipLp.leftMargin = host.dp(Design.ROW_GAP_DP);
+        previewRow.addView(sampleChip, chipLp);
+        box.addView(previewRow);
+
+        box.addView(host.text("Estilo", 14.0f, Ui.TEXT, true));
+        for (int i = 0; i < ButtonStyle.STYLE_NAMES.length; i++) {
+            final int value = i;
+            boolean selected = Appearance.buttonStyle == i;
+            Button chip = host.chip((selected ? "✓ " : "")
+                    + ButtonStyle.STYLE_NAMES[i], selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10), host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10));
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = host.dp(8);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                Appearance.setButtonStyle(host, value);
+                apply.run();
+            });
+            box.addView(chip);
+        }
+        box.addView(host.text("Forma", 14.0f, Ui.TEXT, true));
+        for (int i = 0; i < ButtonStyle.SHAPE_NAMES.length; i++) {
+            final int value = i;
+            boolean selected = Appearance.buttonShape == i;
+            Button chip = host.chip((selected ? "✓ " : "")
+                    + ButtonStyle.SHAPE_NAMES[i], selected);
+            chip.setGravity(android.view.Gravity.START
+                    | android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10), host.dp(Design.PAGE_PAD_DP),
+                    host.dp(10));
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = host.dp(8);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                Appearance.setButtonShape(host, value);
+                apply.run();
+            });
+            box.addView(chip);
+        }
+        final int[] draft = {Appearance.buttonSizePercent,
+                Appearance.buttonWidthPercent};
+        final Runnable[] applyLive = new Runnable[1];
+        applyLive[0] = () -> {
+            Appearance.setButtonSizePercent(host, draft[0]);
+            Appearance.setButtonWidthPercent(host, draft[1]);
+            host.applySavedTheme();
+            host.refreshFloatingThemeSurfaces();
+        };
+        addTuningSlider(host, box, "Tamanho dos botões",
+                ButtonStyle.SIZE_MIN, ButtonStyle.SIZE_MAX, 0,
+                draft, applyLive[0], refresh);
+        addTuningSlider(host, box, "Largura dos botões",
+                ButtonStyle.WIDTH_MIN, ButtonStyle.WIDTH_MAX, 1,
+                draft, applyLive[0], refresh);
+        Button reset = host.bigButton(
+                "Voltar ao padrão", false);
+        LinearLayout.LayoutParams resetLp =
+                new LinearLayout.LayoutParams(-1, -2);
+        resetLp.topMargin = host.dp(14);
+        reset.setLayoutParams(resetLp);
+        reset.setOnClickListener(v -> {
+            Appearance.setButtonStyle(host, ButtonStyle.ATUAL);
+            Appearance.setButtonShape(host,
+                    ButtonStyle.SHAPE_SQUARE);
+            Appearance.setButtonSizePercent(host,
+                    ButtonStyle.SIZE_DEFAULT);
+            Appearance.setButtonWidthPercent(host,
+                    ButtonStyle.WIDTH_DEFAULT);
+            apply.run();
+        });
+        box.addView(reset);
+    }
 
     /** Tamanho dos icones: menu e abas/menus separados.
      *  Saturacao da interface removida (paleta fixa viva). */

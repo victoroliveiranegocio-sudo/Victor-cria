@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 3.48.9
+- Estilos de botões na Loja de temas (referências do
+  Victor): ícone DIRETO no botão, sem tile atrás, em
+  todo o app — nenhuma aba ou menu sem fazer.
+- Duas versões novas além da atual: Vidro claro
+  (bolha transparente, brilho no topo, glow suave da
+  cor do ícone por baixo) e Neon escuro (vidro escuro,
+  ícone aceso, brilho da cor vazando pela base).
+- Controles de tamanho, largura e forma dos botões
+  (quadrado arredondado, cantos suaves, bem redondo,
+  pílula) com prévia ao vivo na loja, valendo na hora
+  em caixa de menus, menu de abas, janelas de funções,
+  escolha e diálogos, atalhos, botões de ação, loja,
+  backup, cores e sub-telas, sites, leitor e
+  visualizador, adaptados à fonte de tema ativa sem
+  mesclar fontes. Caixa de menus pura e menu de abas
+  aprovado preservados; backup guarda as novas chaves.
+
 ## 3.48.8
 - Cabeçalho com gradiente de transparência REAL de
   verdade, em todos os temas/fontes (bases de

@@ -75,7 +75,7 @@ final class GlassNavBar {
         stripes = host.bigButton("☰", false);
         stripes.setTag("vc-stripes");
         stripes.setTextSize(26.0f);
-        stripes.setBackground(UiChrome.iconTileBg(Design.TILE_RADIUS_DP + 4, false));
+        stripes.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP + 4, false, false));
         stripes.setContentDescription("Funções desta aba");
         stripes.setOnClickListener(v -> host.showTabSubmenu());
         FrameLayout.LayoutParams lp =

@@ -30,12 +30,16 @@ final class GlassDrawable extends Drawable {
     static final int SCREEN = 3; // fundo: glow topo/base, centro calmo
     static final int PURE_SHEET = 4; // caixa de menus: pura, sem sombreado por baixo
     static final int PURE_TILE = 5;  // tile da caixa: puro, sem sombra/glow por baixo
+    static final int BUTTON_GLASS_LIGHT = 6; // botão vidro claro (bolha, ref-06)
+    static final int BUTTON_NEON = 7;        // botão neon escuro (ref-07)
 
     private final int mode;
     private final float radiusPx;
     private final int base;
     private final int alphaScale;
     private final boolean selected;
+    /** Cor do ícone p/ glow do botão (0 = acento da fonte). */
+    private final int glowColor;
     private int alpha = 255;
     private final Paint blit = new Paint(
             Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -53,11 +57,17 @@ final class GlassDrawable extends Drawable {
 
     GlassDrawable(int mode, float radiusPx, int base, int alphaScale,
                   boolean selected) {
+        this(mode, radiusPx, base, alphaScale, selected, 0);
+    }
+
+    GlassDrawable(int mode, float radiusPx, int base, int alphaScale,
+                  boolean selected, int glowColor) {
         this.mode = mode;
         this.radiusPx = radiusPx;
         this.base = base;
         this.alphaScale = Math.max(0, Math.min(255, alphaScale));
         this.selected = selected;
+        this.glowColor = glowColor;
     }
 
     @Override public void draw(Canvas canvas) {
@@ -70,6 +80,7 @@ final class GlassDrawable extends Drawable {
         key = key * 1000003L + base;
         key = key * 31L + alphaScale;
         key = key * 31L + (selected ? 1 : 0);
+        key = key * 1000003L + glowColor;
         key = key * 31L + Ui.GLOW_A;
         key = key * 31L + Ui.GLOW_B;
         key = key * 31L + Ui.BG;
@@ -139,6 +150,10 @@ final class GlassDrawable extends Drawable {
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, paint);
             paint.setShader(null);
+            return;
+        }
+        if (mode == BUTTON_GLASS_LIGHT || mode == BUTTON_NEON) {
+            drawButtonStyle(canvas, w, h, r);
             return;
         }
         // tile reserva respiro em volta p/ sombra difusa e
@@ -264,6 +279,89 @@ final class GlassDrawable extends Drawable {
         paint.setColor(ColorUtil.withAlpha(border,
                 Design.glassBorderAlpha(Ui.LIGHT)
                         + (selected ? 60 : 0)));
+        canvas.drawPath(shape, paint);
+    }
+
+    /** Botão das referências do Victor (ref-06/ref-07): ícone
+     *  direto no botão, sem tile. Vidro claro = bolha
+     *  transparente com brilho no topo e glow suave da cor do
+     *  ícone por baixo; neon escuro = vidro escuro com o
+     *  brilho da cor vazando pela base. O glow mora DENTRO do
+     *  botão (não é sombreado sob a caixa de menus, que segue
+     *  pura). A tinta do corpo conversa com a fonte ativa por
+     *  uma pitada da superfície dela, sem mesclar fontes. */
+    private void drawButtonStyle(Canvas canvas, int w, int h, float r) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean light = mode == BUTTON_GLASS_LIGHT;
+        int glow = glowColor != 0 ? glowColor : Ui.ACCENT;
+        float inset = Math.max(2f, Math.min(w, h) * 0.045f);
+        Path shape = shapePath(w, h, r, inset);
+        paint.setStyle(Paint.Style.FILL);
+        // glow suave da cor do ícone vazando por baixo do botão
+        paint.setShader(new RadialGradient(w * 0.5f, h * 0.98f,
+                Math.max(w, h) * 0.78f,
+                new int[]{ColorUtil.withAlpha(glow,
+                                selected ? 120 : 84),
+                        ColorUtil.withAlpha(glow, 0)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, paint);
+        paint.setShader(null);
+        // corpo: vidro claro quase branco / vidro escuro quase
+        // preto, com pitada da superfície da fonte ativa
+        int top;
+        int bottom;
+        if (light) {
+            top = ColorUtil.blend(0xFFFFFFFF, Ui.SURFACE_ALT, 0.10f);
+            bottom = ColorUtil.blend(0xFFE9EEF4, Ui.SURFACE_ALT, 0.16f);
+        } else {
+            top = ColorUtil.blend(0xFF171B26, Ui.SURFACE_ALT, 0.22f);
+            bottom = ColorUtil.blend(0xFF05070D, glow, 0.14f);
+        }
+        if (selected) {
+            top = ColorUtil.blend(top, glow, light ? 0.12f : 0.20f);
+            bottom = ColorUtil.blend(bottom, glow, light ? 0.16f : 0.28f);
+        }
+        int bodyAlpha = light ? 238 : 246;
+        paint.setShader(new LinearGradient(0, 0, w * 0.3f, h,
+                new int[]{ColorUtil.withAlpha(top, bodyAlpha),
+                        ColorUtil.withAlpha(bottom, bodyAlpha)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawPath(shape, paint);
+        paint.setShader(null);
+        canvas.save();
+        canvas.clipPath(shape);
+        // brilho da cor do ícone subindo pela base (neon aceso
+        // na base; vidro claro só um sopro)
+        paint.setShader(new RadialGradient(w * 0.5f, h * 1.12f,
+                Math.max(w, h) * 0.92f,
+                new int[]{ColorUtil.withAlpha(glow,
+                                light ? (selected ? 92 : 62)
+                                        : (selected ? 190 : 150)),
+                        ColorUtil.withAlpha(glow, 0)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, paint);
+        paint.setShader(null);
+        // brilho de bolha no topo: elipse clara dissolvendo
+        paint.setShader(new RadialGradient(w * 0.5f, h * 0.02f,
+                Math.max(w, h) * 0.72f,
+                new int[]{ColorUtil.withAlpha(0xFFFFFFFF,
+                                light ? 175 : 64),
+                        ColorUtil.withAlpha(0xFFFFFFFF, 0)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.save();
+        canvas.scale(1f, 0.55f, w * 0.5f, 0f);
+        canvas.drawRect(0, 0, w, h, paint);
+        canvas.restore();
+        paint.setShader(null);
+        canvas.restore();
+        // borda fina de vidro: clara no vidro claro, da cor do
+        // ícone no neon (o contorno aceso das referências)
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1f, w / 300f));
+        int border = light
+                ? ColorUtil.withAlpha(0xFFFFFFFF, selected ? 235 : 200)
+                : ColorUtil.withAlpha(glow, selected ? 220 : 150);
+        paint.setColor(border);
         canvas.drawPath(shape, paint);
     }
 

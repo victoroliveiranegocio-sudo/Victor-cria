@@ -208,7 +208,7 @@ final class LessonsController {
 
         button.setTextColor(isFavoriteLesson ? Ui.SELECT : Ui.TEXT_DIM);
 
-        button.setBackground(UiChrome.iconOnlyBg());
+        button.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP, false, false));
 
         button.setElevation(0);
 

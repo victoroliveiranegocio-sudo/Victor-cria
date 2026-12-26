@@ -110,6 +110,14 @@ final class Appearance {
     // ajustes finos da loja: tamanho dos icones
     static int navIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
     static int tabIconPercent = VisualTuning.ICON_DEFAULT_PERCENT;
+    // estilos de botões da loja (ButtonStyle): estilo, forma,
+    // tamanho e largura — dimensão própria, veste qualquer
+    // fonte de tema ativa sem mesclar com ela; ícone direto
+    // no botão, sem tile atrás (2026-12-26)
+    static int buttonStyle = ButtonStyle.ATUAL;
+    static int buttonShape = ButtonStyle.SHAPE_SQUARE;
+    static int buttonSizePercent = ButtonStyle.SIZE_DEFAULT;
+    static int buttonWidthPercent = ButtonStyle.WIDTH_DEFAULT;
     // fonte instalada pelo usuário ("+ fontes"): ID no registro
     // de InstalledThemes; vazio = nenhuma. installedFontId manda
     // sobre o valor numérico de font enquanto existir no aparelho
@@ -177,6 +185,14 @@ final class Appearance {
             tabIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("tab_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
+            buttonStyle = ButtonStyle.clampStyle(
+                    p.getInt("botao_estilo", ButtonStyle.ATUAL));
+            buttonShape = ButtonStyle.clampShape(
+                    p.getInt("botao_forma", ButtonStyle.SHAPE_SQUARE));
+            buttonSizePercent = ButtonStyle.clampSize(
+                    p.getInt("botao_tamanho", ButtonStyle.SIZE_DEFAULT));
+            buttonWidthPercent = ButtonStyle.clampWidth(
+                    p.getInt("botao_largura", ButtonStyle.WIDTH_DEFAULT));
             loaded = true;
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
@@ -200,6 +216,10 @@ final class Appearance {
                     .putInt("backdrop_blur_level", backdropBlurLevel)
                     .putInt("nav_icon_percent", navIconPercent)
                     .putInt("tab_icon_percent", tabIconPercent)
+                    .putInt("botao_estilo", buttonStyle)
+                    .putInt("botao_forma", buttonShape)
+                    .putInt("botao_tamanho", buttonSizePercent)
+                    .putInt("botao_largura", buttonWidthPercent)
                     .putString("font_installed_id", installedFontId)
                     .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();
@@ -242,6 +262,29 @@ final class Appearance {
      *  fonte de tema ativa sem mesclar com ela. */
     static void setFolder(Context ctx, int value) {
         folder = clamp(value, 0, FOLDER_MAX);
+        save(ctx);
+    }
+
+    /** Estilo/forma/tamanho/largura dos botões: dimensão
+     *  própria da loja, vale no app inteiro pela fábrica
+     *  comum, sem mesclar fontes de tema. */
+    static void setButtonStyle(Context ctx, int value) {
+        buttonStyle = ButtonStyle.clampStyle(value);
+        save(ctx);
+    }
+
+    static void setButtonShape(Context ctx, int value) {
+        buttonShape = ButtonStyle.clampShape(value);
+        save(ctx);
+    }
+
+    static void setButtonSizePercent(Context ctx, int value) {
+        buttonSizePercent = ButtonStyle.clampSize(value);
+        save(ctx);
+    }
+
+    static void setButtonWidthPercent(Context ctx, int value) {
+        buttonWidthPercent = ButtonStyle.clampWidth(value);
         save(ctx);
     }
 

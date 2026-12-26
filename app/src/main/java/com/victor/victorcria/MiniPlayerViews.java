@@ -176,7 +176,7 @@ final class MiniPlayerViews {
         button.setTextSize(17.0f);
         button.setAllCaps(false);
         button.setTextColor(Ui.TEXT);
-        button.setBackground(UiChrome.iconOnlyBg());
+        button.setBackground(UiChrome.buttonBg(null, Design.TILE_RADIUS_DP, false, false));
         button.setElevation(0);
         button.setPadding(0, 0, 0, 0);
         button.setMinWidth(0);
