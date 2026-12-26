@@ -12,11 +12,12 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
 /** Vidro de verdade (glassmorphism das referências do Victor):
- *  superfície fosca translúcida tingida pela UI/gradiente ativo,
- *  borda clara fina de vidro (1dp), brilho superior sutil,
- *  glow por baixo nos tons do gradiente e sombra macia.
- *  Um desenho só p/ tile de ícone, cartão, folha deslizável e
- *  fundo de tela (glow vivo topo/base, centro calmo).
+ *  superfície fosca translúcida na escala monocromática da
+ *  base ativa, borda fina da mesma escala (1dp), brilho
+ *  superior sutil, glow contido do gradiente por baixo e
+ *  sombra macia. Um desenho só p/ tile de ícone, cartão,
+ *  folha deslizável e fundo de tela (base monocromática com
+ *  glow contido topo/base; gradiente nunca inunda a base).
  *  Assado em bitmap com cache: rolar não redesenha gradiente. */
 final class GlassDrawable extends Drawable {
     static final int TILE = 0;   // tile elegante do ícone
@@ -66,6 +67,10 @@ final class GlassDrawable extends Drawable {
         key = key * 31L + Ui.GLOW_A;
         key = key * 31L + Ui.GLOW_B;
         key = key * 31L + Ui.BG;
+        key = key * 31L + Ui.BORDER;
+        key = key * 31L + Ui.ACCENT;
+        key = key * 31L + Ui.GRADIENT_B;
+        key = key * 31L + (Ui.LIGHT ? 1 : 0);
         key = key * 31L + Math.round(radiusPx * bakeW
                 / Math.max(1, b.width()));
         android.graphics.Bitmap bmp;
@@ -104,23 +109,23 @@ final class GlassDrawable extends Drawable {
     private void drawContent(Canvas canvas, int w, int h, float r) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (mode == SCREEN) {
-            // centro calmo da UI + brilho vivo topo/base do
-            // gradiente do Victor (desenho das imagens dele)
+            // base monocromática da UI + glow CONTIDO do
+            // gradiente no topo/base (acento, nunca tinta)
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(ColorUtil.withAlpha(Ui.BG, alphaScale));
             canvas.drawRect(0, 0, w, h, paint);
-            float glowAlpha = Ui.LIGHT ? 0.35f : 0.85f;
+            float glowAlpha = Ui.LIGHT ? 0.16f : 0.30f;
             paint.setShader(new RadialGradient(w * 0.18f, -h * 0.08f,
                     Math.max(w, h) * 0.75f,
                     new int[]{ColorUtil.withAlpha(Ui.GLOW_A,
-                                    Math.round(150 * glowAlpha)),
+                                    Math.round(120 * glowAlpha)),
                             ColorUtil.withAlpha(Ui.GLOW_A, 0)},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, paint);
             paint.setShader(new RadialGradient(w * 0.85f, h * 1.05f,
                     Math.max(w, h) * 0.80f,
                     new int[]{ColorUtil.withAlpha(Ui.GLOW_B,
-                                    Math.round(150 * glowAlpha)),
+                                    Math.round(120 * glowAlpha)),
                             ColorUtil.withAlpha(Ui.GLOW_B, 0)},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, paint);
@@ -137,13 +142,13 @@ final class GlassDrawable extends Drawable {
         canvas.translate(0, Math.max(2f, h * 0.025f));
         canvas.drawPath(shape, paint);
         canvas.restore();
-        // corpo de vidro fosco translúcido tingido
-        int top = ColorUtil.blend(base,
-                Ui.LIGHT ? 0xFFFFFFFF : Ui.GLOW_A,
-                Ui.LIGHT ? 0.35f : 0.16f);
-        int bottom = ColorUtil.blend(base,
-                Ui.LIGHT ? Ui.GLOW_B : 0xFF000000,
-                Ui.LIGHT ? 0.10f : 0.22f);
+        // corpo de vidro fosco: variações monocromáticas da
+        // própria base (mais aberto em cima, menos embaixo),
+        // sem tinta do gradiente no corpo do cartão/botão
+        int top = ColorUtil.blend(base, 0xFFFFFFFF,
+                Ui.LIGHT ? 0.35f : 0.10f);
+        int bottom = ColorUtil.blend(base, 0xFF000000,
+                Ui.LIGHT ? 0.06f : 0.22f);
         if (selected) {
             top = ColorUtil.blend(top, Ui.ACCENT, 0.28f);
             bottom = ColorUtil.blend(bottom, Ui.ACCENT, 0.18f);
@@ -164,7 +169,7 @@ final class GlassDrawable extends Drawable {
         paint.setShader(new RadialGradient(w * 0.5f, h * 1.08f,
                 Math.max(w, h) * 0.85f,
                 new int[]{ColorUtil.withAlpha(Ui.GRADIENT_B,
-                                selected ? 120 : 72),
+                                selected ? 76 : 44),
                         ColorUtil.withAlpha(Ui.GRADIENT_B, 0)},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
@@ -178,11 +183,11 @@ final class GlassDrawable extends Drawable {
         canvas.drawRect(0, 0, w, h * 0.42f, paint);
         paint.setShader(null);
         canvas.restore();
-        // borda clara fina de vidro (1dp aprox. no bake)
+        // borda fina de vidro da escala da base (1dp no bake);
+        // selecionado usa o acento do gradiente, contido
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f, w / 360f));
-        int border = selected ? Ui.ACCENT
-                : (Ui.LIGHT ? 0xFFFFFFFF : 0xFFFFFFFF);
+        int border = selected ? Ui.ACCENT : Ui.BORDER;
         paint.setColor(ColorUtil.withAlpha(border,
                 Design.glassBorderAlpha(Ui.LIGHT)
                         + (selected ? 60 : 0)));

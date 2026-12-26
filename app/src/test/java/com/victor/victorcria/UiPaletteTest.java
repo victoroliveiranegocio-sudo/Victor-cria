@@ -72,35 +72,100 @@ public final class UiPaletteTest {
                     "gradiente " + i + " centro calmo escuro");
         }
 
-        // identidade de cada UI
+        // identidade de cada UI: escala monocromática própria
         UiPalette.Palette a = UiPalette.palette(
                 UiPalette.UI_ESTILO_A, null, 0);
-        check(!a.light && UiPalette.relativeLuminance(a.bg) < 0.08f, "Estilo A centro escuro calmo");
-        check(a.glowA != a.bg && a.glowB != a.bg,
-                "Estilo A tem brilho vivo");
+        check(!a.light && UiPalette.relativeLuminance(a.bg) < 0.08f, "Estilo A escala escura calma");
+        check(UiPalette.relativeLuminance(a.bg)
+                < UiPalette.relativeLuminance(a.surface)
+                && UiPalette.relativeLuminance(a.surface)
+                < UiPalette.relativeLuminance(a.surfaceAlt),
+                "Estilo A degraus da mesma escala");
         UiPalette.Palette frio = UiPalette.palette(
                 UiPalette.UI_BRANCO_FRIO, null);
         check(frio.light, "branco frio é claro");
         int r = (frio.bg >> 16) & 0xFF, b = frio.bg & 0xFF;
         check(b >= r, "branco frio não é quente (azul >= vermelho)");
+        check(UiPalette.relativeLuminance(frio.bg)
+                > UiPalette.relativeLuminance(frio.surface)
+                && UiPalette.relativeLuminance(frio.surface)
+                > UiPalette.relativeLuminance(frio.surfaceAlt),
+                "branco frio: botoes menos abertos que o fundo");
+        for (int c : new int[]{frio.bg, frio.surface,
+                frio.surfaceAlt, frio.border}) {
+            check((c & 0xFF) >= ((c >> 16) & 0xFF),
+                    "branco frio frio em toda a escala");
+        }
         UiPalette.Palette amoled = UiPalette.palette(
                 UiPalette.UI_PRETO_AMOLED, null);
         check(amoled.bg == 0xFF000000, "preto AMOLED puro");
-        check(amoled.glowA == amoled.surfaceAlt
-                || UiPalette.relativeLuminance(amoled.glowA) < 0.05f,
-                "AMOLED sem brilho colorido");
+        for (int c : new int[]{amoled.surface, amoled.surfaceAlt,
+                amoled.border}) {
+            int cr = (c >> 16) & 0xFF, cg = (c >> 8) & 0xFF,
+                    cb = c & 0xFF;
+            check(Math.max(cr, Math.max(cg, cb))
+                    - Math.min(cr, Math.min(cg, cb)) <= 8,
+                    "AMOLED escala neutra sem matiz");
+        }
+        // gradiente nunca recolore a base: fundo, superficies,
+        // borda e textos iguais p/ qualquer gradiente; so o
+        // acento e o glow contido mudam
+        for (int mode = 0; mode <= 3; mode++) {
+            int[] der = mode == UiPalette.UI_IMAGEM_FUNDO
+                    ? new int[]{0xFF3E7C4F, 0xFF4C8F5F, 0xFFFFD54F}
+                    : null;
+            UiPalette.Palette first = UiPalette.palette(mode, der, 0);
+            for (int grad = 1; grad < VictorGradients.count(); grad++) {
+                UiPalette.Palette p = UiPalette.palette(mode, der, grad);
+                check(p.bg == first.bg && p.surface == first.surface
+                        && p.surfaceAlt == first.surfaceAlt
+                        && p.border == first.border
+                        && p.text == first.text
+                        && p.textDim == first.textDim,
+                        "UI " + mode + " base nao muda c/ gradiente "
+                                + grad);
+            }
+        }
         // imagem sem foto escolhida = Estilo A
         UiPalette.Palette semFoto = UiPalette.palette(
                 UiPalette.UI_IMAGEM_FUNDO, null, 0);
-        check(semFoto.bg == a.bg && semFoto.accent == a.accent,
+        check(semFoto.bg == a.bg && semFoto.surface == a.surface,
                 "imagem sem foto cai no Estilo A");
-        // imagem com foto: cores derivadas aplicadas de verdade
-        UiPalette.Palette comFoto = UiPalette.palette(
+        // imagem com foto: app inteiro ambientado nela —
+        // escala monocromatica derivada, botoes menos abertos
+        UiPalette.Palette fotoVerde = UiPalette.palette(
                 UiPalette.UI_IMAGEM_FUNDO,
-                new int[]{0xFF12081F, 0xFF241040, 0xFFB388FF});
-        check(comFoto.bg == 0xFF12081F
-                && comFoto.surface == 0xFF241040,
-                "imagem aplica fundo/superfície derivados");
+                new int[]{0xFF3E7C4F, 0xFF4C8F5F, 0xFFFFD54F});
+        UiPalette.Palette fotoRoxa = UiPalette.palette(
+                UiPalette.UI_IMAGEM_FUNDO,
+                new int[]{0xFF7C3AED, 0xFF9B22F5, 0xFFFE37FE});
+        check(fotoVerde.bg == 0xFF3E7C4F
+                && fotoRoxa.bg == 0xFF7C3AED,
+                "imagem manda no fundo derivado");
+        check(fotoVerde.surface != fotoRoxa.surface
+                && fotoVerde.border != fotoRoxa.border,
+                "superficie/borda ambientadas na imagem");
+        for (UiPalette.Palette foto : new UiPalette.Palette[]{
+                fotoVerde, fotoRoxa,
+                UiPalette.palette(UiPalette.UI_IMAGEM_FUNDO,
+                        new int[]{0xFFEAF2F8, 0xFFF7FBFD,
+                                0xFF2AABEE}),
+                UiPalette.palette(UiPalette.UI_IMAGEM_FUNDO,
+                        new int[]{0xFF12081F, 0xFF241040,
+                                0xFFB388FF})}) {
+            check(UiPalette.relativeLuminance(foto.bg)
+                    > UiPalette.relativeLuminance(foto.surface)
+                    && UiPalette.relativeLuminance(foto.surface)
+                    > UiPalette.relativeLuminance(foto.surfaceAlt),
+                    "imagem: botoes menos abertos que o fundo");
+        }
+        int gv = (fotoVerde.surface >> 8) & 0xFF;
+        check(gv > ((fotoVerde.surface >> 16) & 0xFF)
+                && gv > (fotoVerde.surface & 0xFF),
+                "imagem verde tinge o vidro de verde");
+        check((fotoRoxa.surface & 0xFF)
+                > ((fotoRoxa.surface >> 8) & 0xFF),
+                "imagem roxa tinge o vidro de roxo");
 
         System.out.println("UiPaletteTest: " + checks + " checks ok");
     }
