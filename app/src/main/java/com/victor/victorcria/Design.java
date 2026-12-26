@@ -39,10 +39,10 @@ final class Design {
     static final int RADIUS_XS = 10;  // amostras, selos pequenos
     static final int RADIUS_S = 14;   // chips, campos, itens
     static final int RADIUS_M = 22;   // cartão médio (pacote)
-    static final int RADIUS_L = 28;   // cartão grande/capa (pacote)
+    static final int RADIUS_L = 26;   // degrau grande; cartão grande/capa usa CARD_LARGE_DP
     static final int RADIUS_XL = 28;  // diálogos e menu
     static final int POPUP_RADIUS_DP = 26; // pop-up (pacote)
-    static final int CARD_LARGE_DP = RADIUS_L;
+    static final int CARD_LARGE_DP = 28; // cartão grande/capa (pacote)
     static final int CARD_MEDIUM_DP = RADIUS_M;
     static final int RADIUS_OVAL = 999; // cápsula/oval de verdade
 

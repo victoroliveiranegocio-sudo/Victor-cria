@@ -29,6 +29,11 @@ public final class DesignTest {
                         && Design.radiusTier(14) < Design.radiusTier(18)
                         && Design.radiusTier(18) < Design.radiusTier(24));
         ok("sem canto-bolha", Design.radiusTier(26) <= 28);
+        // pacote Galeria Imersiva (2026-12-25): tokens centrais
+        eq("margem lateral do pacote", 16, Design.PAGE_PAD_DP);
+        eq("cartao medio do pacote", 22, Design.CARD_MEDIUM_DP);
+        eq("cartao grande do pacote", 28, Design.CARD_LARGE_DP);
+        eq("popup do pacote", 26, Design.POPUP_RADIUS_DP);
         ok("suave um degrau abaixo",
                 Design.radiusTierDown(18) < Design.radiusTier(18)
                         && Design.radiusTierDown(18) >= Design.RADIUS_S);
