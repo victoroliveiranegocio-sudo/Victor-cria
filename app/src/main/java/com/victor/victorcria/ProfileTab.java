@@ -228,6 +228,7 @@ final class ProfileTab {
         linearLayout.addView(linearLayout4);
         Button callMascot = host.bigButton(
                 "😏  Chamar a mascote agora (testar)", false);
+        UiChrome.textRowStyle(callMascot, false); // funcoes do perfil so texto
         LinearLayout.LayoutParams callLp =
                 new LinearLayout.LayoutParams(-1, host.dp(54));
         callLp.topMargin = host.dp(14);
@@ -238,6 +239,7 @@ final class ProfileTab {
         if (!host.hasNotificationPermission()) {
             Button notifyBtn = host.bigButton(
                     "🔔  Permitir notificações de pausa", true);
+        UiChrome.textRowStyle(notifyBtn, false); // funcoes do perfil so texto
             LinearLayout.LayoutParams notifyLp =
                     new LinearLayout.LayoutParams(-1, host.dp(54));
             notifyLp.topMargin = host.dp(8);
@@ -319,6 +321,7 @@ final class ProfileTab {
             linearLayout.addView(text4);
         } else {
             Button bigButton = host.bigButton("🎵  Conceder acesso ao mini player", true);
+            UiChrome.textRowStyle(bigButton, false); // funcoes do perfil so texto
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
             layoutParams.topMargin = host.dp(12);
             bigButton.setLayoutParams(layoutParams);
@@ -610,6 +613,7 @@ final class ProfileTab {
         }
         sb.append(str);
         Button bigButton = host.bigButton(sb.toString(), false);
+        UiChrome.textRowStyle(bigButton, false); // funcoes do perfil so texto
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams.topMargin = host.dp(12);
         bigButton.setLayoutParams(layoutParams);
@@ -1214,6 +1218,7 @@ final class ProfileTab {
         linearLayout6.setPadding(0, host.dp(26), 0, host.dp(8));
         linearLayout6.addView(host.text("Estudando agora", 22.0f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         Button bigButton = host.bigButton("+  Adicionar", true);
+        UiChrome.textRowStyle(bigButton, false); // funcoes do perfil so texto
         bigButton.setLayoutParams(new LinearLayout.LayoutParams(-2, host.touchDp(38)));
         bigButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
@@ -1268,6 +1273,7 @@ final class ProfileTab {
         profileInput3.setLayoutParams(layoutParams4);
         linearLayout8.addView(profileInput3);
         Button bigButton2 = host.bigButton("📌  Baixar imagens do Pinterest", true);
+        UiChrome.textRowStyle(bigButton2, false); // funcoes do perfil so texto
         LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams5.topMargin = host.dp(8);
         bigButton2.setLayoutParams(layoutParams5);
@@ -1282,6 +1288,7 @@ final class ProfileTab {
         text8.setPadding(0, host.dp(8), 0, 0);
         linearLayout8.addView(text8);
         Button bigButton3 = host.bigButton("📁  Importar imagens de uma pasta do celular", false);
+        UiChrome.textRowStyle(bigButton3, false); // funcoes do perfil so texto
         LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams6.topMargin = host.dp(14);
         bigButton3.setLayoutParams(layoutParams6);
@@ -1300,6 +1307,7 @@ final class ProfileTab {
         linearLayout8.addView(pv.trashBox);
         addTrashSection(host, pv.trashBox);
         Button bigButton4 = host.bigButton("Como usar · o que funciona offline", false);
+        UiChrome.textRowStyle(bigButton4, false); // funcoes do perfil so texto
         LinearLayout.LayoutParams layoutParams7 = new LinearLayout.LayoutParams(-1, host.dp(54));
         layoutParams7.topMargin = host.dp(22);
         bigButton4.setLayoutParams(layoutParams7);
@@ -1572,6 +1580,7 @@ final class ProfileTab {
         nameInput.setSelection(nameInput.getText().length());
         box.addView(nameInput);
         Button create = host.bigButton("✨  Criar novo mascote", true);
+        UiChrome.textRowStyle(create, false); // funcoes do perfil so texto
         LinearLayout.LayoutParams createLp = new LinearLayout.LayoutParams(
                 -1, host.dp(54));
         createLp.topMargin = host.dp(10);

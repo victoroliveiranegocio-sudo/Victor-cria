@@ -30,7 +30,7 @@ final class ThemeStore {
     private ThemeStore() { }
 
     private static final String[][] DIMENSIONS = {
-        {"Ícones", "VICTOR CRIA (Suave/Neon gerado)"},
+        {"Ícones", "VICTOR CRIA (monocromático branco/preto)"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
@@ -704,6 +704,7 @@ final class ThemeStore {
         Button b = host.bigButton(title
                 + (summary == null || summary.isEmpty() ? "" : " · " + summary)
                 + "  ›", false);
+        UiChrome.textRowStyle(b, false); // lista de textos, sem pilula
         b.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
         b.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
@@ -815,6 +816,7 @@ final class ThemeStore {
 
         box.addView(host.text("Estilo", 14.0f, Ui.TEXT, true));
         for (int i = 0; i < ButtonStyle.STYLE_NAMES.length; i++) {
+            if (i == ButtonStyle.NEON_ESCURO) continue; // sem neon
             final int value = i;
             boolean selected = Appearance.buttonStyle == i;
             Button chip = host.chip((selected ? "✓ " : "")
@@ -1357,7 +1359,10 @@ final class ThemeStore {
     private static void addInstalledIconPacks(MainActivity host, LinearLayout box,
                                               Runnable refresh, Runnable dismissDialog) {
         boolean drawnSelected = Appearance.installedIconPackId.isEmpty();
-        Button drawn = host.chip("VICTOR CRIA (Suave/Neon gerado)", drawnSelected);
+        Button drawn = host.chip(
+                "VICTOR CRIA (monocromático branco/preto)",
+                drawnSelected);
+        UiChrome.textRowStyle(drawn, drawnSelected);
         drawn.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
         drawn.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
@@ -1369,26 +1374,49 @@ final class ThemeStore {
         try {
             Appearance.installedIconPackId = "";
             drawn.setCompoundDrawables(AppIcons.forGlyph(AppIcons.PALETTE,
-                    host.dp(30), drawnSelected ? Ui.ACCENT : Ui.SURFACE_ALT),
+                    host.dp(24), Ui.BG),
                     null, null, null);
             drawn.setCompoundDrawablePadding(host.dp(10));
         } finally {
             Appearance.installedIconPackId = savedPackForDrawn;
         }
         drawn.setContentDescription(host.accessibilityOn()
-                ? "Usar o pré-instalado gerado do modo" : null);
+                ? "Usar ícones monocromáticos branco/preto" : null);
         drawn.setOnClickListener(v -> {
             if (drawnSelected) return;
             InstalledIconPacks.clearPack(host);
             host.render();
-            host.toast("Pré-instalado do modo de volta (o tema continua o mesmo).");
+            host.toast("Ícones monocromáticos de volta (o tema continua o mesmo).");
             refresh.run();
         });
         box.addView(drawn);
-        box.addView(host.text("Pré-instalado por modo: claro Suave "
-                + "gerado, escuro/AMOLED Neon gerado, troca "
-                + "sozinho com o modo. Pacote aplicado continua "
-                + "mandando.", 12.0f, Ui.TEXT_DIM, false));
+        box.addView(host.text("Padrão monocromático: branco no "
+                + "escuro/AMOLED, preto no claro, sem neon. "
+                + "Pacote só vale se você escolher abaixo.",
+                12.0f, Ui.TEXT_DIM, false));
+        boolean generatedSelected = MonoIconPolicy
+                .useGeneratedPack(Appearance.installedIconPackId);
+        Button generated = host.chip(
+                "Suave/Neon gerado (pacote opcional)",
+                generatedSelected);
+        UiChrome.textRowStyle(generated, generatedSelected);
+        generated.setGravity(android.view.Gravity.START
+                | android.view.Gravity.CENTER_VERTICAL);
+        generated.setPadding(host.dp(Design.PAGE_PAD_DP),
+                host.dp(10), host.dp(Design.PAGE_PAD_DP),
+                host.dp(10));
+        LinearLayout.LayoutParams generatedLp =
+                new LinearLayout.LayoutParams(-1, -2);
+        generatedLp.topMargin = host.dp(6);
+        generated.setLayoutParams(generatedLp);
+        generated.setOnClickListener(v -> {
+            if (generatedSelected) return;
+            InstalledIconPacks.applyGeneratedPack(host);
+            host.render();
+            host.toast("Pacote gerado aplicado (o tema continua o mesmo).");
+            refresh.run();
+        });
+        box.addView(generated);
         for (InstalledIconPacks.InstalledPack pack
                 : InstalledIconPacks.packs(host)) {
             boolean selected = pack.id.equals(Appearance.installedIconPackId);
@@ -1918,7 +1946,7 @@ final class ThemeStore {
             row.setOrientation(0);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             row.setPadding(host.dp(10), host.dp(8), host.dp(10), host.dp(8));
-            row.setBackground(UiChrome.looseButtonBg(host.dp(14))); // tile de vidro: icone + nome
+            row.setBackground(null); // so texto: icone mono + nome, sem tile
             // glifo desenhado atual da função (identificação visual)
             String savedPack = Appearance.installedIconPackId;
             android.widget.ImageView preview = new android.widget.ImageView(host);

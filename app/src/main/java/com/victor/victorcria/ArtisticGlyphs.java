@@ -112,6 +112,7 @@ final class ArtisticGlyphs {
             key = key * 1000003L + sizePx;
             key = key * 1000003L + base;
             key = key * 1000003L + surfaceBg;
+            key = key * 31L + (Ui.LIGHT ? 1 : 0); // mono branco/preto
             synchronized (ICON_CACHE) { bmp = ICON_CACHE.get(key); }
         }
         if (bmp == null || bmp.isRecycled()) {
@@ -177,6 +178,7 @@ final class ArtisticGlyphs {
         final int pale;
         final int analogMinus;
         final int analogPlus;
+        final int monoColor;
         final Canvas canvas;
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -203,6 +205,13 @@ final class ArtisticGlyphs {
             this.analogMinus = analogMinus;
             this.analogPlus = analogPlus;
             this.detail = ArtisticIconSets.detailColor(set);
+            // monocromatico padrao: uma cor so (branco no
+            // escuro/AMOLED, preto no claro), sem halo neon
+            boolean lightSurface = surfaceBg != 0
+                    ? ColorUtil.luminance(surfaceBg) > 0.5f
+                    : Ui.LIGHT;
+            this.monoColor = MonoIconPolicy
+                    .colorForSurface(lightSurface);
         }
 
         boolean sam() { return set == ArtisticIconSets.SAMSUNG; }
@@ -222,13 +231,16 @@ final class ArtisticGlyphs {
         boolean coreNeon() {
             return set == ArtisticIconSets.CORE_NEON;
         }
+        boolean mono() {
+            return set == ArtisticIconSets.MONO;
+        }
 
         /** Raio de canto da linguagem: redondo, vidro, calmo, cortado. */
         float corner() {
             return sam() ? 14f : xia() ? 11f : app() ? 7f
                     : card() ? 13f : neon() ? 25f : glass() ? 18f
                     : glow() ? 22f : soft() ? 28f
-                    : coreNeon() ? 9f : 2f;
+                    : coreNeon() || mono() ? 9f : 2f;
         }
 
         /** Espessura de traço da linguagem. */
@@ -236,7 +248,7 @@ final class ArtisticGlyphs {
             return sam() ? 7f : xia() ? 6f : app() ? 4.2f
                     : card() ? 6.6f : neon() ? 7.6f : glass() ? 5.8f
                     : glow() ? 7.2f : soft() ? 6.4f
-                    : coreNeon() ? 4.8f : 8.5f;
+                    : coreNeon() || mono() ? 5.2f : 8.5f;
         }
 
         private void prep(int color, Paint.Style style, float width) {
@@ -387,7 +399,7 @@ final class ArtisticGlyphs {
          *  brilho análoga (brilho vibrante). Usar onde faz
          *  sentido na função. */
         void accentMark(float x, float y, float scale) {
-            if (soft() || coreNeon()) return; // sem partículas
+            if (soft() || coreNeon() || mono()) return; // sem partículas
             if (sam()) {
                 fillAccent();
                 circle(x, y, 6f * scale);

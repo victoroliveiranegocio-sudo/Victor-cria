@@ -72,7 +72,7 @@ check "clamp antigo do ícone 0..8" "clamp(value, 0, 8)" Appearance.java
 must "icone embutido vidro colorido" "drawBuiltIn" AppIcons.java
 check "sem brilho interno do estilo antigo" "innerLight" AppIcons.java
 check "sem duplo tom do estilo antigo" "secondaryColor" AppIcons.java
-must "loja pre-instalado gerado por modo" "VICTOR CRIA (Suave/Neon gerado)" ThemeStore.java
+must "loja padrao monocromatico" "VICTOR CRIA (monocromático branco/preto)" ThemeStore.java
 check "sem estilos padrao repetidos na loja" "Pontilhado" ThemeStore.java
 check "sem duplo tom na loja" "Duplo tom" ThemeStore.java
 must "pacotes instalados continuam" "Pacotes instalados continuam abaixo" ThemeStore.java
@@ -594,8 +594,8 @@ must "vidro sem caixa declarada" "sem caixa/moldura atrás" ArtisticGlyphsD.java
 must "artistico brilho vibrante" "brilho-vibrante-inspirado" ArtisticIconSets.java
 must "artistico suave claro" "suave-claro-inspirado" ArtisticIconSets.java
 must "artistico neon escuro" "neon-escuro-inspirado" ArtisticIconSets.java
-must "icone claro squircle" "ArtisticIconSets.SOFT" AppIcons.java
-must "icone escuro neon" "ArtisticIconSets.CORE_NEON" AppIcons.java
+check "icone padrao sem squircle suave" "ArtisticIconSets.SOFT" AppIcons.java
+check "icone padrao sem neon" "ArtisticIconSets.CORE_NEON" AppIcons.java
 must "halo neon" "neonGlow" ArtisticGlyphs.java
 must "brilho gradiente tres analogas" "gradiente vibrante de três cores análogas" ArtisticGlyphsD.java
 must "brilho colorido embaixo" "brilho colorido embaixo: poça de luz" ArtisticGlyphsD.java
@@ -623,9 +623,9 @@ must "gerado claro e branco frio" "UI_BRANCO_FRIO" GeneratedIconSets.java
 must "gerado entra no glifo" "requestGenerated(set, key, cacheKey, pending)" InstalledIconPacks.java
 must "gerado cores preservadas" "preserveColors" InstalledIconPacks.java
 must "gerado valida manifesto" "gerado incompleto" InstalledIconPacks.java
-must "reserva canvas segue o modo" "GeneratedIconSets.setForMode" AppIcons.java
-must "loja explica pre-instalado" "Pré-instalado por modo" ThemeStore.java
-must "loja pacote aplicado manda" "Pacote aplicado continua" ThemeStore.java
+must "padrao canvas monocromatico" "ArtisticIconSets.MONO" AppIcons.java
+must "loja explica monocromatico" "Padrão monocromático" ThemeStore.java
+must "loja pacote so se escolher" "Pacote só vale se você escolher" ThemeStore.java
 check "cartoon sem escolha nao e padrao" 'startsWith("Cartoon")' InstalledIconPacks.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
@@ -1017,7 +1017,7 @@ must "casinha volta tela inicial" "showStartHubBase()" MainMenuViews.java
 must "voltar seta girando esquerda" "seta girando para a esquerda" ArtisticGlyphsD.java
 must "um toque entra direto na aba" "um toque" StartScreenPolicy.java
 check "sem dois toques p/ aba" "Toque para selecionar" SplashScreen.java
-must "icone embutido por modo" "GeneratedIconSets.setForMode" AppIcons.java
+must "icone embutido monocromatico" "monocromatico branco/preto" AppIcons.java
 must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
 must "cache bitmap vidro" "CACHE" GlassDrawable.java
 check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
@@ -1355,7 +1355,7 @@ check "popup sem tinta do fundo" "lightenPopup(backgroundTint" UiChrome.java
 must "folha borda clara vidro" "borda clara fina" UiChrome.java
 check "popup sem stroke contorno" "strokePx" UiChrome.java
 check "painel abas sem 90 antigo" "screenWDp2 \* 0.90f" MainMenuViews.java
-must "painel abas folha 3 colunas" "addGridTabs" MainMenuViews.java
+must "menu item sem caixa" "nenhuma caixa/tile/pilula atras" MainMenuViews.java
 check "sem painel quadrado" "drawerSide" MainMenuViews.java
 check "painel submenu sem 88 antigo" "screenHDp \* 0.88f" MainMenuViews.java
 must "loja previa no cartao aplica direto" "previewCard" ThemeStore.java
@@ -1554,8 +1554,8 @@ must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
 must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
 must "funcoes lista rolavel" "functionRow(host, label" MainMenuViews.java
 must "escolha grade 2x2" "addGrid2x2(host, listBox, optionButtons, cell)" MainMenuViews.java
-must "dialogo grade 2 colunas" "i += Design.FUNCTION_GRID_COLUMNS" UiChrome.java
-must "abas grade aprovada 3 colunas" "addGridTabs" MainMenuViews.java
+must "dialogo opcoes so textos lista" "so textos em lista (ref-15)" UiChrome.java
+must "abas lista de textos" "lista de textos (ref-15), nao grade de caixas" MainMenuViews.java
 must "painel abas ultima fileira sem recorte" "grid.setPadding(0, 0, 0, host.dp(12))" SplashScreen.java
 # 3.48.6: janela centrada inteira, quadradinhos, nome abaixo
 must "caixa altura fracao marcada" "WINDOW_HEIGHT_FRACTION = 0.644f" Design.java
@@ -1564,12 +1564,12 @@ must "caixa altura regra pura" "windowHeightDp" Design.java
 must "icone expandido caixa" "FUNCTION_ICON_DP = 64" Design.java
 must "texto expandido caixa" "FUNCTION_TEXT_SP = 16f" Design.java
 must "celula fabrica unica" "styleFunctionCell" UiChrome.java
-must "nome abaixo do icone celula" "applyAppIconAboveLabel(host, item, label," UiChrome.java
+must "funcao texto icone ao lado" "applyAppIcon(host, item, label, 24)" UiChrome.java
 must "janela centrada submenu" "centeredWindowLp(host, screenWDp," MainMenuViews.java
 must "janela centrada escolha" "centeredWindowLp(host, screenWDp," MainMenuViews.java
 must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
-must "celula controles tamanho largura grade unica" "ButtonStyle.cellWidthDp(cellDp," UiChrome.java
-must "celula controles altura grade unica" "ButtonStyle.cellHeightDp(cellDp," UiChrome.java
+must "previa botoes controles largura" "ButtonStyle.cellWidthDp(baseCell," ThemeStore.java
+must "previa botoes controles altura" "ButtonStyle.cellHeightDp(baseCell," ThemeStore.java
 must "caixa pura sem sombreado" "PURE_SHEET" GlassDrawable.java
 must "tile caixa puro" "pureTileBg" UiChrome.java
 must "caixa sem elevacao submenu" "pura, sem sombreado por baixo" MainMenuViews.java
@@ -1586,7 +1586,7 @@ must "celula botao estilo" "buttonCellBg" UiChrome.java
 check "pacote ignorado estilo botao" "directIcon" AppIcons.java
 must "pacote manda todos estilos" "pacote manda em TODOS os estilos" AppIcons.java
 check "padrao nao e cartoon sem escolha" "padrão do app = cartoon aprovado" InstalledIconPacks.java
-must "padrao e gerado do modo" "pre-instalado gerado do modo" InstalledIconPacks.java
+must "padrao monocromatico sem pacote" "padrao monocromatico" InstalledIconPacks.java
 must "sem particulas glifo" "sem partículas" ArtisticGlyphs.java
 must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
 must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java
@@ -1765,6 +1765,25 @@ must "perfil borda cor loja" "Borda da foto de perfil" ThemeStore.java
 must "tema foto opacidade" "addOpacityBar" ThemeStore.java
 must "claro azul suave" "0xFFF2F7FC" UiPalette.java
 must "amoled azul luminoso" "0xFF0B1220" UiPalette.java
+# 3.51.1 correcao literal: mono branco/preto, rodape presente,
+# menu so textos, sem neon/pilula gradiente antiga
+must "mono branco escuro preto claro" "colorForSurface" MonoIconPolicy.java
+must "mono desenho contorno uma cor" "motifOutline(p, glyph, p.monoColor)" ArtisticGlyphsD.java
+must "gerado so com escolha" "useGeneratedPack" InstalledIconPacks.java
+must "rodape presente tela inicial menu" "telegramBarVisible" MenuChromePolicy.java
+must "rodape icone grande legivel" "FOOTER_ICON_DP = 34" MenuChromePolicy.java
+must "rodape nunca coberto" "FOOTER_ELEVATION_DP = 40" MenuChromePolicy.java
+must "rodape casa lista segurar inicio" "Menu de abas; segurar volta a tela inicial" GlassNavBar.java
+must "rodape mais funcoes segurar midia" "Funcoes extras da aba; segurar insere midia" GlassNavBar.java
+must "menu linha sem fundo" "item.setBackground(null)" MainMenuViews.java
+must "funcoes linha sem fundo" "item.setBackground(null)" UiChrome.java
+must "loja secoes lista textos" "lista de textos, sem pilula" ThemeStore.java
+must "perfil funcoes so texto" "funcoes do perfil so texto" ProfileTab.java
+must "botao sem glow cor icone" "sem glow da cor do icone (sem neon)" UiChrome.java
+must "neon migra vidro fosco" "migrateStyle" ButtonStyle.java
+must "escuro vidro fosco sem neon" "vidro fosco sem tile" ButtonStyle.java
+check "sem pilula gradiente loja" "colorForLabel(label)" UiChrome.java
+if grep -q "MonoIconPolicyTest" tools/testar.sh; then echo "ok: teste mono ligado"; else echo "FALHOU: MonoIconPolicyTest fora do testar.sh"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

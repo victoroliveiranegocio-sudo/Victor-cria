@@ -486,6 +486,8 @@ final class SplashScreen {
         host.splashShowing = true;
         host.startPanelOpen = false;
         host.startBackAction = null;
+                host.startDismissToTab = null;
+                host.startDismissStay = null;
         try {
             FrameLayout splash = new FrameLayout(host);
             // ja nasce pronta e opaca no primeiro quadro (sem a
@@ -733,7 +735,12 @@ final class SplashScreen {
             }
             FrameLayout.LayoutParams footerLp =
                     new FrameLayout.LayoutParams(-1, -2);
-            footerLp.setMargins(host.dp(6), 0, host.dp(6), host.dp(2));
+            // tela inicial como esta, MAS com o rodape Pinterest
+            // presente embaixo: os cartoes dela sobem acima dele
+            footerLp.setMargins(host.dp(6), 0, host.dp(6),
+                    host.dp(MenuChromePolicy.FOOTER_BAR_HEIGHT_DP
+                            + MenuChromePolicy.FOOTER_BAR_MARGIN_DP
+                            + 6));
             footerLp.gravity = Gravity.BOTTOM;
             splash.addView(footer, footerLp);
 
@@ -1018,6 +1025,8 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
+                host.startDismissToTab = null;
+                host.startDismissStay = null;
                 splash.setClickable(false);
                 splash.setFocusable(false);
                 splash.setFocusableInTouchMode(false);
@@ -1073,6 +1082,8 @@ final class SplashScreen {
                 host.splashShowing = false;
                 host.startPanelOpen = false;
                 host.startBackAction = null;
+                host.startDismissToTab = null;
+                host.startDismissStay = null;
                 splash.setClickable(false);
                 for (Button b : footerBtn) b.setClickable(false);
                 panel.setClickable(false);
@@ -1090,6 +1101,12 @@ final class SplashScreen {
             // voltar do celular: painel aberto desce um nivel ao
             // hero; no hero vale o modo (abertura nao age atras
             // dela, camada retorna, base confirma a saida)
+// rodape Pinterest sobre a tela inicial
+            host.startDismissToTab = tab -> dismiss.accept(tab, false);
+            host.startDismissStay = () -> {
+                if (hub) returnToCurrent.run();
+                else dismiss.accept(host.tab, false);
+            };
             host.startBackAction = () -> {
                 if (panelOpen[0]) {
                     closePanel.run();
@@ -1113,6 +1130,8 @@ final class SplashScreen {
                     host.splashShowing = false;
                     host.startPanelOpen = false;
                     host.startBackAction = null;
+                host.startDismissToTab = null;
+                host.startDismissStay = null;
                     if (splash.getParent() instanceof ViewGroup) {
                         ((ViewGroup) splash.getParent())
                                 .removeView(splash);
@@ -1205,6 +1224,8 @@ final class SplashScreen {
             host.splashShowing = false;
             host.startPanelOpen = false;
             host.startBackAction = null;
+                host.startDismissToTab = null;
+                host.startDismissStay = null;
             host.splashView = null;
             host.splashBackdropView = null;
             if (host.mainMenuOverlay != null) {

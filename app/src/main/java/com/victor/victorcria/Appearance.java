@@ -145,9 +145,9 @@ final class Appearance {
     // pacote de ícones instalado em uso ("+ ícones"): dimensão
     // INDEPENDENTE e mesclável — combina com qualquer tema aplicado;
     // trocar de tema não troca os ícones e trocar os ícones não
-    // desmonta o tema (critério do usuário). Vazio = pré-instalado
-    // gerado do modo (claro Suave, escuro/AMOLED Neon, troca
-    // automática com o modo); pacote aplicado continua mandando
+    // desmonta o tema (critério do usuário). Vazio = padrao
+    // monocromatico branco/preto (sem neon); pacote aplicado
+    // continua mandando e o gerado so vale se ele escolher
     static String installedIconPackId = "";
     private static boolean loaded = false;
 
@@ -213,7 +213,7 @@ final class Appearance {
             tabIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("tab_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
-            buttonStyle = ButtonStyle.clampStyle(
+            buttonStyle = ButtonStyle.migrateStyle(
                     p.getInt("botao_estilo", ButtonStyle.ATUAL));
             buttonShape = ButtonStyle.clampShape(
                     p.getInt("botao_forma", ButtonStyle.SHAPE_SQUARE));
@@ -338,7 +338,7 @@ final class Appearance {
      *  própria da loja, vale no app inteiro pela fábrica
      *  comum, sem mesclar fontes de tema. */
     static void setButtonStyle(Context ctx, int value) {
-        buttonStyle = ButtonStyle.clampStyle(value);
+        buttonStyle = ButtonStyle.migrateStyle(value);
         save(ctx);
     }
 

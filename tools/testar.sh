@@ -65,6 +65,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/MasonryPolicyTest.java \
   app/src/main/java/com/victor/victorcria/MenuChromePolicy.java \
   app/src/test/java/com/victor/victorcria/MenuChromePolicyTest.java \
+  app/src/main/java/com/victor/victorcria/MonoIconPolicy.java \
+  app/src/test/java/com/victor/victorcria/MonoIconPolicyTest.java \
   app/src/main/java/com/victor/victorcria/PdfOpenPolicy.java \
   app/src/test/java/com/victor/victorcria/PdfOpenPolicyTest.java \
   app/src/test/java/com/victor/victorcria/MixColorsTest.java \
@@ -165,6 +167,7 @@ if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name androi
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconStylesTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ShareOptionsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuChromePolicyTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MonoIconPolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MasonryPolicyTest
 
 # auditoria de ponta a ponta (dados/sites/temas): compila o app

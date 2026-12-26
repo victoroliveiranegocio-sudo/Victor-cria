@@ -49,8 +49,9 @@ public final class IconStylesTest {
                 "zip instala fontes de verdade");
 
         // loja: um chip embutido, nenhum estilo repetido listado
-        check(store.contains("\"VICTOR CRIA (Suave/Neon gerado)\""),
-                "loja mostra o pré-instalado gerado por modo");
+        check(store.contains(
+                "\"VICTOR CRIA (monocromático branco/preto)\""),
+                "loja mostra o padrao monocromatico");
         String[] removed = {"Preenchido colorido", "Duplo tom",
                 "Traço grosso", "Traço fino", "Mono suave",
                 "Vidro com brilho interno", "Mono vazado preto/branco",

@@ -573,14 +573,6 @@ final class MainMenuViews {
         return lp;
     }
 
-    /** Menu de abas aprovado: 3 colunas distribuídas. */
-    private static void addGridTabs(MainActivity host,
-            LinearLayout listBox,
-            java.util.List<? extends View> buttons,
-            int cellHeightDp) {
-        addGrid(host, listBox, buttons, cellHeightDp, 3);
-    }
-
     /** Camada de escolha (ordenação etc.) como folha de
      *  vidro deslizável de baixo, opções em grade 2x2
      *  rolável: opção atual marcada, ✕/voltar descem um
@@ -681,9 +673,12 @@ final class MainMenuViews {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 -1, host.dp(MenuNavigation.sheetHeightDp(screenHDp)),
                 android.view.Gravity.BOTTOM);
+        // folha acima do rodape: ele nunca fica coberto
         lp.setMargins(host.dp(Design.SHEET_MARGIN_DP), 0,
                 host.dp(Design.SHEET_MARGIN_DP),
-                host.dp(Design.SHEET_BOTTOM_DP));
+                host.dp(MenuChromePolicy.FOOTER_BAR_HEIGHT_DP
+                        + MenuChromePolicy.FOOTER_BAR_MARGIN_DP
+                        + Design.SHEET_BOTTOM_DP));
         return lp;
     }
 
@@ -1056,11 +1051,9 @@ final class MainMenuViews {
      *  o desfoque. Selecionado se marca por negrito + cor de destaque
      *  adaptada, não por faixa colorida atrás. */
     private static void menuItemStyle(MainActivity host, Button item, boolean selected) {
-        Object tag = item.getTag(R.id.vc_icon_label);
-        item.setBackground(UiChrome.buttonBg(
-                tag instanceof String ? (String) tag : null,
-                Design.TILE_RADIUS_DP, selected, true));
-        item.setTextColor(UiChrome.buttonInk(selected));
+        // so texto em lista: nenhuma caixa/tile/pilula atras
+        item.setBackground(null);
+        item.setTextColor(Ui.TEXT);
         item.setElevation(0f);
         item.setStateListAnimator(null);
         item.setSelected(selected);
@@ -1115,12 +1108,8 @@ final class MainMenuViews {
             if (ref.view.getParent() == null) continue;
             if (ref.view instanceof Button) {
                 Button item = (Button) ref.view;
-                item.setTextColor(ButtonStyle.directIcon(
-                        Appearance.buttonStyle)
-                        ? UiChrome.buttonInk(ref.selected)
-                        : ref.selected
-                                ? Ui.ACCENT
-                                : UiChrome.popupInk());
+                item.setTextColor(Ui.TEXT);
+                item.setBackground(null);
                 UiChrome.refreshIconBg(host, item, card);
             } else if (ref.view instanceof android.widget.TextView) {
                 ((android.widget.TextView) ref.view).setTextColor(
@@ -1147,12 +1136,16 @@ final class MainMenuViews {
      *  atrás do glifo, tinta do cartão fosco. */
     private static Button menuGridButton(MainActivity host, String label,
                                          boolean selected, int minHeightDp) {
+        // linha de texto da lista (ref-15): icone mono pequeno
+        // ao lado, sem caixa/tile/fundo atras do texto
         Button item = host.bigButton(label, selected);
         menuItemStyle(host, item, selected);
-        item.setGravity(android.view.Gravity.CENTER);
-        item.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
-        item.setTextSize(14.0f * Appearance.fontScaleFactor(false));
-        item.setMinHeight(host.dp(Math.max(minHeightDp, 56)));
+        item.setGravity(android.view.Gravity.CENTER_VERTICAL
+                | android.view.Gravity.START);
+        item.setPadding(host.dp(4), host.dp(8), host.dp(4), host.dp(8));
+        item.setTextSize(16.0f * Appearance.fontScaleFactor(false));
+        UiChrome.applyAppIcon(host, item, label, 24);
+        item.setMinHeight(host.dp(56));
         return item;
     }
 
@@ -1195,12 +1188,12 @@ final class MainMenuViews {
         android.widget.ImageView icon =
                 new android.widget.ImageView(host);
         icon.setImageDrawable(AppIcons.forLabel(label,
-                host.dp(28)));
+                host.dp(24)));
         row.addView(icon, new LinearLayout.LayoutParams(
-                host.dp(28), host.dp(28)));
+                host.dp(24), host.dp(24)));
         android.widget.TextView name = host.text(
                 AppIcons.clean(label), 16.0f,
-                selected ? Ui.ACCENT : Ui.TEXT, selected);
+                Ui.TEXT, selected);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams nameLp =
@@ -1448,9 +1441,10 @@ final class MainMenuViews {
         };
         // menu de abas aprovado: grade de 3 colunas
         // distribuída, disposição preservada da 3.48.4
+        // lista de textos (ref-15), nao grade de caixas
         java.util.function.BiConsumer<java.util.List<? extends View>, Integer> addGrid =
                 (buttons, minHeightDp) ->
-                        addGridTabs(host, listBox, buttons, minHeightDp);
+                        addGrid(host, listBox, buttons, 56, 1);
         renderPage[0] = () -> {
             // refs da pagina anterior saem junto com as vistas:
             // menuRefs nao cresce a cada troca de pagina

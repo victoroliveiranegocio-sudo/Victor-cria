@@ -166,6 +166,11 @@ public class MainActivity extends Activity {
     // a acao de voltar um nivel dele (fecha o painel)
     boolean startPanelOpen = false;
     Runnable startBackAction = null;
+    // rodape sobre a tela inicial: sair dela para a aba
+    // escolhida (backup/loja/perfil) ou ficar na aba atual
+    // (casa=lista de abas, +=funcoes) sem camada morta atras
+    java.util.function.IntConsumer startDismissToTab = null;
+    Runnable startDismissStay = null;
     // modo da tela inicial sustentada (StartScreenPolicy):
     // abertura, camada sobre o submenu ou base da navegacao
     int startScreenMode = StartScreenPolicy.MODE_OPEN;

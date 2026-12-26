@@ -19,9 +19,18 @@ public final class MenuChromePolicyTest {
         ok(MenuChromePolicy.telegramBarVisible(false, false,
                 false, false, false, false, false, false),
                 "barra telegram nas abas");
-        ok(!MenuChromePolicy.telegramBarVisible(true, false,
+        ok(MenuChromePolicy.telegramBarVisible(true, false,
                 false, false, false, false, false, false),
-                "barra some no inicio");
+                "rodape presente na tela inicial");
+        ok(MenuChromePolicy.telegramBarVisible(false, true,
+                false, false, false, false, false, false),
+                "rodape presente com menu aberto");
+        ok(!MenuChromePolicy.menuRowHasBox(),
+                "menu so textos, sem caixa atras");
+        ok(MenuChromePolicy.FOOTER_ICON_DP >= 32
+                && MenuChromePolicy.FOOTER_BAR_HEIGHT_DP >= 72
+                && MenuChromePolicy.FOOTER_ELEVATION_DP > 32,
+                "rodape reconhecivel e nunca coberto");
         ok(!MenuChromePolicy.telegramBarVisible(false, false,
                 false, true, false, false, false, false),
                 "barra some no visualizador");

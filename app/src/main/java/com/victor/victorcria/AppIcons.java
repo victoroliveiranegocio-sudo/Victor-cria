@@ -343,10 +343,8 @@ public final class AppIcons {
         if (g < 0) return null;
         // pacote de ícones aplicado ("+ ícones") manda no glifo que
         // ele traz, em abas/menus/submenus/diálogos (tudo passa por
-        // aqui), combinando com qualquer tema; sem pacote aplicado
-        // (ou sem o glifo nele), vale o pré-instalado gerado do
-        // modo (claro Suave, escuro/AMOLED Neon); só sem ele cai
-        // para o desenhado abaixo — nunca ícone invisível
+        // aqui), combinando com qualquer tema; sem pacote escolhido
+        // vale o monocromatico branco/preto desenhado abaixo
         // pacote manda em TODOS os estilos de botão: adicionar
         // um estilo de botão nunca homogeneiza nem apaga os
         // estilos de ícone (regressão 3.48.9 corrigida a pedido
@@ -375,10 +373,9 @@ public final class AppIcons {
         return d;
     }
 
-    /** Desenho em Canvas de reserva: composições artísticas
-     *  Suave/Neon por modo, só quando o pré-instalado gerado
-     *  (GeneratedIconSets) não entrega o glifo. Pacote aplicado
-     *  continua mandando quando ativo. */
+    /** Desenho em Canvas padrao: monocromatico branco no
+     *  escuro/AMOLED e preto no claro, sem neon. Pacote
+     *  aplicado continua mandando quando ele escolhe. */
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx) {
         drawBuiltIn(canvas, glyph, sizePx, 255);
     }
@@ -396,13 +393,10 @@ public final class AppIcons {
      *  que ele mandou) — nunca silhueta dura de cor chapada. */
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
                             int alpha, int surfaceBg) {
-        int set = GeneratedIconSets.setForMode(
-                Appearance.themeSource, Appearance.uiMode, Ui.LIGHT)
-                == GeneratedIconSets.SUAVE
-                ? ArtisticIconSets.SOFT
-                : ArtisticIconSets.CORE_NEON;
-        ArtisticGlyphs.drawOnSurface(canvas, glyph, set,
-                sizePx, alpha, surfaceBg);
+        // padrao monocromatico branco/preto (sem neon):
+        // pacote so vale se ele escolher na loja
+        ArtisticGlyphs.drawOnSurface(canvas, glyph,
+                ArtisticIconSets.MONO, sizePx, alpha, surfaceBg);
     }
 
     /** Fundo efetivo da tela quando a superfície não é
