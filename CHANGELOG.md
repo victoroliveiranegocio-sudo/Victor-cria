@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 3.47.0
+- Pacote Galeria Imersiva aprovado aplicado nos tokens e
+  componentes centrais (vale para todas as abas, menus e
+  submenus): margem lateral 16, cartão médio 22, cartão
+  grande/capa 28, pop-up 26; modo claro em branco quente
+  ambientado (sai o branco frio das 3.46.7); ícones grandes
+  sem caixinha de volta nos popups/submenus (sai o só texto
+  das 3.46.3). Vidro, preto AMOLED, fade de capa e demais
+  avanços das 3.45/3.46 preservados.
+
 ## 3.46.8
 - Popup de funções quadrado centralizado, grade 2x2
   rolável (submenu, escolha, menu e diálogos de opções);

@@ -1,7 +1,7 @@
 package com.victor.victorcria;
 
 /** Sistema visual único do app (linguagem moderna e minimalista):
- *  escala de espaçamento em grade de 4dp, raios de canto em
+ *  pacote Galeria Imersiva aprovado em 2026-12-25: espaçamento em grade de 8dp, raios de canto em
  *  degraus harmônicos (curvas/ovais consistentes, sem bolha),
  *  hierarquia tipográfica calma e métricas de ícone com respiro
  *  óptico. Lógica pura, testável na JVM.
@@ -24,9 +24,9 @@ final class Design {
     static final int SPACE_XXXL = 32;
 
     /** Margem lateral padrão de página/cartão. */
-    static final int PAGE_PAD_DP = SPACE_XL;
+    static final int PAGE_PAD_DP = SPACE_L; // margem lateral 16
     /** Respiro interno de cartão (horizontal/vertical). */
-    static final int CARD_PAD_H_DP = SPACE_XL;
+    static final int CARD_PAD_H_DP = SPACE_L;
     static final int CARD_PAD_V_DP = SPACE_L;
     /** Distância entre seções (maior que entre vizinhos: hierarquia
      *  se lê pelo respiro, não por linha nem bloco). */
@@ -38,9 +38,12 @@ final class Design {
     // ---- raios de canto (degraus, não valores soltos) -------------
     static final int RADIUS_XS = 10;  // amostras, selos pequenos
     static final int RADIUS_S = 14;   // chips, campos, itens
-    static final int RADIUS_M = 18;   // botões, cartões
-    static final int RADIUS_L = 22;   // cartões grandes, capas
-    static final int RADIUS_XL = 28;  // diálogos, pop-ups, menu
+    static final int RADIUS_M = 22;   // cartão médio (pacote)
+    static final int RADIUS_L = 28;   // cartão grande/capa (pacote)
+    static final int RADIUS_XL = 28;  // diálogos e menu
+    static final int POPUP_RADIUS_DP = 26; // pop-up (pacote)
+    static final int CARD_LARGE_DP = RADIUS_L;
+    static final int CARD_MEDIUM_DP = RADIUS_M;
     static final int RADIUS_OVAL = 999; // cápsula/oval de verdade
 
     /** Degrau de raio para uma superfície que pedia baseDp: pedidos

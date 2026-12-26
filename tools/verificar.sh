@@ -1248,7 +1248,7 @@ must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
 must "modo claro noturno persistido" "glass_mode" Appearance.java
 must "escuro preto AMOLED puro" "Ui.BG = 0xFF000000" ThemeApplier.java
 check "escuro sem tinta do acento" "rawAccent" ThemeApplier.java
-must "claro branco frio puro" "Ui.BG = 0xFFF7FAFF" ThemeApplier.java
+must "claro branco quente ambientado" "Ui.BG = 0xFFFFF9F2" ThemeApplier.java
 must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
 must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
 check "sem card data duplicado hero" "metaFmt" SplashScreen.java
@@ -1286,7 +1286,7 @@ for dead in VisualTuningPreview.java StorePreviewLayout.java; do
   if [ -e "$SRC/$dead" ]; then echo "FALHOU: previa ao vivo voltou $dead"; FAIL=1; else echo "ok: previa ao vivo fora $dead"; fi
 done
 # popup/submenu sem desenhos + sem botao Submenus (2026-12-25)
-must "popup item so texto" "textOnlyItem" MainMenuViews.java
+check "popup item com icone (sem so texto)" "textOnlyItem" MainMenuViews.java
 check "submenu sem desenho cap" "capButtonIcon" MainMenuViews.java
 check "painel sem botao Submenus" '"Submenus"' SplashScreen.java
 check "previa fora todas secoes loja" "Prévia ao vivo" ThemeStore.java
@@ -1307,7 +1307,7 @@ must "rodape oculto respiro liberado" "host.contentFrame.setPadding(0, 0, 0, 0)"
 # varredura completa 3.46.6 (pedido por pedido, anti-retorno)
 # 1 UI vidro claro pastel/noturno roxo-azul, splashes
 # mescla analoga 4 cores do fundo, cores vivas nao chapadas
-must "vidro claro branco frio" "0xFFF7FAFF" ThemeApplier.java
+must "vidro claro branco quente" "0xFFFFF9F2" ThemeApplier.java
 must "vidro escuro AMOLED" "0xFF000000" ThemeApplier.java
 check "splash sem mescla analoga" "gradePaletteFromImage" ThemeApplier.java
 check "sem splashes 4 cores" "AnalogousGrading" ThemeApplier.java
@@ -1330,9 +1330,9 @@ must "popup quadrado centralizado" "Gravity.CENTER" MainMenuViews.java
 must "popup rolavel submenus" "listScroll" MainMenuViews.java
 must "popup fundo neutro do modo" "lightenPopup(Ui.SURFACE)" UiChrome.java
 must "popup sem linha borda" "SEM linha de borda" UiChrome.java
-must "popup so texto" "textOnlyItem" MainMenuViews.java
+check "popup com icones grandes" "textOnlyItem" MainMenuViews.java
 check "popup sem botao Submenus" '"Submenus"' SplashScreen.java
-must "popup inicio so texto" '"Início"' MainMenuViews.java
+must "popup inicio com icone" '"Início"' MainMenuViews.java
 check "popup sem desenho casinha" "applyAppIconRaw(host, home" MainMenuViews.java
 check "menu sem capa desenho" "loadCoverInto(host, coverImg)" MainMenuViews.java
 # 4 Perfil caixas vidro sem faixa/recorte

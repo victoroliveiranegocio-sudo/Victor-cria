@@ -547,7 +547,6 @@ final class MainMenuViews {
             boolean selected = i == action.current;
             Button item = host.bigButton(
                     (selected ? "✓ " : "") + action.options[i], selected);
-            textOnlyItem(item, action.options[i], selected);
             menuItemStyle(host, item, selected);
             item.setGravity(android.view.Gravity.CENTER);
             item.setTextSize(14.5f
@@ -585,21 +584,6 @@ final class MainMenuViews {
         frame.scrim = scrim;
         pushFrame(host, frame, false);
         overlay.post(() -> adaptMenuItems(host, refs));
-    }
-
-
-    /** Popup/submenu sem desenhos: item so com texto limpo
-     *  (pedido dele), sem icone decorativo ao lado. */
-    private static void textOnlyItem(Button item, String label,
-                                     boolean selected) {
-        String clean = AppIcons.clean(
-                label == null ? "" : label.replace("✓", ""));
-        item.setText((selected ? "✓ " : "") + clean);
-        item.setCompoundDrawables(null, null, null, null);
-        // sem tag de icone: adaptMenuItems nao redesenha
-        item.setTag(R.id.vc_icon_label, null);
-        item.setTag(R.id.vc_icon_dp, null);
-        item.setTag(R.id.vc_icon_raw, null);
     }
 
     private static String currentScreenName(MainActivity host) {
@@ -1044,7 +1028,6 @@ final class MainMenuViews {
     private static Button menuGridButton(MainActivity host, String label,
                                          boolean selected, int minHeightDp) {
         Button item = host.bigButton(label, selected);
-        textOnlyItem(item, label, selected);
         menuItemStyle(host, item, selected);
         item.setGravity(android.view.Gravity.CENTER);
         item.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
@@ -1124,9 +1107,8 @@ final class MainMenuViews {
         footStack.setGravity(android.view.Gravity.END);
         // sem seta de voltar: gesto nativo fecha um nivel;
         // casinha fica no canto inferior direito do popup
-        // popup sem desenhos, so texto: casinha vira Início
+        // popup com icone grande sem caixinha: casinha vira Início
         Button home = host.chip("Início", false);
-        textOnlyItem(home, "Início", false);
         menuItemStyle(host, home, false);
         home.setContentDescription("Voltar à tela inicial");
         home.setOnClickListener(v -> closeMainMenuAnimated(host,
@@ -1187,7 +1169,6 @@ final class MainMenuViews {
                 Button item = host.bigButton(
                         (action.selected ? "✓ " : "") + action.label,
                         action.selected);
-                textOnlyItem(item, action.label, action.selected);
                 menuItemStyle(host, item, action.selected);
                 item.setGravity(android.view.Gravity.CENTER);
                 item.setTextSize(14.5f
@@ -1250,7 +1231,7 @@ final class MainMenuViews {
         // (no menu-base isso abria a confirmacao de saida)
         drawer.setClickable(true);
         String version = appVersion(host);
-        // popup sem desenhos, so texto: sem capa/foto no
+        // popup com icones grandes sem caixinha: sem capa/foto no
         // cabecalho, so o nome
         android.widget.TextView whoName = host.text(
                 host.store.profileName == null || host.store.profileName.trim().isEmpty()
