@@ -658,8 +658,14 @@ final class SplashScreen {
             panelBox.addView(panelHint);
             ScrollView panelScroll = new ElasticScrollView(host);
             panelScroll.setVerticalScrollBarEnabled(false);
+            // última fileira não fica recortada atrás do
+            // botão Menu ao rolar até o fim
+            panelScroll.setClipToPadding(false);
             LinearLayout grid = new LinearLayout(host);
             grid.setOrientation(1);
+            grid.setClipChildren(false);
+            grid.setClipToPadding(false);
+            grid.setPadding(0, 0, 0, host.dp(12));
             panelScroll.addView(grid);
             panelBox.addView(panelScroll,
                     new LinearLayout.LayoutParams(-1, 0, 1f));

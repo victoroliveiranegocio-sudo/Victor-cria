@@ -1765,6 +1765,7 @@ final class ReaderController {
         readerMenu.setBackground(UiChrome.iconTileBg(
                 Design.TILE_RADIUS_DP + 4, false));
         readerMenu.setLayoutParams(menuLp);
+        readerMenu.setElevation(host.dp(20));
         readerMenu.setOnClickListener(v -> host.showTabSubmenu());
         frameLayout.addView(readerMenu);
 

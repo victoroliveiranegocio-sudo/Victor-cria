@@ -9,7 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 /** Menu unificado do ☰ inferior direito: folha de vidro
- *  deslizável de baixo, grade 3x3 rolável; cabeçalho com foto
+ *  deslizável de baixo, grade 2x2 rolável; cabeçalho com foto
  *  circular sobre a capa e nome abaixo; voltar/avançar; funções e abas como
  *  botões com ícones lado a lado (ordem salva, reordenável
  *  segurando e arrastando); rodapé centralizado com data, nome do
@@ -371,6 +371,11 @@ final class MainMenuViews {
         host.mainMenuDrawer = null;
         host.mainMenuScrim = null;
         host.mainMenuClosing = false;
+        // ☰ volta na hora: sem isto ele ficava sumido após
+        // fechar o menu por rotação/compartilhar/tela inicial
+        if (host.root != null) {
+            host.root.post(() -> GlassNavBar.sync(host));
+        }
         pendingMenuBack = false;
         promoteCloseAll = false;
         pendingCloseAfter = null;
@@ -476,32 +481,37 @@ final class MainMenuViews {
         }
     }
 
-    /** Grade 3x3 rolável da folha de funções: três colunas,
-     *  três fileiras visíveis e o resto rolando até o fim. */
-    private static void addGrid3x3(MainActivity host,
+    /** Grade rolável da folha: colunas iguais, tile menor,
+     *  resto rolando até o fim sem recortar nas bordas.
+     *  Funções/opções em 2x2 (pedido do Victor); o menu de
+     *  abas aprovado mantém 3 colunas distribuídas. */
+    private static void addGrid(MainActivity host,
             LinearLayout listBox,
             java.util.List<? extends View> buttons,
-            int cellHeightDp) {
-        for (int i = 0; i < buttons.size(); i += 3) {
+            int cellHeightDp, int columns) {
+        for (int i = 0; i < buttons.size(); i += columns) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(0);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
             LinearLayout.LayoutParams rowLp =
                     new LinearLayout.LayoutParams(-1, -2);
             rowLp.bottomMargin = host.dp(
                     ButtonLayoutStandard.STACK_GAP_DP);
             row.setLayoutParams(rowLp);
-            for (int j = i; j < Math.min(i + 3, buttons.size()); j++) {
+            int inRow = Math.min(columns, buttons.size() - i);
+            for (int j = i; j < i + inRow; j++) {
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(
                                 0, host.dp(cellHeightDp), 1.0f);
-                if (j < Math.min(i + 3, buttons.size()) - 1) {
+                if (j < i + inRow - 1) {
                     cell.rightMargin = host.dp(
                             ButtonLayoutStandard.ROW_GAP_DP);
                 }
                 buttons.get(j).setLayoutParams(cell);
                 row.addView(buttons.get(j));
             }
-            for (int k = buttons.size() - i; k < 3; k++) {
+            for (int k = inRow; k < columns; k++) {
                 View spacer = new View(host);
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(0, 1, 1.0f);
@@ -514,8 +524,25 @@ final class MainMenuViews {
         }
     }
 
+    /** Funções/opções: grade 2x2 rolável, tile menor. */
+    private static void addGrid2x2(MainActivity host,
+            LinearLayout listBox,
+            java.util.List<? extends View> buttons,
+            int cellHeightDp) {
+        addGrid(host, listBox, buttons, cellHeightDp,
+                Design.FUNCTION_GRID_COLUMNS);
+    }
+
+    /** Menu de abas aprovado: 3 colunas distribuídas. */
+    private static void addGridTabs(MainActivity host,
+            LinearLayout listBox,
+            java.util.List<? extends View> buttons,
+            int cellHeightDp) {
+        addGrid(host, listBox, buttons, cellHeightDp, 3);
+    }
+
     /** Camada de escolha (ordenação etc.) como folha de
-     *  vidro deslizável de baixo, opções em grade 3x3
+     *  vidro deslizável de baixo, opções em grade 2x2
      *  rolável: opção atual marcada, ✕/voltar descem um
      *  nível; escolher fecha a pilha e aplica na tela. */
 
@@ -580,7 +607,7 @@ final class MainMenuViews {
             optionButtons.add(item);
             refs.add(new MenuRef(item, selected, false));
         }
-        addGrid3x3(host, listBox, optionButtons, cellH);
+        addGrid2x2(host, listBox, optionButtons, cellH);
         LinearLayout.LayoutParams listLp =
                 new LinearLayout.LayoutParams(-1, 0, 1.0f);
         listLp.topMargin = host.dp(8);
@@ -1066,7 +1093,7 @@ final class MainMenuViews {
 
     /** Menu do ☰ inferior direito: folha de vidro
      *  deslizável de baixo sobre o fundo desfocado,
-     *  funções em grade 3x3 rolável, título da tela, ✕
+     *  funções em grade 2x2 rolável, título da tela, ✕
      *  visível e botão Início — e SÓ os submenus da tela
      *  em uso, sem cascata das outras abas. Tocar fora não
      *  fecha; ✕/gesto de retorno descem um nível por vez.
@@ -1081,7 +1108,7 @@ final class MainMenuViews {
                 / host.getResources().getDisplayMetrics().density);
         int screenHDp = Math.round(host.getResources().getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        // janela suspensa 3x3: painel menor sobre a tela
+        // janela suspensa 2x2: painel menor sobre a tela
         // viva, tiles menores, resto rolando dentro dela
         int cellH = MenuNavigation.functionCellHeightDp();
         LinearLayout card = new LinearLayout(host);
@@ -1108,6 +1135,10 @@ final class MainMenuViews {
         listScroll.setVerticalScrollBarEnabled(false);
         LinearLayout listBox = new LinearLayout(host);
         listBox.setOrientation(1);
+        listBox.setClipChildren(false);
+        listBox.setClipToPadding(false);
+        listScroll.setClipChildren(false);
+        listScroll.setClipToPadding(false);
         listScroll.addView(listBox);
         right.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         card.addView(right, new LinearLayout.LayoutParams(-1, 0, 1.0f));
@@ -1194,7 +1225,7 @@ final class MainMenuViews {
                 actionButtons.add(item);
                 refs.add(new MenuRef(item, action.selected, false));
             }
-            addGrid3x3(host, listBox, actionButtons, cellH);
+            addGrid2x2(host, listBox, actionButtons, cellH);
             adaptMenuItems(host, refs);
         };
         refresh[0].run();
@@ -1237,7 +1268,7 @@ final class MainMenuViews {
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(18), host.dp(18), host.dp(18), host.dp(Design.SPACE_L));
         // folha deslizável de baixo, igual ao submenu:
-        // abas/funções em grade 3x3 rolando por dentro
+        // abas em grade de 3 colunas rolando por dentro
         drawer.setBackground(UiChrome.sheetBg(host));
         drawer.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         drawer.setClipToOutline(false);
@@ -1302,10 +1333,11 @@ final class MainMenuViews {
             all.addAll(pageRefs);
             adaptMenuItems(host, all);
         };
-        // grade 3x3 rolável, mesma do submenu/escolha
+        // menu de abas aprovado: grade de 3 colunas
+        // distribuída, disposição preservada da 3.48.4
         java.util.function.BiConsumer<java.util.List<? extends View>, Integer> addGrid =
                 (buttons, minHeightDp) ->
-                        addGrid3x3(host, listBox, buttons, minHeightDp);
+                        addGridTabs(host, listBox, buttons, minHeightDp);
         renderPage[0] = () -> {
             // refs da pagina anterior saem junto com as vistas:
             // menuRefs nao cresce a cada troca de pagina

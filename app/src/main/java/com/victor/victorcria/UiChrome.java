@@ -1002,7 +1002,7 @@ final class UiChrome {
         }
     }
 
-    /** Grade 3x3 rolável das opções: três colunas, três
+    /** Grade 2x2 rolável das opções: duas colunas, duas
      *  fileiras visíveis, o resto rolando dentro da folha.
      *  Ícone cartoon sobre tile de vidro + rótulo. */
     private static View itemsGridView(MainActivity host,
@@ -1017,8 +1017,12 @@ final class UiChrome {
         listBox.setOrientation(1);
         listBox.setPadding(host.dp(14), host.dp(6),
                 host.dp(14), host.dp(14));
+        listBox.setClipChildren(false);
+        listBox.setClipToPadding(false);
+        scroll.setClipChildren(false);
+        scroll.setClipToPadding(false);
         scroll.addView(listBox);
-        for (int i = 0; i < items.length; i += 3) {
+        for (int i = 0; i < items.length; i += Design.FUNCTION_GRID_COLUMNS) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(0);
             LinearLayout.LayoutParams rowLp =
@@ -1026,7 +1030,7 @@ final class UiChrome {
             rowLp.bottomMargin = host.dp(
                     ButtonLayoutStandard.STACK_GAP_DP);
             row.setLayoutParams(rowLp);
-            for (int j = i; j < Math.min(i + 3, items.length); j++) {
+            for (int j = i; j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length); j++) {
                 final int which = j;
                 Button item = bigButton(host,
                         items[j] == null ? "" : items[j].toString(),
@@ -1053,14 +1057,14 @@ final class UiChrome {
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(
                                 0, host.dp(cellH), 1.0f);
-                if (j < Math.min(i + 3, items.length) - 1) {
+                if (j < Math.min(i + Design.FUNCTION_GRID_COLUMNS, items.length) - 1) {
                     cell.rightMargin = host.dp(
                             ButtonLayoutStandard.ROW_GAP_DP);
                 }
                 item.setLayoutParams(cell);
                 row.addView(item);
             }
-            for (int k = items.length - i; k < 3; k++) {
+            for (int k = items.length - i; k < Design.FUNCTION_GRID_COLUMNS; k++) {
                 View spacer = new View(host);
                 LinearLayout.LayoutParams cell =
                         new LinearLayout.LayoutParams(0, 1, 1.0f);
@@ -1078,7 +1082,7 @@ final class UiChrome {
         // vidro da UI ativa; o tema do sistema acompanha
         // para título/mensagem/botões nascerem legíveis.
         // Diálogo de opções (setItems) vira folha deslizável
-        // de baixo com grade 3x3 rolável, igual ao submenu.
+        // de baixo com grade 2x2 rolável, igual ao submenu.
         return new AlertDialog.Builder(host,
                     ColorUtil.luminance(popupCardColor()) > 0.5f
                             ? android.R.style.Theme_Material_Light_Dialog_Alert

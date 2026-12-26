@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 3.48.5
+- Baixar imagens pelos sites linkados conferido de ponta a
+  ponta (botão ⬇, coleta da página, grade de seleção e
+  salvar na pasta) e travado na verificação; os botões
+  ☰/⬇/🚫 do site ficam acima de mascote e mini player.
+- Botão ☰ de submenus sempre presente: elevação acima de
+  mascote, mini player e retrato de transição, e volta na
+  hora ao fechar o menu por rotação/compartilhar/tela
+  inicial e ao retornar ao app.
+- Opções de volta em 2x2 com tile menor (célula 76dp):
+  janela de funções, camada de escolha e diálogos de
+  opções em grade de 2 colunas rolável, painel suspenso
+  bem posicionado com margens e nada recortado nas bordas.
+  O menu de abas aprovado mantém a disposição distribuída
+  de 3 colunas, com a última fileira sem recorte atrás do
+  botão Menu ao rolar até o fim.
+
 ## 3.48.4
 - Estilo das pastas de volta (loja de temas e funções da
   aba Pastas): atual arredondada, quadradas, redondas e

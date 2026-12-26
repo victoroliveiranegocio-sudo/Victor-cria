@@ -632,6 +632,8 @@ final class SocialBrowser {
         FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         menuLp.setMargins(0, 0, host.dp(12), host.dp(80));
         menu.setLayoutParams(menuLp);
+        // acima de mascote/mini player: ☰ do site nunca some
+        menu.setElevation(host.dp(20));
         menu.setOnClickListener(v -> host.showTabSubmenu());
         frame.addView(menu);
         // ⬇ download
@@ -641,6 +643,7 @@ final class SocialBrowser {
         FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.END);
         dlLp.setMargins(0, 0, host.dp(12), host.dp(16));
         dl.setLayoutParams(dlLp);
+        dl.setElevation(host.dp(20));
         dl.setOnClickListener(v -> collectImagesFromPage(host));
         frame.addView(dl);
         // selo com o favicon real do site aberto (letra enquanto não
@@ -1794,7 +1797,8 @@ final class SocialBrowser {
         stop.setTextColor(-16777216);
         stop.setAllCaps(false);
         stop.setBackground(UiChrome.iconOnlyBg());
-        stop.setElevation(0);
+        // 🚫 da leitura acima de mascote/mini player/transição
+        stop.setElevation(host.dp(20));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(host.dp(54), host.dp(54),
                 android.view.Gravity.BOTTOM | android.view.Gravity.END);
         lp.setMargins(0, 0, host.dp(12), host.dp(144));

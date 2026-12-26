@@ -34,9 +34,10 @@ public final class DesignTest {
         eq("cartao medio do pacote", 22, Design.CARD_MEDIUM_DP);
         eq("cartao grande do pacote", 28, Design.CARD_LARGE_DP);
         eq("popup/folha vidro generoso", 30, Design.POPUP_RADIUS_DP);
-        eq("folha 3x3 raio", 32, Design.SHEET_RADIUS_DP);
+        eq("folha 2x2 raio", 32, Design.SHEET_RADIUS_DP);
+        eq("grade funcoes 2 colunas", 2, Design.FUNCTION_GRID_COLUMNS);
+        eq("grade funcoes 2 fileiras", 2, Design.FUNCTION_GRID_ROWS);
         eq("tile elegante raio", 24, Design.TILE_RADIUS_DP);
-        eq("grade de funcoes 3 colunas", 3, Design.FUNCTION_GRID_COLUMNS);
         ok("suave um degrau abaixo",
                 Design.radiusTierDown(18) < Design.radiusTier(18)
                         && Design.radiusTierDown(18) >= Design.RADIUS_S);
