@@ -1533,7 +1533,10 @@ must "botao vidro claro desenho" "BUTTON_GLASS_LIGHT" GlassDrawable.java
 must "botao neon desenho" "BUTTON_NEON" GlassDrawable.java
 must "fabrica unica botao estilo" "static Drawable buttonBg" UiChrome.java
 must "celula botao estilo" "buttonCellBg" UiChrome.java
-must "icone direto sem tile pacote" "ButtonStyle.directIcon(Appearance.buttonStyle)" AppIcons.java
+check "pacote ignorado estilo botao" "directIcon" AppIcons.java
+must "pacote manda todos estilos" "pacote manda em TODOS os estilos" AppIcons.java
+must "padrao cartoon aprovado" "padrão do app = cartoon aprovado" InstalledIconPacks.java
+must "sem particulas glifo" "sem partículas" ArtisticGlyphs.java
 must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
 must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java
 must "controle largura botoes" "Largura do botão" ThemeStore.java
@@ -1560,6 +1563,12 @@ must "fundos extras tema claro" "Fundos extras do tema claro" ThemeStore.java
 must "fundo claro embutido" "LightBackgrounds" ThemeStore.java
 must "blur fundos claro" "addBlurBar(host, box)" ThemeStore.java
 if [ -f app/src/main/assets/tema-claro/fundo-claro-01.b64 ] && [ -f app/src/main/assets/tema-claro/fundo-claro-02.b64 ]; then echo "ok: duas imagens fundo claro embutidas"; else echo "FALHOU: fundos claro ausentes"; FAIL=1; fi
+# 3.49.1: nenhuma forma quadrada fora do botao, todo o app
+must "sem retangulo externo botao" "NENHUMA forma quadrada fora do botão" GlassDrawable.java
+must "glow dentro da forma" "glow dentro da forma, recortado nela" GlassDrawable.java
+must "contorno arredondado vidro" "getOutline" GlassDrawable.java
+must "ripple recortado forma botao" "rippleMask" UiChrome.java
+if [ "$(grep -c rippleMask $SRC/UiChrome.java)" -ge 6 ]; then echo "ok: ripple mascarado nas 5 fabricas"; else echo "FALHOU: ripple sem mascara"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -337,14 +337,14 @@ public final class AppIcons {
         // ele traz, em abas/menus/submenus/diálogos (tudo passa por
         // aqui), combinando com qualquer tema; sem o glifo no pacote,
         // cai para o desenhado abaixo — nunca ícone invisível
-        // estilos de botões novos (vidro claro/neon): ícone
-        // DIRETO no botão, sem o tile/squircle do pacote atrás
-        // (pedido do Victor 2026-12-26) — o desenho colorido
-        // mora no botão, como nas referências dele
-        if (!ButtonStyle.directIcon(Appearance.buttonStyle)) {
-            Drawable pack = InstalledIconPacks.drawableForGlyph(g, sizePx, bg);
-            if (pack != null) return pack;
-        }
+        // pacote manda em TODOS os estilos de botão: adicionar
+        // um estilo de botão nunca homogeneiza nem apaga os
+        // estilos de ícone (regressão 3.48.9 corrigida a pedido
+        // do Victor 2026-12-26 — os ícones ficaram todos iguais,
+        // mínimos, com partículas). O desenho do pacote vai
+        // direto sobre o botão, sem segunda forma atrás.
+        Drawable pack = InstalledIconPacks.drawableForGlyph(g, sizePx, bg);
+        if (pack != null) return pack;
         int color = colorFor(g);
         if (g == COLOR_DOT) color = dotColor(label);
         IconDrawable d = new IconDrawable(g, color, bg);
@@ -357,10 +357,9 @@ public final class AppIcons {
     }
 
     public static Drawable forGlyph(int glyph, int sizePx, int bg) {
-        if (!ButtonStyle.directIcon(Appearance.buttonStyle)) {
-            Drawable pack = InstalledIconPacks.drawableForGlyph(glyph, sizePx, bg);
-            if (pack != null) return pack;
-        }
+        // idem forLabel: pacote em todos os estilos de botão
+        Drawable pack = InstalledIconPacks.drawableForGlyph(glyph, sizePx, bg);
+        if (pack != null) return pack;
         IconDrawable d = new IconDrawable(glyph, colorFor(glyph), bg);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;

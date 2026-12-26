@@ -1801,9 +1801,7 @@ final class InstalledIconPacks {
      */
     static Drawable drawableForGlyph(int glyph, int sizePx, int bg) {
         String packId = Appearance.installedIconPackId;
-        if (packId == null || packId.isEmpty() || appContext == null) {
-            return null;
-        }
+        if (appContext == null) return null;
         String key = IconPack.keyForGlyph(glyph);
         if (key == null) return null;
         Bitmap bmp;
@@ -1813,7 +1811,25 @@ final class InstalledIconPacks {
             load(appContext);
             InstalledPack pack = null;
             for (InstalledPack p : packs) {
-                if (packId.equals(p.id)) { pack = p; break; }
+                if (packId != null && packId.equals(p.id)) {
+                    pack = p; break;
+                }
+            }
+            if (pack == null && (packId == null
+                    || packId.isEmpty())) {
+                // padrão do app = cartoon aprovado (Victor
+                // 2026-12-26), nunca o glifo mínimo com
+                // partículas: sem pacote escolhido, usa o
+                // cartoon instalado (Ultravioleta preferido).
+                // Escolha dele nunca é sobrescrita.
+                for (InstalledPack p : packs) {
+                    if (p.name != null
+                            && p.name.startsWith("Cartoon")) {
+                        if (pack == null || p.name.contains(
+                                "Ultravioleta")) pack = p;
+                    }
+                }
+                if (pack != null) packId = pack.id;
             }
             if (pack == null || !pack.keys.contains(key)) return null;
             String cacheKey = packId + "/" + key;
