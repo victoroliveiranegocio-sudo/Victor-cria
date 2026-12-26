@@ -135,6 +135,47 @@ public final class ViewerSwipePolicyTest {
                 "recorte nao passa da largura");
         ok(ViewerSwipePolicy.previewClipLeft(2000f, -1, width) == 0,
                 "recorte anterior nao passa da largura");
+        // Simulacao do gesto inteiro em coordenadas cruas da
+        // tela (o total NAO desconta a translacao da vista):
+        // arrastar parcial, segurar parado, passar do limiar,
+        // inverter e soltar. Com total local, segurar alternava
+        // entre arrastado e repouso a cada MOVE (tremor).
+        float origin = -recognition;
+        float shown = 0f;
+        float[] drag = {-30f, -60f, -90f, -120f};
+        for (float total : drag) {
+            float offset = ViewerSwipePolicy.dragOffset(
+                    total, origin, 0f);
+            ok(ViewerSwipePolicy.shouldApplyOffset(shown, offset),
+                    "arrasto aplica a cada passo");
+            shown = offset;
+        }
+        ok(shown == -102f, "arrasto 1:1 com o dedo, sem metade");
+        for (int i = 0; i < 10; i++) {
+            float offset = ViewerSwipePolicy.dragOffset(
+                    -120f, origin, 0f);
+            ok(offset == shown
+                    && !ViewerSwipePolicy.shouldApplyOffset(
+                            shown, offset),
+                    "segurar parado: firme, sem tremor nem redesenho");
+        }
+        ok(!ViewerSwipePolicy.shouldCommit(shown, 0f, width, density),
+                "soltar parcial e devagar volta ao lugar");
+        float beyond = ViewerSwipePolicy.dragOffset(-300f, origin, 0f);
+        ok(beyond == -282f
+                && ViewerSwipePolicy.shouldCommit(
+                        beyond, 0f, width, density),
+                "alem do limiar soltar troca de imagem");
+        float back = ViewerSwipePolicy.dragOffset(-40f, origin, 0f);
+        ok(back == -22f
+                && !ViewerSwipePolicy.shouldCommit(
+                        back, 0f, width, density),
+                "inverter o arrasto desfaz e volta");
+        float other = ViewerSwipePolicy.dragOffset(300f, recognition, 0f);
+        ok(other == 282f
+                && ViewerSwipePolicy.shouldCommit(
+                        other, 0f, width, density),
+                "sentido anterior simetrico e firme");
         System.out.println("ViewerSwipePolicyTest: " + checks
                 + " checagens ok");
     }

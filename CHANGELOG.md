@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 3.49.12
+- Deslize: total do gesto medido em coordenadas cruas da
+  tela; arrastar e segurar fica firme sob o dedo, sem o
+  tremor da coordenada local realimentando a translação.
+- CI: trava de pin aceita SHA ou versão maior (@v4);
+  branch/sem pin continua barrado (3.49.10/3.49.11 não
+  geraram APK por essa trava).
+- Limpeza: origem local morta do deslize removida;
+  auditoria sem classes/assets órfãos confirmados.
+
 ## 3.49.11
 - Deslize: vizinha só entra no assentamento da troca,
   nunca durante arrasto/segurar; fundo parado.
