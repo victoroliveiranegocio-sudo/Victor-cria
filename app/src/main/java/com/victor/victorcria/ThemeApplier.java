@@ -51,7 +51,7 @@ final class ThemeApplier {
         Appearance.load(host);
         boolean dark = Appearance.glassMode
                 == Appearance.GLASS_DARK;
-        // claro = branco frio/texto negro; escuro = preto
+        // claro = branco quente ambientado/texto negro; escuro = preto
         // AMOLED/texto branco. Nenhuma mescla da imagem de
         // fundo nem do acento tinge fundo/superficie: a
         // imagem aparece mesclada por baixo (screenBg
@@ -63,9 +63,9 @@ final class ThemeApplier {
             Ui.SURFACE = 0xFF0B0D10;
             Ui.SURFACE_ALT = 0xFF15181D;
         } else {
-            Ui.BG = 0xFFF7FAFF;
-            Ui.SURFACE = 0xFFFFFFFF;
-            Ui.SURFACE_ALT = 0xFFEDF1F7;
+            Ui.BG = 0xFFFFF9F2; // branco quente ambientado
+            Ui.SURFACE = 0xFFFFFDF9;
+            Ui.SURFACE_ALT = 0xFFF3E9DC;
         }
         try {
             Ui.ACCENT = accent == null

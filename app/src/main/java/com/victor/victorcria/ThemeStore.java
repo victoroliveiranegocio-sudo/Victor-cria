@@ -268,7 +268,7 @@ final class ThemeStore {
 
     /** Lista reduzida da loja: um botao por funcao, com o valor
      *  atual; tocar abre so aquela secao. */
-    /** UI vidro: só modo claro (branco frio) e noturno
+    /** UI vidro: só modo claro (branco quente ambientado) e noturno
      *  (preto AMOLED), sem splash/brilho colorido. */
     private static void buildGlassMode(MainActivity host,
             LinearLayout box, Runnable refresh) {

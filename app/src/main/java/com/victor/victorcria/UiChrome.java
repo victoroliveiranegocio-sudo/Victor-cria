@@ -532,7 +532,7 @@ final class UiChrome {
 
     static Drawable screenBg(MainActivity host) {
         // foto de fundo mesclada por baixo, interagindo com
-        // o modo: branco frio no claro / preto AMOLED no
+        // o modo: branco quente ambientado no claro / preto AMOLED no
         // escuro em alfa baixo, sem veu arroxeado opaco
         // (neblina) dessaturando a imagem inteira
         if (themePhotoOn(host)) {
@@ -753,7 +753,7 @@ final class UiChrome {
 
     // tinta do vidro fosco derivada da imagem de fundo vigente
     // (foto do tema/geração IA/galeria), cacheada pelo carimbo dela
-    /** Base neutra do modo (claro branco frio / escuro
+    /** Base neutra do modo (claro branco quente ambientado / escuro
      *  preto AMOLED): nenhuma tinta media da imagem nem
      *  do acento vira veu/neblina colorida sobre a tela.
      *  A imagem de fundo aparece mesclada por baixo, nas
@@ -1348,7 +1348,7 @@ final class UiChrome {
     }
 
     /** Fundo de popup/submenu/dialogo: vidro neutro do
-     *  modo (claro branco frio / escuro preto AMOLED),
+     *  modo (claro branco quente ambientado / escuro preto AMOLED),
      *  translucido sobre o desfoque de tras, cantos bem
      *  arredondados, SEM linha de borda, sem mescla de
      *  cantos da imagem e sem brilho colorido. A imagem
@@ -1356,14 +1356,14 @@ final class UiChrome {
      *  reais dela. */
     static Drawable popupBg(MainActivity host) {
         return new GlassPopupDrawable(
-                host.dp(Design.RADIUS_XL), popupCardColor(host));
+                host.dp(Design.POPUP_RADIUS_DP), popupCardColor(host));
     }
 
     /** Caixa de vidro neutra (Perfil Nome/Foco/Gestual,
      *  busca): vidro inteiro arredondado na cor neutra do
      *  modo, sem faixa, sem recorte e sem linha. */
     static Drawable glassBoxBg(MainActivity host) {
-        return new GlassPopupDrawable(host.dp(24),
+        return new GlassPopupDrawable(host.dp(Design.CARD_MEDIUM_DP),
                 popupCardColor(host));
     }
 
@@ -1579,7 +1579,7 @@ final class UiChrome {
     }
 
     /** Superficie neutra do modo: gradiente vertical so
-     *  de luminosidade da propria base (claro branco frio
+     *  de luminosidade da propria base (claro branco quente ambientado
      *  / escuro preto AMOLED nas superficies do tema),
      *  sem mescla de cantos da imagem, sem tetrade, sem
      *  picos/brilhos radiais e sem reflexo colorido.
