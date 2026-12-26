@@ -2058,7 +2058,6 @@ public class MainActivity extends Activity {
         renderNow();
         // últimos acessos da tela inicial acompanham toda
         // troca de tela/contexto; sem rodape, tela total
-        HomeRecents.recordCurrent(this);
         // transição só com a tela nova já montada por baixo do
         // retrato da anterior: os dois lados andam juntos
         if (this.pendingTransition) {
@@ -2069,7 +2068,7 @@ public class MainActivity extends Activity {
         // VICTOR 001: rodape ondulado acompanha a tela
         // (some em site/PDF/imagem/tela cheia/selecao e na
         // tela inicial; no estilo atual nao existe)
-        WaveMenuBar.sync(this);
+        GlassNavBar.sync(this);
     }
 
     private void renderNow() {
@@ -2832,7 +2831,7 @@ public class MainActivity extends Activity {
     void refreshFloatingThemeSurfaces() {
         ThemeApplier.refreshFloating(this);
         // VICTOR 001 acompanha tema/tamanho na hora
-        WaveMenuBar.sync(this);
+        GlassNavBar.sync(this);
     }
 
     void saveTheme(String bg, String surface, String accent) {

@@ -47,9 +47,8 @@ public final class IconStylesTest {
                 "tema instalável normaliza para o único");
         check(installed.contains("p.icon > 13"),
                 "registro instalado antigo continua aceito");
-        check(installed.contains(
-                "Appearance.iconStyle = Appearance.ICON_CURRENT"),
-                "aplicar tema instalado usa o único estilo");
+        check(!installed.contains("static void applyPreset"),
+                "tema instalado nao aplica mais (UI vidro)");
 
         // loja: um chip embutido, nenhum estilo repetido listado
         check(store.contains("\"VICTOR CRIA (desenho próprio)\""),
@@ -86,8 +85,8 @@ public final class IconStylesTest {
                 "conjuntos de sites continuam");
         check(packs.contains("drawableForGlyph"),
                 "pacote instalado continua mandando no glifo");
-        check(appearance.contains("installedIconPackId fica"),
-                "trocar tema não troca o pacote em uso");
+        check(appearance.contains("icon_pack_installed_id"),
+                "pacote em uso persistido independente");
         int at = appearance.indexOf("static void setDimension");
         String body = appearance.substring(at,
                 appearance.indexOf("setBackdropBlurLevel", at));

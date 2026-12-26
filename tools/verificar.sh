@@ -49,15 +49,6 @@ check "loja sem dialogo proprio" "setTitle(\"Loja de temas\")" ThemeStore.java
 must "voltar da secao da loja um nivel" "backToSectionList" MainActivity.java
 must "retorno de download nao arranca do site" "if (host.socialWebOpen) return;" ThemeStore.java
 must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
-must "presets inspirados nas referências" "Vidro preto" Appearance.java
-must "tema dark premium vidro coral" "Vidro coral" Appearance.java
-must "tema dark premium editorial grafite" "Editorial grafite" Appearance.java
-must "tema dark premium dashboard modular" "Dashboard modular" Appearance.java
-must "tema dark premium estudio artistico" "Estúdio artístico" Appearance.java
-must "tema dark premium hub neomorfico" "Hub neomórfico" Appearance.java
-must "tema dark premium grade criativa" "Grade visual criativa" Appearance.java
-must "tema dark premium tinta e coral" "Tinta e coral" Appearance.java
-must "tema dark premium noite ambar" "Noite âmbar" Appearance.java
 must "estampa brilho quente" "BACKDROP_WARM_GLOW = 5" Appearance.java
 must "estampa editorial fosco" "BACKDROP_EDITORIAL = 6" Appearance.java
 must "estampa grade modular" "BACKDROP_GRID = 7" Appearance.java
@@ -65,10 +56,7 @@ must "fundo desenha brilho quente" "BACKDROP_WARM_GLOW" ThemeBackdrop.java
 must "loja oferece brilho quente" "Brilho quente" ThemeStore.java
 must "tema instalavel aceita fundo 7" "!in(backdrop, 0, 7)" ThemePack.java
 must "previa tema mockup celular" "Mockup de celular do tema pronto" ThemeStore.java
-must "previa tema grade 2 colunas" "PRESET_GRID_COLUMNS = 2" ThemeStore.java
-must "previa tema mockup grande" "PRESET_PREVIEW_ASPECT = 1.52f" ThemeStore.java
 check "sem miniatura abstrata 86dp" "host.dp(86), host.dp(86)" ThemeStore.java
-must "previa tema capa olho" "drawEyeCover" ThemeStore.java
 must "previa tema capa foto reais" "profileCoverFile()" ThemeStore.java
 must "previa tema cartao estudo" "Estudando agora" ThemeStore.java
 must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
@@ -93,7 +81,6 @@ check "sem forma pílula na loja" "SHAPE_PILL" Appearance.java
 must "migração da forma pílula removida" "savedShape == 3" Appearance.java
 check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImageView.java
 must "estilo de pasta reaplicado no bind" "applyStripStyle" FolderAdapter.java
-must "loja sem render repetido no tema ativo" "já ativo: sem render" ThemeStore.java
 must "menu ☰ no canto superior direito" "☰ no canto superior direito" UiChrome.java
 check "cores sem secao de abas duplicada" "addTabsSection" ThemeDialogs.java
 check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
@@ -136,14 +123,12 @@ must "politica botao solto" "LOOSE_ACTION_BUTTON = true" Design.java
 check "acao sem superficie atras" "return roundedBg(host, fill" UiChrome.java
 check "manual sem caixa de destaque" "actionButtonBg(z2 ? Ui.SELECT" BoardViews.java
 check "cores sem caixa de destaque" "actionButtonBg(sel ? Ui.ACCENT" ColorsController.java
-must "recentes sem caixa" "sem caixa/cartao: icone ou miniatura" HomeRecents.java
 check "recentes cartao sem superficie" "card.setBackground(host.roundedBg(Ui.SURFACE, 20))" HomeRecents.java
 check "loja opcao sem caixa" "card.setBackground(host.roundedBg(active" ThemeStore.java
 must "sem sombra desenhando borda" "FLOAT_ELEVATION_DP = 0" Design.java
 must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
 check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
 check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
-must "recentes icone solto no cartao" "sem caixinha, sem" HomeRecents.java
 check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
 check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
 must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
@@ -313,8 +298,6 @@ must "zip de ícones whitelist" "isIconPackEntry" InstalledIconPacks.java
 must "validação magic PNG do ícone" "isPngMagic" InstalledIconPacks.java
 must "glifo do pacote sem moldura" "glyphPixelsOk" IconPack.java
 must "pacote manda no glifo central" "drawableForGlyph" AppIcons.java
-must "pacote independente do tema" "installedIconPackId fica" Appearance.java
-must "tema instalado preserva pacote" "installedIconPackId fica" InstalledThemes.java
 must "trocar ícone não desmonta tema" "which != 1" Appearance.java
 must "download .vcicones desvia p/ ícones" "looksLikeIconDownload" SocialBrowser.java
 must "zip com icones.json delega" "isIconPackZip" InstalledThemes.java
@@ -749,7 +732,6 @@ must "sistema visual unico" "ICON_OPTICAL_SCALE" Design.java
 must "raio em degraus do sistema" "Design.radiusTier(baseDp)" Appearance.java
 check "raio-bolha antigo" "baseDp + (baseDp >= 14 ? 6 : 3)" Appearance.java
 check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
-must "previa do tema sem borda no cartao" "linha de borda, separada do fundo" ThemeStore.java
 must "gradiente suave do sistema" "reflectiveSurfaceBg" ThemeApplier.java
 check "gradiente pesado antigo" "0.045f" ThemeApplier.java
 must "botao sem sombra dura" "button.setElevation(0); // vidro fosco, sem contorno nenhum" UiChrome.java
@@ -890,14 +872,9 @@ must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
 must "cascata salva ordem no painel" "saveMenuOrder" MainMenuViews.java
 must "abertura cai na tela inicial" "goHome();" MainActivity.java
 must "inicio capa foto nome foco" "whoRow" ProfileTab.java
-must "ultimos acessos so no hero" "HomeRecents.fillHeroSection" SplashScreen.java
 check "ultimos acessos fora do Perfil" "HomeRecents" ProfileTab.java
-must "ultimos acessos limite 4" "MAX = 4" RecentAccess.java
-must "ultimos acessos registra no render" "HomeRecents.recordCurrent(this)" MainActivity.java
-must "ultimos acessos reabre caminho" "static void open(MainActivity host, RecentAccess.Entry e)" HomeRecents.java
 must "pilha raiz tela inicial" "resetToHome" NavStack.java
 check "rotulos sem borda desenhada" "setStroke" TabLabels.java
-if grep -q "RecentAccessTest" tools/testar.sh; then echo "ok: teste ultimos acessos ligado"; else echo "FALHOU: RecentAccessTest fora do testar.sh"; FAIL=1; fi
 # vidro fosco: cabecalho/abertura/menu na cor do fundo, desfoque real
 must "cabecalho faixa desfocada real" "captureBlurredTopStrip" HeaderScreenLayout.java
 must "cabecalho tinta da cor media do fundo" "FrostedGlass.tintFor" HeaderScreenLayout.java
@@ -940,7 +917,6 @@ must "icone recentes preenche miniatura" "ICON_RECENT_DP = 104" Design.java
 must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
 must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
 check "sem barra de rodape no design" "NAV_BAR_HEIGHT_DP" Design.java
-must "recentes icone grande" "Design.recentIconDp(" HomeRecents.java
 check "icone rodape pequeno antigo fora" "ICON_DP = 36" TabLabels.java
 check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 # interface viva: saturacao sobe, midia fiel
@@ -965,16 +941,13 @@ must "persistir recentes" "recent_icon_percent" Appearance.java
 must "persistir saturacao" "interface_saturation_percent" Appearance.java
 must "backup recentes" "recent_icon_percent" BackupUtil.java
 must "backup saturacao" "interface_saturation_percent" BackupUtil.java
-must "recentes ajuste proprio" "Appearance.recentIconPercent" HomeRecents.java
 must "abas ajuste proprio" "Appearance.tabIconPercent" UiChrome.java
 must "saturacao padrao viva" "SATURATION_DEFAULT_PERCENT = 160" VisualTuning.java
-must "recentes nome embaixo" "title" HomeRecents.java
 check "simulacao sem filtro em midia" "setSaturation" VisualTuningPreview.java
 check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
 if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
 must "popup fundo desfocado atras" "captureMenuBackdrop(host)" MainMenuViews.java
 must "popup so fecha voltar ou gesto" "tocar fora NÃO fecha" MainMenuViews.java
-must "recentes icone solto sem botao" "ImageView icon = new ImageView(host)" HomeRecents.java
 check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
 check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
 # rodape vidro fosco igual ao cabecalho, espelhado
@@ -1012,8 +985,6 @@ must "glifo tema pincel nos conjuntos" "case AppIcons.THEME:" ArtisticGlyphsC.ja
 must "glifo tema pincel vibrante neon" "case AppIcons.THEME:" ArtisticGlyphsD.java
 # hero: recentes no espaco vazio, textos adaptativos,
 # animacoes encaixadas, capa mesclada, ondas e tetrade
-must "recentes hero so icone e nome" "fillHeroSection" HomeRecents.java
-must "recentes hero reabre caminho" "openRecent" SplashScreen.java
 must "texto adaptativo ambiente real" "environmentBg" UiChrome.java
 must "texto adaptativo tinta" "adaptiveInk" UiChrome.java
 must "nome app adaptativo abertura" "vc-start-appname" SplashScreen.java
@@ -1039,7 +1010,6 @@ must "ondas alfa ate as pontas" "waveEdgeAlpha" SplashScreen.java
 must "icone teto slider alto" "ICON_MAX_PERCENT = 220" VisualTuning.java
 must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
 must "painel celula acompanha teto" "Appearance.tabIconPercent, screenWDp);" SplashScreen.java
-must "recentes hero teto pela celula" "screenDp / 4 - 12" HomeRecents.java
 must "popup pe acompanha icone" "footHomeCell" MainMenuViews.java
 # popup estreito/longo e cores mescladas do fundo
 must "popup largura total estreita" "0.82f" MenuNavigation.java
@@ -1053,13 +1023,9 @@ must "popup ondas complementares" "duas ondas paralelas suaves" UiChrome.java
 must "casinha desenho conjuntos antigos" "case AppIcons.HOME: home(p)" ArtisticGlyphsC.java
 must "grading analogico 4 pontos" "HUE_OFFSETS = {-45f, -15f, 15f, 45f}" AnalogousGrading.java
 must "grading tema pronto mescla tela inicial" "readyThemeGrading" ThemeApplier.java
-must "grading previa tema pronto" "AnalogousGrading.gradePalette" ThemeStore.java
-must "grading instalado tambem" "readyThemeGrading = true" InstalledThemes.java
 must "papel de parede gera cores" "gradePaletteFromImage" ThemeApplier.java
 must "papel de parede sem cinza chapado" "nada de cinza chapado" AnalogousGrading.java
 must "imagem chegou reaplica paleta" "as cores da interface" ThemePhotoController.java
-must "rodape pega cores da imagem" "corpo pega as cores da imagem" WaveMenuBar.java
-must "previa tema paleta da imagem" "gradePaletteFromImage" ThemeStore.java
 must "superficie reflexiva mesclada" "reflectiveSurfaceBg" UiChrome.java
 must "reflexo especular superficie" "reflexo especular diagonal" UiChrome.java
 must "mono reflexivo nada chapado" "superficie reflexiva, nada chapado" ThemeApplier.java
@@ -1287,28 +1253,17 @@ must "VICTOR 001 secao loja" "Estilo do menu" ThemeStore.java
 must "VICTOR 001 submenu loja" "estilo-menu" MainMenuViews.java
 must "VICTOR 001 persistido" "menu_style" Appearance.java
 must "VICTOR 001 backup" "menu_style" BackupUtil.java
-must "VICTOR 001 rodape gradiente real" "footerGradientAlpha" WaveMenuBar.java
-must "VICTOR 001 recorte desliza" "notchCenter" WaveMenuBar.java
-must "VICTOR 001 nome aba topo esquerdo" "vc-wave-title" WaveMenuBar.java
-must "VICTOR 001 sync render" "WaveMenuBar.sync(this)" MainActivity.java
 must "VICTOR 001 hero desce esmaecendo" "acima das ondulacoes" SplashScreen.java
 must "VICTOR 001 previa loja" "menuStyleName(Appearance.menuStyle)" VisualTuningPreview.java
 must "popup enquadrado sem corte" "popupFrameHeightDp" MainMenuViews.java
-must "VICTOR 001 icone contido na bolha" "waveIconDp" WaveMenuBar.java
-must "VICTOR 001 bolha acompanha ajuste" "waveBubbleDp" WaveMenuBar.java
-must "VICTOR 001 icone linha/branco bolha" "applyWaveIcon" WaveMenuBar.java
-must "VICTOR 001 rodape visivel sobre hero" "SPLASH_ELEVATION_DP + 4" WaveMenuBar.java
 must "VICTOR 001 corpo harmoniza com inferior" "harmonizando com inferior e ondas" AnalogousGrading.java
 must "VICTOR 001 previa contida" "waveIconDp" VisualTuningPreview.java
-must "VICTOR 001 casinha inicio rodape" "WAVE_HOME" WaveMenuBar.java
 must "VICTOR 001 casinha politica" "WAVE_TAP_HOME" MenuChromePolicy.java
-must "VICTOR 001 um relogio so rodape" "UM relogio so" WaveMenuBar.java
 must "VICTOR 001 previa mesma tela da aba" "liveTabPreviewSnapshot" SplashScreen.java
 must "previa monta tela real atras hero" "liveTabPreviewSnapshot" MainActivity.java
 must "previa segunda foto miniaturas" "recaptureLiveTabPreview" SplashScreen.java
 must "previa estaciona site pdf tras hub" "parkHeavyForPreview" MainActivity.java
 must "previa restaura site pdf tras hub" "restoreParkedHeavy" MainActivity.java
-must "icones rodape cores proprias" "CORES PROPRIAS do desenho" WaveMenuBar.java
 check "icones rodape sem tingir paleta" "monoMatrix(tint)" WaveMenuBar.java
 must "previa topo mesma escala expansao revela" "ScaleType.MATRIX" SplashScreen.java
 must "previa cancelar volta perfil tras hero" "restoreHomeBehindPreview" SplashScreen.java
@@ -1325,13 +1280,7 @@ must "ondas acompanham borda expansao reverso" "trackPreviewBottom" SplashScreen
 must "previa sem retrato limpa desfoque anterior" "clearSource" SplashScreen.java
 must "troca aba reafirma ondas desfoque" "setPreviewWaves(true, previewBottom" SplashScreen.java
 must "mascara previa vista inteira" "PREVIEW_FADE_BOTTOM_START" SplashScreen.java
-must "VICTOR 001 1o toque previa 2o entra" "waveTapAction" WaveMenuBar.java
-must "VICTOR 001 deslize mostra previa" "scheduleSlidePreview" WaveMenuBar.java
 must "VICTOR 001 expansao tela inteira" "expansao ate a tela inteira" SplashScreen.java
-must "temas prontos seguem VICTOR 001" "temas prontos acompanham a estetica VICTOR 001" Appearance.java
-must "temas instalados seguem VICTOR 001" "temas instalados acompanham a estetica VICTOR 001" InstalledThemes.java
-must "mockup tema rodape VICTOR 001" "rodape VICTOR 001 do tema" ThemeStore.java
-must "VICTOR 001 icone cresce sem borda" "waveIconGrowScale" WaveMenuBar.java
 must "VICTOR 001 crescimento regra pura" "waveIconGrowScale" MenuChromePolicy.java
 check "VICTOR 001 sem circulo atras selecionada" "bubbleDrawable" WaveMenuBar.java
 check "previa loja sem circulo selecionada" "drawCircle(bubbleCx" VisualTuningPreview.java
@@ -1340,17 +1289,10 @@ must "previa viva foco por secao" "focusForSection" StorePreviewLayout.java
 must "previa viva bolha desliza" "bubbleCx" VisualTuningPreview.java
 must "previa viva transicao em laco" "transT" VisualTuningPreview.java
 must "previa viva para fora da tela" "onDetachedFromWindow" VisualTuningPreview.java
-must "rodape acompanha dedo na hora" "dedo deslizando" WaveMenuBar.java
 must "previa troca sem espera metade" "crossfade, sem corte seco" SplashScreen.java
-must "retrato nao invalida a cada sync" "captureScheduledTab" WaveMenuBar.java
-must "rodape oculta rolando para baixo" "WAVE_FOOTER_HIDE" WaveMenuBar.java
-must "rodape retorna pelo movimento" "WAVE_FOOTER_SHOW" WaveMenuBar.java
 must "rodape ocultavel regra pura" "waveFooterScrollAction" MenuChromePolicy.java
-must "botao retorno canto inferior esquerdo" "vc-wave-return" WaveMenuBar.java
 must "rolagem conteudo avisa rodape" "onContentScroll" ElasticScroll.java
-must "rodape oculto libera respiro" "footerHidden ? 0" WaveMenuBar.java
 must "hero sempre com rodape voltando dos links" "aparece SEMPRE" MenuChromePolicy.java
-must "hero cancela ocultar preso" "cancela ocultar em" WaveMenuBar.java
 # rolagem otimizada em todo o app (2026-12-25): sem saveLayer
 # de fading edge, sem clipPath por celula, fundos assados,
 # previa viva pausada durante a rolagem, sem overdraw na raiz
@@ -1380,8 +1322,6 @@ must "fileira pastas borda esmaece" "rowScroll.setSideFadePx" FolderDetailViews.
 # zero na borda do corpo e conteudo atras da faixa transparente;
 # mini tela por tempo decorrido, sem salto ao pausar rolando,
 # camera smoothstep e cena reutilizada nos arrastos
-must "gradiente rodape alfa zero na borda" "LinearGradient(0, top, 0," WaveMenuBar.java
-must "conteudo atras faixa transparente" "barHeightDp())" WaveMenuBar.java
 check "sem sqrt no gradiente rodape" "Math.sqrt(smooth)" MenuChromePolicy.java
 must "mini tela fase por tempo" "phase += dt" VisualTuningPreview.java
 must "mini tela camera por tempo" "camStartMs" VisualTuningPreview.java
@@ -1393,14 +1333,11 @@ must "mini rodape gradiente continuo" "gradiente real continuo" VisualTuningPrev
 # recorte sem layout por quadro, easing unico
 must "relogio unico previa rodape" "WAVE_SWITCH_MS" Motion.java
 must "previa no relogio unico" "Motion.WAVE_SWITCH_MS" SplashScreen.java
-must "rodape no relogio unico" "Motion.WAVE_SWITCH_MS" WaveMenuBar.java
-must "previa cache retrato" "cacheSnapshot" WaveMenuBar.java
 must "previa vizinhas pre-carregadas" "prefetchNeighbors" SplashScreen.java
 must "expansao por recorte" "clipHeightPx" SplashScreen.java
 check "sem easing duplo na previa" "waveExpandFraction(t)" SplashScreen.java
 check "sem captura sincrona na troca" "fill.run()" SplashScreen.java
 # previas vazias/cache envenenado + linhas do rodape (2026-12-25)
-must "retrato assentado separado do provisorio" "snapshotSettled" WaveMenuBar.java
 must "provisorio nao encerra captura" "recaptureChain" SplashScreen.java
 must "vizinhas so assentadas no cache" "nTab, again, true" SplashScreen.java
 check "sem recycle do retrato em tela" "old.recycle()" WaveMenuBar.java
@@ -1409,19 +1346,12 @@ check "mini rodape sem linhas" "WAVE_ALPHAS" VisualTuningPreview.java
 check "mockup rodape sem linhas" "WAVE_ALPHAS" ThemeStore.java
 # cor do rodape da mescla analoga, sem lilas (2026-12-25)
 must "rodape nasce do inferior mescla analoga" "footerBody" AnalogousGrading.java
-must "rodape real usa corpo da mescla" "footerBodyColor" WaveMenuBar.java
 must "mini rodape corpo da mescla" "AnalogousGrading.footerBody" VisualTuningPreview.java
-must "mockup rodape corpo da mescla" "AnalogousGrading.footerBody" ThemeStore.java
 check "rodape sem branco mais acento" "blend(0xFFFFFFFF," WaveMenuBar.java
 must "previa pronta pre-carga hero" "pre-carga assentada de todas as abas" SplashScreen.java
-must "assentado nunca rebaixado" "nunca e rebaixado por provisorio" WaveMenuBar.java
-must "recorte sincronizado partida" "fromNotch" WaveMenuBar.java
 # regresso a selecao de onde parou (2026-12-25): previa
 # inicial e a aba de retorno e mesma selecao nao recentraliza
-must "previa inicial aba de retorno" "waveInitialPreviewTab" SplashScreen.java
 must "regra regresso onde parou" "waveInitialPreviewTab" MenuChromePolicy.java
-must "fileira preservada mesma selecao" "waveKeepFooterScroll" WaveMenuBar.java
-must "selecao centrada marcada" "selectionCentered = true" WaveMenuBar.java
 # animacoes calmas/sutis + mini tela natural + capas Livros
 # aquecidas (2026-12-25): bases longas, poses curtas, estado
 # da mini tela preservado, crossfade de cena, sem congelar
@@ -1437,6 +1367,22 @@ must "capas livros aquecidas" "warmBookCovers" ReaderController.java
 must "hero aquece capas" "warmBookCovers" SplashScreen.java
 must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
 must "livros espera capas assentarem" "TAB_BOOKS ? 1500L" SplashScreen.java
+# UI vidro claro/noturno (2026-12-25): sem temas alem claro/escuro,
+# sem VICTOR 001, sem ultimos acessos no hero
+must "modo claro noturno persistido" "glass_mode" Appearance.java
+must "noturno roxo-azul" "0xFF17122E" ThemeApplier.java
+must "claro pastel" "0xFFF6F1FA" ThemeApplier.java
+must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
+must "rodape vidro loja direita" "openThemeStoreTab" GlassNavBar.java
+must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
+must "hero data hora meta" "metaFmt" SplashScreen.java
+check "sem temas prontos na loja" "Temas prontos" ThemeStore.java
+check "sem estilo menu na loja" "estilo-menu" ThemeStore.java
+check "sem estilo popup na loja" "estilo-popup" ThemeStore.java
+check "sem presets no Appearance" "PRESETS" Appearance.java
+for dead in WaveMenuBar.java HomeRecents.java RecentAccess.java; do
+  if [ -e "$SRC/$dead" ]; then echo "FALHOU: arquivo morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
+done
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

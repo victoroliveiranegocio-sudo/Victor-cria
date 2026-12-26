@@ -478,9 +478,6 @@ final class InstalledThemes {
             for (InstalledFont f : fonts) used.add(f.name.toLowerCase(Locale.ROOT));
         } else {
             for (InstalledPreset p : presets) used.add(p.name.toLowerCase(Locale.ROOT));
-            for (Appearance.Preset p : Appearance.PRESETS) {
-                used.add(p.name.toLowerCase(Locale.ROOT));
-            }
         }
         return uniqueCandidate(name, used, 40);
     }
@@ -510,30 +507,6 @@ final class InstalledThemes {
 
     // ---- aplicar / remover -------------------------------------------
 
-    static void applyPreset(MainActivity host, InstalledPreset p) {
-        Appearance.shape = p.shape;
-        Appearance.iconStyle = Appearance.ICON_CURRENT;
-        Appearance.font = p.font;
-        Appearance.installedFontId = p.fontId == null ? "" : p.fontId;
-        Appearance.folder = p.folder;
-        Appearance.transition = p.transition;
-        Appearance.backdrop = p.backdrop;
-        Appearance.splashClock = p.clock ? 1 : 0;
-        Appearance.preset = -1;
-        Appearance.readyThemeGrading = true;
-        // temas instalados acompanham a estetica VICTOR 001
-        // nas cores/fonte deles, sem quebrar a mesclagem
-        Appearance.menuStyle =
-                MenuChromePolicy.MENU_WAVE_FOOTER;
-        Appearance.installedPresetId = p.id;
-        // installedIconPackId fica: pacote de ícones é dimensão
-        // independente e combina com o tema que acabou de aplicar
-        if (Appearance.backdrop != Appearance.BACKDROP_CURRENT) {
-            ThemePhotoController.deactivateBackgroundImage(host);
-        }
-        Appearance.save(host);
-        host.saveTheme(p.bg, p.surface, p.accent);
-    }
 
     /** Remove fonte; se estiver em uso, volta para a fonte do sistema. */
     static synchronized void removeFont(MainActivity host, InstalledFont f)

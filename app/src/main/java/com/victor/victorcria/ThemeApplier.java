@@ -94,6 +94,17 @@ final class ThemeApplier {
                 rawSurface = graded[1];
                 rawAccent = graded[2];
             }
+            // UI vidro: claro pastel iridescente ou noturno
+            // roxo-azul escuro; splashes = mescla analoga de
+            // 4 cores do plano de fundo (rawAccent ja gerado
+            // da imagem quando ha papel de parede)
+            if (Appearance.glassMode == Appearance.GLASS_DARK) {
+                rawBg = ColorUtil.blend(0xFF17122E, rawAccent, 0.18f);
+                rawSurface = ColorUtil.blend(0xFF241B45, rawAccent, 0.22f);
+            } else {
+                rawBg = ColorUtil.blend(0xFFF6F1FA, rawAccent, 0.10f);
+                rawSurface = ColorUtil.blend(0xFFFFFFFF, rawAccent, 0.08f);
+            }
             int[] palette = VisualTuning.palette(rawBg,
                     rawSurface, rawAccent,
                     Appearance.saturationPercent);

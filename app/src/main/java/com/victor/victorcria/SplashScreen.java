@@ -830,11 +830,7 @@ final class SplashScreen {
             // aba de retorno, antes do primeiro sync do
             // rodape — senao ele selecionava a casinha,
             // rolava para o inicio e so depois voltava
-            host.wavePreviewTab = MenuChromePolicy
-                    .waveInitialPreviewTab(
-                            MenuChromePolicy.waveFooter(
-                                    Appearance.menuStyle),
-                            host.waveReverseTab);
+            host.wavePreviewTab = -1; // sem previa VICTOR 001
             host.wavePreviewAction = null;
 
             String versao = "";
@@ -1009,10 +1005,12 @@ final class SplashScreen {
             footer.setPadding(host.dp(18), host.dp(6),
                     host.dp(18), host.dp(14));
             footer.setElevation(host.dp(8));
+            footer.setBackground(UiChrome.popupBg(host));
+            footer.setClipToOutline(true);
             Button[] footerBtn = new Button[3];
             TextView[] footerLabel = new TextView[3];
-            String[] heroIcons = {"🛍️", "☰", "💾"};
-            String[] heroLabels = {"Loja de temas", "Menu", "Backup"};
+            String[] heroIcons = {"💾", "☰", "🛍️"};
+            String[] heroLabels = {"Backup", "Menu", "Loja de temas"};
             for (int i = 0; i < 3; i++) {
                 LinearLayout cell = new LinearLayout(host);
                 cell.setOrientation(1);
@@ -1041,6 +1039,7 @@ final class SplashScreen {
             }
             FrameLayout.LayoutParams footerLp =
                     new FrameLayout.LayoutParams(-1, -2);
+            footerLp.setMargins(host.dp(18), 0, host.dp(18), host.dp(14));
             footerLp.gravity = Gravity.BOTTOM;
             splash.addView(footer, footerLp);
 
@@ -1049,11 +1048,8 @@ final class SplashScreen {
             // VICTOR 001 substitui os 3 botoes do hero
             // (Loja/Menu/Backup) pelo rodape ondulado com
             // previa na capa; no estilo atual eles ficam
-            if (MenuChromePolicy.waveFooter(
-                    Appearance.menuStyle)) {
-                footer.setVisibility(View.GONE);
-            }
-            WaveMenuBar.sync(host);
+            footer.setVisibility(View.VISIBLE);
+            GlassNavBar.sync(host);
 
             final boolean[] dismissed = {false};
             final boolean[] previewHeightAnim = {false};
@@ -1137,7 +1133,7 @@ final class SplashScreen {
                 // painel sem botao de voltar (gesto nativo
                 // desce ao hero): celula esquerda vazia
                 String[] icons = open
-                        ? new String[]{"", "☰", "⤢"} : heroIcons;
+                        ? new String[]{"", "☰", "＋"} : heroIcons;
                 String[] labels = open
                         ? new String[]{"", "Menu", "Submenus"}
                         : heroLabels;
@@ -1298,7 +1294,7 @@ final class SplashScreen {
             final Runnable[] clearPreviewRef = {null};
             // UM relogio so (Motion.WAVE_SWITCH_MS, curva OUT):
             // previa, desfoque, ondas, capa/foto e o rodape
-            // (WaveMenuBar.sync) comecam no mesmo quadro e
+            // (GlassNavBar.sync) comecam no mesmo quadro e
             // assentam juntos. A foto da aba NUNCA e tirada no
             // caminho da animacao: retrato em cache entra na
             // hora; sem cache, captura so depois de assentar
@@ -1358,7 +1354,7 @@ final class SplashScreen {
                                     .recaptureLiveTabPreview(tab);
                             if (again == null
                                     || again.isRecycled()) return;
-                            WaveMenuBar.cacheSnapshot(
+                            GlassNavBar.cacheSnapshot(
                                     tab, again, settled);
                             setShot.accept(again);
                             previewEdgeBlur.setSource(again);
@@ -1373,7 +1369,7 @@ final class SplashScreen {
                     android.graphics.Bitmap shot =
                             host.liveTabPreviewSnapshot(tab);
                     if (shot == null) {
-                        shot = WaveMenuBar.snapshotFor(tab);
+                        shot = GlassNavBar.snapshotFor(tab);
                     }
                     if (shot == null || shot.isRecycled()) {
                         previewShot.setVisibility(View.GONE);
@@ -1381,7 +1377,7 @@ final class SplashScreen {
                         previewEdgeBlur.clearSource();
                         return;
                     }
-                    WaveMenuBar.cacheSnapshot(tab, shot);
+                    GlassNavBar.cacheSnapshot(tab, shot);
                     setShot.accept(shot);
                     previewEdgeBlur.setSource(shot);
                     previewShot.setAlpha(0.60f);
@@ -1417,7 +1413,7 @@ final class SplashScreen {
                             continue;
                         }
                         int nTab = order.get(ni);
-                        if (!WaveMenuBar.snapshotSettled(nTab)) {
+                        if (!GlassNavBar.snapshotSettled(nTab)) {
                             queue.add(nTab);
                         }
                     }
@@ -1434,7 +1430,7 @@ final class SplashScreen {
                         android.graphics.Bitmap shot = host
                                 .liveTabPreviewSnapshot(nTab);
                         if (shot != null) {
-                            WaveMenuBar.cacheSnapshot(
+                            GlassNavBar.cacheSnapshot(
                                     nTab, shot, false);
                         }
                         // espera as miniaturas da vizinha e
@@ -1449,7 +1445,7 @@ final class SplashScreen {
                                     .recaptureLiveTabPreview(nTab);
                             if (again != null
                                     && !again.isRecycled()) {
-                                WaveMenuBar.cacheSnapshot(
+                                GlassNavBar.cacheSnapshot(
                                         nTab, again, true);
                             }
                             step[0].run();
@@ -1458,7 +1454,7 @@ final class SplashScreen {
                     step[0].run();
                 };
                 android.graphics.Bitmap cached =
-                        WaveMenuBar.snapshotFor(tab);
+                        GlassNavBar.snapshotFor(tab);
                 boolean haveShot = cached != null
                         && !cached.isRecycled();
                 long dur = Motion.duration(
@@ -1475,7 +1471,7 @@ final class SplashScreen {
                     if (haveShot) {
                         setShot.accept(cached);
                         previewEdgeBlur.setSource(cached);
-                        if (!WaveMenuBar.snapshotSettled(tab)) {
+                        if (!GlassNavBar.snapshotSettled(tab)) {
                             recaptureChain.run();
                         }
                     } else {
@@ -1493,13 +1489,13 @@ final class SplashScreen {
                     photo.setAlpha(0f);
                     appName.setAlpha(0f);
                     versionText.setAlpha(0f);
-                    WaveMenuBar.sync(host);
+                    GlassNavBar.sync(host);
                     tabPreview.postDelayed(prefetchNeighbors,
                             350L);
                     return;
                 }
                 // rodape comeca junto, no mesmo quadro
-                WaveMenuBar.sync(host);
+                GlassNavBar.sync(host);
                 waves.setPreviewWaves(true, previewBottom,
                         true, dur);
                 tabPreview.setVisibility(View.VISIBLE);
@@ -1574,7 +1570,7 @@ final class SplashScreen {
                         tabPreview.setTranslationY(0f);
                         if (!haveShot) {
                             capture.run();
-                        } else if (!WaveMenuBar
+                        } else if (!GlassNavBar
                                 .snapshotSettled(tab)) {
                             // retrato provisorio em cache nao
                             // encerra: recaptura ate assentar
@@ -1607,10 +1603,10 @@ final class SplashScreen {
                     photo.setAlpha(1f);
                     appName.setAlpha(1f);
                     versionText.setAlpha(1f);
-                    WaveMenuBar.sync(host);
+                    GlassNavBar.sync(host);
                     return;
                 }
-                WaveMenuBar.sync(host);
+                GlassNavBar.sync(host);
                 waves.setPreviewWaves(false, 0f, true, dur);
                 final float fromAlpha = tabPreview.getAlpha();
                 final float fromTy =
@@ -1843,7 +1839,7 @@ final class SplashScreen {
                     if (dismissed[0] || !host.splashShowing
                             || host.wavePreviewTab >= 0) return;
                     while (!queue.isEmpty()
-                            && WaveMenuBar.snapshotSettled(
+                            && GlassNavBar.snapshotSettled(
                                     queue.get(0))) {
                         queue.remove(0);
                     }
@@ -1852,7 +1848,7 @@ final class SplashScreen {
                     android.graphics.Bitmap shot = host
                             .liveTabPreviewSnapshot(nTab);
                     if (shot != null) {
-                        WaveMenuBar.cacheSnapshot(
+                        GlassNavBar.cacheSnapshot(
                                 nTab, shot, false);
                     }
                     splash.postDelayed(() -> {
@@ -1865,7 +1861,7 @@ final class SplashScreen {
                                 .recaptureLiveTabPreview(nTab);
                         if (again != null
                                 && !again.isRecycled()) {
-                            WaveMenuBar.cacheSnapshot(
+                            GlassNavBar.cacheSnapshot(
                                     nTab, again, true);
                         }
                         step[0].run();
@@ -1956,49 +1952,27 @@ final class SplashScreen {
                 });
             }
 
-            // tocar num ultimo acesso: sai da tela inicial na
-            // transicao escolhida e reabre o caminho, com a
-            // home como raiz (voltar retorna um nivel a ela)
-            java.util.function.Consumer<RecentAccess.Entry>
-                    openRecent = entry -> {
-                if (dismissed[0]) return;
-                dismissed[0] = true;
-                host.splashShowing = false;
-                host.startPanelOpen = false;
-                host.startBackAction = null;
-                host.waveEnterTab = null;
-                host.wavePreviewAction = null;
-                host.wavePreviewTab = -1;
-                splash.setClickable(false);
-                splash.setFocusable(false);
-                for (Button b : footerBtn) b.setClickable(false);
-                panel.setClickable(false);
-                if (hub) {
-                    MainMenuViews.closeMainMenuImmediately(host);
-                }
-                host.homeMenuShownOnOpen = true;
-                host.suppressNavPush = true;
-                host.navStack.resetToHome(MainActivity.TAB_PROFILE);
-                HomeRecents.open(host, entry);
-                if (!hub && host.afterSplash != null) {
-                    Runnable r = host.afterSplash;
-                    host.afterSplash = null;
-                    host.mainHandler.postDelayed(r,
-                            Motion.delay(450L));
-                }
-                TransitionAnim.applyExit(host, splash, 1, false, () -> {
-                    if (splash.getParent() instanceof ViewGroup) {
-                        ((ViewGroup) splash.getParent())
-                                .removeView(splash);
-                    }
-                    if (host.splashView == splash) {
-                        host.splashView = null;
-                        host.splashBackdropView = null;
-                        host.splashVeil = null;
-                    }
-                });
-            };
-            HomeRecents.fillHeroSection(host, heroRecents, openRecent);
+            heroRecents.removeAllViews();
+            heroRecents.setBackground(UiChrome.popupBg(host));
+            heroRecents.setClipToOutline(true);
+            heroRecents.setPadding(host.dp(20), host.dp(16),
+                    host.dp(20), host.dp(16));
+            java.text.SimpleDateFormat metaFmt =
+                    new java.text.SimpleDateFormat(
+                            "EEEE, d 'de' MMMM", new Locale("pt", "BR"));
+            heroRecents.addView(host.text(
+                    metaFmt.format(new java.util.Date()),
+                    13.0f, Ui.TEXT_DIM, false));
+            java.text.SimpleDateFormat hourFmt =
+                    new java.text.SimpleDateFormat("HH:mm",
+                            new Locale("pt", "BR"));
+            heroRecents.addView(host.text(
+                    hourFmt.format(new java.util.Date()),
+                    40.0f, Ui.TEXT, true));
+            if (!foco.isEmpty()) {
+                heroRecents.addView(host.text("🎯  " + foco,
+                        15.0f, Ui.TEXT, false));
+            }
 
             // voltar do hero no hub-camada: retorna ao acesso
             // anterior (submenu/tela) sem navegar nem mexer na
@@ -2072,25 +2046,15 @@ final class SplashScreen {
             }
 
             footerBtn[0].setOnClickListener(v -> {
-                if (MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)) {
-                    // VICTOR 001: sem painel; entra direto
-                    dismiss.accept(MainActivity.TAB_THEME_STORE,
-                            false);
-                } else if (!panelOpen[0]) {
-                    openPanel.accept(MainActivity.TAB_THEME_STORE);
+                if (!panelOpen[0]) {
+                    dismiss.accept(MainActivity.TAB_BACKUP, false);
                 }
             });
             footerBtn[1].setOnClickListener(v -> {
                 // 1o toque abre as abas; 2o toque volta a tela
                 // inicial (fecha o painel) — nunca entra na
                 // aba selecionada (caia em Pastas sem pedir)
-                if (MenuChromePolicy.waveFooter(
-                        Appearance.menuStyle)) {
-                    // VICTOR 001: Menu desliza o hero para
-                    // baixo e revela a aba com o rodape
-                    dismiss.accept(selected[0], false);
-                } else if (StartScreenPolicy.menuTapAction(
+                if (StartScreenPolicy.menuTapAction(
                         panelOpen[0])
                         == StartScreenPolicy.MENU_TAP_CLOSE_TO_HERO) {
                     closePanel.run();
@@ -2099,13 +2063,12 @@ final class SplashScreen {
                 }
             });
             footerBtn[2].setOnClickListener(v -> {
-                // Backup no hero entra direto nas opcoes de
-                // backup; com o painel aberto vira Submenus
-                if (StartScreenPolicy.backupTapAction(panelOpen[0])
-                        == StartScreenPolicy.BACKUP_TAP_SUBMENUS) {
+                // Loja no hero; com painel aberto, o + abre
+                // popup com submenus/funcoes da aba escolhida
+                if (panelOpen[0]) {
                     dismiss.accept(selected[0], true);
                 } else {
-                    dismiss.accept(MainActivity.TAB_BACKUP, false);
+                    dismiss.accept(MainActivity.TAB_THEME_STORE, false);
                 }
             });
 

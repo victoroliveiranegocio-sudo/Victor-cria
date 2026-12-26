@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 3.46.0
+- UI de vidro claro/noturno, rodapé novo com menu
+  central e +, tela inicial com data/hora/meta.
+
 ## 3.45.19
 - Animações mais calmas e sutis; mini tela natural em
   tempo real; capas de Livros aquecidas.

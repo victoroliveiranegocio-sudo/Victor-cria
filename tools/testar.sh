@@ -84,8 +84,6 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/main/java/com/victor/victorcria/ViewerSwipePolicy.java \
   app/src/test/java/com/victor/victorcria/ViewerSwipePolicyTest.java \
   app/src/main/java/com/victor/victorcria/MenuNavigation.java \
-  app/src/main/java/com/victor/victorcria/RecentAccess.java \
-  app/src/test/java/com/victor/victorcria/RecentAccessTest.java \
   app/src/main/java/com/victor/victorcria/NavStack.java \
   app/src/main/java/com/victor/victorcria/UpdateCheckPolicy.java \
   app/src/test/java/com/victor/victorcria/MenuMotionUpdateTest.java \
@@ -129,7 +127,6 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.StorePreviewLayoutTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ViewerSwipePolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuMotionUpdateTest
-"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.RecentAccessTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardOrientationTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.BoardLayersTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.AuditNavMediaTest
@@ -154,13 +151,11 @@ if [ -z "$AJAR" ]; then AJAR=$(find "${ANDROID_HOME:-/nonexistent}" -name androi
   app/src/main/java/com/victor/victorcria/RetainedScreen.java \
   app/src/test/java/com/victor/victorcria/RetainedScreenTest.java \
   app/src/test/java/com/victor/victorcria/EmbeddedFontsTest.java \
-  app/src/test/java/com/victor/victorcria/IconStylesTest.java \
-  app/src/test/java/com/victor/victorcria/ThemePresetsTest.java
+  app/src/test/java/com/victor/victorcria/IconStylesTest.java
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.FileUtilTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT:$AJAR" com.victor.victorcria.RetainedScreenTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.EmbeddedFontsTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconStylesTest .
-"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ThemePresetsTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ShareOptionsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.FeedPolicyTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MenuChromePolicyTest

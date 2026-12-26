@@ -394,7 +394,7 @@ class ElasticScrollView extends ScrollView {
         if ((contentTouching || System.currentTimeMillis()
                         - lastContentTouchMs < 1200L)
                 && getContext() instanceof MainActivity) {
-            WaveMenuBar.onContentScroll(
+            GlassNavBar.onContentScroll(
                     (MainActivity) getContext(), t - oldt);
         }
     }
@@ -618,7 +618,7 @@ class ElasticGridView extends GridView {
                                                 < 1200L)
                         && getContext()
                                 instanceof MainActivity) {
-                    WaveMenuBar.onContentScroll(
+                    GlassNavBar.onContentScroll(
                             (MainActivity) getContext(),
                             scrollPx - lastGridScrollPx);
                 }
