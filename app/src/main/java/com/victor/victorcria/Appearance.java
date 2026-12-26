@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 
 /** Aparência do app: temas separados, uma escolha ativa
- *  (bases / temas do Victor / tema de imagem, ver UiPalette)
+ *  (bases / temas do Victor / tema do usuário, ver UiPalette)
  *  + fonte, pacote de ícones, desfoque da imagem de
  *  fundo, tamanho dos ícones, estilo das pastas e transição
  *  de telas (estas duas restauradas na 3.48.4 a pedido dele:
@@ -118,6 +118,10 @@ final class Appearance {
     static int buttonShape = ButtonStyle.SHAPE_SQUARE;
     static int buttonSizePercent = ButtonStyle.SIZE_DEFAULT;
     static int buttonWidthPercent = ButtonStyle.WIDTH_DEFAULT;
+    static int buttonHeightPercent = ButtonStyle.HEIGHT_DEFAULT;
+    static int buttonTransparencyPercent =
+            ButtonStyle.TRANSPARENCY_DEFAULT;
+    static int buttonIconPercent = ButtonStyle.ICON_DEFAULT;
     // fonte instalada pelo usuário ("+ fontes"): ID no registro
     // de InstalledThemes; vazio = nenhuma. installedFontId manda
     // sobre o valor numérico de font enquanto existir no aparelho
@@ -193,6 +197,25 @@ final class Appearance {
                     p.getInt("botao_tamanho", ButtonStyle.SIZE_DEFAULT));
             buttonWidthPercent = ButtonStyle.clampWidth(
                     p.getInt("botao_largura", ButtonStyle.WIDTH_DEFAULT));
+            buttonHeightPercent = ButtonStyle.clampHeight(
+                    p.getInt("botao_altura", ButtonStyle.HEIGHT_DEFAULT));
+            buttonTransparencyPercent =
+                    ButtonStyle.clampTransparency(p.getInt(
+                            "botao_transparencia",
+                            ButtonStyle.TRANSPARENCY_DEFAULT));
+            buttonIconPercent = ButtonStyle.clampIcon(
+                    p.getInt("botao_icone", ButtonStyle.ICON_DEFAULT));
+            // migração 3.49.0: cada tema veste o botão do
+            // exemplo dele (claro pastel, escuro/AMOLED neon)
+            if (!p.getBoolean("botao_tema_v3490", false)) {
+                if (themeSource == UiPalette.SOURCE_BASE) {
+                    int themed = ButtonStyle.styleForBase(uiMode);
+                    if (themed >= 0) buttonStyle = themed;
+                }
+                p.edit().putBoolean("botao_tema_v3490", true)
+                        .putInt("botao_estilo", buttonStyle)
+                        .apply();
+            }
             loaded = true;
         } catch (Exception ignored) {
             // preferência corrompida: mantém o visual atual, não trava
@@ -220,6 +243,10 @@ final class Appearance {
                     .putInt("botao_forma", buttonShape)
                     .putInt("botao_tamanho", buttonSizePercent)
                     .putInt("botao_largura", buttonWidthPercent)
+                    .putInt("botao_altura", buttonHeightPercent)
+                    .putInt("botao_transparencia",
+                            buttonTransparencyPercent)
+                    .putInt("botao_icone", buttonIconPercent)
                     .putString("font_installed_id", installedFontId)
                     .putString("icon_pack_installed_id", installedIconPackId)
                     .apply();
@@ -285,6 +312,23 @@ final class Appearance {
 
     static void setButtonWidthPercent(Context ctx, int value) {
         buttonWidthPercent = ButtonStyle.clampWidth(value);
+        save(ctx);
+    }
+
+    static void setButtonHeightPercent(Context ctx, int value) {
+        buttonHeightPercent = ButtonStyle.clampHeight(value);
+        save(ctx);
+    }
+
+    static void setButtonTransparencyPercent(
+            Context ctx, int value) {
+        buttonTransparencyPercent =
+                ButtonStyle.clampTransparency(value);
+        save(ctx);
+    }
+
+    static void setButtonIconPercent(Context ctx, int value) {
+        buttonIconPercent = ButtonStyle.clampIcon(value);
         save(ctx);
     }
 
@@ -433,6 +477,10 @@ final class Appearance {
         }
         uiMode = m;
         themeSource = UiPalette.SOURCE_BASE;
+        // o tema veste o botão do exemplo dele, sem exceção:
+        // claro gelatina pastel, escuro/AMOLED neon aceso
+        int themed = ButtonStyle.styleForBase(m);
+        if (themed >= 0) buttonStyle = themed;
         save(ctx);
     }
 
@@ -449,13 +497,13 @@ final class Appearance {
         save(ctx);
     }
 
-    /** Tema de imagem: a imagem selecionada ambienta tudo. */
+    /** Tema do usuário: o wallpaper selecionado ambienta tudo. */
     static void setImageTheme(Context ctx) {
         themeSource = UiPalette.SOURCE_IMAGE;
         save(ctx);
     }
 
-    /** Sai do tema de imagem (imagem removida): volta à
+    /** Sai do tema do usuário (imagem removida): volta à
      *  base de interface lembrada. */
     static void leaveImageTheme(Context ctx) {
         if (themeSource == UiPalette.SOURCE_IMAGE) {

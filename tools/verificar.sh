@@ -61,7 +61,7 @@ check "sem estampa grade modular" "BACKDROP_GRID" Appearance.java
 check "sem ThemeBackdrop no UiChrome" "ThemeBackdrop" UiChrome.java
 check "loja sem brilho quente" "Brilho quente" ThemeStore.java
 check "sem liso neutro na loja" "Liso neutro" ThemeStore.java
-must "branco frio na loja" "Branco frio" ThemeStore.java
+must "tema claro na loja" "Tema claro (branco frio)" ThemeStore.java
 must "preto amoled na loja" "Preto AMOLED" ThemeStore.java
 check "sem preset parse no ThemePack" "class Parsed" ThemePack.java
 check "sem miniatura abstrata 86dp" "host.dp(86), host.dp(86)" ThemeStore.java
@@ -941,7 +941,7 @@ check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
 must "vivacidade pura existe" "class VividColor" VividColor.java
 check "tema sem paleta derivada" "VisualTuning.palette" ThemeApplier.java
 must "paleta central das 4 UIs" "UiPalette.palette" ThemeApplier.java
-must "preto amoled puro na paleta" "0xFF000000, 0xFF101114" UiPalette.java
+must "preto amoled puro na paleta" "0xFF000000, 0xFF08080D" UiPalette.java
 must "icone saturado na fabrica" "ColorUtil.vivid(baseColorFor(glyph)" AppIcons.java
 check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
 if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
@@ -1283,7 +1283,7 @@ must "ui_modo persistido 4 UIs" "ui_modo" Appearance.java
 must "sem ui_modo cai Estilo A" "UI_ESTILO_A" Appearance.java
 must "amoled preto puro paleta" "UI_PRETO_AMOLED" UiPalette.java
 check "escuro sem tinta do acento" "rawAccent" ThemeApplier.java
-must "branco frio paleta" "0xFFF4F7FA" UiPalette.java
+must "tema claro paleta" "0xFFEAF3F8" UiPalette.java
 check "sem branco quente paleta" "0xFFFFF9F2" UiPalette.java
 must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
 must "hero backup esquerda" "TAB_BACKUP, false" SplashScreen.java
@@ -1343,7 +1343,7 @@ must "rodape oculto respiro liberado" "host.contentFrame.setPadding(0, 0, 0, 0)"
 # varredura completa 3.46.6 (pedido por pedido, anti-retorno)
 # 1 UI vidro claro pastel/noturno roxo-azul, splashes
 # mescla analoga 4 cores do fundo, cores vivas nao chapadas
-must "branco frio nao quente" "0xFFF4F7FA" UiPalette.java
+must "tema claro nao quente" "0xFFEAF3F8" UiPalette.java
 must "imagem fundo derivadas" "deriveThemeColors" ThemePhotoController.java
 must "ui imagem garante derivadas" "ensureDerivedColors" ThemePhotoController.java
 check "splash sem mescla analoga" "gradePaletteFromImage" ThemeApplier.java
@@ -1464,10 +1464,10 @@ if grep -q "UiPaletteTest" tools/testar.sh; then echo "ok: teste contraste 4 UIs
 # temas separados 3.48.3: uma escolha ativa, sem mescla
 must "temas separados paleta" "Temas atuando SEPARADAMENTE" UiPalette.java
 must "tema victor layout inteiro" "compõe o layout" UiPalette.java
-must "branco sopro pastel" "sopro pastel" UiPalette.java
+must "claro montanha pastel" "montanha pastel" UiPalette.java
 must "imagem ambienta app inteiro" "app INTEIRO nela" UiPalette.java
 must "loja tres secoes" "Bases de interface" ThemeStore.java
-must "loja tema de imagem" "Tema de imagem" ThemeStore.java
+must "loja tema do usuario" "Tema do usuário" ThemeStore.java
 must "ajuda temas separados" "uma escolha ativa por vez" TabsController.java
 must "backup whitelist tema_fonte" "tema_fonte" BackupUtil.java
 must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.56f" Design.java
@@ -1536,12 +1536,30 @@ must "celula botao estilo" "buttonCellBg" UiChrome.java
 must "icone direto sem tile pacote" "ButtonStyle.directIcon(Appearance.buttonStyle)" AppIcons.java
 must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
 must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java
-must "controle largura botoes" "Largura dos botões" ThemeStore.java
+must "controle largura botoes" "Largura do botão" ThemeStore.java
 must "forma botoes loja" "SHAPE_NAMES" ThemeStore.java
 must "botao estilo persistido" "botao_estilo" Appearance.java
 must "backup round-trip botao estilo" "key.equals(\"botao_estilo\")" BackupUtil.java
 must "menu abas camada unica" "iconBtn.setBackground(null)" SplashScreen.java
 must "submenu loja estilos botoes" "Estilos de botões" MainMenuViews.java
+# 3.49.0: graficos botoes, tema do usuario, paletas por referencia, fundos claro
+must "grafico exemplos topo botoes" "updatePreview" ThemeStore.java
+must "controle altura botao" "Altura do botão" ThemeStore.java
+must "controle transparencia botao" "Transparência do botão" ThemeStore.java
+must "controle icone botao" "Tamanho do ícone no botão" ThemeStore.java
+must "botao altura persistido" "botao_altura" Appearance.java
+must "botao transparencia persistido" "botao_transparencia" Appearance.java
+must "botao icone persistido" "botao_icone" Appearance.java
+must "backup round-trip botao altura" "key.equals(\"botao_altura\")" BackupUtil.java
+must "estilo pastel claro" "PASTEL_CLARO" ButtonStyle.java
+must "botao pastel desenho" "BUTTON_PASTEL" GlassDrawable.java
+must "tema veste botao exemplo" "styleForBase" Appearance.java
+must "escuro barras neon" "barras neon" UiPalette.java
+must "amoled corredor neon" "corredor neon" UiPalette.java
+must "fundos extras tema claro" "Fundos extras do tema claro" ThemeStore.java
+must "fundo claro embutido" "LightBackgrounds" ThemeStore.java
+must "blur fundos claro" "addBlurBar(host, box)" ThemeStore.java
+if [ -f app/src/main/assets/tema-claro/fundo-claro-01.b64 ] && [ -f app/src/main/assets/tema-claro/fundo-claro-02.b64 ]; then echo "ok: duas imagens fundo claro embutidas"; else echo "FALHOU: fundos claro ausentes"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

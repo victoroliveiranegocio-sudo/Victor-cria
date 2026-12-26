@@ -43,7 +43,8 @@ final class ThemeStore {
                 "Virar página", "Assentar suave", "Íris"},
     };
     static final String[] UI_NAMES = {
-        "Estilo A", "Branco frio", "Preto AMOLED", "Imagem de fundo"};
+        "Tema escuro", "Tema claro (branco frio)",
+        "Preto AMOLED", "Tema do usuário"};
 
 
     // última posição da loja: voltar de janela de download ou
@@ -305,10 +306,14 @@ final class ThemeStore {
                         + "Tocar aplica na hora no app inteiro.",
                 12.5f, Ui.TEXT_DIM, false));
         String[] descs = {
-            "Escala escura própria, vidro fosco",
-            "Branco frio com sopro pastel na medida, "
-                    + "botões menos abertos",
-            "Preto puro, escala de cinza neutro"};
+            "Fundo escuro profundo, luz neon laranja, "
+                    + "rosa, roxo, azul e turquesa; "
+                    + "botões neon acesos",
+            "Céu azul-gelo, sol lilás, rosa-pêssego e "
+                    + "laranja suave, neve rosada; "
+                    + "botões gelatina pastel",
+            "Preto puro, linhas neon magenta, ciano e "
+                    + "laranja; botões neon acesos"};
         for (int i = 0; i < 3; i++) {
             final int mode = i;
             boolean selected = Appearance.themeSource
@@ -322,6 +327,39 @@ final class ThemeStore {
                         apply.run();
                     }));
         }
+        box.addView(sectionTitle(host,
+                "Fundos extras do tema claro"));
+        box.addView(host.text(
+                "Duas imagens instaladas para o tema claro. "
+                        + "Tocar aplica; ajuste a intensidade "
+                        + "do blur logo abaixo.",
+                12.5f, Ui.TEXT_DIM, false));
+        for (int i = 0; i < LightBackgrounds.count(); i++) {
+            final int index = i;
+            Button bgBtn = host.bigButton(
+                    "🖼️  " + LightBackgrounds.NAMES[i], false);
+            android.graphics.Bitmap preview =
+                    LightBackgrounds.preview(host, i);
+            if (preview != null) {
+                android.graphics.drawable.BitmapDrawable bd =
+                        new android.graphics.drawable
+                                .BitmapDrawable(
+                                        host.getResources(),
+                                        preview);
+                bgBtn.setBackground(bd);
+                bgBtn.setTextColor(0xFF10202E);
+            }
+            LinearLayout.LayoutParams bgLp =
+                    new LinearLayout.LayoutParams(-1,
+                            host.dp(96));
+            bgLp.topMargin = host.dp(8);
+            bgBtn.setLayoutParams(bgLp);
+            bgBtn.setOnClickListener(v ->
+                    LightBackgrounds.apply(host, index,
+                            refresh));
+            box.addView(bgBtn);
+        }
+        addBlurBar(host, box);
         box.addView(sectionTitle(host, "Temas do Victor"));
         box.addView(host.text(
                 "Seus gradientes compondo o layout inteiro na "
@@ -341,22 +379,23 @@ final class ThemeStore {
                         apply.run();
                     }));
         }
-        box.addView(sectionTitle(host, "Tema de imagem"));
+        box.addView(sectionTitle(host, "Tema do usuário"));
         box.addView(host.text(
-                "A imagem que você selecionar ambienta o app "
-                        + "inteiro nas cores dela: galeria, Geração "
-                        + "por IA, pré-instaladas, internet ou "
-                        + "pastas do app.",
+                "O papel de fundo que você selecionar vira "
+                        + "o tema: o app baseia as cores dele "
+                        + "nas cores do wallpaper, tudo "
+                        + "ambientado. Galeria, Geração por IA, "
+                        + "pré-instaladas, internet ou pastas.",
                 12.5f, Ui.TEXT_DIM, false));
         boolean imageSelected = Appearance.themeSource
                 == UiPalette.SOURCE_IMAGE;
         UiPalette.Palette imagePal = UiPalette.palette(
                 UiPalette.UI_IMAGEM_FUNDO, savedDerivedColors(host));
         box.addView(previewCard(host,
-                (imageSelected ? "✓ " : "") + "Imagem de fundo",
+                (imageSelected ? "✓ " : "") + "Tema do usuário",
                 host.themePhotoActive
-                        ? "App inteiro ambientado na sua imagem"
-                        : "Escolha uma imagem em Fundo da tela "
+                        ? "App inteiro ambientado no seu wallpaper"
+                        : "Escolha um wallpaper em Fundo da tela "
                                 + "ou Geração por IA p/ ativar",
                 imagePal, imageSelected, v -> {
                     Appearance.setImageTheme(host);
@@ -491,7 +530,7 @@ final class ThemeStore {
                                 Appearance.victorGradient).name
                         : Appearance.themeSource
                                 == UiPalette.SOURCE_IMAGE
-                                ? "Tema de imagem"
+                                ? "Tema do usuário"
                                 : UI_NAMES[Appearance.uiMode],
                 "ui");
         addSectionButton(host, box, refresh, "🖼️ Fundo da tela",
@@ -563,17 +602,23 @@ final class ThemeStore {
     }
 
 
-    /** Estilos de botões (2026-12-26): ícone direto no botão,
-     *  sem tile — Atual, Vidro claro (bolha) e Neon escuro,
-     *  com forma, tamanho e largura valendo no app inteiro
-     *  pela fábrica comum. Prévia ao vivo aqui mesmo. */
+    /** Estilos de botões (2026-12-26): ícone direto no
+     *  botão, sem tile — Atual, Vidro claro, Neon escuro e
+     *  Pastel do tema claro. GRÁFICO de exemplos na parte
+     *  SUPERIOR respondendo em tempo real, sem atraso e
+     *  sem animação: cada movimento dos controles de
+     *  largura, altura, transparência e tamanho do ícone
+     *  redesenha só os exemplos na hora (nada de reconstruir
+     *  a tela nem animação pesada/dura/fora de sincronismo);
+     *  ao soltar, vale no app inteiro. */
     private static void buildButtonStyles(MainActivity host,
             LinearLayout box, Runnable refresh) {
         Appearance.load(host);
         box.addView(sectionTitle(host, "🔘 Estilos de botões"));
         box.addView(host.text(
                 "Ícone direto no botão, sem tile atrás. "
-                        + "Vale na hora em todas as abas e menus.",
+                        + "O gráfico abaixo responde na hora; "
+                        + "vale em todas as telas e menus.",
                 12.5f, Ui.TEXT_DIM, false));
         Runnable apply = () -> {
             host.applySavedTheme();
@@ -581,39 +626,29 @@ final class ThemeStore {
             host.render();
             refresh.run();
         };
-        // prévia ao vivo: quadradinhos com ícone + nome e
-        // botões de ação, no estilo/forma/tamanho atuais
+        // ---- gráfico de exemplos (topo, tempo real) ----
+        final String[] samples = {"🗂️  Pastas", "🖼️  Imagens",
+                "🌈  Cores", "🎓  Aulas"};
+        final Button[] cells = new Button[samples.length];
         LinearLayout preview = new LinearLayout(host);
         preview.setOrientation(0);
         preview.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         preview.setPadding(0, host.dp(14), 0, host.dp(6));
-        String[] samples = {"🗂️  Pastas", "🖼️  Imagens",
-                "🌈  Cores", "🎓  Aulas"};
-        int baseCell = 76;
-        int cellW = ButtonStyle.cellWidthDp(baseCell,
-                Appearance.buttonSizePercent,
-                Appearance.buttonWidthPercent, 10000);
-        int cellH = ButtonStyle.cellHeightDp(baseCell,
-                Appearance.buttonSizePercent,
-                Appearance.buttonWidthPercent);
-        for (String sample : samples) {
-            Button b = host.bigButton(sample, false);
-            UiChrome.styleFunctionCell(host, b, sample, false);
+        for (int i = 0; i < samples.length; i++) {
+            Button b = host.bigButton(samples[i], false);
             b.setTextSize(12.5f);
-            LinearLayout.LayoutParams lp =
-                    new LinearLayout.LayoutParams(
-                            host.dp(cellW), host.dp(cellH));
-            lp.rightMargin = host.dp(Design.WINDOW_GAP_DP);
-            b.setLayoutParams(lp);
             b.setClickable(false);
+            cells[i] = b;
             preview.addView(b);
         }
         box.addView(preview);
         LinearLayout previewRow = new LinearLayout(host);
         previewRow.setOrientation(0);
         previewRow.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        Button sampleBig = host.bigButton("⬇  Baixar", true);
-        Button sampleChip = host.chip("✓  Confirmar", false);
+        final Button sampleBig = host.bigButton("⬇  Baixar", true);
+        final Button sampleChip = host.chip("✓  Confirmar", false);
+        sampleBig.setClickable(false);
+        sampleChip.setClickable(false);
         previewRow.addView(sampleBig,
                 new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams chipLp =
@@ -621,6 +656,40 @@ final class ThemeStore {
         chipLp.leftMargin = host.dp(Design.ROW_GAP_DP);
         previewRow.addView(sampleChip, chipLp);
         box.addView(previewRow);
+        // redesenha SÓ os exemplos, direto, sem animação:
+        // sincronizado com o dedo em cada movimento
+        final Runnable updatePreview = () -> {
+            int baseCell = 76;
+            int cellW = ButtonStyle.cellWidthDp(baseCell,
+                    Appearance.buttonSizePercent,
+                    Appearance.buttonWidthPercent, 10000);
+            int cellH = ButtonStyle.cellHeightDp(baseCell,
+                    Appearance.buttonSizePercent,
+                    Appearance.buttonWidthPercent,
+                    Appearance.buttonHeightPercent);
+            for (int i = 0; i < samples.length; i++) {
+                UiChrome.styleFunctionCell(host, cells[i],
+                        samples[i], false);
+                cells[i].setTextSize(12.5f);
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(
+                                host.dp(cellW), host.dp(cellH));
+                lp.rightMargin = host.dp(Design.WINDOW_GAP_DP);
+                cells[i].setLayoutParams(lp);
+            }
+            sampleBig.setBackground(UiChrome.buttonBg(
+                    "⬇  Baixar", 18, true, false));
+            sampleChip.setBackground(UiChrome.buttonBg(
+                    "✓  Confirmar", 20, false, false));
+            UiChrome.applyAppIcon(host, sampleBig, "⬇  Baixar",
+                    Design.iconBaseDp(true, false, true), 0);
+            UiChrome.applyAppIcon(host, sampleChip,
+                    "✓  Confirmar",
+                    Design.iconBaseDp(false, false, false), 0);
+            preview.requestLayout();
+            previewRow.requestLayout();
+        };
+        updatePreview.run();
 
         box.addView(host.text("Estilo", 14.0f, Ui.TEXT, true));
         for (int i = 0; i < ButtonStyle.STYLE_NAMES.length; i++) {
@@ -664,21 +733,39 @@ final class ThemeStore {
             });
             box.addView(chip);
         }
-        final int[] draft = {Appearance.buttonSizePercent,
-                Appearance.buttonWidthPercent};
-        final Runnable[] applyLive = new Runnable[1];
-        applyLive[0] = () -> {
-            Appearance.setButtonSizePercent(host, draft[0]);
-            Appearance.setButtonWidthPercent(host, draft[1]);
-            host.applySavedTheme();
-            host.refreshFloatingThemeSurfaces();
-        };
-        addTuningSlider(host, box, "Tamanho dos botões",
-                ButtonStyle.SIZE_MIN, ButtonStyle.SIZE_MAX, 0,
-                draft, applyLive[0], refresh);
-        addTuningSlider(host, box, "Largura dos botões",
-                ButtonStyle.WIDTH_MIN, ButtonStyle.WIDTH_MAX, 1,
-                draft, applyLive[0], refresh);
+        // controles com gráfico: largura, altura,
+        // transparência, tamanho do ícone (+ tamanho geral)
+        addButtonSlider(host, box, "Largura do botão",
+                ButtonStyle.WIDTH_MIN, ButtonStyle.WIDTH_MAX,
+                Appearance.buttonWidthPercent,
+                v -> Appearance.buttonWidthPercent =
+                        ButtonStyle.clampWidth(v),
+                updatePreview, apply);
+        addButtonSlider(host, box, "Altura do botão",
+                ButtonStyle.HEIGHT_MIN, ButtonStyle.HEIGHT_MAX,
+                Appearance.buttonHeightPercent,
+                v -> Appearance.buttonHeightPercent =
+                        ButtonStyle.clampHeight(v),
+                updatePreview, apply);
+        addButtonSlider(host, box, "Transparência do botão",
+                ButtonStyle.TRANSPARENCY_MIN,
+                ButtonStyle.TRANSPARENCY_MAX,
+                Appearance.buttonTransparencyPercent,
+                v -> Appearance.buttonTransparencyPercent =
+                        ButtonStyle.clampTransparency(v),
+                updatePreview, apply);
+        addButtonSlider(host, box, "Tamanho do ícone no botão",
+                ButtonStyle.ICON_MIN, ButtonStyle.ICON_MAX,
+                Appearance.buttonIconPercent,
+                v -> Appearance.buttonIconPercent =
+                        ButtonStyle.clampIcon(v),
+                updatePreview, apply);
+        addButtonSlider(host, box, "Tamanho dos botões",
+                ButtonStyle.SIZE_MIN, ButtonStyle.SIZE_MAX,
+                Appearance.buttonSizePercent,
+                v -> Appearance.buttonSizePercent =
+                        ButtonStyle.clampSize(v),
+                updatePreview, apply);
         Button reset = host.bigButton(
                 "Voltar ao padrão", false);
         LinearLayout.LayoutParams resetLp =
@@ -686,16 +773,79 @@ final class ThemeStore {
         resetLp.topMargin = host.dp(14);
         reset.setLayoutParams(resetLp);
         reset.setOnClickListener(v -> {
-            Appearance.setButtonStyle(host, ButtonStyle.ATUAL);
             Appearance.setButtonShape(host,
                     ButtonStyle.SHAPE_SQUARE);
             Appearance.setButtonSizePercent(host,
                     ButtonStyle.SIZE_DEFAULT);
             Appearance.setButtonWidthPercent(host,
                     ButtonStyle.WIDTH_DEFAULT);
+            Appearance.setButtonHeightPercent(host,
+                    ButtonStyle.HEIGHT_DEFAULT);
+            Appearance.setButtonTransparencyPercent(host,
+                    ButtonStyle.TRANSPARENCY_DEFAULT);
+            Appearance.setButtonIconPercent(host,
+                    ButtonStyle.ICON_DEFAULT);
             apply.run();
         });
         box.addView(reset);
+    }
+
+    /** Controle com gráfico: mover atualiza o valor em
+     *  memória e o exemplo do topo na mesma hora, sem
+     *  animação nem reconstrução; soltar salva e aplica
+     *  no app inteiro. */
+    private static void addButtonSlider(MainActivity host,
+            LinearLayout box, String title, int min, int max,
+            int current,
+            java.util.function.IntConsumer setter,
+            Runnable updatePreview, Runnable apply) {
+        final TextView label = host.text(
+                title + ": " + current + "%",
+                14.0f, Ui.TEXT, true);
+        label.setPadding(0, host.dp(12), 0, host.dp(2));
+        box.addView(label);
+        android.widget.SeekBar bar =
+                new android.widget.SeekBar(host);
+        bar.setMax(max - min);
+        bar.setProgress(current - min);
+        bar.setContentDescription(title);
+        final boolean[] tracking = {false};
+        bar.setOnSeekBarChangeListener(
+                new android.widget.SeekBar
+                        .OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(
+                            android.widget.SeekBar seekBar,
+                            int progress, boolean fromUser) {
+                        int value = min + progress;
+                        label.setText(title + ": " + value + "%");
+                        if (!fromUser) return;
+                        setter.accept(value);
+                        updatePreview.run();
+                        if (!tracking[0]) {
+                            // acessibilidade/teclado: salva e
+                            // aplica sem esperar arrasto
+                            Appearance.save(host);
+                            bar.postDelayed(apply, 350);
+                        }
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(
+                            android.widget.SeekBar seekBar) {
+                        tracking[0] = true;
+                    }
+
+                    @Override
+                    public void onStopTrackingTouch(
+                            android.widget.SeekBar seekBar) {
+                        tracking[0] = false;
+                        Appearance.save(host);
+                        apply.run();
+                    }
+                });
+        box.addView(bar, new LinearLayout.LayoutParams(
+                -1, host.touchDp(44)));
     }
 
     /** Tamanho dos icones: menu e abas/menus separados.
