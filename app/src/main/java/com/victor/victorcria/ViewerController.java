@@ -291,7 +291,8 @@ final class ViewerController {
             topBar.setAlpha(0f);
             topBar.animate().alpha(1f)
                     .setDuration(Motion.duration(
-                            Motion.TAB_SOFT_BASE_MS))
+                            Motion.TAB_SOFT_BASE_MS,
+                            Motion.CAT_IMAGEM))
                     .setInterpolator(MotionCurves.OUT).start();
         }
         if (hint != null) {
@@ -299,7 +300,8 @@ final class ViewerController {
             hint.setAlpha(0f);
             hint.animate().alpha(1f)
                     .setDuration(Motion.duration(
-                            Motion.TAB_SOFT_BASE_MS))
+                            Motion.TAB_SOFT_BASE_MS,
+                            Motion.CAT_IMAGEM))
                     .setInterpolator(MotionCurves.OUT).start();
         }
         if (progressView != null) progressView.setAlpha(1f);
@@ -724,19 +726,22 @@ final class ViewerController {
         if (openAnimPending) {
             openAnimPending = false;
             final Rect from = fromRect;
-            TransitionAnim.applyEnter(host, linearLayout, 1, true);
-            TransitionAnim.applyEnter(host, text2, 1, true);
-            TransitionAnim.applyEnter(host, dots, 1, true);
+            TransitionAnim.applyEnter(host, linearLayout, 1, true,
+                    Motion.CAT_IMAGEM);
+            TransitionAnim.applyEnter(host, text2, 1, true,
+                    Motion.CAT_IMAGEM);
+            TransitionAnim.applyEnter(host, dots, 1, true,
+                    Motion.CAT_IMAGEM);
             ViewerAnimation.animateOpen(zoomImageView, from);
         } else if (enterDirection != 0) {
             // título/dica acompanham a passagem de imagem na
             // transição escolhida, sem corte seco sobre a foto
             TransitionAnim.applyEnter(host, linearLayout,
-                    enterDirection, true);
+                    enterDirection, true, Motion.CAT_IMAGEM);
             TransitionAnim.applyEnter(host, text2,
-                    enterDirection, true);
+                    enterDirection, true, Motion.CAT_IMAGEM);
             TransitionAnim.applyEnter(host, dots,
-                    enterDirection, true);
+                    enterDirection, true, Motion.CAT_IMAGEM);
         }
         // abertura: hi-res primeiro na fila propria, vizinhas
         // em seguida (troca no lugar inverte: vizinhas antes)

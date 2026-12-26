@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 3.49.3
+- Deslize entre imagens sem vazamento da vizinha: a imagem
+  que entra não encolhe nem esmaece mais em nenhuma
+  transição (antes fade/zoom/íris deixavam a faixa da
+  vizinha vazar pela borda como fantasma, inclusive sem
+  prévia pronta). Paginação colada e opaca, 1:1 com o
+  dedo, assentamento suave proporcional ao que falta.
+- Velocidade das animações configurável na Loja: geral,
+  janelas e popups, abas e tela inicial, imagens e
+  prancheta, de 0,5× a 2× (1× é o ritmo de sempre; a
+  geral multiplica as outras). Vale na hora no app
+  inteiro pelo mecanismo compartilhado, persiste e vai
+  no backup. Diálogos acompanham a velocidade de
+  janelas na animação de janela.
+- Revista de caminhos fechados: testes mortos de
+  sistemas removidos e animações de janela órfãs fora.
+
 ## 3.49.2
 - Ícones do app por modo: claro squircle suave com glifo em gradiente; escuro/preto AMOLED contorno neon brilhante.
 

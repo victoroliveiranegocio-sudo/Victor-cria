@@ -807,6 +807,11 @@ public class BackupUtil {
                     || key.equals("botao_icone")
                     || key.equals("glass_mode") || key.equals("shape")
                     || key.equals("folder") || key.equals("transition")
+                    || key.equals("mov_geral")
+                    || key.equals("mov_janelas")
+                    || key.equals("mov_telas")
+                    || key.equals("mov_imagem")
+                    || key.equals("mov_prancheta")
                     || key.equals("preset") || key.equals("backdrop")
                     || key.equals("splash_clock")
                     || key.equals("ready_theme_grading")) return "i";

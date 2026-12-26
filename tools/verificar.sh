@@ -494,9 +494,9 @@ must "menu sempre presente leitor" "readerMenu" ReaderController.java
 must "trocar aba fecha leitor salvando pagina" "closeReaderForNavigation" ReaderController.java
 must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
 must "menu rodape versao nomeada" "versão " MainMenuViews.java
-must "animacoes velocidade 1x" "SPEED = 1.0f" Motion.java
-check "animacoes sem velocidade 0.80" "SPEED = 0.80" Motion.java
-check "animacoes sem velocidade 0.50" "SPEED = 0.50" Motion.java
+must "velocidades configuraveis categorias" "CAT_JANELAS" Motion.java
+must "velocidade padrao 1x opcoes" "SPEED_OPTIONS = {50, 75, 100, 150, 200}" Motion.java
+check "sem velocidade fixa unica" "static final float SPEED" Motion.java
 must "transicoes restauradas na loja" "Subir suave" ThemeStore.java
 must "dimensao transicao restaurada" "TRANS_EXPAND" Appearance.java
 must "transicao atual deslize fade" "deslize+fade" Motion.java
@@ -622,7 +622,7 @@ must "caso 0 tx 3483" "soft ? 14f : 18f" Motion.java
 must "sem animacao respeitado" "TRANS_NONE" TransitionAnim.java
 check "sem transicao em pacote" "transition" ThemePack.java
 must "splash a 1x" "TransitionAnim.applyExit(host, splash" SplashScreen.java
-must "visualizador abre a 1x" "Motion.duration(Motion.TAB_BASE_MS)" ViewerAnimation.java
+must "visualizador na velocidade de imagens" "Motion.CAT_IMAGEM" ViewerAnimation.java
 must "retorno do visualizador revela o feed junto" "overlay.setBackgroundColor(0)" ViewerAnimation.java
 must "fundo do visualizador esmaece no fechamento" "child.animate().alpha(0f)" ViewerAnimation.java
 must "fechamento do visualizador nao reinicia" "if (closing) return" ViewerController.java
@@ -684,7 +684,7 @@ must "captura exclui so a splash" "captureBlurredExcluding" BlurUtil.java
 must "menu abaixo da splash" "addMenuOverlay" MainMenuViews.java
 must "menu abertura assentado" "menuSettledOnce" MainMenuViews.java
 must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
-must "splash recaptura capa foto" "Motion.delay(550L)" SplashScreen.java
+must "splash recaptura capa foto" "Motion.delay(550L, Motion.CAT_TELAS)" SplashScreen.java
 must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
 must "abertura captura home vigente" "host.captureSplashBackdrop()" SplashScreen.java
 must "hub captura tela atual sem menu" "host.captureBlurredBackdrop()" SplashScreen.java
@@ -1574,6 +1574,28 @@ must "glow dentro da forma" "glow dentro da forma, recortado nela" GlassDrawable
 must "contorno arredondado vidro" "getOutline" GlassDrawable.java
 must "ripple recortado forma botao" "rippleMask" UiChrome.java
 if [ "$(grep -c rippleMask $SRC/UiChrome.java)" -ge 6 ]; then echo "ok: ripple mascarado nas 5 fabricas"; else echo "FALHOU: ripple sem mascara"; FAIL=1; fi
+# 3.49.3: deslize imagem colado opaco + velocidades na loja
+must "entrada imagem identidade opaca" "out\[3\] = 1f; out\[4\] = 0f" Motion.java
+check "entrada imagem sem alpha transicao" "alpha = 0.25f" Motion.java
+check "entrada imagem sem escala transicao" "scale = 0.88f" Motion.java
+must "secao velocidade loja" "buildMotionSpeeds" ThemeStore.java
+must "velocidade persistida" "mov_janelas" Appearance.java
+must "backup round-trip velocidade" "key.equals(\"mov_prancheta\")" BackupUtil.java
+must "submenu loja velocidade" "Velocidade das animações" MainMenuViews.java
+must "dialogo velocidade janelas" "dialogSpeedBucket" UiChrome.java
+must "abas velocidade telas" "Motion.CAT_TELAS" MainActivity.java
+must "prancheta velocidade propria" "Motion.CAT_PRANCHETA" BoardView.java
+must "imagem velocidade propria" "Motion.CAT_IMAGEM" ZoomImageView.java
+must "janelas velocidade propria" "Motion.CAT_JANELAS" MainMenuViews.java
+check "sem animate alpha 300ms menu" "below.drawer.animate().alpha(0.55f);" MainMenuViews.java
+check "sem animate alpha 300ms conteudo" "this.contentFrame.animate().alpha(0.94f);" MainActivity.java
+for dead in AnalogousGradingTest.java TetradicColorTest.java FeedPolicyTest.java RecentAccessTest.java; do
+  if [ -e "app/src/test/java/com/victor/victorcria/$dead" ]; then echo "FALHOU: teste morto voltou $dead"; FAIL=1; else echo "ok: teste morto fora $dead"; fi
+done
+for dead in vc_dialog_enter.xml vc_dialog_exit.xml; do
+  if [ -e "app/src/main/res/anim/$dead" ]; then echo "FALHOU: anim orfa voltou $dead"; FAIL=1; else echo "ok: anim orfa fora $dead"; fi
+done
+if [ -f app/src/main/res/anim/vc_trans_0_enter_s200.xml ] && [ -f app/src/main/res/anim/vc_trans_12_exit_s50.xml ]; then echo "ok: variantes velocidade dialogo"; else echo "FALHOU: variantes velocidade dialogo ausentes"; FAIL=1; fi
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL

@@ -55,7 +55,7 @@ final class GlassNavBar {
             stripes.setScaleY(0.72f);
             stripes.animate().alpha(1f).scaleX(1f).scaleY(1f)
                     .setDuration(Motion.duration(
-                            Motion.TAB_BASE_MS))
+                            Motion.TAB_BASE_MS, Motion.CAT_TELAS))
                     .setInterpolator(MotionCurves.OUT)
                     .start();
         } else {

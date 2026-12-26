@@ -37,9 +37,11 @@ final class ViewerViews {
                 && TransitionAnim.enabled((MainActivity) ctx)) {
             b.image.setAlpha(0f);
             b.veil.setAlpha(0f);
-            b.image.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
+            b.image.animate().alpha(1f).setDuration(Motion.duration(
+                            Motion.TAB_BASE_MS, Motion.CAT_IMAGEM))
                     .setInterpolator(MotionCurves.OUT).start();
-            b.veil.animate().alpha(1f).setDuration(Motion.duration(Motion.TAB_BASE_MS))
+            b.veil.animate().alpha(1f).setDuration(Motion.duration(
+                            Motion.TAB_BASE_MS, Motion.CAT_IMAGEM))
                     .setInterpolator(MotionCurves.OUT).start();
         }
         return b;

@@ -968,7 +968,8 @@ final class SplashScreen {
                 }
                 float out = -Math.max(panel.getHeight(), host.dp(640));
                 panel.animate().translationY(out)
-                        .setDuration(Motion.duration(Motion.TAB_BASE_MS))
+                        .setDuration(Motion.duration(Motion.TAB_BASE_MS,
+                                Motion.CAT_TELAS))
                         .setInterpolator(MotionCurves.IN)
                         .withEndAction(() -> {
                             if (!panelOpen[0]) {
@@ -1003,7 +1004,8 @@ final class SplashScreen {
                     // mesma curva de entrada das abas/submenus
                     panel.animate().translationY(0f)
                             .setDuration(Motion.duration(
-                                    Motion.TAB_BASE_MS))
+                                    Motion.TAB_BASE_MS,
+                                    Motion.CAT_TELAS))
                             .setInterpolator(MotionCurves.OUT)
                             .start();
                 }
@@ -1033,7 +1035,8 @@ final class SplashScreen {
                 if (!hub && host.afterSplash != null) {
                     Runnable r = host.afterSplash;
                     host.afterSplash = null;
-                    host.mainHandler.postDelayed(r, Motion.delay(450L));
+                    host.mainHandler.postDelayed(r,
+                            Motion.delay(450L, Motion.CAT_TELAS));
                 }
                 Runnable removeSplash = () -> {
                     if (splash.getParent() instanceof ViewGroup) {
@@ -1050,7 +1053,8 @@ final class SplashScreen {
                     splash.animate().alpha(0f).scaleX(0.96f)
                             .scaleY(0.96f)
                             .setDuration(Motion.duration(
-                                    Motion.TAB_BASE_MS))
+                                    Motion.TAB_BASE_MS,
+                                    Motion.CAT_TELAS))
                             .setInterpolator(MotionCurves.OUT)
                             .withEndAction(removeSplash).start();
                 } else {
@@ -1081,7 +1085,7 @@ final class SplashScreen {
                         host.splashView = null;
                         host.splashBackdropView = null;
                     }
-                });
+                }, Motion.CAT_TELAS);
             };
             // voltar do celular: painel aberto desce um nivel ao
             // hero; no hero vale o modo (abertura nao age atras
@@ -1157,7 +1161,8 @@ final class SplashScreen {
                     splash.animate().alpha(1f).scaleX(1f)
                             .scaleY(1f)
                             .setDuration(Motion.duration(
-                                    Motion.TAB_BASE_MS))
+                                    Motion.TAB_BASE_MS,
+                                    Motion.CAT_TELAS))
                             .setInterpolator(MotionCurves.OUT)
                             .start();
                     if (startWithPanel) {
@@ -1165,7 +1170,8 @@ final class SplashScreen {
                                 selected[0]));
                     }
                 } else {
-                    TransitionAnim.applyEnter(host, splash, 1, false);
+                    TransitionAnim.applyEnter(host, splash, 1, false,
+                            Motion.CAT_TELAS);
                     if (startWithPanel) {
                         splash.post(() -> openPanel.accept(
                                 selected[0]));
@@ -1185,7 +1191,7 @@ final class SplashScreen {
                         scheduleBackdrop(host, splash, dismissed,
                                 0, false);
                     }
-                }, Motion.delay(550L));
+                }, Motion.delay(550L, Motion.CAT_TELAS));
             }
         } catch (Exception ignored) {
             // excecao no meio da montagem nao deixa a abertura

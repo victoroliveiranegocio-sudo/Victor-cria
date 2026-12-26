@@ -511,11 +511,17 @@ public class MainActivity extends Activity {
             return;
         }
         if (entering) {
-            TransitionAnim.applyExit(this, this.contentFrame, 1, false, null);
-            // recuo é parcial: não some, só assenta atrás do menu
-            this.contentFrame.animate().alpha(0.94f);
+            TransitionAnim.applyExit(this, this.contentFrame, 1, false, null,
+                    Motion.CAT_TELAS);
+            // recuo é parcial: não some, só assenta atrás do menu,
+            // no mesmo relógio da janela (sem duração, o Android
+            // usava 300ms fixos fora da velocidade escolhida)
+            this.contentFrame.animate().alpha(0.94f)
+                    .setDuration(Math.max(0L, durationMs))
+                    .setInterpolator(MotionCurves.OUT);
         } else {
-            TransitionAnim.applyEnter(this, this.contentFrame, -1, false);
+            TransitionAnim.applyEnter(this, this.contentFrame, -1, false,
+                    Motion.CAT_TELAS);
         }
     }
 
@@ -598,7 +604,8 @@ public class MainActivity extends Activity {
             return;
         }
         final long durMs = Motion.duration(
-                Math.round(pose[Motion.POSE_DURATION_BASE]));
+                Math.round(pose[Motion.POSE_DURATION_BASE]),
+                Motion.CAT_TELAS);
         final android.view.animation.Interpolator curve =
                 MotionCurves.forKind(Math.round(pose[Motion.POSE_CURVE]));
         this.transitionAnimating = true;
@@ -1271,7 +1278,8 @@ public class MainActivity extends Activity {
         if (this.afterSplash != null) {
             Runnable r = this.afterSplash;
             this.afterSplash = null;
-            this.mainHandler.postDelayed(r, Motion.delay(450L));
+            this.mainHandler.postDelayed(r,
+                    Motion.delay(450L, Motion.CAT_TELAS));
         }
     }
 
@@ -2072,7 +2080,8 @@ public class MainActivity extends Activity {
             this.contentFrame.animate().alpha(1f)
                     .scaleX(1f).scaleY(1f)
                     .setDuration(Motion.duration(
-                            Motion.TAB_BASE_MS))
+                            Motion.TAB_BASE_MS,
+                            Motion.CAT_PRANCHETA))
                     .setInterpolator(MotionCurves.OUT)
                     .start();
         }
@@ -3215,7 +3224,7 @@ public class MainActivity extends Activity {
         }
         this.miniPlayerView.animate().cancel();
         this.miniPlayerView.setTranslationX(0.0f);
-        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(320L)).withEndAction(new Runnable() {
+        this.miniPlayerView.animate().translationX(clampInt - i2).setDuration(Motion.duration(320L, Motion.CAT_JANELAS)).withEndAction(new Runnable() {
             @Override // java.lang.Runnable
             public final void run() {
                 MainActivity.this.m247x783a4475(clampInt);
@@ -3784,7 +3793,7 @@ public class MainActivity extends Activity {
         if (expandSubmenu && this.root != null) {
             this.root.postDelayed(() -> {
                 if (!this.splashShowing) showTabSubmenu();
-            }, Motion.delay(Motion.TAB_BASE_MS));
+            }, Motion.delay(Motion.TAB_BASE_MS, Motion.CAT_TELAS));
         }
     }
 

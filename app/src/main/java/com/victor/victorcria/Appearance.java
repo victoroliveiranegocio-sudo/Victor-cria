@@ -95,6 +95,12 @@ final class Appearance {
     static int font = FONT_SYSTEM;
     static int folder = FOLDER_CURRENT;
     static int transition = TRANS_CURRENT;
+    // velocidades das animações por categoria (Motion.CAT_*),
+    // percentual 50..200, padrão 100 (1x) em tudo; a geral
+    // multiplica as outras. Persistidas e no backup.
+    static final String[] MOTION_SPEED_KEYS = {
+            "mov_geral", "mov_janelas", "mov_telas",
+            "mov_imagem", "mov_prancheta"};
     // temas separados: UMA fonte ativa por vez
     // (UiPalette.SOURCE_*), sem mesclar
     static int themeSource = UiPalette.SOURCE_BASE;
@@ -175,6 +181,10 @@ final class Appearance {
                     0, FOLDER_MAX);
             transition = clamp(p.getInt("transition", TRANS_CURRENT),
                     0, TRANS_MAX);
+            for (int c = 0; c < Motion.CAT_COUNT; c++) {
+                Motion.setSpeedPercent(c,
+                        p.getInt(MOTION_SPEED_KEYS[c], 100));
+            }
             installedFontId = safeId(p.getString("font_installed_id", ""));
             installedIconPackId = safeId(p.getString("icon_pack_installed_id", ""));
             backdropBlur = clamp(p.getInt("backdrop_blur", 0), 0, 1);
@@ -235,6 +245,17 @@ final class Appearance {
                     .putInt("font", font)
                     .putInt("folder", folder)
                     .putInt("transition", transition)
+                    .putInt(MOTION_SPEED_KEYS[Motion.CAT_GERAL],
+                            Motion.speedPercent(Motion.CAT_GERAL))
+                    .putInt(MOTION_SPEED_KEYS[Motion.CAT_JANELAS],
+                            Motion.speedPercent(Motion.CAT_JANELAS))
+                    .putInt(MOTION_SPEED_KEYS[Motion.CAT_TELAS],
+                            Motion.speedPercent(Motion.CAT_TELAS))
+                    .putInt(MOTION_SPEED_KEYS[Motion.CAT_IMAGEM],
+                            Motion.speedPercent(Motion.CAT_IMAGEM))
+                    .putInt(MOTION_SPEED_KEYS[Motion.CAT_PRANCHETA],
+                            Motion.speedPercent(
+                                    Motion.CAT_PRANCHETA))
                     .putInt("backdrop_blur", backdropBlur)
                     .putInt("backdrop_blur_level", backdropBlurLevel)
                     .putInt("nav_icon_percent", navIconPercent)
@@ -335,6 +356,14 @@ final class Appearance {
     /** Transição de telas: dimensão própria, idem. */
     static void setTransition(Context ctx, int value) {
         transition = clamp(value, 0, TRANS_MAX);
+        save(ctx);
+    }
+
+    /** Velocidade de uma categoria de animação (Motion.CAT_*):
+     *  vale na hora no app inteiro e persiste. */
+    static void setMotionSpeed(Context ctx, int category,
+                               int percent) {
+        Motion.setSpeedPercent(category, percent);
         save(ctx);
     }
 

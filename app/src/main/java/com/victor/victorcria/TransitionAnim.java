@@ -10,7 +10,8 @@ import android.view.View;
  *  escolhida só valia na troca de tela — era a sensação de que
  *  ela "não se aplicou em todas as abas, menus e submenus".
  *
- *  Uma tabela só (Motion.pose), um relógio só a 1x: entrar
+ *  Uma tabela só (Motion.pose), um relógio só na velocidade
+ *  da categoria do caminho (padrão janelas): entrar
  *  nasce na pose e assenta no repouso; sair faz o caminho
  *  inverso até a pose espelhada. Sem animação (escolha da loja)
  *  ou animações reduzidas: direto, sem piscada. */
@@ -66,13 +67,26 @@ final class TransitionAnim {
 
     /** Duração efetiva da transição (0 se desligada). */
     static long durationMs(boolean soft) {
+        return durationMs(soft, Motion.CAT_JANELAS);
+    }
+
+    static long durationMs(boolean soft, int category) {
         float[] pose = Motion.pose(Appearance.transition, 1, soft, false);
-        return Motion.duration(Math.round(pose[Motion.POSE_DURATION_BASE]));
+        return Motion.duration(
+                Math.round(pose[Motion.POSE_DURATION_BASE]),
+                category);
     }
 
     /** Entrada: nasce na pose da transição escolhida e assenta. */
     static void applyEnter(MainActivity host, View view,
                            int direction, boolean soft) {
+        applyEnter(host, view, direction, soft,
+                Motion.CAT_JANELAS);
+    }
+
+    static void applyEnter(MainActivity host, View view,
+                           int direction, boolean soft,
+                           int category) {
         if (view == null) return;
         final int gen = nextGeneration(view);
         view.animate().cancel();
@@ -96,7 +110,8 @@ final class TransitionAnim {
         view.animate().alpha(1f).translationX(0f).translationY(0f)
                 .scaleX(1f).scaleY(1f).rotationY(0f)
                 .setDuration(Motion.duration(
-                        Math.round(pose[Motion.POSE_DURATION_BASE])))
+                        Math.round(pose[Motion.POSE_DURATION_BASE]),
+                        category))
                 .setInterpolator(MotionCurves.forKind(
                         Math.round(pose[Motion.POSE_CURVE])))
                 .withEndAction(() -> {
@@ -111,6 +126,13 @@ final class TransitionAnim {
     static void applyExit(MainActivity host, View view,
                           int direction, boolean soft,
                           Runnable endAction) {
+        applyExit(host, view, direction, soft, endAction,
+                Motion.CAT_JANELAS);
+    }
+
+    static void applyExit(MainActivity host, View view,
+                          int direction, boolean soft,
+                          Runnable endAction, int category) {
         if (view == null) {
             if (endAction != null) endAction.run();
             return;
@@ -133,7 +155,8 @@ final class TransitionAnim {
                 .scaleY(pose[Motion.POSE_SCALE])
                 .rotationY(pose[Motion.POSE_ROT_Y])
                 .setDuration(Motion.duration(
-                        Math.round(pose[Motion.POSE_DURATION_BASE])))
+                        Math.round(pose[Motion.POSE_DURATION_BASE]),
+                        category))
                 // mesma curva da entrada: os dois lados da troca
                 // (quem sai e quem entra) andam encaixados no
                 // mesmo relogio 1x, sem um adiantar do outro

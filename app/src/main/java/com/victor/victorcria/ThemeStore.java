@@ -214,7 +214,8 @@ final class ThemeStore {
                     && (openSection == null ? shownSection != null
                             : !openSection.equals(shownSection))) {
                 int dir = openSection == null ? -1 : 1;
-                TransitionAnim.applyEnter(host, box, dir, true);
+                TransitionAnim.applyEnter(host, box, dir, true,
+                        Motion.CAT_TELAS);
             }
             firstRefresh[0] = false;
             storeFirstBuild = false;
@@ -261,6 +262,9 @@ final class ThemeStore {
                 break;
             case "botoes":
                 buildButtonStyles(host, box, refresh);
+                break;
+            case "velocidade":
+                buildMotionSpeeds(host, box, refresh);
                 break;
             default:
                 if (openSection.startsWith("dim-")) {
@@ -574,6 +578,15 @@ final class ThemeStore {
                 "menu " + Appearance.navIconPercent
                         + "% · abas " + Appearance.tabIconPercent + "%",
                 "tamanho-icones");
+        addSectionButton(host, box, refresh,
+                "⏱️ Velocidade das animações",
+                "geral " + speedLabel(Motion.CAT_GERAL)
+                        + " · janelas " + speedLabel(Motion.CAT_JANELAS)
+                        + " · abas " + speedLabel(Motion.CAT_TELAS)
+                        + " · imagens " + speedLabel(Motion.CAT_IMAGEM)
+                        + " · prancheta "
+                        + speedLabel(Motion.CAT_PRANCHETA),
+                "velocidade");
     }
 
     private static void addSectionButton(MainActivity host, LinearLayout box,
@@ -850,6 +863,78 @@ final class ThemeStore {
 
     /** Tamanho dos icones: menu e abas/menus separados.
      *  Saturacao da interface removida (paleta fixa viva). */
+    /** Rótulo da velocidade escolhida numa categoria. */
+    private static String speedLabel(int category) {
+        int percent = Motion.speedPercent(category);
+        for (int i = 0; i < Motion.SPEED_OPTIONS.length; i++) {
+            if (Motion.SPEED_OPTIONS[i] == percent) {
+                return Motion.SPEED_LABELS[i];
+            }
+        }
+        return "1×";
+    }
+
+    /** Velocidade das animações (Loja): geral + janelas/
+     *  popups, abas/tela inicial, imagens e prancheta.
+     *  Tocar aplica na hora no app inteiro pelo mecanismo
+     *  compartilhado (Motion) e persiste; a prévia abaixo
+     *  de cada grupo anda na velocidade escolhida. */
+    private static void buildMotionSpeeds(MainActivity host,
+            LinearLayout box, Runnable refresh) {
+        Appearance.load(host);
+        box.addView(sectionTitle(host,
+                "⏱️ Velocidade das animações"));
+        box.addView(host.text(
+                "Vale na hora no app inteiro. 1× é o ritmo de "
+                        + "sempre; a geral multiplica as outras.",
+                12.5f, Ui.TEXT_DIM, false));
+        String[] labels = new String[Motion.SPEED_OPTIONS.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = Motion.SPEED_LABELS[i] + " "
+                    + Motion.SPEED_NAMES[i];
+        }
+        for (int c = 0; c < Motion.CAT_COUNT; c++) {
+            final int category = c;
+            TextView title = host.text(Motion.CAT_NAMES[c]
+                    + " · " + speedLabel(c),
+                    14.0f, Ui.TEXT, true);
+            title.setPadding(0, host.dp(14), 0, 0);
+            box.addView(title);
+            box.addView(host.text(Motion.CAT_DESCS[c],
+                    12.5f, Ui.TEXT_DIM, false));
+            int selected = 2;
+            for (int i = 0; i < Motion.SPEED_OPTIONS.length; i++) {
+                if (Motion.SPEED_OPTIONS[i]
+                        == Motion.speedPercent(c)) {
+                    selected = i;
+                }
+            }
+            box.addView(host.chipsRow(labels, selected, index -> {
+                Appearance.setMotionSpeed(host, category,
+                        Motion.SPEED_OPTIONS[index]);
+                refresh.run();
+                // prévia na hora, na velocidade nova da
+                // categoria: a seção entra de novo no ritmo
+                // escolhido, sem reconstruir a tela
+                box.post(() -> TransitionAnim.applyEnter(host,
+                        box, 1, true, category));
+            }));
+        }
+        Button reset = host.bigButton(
+                "Voltar tudo para 1×", false);
+        LinearLayout.LayoutParams resetLp =
+                new LinearLayout.LayoutParams(-1, -2);
+        resetLp.topMargin = host.dp(16);
+        reset.setLayoutParams(resetLp);
+        reset.setOnClickListener(v -> {
+            for (int c = 0; c < Motion.CAT_COUNT; c++) {
+                Appearance.setMotionSpeed(host, c, 100);
+            }
+            refresh.run();
+        });
+        box.addView(reset);
+    }
+
     private static void buildVisualTuning(MainActivity host,
             LinearLayout box, Runnable refresh) {
         Appearance.load(host);
@@ -1008,7 +1093,8 @@ final class ThemeStore {
                         host.render();
                         refresh.run();
                         // prévia na hora, na transição escolhida
-                        TransitionAnim.applyEnter(host, box, 1, true);
+                        TransitionAnim.applyEnter(host, box, 1, true,
+                        Motion.CAT_TELAS);
                     }
                 });
                 row.addView(chip);

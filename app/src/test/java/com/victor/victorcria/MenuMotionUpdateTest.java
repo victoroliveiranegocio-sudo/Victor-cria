@@ -11,12 +11,42 @@ public final class MenuMotionUpdateTest {
     }
 
     public static void main(String[] args) {
-        // velocidade 1x, padrao unico (palavra final dele)
-        ok(Motion.SPEED == 1.0f, "velocidade deve ser 1x");
+        // velocidades configuraveis, padrao 1x em tudo
+        for (int c = 0; c < Motion.CAT_COUNT; c++) {
+            ok(Motion.speedPercent(c) == 100,
+                    "padrao 1x categoria " + c);
+            ok(Motion.duration(660L, c) == 660L,
+                    "base intacta a 1x categoria " + c);
+        }
         ok(Motion.duration(200L) == 200L, "200ms a 1x = 200ms");
-        ok(Motion.duration(300L) == 300L, "300ms a 1x = 300ms");
         ok(Motion.duration(0L) == 0L, "zero continua zero");
         ok(Motion.duration(1L) >= 1L, "nunca zera animacao curta");
+        // 2x dura metade, 0,5x dura o dobro, geral multiplica
+        Motion.setSpeedPercent(Motion.CAT_JANELAS, 200);
+        ok(Motion.duration(660L, Motion.CAT_JANELAS) == 330L,
+                "janelas 2x metade do tempo");
+        ok(Motion.duration(660L, Motion.CAT_TELAS) == 660L,
+                "outra categoria nao muda junto");
+        Motion.setSpeedPercent(Motion.CAT_GERAL, 50);
+        ok(Motion.duration(660L, Motion.CAT_JANELAS) == 660L,
+                "geral 0,5x cancela janelas 2x");
+        ok(Motion.duration(660L) == 1320L,
+                "geral 0,5x dobra o sem categoria");
+        ok(Motion.effectivePercent(Motion.CAT_JANELAS) == 100,
+                "efetiva geral x categoria");
+        ok(Motion.dialogSpeedBucket(Motion.CAT_JANELAS) == 100,
+                "balde do dialogo na efetiva");
+        Motion.setSpeedPercent(Motion.CAT_GERAL, 200);
+        ok(Motion.dialogSpeedBucket(Motion.CAT_JANELAS) == 200,
+                "balde do dialogo preso em 2x");
+        // valor fora da tabela encaixa na opcao mais proxima
+        ok(Motion.snapSpeedPercent(90) == 100, "encaixa 90 em 1x");
+        ok(Motion.snapSpeedPercent(1000) == 200, "teto 2x");
+        ok(Motion.snapSpeedPercent(1) == 50, "piso 0,5x");
+        Motion.setSpeedPercent(Motion.CAT_GERAL, 100);
+        Motion.setSpeedPercent(Motion.CAT_JANELAS, 100);
+        ok(Motion.duration(660L, Motion.CAT_JANELAS) == 660L,
+                "voltou ao padrao");
 
         // caminho do menu: abrir, voltar, avancar sem perder o caminho
         MenuNavigation nav = new MenuNavigation();
@@ -348,13 +378,13 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
         float[] in1 = Motion.incomingSwipeStyle(0, 1f, 1);
         ok(in1[0] == 1f && in1[1] == 1f && in1[2] == 0f
                 && in1[4] == 0f, "entrada assenta em identidade");
-        ok(in0[3] == 0.7f && in0[0] < 1f, "deslize+fade curto, sem largura inteira");
-        float prevAlpha = -1f;
+        ok(in0[0] == 1f && in0[1] == 1f && in0[2] == 0f
+                && in0[3] == 1f && in0[4] == 0f,
+                "entrada opaca colada desde o inicio, sem fantasma");
         for (int i = 0; i <= 10; i++) {
             float[] in = Motion.incomingSwipeStyle(0, i / 10f, -1);
-            ok(in[0] >= prevAlpha - 0.0001f,
-                    "alpha da entrada monotonico");
-            prevAlpha = in[0];
+            ok(in[0] == 1f && in[1] == 1f && in[4] == 0f,
+                    "entrada identidade em todo progresso");
         }
         float[] outEnd = Motion.swipeStyle(0, 1f);
         ok(outEnd[0] == 1f && outEnd[1] == 1f && outEnd[2] == 0f,
@@ -401,10 +431,15 @@ ok(ida[Motion.POSE_DURATION_BASE] > 0f, "deslize+fade anima");
                             "heavy identidade em toda transicao");
                 }
             }
-            float[] inEnd = Motion.incomingSwipeStyle(trans, 1f, 1);
-            ok(inEnd[0] == 1f && inEnd[1] == 1f && inEnd[2] == 0f
-                    && inEnd[4] == 0f,
-                    "entrada assenta identidade transicao " + trans);
+            for (float prog : new float[]{0f, 0.25f, 0.5f, 1f}) {
+                float[] inEnd = Motion.incomingSwipeStyle(
+                        trans, prog, 1);
+                ok(inEnd[0] == 1f && inEnd[1] == 1f
+                        && inEnd[2] == 0f && inEnd[3] == 1f
+                        && inEnd[4] == 0f,
+                        "entrada opaca sem encolher transicao "
+                                + trans + " progresso " + prog);
+            }
             float[] outStyle = Motion.swipeStyle(trans, 0.5f);
             ok(outStyle[0] == 1f && outStyle[1] == 1f
                     && outStyle[2] == 0f,

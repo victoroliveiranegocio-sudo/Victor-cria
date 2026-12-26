@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- transicao 0 exit a 150% da velocidade de janelas (gerado de vc_trans_0_exit) -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:anim/accelerate_decelerate_interpolator">
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.0" android:duration="287" />
+    <scale android:fromXScale="1.0" android:toXScale="1"
+        android:fromYScale="1.0" android:toYScale="1"
+        android:pivotX="50%" android:pivotY="50%" android:duration="287" />
+    <translate android:fromXDelta="0%" android:toXDelta="-3%"
+        android:fromYDelta="0%" android:toYDelta="0%" android:duration="287" />
+    <rotate android:fromDegrees="0" android:toDegrees="0"
+        android:pivotX="50%" android:pivotY="50%" android:duration="287" />
+</set>

@@ -133,7 +133,8 @@ final class MainMenuViews {
             frame.drawer.setScaleY(1.0f);
             return;
         }
-        long dur = Motion.duration(MenuNavigation.OPEN_BASE_MS);
+        long dur = Motion.duration(MenuNavigation.OPEN_BASE_MS,
+                Motion.CAT_JANELAS);
         // desfoque/veu JA no primeiro quadro (alpha cheio):
         // esmaecer o fundo de 0 a 1 deixava o conteudo nitido
         // atras do submenu e o blur parecia chegar atrasado.
@@ -156,7 +157,11 @@ final class MainMenuViews {
                 .setInterpolator(MotionCurves.OUT).start();
         if (below != null && below.drawer != null) {
             TransitionAnim.applyExit(host, below.drawer, -1, false, null);
-            below.drawer.animate().alpha(0.55f);
+            // mesmo relógio da folha que entra (sem duração, o
+            // Android usava 300ms fixos fora da velocidade)
+            below.drawer.animate().alpha(0.55f)
+                    .setDuration(dur)
+                    .setInterpolator(MotionCurves.OUT);
         }
         // aba→menu: o conteúdo recua no mesmo relógio em que o
         // menu entra (só na primeira camada; empilhar não recua
@@ -188,7 +193,8 @@ final class MainMenuViews {
         disableClicks(top.overlay);
         top.overlay.setClickable(true);
         top.overlay.setOnTouchListener((v, e) -> true);
-        long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS);
+        long dur = Motion.duration(MenuNavigation.CLOSE_BASE_MS,
+                Motion.CAT_JANELAS);
         android.view.animation.Interpolator curve =
                 MotionCurves.forKind(Math.round(Motion.pose(
                         Appearance.transition, -1, false, false)
@@ -406,7 +412,7 @@ final class MainMenuViews {
             if (key != null && !key.equals(host.navKeyNow())) {
                 closeMainMenuAnimated(host, null);
             }
-        }, Motion.delay(180L));
+        }, Motion.delay(180L, Motion.CAT_JANELAS));
     }
 
     private static void disableClicks(View v) {
@@ -1021,6 +1027,13 @@ final class MainMenuViews {
                 a.add(new MenuAction("🔘  Estilos de botões", false,
                         () -> ThemeStore.openSection(host,
                                 "botoes")));
+                a.add(new MenuAction("Transição de telas", false,
+                        () -> ThemeStore.openSection(host,
+                                "dim-3")));
+                a.add(new MenuAction(
+                        "⏱️  Velocidade das animações", false,
+                        () -> ThemeStore.openSection(host,
+                                "velocidade")));
                 break;
             case 10: // Backup
                 a.add(MenuAction.stay("⬆  Exportar backup…", false, () ->
@@ -1568,7 +1581,8 @@ final class MainMenuViews {
                                                 - (p2 % 3)) * cellW)
                                         .translationY(((previewPos / 3)
                                                 - (p2 / 3)) * cellH)
-                                        .setDuration(Motion.duration(320L))
+                                        .setDuration(Motion.duration(320L,
+                                                Motion.CAT_JANELAS))
                                         .setInterpolator(MotionCurves.OUT)
                                         .start();
                             }
@@ -1639,7 +1653,8 @@ final class MainMenuViews {
                                             .alpha(1.0f).scaleX(1.0f)
                                             .scaleY(1.0f)
                                             .setDuration(Motion.duration(
-                                                    MenuNavigation.PAGE_BASE_MS))
+                                                    MenuNavigation.PAGE_BASE_MS,
+                                                    Motion.CAT_JANELAS))
                                             .setInterpolator(MotionCurves.OUT)
                                             .withEndAction(() -> {
                                                 cell.setTranslationX(0f);

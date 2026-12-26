@@ -1555,7 +1555,8 @@ final class UiChrome {
                         catch (Exception ignored) { }
                         return;
                     }
-                    overlay.animate().alpha(0.0f).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS))
+                    overlay.animate().alpha(0.0f).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS,
+                            Motion.CAT_JANELAS))
                             .setInterpolator(MotionCurves.IN)
                             .withEndAction(() -> {
                                 if (overlay.getParent()
@@ -1696,25 +1697,111 @@ final class UiChrome {
     }
 
     /** Estilo de janela do diálogo p/ a transição escolhida
-     *  na loja (vc_trans_* por transição; sem animação = 0). */
+     *  na loja e a velocidade de janelas (geral x janelas,
+     *  balde mais próximo entre 0,5x e 2x: XML de janela não
+     *  escala em tempo de execução); sem animação = 0. */
     static int dialogAnimationStyle() {
+        int bucket = Motion.dialogSpeedBucket(Motion.CAT_JANELAS);
         switch (Appearance.transition) {
-            case 0: return R.style.VcDialogTrans0;
-            case 1: return R.style.VcDialogTrans1;
-            case 2: return R.style.VcDialogTrans2;
-            case 3: return R.style.VcDialogTrans3;
-            case 5: return R.style.VcDialogTrans5;
-            case 6: return R.style.VcDialogTrans6;
-            case 7: return R.style.VcDialogTrans7;
-            case 8: return R.style.VcDialogTrans8;
-            case 9: return R.style.VcDialogTrans9;
-            case 10: return R.style.VcDialogTrans10;
-            case 11: return R.style.VcDialogTrans11;
-            case 12: return R.style.VcDialogTrans12;
+            case 0:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans0_S50;
+                    case 75: return R.style.VcDialogTrans0_S75;
+                    case 150: return R.style.VcDialogTrans0_S150;
+                    case 200: return R.style.VcDialogTrans0_S200;
+                    default: return R.style.VcDialogTrans0;
+                }
+            case 1:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans1_S50;
+                    case 75: return R.style.VcDialogTrans1_S75;
+                    case 150: return R.style.VcDialogTrans1_S150;
+                    case 200: return R.style.VcDialogTrans1_S200;
+                    default: return R.style.VcDialogTrans1;
+                }
+            case 2:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans2_S50;
+                    case 75: return R.style.VcDialogTrans2_S75;
+                    case 150: return R.style.VcDialogTrans2_S150;
+                    case 200: return R.style.VcDialogTrans2_S200;
+                    default: return R.style.VcDialogTrans2;
+                }
+            case 3:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans3_S50;
+                    case 75: return R.style.VcDialogTrans3_S75;
+                    case 150: return R.style.VcDialogTrans3_S150;
+                    case 200: return R.style.VcDialogTrans3_S200;
+                    default: return R.style.VcDialogTrans3;
+                }
+            case 5:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans5_S50;
+                    case 75: return R.style.VcDialogTrans5_S75;
+                    case 150: return R.style.VcDialogTrans5_S150;
+                    case 200: return R.style.VcDialogTrans5_S200;
+                    default: return R.style.VcDialogTrans5;
+                }
+            case 6:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans6_S50;
+                    case 75: return R.style.VcDialogTrans6_S75;
+                    case 150: return R.style.VcDialogTrans6_S150;
+                    case 200: return R.style.VcDialogTrans6_S200;
+                    default: return R.style.VcDialogTrans6;
+                }
+            case 7:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans7_S50;
+                    case 75: return R.style.VcDialogTrans7_S75;
+                    case 150: return R.style.VcDialogTrans7_S150;
+                    case 200: return R.style.VcDialogTrans7_S200;
+                    default: return R.style.VcDialogTrans7;
+                }
+            case 8:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans8_S50;
+                    case 75: return R.style.VcDialogTrans8_S75;
+                    case 150: return R.style.VcDialogTrans8_S150;
+                    case 200: return R.style.VcDialogTrans8_S200;
+                    default: return R.style.VcDialogTrans8;
+                }
+            case 9:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans9_S50;
+                    case 75: return R.style.VcDialogTrans9_S75;
+                    case 150: return R.style.VcDialogTrans9_S150;
+                    case 200: return R.style.VcDialogTrans9_S200;
+                    default: return R.style.VcDialogTrans9;
+                }
+            case 10:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans10_S50;
+                    case 75: return R.style.VcDialogTrans10_S75;
+                    case 150: return R.style.VcDialogTrans10_S150;
+                    case 200: return R.style.VcDialogTrans10_S200;
+                    default: return R.style.VcDialogTrans10;
+                }
+            case 11:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans11_S50;
+                    case 75: return R.style.VcDialogTrans11_S75;
+                    case 150: return R.style.VcDialogTrans11_S150;
+                    case 200: return R.style.VcDialogTrans11_S200;
+                    default: return R.style.VcDialogTrans11;
+                }
+            case 12:
+                switch (bucket) {
+                    case 50: return R.style.VcDialogTrans12_S50;
+                    case 75: return R.style.VcDialogTrans12_S75;
+                    case 150: return R.style.VcDialogTrans12_S150;
+                    case 200: return R.style.VcDialogTrans12_S200;
+                    default: return R.style.VcDialogTrans12;
+                }
             default: return 0; // sem animação
         }
     }
-
     static void stylePopup(MainActivity host, AlertDialog dialog) {
         try {
             if (dialog.getWindow() != null) {

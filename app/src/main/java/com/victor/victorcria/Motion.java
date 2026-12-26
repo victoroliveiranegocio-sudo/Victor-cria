@@ -2,13 +2,16 @@ package com.victor.victorcria;
 
 /** Linguagem única de movimento do app inteiro.
  *
- *  Velocidade 1x, padrao unico de todo o app; bases longas
- *  e poses curtas (pedido dele em 2026-12-25: animacoes
- *  estavam rapidas demais e pouco sutis): toda duracao-base
- *  de animação de interface passa por duration()/delay() aqui, então
- *  abertura, menu, troca de aba, diálogos, popups, visualizador,
- *  prancheta e mídia andam no mesmo ritmo e nenhum chamador
- *  inventa o seu. As curvas são as mesmas em todo caminho
+ *  Velocidades configuráveis na Loja (seção Velocidade das
+ *  animações), padrão 1x em tudo: geral + janelas/popups,
+ *  abas/tela inicial, imagens e prancheta. Bases longas e
+ *  poses curtas (pedido dele em 2026-12-25: animacoes estavam
+ *  rapidas demais e pouco sutis): toda duracao-base de
+ *  animação de interface passa por duration()/delay() aqui,
+ *  na categoria do caminho, então abertura, menu, troca de
+ *  aba, diálogos, popups, visualizador, prancheta e mídia
+ *  andam no ritmo escolhido e nenhum chamador inventa o seu.
+ *  As curvas são as mesmas em todo caminho
  *  (MotionCurves espelha estes pontos de controle no Android) e a
  *  pose inicial de cada transição da loja é calculada aqui, num
  *  lugar só — ida e retorno usam a mesma tabela, sem tremulação,
@@ -21,7 +24,71 @@ package com.victor.victorcria;
 final class Motion {
     private Motion() { }
 
-    static final float SPEED = 1.0f;
+    // categorias de velocidade (Loja > Velocidade das
+    // animações): cada caminho declara a sua; a geral
+    // multiplica todas. Percentual da velocidade: 50 =
+    // metade (dura o dobro), 200 = dobro (dura metade).
+    static final int CAT_GERAL = 0;
+    static final int CAT_JANELAS = 1;   // menus, popups, diálogos, folhas
+    static final int CAT_TELAS = 2;     // abas, tela inicial, seções
+    static final int CAT_IMAGEM = 3;    // visualizador e deslize
+    static final int CAT_PRANCHETA = 4; // abrir/fechar, girar, recentrar
+    static final int CAT_COUNT = 5;
+    static final int[] SPEED_OPTIONS = {50, 75, 100, 150, 200};
+    static final String[] SPEED_LABELS = {
+            "0,5×", "0,75×", "1×", "1,5×", "2×"};
+    static final String[] SPEED_NAMES = {
+            "Muito lenta", "Lenta", "Normal", "Rápida",
+            "Muito rápida"};
+    static final String[] CAT_NAMES = {
+            "Geral (tudo)", "Janelas e popups",
+            "Abas e tela inicial", "Imagens", "Prancheta"};
+    static final String[] CAT_DESCS = {
+            "Multiplica todas as outras",
+            "Menus, submenus, diálogos e folhas",
+            "Ir e voltar das abas e da tela inicial",
+            "Abrir, fechar e deslizar entre imagens",
+            "Abrir, fechar, girar e recentrar"};
+    private static final int[] speedPercent = {
+            100, 100, 100, 100, 100};
+
+    /** Encaixa um percentual salvo na opção mais próxima
+     *  (backup antigo/valor fora da tabela nunca quebra). */
+    static int snapSpeedPercent(int percent) {
+        int best = SPEED_OPTIONS[0];
+        for (int option : SPEED_OPTIONS) {
+            if (Math.abs(option - percent)
+                    < Math.abs(best - percent)) {
+                best = option;
+            }
+        }
+        return best;
+    }
+
+    static int speedPercent(int category) {
+        if (category < 0 || category >= CAT_COUNT) return 100;
+        return speedPercent[category];
+    }
+
+    static void setSpeedPercent(int category, int percent) {
+        if (category < 0 || category >= CAT_COUNT) return;
+        speedPercent[category] = snapSpeedPercent(percent);
+    }
+
+    /** Velocidade efetiva da categoria já com a geral
+     *  multiplicada, em percentual (100 = 1x). */
+    static int effectivePercent(int category) {
+        int own = category == CAT_GERAL
+                ? 100 : speedPercent(category);
+        return Math.round(speedPercent[CAT_GERAL] * own / 100f);
+    }
+
+    /** Balde de velocidade da animação de janela do diálogo
+     *  (XML não escala em tempo de execução): opção mais
+     *  próxima da efetiva, presa entre 0,5x e 2x. */
+    static int dialogSpeedBucket(int category) {
+        return snapSpeedPercent(effectivePercent(category));
+    }
 
     /** Duração-base única da troca de tela (menu→aba, aba→menu e
      *  aba→aba): o mesmo relógio nos dois lados da transição,
@@ -37,15 +104,30 @@ final class Motion {
     static final long IMAGE_BASE_MS = 780L;
     static final long IMAGE_SOFT_BASE_MS = 640L;
 
-    /** Duração efetiva de uma animação cuja base é baseMs. */
+    /** Duração efetiva na velocidade geral (caminhos sem
+     *  categoria própria: mascote, retorno elástico, toque). */
     static long duration(long baseMs) {
+        return duration(baseMs, CAT_GERAL);
+    }
+
+    /** Duração efetiva de uma animação cuja base é baseMs,
+     *  na velocidade da categoria multiplicada pela geral:
+     *  2x dura metade, 0,5x dura o dobro. Padrão 1x mantém
+     *  exatamente as bases de sempre. */
+    static long duration(long baseMs, int category) {
         if (baseMs <= 0L) return 0L;
-        return Math.max(1L, Math.round(baseMs * SPEED));
+        int effective = Math.max(1, effectivePercent(category));
+        return Math.max(1L,
+                Math.round(baseMs * 100.0 / effective));
     }
 
     /** Atraso efetivo (stagger/espera sincronizada com a animação). */
     static long delay(long baseMs) {
-        return duration(baseMs);
+        return duration(baseMs, CAT_GERAL);
+    }
+
+    static long delay(long baseMs, int category) {
+        return duration(baseMs, category);
     }
 
     // curvas: entrada desacelera macio (sem arrancada), saída
@@ -224,14 +306,18 @@ final class Motion {
         return out;
     }
 
-    /** Estilo da imagem que ENTRA no deslize, na mesma transição
-     *  escolhida: devolve {alpha, escala, tyDp, fração de largura
-     *  do deslocamento horizontal restante, rotação Y} para o
-     *  progresso p (0 fora .. 1 assentada). Antes a prévia sempre
-     *  deslizava a largura inteira, fosse qual fosse a transição
-     *  (Fade/Zoom/Íris não se aplicavam à passagem de imagem).
-     *  Em p=1 é identidade exata: a prévia vira a imagem sem
-     *  piscada nem salto. */
+    /** Estilo da imagem que ENTRA no deslize: identidade
+     *  sempre {alpha, escala, tyDp, fração, rotação} =
+     *  {1, 1, 0, 1, 0}, em toda transição e progresso.
+     *  Antes a entrada herdava fade/zoom/íris da transição
+     *  escolhida (alpha até 0,25, escala até 0,88): a imagem
+     *  entrando encolhia/esmaecia sobre a vizinha colada e a
+     *  faixa dela vazava pela borda como fantasma (vídeo
+     *  dele) — inclusive sem prévia pronta, quando a anterior
+     *  aparecia atrás da entrando translúcida. Imagem-imagem
+     *  é paginação colada e opaca; a transição escolhida
+     *  continua valendo em telas, menus, diálogos e na
+     *  abertura a partir da miniatura. */
     static float[] incomingSwipeStyle(int transition, float p,
                                       int direction) {
         return incomingSwipeStyleInto(transition, p, direction,
@@ -241,52 +327,8 @@ final class Motion {
     /** Mesmo estilo de entrada sem alocar por quadro. */
     static float[] incomingSwipeStyleInto(int transition, float p,
                                           int direction, float[] out) {
-        float q = Math.max(0f, Math.min(1f, p));
-        float left = 1f - q;
-        int dir = direction < 0 ? -1 : 1;
-        float alpha;
-        float scale = 1f;
-        float ty = 0f;
-        float fraction = 0f;
-        float rotation = 0f;
-        switch (transition) {
-            case 1: alpha = q; fraction = 0.06f; break;
-            case 2: alpha = 1f; fraction = 1f; break;
-            case 3:
-                alpha = 0.35f + 0.65f * q;
-                scale = 0.94f + 0.06f * q; break;
-            case 5:
-                alpha = 0.4f + 0.6f * q; ty = 28f * left; break;
-            case 6:
-                alpha = 0.6f + 0.4f * q; ty = dir * 60f * left; break;
-            case 7:
-                alpha = 0.35f + 0.65f * q;
-                scale = 0.92f + 0.08f * q; break;
-            case 8:
-                alpha = q; scale = 0.99f + 0.01f * q;
-                fraction = 0.12f; break;
-            case 9:
-                alpha = 0.45f + 0.55f * q;
-                scale = 0.985f + 0.015f * q;
-                ty = dir * 18f * left; fraction = 0.55f; break;
-            case 10:
-                alpha = 0.45f + 0.55f * q;
-                scale = 0.96f + 0.04f * q; fraction = 0.35f;
-                rotation = -dir * 7f * left; break;
-            case 11:
-                alpha = 0.5f + 0.5f * q;
-                scale = 0.97f + 0.03f * q; ty = 14f * left;
-                fraction = 0.25f; break;
-            case 12:
-                alpha = 0.25f + 0.75f * q;
-                scale = 0.88f + 0.12f * q; break;
-            case 4: alpha = 1f; fraction = 1f; break;
-            default:
-                alpha = 0.75f + 0.25f * q;
-                scale = 0.995f + 0.005f * q; fraction = 0.7f; break;
-        }
-        out[0] = alpha; out[1] = scale; out[2] = ty;
-        out[3] = fraction; out[4] = rotation;
+        out[0] = 1f; out[1] = 1f; out[2] = 0f;
+        out[3] = 1f; out[4] = 0f;
         return out;
     }
 }

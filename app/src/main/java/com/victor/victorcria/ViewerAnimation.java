@@ -70,7 +70,8 @@ final class ViewerAnimation {
         zoom.animate()
                 .scaleX(1f).scaleY(1f)
                 .translationX(0f).translationY(0f).alpha(1f)
-                .setDuration(Motion.duration(Motion.TAB_BASE_MS))
+                .setDuration(Motion.duration(Motion.TAB_BASE_MS,
+                        Motion.CAT_IMAGEM))
                 .setInterpolator(MotionCurves.OUT)
                 .withEndAction(zoom::hideSwipePreviews)
                 .start();
@@ -100,7 +101,8 @@ final class ViewerAnimation {
         zv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (topBar != null) topBar.setVisibility(8);
         if (hint != null) hint.setVisibility(8);
-        long dur = Motion.duration(Motion.TAB_BASE_MS); // mesmo relogio da abertura
+        long dur = Motion.duration(Motion.TAB_BASE_MS,
+                Motion.CAT_IMAGEM); // mesmo relogio da abertura
         if (overlay != null) {
             // fundo preto da camada sai já: quem esmaece é o
             // desfoque/véu por cima dele, revelando o feed vivo
