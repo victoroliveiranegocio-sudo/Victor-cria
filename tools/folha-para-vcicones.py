@@ -55,14 +55,25 @@ def alpha_neon(img):
 
 
 def alpha_chroma(img, bg=(255, 0, 255)):
+    # Chroma-key por excesso de magenta (min(r,b)-g), nao por
+    # distancia euclidiana: a sombra do squircle sobre o magenta
+    # e magenta escuro — por distancia ela virava halo rosado
+    # quadrado ao redor do tile (provado na folha Suave 1).
+    # Excesso alto = fundo/sombra (transparente); faixa do meio
+    # e a borda antialiasada, com despill (r,b puxados ate g).
+    # Exige glifo sem rosa/magenta/roxo no prompt da folha.
     px = img.convert("RGB")
     out = Image.new("RGBA", px.size)
     data = []
     for r, g, b in px.getdata():
-        d = math.sqrt((r - bg[0]) ** 2 + (g - bg[1]) ** 2
-                      + (b - bg[2]) ** 2)
-        a = max(0, min(255, int((d - 30) * 255 / 140)))
-        data.append((r, g, b, a))
+        m = min(r, b) - g
+        if m <= 12:
+            data.append((r, g, b, 255))
+        elif m >= 90:
+            data.append((0, 0, 0, 0))
+        else:
+            a = int(255 * (90 - m) / 78)
+            data.append((max(g, r - m), g, max(g, b - m), a))
     out.putdata(data)
     return out
 
@@ -104,7 +115,11 @@ def cell_icon(sheet, col, row, cols, rows, mode):
     if bbox is None:
         return None
     rgba = rgba.crop(bbox)
-    scale = min((SIZE - 16) / rgba.width, (SIZE - 16) / rgba.height)
+    # Suave: o squircle cheio a 176 reprova no anel externo do
+    # glyphPixelsOk do app (imagem/buscar da folha 1); 164 passa
+    # com folga e continua grande. Neon (so traco) usa 176.
+    fit = SIZE - 16 if mode == "neon" else SIZE - 28
+    scale = min(fit / rgba.width, fit / rgba.height)
     nw = max(1, round(rgba.width * scale))
     nh = max(1, round(rgba.height * scale))
     rgba = rgba.resize((nw, nh), Image.LANCZOS)

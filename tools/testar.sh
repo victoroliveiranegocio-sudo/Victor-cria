@@ -37,6 +37,8 @@ trap 'rm -rf "$OUT"' EXIT
   app/src/test/java/com/victor/victorcria/ArtisticIconSetsTest.java \
   app/src/main/java/com/victor/victorcria/CartoonIconSets.java \
   app/src/test/java/com/victor/victorcria/CartoonIconSetsTest.java \
+  app/src/main/java/com/victor/victorcria/GeneratedIconSets.java \
+  app/src/test/java/com/victor/victorcria/GeneratedIconSetsTest.java \
   app/src/main/java/com/victor/victorcria/SvgPath.java \
   app/src/test/java/com/victor/victorcria/SvgPathTest.java \
   app/src/main/java/com/victor/victorcria/SiteFavicon.java \
@@ -107,6 +109,7 @@ trap 'rm -rf "$OUT"' EXIT
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.IconCatalogTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.ArtisticIconSetsTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.CartoonIconSetsTest
+"${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.GeneratedIconSetsTest .
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SvgPathTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.SiteFaviconTest
 "${JAVA_HOME:-$HOME/workspace/jdk-17}/bin/java" -cp "$OUT" com.victor.victorcria.MascotEmotionsTest

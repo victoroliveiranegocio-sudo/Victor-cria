@@ -72,7 +72,7 @@ check "clamp antigo do ícone 0..8" "clamp(value, 0, 8)" Appearance.java
 must "icone embutido vidro colorido" "drawBuiltIn" AppIcons.java
 check "sem brilho interno do estilo antigo" "innerLight" AppIcons.java
 check "sem duplo tom do estilo antigo" "secondaryColor" AppIcons.java
-must "loja um so estilo embutido" "VICTOR CRIA (desenho próprio)" ThemeStore.java
+must "loja pre-instalado gerado por modo" "VICTOR CRIA (Suave/Neon gerado)" ThemeStore.java
 check "sem estilos padrao repetidos na loja" "Pontilhado" ThemeStore.java
 check "sem duplo tom na loja" "Duplo tom" ThemeStore.java
 must "pacotes instalados continuam" "Pacotes instalados continuam abaixo" ThemeStore.java
@@ -610,6 +610,23 @@ must "cartoon padrao sol laranja" "cartoon-sol-laranja" CartoonIconSets.java
 must "cartoon instala do asset embutido" "installCartoonSet" InstalledIconPacks.java
 must "cartoon validacao do embutido" "builtinCartoonPixelsOk" IconPack.java
 must "cartoon na loja" "CartoonIconSets" ThemeStore.java
+# pre-instalado gerado por modo (folhas validadas, 76 cada):
+# claro Suave, escuro/AMOLED Neon, troca automatica; pacote
+# aplicado do usuario continua mandando; cartoon instalado
+# sem escolha nao e mais o padrao
+must "gerado suave claro" "suave-claro-gerado" GeneratedIconSets.java
+must "gerado neon escuro" "neon-escuro-gerado" GeneratedIconSets.java
+must "gerado asset embutido" "icones-gerados/" GeneratedIconSets.java
+must "gerado 76 funcoes" "ICON_COUNT = 76" GeneratedIconSets.java
+must "gerado troca pelo modo" "setForMode" GeneratedIconSets.java
+must "gerado claro e branco frio" "UI_BRANCO_FRIO" GeneratedIconSets.java
+must "gerado entra no glifo" "generatedBitmapLocked" InstalledIconPacks.java
+must "gerado cores preservadas" "preserveColors" InstalledIconPacks.java
+must "gerado valida manifesto" "gerado incompleto" InstalledIconPacks.java
+must "reserva canvas segue o modo" "GeneratedIconSets.setForMode" AppIcons.java
+must "loja explica pre-instalado" "Pré-instalado por modo" ThemeStore.java
+must "loja pacote aplicado manda" "Pacote aplicado continua" ThemeStore.java
+check "cartoon sem escolha nao e padrao" 'startsWith("Cartoon")' InstalledIconPacks.java
 check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
 # popup fosco na cor do tema (referencia Gemini): blur atras,
 # divisorias de lista e nenhum dialogo fora do helper central
@@ -1004,7 +1021,7 @@ must "casinha volta tela inicial" "showStartHubBase()" MainMenuViews.java
 must "voltar seta girando esquerda" "seta girando para a esquerda" ArtisticGlyphsD.java
 must "um toque entra direto na aba" "um toque" StartScreenPolicy.java
 check "sem dois toques p/ aba" "Toque para selecionar" SplashScreen.java
-must "icone embutido por modo" "UI_BRANCO_FRIO" AppIcons.java
+must "icone embutido por modo" "GeneratedIconSets.setForMode" AppIcons.java
 must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
 must "cache bitmap vidro" "CACHE" GlassDrawable.java
 check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
@@ -1564,7 +1581,8 @@ must "fabrica unica botao estilo" "static Drawable buttonBg" UiChrome.java
 must "celula botao estilo" "buttonCellBg" UiChrome.java
 check "pacote ignorado estilo botao" "directIcon" AppIcons.java
 must "pacote manda todos estilos" "pacote manda em TODOS os estilos" AppIcons.java
-must "padrao cartoon aprovado" "padrão do app = cartoon aprovado" InstalledIconPacks.java
+check "padrao nao e cartoon sem escolha" "padrão do app = cartoon aprovado" InstalledIconPacks.java
+must "padrao e gerado do modo" "pre-instalado gerado do modo" InstalledIconPacks.java
 must "sem particulas glifo" "sem partículas" ArtisticGlyphs.java
 must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
 must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java

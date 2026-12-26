@@ -45,8 +45,11 @@ import java.util.zip.ZipFile;
  * Dimensão independente e mesclável (critério do usuário): o pacote
  * em uso (Appearance.installedIconPackId) combina com qualquer tema
  * aplicado — trocar de tema não troca os ícones, e trocar os ícones
- * não desmonta o tema. Glifo que o pacote não traz continua o
- * desenhado do app, no estilo de ícones escolhido.
+ * não desmonta o tema. Sem pacote aplicado (ou no glifo que o
+ * pacote aplicado não traz), vale o pré-instalado gerado do modo
+ * (GeneratedIconSets: claro Suave, escuro/AMOLED Neon, troca
+ * automática com o modo), lido do asset embutido sem entrar no
+ * registro nem no backup. Pacote aplicado continua mandando.
  */
 final class InstalledIconPacks {
     private InstalledIconPacks() { }
@@ -75,6 +78,13 @@ final class InstalledIconPacks {
     /** Ícones com desenho interno (motivo sobre tile): o resgate
      *  de legibilidade deles é por matriz, nunca achatando. */
     private static final Set<String> detailCache =
+            new java.util.LinkedHashSet<>();
+    /** PNGs do conjunto gerado em uso (chave -> bytes), um
+     *  conjunto por vez: trocar de modo relê o outro asset e
+     *  solta este, sem reter os dois na memória. */
+    private static String generatedSetId;
+    private static Map<String, byte[]> generatedPngs;
+    private static final Set<String> generatedFailedSets =
             new java.util.LinkedHashSet<>();
 
     private static synchronized void putBitmap(String key, Bitmap bmp) {
@@ -133,6 +143,8 @@ final class InstalledIconPacks {
         bitmapCacheBytes = 0;
         avgCache.clear();
         detailCache.clear();
+        generatedSetId = null;
+        generatedPngs = null;
     }
 
     static void rememberContext(Context ctx) {
@@ -176,6 +188,7 @@ final class InstalledIconPacks {
         avgCache.clear();
         failedCache.clear();
         detailCache.clear();
+        generatedFailedSets.clear();
     }
 
     private static synchronized void load(Context ctx) {
@@ -1763,8 +1776,8 @@ final class InstalledIconPacks {
         return true;
     }
 
-    /** Remove pacote; se estiver em uso, volta aos ícones desenhados
-     *  do app (tema e estilo atuais continuam como estão). */
+    /** Remove pacote; se estiver em uso, volta ao pré-instalado
+     *  gerado do modo (tema atual continua como está). */
     static synchronized void removePack(MainActivity host, InstalledPack p)
             throws Exception {
         load(host);
@@ -1793,11 +1806,13 @@ final class InstalledIconPacks {
     // ---- desenho -------------------------------------------------------
 
     /**
-     * Glifo do pacote em uso para este ícone do app, ou null para o
-     * AppIcons desenhar o glifo próprio (pacote sem esse ícone, sem
-     * pacote em uso ou arquivo que sumiu — nunca ícone invisível).
-     * bg = fundo real da superfície (0 = fundo da tela), igual ao
-     * glifo desenhado: a legibilidade se adapta a ele.
+     * Glifo deste icone do app, nesta ordem: 1) pacote instalado
+     * e aplicado pelo usuario (manda em qualquer modo, como
+     * sempre); 2) pre-instalado gerado do modo ativo (claro
+     * Suave, escuro/AMOLED Neon, troca automatica com o modo);
+     * 3) null, e o AppIcons desenha o glifo proprio em Canvas
+     * (asset gerado ilegivel, nunca icone invisivel).
+     * bg = fundo real da superficie (0 = fundo da tela).
      */
     static Drawable drawableForGlyph(int glyph, int sizePx, int bg) {
         String packId = Appearance.installedIconPackId;
@@ -1805,8 +1820,9 @@ final class InstalledIconPacks {
         String key = IconPack.keyForGlyph(glyph);
         if (key == null) return null;
         Bitmap bmp;
-        int avg;
-        boolean colorDetail;
+        int avg = 0;
+        boolean colorDetail = true;
+        boolean preserveColors = false;
         synchronized (InstalledIconPacks.class) {
             load(appContext);
             InstalledPack pack = null;
@@ -1815,60 +1831,215 @@ final class InstalledIconPacks {
                     pack = p; break;
                 }
             }
-            if (pack == null && (packId == null
-                    || packId.isEmpty())) {
-                // padrão do app = cartoon aprovado (Victor
-                // 2026-12-26), nunca o glifo mínimo com
-                // partículas: sem pacote escolhido, usa o
-                // cartoon instalado (Ultravioleta preferido).
-                // Escolha dele nunca é sobrescrita.
-                for (InstalledPack p : packs) {
-                    if (p.name != null
-                            && p.name.startsWith("Cartoon")) {
-                        if (pack == null || p.name.contains(
-                                "Ultravioleta")) pack = p;
-                    }
-                }
-                if (pack != null) packId = pack.id;
-            }
-            if (pack == null || !pack.keys.contains(key)) return null;
-            String cacheKey = packId + "/" + key;
-            if (failedCache.contains(cacheKey)) return null;
-            bmp = bitmapCache.get(cacheKey);
-            if (bmp == null || bmp.isRecycled()) {
-                bmp = decodeIcon(iconFile(appContext, packId, key));
-                if (bmp == null) {
-                    addFailed(cacheKey);
-                    return null;
-                }
-                putBitmap(cacheKey, bmp);
-                int w = bmp.getWidth(), h = bmp.getHeight();
-                int[] pixels = new int[w * h];
-                bmp.getPixels(pixels, 0, w, 0, 0, w, h);
-                putAvg(cacheKey, IconPack.averageColor(pixels));
-                if (IconPack.hasColorDetail(pixels)) {
-                    detailCache.add(cacheKey);
-                    while (detailCache.size() > SMALL_CACHE_MAX) {
-                        java.util.Iterator<String> it =
-                                detailCache.iterator();
-                        it.next();
-                        it.remove();
-                    }
+            if (pack != null && pack.keys.contains(key)) {
+                String cacheKey = packId + "/" + key;
+                if (failedCache.contains(cacheKey)) {
+                    bmp = null;
                 } else {
-                    detailCache.remove(cacheKey);
+                    bmp = bitmapCache.get(cacheKey);
+                    if (bmp == null || bmp.isRecycled()) {
+                        bmp = decodeIcon(iconFile(appContext,
+                                packId, key));
+                        if (bmp == null) {
+                            addFailed(cacheKey);
+                        } else {
+                            putBitmap(cacheKey, bmp);
+                            int w = bmp.getWidth(), h = bmp.getHeight();
+                            int[] pixels = new int[w * h];
+                            bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+                            putAvg(cacheKey,
+                                    IconPack.averageColor(pixels));
+                            if (IconPack.hasColorDetail(pixels)) {
+                                detailCache.add(cacheKey);
+                                while (detailCache.size()
+                                        > SMALL_CACHE_MAX) {
+                                    java.util.Iterator<String> it =
+                                            detailCache.iterator();
+                                    it.next();
+                                    it.remove();
+                                }
+                            } else {
+                                detailCache.remove(cacheKey);
+                            }
+                        }
+                    }
                 }
+                if (bmp != null) {
+                    Integer cachedAvg = avgCache.get(cacheKey);
+                    avg = cachedAvg == null ? 0 : cachedAvg;
+                    // sem registro (cache podado), assume detalhe:
+                    // a matriz preserva o desenho em qualquer icone
+                    colorDetail = detailCache.contains(cacheKey)
+                            || cachedAvg == null;
+                }
+            } else {
+                bmp = null;
             }
-            Integer cachedAvg = avgCache.get(cacheKey);
-            avg = cachedAvg == null ? 0 : cachedAvg;
-            // sem registro (cache podado), assume detalhe: a
-            // matriz preserva o desenho em qualquer ícone
-            colorDetail = detailCache.contains(cacheKey)
-                    || cachedAvg == null;
+            if (bmp == null) {
+                // sem pacote aplicado, pacote sumido ou glifo que
+                // o pacote nao traz: pre-instalado gerado do modo
+                bmp = generatedBitmapLocked(key);
+                preserveColors = bmp != null;
+            }
+            if (bmp == null) return null;
         }
         PackIconDrawable d = new PackIconDrawable(bmp, avg, bg,
-                colorDetail);
+                colorDetail, preserveColors);
         d.setBounds(0, 0, sizePx, sizePx);
         return d;
+    }
+
+    /** Bitmap do conjunto gerado do modo ativo, ou null para o
+     *  desenho em Canvas. Cores preservadas (preserveColors no
+     *  drawable): o Suave e squircle branco frio pensado para o
+     *  fundo claro e o Neon e contorno pensado para o escuro —
+     *  o resgate de legibilidade do pacote do usuario
+     *  escureceria o squircle e lavaria o halo. */
+    private static Bitmap generatedBitmapLocked(String key) {
+        int index = GeneratedIconSets.setForMode(
+                Appearance.themeSource, Appearance.uiMode, Ui.LIGHT);
+        GeneratedIconSets.Set set = GeneratedIconSets.set(index);
+        if (set == null || generatedFailedSets.contains(set.id)) {
+            return null;
+        }
+        String cacheKey = "gerado:" + set.id + "/" + key;
+        if (failedCache.contains(cacheKey)) return null;
+        Bitmap bmp = bitmapCache.get(cacheKey);
+        if (bmp != null && !bmp.isRecycled()) return bmp;
+        Map<String, byte[]> pngs = generatedPngsLocked(set);
+        byte[] png = pngs == null ? null : pngs.get(key);
+        if (png == null) {
+            addFailed(cacheKey);
+            return null;
+        }
+        bmp = decodeIconBytes(png);
+        if (bmp == null || !generatedPixelsOk(bmp)) {
+            addFailed(cacheKey);
+            return null;
+        }
+        putBitmap(cacheKey, bmp);
+        return bmp;
+    }
+
+    /** PNGs do asset gerado (base64 -> .vcicones validado pelo
+     *  manifesto: nome, 76 funcoes do catalogo, so PNG chapado
+     *  192x192 dentro dos tetos). Um conjunto por vez na
+     *  memoria; conjunto ilegivel fica marcado e nao e relido
+     *  a cada icone. */
+    private static Map<String, byte[]> generatedPngsLocked(
+            GeneratedIconSets.Set set) {
+        if (set.id.equals(generatedSetId) && generatedPngs != null) {
+            return generatedPngs;
+        }
+        try {
+            byte[] zipBytes;
+            try (InputStream in = appContext.getAssets()
+                    .open(set.asset)) {
+                String b64 = new String(
+                        readAll(in, 8L * 1024 * 1024),
+                        StandardCharsets.UTF_8);
+                zipBytes = android.util.Base64.decode(b64,
+                        android.util.Base64.DEFAULT);
+            }
+            if (zipBytes.length > IconPack.MAX_PACK_BYTES) {
+                throw new java.io.IOException("gerado grande demais");
+            }
+            Map<String, byte[]> pngs = new HashMap<>();
+            String manifest = null;
+            long total = 0;
+            try (java.util.zip.ZipInputStream zip =
+                         new java.util.zip.ZipInputStream(
+                                 new java.io.ByteArrayInputStream(
+                                         zipBytes))) {
+                ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null) {
+                    String name = entry.getName();
+                    if (!IconPack.isIconPackEntry(name)) {
+                        throw new java.io.IOException(
+                                "arquivo inesperado no gerado: " + name);
+                    }
+                    if (name.equals("icones.json")) {
+                        if (manifest != null) {
+                            throw new java.io.IOException(
+                                    "manifesto duplicado no gerado");
+                        }
+                        manifest = new String(readAll(zip,
+                                IconPack.MAX_JSON_BYTES),
+                                StandardCharsets.UTF_8);
+                        continue;
+                    }
+                    String key = name.substring(0, name.length() - 4);
+                    if (IconPack.glyphForKey(key) < 0
+                            || pngs.containsKey(key)) {
+                        throw new java.io.IOException(
+                                "funcao inesperada no gerado: " + key);
+                    }
+                    byte[] png = readAll(zip,
+                            IconPack.MAX_ICON_BYTES);
+                    total += png.length;
+                    if (total > IconPack.MAX_TOTAL_ICON_BYTES
+                            || !IconPack.isPngMagic(
+                                    java.util.Arrays.copyOf(png,
+                                            Math.min(8, png.length)))) {
+                        throw new java.io.IOException(
+                                "icone gerado invalido: " + key);
+                    }
+                    pngs.put(key, png);
+                }
+            }
+            IconPack.Parsed parsed = IconPack.parse(manifest);
+            if (parsed == null || !set.label.equals(parsed.name)
+                    || pngs.size() != GeneratedIconSets.ICON_COUNT
+                    || parsed.icons.size()
+                            != GeneratedIconSets.ICON_COUNT) {
+                throw new java.io.IOException("gerado incompleto");
+            }
+            for (IconCatalog.Entry e : IconCatalog.ENTRIES) {
+                if (!pngs.containsKey(e.key)
+                        || !parsed.icons.containsKey(e.key)) {
+                    throw new java.io.IOException(
+                            "gerado sem a funcao " + e.key);
+                }
+            }
+            generatedSetId = set.id;
+            generatedPngs = pngs;
+            return pngs;
+        } catch (Exception | OutOfMemoryError e) {
+            generatedFailedSets.add(set.id);
+            if (set.id.equals(generatedSetId)) {
+                generatedSetId = null;
+                generatedPngs = null;
+            }
+            return null;
+        }
+    }
+
+    /** Icone gerado: 192x192 exato e glifo solto com fundo
+     *  transparente (mesma regra glyphPixelsOk das folhas). */
+    private static boolean generatedPixelsOk(Bitmap bmp) {
+        if (bmp.getWidth() != IconPack.STANDARD_ICON_PX
+                || bmp.getHeight() != IconPack.STANDARD_ICON_PX) {
+            return false;
+        }
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        int[] pixels = new int[w * h];
+        bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+        return IconPack.glyphPixelsOk(pixels, w, h);
+    }
+
+    private static Bitmap decodeIconBytes(byte[] png) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(png, 0, png.length, bounds);
+            if (!IconPack.dimensionsOk(bounds.outWidth,
+                    bounds.outHeight)) {
+                return null;
+            }
+            return BitmapFactory.decodeByteArray(png, 0, png.length);
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
     }
 
     private static Bitmap decodeIcon(File file) {
@@ -1906,17 +2077,21 @@ final class InstalledIconPacks {
         private final int avgColor;
         private final int bg;
         private final boolean colorDetail;
+        /** Pre-instalado gerado: cores do desenho intactas, sem
+         *  resgate/mono (foi desenhado para o modo ativo). */
+        private final boolean preserveColors;
         private final Paint paint = new Paint(
                 Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private int alpha = 255;
         private ColorFilter filter;
 
         PackIconDrawable(Bitmap bitmap, int avgColor, int bg,
-                         boolean colorDetail) {
+                         boolean colorDetail, boolean preserveColors) {
             this.bitmap = bitmap;
             this.avgColor = avgColor;
             this.bg = bg;
             this.colorDetail = colorDetail;
+            this.preserveColors = preserveColors;
         }
 
         @Override
@@ -1933,6 +2108,7 @@ final class InstalledIconPacks {
         }
 
         private ColorFilter tintFilter() {
+            if (preserveColors) return null;
             int surface = bg != 0 ? bg : AppIcons.effectiveBg();
             int style = Appearance.iconStyle;
             if (style == Appearance.ICON_MONO

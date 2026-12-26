@@ -333,10 +333,12 @@ public final class AppIcons {
     public static Drawable forLabel(String label, int sizePx, int bg) {
         int g = glyphFor(label);
         if (g < 0) return null;
-        // pacote de ícones instalado ("+ ícones") manda no glifo que
+        // pacote de ícones aplicado ("+ ícones") manda no glifo que
         // ele traz, em abas/menus/submenus/diálogos (tudo passa por
-        // aqui), combinando com qualquer tema; sem o glifo no pacote,
-        // cai para o desenhado abaixo — nunca ícone invisível
+        // aqui), combinando com qualquer tema; sem pacote aplicado
+        // (ou sem o glifo nele), vale o pré-instalado gerado do
+        // modo (claro Suave, escuro/AMOLED Neon); só sem ele cai
+        // para o desenhado abaixo — nunca ícone invisível
         // pacote manda em TODOS os estilos de botão: adicionar
         // um estilo de botão nunca homogeneiza nem apaga os
         // estilos de ícone (regressão 3.48.9 corrigida a pedido
@@ -365,9 +367,10 @@ public final class AppIcons {
         return d;
     }
 
-    /** Único estilo embutido pré-instalado: desenho próprio por
-     *  função (composições artísticas), sem os 14 estilos padrão
-     *  repetidos. Pacote instalado continua mandando quando ativo. */
+    /** Desenho em Canvas de reserva: composições artísticas
+     *  Suave/Neon por modo, só quando o pré-instalado gerado
+     *  (GeneratedIconSets) não entrega o glifo. Pacote aplicado
+     *  continua mandando quando ativo. */
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx) {
         drawBuiltIn(canvas, glyph, sizePx, 255);
     }
@@ -385,7 +388,9 @@ public final class AppIcons {
      *  que ele mandou) — nunca silhueta dura de cor chapada. */
     static void drawBuiltIn(Canvas canvas, int glyph, int sizePx,
                             int alpha, int surfaceBg) {
-        int set = Appearance.uiMode == UiPalette.UI_BRANCO_FRIO
+        int set = GeneratedIconSets.setForMode(
+                Appearance.themeSource, Appearance.uiMode, Ui.LIGHT)
+                == GeneratedIconSets.SUAVE
                 ? ArtisticIconSets.SOFT
                 : ArtisticIconSets.CORE_NEON;
         ArtisticGlyphs.drawOnSurface(canvas, glyph, set,
@@ -455,7 +460,7 @@ public final class AppIcons {
             float x = b.left + (b.width() - s) / 2f;
             float y = b.top + (b.height() - s) / 2f;
             if (glyph == COLOR_DOT) { drawDot(canvas, x, y, s); return; }
-            // um só estilo embutido bem desenhado por função
+            // reserva em Canvas (gerado do modo vem antes)
             int saveBuiltIn = canvas.save();
             canvas.translate(x, y);
             drawBuiltIn(canvas, glyph, Math.round(s), alpha, surface());

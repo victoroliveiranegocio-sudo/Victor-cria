@@ -137,8 +137,9 @@ final class Appearance {
     // pacote de ícones instalado em uso ("+ ícones"): dimensão
     // INDEPENDENTE e mesclável — combina com qualquer tema aplicado;
     // trocar de tema não troca os ícones e trocar os ícones não
-    // desmonta o tema (critério do usuário). Vazio = ícones
-    // desenhados do app, no estilo iconStyle acima
+    // desmonta o tema (critério do usuário). Vazio = pré-instalado
+    // gerado do modo (claro Suave, escuro/AMOLED Neon, troca
+    // automática com o modo); pacote aplicado continua mandando
     static String installedIconPackId = "";
     private static boolean loaded = false;
 

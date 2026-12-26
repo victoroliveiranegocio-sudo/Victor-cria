@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 3.49.8
+- Ícones gerados pré-instalados por modo: claro Suave
+  gerado, escuro/AMOLED Neon gerado (76 funções cada,
+  folhas validadas juntadas num pacote único por estilo),
+  troca automática com o modo. Pacote instalado e aplicado
+  continua mandando em qualquer modo; cartoon instalado sem
+  escolha não é mais o padrão.
+
 ## 3.49.7
 - Varredura: sites salvos retornam onde parou ao baixar;
   ícones Suave/Neon com desenho próprio por modo.

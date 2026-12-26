@@ -30,7 +30,7 @@ final class ThemeStore {
     private ThemeStore() { }
 
     private static final String[][] DIMENSIONS = {
-        {"Ícones (sem moldura)", "VICTOR CRIA (desenho próprio)"},
+        {"Ícones", "VICTOR CRIA (Suave/Neon gerado)"},
         {"Fonte", "Sistema", "Serifada", "Monoespaçada", "Casual", "Cursiva", "Condensada",
                 "Manrope (embutida)", "Lora serifada (embutida)",
                 "JetBrains Mono (embutida)", "Caveat manuscrita (embutida)"},
@@ -1042,8 +1042,8 @@ final class ThemeStore {
                                        int d) {
         box.addView(sectionTitle(host, DIMENSIONS[d][0]));
         if (d == 0) {
-            // ícones: um só estilo embutido + pacotes instalados
-            box.addView(host.text("Um só estilo embutido, bem desenhado. Pacotes instalados continuam abaixo.",
+            // ícones: pré-instalado gerado por modo + pacotes
+            box.addView(host.text("Pré-instalado gerado por modo. Pacotes instalados continuam abaixo.",
                     12.0f, Ui.TEXT_DIM, false));
             addInstalledIconPacks(host, box, refresh, dismissDialog);
             return;
@@ -1241,13 +1241,14 @@ final class ThemeStore {
 
     /** Pacotes de ícones instalados na dimensão Ícones, com prévia,
      *  remover e o botão "+ ícones". Dimensão independente: o pacote
-     *  em uso combina com qualquer tema aplicado (o desenho próprio
-     *  do app vale para os glifos que o pacote não traz);
+     *  em uso combina com qualquer tema aplicado (sem pacote
+     *  aplicado, ou no glifo que ele não traz, vale o
+     *  pré-instalado gerado do modo);
      *  trocar de tema não troca os ícones e vice-versa. */
     private static void addInstalledIconPacks(MainActivity host, LinearLayout box,
                                               Runnable refresh, Runnable dismissDialog) {
         boolean drawnSelected = Appearance.installedIconPackId.isEmpty();
-        Button drawn = host.chip("VICTOR CRIA (desenho próprio)", drawnSelected);
+        Button drawn = host.chip("VICTOR CRIA (Suave/Neon gerado)", drawnSelected);
         drawn.setGravity(android.view.Gravity.START
                 | android.view.Gravity.CENTER_VERTICAL);
         drawn.setPadding(host.dp(Design.PAGE_PAD_DP), host.dp(10), host.dp(Design.PAGE_PAD_DP), host.dp(10));
@@ -1266,15 +1267,19 @@ final class ThemeStore {
             Appearance.installedIconPackId = savedPackForDrawn;
         }
         drawn.setContentDescription(host.accessibilityOn()
-                ? "Usar o desenho próprio do app" : null);
+                ? "Usar o pré-instalado gerado do modo" : null);
         drawn.setOnClickListener(v -> {
             if (drawnSelected) return;
             InstalledIconPacks.clearPack(host);
             host.render();
-            host.toast("Ícones do app de volta (o tema continua o mesmo).");
+            host.toast("Pré-instalado do modo de volta (o tema continua o mesmo).");
             refresh.run();
         });
         box.addView(drawn);
+        box.addView(host.text("Pré-instalado por modo: claro Suave "
+                + "gerado, escuro/AMOLED Neon gerado, troca "
+                + "sozinho com o modo. Pacote aplicado continua "
+                + "mandando.", 12.0f, Ui.TEXT_DIM, false));
         for (InstalledIconPacks.InstalledPack pack
                 : InstalledIconPacks.packs(host)) {
             boolean selected = pack.id.equals(Appearance.installedIconPackId);
@@ -1338,8 +1343,8 @@ final class ThemeStore {
                     ? "Remover pacote de ícones " + pack.name : null);
             remove.setOnClickListener(v -> confirmRemove(host,
                     "Remover ícones " + pack.name + "?",
-                    selected ? "Ele está em uso: voltam os ícones "
-                            + "desenhados do app. O tema continua o mesmo."
+                    selected ? "Ele está em uso: volta o pré-instalado "
+                            + "do modo. O tema continua o mesmo."
                             : "O pacote sai da loja. Nada mais muda.",
                     () -> {
                         try {
@@ -1563,8 +1568,8 @@ final class ThemeStore {
                     ? "Apagar pacote de ícones " + pack.name : null);
             remove.setOnClickListener(v -> confirmRemove(host,
                     "Apagar ícones " + pack.name + "?",
-                    selected ? "Ele está em uso: voltam os ícones "
-                            + "desenhados do app. O tema continua o mesmo."
+                    selected ? "Ele está em uso: volta o pré-instalado "
+                            + "do modo. O tema continua o mesmo."
                             : "O pacote sai da loja. Nada mais muda.",
                     () -> {
                         try {
