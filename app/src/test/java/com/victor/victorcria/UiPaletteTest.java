@@ -1,7 +1,7 @@
 package com.victor.victorcria;
 
-/** Quatro UIs: paletas, migração de modo e contraste WCAG
- *  (texto e acento >= 4.5) incl. foto clara/escura simulada. */
+/** Temas separados (bases / Victor / imagem): paletas,
+ *  migração da escolha única e contraste WCAG >= 4.5. */
 public final class UiPaletteTest {
     private static int checks = 0;
 
@@ -35,11 +35,14 @@ public final class UiPaletteTest {
             {0xFFFDFDFD, 0xFFFFFFFF, 0xFFFFEB3B},
             {0xFF050505, 0xFF101010, 0xFF1A237E},
         };
-        for (int mode = 0; mode <= 3; mode++) {
+        for (int source = 0; source <= 2; source++) {
+         for (int mode = 0; mode <= 2; mode++) {
           for (int grad = -1; grad < VictorGradients.count() + 1; grad++) {
             for (int[] derived : derivedCases) {
-                UiPalette.Palette p = UiPalette.palette(mode, derived, grad);
-                String where = "UI " + mode + " derived="
+                UiPalette.Palette p = UiPalette.paletteFor(
+                        source, mode, derived, grad);
+                String where = "fonte " + source + " base " + mode
+                        + " derived="
                         + (derived == null ? "null"
                                 : Integer.toHexString(derived[0]));
                 check(UiPalette.contrastRatio(p.text, p.bg) >= 4.5f,
@@ -56,7 +59,21 @@ public final class UiPaletteTest {
                         where + " tinta sobre acento");
             }
           }
+         }
         }
+        // migração p/ escolha única sem mescla
+        check(UiPalette.resolveSource(-1, 3)
+                == UiPalette.SOURCE_IMAGE,
+                "legado imagem -> tema de imagem");
+        check(UiPalette.resolveSource(-1, 1)
+                == UiPalette.SOURCE_BASE,
+                "legado branco frio -> base");
+        check(UiPalette.resolveSource(1, 1)
+                == UiPalette.SOURCE_VICTOR,
+                "fonte salva manda");
+        check(UiPalette.resolveSource(99, 0)
+                == UiPalette.SOURCE_BASE,
+                "fonte desconhecida -> base");
         // registro de gradientes do Victor
         check(VictorGradients.count() >= 9, "5 do Victor + 4 paletas");
         check(VictorGradients.clampIndex(999) == 0,
@@ -74,7 +91,7 @@ public final class UiPaletteTest {
 
         // identidade de cada UI: escala monocromática própria
         UiPalette.Palette a = UiPalette.palette(
-                UiPalette.UI_ESTILO_A, null, 0);
+                UiPalette.UI_ESTILO_A, null);
         check(!a.light && UiPalette.relativeLuminance(a.bg) < 0.08f, "Estilo A escala escura calma");
         check(UiPalette.relativeLuminance(a.bg)
                 < UiPalette.relativeLuminance(a.surface)
@@ -107,28 +124,61 @@ public final class UiPaletteTest {
                     - Math.min(cr, Math.min(cg, cb)) <= 8,
                     "AMOLED escala neutra sem matiz");
         }
-        // gradiente nunca recolore a base: fundo, superficies,
-        // borda e textos iguais p/ qualquer gradiente; so o
-        // acento e o glow contido mudam
-        for (int mode = 0; mode <= 3; mode++) {
-            int[] der = mode == UiPalette.UI_IMAGEM_FUNDO
-                    ? new int[]{0xFF3E7C4F, 0xFF4C8F5F, 0xFFFFD54F}
-                    : null;
-            UiPalette.Palette first = UiPalette.palette(mode, der, 0);
-            for (int grad = 1; grad < VictorGradients.count(); grad++) {
-                UiPalette.Palette p = UiPalette.palette(mode, der, grad);
+        // temas separados, sem mescla: base nao muda com o
+        // gradiente lembrado nem com a imagem; tema do
+        // Victor compoe o layout inteiro na colorimetria
+        // dele; imagem so manda na fonte imagem
+        for (int mode = 0; mode <= 2; mode++) {
+            UiPalette.Palette first = UiPalette.paletteFor(
+                    UiPalette.SOURCE_BASE, mode, null, 0);
+            for (int grad = 1; grad < VictorGradients.count();
+                    grad++) {
+                UiPalette.Palette p = UiPalette.paletteFor(
+                        UiPalette.SOURCE_BASE, mode,
+                        new int[]{0xFF3E7C4F, 0xFF4C8F5F,
+                                0xFFFFD54F}, grad);
                 check(p.bg == first.bg && p.surface == first.surface
                         && p.surfaceAlt == first.surfaceAlt
                         && p.border == first.border
                         && p.text == first.text
-                        && p.textDim == first.textDim,
-                        "UI " + mode + " base nao muda c/ gradiente "
-                                + grad);
+                        && p.accent == first.accent
+                        && p.glowA == first.glowA
+                        && p.glowB == first.glowB,
+                        "base " + mode + " nao mescla gradiente/"
+                                + "imagem " + grad);
             }
         }
+        for (int i = 0; i < VictorGradients.count(); i++) {
+            VictorGradients.Gradient g = VictorGradients.get(i);
+            UiPalette.Palette p = UiPalette.paletteFor(
+                    UiPalette.SOURCE_VICTOR,
+                    UiPalette.UI_BRANCO_FRIO,
+                    new int[]{0xFF3E7C4F, 0xFF4C8F5F,
+                            0xFFFFD54F}, i);
+            check(p.glowA == g.glowTop() && p.glowB == g.glowBase(),
+                    "tema Victor " + i + " glow do gradiente");
+            check(UiPalette.relativeLuminance(p.bg) < 0.08f
+                    && p.bg != frio.bg,
+                    "tema Victor " + i + " fundo do centro dele");
+            check(p.surface != frio.surface
+                    && p.border != frio.border,
+                    "tema Victor " + i + " layout inteiro dele");
+        }
+        // branco frio: sopro pastel na medida (essencia dos
+        // exemplos) — glow claro, diluido, nada saturado
+        for (int glow : new int[]{frio.glowA, frio.glowB}) {
+            check(UiPalette.relativeLuminance(glow) > 0.55f,
+                    "glow pastel claro no branco frio");
+            int gr = (glow >> 16) & 0xFF, gg = (glow >> 8) & 0xFF,
+                    gb = glow & 0xFF;
+            check(Math.max(gr, Math.max(gg, gb))
+                    - Math.min(gr, Math.min(gg, gb)) <= 48,
+                    "pastel diluido, nao saturado");
+        }
         // imagem sem foto escolhida = Estilo A
-        UiPalette.Palette semFoto = UiPalette.palette(
-                UiPalette.UI_IMAGEM_FUNDO, null, 0);
+        UiPalette.Palette semFoto = UiPalette.paletteFor(
+                UiPalette.SOURCE_IMAGE, UiPalette.UI_ESTILO_A,
+                null, 0);
         check(semFoto.bg == a.bg && semFoto.surface == a.surface,
                 "imagem sem foto cai no Estilo A");
         // imagem com foto: app inteiro ambientado nela —

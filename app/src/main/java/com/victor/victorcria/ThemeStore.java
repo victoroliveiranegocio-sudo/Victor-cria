@@ -15,9 +15,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Loja interna: 4 UIs (Estilo A, Branco frio, Preto AMOLED,
- * Imagem de fundo) + Temas do Victor com prévia ao vivo
- * (aplicar direto, ✓ no ativo), fundo/IA, ícones, fonte e
+ * Loja interna: temas atuando separadamente, uma escolha
+ * ativa por vez — Bases de interface, Temas do Victor e
+ * Tema de imagem — com prévia ao vivo (aplicar direto, ✓
+ * só na escolha ativa), fundo/IA, ícones, fonte e
  * tamanho dos ícones.
  * Tudo grátis e dentro do app; fontes são as do sistema Android
  * mais fontes livres embutidas no APK (OFL 1.1, sem rede — ver
@@ -273,66 +274,84 @@ final class ThemeStore {
 
     /** Lista reduzida da loja: um botao por funcao, com o valor
      *  atual; tocar abre so aquela secao. */
-    /** Quatro UIs + Temas do Victor: tocar aplica direto na
-     *  hora com ✓ no ativo (mesmo padrão do resto da loja:
-     *  "vale na hora", sem confirmar/desfazer). Prévia de cada
-     *  um em cartão de vidro com o gradiente real. */
+    /** Temas separados, uma escolha ativa por vez, sem
+     *  mesclar: Bases de interface, Temas do Victor (o
+     *  gradiente compõe o layout inteiro) e Tema de imagem
+     *  (a imagem ambienta tudo). Tocar aplica na hora, ✓ só
+     *  na escolha ativa. */
     private static void buildUiMode(MainActivity host,
             LinearLayout box, Runnable refresh) {
-        box.addView(sectionTitle(host, "Interface"));
+        Runnable apply = () -> {
+            host.applySavedTheme();
+            host.refreshFloatingThemeSurfaces();
+            host.render();
+            refresh.run();
+        };
+        box.addView(sectionTitle(host, "Bases de interface"));
         box.addView(host.text(
-                "Quatro UIs. Tocar aplica na hora no app inteiro.",
+                "Cada base na escala monocromática dela. "
+                        + "Tocar aplica na hora no app inteiro.",
                 12.5f, Ui.TEXT_DIM, false));
         String[] descs = {
-            "Escala escura própria, vidro fosco, glow contido",
-            "Branco frio monocromático, botões menos abertos",
-            "Preto puro, escala de cinza neutro",
-            host.themePhotoActive
-                    ? "App inteiro ambientado na sua imagem de fundo"
-                    : "Escolha uma imagem em Fundo da tela p/ ativar"};
-        for (int i = 0; i < 4; i++) {
+            "Escala escura própria, vidro fosco",
+            "Branco frio com sopro pastel na medida, "
+                    + "botões menos abertos",
+            "Preto puro, escala de cinza neutro"};
+        for (int i = 0; i < 3; i++) {
             final int mode = i;
-            // prévia da base real: na Imagem, escala derivada
-            // da imagem selecionada (ambientada nela)
-            UiPalette.Palette pal = UiPalette.palette(mode,
-                    mode == UiPalette.UI_IMAGEM_FUNDO
-                            ? savedDerivedColors(host) : null,
-                    Appearance.victorGradient);
+            boolean selected = Appearance.themeSource
+                    == UiPalette.SOURCE_BASE
+                    && Appearance.uiMode == i;
+            UiPalette.Palette pal = UiPalette.palette(mode, null);
             box.addView(previewCard(host,
-                    (Appearance.uiMode == i ? "✓ " : "") + UI_NAMES[i],
-                    descs[i], pal, Appearance.uiMode == i, v -> {
-                        Appearance.setUiMode(host, mode);
-                        if (mode == UiPalette.UI_IMAGEM_FUNDO) {
-                            ThemePhotoController
-                                    .ensureDerivedColors(host, refresh);
-                        }
-                        host.applySavedTheme();
-                        host.refreshFloatingThemeSurfaces();
-                        host.render();
-                        refresh.run();
+                    (selected ? "✓ " : "") + UI_NAMES[i],
+                    descs[i], pal, selected, v -> {
+                        Appearance.setBaseUi(host, mode);
+                        apply.run();
                     }));
         }
         box.addView(sectionTitle(host, "Temas do Victor"));
         box.addView(host.text(
-                "Gradientes seus como acento e glow contido sobre "
-                        + "a base monocromática. Tocar aplica na hora.",
+                "Seus gradientes compondo o layout inteiro na "
+                        + "colorimetria deles. Tocar aplica na hora.",
                 12.5f, Ui.TEXT_DIM, false));
         for (int i = 0; i < VictorGradients.count(); i++) {
             final int index = i;
             VictorGradients.Gradient g = VictorGradients.get(i);
-            UiPalette.Palette pal = UiPalette.palette(
-                    Appearance.uiMode, null, i);
+            boolean selected = Appearance.themeSource
+                    == UiPalette.SOURCE_VICTOR
+                    && Appearance.victorGradient == i;
+            UiPalette.Palette pal = UiPalette.gradientPalette(i);
             box.addView(gradientCard(host,
-                    (Appearance.victorGradient == i ? "✓ " : "")
-                            + g.name,
-                    g, pal, Appearance.victorGradient == i, v -> {
-                        Appearance.setVictorGradient(host, index);
-                        host.applySavedTheme();
-                        host.refreshFloatingThemeSurfaces();
-                        host.render();
-                        refresh.run();
+                    (selected ? "✓ " : "") + g.name,
+                    g, pal, selected, v -> {
+                        Appearance.setVictorTheme(host, index);
+                        apply.run();
                     }));
         }
+        box.addView(sectionTitle(host, "Tema de imagem"));
+        box.addView(host.text(
+                "A imagem que você selecionar ambienta o app "
+                        + "inteiro nas cores dela: galeria, Geração "
+                        + "por IA, pré-instaladas, internet ou "
+                        + "pastas do app.",
+                12.5f, Ui.TEXT_DIM, false));
+        boolean imageSelected = Appearance.themeSource
+                == UiPalette.SOURCE_IMAGE;
+        UiPalette.Palette imagePal = UiPalette.palette(
+                UiPalette.UI_IMAGEM_FUNDO, savedDerivedColors(host));
+        box.addView(previewCard(host,
+                (imageSelected ? "✓ " : "") + "Imagem de fundo",
+                host.themePhotoActive
+                        ? "App inteiro ambientado na sua imagem"
+                        : "Escolha uma imagem em Fundo da tela "
+                                + "ou Geração por IA p/ ativar",
+                imagePal, imageSelected, v -> {
+                    Appearance.setImageTheme(host);
+                    ThemePhotoController
+                            .ensureDerivedColors(host, refresh);
+                    apply.run();
+                }));
     }
 
     /** Cores derivadas salvas da imagem de fundo, p/ prévia
@@ -390,7 +409,7 @@ final class ThemeStore {
         chips.setOrientation(0);
         chips.setPadding(0, host.dp(10), 0, 0);
         for (int c : new int[]{pal.surface, pal.surfaceAlt,
-                pal.border}) {
+                pal.glowA, pal.glowB}) {
             View chip = new View(host);
             android.graphics.drawable.GradientDrawable cg =
                     new android.graphics.drawable.GradientDrawable();
@@ -454,9 +473,14 @@ final class ThemeStore {
         box.addView(host.text("Loja de temas", 24.0f, Ui.TEXT, true));
         box.addView(host.text("Toque numa função. Vale na hora.",
                 12.5f, Ui.TEXT_DIM, false));
-        addSectionButton(host, box, refresh, "🎨 Interface e Temas do Victor",
-                UI_NAMES[Appearance.uiMode] + " · "
-                        + VictorGradients.get(Appearance.victorGradient).name,
+        addSectionButton(host, box, refresh, "🎨 Temas",
+                Appearance.themeSource == UiPalette.SOURCE_VICTOR
+                        ? VictorGradients.get(
+                                Appearance.victorGradient).name
+                        : Appearance.themeSource
+                                == UiPalette.SOURCE_IMAGE
+                                ? "Tema de imagem"
+                                : UI_NAMES[Appearance.uiMode],
                 "ui");
         addSectionButton(host, box, refresh, "🖼️ Fundo da tela",
                 host.themePhotoActive ? "imagem em uso" : "sem imagem",

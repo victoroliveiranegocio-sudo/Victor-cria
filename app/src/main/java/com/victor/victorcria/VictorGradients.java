@@ -1,8 +1,10 @@
 package com.victor.victorcria;
 
 /** Temas do Victor: registro CENTRAL e extensível dos
- *  gradientes selecionados por ele (2026-12-26), aplicáveis
- *  sobre qualquer uma das 4 UIs base (UiPalette). Estrutura
+ *  gradientes selecionados por ele (2026-12-26). Tema do
+ *  Victor ativo compõe o layout inteiro na colorimetria do
+ *  gradiente, sem mesclar com base nem imagem (UiPalette).
+ *  Estrutura
  *  comum dos 5 principais: brilho vivo no topo e na base,
  *  centro calmo e escuro onde ícones/textos respiram.
  *

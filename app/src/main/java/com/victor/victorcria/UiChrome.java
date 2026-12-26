@@ -920,16 +920,27 @@ final class UiChrome {
         return bar;
     }
 
-    /** Folha deslizável de baixo dos diálogos de opções:
-     *  largura toda, ~3/4 da tela, borda superior curva. */
+    /** Diálogos de opções como janela suspensa menor:
+     *  painel de vidro com margens sobre a tela viva,
+     *  mesma proporção da janela de funções. */
     static void applySheetDialogWindow(MainActivity host,
                                         AlertDialog dialog) {
         try {
             if (dialog == null || dialog.getWindow() == null) return;
-            int h = host.getResources().getDisplayMetrics().heightPixels;
+            android.util.DisplayMetrics dm =
+                    host.getResources().getDisplayMetrics();
             dialog.getWindow().setGravity(
-                    android.view.Gravity.BOTTOM);
-            dialog.getWindow().setLayout(-1, Math.round(h * 0.74f));
+                    android.view.Gravity.BOTTOM
+                            | android.view.Gravity.CENTER_HORIZONTAL);
+            dialog.getWindow().setLayout(
+                    dm.widthPixels
+                            - host.dp(Design.SHEET_MARGIN_DP * 2),
+                    Math.round(dm.heightPixels
+                            * Design.SHEET_HEIGHT_FRACTION));
+            android.view.WindowManager.LayoutParams lp =
+                    dialog.getWindow().getAttributes();
+            lp.y = host.dp(Design.SHEET_BOTTOM_DP);
+            dialog.getWindow().setAttributes(lp);
             dialog.getWindow().setBackgroundDrawable(sheetBg(host));
         } catch (Exception ignored) { }
     }
@@ -951,7 +962,7 @@ final class UiChrome {
             CharSequence[] items,
             DialogInterface.OnClickListener listener,
             AlertDialog[] holder, int reservedDp) {
-        int cellH = 112;
+        int cellH = Design.FUNCTION_CELL_DP;
         android.widget.ScrollView scroll =
                 new ElasticScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
@@ -978,7 +989,7 @@ final class UiChrome {
                 item.setStateListAnimator(null);
                 item.setTextColor(Ui.TEXT);
                 item.setGravity(android.view.Gravity.CENTER);
-                item.setTextSize(14.5f
+                item.setTextSize(13.5f
                         * Appearance.fontScaleFactor(false));
                 item.setPadding(host.dp(8), host.dp(8),
                         host.dp(8), host.dp(8));

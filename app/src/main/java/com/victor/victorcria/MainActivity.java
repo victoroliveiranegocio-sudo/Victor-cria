@@ -2380,7 +2380,7 @@ public class MainActivity extends Activity {
      *  retida não serve, reconstrói. Dados (perfil, busca, paletas)
      *  ficam fora daqui: o refresh ao revelar atualiza no lugar. */
     String retainedSignatureCore(String extra) {
-        return Appearance.uiMode + "," + Appearance.victorGradient
+        return Appearance.themeSource + "," + Appearance.uiMode + "," + Appearance.victorGradient
                 + "," + Appearance.iconStyle + ":"
                 + Appearance.installedIconPackId + ","
                 + Appearance.font + ":" + Appearance.installedFontId + ","

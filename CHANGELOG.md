@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## 3.48.3
+- Temas atuando separadamente, uma escolha ativa por vez,
+  sem mesclar: Bases de interface (Estilo A, Branco frio,
+  Preto AMOLED), Temas do Victor (o gradiente compõe o
+  layout inteiro na colorimetria dele, em variantes
+  monocromáticas) e Tema de imagem (imagem da galeria,
+  Geração por IA, pré-instalada, internet ou pastas do app
+  ambienta o app inteiro). Loja reorganizada nas três
+  seções, ✓ só na escolha ativa; estado antigo migra para
+  a escolha única equivalente.
+- Branco frio com a essência dos exemplos: cores suaves
+  na medida, sopro pastel frio/quente bem diluído no
+  vidro e glow pastel contido, sem roxo inundando nem
+  branco chapado.
+- Janela de funções menor e suspensa sobre a tela viva,
+  com margens em volta e cards/tiles menores na proporção
+  dos exemplos, mantendo grade 3x3 rolável, título, ✕,
+  Início e o ☰ inferior direito em todas as abas. Mesmo
+  tamanho nos diálogos de opções e no menu de abas.
+
 ## 3.48.2
 - Bases monocromáticas: cada UI é uma escala da própria
   cor (branco frio com fundo mais aberto e botões num

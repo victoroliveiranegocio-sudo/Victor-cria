@@ -13,11 +13,11 @@ import android.graphics.drawable.Drawable;
 
 /** Vidro de verdade (glassmorphism das referências do Victor):
  *  superfície fosca translúcida na escala monocromática da
- *  base ativa, borda fina da mesma escala (1dp), brilho
- *  superior sutil, glow contido do gradiente por baixo e
+ *  escolha ativa, borda fina da mesma escala (1dp), brilho
+ *  superior sutil, glow na medida por baixo e
  *  sombra macia. Um desenho só p/ tile de ícone, cartão,
- *  folha deslizável e fundo de tela (base monocromática com
- *  glow contido topo/base; gradiente nunca inunda a base).
+ *  janela suspensa e fundo de tela (escala da escolha ativa
+ *  com glow medido topo/base, sem mesclar fontes).
  *  Assado em bitmap com cache: rolar não redesenha gradiente. */
 final class GlassDrawable extends Drawable {
     static final int TILE = 0;   // tile elegante do ícone
@@ -95,8 +95,10 @@ final class GlassDrawable extends Drawable {
         RectF rect = new RectF(inset, inset, w - inset, h - inset);
         Path path = new Path();
         if (mode == SHEET) {
-            float[] radii = {r, r, r, r, 0, 0, 0, 0};
-            path.addRoundRect(rect, radii, Path.Direction.CW);
+            // painel suspenso: cantos generosos em volta
+            // inteira, flutuando sobre a tela viva
+            float rr = Math.min(r, Math.min(w, h) / 2f);
+            path.addRoundRect(rect, rr, rr, Path.Direction.CW);
         } else if (mode == SCREEN) {
             path.addRect(rect, Path.Direction.CW);
         } else {
@@ -109,12 +111,13 @@ final class GlassDrawable extends Drawable {
     private void drawContent(Canvas canvas, int w, int h, float r) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (mode == SCREEN) {
-            // base monocromática da UI + glow CONTIDO do
-            // gradiente no topo/base (acento, nunca tinta)
+            // base da escolha ativa + glow na medida: no
+            // claro, sopro pastel diluído (essência dos
+            // exemplos); no escuro, brilho contido
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(ColorUtil.withAlpha(Ui.BG, alphaScale));
             canvas.drawRect(0, 0, w, h, paint);
-            float glowAlpha = Ui.LIGHT ? 0.16f : 0.30f;
+            float glowAlpha = Ui.LIGHT ? 0.55f : 0.30f;
             paint.setShader(new RadialGradient(w * 0.18f, -h * 0.08f,
                     Math.max(w, h) * 0.75f,
                     new int[]{ColorUtil.withAlpha(Ui.GLOW_A,

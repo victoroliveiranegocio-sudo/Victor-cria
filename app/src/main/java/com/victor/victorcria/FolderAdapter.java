@@ -216,7 +216,7 @@ final class FolderAdapter extends BaseAdapter {
         if (folderHolder.strip != null) applyStripStyle(folderHolder.strip, frameH);
         layoutCover(folderHolder, cellW, frameH);
         String cellSig = Ui.SELECT + ":" + Ui.BG + ":" + Ui.ACCENT
-                + ":" + Appearance.uiMode + ":" + Appearance.font;
+                + ":" + Appearance.themeSource + ":" + Appearance.uiMode + ":" + Appearance.victorGradient + ":" + Appearance.font;
         boolean styleChanged = !cellSig.equals(styleSigs.get(linearLayout));
         if (styleChanged) {
             styleSigs.put(linearLayout, cellSig);

@@ -1,19 +1,22 @@
 package com.victor.victorcria;
 
-/** Paletas das quatro UIs do app (única dimensão de tema) e a
+/** Paletas das escolhas de tema separadas do app e a
  *  lógica pura de contraste que garante texto/acento legíveis
  *  em qualquer uma delas — inclusive cores derivadas de foto.
  *  Sem Android: testável na JVM (UiPaletteTest).
  *
- *  Bases monocromáticas (correção do Victor, 2026-12-26):
- *  cada UI é uma escala da própria cor — fundo, superfícies/
- *  botões, borda e textos em variações da mesma família.
- *  Branco frio: fundo mais aberto, botões num branco menos
- *  aberto. Preto AMOLED: preto/cinza neutro. Estilo A: escala
- *  escura própria. Imagem de fundo: o app inteiro se
- *  ambienta na imagem selecionada, escala monocromática
- *  derivada dela. O gradiente do tema entra só como
- *  acento e glow contido; nunca recolore a base. */
+ *  Temas atuando SEPARADAMENTE (correção do Victor,
+ *  2026-12-26): três fontes, UMA escolha ativa por vez, sem
+ *  mesclar — Bases de interface (Estilo A, branco frio,
+ *  preto AMOLED), Temas do Victor (o gradiente compõe o
+ *  layout inteiro na colorimetria dele, variantes
+ *  monocromáticas) e Tema de imagem (a imagem selecionada
+ *  ambienta o app inteiro). Cada escolha é uma escala
+ *  monocromática da própria cor. Essência dos exemplos
+ *  dele: o branco/claro carrega cores suaves na medida —
+ *  tints pastel bem diluídos no vidro e glow pastel
+ *  contido, nada saturado nem estranho; o mesmo cuidado
+ *  de medida nas outras escolhas. */
 final class UiPalette {
     private UiPalette() { }
 
@@ -22,6 +25,24 @@ final class UiPalette {
     static final int UI_PRETO_AMOLED = 2;
     static final int UI_IMAGEM_FUNDO = 3;
     static final int UI_MAX = UI_IMAGEM_FUNDO;
+
+    // fontes de tema: uma ativa por vez, sem mescla
+    static final int SOURCE_BASE = 0;   // bases de interface
+    static final int SOURCE_VICTOR = 1; // temas do Victor
+    static final int SOURCE_IMAGE = 2;  // tema de imagem
+
+    /** Migração do estado salvo (ui_modo + tema_victor):
+     *  sem tema_fonte salvo, ui_modo=imagem vira tema de
+     *  imagem; o resto vira a base que estava ativa (o
+     *  gradiente era só acento e fica lembrado p/ quando
+     *  ele escolher um tema do Victor). */
+    static int resolveSource(int savedSource, int uiMode) {
+        if (savedSource >= SOURCE_BASE && savedSource <= SOURCE_IMAGE) {
+            return savedSource;
+        }
+        return clampMode(uiMode) == UI_IMAGEM_FUNDO
+                ? SOURCE_IMAGE : SOURCE_BASE;
+    }
 
     static int clampMode(int mode) {
         return mode < 0 || mode > UI_MAX ? UI_ESTILO_A : mode;
@@ -69,23 +90,34 @@ final class UiPalette {
         }
     }
 
-    /** Paleta da UI pedida com o gradiente do Victor por cima.
-     *  A base monocromática NÃO muda com o gradiente: fundo,
-     *  superfícies/botões, borda e textos são os da UI (na
-     *  Imagem de fundo, escala ambientada na imagem).
-     *  O gradiente só fornece o acento (compensado p/
-     *  contraste) e um glow contido — uma pitada da cor dele
-     *  misturada na superfície da base, desenhada com alfa
-     *  baixo no GlassDrawable. Trocar o gradiente nunca
-     *  transforma o branco frio nem o preto em roxo. */
-    static Palette palette(int mode, int[] derived, int gradientIndex) {
-        Palette base = palette(mode, derived);
+    /** Paleta da escolha ativa, sem mesclar fontes:
+     *  base = escala da base; Victor = layout inteiro na
+     *  colorimetria do gradiente; imagem = app ambientado
+     *  na imagem. derived só vale na fonte imagem. */
+    static Palette paletteFor(int source, int baseMode,
+                              int[] derived, int gradientIndex) {
+        switch (resolveSource(source, baseMode)) {
+            case SOURCE_VICTOR:
+                return gradientPalette(gradientIndex);
+            case SOURCE_IMAGE:
+                return palette(UI_IMAGEM_FUNDO, derived);
+            default:
+                return palette(baseMode, null);
+        }
+    }
+
+    /** Tema do Victor ativo: o gradiente compõe o layout
+     *  INTEIRO — fundo no centro calmo dele, superfícies/
+     *  botões/borda/textos em variantes monocromáticas da
+     *  colorimetria do gradiente, brilho vivo topo/base
+     *  como glow. Não é acento sobre outra base. */
+    static Palette gradientPalette(int gradientIndex) {
         VictorGradients.Gradient g = VictorGradients.get(gradientIndex);
-        float glowMix = base.light ? 0.10f : 0.20f;
-        return new Palette(base.bg, base.surface, base.surfaceAlt,
-                g.accentSeed(),
-                blend(base.surfaceAlt, g.glowTop(), glowMix),
-                blend(base.surfaceAlt, g.glowBase(), glowMix));
+        int bg = blend(g.center, 0xFF000000, 0.18f);
+        int surface = blend(g.center, g.glowBase(), 0.16f);
+        int alt = blend(g.center, g.glowTop(), 0.26f);
+        return new Palette(bg, surface, alt, g.accentSeed(),
+                g.glowTop(), g.glowBase());
     }
 
     /** Paleta da UI pedida: escala monocromática da própria
@@ -98,9 +130,13 @@ final class UiPalette {
                 // branco frio (azulado): fundo mais aberto,
                 // botões/cartões num branco menos aberto,
                 // degrau seguinte ainda menos aberto
+                // essência dos exemplos: branco com cores
+                // suaves na medida — glow pastel frio no
+                // topo e sopro pastel quente na base, bem
+                // diluídos no vidro, nada saturado
                 return new Palette(0xFFF4F7FA, 0xFFE8EEF5,
                         0xFFDCE6F0, 0xFF33566E,
-                        0xFFDCE6F0, 0xFFE8EEF5);
+                        0xFFCFE4F7, 0xFFF3DFEA);
             case UI_PRETO_AMOLED:
                 // preto puro, superfícies em cinza neutro
                 return new Palette(0xFF000000, 0xFF101114, 0xFF1A1C20,

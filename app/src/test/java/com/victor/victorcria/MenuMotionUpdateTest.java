@@ -37,13 +37,16 @@ public final class MenuMotionUpdateTest {
         ok(MenuNavigation.gridTarget(0, 11, 3, 0f, 100f, 100f, 100f) == 3, "uma linha p/ baixo = +3");
         ok(MenuNavigation.gridTarget(0, 11, 3, 100f, 0f, 100f, 100f) == 1, "uma coluna p/ direita = +1");
         ok(MenuNavigation.gridTarget(5, 11, 3, -500f, -500f, 100f, 100f) == 0, "preso no inicio");
-        // folha de funcoes 3x3 deslizavel de baixo, rolavel
-        ok(MenuNavigation.sheetHeightDp(800) == 656,
-                "folha ocupa 82% da altura");
-        ok(MenuNavigation.sheetHeightDp(0) == 640,
-                "folha padrao sem medida");
-        ok(MenuNavigation.functionCellHeightDp() == 112,
-                "celula de funcao 3x3 com icone+rotulo");
+        // janela suspensa menor sobre a tela viva, rolavel
+        ok(MenuNavigation.sheetHeightDp(800) == 496,
+                "janela suspensa ocupa 62% da altura");
+        ok(MenuNavigation.sheetHeightDp(0) == 520,
+                "janela padrao sem medida");
+        ok(MenuNavigation.functionCellHeightDp() == 88,
+                "tile menor de funcao 3x3 com icone+rotulo");
+        ok(Design.SHEET_MARGIN_DP >= 12
+                && Design.SHEET_BOTTOM_DP >= 14,
+                "margens em volta da janela suspensa");
         ok(MenuNavigation.gridTarget(5, 11, 3, 500f, 500f, 100f, 100f) == 10, "preso no fim");
         ok(MenuNavigation.gridTarget(3, 11, 3, 10f, 10f, 100f, 100f) == 3, "arrasto curto fica");
 
