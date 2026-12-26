@@ -402,24 +402,28 @@ final class GlassDrawable extends Drawable {
         int top;
         int bottom;
         if (pastel) {
-            // gelatina pastel (ref-09): degradê suave na cor
-            // do ícone diluída em branco — lilás, rosa,
-            // pêssego, turquesa, azul-gelo conforme o ícone
-            top = ColorUtil.blend(glow, 0xFFFFFFFF, 0.58f);
-            bottom = ColorUtil.blend(glow, 0xFFFFFFFF, 0.18f);
+            // gelatina pastel (ref-09) + glass claro
+            // neumórfico (ref-22): superfície macia quase
+            // branca, cor pastel do ícone como sopro e
+            // glow suave, sem tile nem borda
+            top = ColorUtil.blend(glow, 0xFFFFFFFF, 0.78f);
+            bottom = ColorUtil.blend(glow, 0xFFFFFFFF, 0.30f);
         } else if (light) {
             top = ColorUtil.blend(0xFFFFFFFF, Ui.SURFACE_ALT, 0.10f);
             bottom = ColorUtil.blend(0xFFE9EEF4, Ui.SURFACE_ALT, 0.16f);
         } else {
-            top = ColorUtil.blend(0xFF171B26, Ui.SURFACE_ALT, 0.22f);
-            bottom = ColorUtil.blend(0xFF05070D, glow, 0.14f);
+            // glass AMOLED (ref-21): vidro fosco com
+            // profundidade, brilho violeta/azul descendo
+            // para a base acesa na cor do ícone
+            top = ColorUtil.blend(0xFF1B2340, Ui.SURFACE_ALT, 0.30f);
+            bottom = ColorUtil.blend(0xFF05070D, glow, 0.22f);
         }
         if (selected) {
             top = ColorUtil.blend(top, glow, light ? 0.12f : 0.20f);
             bottom = ColorUtil.blend(bottom, glow, light ? 0.16f : 0.28f);
         }
         int bodyAlpha = Math.round(
-                (light ? 238 : 246) * alphaF);
+                (pastel ? 242 : light ? 238 : 218) * alphaF);
         paint.setShader(smoothVertical(h,
                 ColorUtil.withAlpha(top, bodyAlpha),
                 ColorUtil.withAlpha(bottom, bodyAlpha)));
@@ -453,18 +457,8 @@ final class GlassDrawable extends Drawable {
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
         canvas.restore();
-        // borda fina de vidro: clara no vidro claro, da cor do
-        // ícone no neon (o contorno aceso das referências)
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(Math.max(1f, w / 300f));
-        int border = light
-                ? ColorUtil.withAlpha(0xFFFFFFFF,
-                        Math.round((selected ? 235 : 200) * alphaF))
-                : ColorUtil.withAlpha(glow,
-                        Math.round((selected ? 220 : 150)
-                                * alphaF));
-        paint.setColor(border);
-        canvas.drawPath(shape, paint);
+        // sem tile, moldura ou borda ao redor do icone
+        // (ref-17/21/22): o vidro envolve, nao emoldura
     }
 
     @Override public void setAlpha(int alpha) {

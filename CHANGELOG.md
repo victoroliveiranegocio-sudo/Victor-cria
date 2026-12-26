@@ -1,5 +1,28 @@
 # Histórico de versões
 
+## 3.51.0
+- Refinamento em lote (14 pedidos): Pastas grade/
+  detalhada (fileira no topo com posicao gravada +
+  alvenaria organica), engrenagem no topo direito,
+  rodape Pinterest (casa/backup/+/loja/foto) em todas
+  as paginas de navegacao, expandir/recolher a partir
+  do icone do rodape, + contextual (funcoes extras;
+  segurar insere midia), abas em lista pela casinha,
+  caixa de funcoes em vidro fosco com app atras nitido
+  e linhas icone+nome rolaveis, estilingue tambem na
+  alvenaria.
+- Perfil: capa com bordas em gradiente de transparencia
+  real, foto circular com borda de cor trocavel (40
+  opcoes na loja), nome ao lado, data/hora/objetivos/
+  versao abaixo e funcoes do perfil na sequencia.
+- Temas: claro branco azulado suave + azul vivo com
+  brilhos pastel, rodape pilula pastel e botoes
+  gelatina/neumorficos sem borda; AMOLED preto
+  profundo azul luminoso com toque quente, icones
+  neon e glass fosco sem tile/moldura/borda; tema do
+  usuario pega as cores da foto sem foto nas janelas,
+  desfoque e opacidade 0-100% na loja.
+
 ## 3.50.0
 - Reformulação Pinterest + Telegram (primeira versão
   completa): barra inferior estilo Telegram com destinos

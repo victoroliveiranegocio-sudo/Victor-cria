@@ -150,9 +150,18 @@ final class MainMenuViews {
         // relógio da aba; a de baixo recua na pose espelhada
         // (parcial, sem sumir) sincronizada com ela
         // folha deslizável de baixo: sobe + fade
+        // expandir a partir do icone do rodape (origem embaixo)
+        frame.drawer.post(() -> {
+            frame.drawer.setPivotX(frame.drawer.getWidth()
+                    * host.footerOriginFraction);
+            frame.drawer.setPivotY(frame.drawer.getHeight());
+        });
         frame.drawer.setAlpha(0f);
-        frame.drawer.setTranslationY(host.dp(220));
+        frame.drawer.setScaleX(0.72f);
+        frame.drawer.setScaleY(0.72f);
+        frame.drawer.setTranslationY(host.dp(120));
         frame.drawer.animate().alpha(1f).translationY(0f)
+                .scaleX(1f).scaleY(1f)
                 .setDuration(dur)
                 .setInterpolator(MotionCurves.OUT).start();
         if (below != null && below.drawer != null) {
@@ -300,8 +309,12 @@ final class MainMenuViews {
         for (MenuFrame f : leaving) {
             if (f.drawer == null) continue;
             f.drawer.animate().cancel();
+            f.drawer.setPivotX(f.drawer.getWidth()
+                    * host.footerOriginFraction);
+            f.drawer.setPivotY(f.drawer.getHeight());
             f.drawer.animate().alpha(0f)
-                    .translationY(host.dp(220))
+                    .scaleX(0.72f).scaleY(0.72f)
+                    .translationY(host.dp(120))
                     .setDuration(dur)
                     .setInterpolator(MotionCurves.IN)
                     .withEndAction(f == top ? finish : null)
@@ -850,6 +863,13 @@ final class MainMenuViews {
                             host.sortMode = mode; host.store.folderSortMode = mode;
                             host.store.save(); host.render();
                         }));
+                a.add(MenuAction.choice("▦  Visão das pastas",
+                        new String[]{"Grade", "Detalhada"},
+                        Appearance.folderViewMode, mode -> {
+                            Appearance.folderViewMode = mode;
+                            Appearance.save(host);
+                            host.render();
+                        }));
                 a.add(MenuAction.choice("🗂️  Estilo das pastas",
                         new String[]{"Atual arredondada", "Quadradas",
                                 "Redondas", "Panorâmicas (fotos dentro)"},
@@ -1144,11 +1164,66 @@ final class MainMenuViews {
      *  em uso, sem cascata das outras abas. Tocar fora não
      *  fecha; ✕/gesto de retorno descem um nível por vez.
      *  Ícone cartoon sobre tile elegante de vidro. */
+    /** Insercao de novas midias pelo contexto (segurar o +
+     *  do rodape, ou primeira linha da caixa de funcoes). */
+    static void insertMediaContextual(MainActivity host) {
+        if (host.socialWebOpen) {
+            host.collectImagesFromPage();
+        } else if (host.currentTopic != null) {
+            host.pickImagesFor(host.currentTopic);
+        } else if (host.tab == 3) {
+            host.readerController.bookAddOptions();
+        } else if (host.tab == 2 && host.boardOpen
+                && host.currentBoard != null) {
+            host.askAddImageSource(host.currentBoard);
+        } else {
+            host.pickFolderThenImages();
+        }
+    }
+
+    /** Linha de funcao da caixa do +: icone no estilo do
+     *  rodape a esquerda, nome ao lado, chevron no fim. */
+    private static View functionRow(MainActivity host,
+            String label, boolean selected, Runnable click) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(0);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(host.dp(10), host.dp(8),
+                host.dp(10), host.dp(8));
+        row.setClickable(true);
+        row.setFocusable(true);
+        android.widget.ImageView icon =
+                new android.widget.ImageView(host);
+        icon.setImageDrawable(AppIcons.forLabel(label,
+                host.dp(28)));
+        row.addView(icon, new LinearLayout.LayoutParams(
+                host.dp(28), host.dp(28)));
+        android.widget.TextView name = host.text(
+                AppIcons.clean(label), 16.0f,
+                selected ? Ui.ACCENT : Ui.TEXT, selected);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams nameLp =
+                new LinearLayout.LayoutParams(0, -2, 1.0f);
+        nameLp.leftMargin = host.dp(12);
+        row.addView(name, nameLp);
+        android.widget.TextView chevron = host.text("›", 20.0f,
+                Ui.TEXT_DIM, false);
+        row.addView(chevron);
+        row.setOnClickListener(v -> click.run());
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, host.dp(56));
+        lp.bottomMargin = host.dp(2);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
     static void showTabSubmenu(MainActivity host) {
         if (host.mainMenuOverlay != null || host.root == null) return;
         // desfoque ja no primeiro quadro: captura barata
         // sincrona (1/24, sem segundo blur), nada de adiamento
-        final MenuBackdrop backdrop = captureMenuBackdrop(host);
+        // app atras NITIDO: o fosco mora dentro do painel
+        // (ref-18), sem desfocar a tela inteira
         final java.util.List<MenuRef> refs = new java.util.ArrayList<>();
         int screenWDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
                 / host.getResources().getDisplayMetrics().density);
@@ -1224,20 +1299,9 @@ final class MainMenuViews {
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
-        {
-            ImageView blurBg = new ImageView(host);
-            blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-            if (backdrop.bmp != null) {
-                blurBg.setImageBitmap(backdrop.bmp);
-            }
-            blurBg.setAlpha(1.0f);
-            overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
-        }
         View scrim = new View(host);
-        scrim.setBackgroundColor(backdrop.bmp != null
-                ? ColorUtil.withAlpha(
-                        UiChrome.backgroundTint(host), 36)
-                : ColorUtil.withAlpha(backdrop.fallback, 235));
+        scrim.setBackgroundColor(ColorUtil.withAlpha(
+                UiChrome.backgroundTint(host), 18));
         scrim.setAlpha(1.0f);
         // tocar fora NÃO fecha: só o Voltar do fim do popup ou
         // o gesto/botão nativo de retorno fecham
@@ -1252,7 +1316,7 @@ final class MainMenuViews {
         frame.overlay = overlay;
         frame.drawer = card;
         frame.scrim = scrim;
-        frame.ownsBackdrop = true;
+        frame.ownsBackdrop = false;
         // (re)monta os submenus da tela em uso neste popup
         final Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
@@ -1263,19 +1327,18 @@ final class MainMenuViews {
             title.setText(currentScreenName(host));
             listBox.removeAllViews();
             listScroll.scrollTo(0, 0);
-            java.util.List<Button> actionButtons =
-                    new java.util.ArrayList<>();
+            // lista rolavel ate o fim: icone + nome ao lado
+            listBox.addView(functionRow(host,
+                    "+ Inserir mídia (fotos/PDF)", false,
+                    () -> closeMainMenuAnimated(host,
+                            () -> insertMediaContextual(host))));
             for (MenuAction action : contextualActions(host)) {
                 String label = (action.selected ? "✓ " : "")
                         + action.label;
-                Button item = host.bigButton(label, action.selected);
-                UiChrome.styleFunctionCell(host, item, label,
-                        action.selected, cell);
-                item.setOnClickListener(v -> runMenuAction(host, action));
-                actionButtons.add(item);
-                refs.add(new MenuRef(item, action.selected, false));
+                listBox.addView(functionRow(host, label,
+                        action.selected,
+                        () -> runMenuAction(host, action)));
             }
-            addGrid2x2(host, listBox, actionButtons, cell);
             adaptMenuItems(host, refs);
         };
         refresh[0].run();
@@ -1462,12 +1525,13 @@ final class MainMenuViews {
                     final int myPos = pos;
                     boolean current = host.tab == tabIndex && host.currentTopic == null
                             && !host.trashOpen && !host.socialWebOpen;
-                    Button item = menuGridButton(host, names[tabIndex], current, 104);
-                    // ícone acima do nome, alinhado igual em
-                    // todos os cards da grade de abas
-                    UiChrome.applyAppIconAboveLabel(host, item,
-                            names[tabIndex],
-                            Design.iconBaseDp(true, false, current));
+                    Button item = menuGridButton(host, names[tabIndex], current, 64);
+                    // lista de abas (ref-15): icone ao lado do
+                    // nome, clicar acessa a aba
+                    item.setGravity(android.view.Gravity.CENTER_VERTICAL
+                            | android.view.Gravity.START);
+                    UiChrome.applyAppIcon(host, item,
+                            names[tabIndex], 30);
                     item.setMaxLines(3);
                     item.setOnClickListener(v ->
                             closeMainMenuAnimated(host, () -> goTab(host, tabIndex)));
@@ -1638,7 +1702,7 @@ final class MainMenuViews {
                     buttons.add(cell);
                     pageRefs.add(new MenuRef(item, current, false));
                 }
-                addGrid.accept(buttons, 104);
+                addGrid(host, listBox, buttons, 64, 1);
             }
             // troca de página do menu na transição escolhida,
             // no sentido do caminho, a 1x, sem bloquear o

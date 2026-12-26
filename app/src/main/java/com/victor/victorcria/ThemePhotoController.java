@@ -432,6 +432,8 @@ final class ThemePhotoController {
                 host.themePhotoStamp = stamp;
                 host.themePhotoBlurApplied = blur;
                 host.themePhotoView.setImageBitmap(display);
+                host.themePhotoView.setAlpha(Math.max(0,
+                        Math.min(100, Appearance.themePhotoOpacity)) / 100f);
                 host.themePhotoView.setVisibility(android.view.View.VISIBLE);
                 // imagem de fundo chegou: as cores da interface
                 // passam a ser geradas dela (ondas, inferior,

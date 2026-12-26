@@ -1019,6 +1019,24 @@ final class UiChrome {
         return Ui.BG;
     }
 
+    /** Engrenagem no topo direito (ref-13): configuracoes
+     *  e funcoes da aba atual, junto das ja existentes. */
+    static View gearButton(MainActivity host) {
+        android.widget.ImageView gear =
+                new android.widget.ImageView(host);
+        gear.setImageDrawable(AppIcons.forLabel(
+                "⚙ Configurações", host.dp(28)));
+        gear.setContentDescription("Configurações da aba");
+        gear.setPadding(host.dp(8), host.dp(8),
+                host.dp(8), host.dp(8));
+        gear.setClickable(true);
+        gear.setFocusable(true);
+        gear.setOnClickListener(v -> host.showTabSubmenu());
+        gear.setLayoutParams(new LinearLayout.LayoutParams(
+                host.dp(44), host.dp(44)));
+        return gear;
+    }
+
     static LinearLayout tabsHeader(MainActivity host) {
         if (host.appFullscreen) {
             // sem barra: o 🙈 flutua sobre o conteúdo (prancheta em 100% da tela)
@@ -1074,6 +1092,7 @@ final class UiChrome {
             bigTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             compact.addView(bigTitle,
                     new LinearLayout.LayoutParams(0, -2, 1.0f));
+            compact.addView(gearButton(host));
             return compact;
         }
         // Perfil: foto + título grande da aba + VICTOR CRIA (☰ fica inferior direito)
@@ -1122,6 +1141,7 @@ final class UiChrome {
         bar.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
         titleView.setTextColor(Ui.TEXT);
         subView.setTextColor(Ui.TEXT_DIM);
+        bar.addView(gearButton(host));
         // ☰ inferior direito (GlassNavBar), sem duplicar no topo
         return bar;
     }
@@ -1626,8 +1646,11 @@ final class UiChrome {
      *  cantos arredondados, pura sem sombreados por
      *  baixo, painel único inteiro. */
     static Drawable sheetBg(MainActivity host) {
+        // janela de funcoes (ref-18): painel de vidro fosco
+        // flutuante, borda fina clara, cores derivadas do
+        // tema (nunca a foto como fundo da janela, item 10)
         return new GlassDrawable(GlassDrawable.PURE_SHEET,
-                host.dp(Design.SHEET_RADIUS_DP), Ui.SURFACE, 248,
+                host.dp(Design.SHEET_RADIUS_DP), Ui.SURFACE, 216,
                 false);
     }
 
