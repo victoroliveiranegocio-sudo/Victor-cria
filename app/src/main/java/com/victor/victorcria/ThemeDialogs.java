@@ -17,7 +17,8 @@ import java.io.File;
 import java.util.Locale;
 
 /** Diálogo da imagem de fundo (UI Imagem de fundo):
- *  escolher foto, desfoque e aplicar cores derivadas.
+ *  escolher foto, desfoque e aplicar: o app inteiro
+ *  se ambienta nas cores derivadas dela.
  *  Extraído da MainActivity sem mudar comportamento;
  *  estado continua na Activity (host). */
 final class ThemeDialogs {
@@ -78,7 +79,7 @@ final class ThemeDialogs {
             blurBtn.setTextColor(UiChrome.looseInk(host, blur[0] > 0));
             blurBtn.setTypeface(Appearance.typeface(blur[0] > 0));
             info.setText(!host.hasPendingThemePhoto() && !host.store.hasThemePhoto()
-                    ? "Escolha uma foto: ela vira o fundo do app e as cores combinam com ela."
+                    ? "Escolha uma foto: ela vira o fundo e o app inteiro fica ambientado nela."
                     : blur[0] <= 0
                         ? "Foto nítida como fundo do tema."
                         : "Foto desfocada · borrão " + blur[0] + "%");

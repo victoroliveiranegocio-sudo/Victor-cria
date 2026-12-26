@@ -51,9 +51,10 @@ final class ThemeApplier {
             return new int[]{0, 35}; // pref com tipo errado não trava a abertura
         }
         Appearance.load(host);
-        // cores derivadas da imagem (deriveThemeColors, salvas ao
-        // aplicar a foto): só mandam na UI Imagem de fundo; nas
-        // outras a imagem é fundo sob o vidro da UI ativa
+        // cores derivadas da imagem (deriveThemeColors, salvas
+        // ao aplicar a foto): na UI Imagem de fundo o app
+        // inteiro se ambienta nelas; nas outras bases a imagem
+        // é fundo sob o vidro monocromático da UI ativa
         int[] derived = null;
         if (photoActive && bgHex != null && surfaceHex != null
                 && accentHex != null) {
@@ -70,6 +71,7 @@ final class ThemeApplier {
         Ui.SURFACE = pal.surface;
         Ui.SURFACE_ALT = pal.surfaceAlt;
         Ui.SEARCH_BG = pal.surfaceAlt;
+        Ui.BORDER = pal.border;
         Ui.ACCENT = pal.accent;
         Ui.SELECT = pal.accent;
         Ui.TEXT = pal.text;

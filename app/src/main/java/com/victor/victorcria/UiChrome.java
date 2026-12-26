@@ -546,15 +546,14 @@ final class UiChrome {
     }
 
     static Drawable screenBg(MainActivity host) {
-        // imagem de fundo (galeria/IA/foto) aparece por baixo com
-        // véu da UI ativa: na UI Imagem as cores derivadas dela
-        // tingem o véu/vidro; nas outras, o centro calmo + glow
-        // do gradiente do Victor emoldura a imagem
+        // imagem de fundo (galeria/IA/foto) aparece por baixo
+        // com véu da base ativa: na UI Imagem o véu/vidro é
+        // tingido pela escala derivada dela (ambientado)
         if (themePhotoOn(host)) {
             return new GlassDrawable(GlassDrawable.SCREEN, 0, Ui.BG,
                     host.themePhotoBlur <= 0 ? 120 : 96, false);
         }
-        // fundo da UI ativa: centro calmo + brilho vivo topo/base
+        // fundo da UI ativa: base monocromática + glow contido
         return new GlassDrawable(GlassDrawable.SCREEN, 0, Ui.BG,
                 255, false);
     }

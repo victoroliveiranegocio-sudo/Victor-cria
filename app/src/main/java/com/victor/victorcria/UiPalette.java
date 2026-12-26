@@ -3,7 +3,17 @@ package com.victor.victorcria;
 /** Paletas das quatro UIs do app (única dimensão de tema) e a
  *  lógica pura de contraste que garante texto/acento legíveis
  *  em qualquer uma delas — inclusive cores derivadas de foto.
- *  Sem Android: testável na JVM (UiPaletteTest). */
+ *  Sem Android: testável na JVM (UiPaletteTest).
+ *
+ *  Bases monocromáticas (correção do Victor, 2026-12-26):
+ *  cada UI é uma escala da própria cor — fundo, superfícies/
+ *  botões, borda e textos em variações da mesma família.
+ *  Branco frio: fundo mais aberto, botões num branco menos
+ *  aberto. Preto AMOLED: preto/cinza neutro. Estilo A: escala
+ *  escura própria. Imagem de fundo: o app inteiro se
+ *  ambienta na imagem selecionada, escala monocromática
+ *  derivada dela. O gradiente do tema entra só como
+ *  acento e glow contido; nunca recolore a base. */
 final class UiPalette {
     private UiPalette() { }
 
@@ -26,8 +36,9 @@ final class UiPalette {
         final int textDim;
         final int accent;      // já ajustado p/ contraste >= 4.5 sobre bg/surface
         final int accentText;  // tinta sobre o acento cheio
-        final int glowA;       // brilho de gradiente do fundo (topo)
-        final int glowB;       // brilho de gradiente do fundo (base)
+        final int border;      // borda da mesma escala monocromática
+        final int glowA;       // glow contido do gradiente (topo)
+        final int glowB;       // glow contido do gradiente (base)
         final boolean light;
 
         Palette(int bg, int surface, int surfaceAlt, int accent,
@@ -45,68 +56,58 @@ final class UiPalette {
             this.text = ink;
             this.textDim = dimInkOnBoth(bg, surface, this.text);
             this.accent = readableAccent(accent, bg, surface);
-            this.accentText = inkOn(this.accent);
+            // sobre acento vivo a tinta vai ao extremo
+            // preto/branco: a tinta da escala pode ficar
+            // abaixo de 4.5 num acento de luminância média
+            this.accentText = contrastRatio(0xFFFFFFFF, this.accent)
+                    >= contrastRatio(0xFF000000, this.accent)
+                    ? 0xFFFFFFFF : 0xFF000000;
+            this.border = blend(surfaceAlt, this.text,
+                    this.light ? 0.18f : 0.24f);
             this.glowA = glowA;
             this.glowB = glowB;
         }
     }
 
-    /** Paleta da UI pedida com o gradiente do Victor por cima:
-     *  brilho do fundo, tinta do vidro e acento vêm do
-     *  gradiente; texto/acento passam pela compensação de
-     *  contraste (Palette). Na UI de imagem, as cores derivadas
-     *  da foto mandam e o gradiente só tinge o brilho. */
+    /** Paleta da UI pedida com o gradiente do Victor por cima.
+     *  A base monocromática NÃO muda com o gradiente: fundo,
+     *  superfícies/botões, borda e textos são os da UI (na
+     *  Imagem de fundo, escala ambientada na imagem).
+     *  O gradiente só fornece o acento (compensado p/
+     *  contraste) e um glow contido — uma pitada da cor dele
+     *  misturada na superfície da base, desenhada com alfa
+     *  baixo no GlassDrawable. Trocar o gradiente nunca
+     *  transforma o branco frio nem o preto em roxo. */
     static Palette palette(int mode, int[] derived, int gradientIndex) {
         Palette base = palette(mode, derived);
         VictorGradients.Gradient g = VictorGradients.get(gradientIndex);
-        int m = clampMode(mode);
-        boolean photo = m == UI_IMAGEM_FUNDO
-                && derived != null && derived.length >= 3;
-        // desenho dos gradientes dele: centro calmo e escuro é o
-        // fundo do Estilo A; AMOLED fica preto puro e o branco
-        // frio fica claro (glow entra pastel, compensado);
-        // foto manda nas cores e o gradiente só tinge o brilho
-        int bg = (m == UI_ESTILO_A || (m == UI_IMAGEM_FUNDO && !photo))
-                ? g.center : base.bg;
-        int tint = base.light ? 0xFFFFFFFF : 0xFF000000;
-        int surface = photo ? base.surface
-                : blend(base.surface,
-                        blend(g.center, g.glowTop(), 0.35f),
-                        base.light ? 0.18f : 0.65f);
-        int alt = photo ? base.surfaceAlt
-                : blend(base.surfaceAlt,
-                        blend(g.center, g.glowBase(), 0.45f),
-                        base.light ? 0.22f : 0.65f);
-        if (base.light && !photo) {
-            surface = blend(0xFFFFFFFF, g.glowTop(), 0.14f);
-            alt = blend(0xFFFFFFFF, g.glowBase(), 0.20f);
-        }
-        int accent = photo ? base.accent : g.accentSeed();
-        return new Palette(bg, surface, alt, accent,
-                g.glowTop(), g.glowBase());
+        float glowMix = base.light ? 0.10f : 0.20f;
+        return new Palette(base.bg, base.surface, base.surfaceAlt,
+                g.accentSeed(),
+                blend(base.surfaceAlt, g.glowTop(), glowMix),
+                blend(base.surfaceAlt, g.glowBase(), glowMix));
     }
 
-    /** Paleta da UI pedida. derived = {bg, surface, accent} da
-     *  imagem de fundo (deriveThemeColors) ou null; sem imagem,
-     *  a UI de imagem cai no Estilo A. */
+    /** Paleta da UI pedida: escala monocromática da própria
+     *  base. derived = {bg, surface, accent} derivados da
+     *  imagem de fundo selecionada; sem imagem, a UI de
+     *  imagem cai no Estilo A (e a loja orienta a escolher). */
     static Palette palette(int mode, int[] derived) {
         switch (clampMode(mode)) {
             case UI_BRANCO_FRIO:
-                // branco frio (azulado), vidro claro, acento vivo
-                return new Palette(0xFFF4F7FA, 0xFFFFFFFF, 0xFFE7EEF5,
-                        0xFF6D28D9, 0xFFB7C9F2, 0xFFF3C6E3);
+                // branco frio (azulado): fundo mais aberto,
+                // botões/cartões num branco menos aberto,
+                // degrau seguinte ainda menos aberto
+                return new Palette(0xFFF4F7FA, 0xFFE8EEF5,
+                        0xFFDCE6F0, 0xFF33566E,
+                        0xFFDCE6F0, 0xFFE8EEF5);
             case UI_PRETO_AMOLED:
-                // preto puro, superfícies neutras, acento contido
+                // preto puro, superfícies em cinza neutro
                 return new Palette(0xFF000000, 0xFF101114, 0xFF1A1C20,
                         0xFFB9C2CE, 0xFF1A1C20, 0xFF101114);
             case UI_IMAGEM_FUNDO:
                 if (derived != null && derived.length >= 3) {
-                    int bg = derived[0], surface = derived[1];
-                    boolean light = relativeLuminance(bg) > 0.35f;
-                    int alt = blend(surface, light ? 0xFF000000 : 0xFFFFFFFF,
-                            light ? 0.06f : 0.10f);
-                    return new Palette(bg, surface, alt, derived[2],
-                            derived[2], derived[2]);
+                    return imagePalette(derived);
                 }
                 return estiloA();
             default:
@@ -114,11 +115,31 @@ final class UiPalette {
         }
     }
 
+    /** Imagem de fundo, conceito do Victor: selecionar uma
+     *  imagem como plano de fundo e o app basear as cores do
+     *  app INTEIRO nela, tudo ambientado. Escala
+     *  monocromática derivada da imagem: fundo na cor
+     *  dominante, superfícies/botões menos abertos (degraus
+     *  da mesma família, normalizados aqui mesmo p/ cores
+     *  derivadas salvas por versões antigas), borda e textos
+     *  da escala, vidro tingido sobre a foto com véu
+     *  (UiChrome) e tinta adaptativa ao brilho da imagem
+     *  (Palette) p/ legibilidade. */
+    private static Palette imagePalette(int[] derived) {
+        int bg = derived[0];
+        boolean light = relativeLuminance(bg) > 0.35f;
+        int surface = blend(bg, 0xFF000000, light ? 0.07f : 0.18f);
+        int alt = blend(bg, 0xFF000000, light ? 0.14f : 0.32f);
+        return new Palette(bg, surface, alt, derived[2],
+                alt, surface);
+    }
+
     private static Palette estiloA() {
-        // preto AMOLED + ultravioleta/rosa vivos no brilho do
-        // fundo e no acento; vidro escuro tingido de violeta
-        return new Palette(0xFF000000, 0xFF17102B, 0xFF241640,
-                0xFF4361EE, 0xFF7B2D8E, 0xFF4CC9F0);
+        // escala escura própria (grafite azulado calmo):
+        // fundo, vidro e degrau seguinte da mesma família;
+        // a cor viva mora nos ícones e no acento do gradiente
+        return new Palette(0xFF05070D, 0xFF111722, 0xFF1B2433,
+                0xFFA8B6C8, 0xFF1B2433, 0xFF111722);
     }
 
     // ---- contraste WCAG ------------------------------------------
@@ -141,28 +162,34 @@ final class UiPalette {
         return (hi + 0.05f) / (lo + 0.05f);
     }
 
-    /** Tinta (quase branca ou quase preta) legível sobre bg. */
+    // tintas da escala: branco frio-azulado / azul-marinho
+    // profundo, nunca preto ou branco crus fora da família
+    static final int INK_ON_DARK = 0xFFF7F9FC;
+    static final int INK_ON_LIGHT = 0xFF10202E;
+
+    /** Tinta (clara ou escura da escala) legível sobre bg. */
     static int inkOn(int bg) {
-        return contrastRatio(0xFFFFFFFF, bg)
-                >= contrastRatio(0xFF0A0E14, bg)
-                ? 0xFFFFFFFF : 0xFF0A0E14;
+        return contrastRatio(INK_ON_DARK, bg)
+                >= contrastRatio(INK_ON_LIGHT, bg)
+                ? INK_ON_DARK : INK_ON_LIGHT;
     }
 
     /** Tinta legível sobre fundo E superfície (foto média pode
      *  pedir preto num e branco no outro: vence o pior caso). */
     static int inkOnBoth(int bg, int surface) {
-        float white = Math.min(contrastRatio(0xFFFFFFFF, bg),
-                contrastRatio(0xFFFFFFFF, surface));
-        float black = Math.min(contrastRatio(0xFF0A0E14, bg),
-                contrastRatio(0xFF0A0E14, surface));
-        return white >= black ? 0xFFFFFFFF : 0xFF0A0E14;
+        float white = Math.min(contrastRatio(INK_ON_DARK, bg),
+                contrastRatio(INK_ON_DARK, surface));
+        float black = Math.min(contrastRatio(INK_ON_LIGHT, bg),
+                contrastRatio(INK_ON_LIGHT, surface));
+        return white >= black ? INK_ON_DARK : INK_ON_LIGHT;
     }
 
     /** Afasta uma cor da tinta (escurece p/ tinta branca,
      *  clareia p/ tinta preta) até contraste 4.5. */
     static int awayFromInk(int color, int ink) {
         if (contrastRatio(color, ink) >= 4.5f) return color;
-        int toward = ink == 0xFFFFFFFF ? 0xFF000000 : 0xFFFFFFFF;
+        int toward = relativeLuminance(ink) > 0.35f
+                ? 0xFF000000 : 0xFFFFFFFF;
         int out = color;
         for (int i = 1; i <= 40; i++) {
             out = blend(color, toward, i / 40f);

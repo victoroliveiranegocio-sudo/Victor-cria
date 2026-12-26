@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 3.48.2
+- Bases monocromáticas: cada UI é uma escala da própria
+  cor (branco frio com fundo mais aberto e botões num
+  branco menos aberto; preto AMOLED em preto/cinza neutro;
+  Estilo A em escala escura própria). O gradiente do tema
+  não inunda mais o app de roxo: entra só como acento e
+  glow contido, sem recolorir fundo, cartões ou botões.
+- Imagem de fundo: selecionar uma imagem e o app inteiro
+  baseia as cores nela, tudo ambientado — escala
+  monocromática derivada da imagem (fundo, superfícies/
+  botões menos abertos, bordas, textos, vidro tingido),
+  com tinta adaptativa para legibilidade. Sem imagem, cai
+  no Estilo A e a loja orienta.
+- Prévias da loja mostram a base real de cada UI.
+
 ## 3.48.1
 - Cabeçalho com gradiente de transparência real em todo o
   app: a faixa desfocada atrás do título não é mais opaca

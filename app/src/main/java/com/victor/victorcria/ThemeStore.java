@@ -284,15 +284,19 @@ final class ThemeStore {
                 "Quatro UIs. Tocar aplica na hora no app inteiro.",
                 12.5f, Ui.TEXT_DIM, false));
         String[] descs = {
-            "Centro escuro calmo, brilho vivo topo/base, vidro fosco",
-            "Branco frio, vidro claro, texto escuro",
-            "Preto puro, superfícies neutras, acento contido",
+            "Escala escura própria, vidro fosco, glow contido",
+            "Branco frio monocromático, botões menos abertos",
+            "Preto puro, escala de cinza neutro",
             host.themePhotoActive
-                    ? "Cores derivadas da sua imagem de fundo"
+                    ? "App inteiro ambientado na sua imagem de fundo"
                     : "Escolha uma imagem em Fundo da tela p/ ativar"};
         for (int i = 0; i < 4; i++) {
             final int mode = i;
-            UiPalette.Palette pal = UiPalette.palette(mode, null,
+            // prévia da base real: na Imagem, escala derivada
+            // da imagem selecionada (ambientada nela)
+            UiPalette.Palette pal = UiPalette.palette(mode,
+                    mode == UiPalette.UI_IMAGEM_FUNDO
+                            ? savedDerivedColors(host) : null,
                     Appearance.victorGradient);
             box.addView(previewCard(host,
                     (Appearance.uiMode == i ? "✓ " : "") + UI_NAMES[i],
@@ -310,8 +314,8 @@ final class ThemeStore {
         }
         box.addView(sectionTitle(host, "Temas do Victor"));
         box.addView(host.text(
-                "Gradientes seus sobre a UI ativa: brilho, destaques "
-                        + "e glow dos ícones. Tocar aplica na hora.",
+                "Gradientes seus como acento e glow contido sobre "
+                        + "a base monocromática. Tocar aplica na hora.",
                 12.5f, Ui.TEXT_DIM, false));
         for (int i = 0; i < VictorGradients.count(); i++) {
             final int index = i;
@@ -331,7 +335,32 @@ final class ThemeStore {
         }
     }
 
-    /** Cartão de prévia de UI: fundo da paleta + vidro + acento. */
+    /** Cores derivadas salvas da imagem de fundo, p/ prévia
+     *  ambientada de verdade; null sem imagem (cai Estilo A). */
+    private static int[] savedDerivedColors(MainActivity host) {
+        if (!host.themePhotoActive) return null;
+        android.content.SharedPreferences prefs = host
+                .getSharedPreferences("victorcria",
+                        android.content.Context.MODE_PRIVATE);
+        try {
+            String bg = prefs.getString("theme_bg", null);
+            String surface = prefs.getString("theme_surface", null);
+            String accent = prefs.getString("theme_accent", null);
+            if (bg == null || surface == null || accent == null) {
+                return null;
+            }
+            return new int[]{
+                    android.graphics.Color.parseColor(bg),
+                    android.graphics.Color.parseColor(surface),
+                    android.graphics.Color.parseColor(accent)};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Cartão de prévia de UI: escala monocromática real da
+     *  base (fundo, superfície, degrau), sem tinta do
+     *  gradiente; acento só na borda do selecionado. */
     private static View previewCard(MainActivity host, String title,
             String desc, UiPalette.Palette pal, boolean selected,
             View.OnClickListener click) {
@@ -343,10 +372,12 @@ final class ThemeStore {
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable
                                 .Orientation.TOP_BOTTOM,
-                        new int[]{pal.glowA, pal.bg, pal.bg, pal.glowB});
+                        new int[]{pal.bg, pal.surface,
+                                pal.surfaceAlt, pal.bg});
         bg.setCornerRadius(host.dp(Design.CARD_LARGE_DP));
         bg.setStroke(host.dp(1), ColorUtil.withAlpha(
-                selected ? pal.accent : 0xFFFFFFFF, selected ? 220 : 110));
+                selected ? pal.accent : pal.border,
+                selected ? 220 : 160));
         card.setBackground(bg);
         card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
         TextView t = host.text(title, 17.0f, pal.text, true);
@@ -358,14 +389,15 @@ final class ThemeStore {
         LinearLayout chips = new LinearLayout(host);
         chips.setOrientation(0);
         chips.setPadding(0, host.dp(10), 0, 0);
-        for (int c : new int[]{pal.surface, pal.surfaceAlt, pal.accent}) {
+        for (int c : new int[]{pal.surface, pal.surfaceAlt,
+                pal.border}) {
             View chip = new View(host);
             android.graphics.drawable.GradientDrawable cg =
                     new android.graphics.drawable.GradientDrawable();
             cg.setColor(ColorUtil.withAlpha(c, 225));
             cg.setCornerRadius(host.dp(14));
             cg.setStroke(host.dp(1),
-                    ColorUtil.withAlpha(0xFFFFFFFF, 110));
+                    ColorUtil.withAlpha(pal.border, 160));
             chip.setBackground(cg);
             LinearLayout.LayoutParams lp =
                     new LinearLayout.LayoutParams(host.dp(52), host.dp(32));

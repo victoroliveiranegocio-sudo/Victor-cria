@@ -1447,6 +1447,16 @@ must "backup chaves antigas ignoradas" "glass_mode" BackupUtil.java
 check "sem showSocialMenu morto" "showSocialMenu" SocialBrowser.java
 check "sem relogio splash opcao" "splashClock" Appearance.java
 if grep -q "UiPaletteTest" tools/testar.sh; then echo "ok: teste contraste 4 UIs ligado"; else echo "FALHOU: UiPaletteTest fora do testar.sh"; FAIL=1; fi
+# bases monocromaticas 3.48.2: gradiente so acento/glow,
+# imagem de fundo nao tinge a interface
+must "bases monocromaticas paleta" "Bases monocromáticas" UiPalette.java
+check "gradiente nao vira fundo" "g.center : base.bg" UiPalette.java
+check "gradiente nao tinge superficie" "0.65f" UiPalette.java
+must "imagem ambienta app inteiro" "app INTEIRO nela" UiPalette.java
+must "loja previa base real" "escala monocromática real" ThemeStore.java
+must "ajuda imagem ambientada" "tudo ambientado" TabsController.java
+must "loja imagem ambientada" "ambientado na sua imagem" ThemeStore.java
+must "glow contido vidro" "glow CONTIDO" GlassDrawable.java
 # meta-trava: nada pode ficar depois do exit final (codigo morto)
 if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
 exit $FAIL
