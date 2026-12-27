@@ -445,12 +445,12 @@ final class SplashScreen {
             }
             if (store.hasProfileCover()) {
                 Bitmap bmp = ImageUtil.decodeSampled(
-                        store.profileCoverFile(), 900);
+                        store.profileCoverFile(), 2560);
                 if (bmp != null) return bmp;
             }
             if (store.hasProfilePhoto()) {
                 Bitmap bmp = ImageUtil.decodeSampled(
-                        store.profilePhotoFile(), 720);
+                        store.profilePhotoFile(), 768);
                 if (bmp != null) return bmp;
             }
             if (host.themePhotoDisplay != null
@@ -458,7 +458,7 @@ final class SplashScreen {
                 return host.themePhotoDisplay;
             }
             if (store.hasThemePhoto()) {
-                return ImageUtil.decodeSampled(store.themePhotoFile(), 720);
+                return ImageUtil.decodeSampled(store.themePhotoFile(), 2560);
             }
         } catch (Exception ignored) { }
         return null;

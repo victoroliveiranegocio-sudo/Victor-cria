@@ -16,34 +16,41 @@ import java.util.Locale;
 final class ProfileViews {
     private ProfileViews() { }
 
+    /** Foto de perfil hi-res (padrao DRAWING V, 768px sem
+     *  teto de miniatura): cache entra pronta sem piscar;
+     *  fora dele decodifica fora da UI e a inicial segura o
+     *  lugar ate chegar. */
+    static final int PROFILE_MAX = 768;
+
     static void loadPhotoInto(MainActivity host, final ImageView imageView, final TextView textView) {
         if (!host.store.hasProfilePhoto()) {
             imageView.setImageBitmap(null);
-            if (textView != null) {
-                textView.setVisibility(0);
-                return;
-            }
-            return;
-        }
-        final File profilePhotoFile = host.store.profilePhotoFile();
-        String str = "profile:" + profilePhotoFile.lastModified() + ":" + profilePhotoFile.length();
-        imageView.setTag(str);
-        Bitmap bitmap = host.thumbCache.get(str);
-        if (bitmap == null) {
-            // avatar é pequeno: decodifica na hora em 256px em vez de
-            // esperar atrás da fila de miniaturas da grade (era por
-            // isso que a foto só aparecia bem depois de abrir o app)
-            bitmap = ImageUtil.decodeSampled(profilePhotoFile, 256);
-            if (bitmap != null) host.thumbCache.put(str, bitmap);
-        }
-        if (bitmap == null) {
             if (textView != null) textView.setVisibility(0);
             return;
         }
-        imageView.setImageBitmap(bitmap);
-        if (textView != null) {
-            textView.setVisibility(8);
+        final File profilePhotoFile = host.store.profilePhotoFile();
+        String str = "profile-hi:" + profilePhotoFile.lastModified() + ":" + profilePhotoFile.length();
+        imageView.setTag(str);
+        Bitmap bitmap = host.thumbCache.get(str);
+        if (bitmap != null && !bitmap.isRecycled()) {
+            imageView.setImageBitmap(bitmap);
+            if (textView != null) textView.setVisibility(8);
+            return;
         }
+        host.thumbPool.execute(() -> {
+            Bitmap bmp = ImageUtil.decodeSampled(
+                    profilePhotoFile, PROFILE_MAX);
+            if (bmp == null) return;
+            host.thumbCache.put(str, bmp);
+            host.runOnUiThread(() -> {
+                if (str.equals(imageView.getTag())) {
+                    imageView.setImageBitmap(bmp);
+                    if (textView != null) {
+                        textView.setVisibility(8);
+                    }
+                }
+            });
+        });
     }
 
     static EditText input(MainActivity host, String str, String str2) {

@@ -872,6 +872,8 @@ public class BackupUtil {
                     || key.equals("splash_clock")
                     || key.equals("ready_theme_grading")) return "i";
             if (key.equals("icones_mono_v3512")) return "b";
+            if (key.equals("modo_escuro")) return "b";
+            if (key.equals("janela_desfoque")) return "i";
             if (key.equals("font_installed_id")
                     || key.equals("preset_installed_id")
                     || key.equals("icon_pack_installed_id")) return "s";

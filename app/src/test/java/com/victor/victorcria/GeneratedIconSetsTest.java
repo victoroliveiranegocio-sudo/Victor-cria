@@ -96,16 +96,16 @@ public final class GeneratedIconSetsTest {
                 StandardCharsets.UTF_8);
         check(icons.contains("ArtisticIconSets.MONO"),
                 "padrao em Canvas monocromatico branco/preto");
-        check(packs.contains("useGeneratedPack"),
-                "gerado so entra se ele escolher o pacote");
+        check(!packs.contains("useGeneratedPack(packId)"),
+                "gerado suave/neon fora do desenho (caminho unico)");
         String store = new String(Files.readAllBytes(new File(root,
                 src + "ThemeStore.java").toPath()),
                 StandardCharsets.UTF_8);
         check(store.contains(
                 "\"VICTOR CRIA (monocromático branco/preto)\""),
                 "loja mostra o padrao monocromatico");
-        check(store.contains("Pacote só vale se você escolher"),
-                "loja diz que pacote so com escolha dele");
+        check(!store.contains("Suave/Neon gerado"),
+                "loja sem pacote gerado suave/neon");
 
         System.out.println("GeneratedIconSetsTest ok ("
                 + checks + " checks)");

@@ -13,7 +13,7 @@ public final class MenuChromePolicyTest {
                 == MenuChromePolicy.DOTS_IMAGE, "com imagem: imagem");
         // tamanho da janela 2x2 e so do Design (retrato
         // marcado e paisagem que cabe nas 2 fileiras)
-        ok(Design.windowHeightDp(393, 873) == 562
+        ok(Design.windowHeightDp(393, 873) == 559
                 && Design.windowHeightDp(873, 393) == 362,
                 "janela retrato/paisagem fonte unica");
         ok(MenuChromePolicy.telegramBarVisible(false, false,

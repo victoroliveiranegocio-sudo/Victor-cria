@@ -53,8 +53,7 @@ final class GlassNavBar {
                 && host.contentFrame.getPaddingBottom() != pad) {
             host.contentFrame.setPadding(0, 0, 0, pad);
         }
-        String sig = Appearance.themeSource + "|" + Appearance.uiMode
-                + "|" + Appearance.victorGradient + "|" + Ui.BG
+        String sig = Appearance.darkMode + "|" + Ui.BG
                 + "|" + Ui.SURFACE + "|" + Ui.SURFACE_ALT
                 + "|" + Ui.ACCENT + "|" + Ui.TEXT
                 + "|" + Appearance.font
@@ -144,27 +143,22 @@ final class GlassNavBar {
 
     private static android.graphics.drawable.Drawable
             barBackground(MainActivity host) {
-        boolean claro = Appearance.themeSource
-                == UiPalette.SOURCE_BASE
-                && Appearance.uiMode == UiPalette.UI_BRANCO_FRIO;
-        if (claro) {
-            // pilula de vidro com degrade pastel (ref-16)
+        // rodape no caminho unico: vidro da identidade/foto
+        // ativa (claro pastel rosa/azul, escuro roxo profundo,
+        // foto propria tinge pela superficie derivada dela),
+        // icones mono preto/branco sem tile nem neon
+        if (Ui.LIGHT) {
             android.graphics.drawable.GradientDrawable g =
                     new android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable
                                     .Orientation.LEFT_RIGHT,
-                            new int[]{0xD69BE7F2, 0xD6B9C8FF,
-                                    0xD6FFC7E3});
+                            new int[]{0xD6F6D9EE, 0xD6E3DCFF,
+                                    0xD6D9E8FF});
             g.setCornerRadius(host.dp(34));
             return g;
         }
-        boolean amoled = Appearance.themeSource
-                == UiPalette.SOURCE_BASE
-                && Appearance.uiMode == UiPalette.UI_PRETO_AMOLED;
-        // AMOLED: preto puro, icones neon soltos, sem tile/borda
         return new GlassDrawable(GlassDrawable.CARD,
-                host.dp(34), amoled ? 0xFF000000 : Ui.SURFACE,
-                amoled ? 235 : 225, false);
+                host.dp(34), Ui.SURFACE, 225, false);
     }
 
     private static View item(MainActivity host, String label,

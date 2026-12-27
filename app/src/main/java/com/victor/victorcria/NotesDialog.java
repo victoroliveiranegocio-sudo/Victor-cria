@@ -74,8 +74,8 @@ final class NotesDialog {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(host.dp(16), host.dp(10), host.dp(16), host.dp(14));
-        // mesmo cartao fosco do tema dos dialogos
-        UiChrome.applyPopupCard(host, box);
+        // janela unica GlassPopup (fundo aplicado na posicao
+        // de abertura, abaixo); tinta do caminho unico
         LinearLayout header = new LinearLayout(host);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -105,12 +105,12 @@ final class NotesDialog {
         box.addView(actions);
         box.addView(UiChrome.text(host, "Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar sem salvar.", 11.0f, Ui.TEXT_DIM, false));
         UiChrome.recolorForPopupCard(box); // filhos ja montados
-        int width = (int) (host.getResources().getDisplayMetrics().widthPixels * 0.92f);
+        int width = GlassPopup.widthPx(host); // 88% padrao unico
         android.widget.PopupWindow popup = new android.widget.PopupWindow(
                 box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setOutsideTouchable(false);
         popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-        popup.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        popup.setElevation(host.dp(24)); // sombra 50% no cartao
         popup.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         close.setOnClickListener(v -> UiChrome.dismissPopupAnimated(host, popup, box, null));
         cancel.setOnClickListener(v -> UiChrome.dismissPopupAnimated(host, popup, box, null));
@@ -160,6 +160,9 @@ final class NotesDialog {
         popup.setOnDismissListener(() -> {
             if (host.notesPopup == popup) host.notesPopup = null;
         });
+        GlassPopup.applyCard(host, box, xOff, yOff, width,
+                host.dp(320));
+        UiChrome.recolorForPopupCard(box);
         popup.showAtLocation(host.contentFrame, android.view.Gravity.TOP | android.view.Gravity.START, xOff, yOff);
         host.notesPopup = popup;
         box.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);

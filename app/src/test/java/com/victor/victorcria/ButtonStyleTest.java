@@ -19,16 +19,14 @@ public final class ButtonStyleTest {
     }
 
     public static void main(String[] args) {
-        // três estilos, dois novos com ícone direto sem tile
-        eq("quatro estilos", 4, ButtonStyle.STYLE_NAMES.length);
-        ok("atual nao e direto",
+        // estilo unico do caminho unico, sem tile/neon
+        eq("um estilo", 1, ButtonStyle.STYLE_NAMES.length);
+        ok("sem icone direto/tile",
                 !ButtonStyle.directIcon(ButtonStyle.ATUAL));
-        ok("vidro claro icone direto",
-                ButtonStyle.directIcon(ButtonStyle.VIDRO_CLARO));
-        ok("neon icone direto",
-                ButtonStyle.directIcon(ButtonStyle.NEON_ESCURO));
-        eq("estilo clamp alto", ButtonStyle.PASTEL_CLARO,
+        eq("estilo clamp alto", ButtonStyle.ATUAL,
                 ButtonStyle.clampStyle(99));
+        eq("salvo antigo migra p/ unico", ButtonStyle.ATUAL,
+                ButtonStyle.migrateStyle(2));
         eq("estilo clamp baixo", ButtonStyle.ATUAL,
                 ButtonStyle.clampStyle(-3));
         // formas: raio cresce suave < quadrado < redondo = pilula
@@ -73,28 +71,15 @@ public final class ButtonStyleTest {
                 ButtonStyle.cellHeightDp(base, 100, 140) < base);
         ok("tamanho maior sobe altura",
                 ButtonStyle.cellHeightDp(base, 130, 100) > base);
-        // tinta por estilo
-        ok("vidro claro tinta escura",
-                ButtonStyle.darkInk(ButtonStyle.VIDRO_CLARO, false));
-        ok("neon tinta clara",
-                !ButtonStyle.darkInk(ButtonStyle.NEON_ESCURO, true));
-        ok("atual segue tema claro",
+        // tinta segue o modo: claro preto, escuro branco
+        ok("claro tinta preta",
                 ButtonStyle.darkInk(ButtonStyle.ATUAL, true));
-        ok("atual segue tema escuro",
+        ok("escuro tinta branca",
                 !ButtonStyle.darkInk(ButtonStyle.ATUAL, false));
-        // gráficos: altura/transparência/ícone
-        ok("pastel icone direto",
-                ButtonStyle.directIcon(ButtonStyle.PASTEL_CLARO));
-        ok("pastel tinta escura",
-                ButtonStyle.darkInk(ButtonStyle.PASTEL_CLARO, false));
-        eq("claro veste pastel", ButtonStyle.PASTEL_CLARO,
+        eq("claro estilo unico", ButtonStyle.ATUAL,
                 ButtonStyle.styleForBase(UiPalette.UI_BRANCO_FRIO));
-        eq("escuro veste vidro fosco sem neon", ButtonStyle.ATUAL,
+        eq("escuro estilo unico", ButtonStyle.ATUAL,
                 ButtonStyle.styleForBase(UiPalette.UI_ESTILO_A));
-        eq("amoled veste vidro fosco sem neon", ButtonStyle.ATUAL,
-                ButtonStyle.styleForBase(UiPalette.UI_PRETO_AMOLED));
-        eq("neon salvo migra p/ vidro fosco", ButtonStyle.ATUAL,
-                ButtonStyle.migrateStyle(ButtonStyle.NEON_ESCURO));
         eq("altura clamp", ButtonStyle.HEIGHT_MAX,
                 ButtonStyle.clampHeight(999));
         ok("altura maior sobe celula",

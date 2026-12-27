@@ -15,16 +15,12 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Loja interna: temas atuando separadamente, uma escolha
- * ativa por vez — Bases de interface, Temas do Victor e
- * Tema de imagem — com prévia ao vivo (aplicar direto, ✓
- * só na escolha ativa), fundo/IA, ícones, fonte, estilo
- * das pastas, transição de telas, estilos de botões e tamanho dos ícones.
- * Pastas/transição são dimensões próprias: vestem a
- * colorimetria da fonte de tema ativa, sem mesclar fontes.
- * Tudo grátis e dentro do app; fontes são as do sistema Android
- * mais fontes livres embutidas no APK (OFL 1.1, sem rede — ver
- * FONTES-LICENCAS.md).
+ * Loja interna no caminho unico de cor: identidade CLARO
+ * (pastel rosa/azul, textos pretos) ou ESCURO (roxo
+ * profundo, textos brancos), foto de fundo propria
+ * predominando com grading nascendo dela, fundo/IA, icones,
+ * fonte, pastas, transicao, tamanho de botoes/icones e
+ * desfoque das janelas flutuantes. Sem outra fonte de cor.
  */
 final class ThemeStore {
     private ThemeStore() { }
@@ -43,8 +39,7 @@ final class ThemeStore {
                 "Virar página", "Assentar suave", "Íris"},
     };
     static final String[] UI_NAMES = {
-        "Tema escuro", "Tema claro (branco frio)",
-        "Preto AMOLED", "Tema do usuário"};
+        "Tema escuro", "Tema claro"};
 
 
     // última posição da loja: voltar de janela de download ou
@@ -293,52 +288,77 @@ final class ThemeStore {
 
     /** Lista reduzida da loja: um botao por funcao, com o valor
      *  atual; tocar abre so aquela secao. */
-    /** Temas separados, uma escolha ativa por vez, sem
-     *  mesclar: Bases de interface, Temas do Victor (o
-     *  gradiente compõe o layout inteiro) e Tema de imagem
-     *  (a imagem ambienta tudo). Tocar aplica na hora, ✓ só
-     *  na escolha ativa. */
+    /** Caminho unico: claro/escuro dele + foto propria
+     *  predominando. Tocar aplica na hora, ✓ so na ativa. */
     private static void buildUiMode(MainActivity host,
             LinearLayout box, Runnable refresh) {
         Runnable apply = () -> {
             host.applySavedTheme();
+            ThemePhotoController.applyThemePhotoBackground(host);
             host.refreshFloatingThemeSurfaces();
             host.render();
             refresh.run();
         };
-        box.addView(sectionTitle(host, "Bases de interface"));
+        box.addView(sectionTitle(host, "Tema"));
         box.addView(host.text(
-                "Cada base na escala monocromática dela. "
-                        + "Tocar aplica na hora no app inteiro.",
+                "A imagem de fundo manda: sem foto própria, o "
+                        + "fundo é a imagem do tema; com foto "
+                        + "própria, ela predomina e as cores "
+                        + "nascem dela. Trocar o tema não perde "
+                        + "a foto.",
                 12.5f, Ui.TEXT_DIM, false));
-        String[] descs = {
-            "Fundo escuro profundo, luz neon laranja, "
-                    + "rosa, roxo, azul e turquesa; "
-                    + "botões neon acesos",
-            "Céu azul-gelo, sol lilás, rosa-pêssego e "
-                    + "laranja suave, neve rosada; "
-                    + "botões gelatina pastel",
-            "Preto puro, linhas neon magenta, ciano e "
-                    + "laranja; botões neon acesos"};
-        for (int i = 0; i < 3; i++) {
-            final int mode = i;
-            boolean selected = Appearance.themeSource
-                    == UiPalette.SOURCE_BASE
-                    && Appearance.uiMode == i;
-            UiPalette.Palette pal = UiPalette.palette(mode, null);
-            box.addView(previewCard(host,
-                    (selected ? "✓ " : "") + UI_NAMES[i],
-                    descs[i], pal, selected, v -> {
-                        Appearance.setBaseUi(host, mode);
-                        apply.run();
-                    }));
-        }
-        box.addView(sectionTitle(host,
-                "Fundos extras do tema claro"));
+        // CLARO pastel/preto e ESCURO roxo/branco: so estas
+        // duas identidades, sem base/gradiente/neon por cima
+        box.addView(previewCard(host,
+                (!Appearance.darkMode ? "✓ " : "")
+                        + "Tema claro",
+                "Fundo rosa/azul pastel, textos e ícones pretos",
+                UiPalette.identityPalette(false),
+                !Appearance.darkMode, v -> {
+                    Appearance.setDarkMode(host, false);
+                    apply.run();
+                }));
+        box.addView(previewCard(host,
+                (Appearance.darkMode ? "✓ " : "")
+                        + "Tema escuro",
+                "Fundo roxo profundo, textos e ícones brancos",
+                UiPalette.identityPalette(true),
+                Appearance.darkMode, v -> {
+                    Appearance.setDarkMode(host, true);
+                    apply.run();
+                }));
+        box.addView(sectionTitle(host, "Foto de fundo própria"));
         box.addView(host.text(
-                "Duas imagens instaladas para o tema claro. "
-                        + "Tocar aplica; ajuste a intensidade "
-                        + "do blur logo abaixo.",
+                host.themePhotoActive
+                        ? "Sua foto está predominando e o app "
+                                + "inteiro está ambientado nela. "
+                                + "Remover volta ao fundo do tema."
+                        : "Escolha uma imagem: ela vira o fundo "
+                                + "predominante e as cores do app "
+                                + "nascem dela.",
+                12.5f, Ui.TEXT_DIM, false));
+        Button galleryTheme = host.bigButton(
+                "🖼️  Escolher foto de fundo da galeria", false);
+        galleryTheme.setOnClickListener(v ->
+                ThemePhotoController.pickBackgroundImage(host));
+        box.addView(galleryTheme);
+        if (host.themePhotoActive) {
+            Button removePhoto = host.bigButton(
+                    "Remover foto (volta ao fundo do tema)",
+                    false);
+            removePhoto.setOnClickListener(v -> {
+                ThemePhotoController.removePhotoTheme(host);
+                refresh.run();
+            });
+            box.addView(removePhoto);
+        }
+        addBlurBar(host, box);
+        addOpacityBar(host, box);
+        box.addView(sectionTitle(host,
+                "Fundos extras pastel"));
+        box.addView(host.text(
+                "Duas imagens embutidas como foto de fundo "
+                        + "própria. Tocar aplica.",
                 12.5f, Ui.TEXT_DIM, false));
         for (int i = 0; i < LightBackgrounds.count(); i++) {
             final int index = i;
@@ -353,7 +373,7 @@ final class ThemeStore {
                                         host.getResources(),
                                         preview);
                 bgBtn.setBackground(bd);
-                bgBtn.setTextColor(0xFF10202E);
+                bgBtn.setTextColor(0xFF000000);
             }
             LinearLayout.LayoutParams bgLp =
                     new LinearLayout.LayoutParams(-1,
@@ -365,63 +385,29 @@ final class ThemeStore {
                             refresh));
             box.addView(bgBtn);
         }
-        addBlurBar(host, box);
-        box.addView(sectionTitle(host, "Temas do Victor"));
+        // janelas flutuantes: desfoque real so dentro delas
+        box.addView(sectionTitle(host, "Janelas flutuantes"));
         box.addView(host.text(
-                "Seus gradientes compondo o layout inteiro na "
-                        + "colorimetria deles. Tocar aplica na hora.",
+                "Desfoque real do fundo atrás de cada janela "
+                        + "flutuante do app, só dentro dela, com "
+                        + "sombra desfocada a 50% atrás. Atrás da "
+                        + "janela a tela fica nítida. Vale para "
+                        + "todas as janelas.",
                 12.5f, Ui.TEXT_DIM, false));
-        for (int i = 0; i < VictorGradients.count(); i++) {
-            final int index = i;
-            VictorGradients.Gradient g = VictorGradients.get(i);
-            boolean selected = Appearance.themeSource
-                    == UiPalette.SOURCE_VICTOR
-                    && Appearance.victorGradient == i;
-            UiPalette.Palette pal = UiPalette.gradientPalette(i);
-            box.addView(gradientCard(host,
-                    (selected ? "✓ " : "") + g.name,
-                    g, pal, selected, v -> {
-                        Appearance.setVictorTheme(host, index);
-                        apply.run();
-                    }));
-        }
-        box.addView(sectionTitle(host, "Tema do usuário"));
-        box.addView(host.text(
-                "O papel de fundo que você selecionar vira "
-                        + "o tema: o app baseia as cores dele "
-                        + "nas cores do wallpaper, tudo "
-                        + "ambientado. Galeria, Geração por IA, "
-                        + "pré-instaladas, internet ou pastas.",
-                12.5f, Ui.TEXT_DIM, false));
-        boolean imageSelected = Appearance.themeSource
-                == UiPalette.SOURCE_IMAGE;
-        UiPalette.Palette imagePal = UiPalette.palette(
-                UiPalette.UI_IMAGEM_FUNDO, savedDerivedColors(host));
-        box.addView(previewCard(host,
-                (imageSelected ? "✓ " : "") + "Tema do usuário",
-                host.themePhotoActive
-                        ? "App inteiro ambientado no seu wallpaper"
-                        : "Escolha um wallpaper em Fundo da tela "
-                                + "ou Geração por IA p/ ativar",
-                imagePal, imageSelected, v -> {
-                    Appearance.setImageTheme(host);
-                    ThemePhotoController
-                            .ensureDerivedColors(host, refresh);
-                    apply.run();
-                }));
-        // tema a partir de imagem da galeria, junto da troca
-        Button galleryTheme = host.bigButton(
-                "🖼️  Tema a partir de imagem da galeria", false);
-        galleryTheme.setOnClickListener(v ->
-                ThemePhotoController.pickBackgroundImage(host));
-        box.addView(galleryTheme);
-        box.addView(host.text(
-                "As cores vêm da foto; a foto não vira fundo "
-                        + "das janelas. Desfoque e opacidade "
-                        + "dela de 0 a 100% abaixo.",
-                12.5f, Ui.TEXT_DIM, false));
-        addBlurBar(host, box);
-        addOpacityBar(host, box);
+        addPopupBlurBar(host, box);
+        Button testWindow = host.bigButton(
+                "Testar janela", false);
+        testWindow.setOnClickListener(v ->
+                host.themedDialog()
+                        .setTitle("Janela de teste")
+                        .setMessage("O fundo atrás desta janela "
+                                + "está desfocado em "
+                                + Appearance.popupBlur
+                                + "%, só dentro dela, com sombra "
+                                + "desfocada a 50% atrás.")
+                        .setPositiveButton("Fechar", null)
+                        .show());
+        box.addView(testWindow);
         // borda circular da foto de perfil: ate 40 cores
         box.addView(sectionTitle(host,
                 "Borda da foto de perfil"));
@@ -477,6 +463,58 @@ final class ThemeStore {
             }
             box.addView(row);
         }
+    }
+
+    /** Regulador do desfoque das janelas (0-100%, padrao
+     *  70%): soltar salva; testar janela mostra na hora. */
+    private static void addPopupBlurBar(MainActivity host,
+            LinearLayout box) {
+        final TextView label = host.text(
+                "Intensidade do desfoque: "
+                        + Appearance.popupBlur + "%",
+                14.0f, Ui.TEXT, true);
+        label.setPadding(0, host.dp(14), 0, host.dp(2));
+        box.addView(label);
+        android.widget.SeekBar bar =
+                new android.widget.SeekBar(host);
+        bar.setMax(100);
+        bar.setProgress(Appearance.popupBlur);
+        bar.setContentDescription(
+                "Intensidade do desfoque das janelas");
+        bar.setOnSeekBarChangeListener(
+                new android.widget.SeekBar
+                        .OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(
+                    android.widget.SeekBar sb, int prog,
+                    boolean user) {
+                label.setText("Intensidade do desfoque: "
+                        + prog + "%");
+                if (user) {
+                    Appearance.popupBlur =
+                            Appearance.clampPopupBlur(prog);
+                }
+            }
+            @Override public void onStartTrackingTouch(
+                    android.widget.SeekBar sb) { }
+            @Override public void onStopTrackingTouch(
+                    android.widget.SeekBar sb) {
+                Appearance.setPopupBlur(host,
+                        sb.getProgress());
+            }
+        });
+        box.addView(bar);
+        box.addView(host.text(
+                "Esquerda: sem desfoque • Direita: desfoque "
+                        + "máximo (padrão 70%)",
+                12.5f, Ui.TEXT_DIM, false));
+        Button resetBlur = host.chip(
+                "Voltar ao padrão (70%)", false);
+        resetBlur.setOnClickListener(v -> {
+            Appearance.setPopupBlur(host, 70);
+            bar.setProgress(70);
+            label.setText("Intensidade do desfoque: 70%");
+        });
+        box.addView(resetBlur);
     }
 
     /** Opacidade da foto do tema do usuario, 0 a 100%. */
@@ -597,54 +635,16 @@ final class ThemeStore {
         return card;
     }
 
-    /** Cartão de prévia de gradiente do Victor: topo vivo →
-     *  centro calmo → base viva, nome e ✓ no ativo. */
-    private static View gradientCard(MainActivity host, String title,
-            VictorGradients.Gradient g, UiPalette.Palette pal,
-            boolean selected, View.OnClickListener click) {
-        LinearLayout card = new LinearLayout(host);
-        card.setOrientation(1);
-        card.setPadding(host.dp(16), host.dp(14),
-                host.dp(16), host.dp(14));
-        android.graphics.drawable.GradientDrawable bg =
-                new android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable
-                                .Orientation.TOP_BOTTOM,
-                        new int[]{g.topA, g.topB, g.center,
-                                g.baseA, g.baseB});
-        bg.setCornerRadius(host.dp(Design.CARD_LARGE_DP));
-        bg.setStroke(host.dp(1), ColorUtil.withAlpha(
-                selected ? 0xFFFFFFFF : 0xFFFFFFFF,
-                selected ? 230 : 110));
-        card.setBackground(bg);
-        card.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
-        // nome sobre o centro calmo: tinta compensada da paleta
-        TextView t = host.text(title, 17.0f, 0xFFFFFFFF, true);
-        t.setTextColor(UiPalette.inkOn(g.center));
-        t.setPadding(0, host.dp(18), 0, host.dp(18));
-        card.addView(t);
-        card.setClickable(true);
-        card.setOnClickListener(click);
-        LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = host.dp(10);
-        card.setLayoutParams(lp);
-        return card;
-    }
-
     private static void buildSectionList(MainActivity host, LinearLayout box,
                                          Runnable refresh, Runnable dismissDialog) {
         box.addView(host.text("Loja de temas", 24.0f, Ui.TEXT, true));
         box.addView(host.text("Toque numa função. Vale na hora.",
                 12.5f, Ui.TEXT_DIM, false));
-        addSectionButton(host, box, refresh, "🎨 Temas",
-                Appearance.themeSource == UiPalette.SOURCE_VICTOR
-                        ? VictorGradients.get(
-                                Appearance.victorGradient).name
-                        : Appearance.themeSource
-                                == UiPalette.SOURCE_IMAGE
-                                ? "Tema do usuário"
-                                : UI_NAMES[Appearance.uiMode],
+        addSectionButton(host, box, refresh, "🎨 Tema",
+                host.themePhotoActive
+                        ? "foto própria predominando"
+                        : Appearance.darkMode
+                                ? "Tema escuro" : "Tema claro",
                 "ui");
         addSectionButton(host, box, refresh, "🖼️ Fundo da tela",
                 host.themePhotoActive ? "imagem em uso" : "sem imagem",
@@ -677,10 +677,9 @@ final class ThemeStore {
                     "dim-" + d);
         }
         addSectionButton(host, box, refresh,
-                "🔘 Estilos de botões",
-                ButtonStyle.STYLE_NAMES[Appearance.buttonStyle]
-                        + " · " + ButtonStyle.SHAPE_NAMES[
-                                Appearance.buttonShape],
+                "🔘 Tamanho dos botões",
+                ButtonStyle.SHAPE_NAMES[
+                        Appearance.buttonShape],
                 "botoes");
         addSectionButton(host, box, refresh,
                 "🎚️ Tamanho dos ícones",
@@ -726,7 +725,7 @@ final class ThemeStore {
 
 
     /** Estilos de botões (2026-12-26): ícone direto no
-     *  botão, sem tile — Atual, Vidro claro, Neon escuro e
+     *  botão, sem tile — estilo unico do caminho unico e
      *  Pastel do tema claro. GRÁFICO de exemplos na parte
      *  SUPERIOR respondendo em tempo real, sem atraso e
      *  sem animação: cada movimento dos controles de
@@ -737,7 +736,7 @@ final class ThemeStore {
     private static void buildButtonStyles(MainActivity host,
             LinearLayout box, Runnable refresh) {
         Appearance.load(host);
-        box.addView(sectionTitle(host, "🔘 Estilos de botões"));
+        box.addView(sectionTitle(host, "🔘 Tamanho dos botões"));
         box.addView(host.text(
                 "Ícone direto no botão, sem tile atrás. "
                         + "O gráfico abaixo responde na hora; "
@@ -814,28 +813,6 @@ final class ThemeStore {
         };
         updatePreview.run();
 
-        box.addView(host.text("Estilo", 14.0f, Ui.TEXT, true));
-        for (int i = 0; i < ButtonStyle.STYLE_NAMES.length; i++) {
-            if (i == ButtonStyle.NEON_ESCURO) continue; // sem neon
-            final int value = i;
-            boolean selected = Appearance.buttonStyle == i;
-            Button chip = host.chip((selected ? "✓ " : "")
-                    + ButtonStyle.STYLE_NAMES[i], selected);
-            chip.setGravity(android.view.Gravity.START
-                    | android.view.Gravity.CENTER_VERTICAL);
-            chip.setPadding(host.dp(Design.PAGE_PAD_DP),
-                    host.dp(10), host.dp(Design.PAGE_PAD_DP),
-                    host.dp(10));
-            LinearLayout.LayoutParams lp =
-                    new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = host.dp(8);
-            chip.setLayoutParams(lp);
-            chip.setOnClickListener(v -> {
-                Appearance.setButtonStyle(host, value);
-                apply.run();
-            });
-            box.addView(chip);
-        }
         box.addView(host.text("Forma", 14.0f, Ui.TEXT, true));
         for (int i = 0; i < ButtonStyle.SHAPE_NAMES.length; i++) {
             final int value = i;
@@ -1391,32 +1368,10 @@ final class ThemeStore {
         });
         box.addView(drawn);
         box.addView(host.text("Padrão monocromático: branco no "
-                + "escuro/AMOLED, preto no claro, sem neon. "
-                + "Pacote só vale se você escolher abaixo.",
+                + "escuro, preto no claro, sem neon nem tile. "
+                + "Pacote cartoon/instalado só vale se você "
+                + "escolher abaixo e continua distinto.",
                 12.0f, Ui.TEXT_DIM, false));
-        boolean generatedSelected = MonoIconPolicy
-                .useGeneratedPack(Appearance.installedIconPackId);
-        Button generated = host.chip(
-                "Suave/Neon gerado (pacote opcional)",
-                generatedSelected);
-        UiChrome.textRowStyle(generated, generatedSelected);
-        generated.setGravity(android.view.Gravity.START
-                | android.view.Gravity.CENTER_VERTICAL);
-        generated.setPadding(host.dp(Design.PAGE_PAD_DP),
-                host.dp(10), host.dp(Design.PAGE_PAD_DP),
-                host.dp(10));
-        LinearLayout.LayoutParams generatedLp =
-                new LinearLayout.LayoutParams(-1, -2);
-        generatedLp.topMargin = host.dp(6);
-        generated.setLayoutParams(generatedLp);
-        generated.setOnClickListener(v -> {
-            if (generatedSelected) return;
-            InstalledIconPacks.applyGeneratedPack(host);
-            host.render();
-            host.toast("Pacote gerado aplicado (o tema continua o mesmo).");
-            refresh.run();
-        });
-        box.addView(generated);
         for (InstalledIconPacks.InstalledPack pack
                 : InstalledIconPacks.packs(host)) {
             boolean selected = pack.id.equals(Appearance.installedIconPackId);

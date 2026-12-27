@@ -28,9 +28,6 @@ final class GlassDrawable extends Drawable {
     static final int SHEET = 2;  // folha: cantos de cima generosos
     static final int SCREEN = 3; // fundo: glow topo/base, centro calmo
     static final int PURE_SHEET = 4; // caixa de menus: pura, sem sombreado por baixo
-    static final int BUTTON_GLASS_LIGHT = 6; // botão vidro claro (bolha, ref-06)
-    static final int BUTTON_FROSTED = 7;        // vidro fosco escuro/AMOLED (ref-21), sem neon
-    static final int BUTTON_PASTEL = 8;      // gelatina pastel tema claro (ref-09)
 
     private final int mode;
     private final float radiusPx;
@@ -141,10 +138,6 @@ final class GlassDrawable extends Drawable {
             case PURE_SHEET:
                         case SCREEN:
                 return 0f;
-            case BUTTON_GLASS_LIGHT:
-            case BUTTON_FROSTED:
-            case BUTTON_PASTEL:
-                return Math.max(2f, Math.min(w, h) * 0.045f);
             case SHEET:
                 return Math.max(3f, Math.min(w, h) * 0.035f);
             default:
@@ -227,7 +220,10 @@ final class GlassDrawable extends Drawable {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(ColorUtil.withAlpha(Ui.BG, alphaScale));
             canvas.drawRect(0, 0, w, h, paint);
-            float glowAlpha = Ui.LIGHT ? 0.55f : 0.30f;
+            // com imagem predominante atras (alfa baixo), o
+            // glow acompanha o veu e nao cobre a imagem
+            float glowAlpha = (Ui.LIGHT ? 0.55f : 0.30f)
+                    * Math.min(1f, alphaScale / 120f);
             paint.setShader(new RadialGradient(w * 0.18f, -h * 0.08f,
                     Math.max(w, h) * 0.75f,
                     new int[]{ColorUtil.withAlpha(Ui.GLOW_A,
@@ -243,11 +239,6 @@ final class GlassDrawable extends Drawable {
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, paint);
             paint.setShader(null);
-            return;
-        }
-        if (mode == BUTTON_GLASS_LIGHT || mode == BUTTON_FROSTED
-                || mode == BUTTON_PASTEL) {
-            drawButtonStyle(canvas, w, h, r);
             return;
         }
         // tile reserva respiro em volta p/ sombra difusa e
@@ -333,95 +324,6 @@ final class GlassDrawable extends Drawable {
                 Design.glassBorderAlpha(Ui.LIGHT)
                         + (selected ? 60 : 0)));
         canvas.drawPath(shape, paint);
-    }
-
-    /** Botão das referências do Victor (ref-06/ref-07): ícone
-     *  direto no botão, sem tile. Vidro claro = bolha
-     *  transparente com brilho no topo e glow suave da cor do
-     *  ícone por baixo; neon escuro = vidro escuro com o
-     *  brilho da cor vazando pela base. O glow mora DENTRO do
-     *  botão (não é sombreado sob a caixa de menus, que segue
-     *  pura). A tinta do corpo conversa com a fonte ativa por
-     *  uma pitada da superfície dela, sem mesclar fontes. */
-    private void drawButtonStyle(Canvas canvas, int w, int h, float r) {
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        boolean pastel = mode == BUTTON_PASTEL;
-        boolean light = mode == BUTTON_GLASS_LIGHT || pastel;
-        // transparência do botão (gráfico da loja): escala
-        // todos os alfas do corpo/glow/brilho/borda
-        float alphaF = alphaScale / 255f;
-        int glow = glowColor != 0 ? glowColor : Ui.ACCENT;
-        float inset = insetFor(w, h);
-        Path shape = shapePath(w, h, r, inset);
-        paint.setStyle(Paint.Style.FILL);
-        // NENHUMA forma quadrada fora do botão (pedido do
-        // Victor 2026-12-26, print do menu de abas): o glow
-        // antigo era um retângulo tingido sem recorte sobrando
-        // nos cantos fora da forma arredondada. Fora do botão
-        // é transparente, fundo limpo; a iluminação da cor do
-        // ícone mora DENTRO da forma, recortada nela abaixo.
-        // corpo: vidro claro quase branco / vidro escuro quase
-        // preto, com pitada da superfície da fonte ativa
-        int top;
-        int bottom;
-        if (pastel) {
-            // gelatina pastel (ref-09) + glass claro
-            // neumórfico (ref-22): superfície macia quase
-            // branca com sopro pastel da escala clara,
-            // sem tile, borda nem cor neon por icone
-            int breath = glow != 0 ? glow : Ui.GLOW_A;
-            top = ColorUtil.blend(breath, 0xFFFFFFFF, 0.82f);
-            bottom = ColorUtil.blend(breath, 0xFFFFFFFF, 0.45f);
-        } else if (light) {
-            top = ColorUtil.blend(0xFFFFFFFF, Ui.SURFACE_ALT, 0.10f);
-            bottom = ColorUtil.blend(0xFFE9EEF4, Ui.SURFACE_ALT, 0.16f);
-        } else {
-            // glass AMOLED (ref-21): vidro fosco neutro da
-            // escala ativa, sem tile/moldura/borda e sem
-            // base acesa neon na cor do icone
-            top = ColorUtil.blend(Ui.SURFACE_ALT, 0xFFFFFFFF, 0.08f);
-            bottom = ColorUtil.blend(Ui.SURFACE_ALT, 0xFF000000, 0.22f);
-        }
-        if (selected) {
-            top = ColorUtil.blend(top, glow, light ? 0.12f : 0.20f);
-            bottom = ColorUtil.blend(bottom, glow, light ? 0.16f : 0.28f);
-        }
-        int bodyAlpha = Math.round(
-                (pastel ? 242 : light ? 238 : 218) * alphaF);
-        paint.setShader(smoothVertical(h,
-                ColorUtil.withAlpha(top, bodyAlpha),
-                ColorUtil.withAlpha(bottom, bodyAlpha)));
-        canvas.drawPath(shape, paint);
-        paint.setShader(null);
-        canvas.save();
-        canvas.clipPath(shape);
-        // brilho da cor do ícone subindo pela base (neon aceso
-        // na base; vidro claro só um sopro)
-        // brilho da cor subindo pela base em rampa vertical
-        // homogênea (sem radial pela largura: era ele que
-        // pintava a metade de baixo de outro tom, com faixa
-        // reta no meio dos botões largos do Perfil)
-        paint.setShader(smoothVertical(h,
-                ColorUtil.withAlpha(glow, 0),
-                ColorUtil.withAlpha(glow,
-                        Math.round((pastel
-                                ? (selected ? 56 : 34)
-                                : light ? (selected ? 72 : 46)
-                                : 0) * alphaF)))); // escuro: sem base acesa
-        canvas.drawRect(0, 0, w, h, paint);
-        paint.setShader(null);
-        // brilho de bolha no topo dissolvendo pela altura
-        // toda, na mesma rampa suave — sem encontro de
-        // camadas no meio do botão
-        paint.setShader(smoothVertical(h,
-                ColorUtil.withAlpha(0xFFFFFFFF,
-                        Math.round((light ? 120 : 44) * alphaF)),
-                ColorUtil.withAlpha(0xFFFFFFFF, 0)));
-        canvas.drawRect(0, 0, w, h, paint);
-        paint.setShader(null);
-        canvas.restore();
-        // sem tile, moldura ou borda ao redor do icone
-        // (ref-17/21/22): o vidro envolve, nao emoldura
     }
 
     @Override public void setAlpha(int alpha) {

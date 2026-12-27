@@ -41,8 +41,8 @@ final class Design {
     static final int RADIUS_M = 22;   // cartão médio (pacote)
     static final int RADIUS_L = 26;   // degrau grande; cartão grande/capa usa CARD_LARGE_DP
     static final int RADIUS_XL = 28;  // diálogos e menu
-    static final int POPUP_RADIUS_DP = 30; // folha/popup de vidro
-    static final int SHEET_RADIUS_DP = 32; // folha deslizável 2x2
+    static final int POPUP_RADIUS_DP = 36; // janela unica GlassPopup
+    static final int SHEET_RADIUS_DP = 36; // janela unica GlassPopup
     static final int TILE_RADIUS_DP = 24;  // tile elegante do ícone
     static final int CARD_LARGE_DP = 28; // cartão grande/capa (pacote)
     static final int CARD_MEDIUM_DP = RADIUS_M;
@@ -130,8 +130,8 @@ final class Design {
      *  se encaixando perfeitamente nela. Vale para
      *  TODAS as abas sem exceção: janela do ☰, camada
      *  de escolha e diálogos de opções saem daqui. */
-    static final float WINDOW_WIDTH_FRACTION = 0.871f;
-    static final float WINDOW_HEIGHT_FRACTION = 0.644f;
+    static final float WINDOW_WIDTH_FRACTION = 0.88f;
+    static final float WINDOW_HEIGHT_FRACTION = 0.64f;
     /** Paisagem: a caixa usa quase a altura toda e a
      *  largura nasce da celula que cabe nas 2 fileiras
      *  (antes largura/altura saiam so das fracoes do

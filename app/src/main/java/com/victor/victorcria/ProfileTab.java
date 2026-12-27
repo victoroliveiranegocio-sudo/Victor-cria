@@ -831,18 +831,10 @@ final class ProfileTab {
             // decode fora da thread de UI (não trava a abertura do Perfil)
             coverImg.setBackground(host.monoGradient(Ui.SURFACE, 0));
             host.thumbPool.execute(() -> {
-                android.graphics.Bitmap bmp = ImageUtil.decodeSampled(coverFile, 720);
+                // capa hi-res 2560 (padrao DRAWING V), sem
+                // teto de miniatura nem encolhimento por bytes
+                android.graphics.Bitmap bmp = ImageUtil.decodeSampled(coverFile, 2560);
                 if (bmp == null) return;
-                // teto da capa dentro do orçamento de cache (~100 MB)
-                while (bmp.getByteCount() > CacheLimits.COVER_BYTES
-                        && bmp.getWidth() > 64 && bmp.getHeight() > 64) {
-                    android.graphics.Bitmap menor = android.graphics.Bitmap.createScaledBitmap(
-                            bmp, Math.max(64, bmp.getWidth() * 3 / 4),
-                            Math.max(64, bmp.getHeight() * 3 / 4), true);
-                    if (menor == bmp) break;
-                    bmp.recycle();
-                    bmp = menor;
-                }
                 final android.graphics.Bitmap capaFinal = bmp;
                 host.runOnUiThread(() -> {
                     // capa trocou/removida enquanto decodificava:
@@ -1023,54 +1015,23 @@ final class ProfileTab {
         // perfil à esquerda e nome/foco ao lado, sobre gradiente
         // escuro no pé da capa (legível em qualquer capa/tema),
         // sem linha de borda; abaixo vêm os últimos acessos
+        // capa estendida descendo atras do conteudo, alfa
+        // real em gradiente ate dissolver no fundo (sem veu
+        // de cor, sem cartao): conteudo seguinte sobrepoe a
+        // zona de dissolucao com margem negativa
         FrameLayout coverFrame = new FrameLayout(host);
-        coverFrame.setBackground(host.roundedBg(Ui.SURFACE, 22));
-        coverFrame.setClipToOutline(true);
-        coverFrame.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), host.dp(Appearance.radiusFor(22)));
-            }
-        });
-        coverFrame.setLayoutParams(new LinearLayout.LayoutParams(-1, host.dp(190)));
-        ImageView coverImg = new ImageView(host);
+        int coverH = Math.round(host.getResources()
+                .getDisplayMetrics().heightPixels * 0.62f);
+        LinearLayout.LayoutParams coverLp =
+                new LinearLayout.LayoutParams(-1, coverH);
+        coverLp.leftMargin = -host.dp(16);
+        coverLp.rightMargin = -host.dp(16);
+        coverLp.topMargin = -host.dp(16);
+        coverFrame.setLayoutParams(coverLp);
+        CoverFadeView coverImg = new CoverFadeView(host);
         pv.coverImg = coverImg;
-        coverImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         loadCoverInto(host, coverImg);
         coverFrame.addView(coverImg, new FrameLayout.LayoutParams(-1, -1));
-        View coverShade = new View(host);
-        coverShade.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00000000, 0x59000000, 0xCC000000}));
-        coverFrame.addView(coverShade, new FrameLayout.LayoutParams(-1, -1));
-        // cantos da capa suavizados por gradiente com
-        // transparencia real dissolvendo nas bordas (item 6)
-        int[][] edgeColors = {
-                {Ui.BG, 0x00000000}};
-        android.graphics.drawable.GradientDrawable.Orientation[] dirs = {
-                android.graphics.drawable.GradientDrawable
-                        .Orientation.TOP_BOTTOM,
-                android.graphics.drawable.GradientDrawable
-                        .Orientation.BOTTOM_TOP,
-                android.graphics.drawable.GradientDrawable
-                        .Orientation.LEFT_RIGHT,
-                android.graphics.drawable.GradientDrawable
-                        .Orientation.RIGHT_LEFT};
-        for (int e = 0; e < 4; e++) {
-            View edge = new View(host);
-            int solid = (0xFF << 24) | (Ui.BG & 0x00FFFFFF);
-            edge.setBackground(new android.graphics.drawable
-                    .GradientDrawable(dirs[e],
-                            new int[]{solid, 0x00000000}));
-            FrameLayout.LayoutParams elp = e < 2
-                    ? new FrameLayout.LayoutParams(-1, host.dp(36),
-                            e == 0 ? android.view.Gravity.TOP
-                                    : android.view.Gravity.BOTTOM)
-                    : new FrameLayout.LayoutParams(host.dp(36), -1,
-                            e == 2 ? android.view.Gravity.START
-                                    : android.view.Gravity.END);
-            coverFrame.addView(edge, elp);
-        }
         Button coverBtn = host.chip("🖼️ Capa", false);
         FrameLayout.LayoutParams coverBtnLp = new FrameLayout.LayoutParams(-2, -2);
         coverBtnLp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
@@ -1084,6 +1045,9 @@ final class ProfileTab {
         whoRow.setPadding(host.dp(16), 0, host.dp(16), host.dp(16));
         FrameLayout.LayoutParams whoLp = new FrameLayout.LayoutParams(-1, -2);
         whoLp.gravity = android.view.Gravity.BOTTOM;
+        // foto/nome acima da dissolucao; abaixo deles a capa
+        // segue descendo e some no fundo atras do conteudo
+        whoLp.bottomMargin = Math.round(coverH * 0.42f);
         whoRow.setLayoutParams(whoLp);
         FrameLayout avatarView = avatarView(host, 84, 36.0f);
         pv.avatar = avatarView;
@@ -1099,13 +1063,17 @@ final class ProfileTab {
         LinearLayout.LayoutParams whoTextLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         whoTextLp.leftMargin = host.dp(14);
         whoText.setLayoutParams(whoTextLp);
-        TextView text = host.text((host.store.profileName == null || host.store.profileName.trim().isEmpty()) ? "Seu nome" : host.store.profileName.trim(), 24.0f, 0xFFFFFFFF, true);
+        TextView text = host.text((host.store.profileName == null || host.store.profileName.trim().isEmpty()) ? "Seu nome" : host.store.profileName.trim(), 24.0f, Ui.TEXT, true);
         pv.headerName = text;
-        text.setShadowLayer(host.dp(6), 0, host.dp(1), 0xAA000000);
+        text.setShadowLayer(host.dp(6), 0, host.dp(1),
+                ColorUtil.withAlpha(Ui.LIGHT ? 0xFFFFFFFF
+                        : 0xFF000000, 170));
         whoText.addView(text);
-        TextView text2 = host.text(host.store.profileFocus == null ? "" : host.store.profileFocus.trim(), 14.0f, 0xE6FFFFFF, false);
+        TextView text2 = host.text(host.store.profileFocus == null ? "" : host.store.profileFocus.trim(), 14.0f, Ui.TEXT, false);
         pv.headerFocus = text2;
-        text2.setShadowLayer(host.dp(6), 0, host.dp(1), 0xAA000000);
+        text2.setShadowLayer(host.dp(6), 0, host.dp(1),
+                ColorUtil.withAlpha(Ui.LIGHT ? 0xFFFFFFFF
+                        : 0xFF000000, 170));
         text2.setPadding(0, host.dp(3), 0, 0);
         text2.setVisibility(text2.getText().length() == 0
                 ? View.GONE : View.VISIBLE);
@@ -1137,6 +1105,10 @@ final class ProfileTab {
                 13.0f, Ui.TEXT_DIM, false);
         profileInfo.setPadding(host.dp(4), host.dp(12),
                 host.dp(4), 0);
+        LinearLayout.LayoutParams infoLp =
+                new LinearLayout.LayoutParams(-1, -2);
+        infoLp.topMargin = -Math.round(coverH * 0.34f);
+        profileInfo.setLayoutParams(infoLp);
         linearLayout3.addView(profileInfo);
         // ultimos acessos sairam da aba Perfil: moram so na
         // tela inicial/hero, no espaco vazio da parte de baixo

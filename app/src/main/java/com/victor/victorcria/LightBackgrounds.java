@@ -1,12 +1,9 @@
 package com.victor.victorcria;
 
-/** Fundos extras instalados do tema claro (pedido do Victor
- *  2026-12-26): duas imagens pastel embutidas no APK (base64
- *  em assets/tema-claro, mesmo caminho dos pacotes de
- *  ícones) para escolher como imagem de fundo do tema claro,
- *  com intensidade de blur ajustável nas configurações do
- *  tema (barra de desfoque da loja). Aplicar mantém o tema
- *  claro mandando nas cores; a imagem é o fundo sob o vidro. */
+/** Fundos extras pastel embutidos: opcoes de imagem de
+ *  fundo propria — aplicar faz a imagem predominar com o
+ *  grading nascendo dela (caminho unico), modo claro
+ *  lembrado p/ quando a foto sair. */
 final class LightBackgrounds {
     private LightBackgrounds() { }
 
@@ -51,9 +48,8 @@ final class LightBackgrounds {
                 bytes, 0, bytes.length, opts);
     }
 
-    /** Aplica o fundo extra no tema claro: grava pelo mesmo
-     *  caminho da foto de tema (pendente validada -> arquivo),
-     *  tema claro vira a fonte ativa e o blur salvo vale. */
+    /** Aplica o fundo extra como foto propria predominante,
+     *  pelo mesmo caminho da foto de tema. */
     static void apply(MainActivity host, int index,
                       Runnable after) {
         final int chosen = clampIndex(index);
@@ -87,8 +83,10 @@ final class LightBackgrounds {
                         .putInt("theme_photo_blur",
                                 Appearance.backdropBlurLevel)
                         .apply();
-                Appearance.setBaseUi(host,
-                        UiPalette.UI_BRANCO_FRIO);
+                Appearance.setDarkMode(host, false);
+                Appearance.setImageTheme(host);
+                ThemePhotoController.deriveAndSaveColors(
+                        host, null);
                 host.themePhotoStamp = -1L;
                 host.themePhotoLoadFailed = false;
                 host.applySavedTheme();

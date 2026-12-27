@@ -101,8 +101,17 @@ final class Appearance {
     static final String[] MOTION_SPEED_KEYS = {
             "mov_geral", "mov_janelas", "mov_telas",
             "mov_imagem", "mov_prancheta"};
-    // temas separados: UMA fonte ativa por vez
-    // (UiPalette.SOURCE_*), sem mesclar
+    // caminho unico (3.52.0): modo claro/escuro da
+    // identidade dele; foto propria predomina quando ativa.
+    // themeSource/uiMode/victorGradient ficam so como legado
+    // salvo/backup p/ migracao, nao mandam mais na cor.
+    static boolean darkMode = true;
+    // desfoque real das janelas flutuantes (padrao DRAWING V):
+    // 0-100%, padrao 70%, sombra desfocada 50% atras
+    static int popupBlur = 70;
+    static int clampPopupBlur(int v) {
+        return Math.max(0, Math.min(100, v));
+    }
     static int themeSource = UiPalette.SOURCE_BASE;
     // base de interface escolhida (UiPalette.UI_* 0..2;
     // 3 = imagem, legado que migra p/ SOURCE_IMAGE)
@@ -186,6 +195,15 @@ final class Appearance {
             // escolha única equivalente ao estado antigo
             themeSource = UiPalette.resolveSource(
                     p.getInt("tema_fonte", -1), uiMode);
+            // migracao 3.52.0: sem modo salvo, branco frio
+            // vira claro e todo o resto vira escuro lembrado;
+            // foto propria ativa continua predominando e
+            // trocar o modo nao perde a foto
+            darkMode = p.contains("modo_escuro")
+                    ? p.getBoolean("modo_escuro", true)
+                    : UiPalette.migrateDark(themeSource, uiMode);
+            popupBlur = clampPopupBlur(
+                    p.getInt("janela_desfoque", 70));
             if (uiMode == UiPalette.UI_IMAGEM_FUNDO) {
                 uiMode = UiPalette.UI_ESTILO_A; // base lembrada
             }
@@ -210,6 +228,15 @@ final class Appearance {
             // escolher depois; se escolher de novo, fica) e
             // volta o estilo de botao ao vidro fosco atual,
             // sem quadradinho colorido atras do icone.
+            // pacote gerado Suave/Neon saiu do caminho (neon/
+            // tile): escolha salva dele volta ao mono padrao;
+            // cartoon e instalaveis continuam respeitados
+            if (MonoIconPolicy.useGeneratedPack(
+                    installedIconPackId)) {
+                installedIconPackId = "";
+                p.edit().putString("icon_pack_installed_id", "")
+                        .apply();
+            }
             boolean monoV3512 = !p.getBoolean(
                     "icones_mono_v3512", false);
             if (monoV3512) {
@@ -230,8 +257,10 @@ final class Appearance {
             tabIconPercent = VisualTuning.clampIconPercent(
                     p.getInt("tab_icon_percent",
                             VisualTuning.ICON_DEFAULT_PERCENT));
-            buttonStyle = ButtonStyle.migrateStyle(
-                    p.getInt("botao_estilo", ButtonStyle.ATUAL));
+            // estilos de botao que brigavam com a identidade
+            // (vidro claro/pastel/neon) sairam: so o vidro do
+            // caminho unico; tamanho/forma continuam
+            buttonStyle = ButtonStyle.ATUAL;
             if (monoV3512) {
                 // junto da desativacao do pacote acima: sem
                 // estilo de quadradinho colorido salvo
@@ -258,17 +287,7 @@ final class Appearance {
             themePhotoOpacity = clamp(p.getInt("tema_foto_opacidade", 100), 0, 100);
             buttonIconPercent = ButtonStyle.clampIcon(
                     p.getInt("botao_icone", ButtonStyle.ICON_DEFAULT));
-            // migração 3.49.0: cada tema veste o botão do
-            // exemplo dele (claro pastel, escuro/AMOLED neon)
-            if (!p.getBoolean("botao_tema_v3490", false)) {
-                if (themeSource == UiPalette.SOURCE_BASE) {
-                    int themed = ButtonStyle.styleForBase(uiMode);
-                    if (themed >= 0) buttonStyle = themed;
-                }
-                p.edit().putBoolean("botao_tema_v3490", true)
-                        .putInt("botao_estilo", buttonStyle)
-                        .apply();
-            }
+            buttonStyle = ButtonStyle.ATUAL;
             loaded = true;
             InstalledIconPacks.prewarmGeneratedAsync();
         } catch (Exception ignored) {
@@ -282,6 +301,8 @@ final class Appearance {
     static void save(Context ctx) {
         try {
             prefs(ctx).edit()
+                    .putBoolean("modo_escuro", darkMode)
+                    .putInt("janela_desfoque", popupBlur)
                     .putInt("ui_modo", uiMode)
                     .putInt("tema_fonte", themeSource)
                     .putInt("tema_victor_gradiente", victorGradient)
@@ -364,7 +385,26 @@ final class Appearance {
      *  própria da loja, vale no app inteiro pela fábrica
      *  comum, sem mesclar fontes de tema. */
     static void setButtonStyle(Context ctx, int value) {
-        buttonStyle = ButtonStyle.migrateStyle(value);
+        // estilo unico do caminho de cor; valor antigo salvo
+        // ou de backup nao revive estilo sobrevivente
+        buttonStyle = ButtonStyle.ATUAL;
+        save(ctx);
+    }
+
+    /** Modo claro/escuro da identidade. Nao perde foto
+     *  propria: com foto ativa ela continua predominando. */
+    static void setDarkMode(Context ctx, boolean dark) {
+        darkMode = dark;
+        uiMode = dark ? UiPalette.UI_ESTILO_A
+                : UiPalette.UI_BRANCO_FRIO;
+        if (themeSource != UiPalette.SOURCE_IMAGE) {
+            themeSource = UiPalette.SOURCE_BASE;
+        }
+        save(ctx);
+    }
+
+    static void setPopupBlur(Context ctx, int value) {
+        popupBlur = clampPopupBlur(value);
         save(ctx);
     }
 
@@ -544,20 +584,15 @@ final class Appearance {
         }
     }
 
-    /** Escolhe uma base de interface: vira a fonte ativa. */
+    /** Legado: base antiga vira claro (branco frio) ou
+     *  escuro (resto) da identidade unica. */
     static void setBaseUi(Context ctx, int mode) {
         int m = UiPalette.clampMode(mode);
         if (m == UiPalette.UI_IMAGEM_FUNDO) {
             setImageTheme(ctx);
             return;
         }
-        uiMode = m;
-        themeSource = UiPalette.SOURCE_BASE;
-        // o tema veste o botão do exemplo dele, sem exceção:
-        // claro gelatina pastel, escuro/AMOLED neon aceso
-        int themed = ButtonStyle.styleForBase(m);
-        if (themed >= 0) buttonStyle = themed;
-        save(ctx);
+        setDarkMode(ctx, m != UiPalette.UI_BRANCO_FRIO);
     }
 
     /** Legado: ui_modo 3 = tema de imagem, resto = base. */
@@ -565,12 +600,12 @@ final class Appearance {
         setBaseUi(ctx, mode);
     }
 
-    /** Escolhe um tema do Victor: o gradiente veste o app
-     *  inteiro, sem mesclar com a base. */
+    /** Legado: temas do Victor (gradientes) sairam do
+     *  caminho unico; atalho antigo cai no escuro, sem
+     *  quebrar backup nem atalho salvo. */
     static void setVictorTheme(Context ctx, int index) {
         victorGradient = VictorGradients.clampIndex(index);
-        themeSource = UiPalette.SOURCE_VICTOR;
-        save(ctx);
+        setDarkMode(ctx, true);
     }
 
     /** Tema do usuário: o wallpaper selecionado ambienta tudo. */
