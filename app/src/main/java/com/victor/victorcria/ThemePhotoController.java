@@ -154,7 +154,7 @@ final class ThemePhotoController {
         deriveAndSaveColors(host, after);
     }
 
-    private static void deriveAndSaveColors(MainActivity host,
+    static void deriveAndSaveColors(MainActivity host,
                                             Runnable after) {
         host.ioPool.execute(() -> {
             android.graphics.Bitmap small = ImageUtil.decodeSampled(
@@ -175,7 +175,7 @@ final class ThemePhotoController {
                     .putString("theme_accent",
                             String.format("#%06X", colors[2] & 0xFFFFFF))
                     .apply();
-                if (Appearance.themeSource == UiPalette.SOURCE_IMAGE) {
+                if (host.themePhotoActive) {
                     host.applySavedTheme();
                     host.refreshFloatingThemeSurfaces();
                     host.render();
@@ -261,8 +261,8 @@ final class ThemePhotoController {
         deriveAndSaveColors(host, null);
     }
 
-    /** Sem imagem: sai de cena, mas o
-     *  arquivo e o nível de desfoque continuam salvos. */
+    /** Sem foto propria: volta o fundo da identidade do
+     *  modo; arquivo e nivel de desfoque continuam salvos. */
     static void deactivateBackgroundImage(MainActivity host) {
         Appearance.leaveImageTheme(host);
         InstalledAiBackgrounds.setAppliedId(host, "");
@@ -311,20 +311,54 @@ final class ThemePhotoController {
         // a foto/borrão anterior com as preferências já na nova
         final int gen = ++host.themePhotoLoadGen;
         if (!host.themePhotoActive || !host.store.hasThemePhoto()) {
-            // ativa mas sem arquivo: fundo opaco normal, sem véu cinza
+            // sem foto propria: fundo predominante e a imagem
+            // da identidade do modo (claro pastel/escuro roxo),
+            // embutida; remover a foto volta p/ ela e trocar
+            // o modo nao perde a foto salva
             host.themePhotoLoadFailed = host.themePhotoActive;
-            host.themePhotoView.setVisibility(android.view.View.GONE);
-            host.themePhotoView.setImageBitmap(null);
-            if (host.themePhotoDisplay != null && host.themePhotoDisplay != host.themePhotoBase) {
+            if (host.themePhotoDisplay != null && host.themePhotoDisplay != host.themePhotoBase
+                    && host.themePhotoDisplay != ThemeIdentity.cachedBackground(true)
+                    && host.themePhotoDisplay != ThemeIdentity.cachedBackground(false)) {
                 try { host.themePhotoDisplay.recycle(); } catch (Exception ignored) { }
             }
-            if (host.themePhotoBase != null) {
+            if (host.themePhotoBase != null
+                    && host.themePhotoBase != ThemeIdentity.cachedBackground(true)
+                    && host.themePhotoBase != ThemeIdentity.cachedBackground(false)) {
                 try { host.themePhotoBase.recycle(); } catch (Exception ignored) { }
             }
             host.themePhotoDisplay = null;
             host.themePhotoBase = null;
             host.themePhotoStamp = -1L;
             host.themePhotoBlurApplied = -1;
+            final boolean dark = Appearance.darkMode;
+            android.graphics.Bitmap cached =
+                    ThemeIdentity.cachedBackground(dark);
+            if (cached != null) {
+                host.themePhotoView.setImageBitmap(cached);
+                host.themePhotoView.setAlpha(1f);
+                host.themePhotoView.setVisibility(
+                        android.view.View.VISIBLE);
+                return;
+            }
+            // decode fora da UI; ate chegar, raiz na cor da
+            // identidade (sem veu cinza nem piscar de outra cor)
+            host.themePhotoView.setVisibility(
+                    android.view.View.GONE);
+            ThemeIdentity.loadBackground(host, dark, host.ioPool,
+                    bmp -> host.runOnUiThread(() -> {
+                        if (gen != host.themePhotoLoadGen
+                                || host.themePhotoView == null
+                                || host.themePhotoActive
+                                || Appearance.darkMode != dark) {
+                            return;
+                        }
+                        if (bmp != null) {
+                            host.themePhotoView.setImageBitmap(bmp);
+                            host.themePhotoView.setAlpha(1f);
+                            host.themePhotoView.setVisibility(
+                                    android.view.View.VISIBLE);
+                        }
+                    }));
             return;
         }
         java.io.File file = host.store.themePhotoFile();
@@ -337,18 +371,10 @@ final class ThemePhotoController {
             return;
         }
         host.ioPool.execute(() -> {
-            android.graphics.Bitmap base = ImageUtil.decodeSampled(file, 1600);
-            if (base != null) {
-                while (base.getByteCount() > CacheLimits.THEME_PHOTO_BYTES
-                        && base.getWidth() > 240 && base.getHeight() > 240) {
-                    android.graphics.Bitmap smaller = android.graphics.Bitmap.createScaledBitmap(
-                            base, Math.max(1, (int) (base.getWidth() * 0.8f)),
-                            Math.max(1, (int) (base.getHeight() * 0.8f)), true);
-                    if (smaller == base) break;
-                    base.recycle();
-                    base = smaller;
-                }
-            }
+            // fundo predominante hi-res (2560, padrao DRAWING
+            // V): sem teto de miniatura nem encolhimento por
+            // bytes; um bitmap so, copia desfocada pequena
+            android.graphics.Bitmap base = ImageUtil.decodeSampled(file, 2560);
             final android.graphics.Bitmap baseFinal = base;
             final android.graphics.Bitmap display =
                     baseFinal != null ? ThemeApplier.makeBlurredDisplay(baseFinal, blur) : null;

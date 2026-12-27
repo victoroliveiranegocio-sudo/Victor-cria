@@ -1,31 +1,17 @@
 package com.victor.victorcria;
 
-/** Estilos de botões da loja (pedido do Victor 2026-12-26,
- *  referências ref-06/ref-07): o ícone fica DIRETO no botão,
- *  sem tile atrás — uma camada só. Três estilos: o atual de
- *  vidro da escala ativa, Vidro claro (bolha transparente,
- *  brilho no topo, glow suave da cor do ícone por baixo) e
- *  Neon escuro (vidro escuro, ícone aceso, brilho da cor
- *  vazando pela base). Controles de tamanho, largura e forma
- *  valem para o app inteiro pela fábrica comum (UiChrome),
- *  respeitando a caixa de menus e o menu de abas aprovado.
- *  Lógica pura, testável na JVM. */
+/** Controles de tamanho/forma dos botoes. O ESTILO e unico
+ *  (vidro fosco do caminho unico de cor): vidro claro,
+ *  pastel e neon sairam e valor salvo antigo migra p/ ele.
+ *  Logica pura, testavel na JVM. */
 final class ButtonStyle {
     private ButtonStyle() { }
 
-    static final int ATUAL = 0;
-    static final int VIDRO_CLARO = 1;
-    static final int NEON_ESCURO = 2;
-    // gelatina pastel do tema claro (ref-09): quadradinho
-    // pastel na cor do ícone, brilho macio, degradê suave
-    static final int PASTEL_CLARO = 3;
-    static final int STYLE_MAX = PASTEL_CLARO;
+    static final int ATUAL = 0; // unico: vidro do caminho unico
+    static final int STYLE_MAX = ATUAL;
 
     static final String[] STYLE_NAMES = {
-            "Atual (vidro do tema)",
-            "Vidro claro (bolha)",
-            "Vidro fosco (sem neon)",
-            "Pastel do tema claro"};
+            "Vidro do tema (caminho único)"};
 
     // formas do botão: canto do quadradinho/pílula
     static final int SHAPE_SQUARE = 0;  // quadrado arredondado
@@ -101,30 +87,17 @@ final class ButtonStyle {
                 * clampIcon(iconPercent) / 100f));
     }
 
-    /** Estilo que cada tema veste ao ser escolhido: claro =
-     *  gelatina pastel, escuro/AMOLED = vidro fosco sem tile,
-     *  moldura, borda nem neon (correcao 2026-12-26).
-     *  -1 = mantém o escolhido. */
     static int styleForBase(int uiMode) {
-        switch (uiMode) {
-            case UiPalette.UI_BRANCO_FRIO: return PASTEL_CLARO;
-            case UiPalette.UI_ESTILO_A:
-            case UiPalette.UI_PRETO_AMOLED: return ATUAL;
-            default: return -1;
-        }
+        return ATUAL;
     }
 
-    /** Neon saiu do padrao e da loja: valor salvo antigo
-     *  migra para o vidro fosco atual, sem neon. */
+    /** Qualquer estilo salvo antigo migra p/ o unico. */
     static int migrateStyle(int style) {
-        return clampStyle(style) == NEON_ESCURO
-                ? ATUAL : clampStyle(style);
+        return ATUAL;
     }
 
-    /** Estilo novo ativo (vidro claro ou neon): o ícone vai
-     *  direto no botão, sem o tile do pacote de ícones. */
     static boolean directIcon(int style) {
-        return clampStyle(style) != ATUAL;
+        return false;
     }
 
     /** Raio de canto (dp) do botão pela forma escolhida,
@@ -190,27 +163,13 @@ final class ButtonStyle {
         return Math.max(56, h);
     }
 
-    /** Tinta do texto sobre o botão do estilo: vidro claro
-     *  pede tinta escura, neon pede tinta clara, atual segue
-     *  a tinta adaptativa da fonte ativa. */
+    /** Tinta do botao unico segue o modo: claro preto,
+     *  escuro branco. */
     static boolean darkInk(int style, boolean themeLight) {
-        switch (clampStyle(style)) {
-            case VIDRO_CLARO:
-            case PASTEL_CLARO: return true;
-            case NEON_ESCURO: return false;
-            default: return themeLight;
-        }
+        return themeLight;
     }
 
-    /** Superfície de referência do botão p/ adaptar a cor do
-     *  glifo (nunca sumir): vidro claro ~branco, neon ~preto
-     *  tingido, atual = superfície da escala ativa. */
     static int surfaceColor(int style, int themeSurfaceAlt) {
-        switch (clampStyle(style)) {
-            case VIDRO_CLARO:
-            case PASTEL_CLARO: return 0xFFF4F7FA;
-            case NEON_ESCURO: return 0xFF0B0D14;
-            default: return themeSurfaceAlt;
-        }
+        return themeSurfaceAlt;
     }
 }

@@ -51,10 +51,9 @@ final class ThemeApplier {
             return new int[]{0, 35}; // pref com tipo errado não trava a abertura
         }
         Appearance.load(host);
-        // cores derivadas da imagem (deriveThemeColors, salvas
-        // ao aplicar a foto): só mandam quando a fonte ativa
-        // é o tema de imagem; nas outras escolhas a imagem é
-        // só fundo sob o vidro da escolha ativa, sem mesclar
+        // caminho unico: foto propria ativa predomina e o
+        // grading nasce das cores derivadas dela; sem foto,
+        // identidade claro/escuro dele manda em tudo
         int[] derived = null;
         if (photoActive && bgHex != null && surfaceHex != null
                 && accentHex != null) {
@@ -66,8 +65,8 @@ final class ThemeApplier {
             } catch (Exception ignored) { derived = null; }
         }
         UiPalette.Palette pal = UiPalette.paletteFor(
-                Appearance.themeSource, Appearance.uiMode,
-                derived, Appearance.victorGradient);
+                Appearance.darkMode,
+                photoActive ? derived : null);
         Ui.BG = pal.bg;
         Ui.SURFACE = pal.surface;
         Ui.SURFACE_ALT = pal.surfaceAlt;
@@ -81,8 +80,8 @@ final class ThemeApplier {
         Ui.GLOW_A = pal.glowA;
         Ui.GLOW_B = pal.glowB;
         Ui.LIGHT = pal.light;
-        // glow/brilho saem da escolha ativa (base pastel,
-        // gradiente do Victor ou imagem), nunca de outra fonte
+        // glow/brilho saem do mesmo caminho unico (identidade
+        // do modo ou foto propria), nunca de outra fonte
         Ui.GRADIENT_A = pal.glowA;
         Ui.GRADIENT_B = pal.glowB;
         Ui.GRADIENT_C = pal.accent;

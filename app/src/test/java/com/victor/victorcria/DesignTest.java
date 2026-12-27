@@ -33,18 +33,18 @@ public final class DesignTest {
         eq("margem lateral do pacote", 16, Design.PAGE_PAD_DP);
         eq("cartao medio do pacote", 22, Design.CARD_MEDIUM_DP);
         eq("cartao grande do pacote", 28, Design.CARD_LARGE_DP);
-        eq("popup/folha vidro generoso", 30, Design.POPUP_RADIUS_DP);
-        eq("folha 2x2 raio", 32, Design.SHEET_RADIUS_DP);
+        eq("janela unica cantos 36", 36, Design.POPUP_RADIUS_DP);
+        eq("janela unica folha 36", 36, Design.SHEET_RADIUS_DP);
         eq("grade funcoes 2 colunas", 2, Design.FUNCTION_GRID_COLUMNS);
         eq("grade funcoes 2 fileiras", 2, Design.FUNCTION_GRID_ROWS);
         // caixa de menus (marcacao do Victor 2026-12-26):
-        // 87% x 64% da tela, pura, icones encaixados
+        // janela unica 88% x 64% da tela (padrao DRAWING V)
         eq("icone expandido", 64, Design.FUNCTION_ICON_DP);
-        eq("caixa largura 87% da tela", 342,
+        eq("janela largura 88% da tela", 346,
                 Design.windowWidthDp(393));
-        eq("celula quadrada proporcional", 149,
+        eq("celula quadrada proporcional", 151,
                 Design.functionCellDp(393));
-        eq("caixa altura 64% da tela", 562,
+        eq("janela altura 64% da tela", 559,
                 Design.windowHeightDp(873, 6, 76, 60, 149));
         // paisagem 873x393: 2 fileiras cabem (antes janela
         // 760x253 com celula 358, uma fileira nao cabia)
@@ -60,18 +60,18 @@ public final class DesignTest {
                         + Design.functionCellDp(873, 393) * 2
                         + Design.WINDOW_GAP_DP
                         <= Design.windowHeightDp(873, 393));
-        eq("retrato intacto altura", 562,
+        eq("retrato janela altura", 559,
                 Design.windowHeightDp(393, 873));
-        eq("retrato intacto celula", 149,
+        eq("retrato janela celula", 151,
                 Design.functionCellDp(393, 873));
-        eq("retrato intacto largura", 342,
+        eq("retrato janela largura", 346,
                 Design.windowWidthDp(393, 873));
         eq("icone expandido retrato", 64,
-                Design.functionIconDp(149));
+                Design.functionIconDp(151));
         eq("icone encolhe na paisagem", 49,
                 Design.functionIconDp(91));
         eq("teto icone retrato", 76,
-                Design.functionIconCapDp(149, 76));
+                Design.functionIconCapDp(151, 76));
         eq("teto icone paisagem", 49,
                 Design.functionIconCapDp(91, 76));
         // 3 listras: fonte unica de tamanho/respiro

@@ -253,7 +253,7 @@ final class TabsController {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(host.dp(16), host.dp(10), host.dp(16), host.dp(14));
-        UiChrome.applyPopupCard(host, box);
+        // janela unica GlassPopup aplicada na abertura
         LinearLayout header = new LinearLayout(host);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -290,12 +290,12 @@ final class TabsController {
         }
         box.addView(host.text("Arraste pelo título para deixar a janela onde quiser. Toque no ✕ para fechar.", 12.0f, Ui.TEXT_DIM, false));
         UiChrome.recolorForPopupCard(box); // filhos ja montados
-        int width = (int) (host.getResources().getDisplayMetrics().widthPixels * 0.92f);
+        int width = GlassPopup.widthPx(host); // 88% padrao unico
         android.widget.PopupWindow popup = new android.widget.PopupWindow(
             box, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
         popup.setOutsideTouchable(false);
         popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-        popup.setElevation(host.dp(Design.FLOAT_ELEVATION_DP));
+        popup.setElevation(host.dp(24)); // sombra 50% no cartao
         close.setOnClickListener(v -> UiChrome.dismissPopupAnimated(host, popup, box, null));
         // arrastar a janela pelo cabeçalho
         final float[] drag = new float[4];
@@ -318,6 +318,9 @@ final class TabsController {
         int yOff = (int) (host.getResources().getDisplayMetrics().heightPixels * 0.55f);
         drag[2] = xOff;
         drag[3] = yOff;
+        GlassPopup.applyCard(host, box, xOff, yOff, width,
+                host.dp(320));
+        UiChrome.recolorForPopupCard(box);
         popup.showAtLocation(host.contentFrame, android.view.Gravity.TOP | android.view.Gravity.START, xOff, yOff);
         UiChrome.animatePopupIn(host, box);
         jointPopup = popup;

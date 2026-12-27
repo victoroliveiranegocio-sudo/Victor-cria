@@ -22,12 +22,15 @@ final class MonoIconPolicy {
 
     /** Sem pacote escolhido, o desenho e o monocromatico. */
     static boolean useMonoDefault(String installedPackId) {
+        // gerado Suave/Neon saiu: escolha salva dele volta
+        // ao mono; cartoon/instalado escolhido continua
         return installedPackId == null
-                || installedPackId.isEmpty();
+                || installedPackId.isEmpty()
+                || GENERATED_PACK_ID.equals(installedPackId);
     }
 
     /** Gerado Suave/Neon so entra com escolha expressa. */
     static boolean useGeneratedPack(String installedPackId) {
-        return GENERATED_PACK_ID.equals(installedPackId);
+        return false; // removido do caminho unico (neon/tile)
     }
 }

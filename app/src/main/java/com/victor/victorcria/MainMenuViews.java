@@ -573,6 +573,24 @@ final class MainMenuViews {
         return lp;
     }
 
+    /** Veste o cartao no padrao unico GlassPopup na posicao
+     *  centrada que ele vai ocupar: desfoque so dentro,
+     *  atras nitido, sombra 50%, cantos 36. Captura antes
+     *  da camada entrar (fundo real atras da janela). */
+    private static void applyGlassCard(MainActivity host,
+            View card, int screenWDp, int screenHDp) {
+        int w = host.dp(MenuNavigation.windowWidthDp(
+                screenWDp, screenHDp));
+        int h = host.dp(MenuNavigation.windowHeightDp(
+                screenWDp, screenHDp, 0, 0, 0));
+        int screenW = host.getResources()
+                .getDisplayMetrics().widthPixels;
+        int screenH = host.getResources()
+                .getDisplayMetrics().heightPixels;
+        GlassPopup.applyCard(host, card,
+                (screenW - w) / 2, (screenH - h) / 2, w, h);
+    }
+
     /** Camada de escolha (ordenação etc.) como folha de
      *  vidro deslizável de baixo, opções em grade 2x2
      *  rolável: opção atual marcada, ✕/voltar descem um
@@ -604,9 +622,6 @@ final class MainMenuViews {
                 host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP));
-        card.setBackground(UiChrome.sheetBg(host));
-        card.setElevation(0f); // pura, sem sombreado por baixo
-        card.setClipToOutline(false);
         card.setClipChildren(false);
         card.setClipToPadding(false);
         // area vazia do cartao consome o toque (nao cai no scrim)
@@ -652,10 +667,11 @@ final class MainMenuViews {
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         View scrim = new View(host);
-        scrim.setBackgroundColor(ColorUtil.withAlpha(UiChrome.backgroundTint(host), 72));
+        scrim.setBackgroundColor(0x00000000); // atras nitido, sem veu
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
         overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        applyGlassCard(host, card, screenWDp, screenHDp);
         overlay.addView(card, centeredWindowLp(host, screenWDp,
                 screenHDp, action.options.length, 52, 0));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_CHOICE);
@@ -985,7 +1001,7 @@ final class MainMenuViews {
                         () -> goTab(host, MainActivity.TAB_PROFILE)));
                 break;
             case 11: // Loja de temas
-                a.add(new MenuAction("🎨  Interface e Temas do Victor", false,
+                a.add(new MenuAction("🎨  Tema claro/escuro e janelas", false,
                         () -> ThemeStore.openSection(host, "ui")));
                 a.add(new MenuAction("🖼️  Fundo da tela", false,
                         () -> ThemeStore.openSection(host, "fundo")));
@@ -998,7 +1014,7 @@ final class MainMenuViews {
                 a.add(new MenuAction("🎚️  Tamanho dos ícones", false,
                         () -> ThemeStore.openSection(host,
                                 "tamanho-icones")));
-                a.add(new MenuAction("🔘  Estilos de botões", false,
+                a.add(new MenuAction("🔘  Tamanho dos botões", false,
                         () -> ThemeStore.openSection(host,
                                 "botoes")));
                 a.add(new MenuAction("Transição de telas", false,
@@ -1233,9 +1249,7 @@ final class MainMenuViews {
                 host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP),
                 host.dp(Design.WINDOW_PAD_DP));
-        card.setBackground(UiChrome.sheetBg(host));
-        card.setElevation(0f); // pura, sem sombreado por baixo
-        card.setClipToOutline(false);
+        applyGlassCard(host, card, screenWDp, screenHDp);
         card.setClipChildren(false);
         card.setClipToPadding(false);
         card.setClickable(true);
@@ -1293,8 +1307,7 @@ final class MainMenuViews {
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
         View scrim = new View(host);
-        scrim.setBackgroundColor(ColorUtil.withAlpha(
-                UiChrome.backgroundTint(host), 18));
+        scrim.setBackgroundColor(0x00000000); // atras nitido, sem veu
         scrim.setAlpha(1.0f);
         // tocar fora NÃO fecha: só o Voltar do fim do popup ou
         // o gesto/botão nativo de retorno fecham
@@ -1367,17 +1380,14 @@ final class MainMenuViews {
                           "💾  Backup", "🛍️  Loja de temas"};
         // empilhado sobre o submenu, reaproveita o desfoque dele:
         // recapturar pegaria o submenu e reciclava o bitmap em uso
-        final MenuBackdrop backdrop = stacked
-                ? reuseBackdrop(host) : captureMenuBackdrop(host);
         final java.util.List<MenuRef> menuRefs = new java.util.ArrayList<>();
         LinearLayout drawer = new LinearLayout(host);
         drawer.setOrientation(1);
         drawer.setPadding(host.dp(18), host.dp(18), host.dp(18), host.dp(Design.SPACE_L));
         // folha deslizável de baixo, igual ao submenu:
         // abas em grade de 3 colunas rolando por dentro
-        drawer.setBackground(UiChrome.sheetBg(host));
-        drawer.setElevation(0f); // pura, sem sombreado por baixo
-        drawer.setClipToOutline(false);
+        // fundo do padrao unico aplicado ao montar a camada
+        // (posicao centrada conhecida abaixo)
         // area vazia da gaveta consome o toque: nao cai no scrim
         // (no menu-base isso abria a confirmacao de saida)
         drawer.setClickable(true);
@@ -1761,22 +1771,9 @@ final class MainMenuViews {
         FrameLayout overlay = new FrameLayout(host);
         overlay.setElevation(host.dp(
                 MenuNavigation.MENU_OVERLAY_ELEVATION_DP));
-        // fundo desfocado entra depois da transicao (captura
-        // adiada); empilhado reusa o bitmap da camada de baixo
-        final ImageView blurBg = new ImageView(host);
-        if (host.mainMenuBlurBitmap != null) {
-            blurBg.setImageBitmap(host.mainMenuBlurBitmap);
-        }
-        blurBg.setScaleType(ImageView.ScaleType.FIT_XY);
-        blurBg.setAlpha(1.0f); // desfoque no primeiro quadro
-        overlay.addView(blurBg, new FrameLayout.LayoutParams(-1, -1));
+        // atras nitido sem veu: scrim so consome o toque fora
         View scrim = new View(host);
-        // véu leve sobre o desfoque (o cartão já garante a leitura);
-        // sem bitmap de desfoque, véu de fallback mais presente
-        scrim.setBackgroundColor(backdrop.bmp != null
-                ? ColorUtil.withAlpha(
-                        UiChrome.backgroundTint(host), 36)
-                : ColorUtil.withAlpha(backdrop.fallback, 235));
+        scrim.setBackgroundColor(0x00000000);
         scrim.setAlpha(1.0f);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> { }); // tocar fora nao fecha
@@ -1789,7 +1786,9 @@ final class MainMenuViews {
         int screenHDp2 = Math.round(host.getResources()
                 .getDisplayMetrics().heightPixels
                 / host.getResources().getDisplayMetrics().density);
-        overlay.addView(drawer, floatingSheetLp(host, screenHDp2));
+        applyGlassCard(host, drawer, screenWDp2, screenHDp2);
+        overlay.addView(drawer, centeredWindowLp(host,
+                screenWDp2, screenHDp2, names.length, 76, 60));
         MenuFrame frame = new MenuFrame(MenuNavigation.LEVEL_MAIN);
         frame.overlay = overlay;
         frame.drawer = drawer;

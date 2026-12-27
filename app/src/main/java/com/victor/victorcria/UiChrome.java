@@ -148,54 +148,23 @@ final class UiChrome {
      *  do Victor, ícone direto sem tile, glow da cor do ícone.
      *  pure = contexto da caixa de menus pura (sem sombreado
      *  sob a caixa; o glow dos estilos mora dentro do botão). */
-    private static int buttonMode(int style) {
-        switch (style) {
-            case ButtonStyle.VIDRO_CLARO:
-                return GlassDrawable.BUTTON_GLASS_LIGHT;
-            case ButtonStyle.PASTEL_CLARO:
-                return GlassDrawable.BUTTON_PASTEL;
-            default:
-                return GlassDrawable.BUTTON_FROSTED;
-        }
-    }
-
     private static int buttonAlpha() {
         return ButtonStyle.alphaForTransparency(
                 Appearance.buttonTransparencyPercent);
     }
 
+    /** Botao da fabrica unica: vidro fosco do caminho unico
+     *  (identidade/foto), sem tile/moldura/borda/glow neon e
+     *  sem estilo sobrevivente por cima. */
     static Drawable buttonBg(String label, int radiusDp,
                              boolean selected, boolean pure) {
-        int style = Appearance.buttonStyle;
-        if (!ButtonStyle.directIcon(style)) {
-            // vidro fosco sem tile/moldura/borda/glow neon
-            return frostedBg(radiusDp, selected);
-        }
-        int mode = buttonMode(style);
-        int radius = ButtonStyle.radiusForButtonDp(
-                Appearance.buttonShape, radiusDp);
-        int glow = 0; // sem glow da cor do icone (sem neon)
-        return new RippleDrawable(
-                ColorStateList.valueOf(
-                        ColorUtil.withAlpha(Ui.ACCENT, 48)),
-                new GlassDrawable(mode,
-                        dpPx(radius),
-                        Ui.SURFACE_ALT, buttonAlpha(),
-                        selected, glow),
-                rippleMask(dpPx(radius), 0.045f));
+        return frostedBg(radiusDp, selected);
     }
 
-    /** Tinta do texto do botão pelo estilo escolhido. */
+    /** Tinta do texto do botao: modo claro preto, escuro
+     *  branco; selecionado no acento do caminho unico. */
     static int buttonInk(boolean selected) {
-        if (!ButtonStyle.directIcon(Appearance.buttonStyle)) {
-            return selected ? Ui.ACCENT : Ui.TEXT;
-        }
-        boolean dark = ButtonStyle.darkInk(
-                Appearance.buttonStyle, Ui.LIGHT);
-        if (selected) {
-            return dark ? 0xFF10202E : 0xFFFFFFFF;
-        }
-        return dark ? 0xFF1B2433 : 0xFFF2F5F9;
+        return selected ? Ui.ACCENT : Ui.TEXT;
     }
 
     /** Cartão/folha de vidro da fábrica única. */
@@ -452,11 +421,6 @@ final class UiChrome {
      *  crua com a escala própria dele, sem misturar os ajustes. */
     static void applyAppIcon(MainActivity host, Button button, String label,
                              int iconDp, int bg) {
-        if (bg == 0 && ButtonStyle.directIcon(
-                Appearance.buttonStyle)) {
-            bg = ButtonStyle.surfaceColor(
-                    Appearance.buttonStyle, Ui.SURFACE_ALT);
-        }
         applyAppIconRaw(host, button, label,
                 ButtonStyle.iconDp(Design.tabIconDp(iconDp,
                         Appearance.tabIconPercent),
@@ -551,11 +515,6 @@ final class UiChrome {
         button.setTag(R.id.vc_icon_above, Boolean.TRUE);
         if (button instanceof VcButton) {
             ((VcButton) button).iconBaseDp = iconDp;
-        }
-        if (bg == 0 && ButtonStyle.directIcon(
-                Appearance.buttonStyle)) {
-            bg = ButtonStyle.surfaceColor(
-                    Appearance.buttonStyle, Ui.SURFACE_ALT);
         }
         String clean = AppIcons.clean(label);
         android.graphics.drawable.Drawable icon = AppIcons.forLabel(
@@ -750,16 +709,13 @@ final class UiChrome {
     }
 
     static Drawable screenBg(MainActivity host) {
-        // imagem de fundo (galeria/IA/foto) aparece por baixo
-        // com véu da base ativa: na UI Imagem o véu/vidro é
-        // tingido pela escala derivada dela (ambientado)
-        if (themePhotoOn(host)) {
-            return new GlassDrawable(GlassDrawable.SCREEN, 0, Ui.BG,
-                    host.themePhotoBlur <= 0 ? 120 : 96, false);
-        }
-        // fundo da UI ativa: base monocromática + glow contido
+        // caminho unico: a imagem de fundo predomina — foto
+        // propria quando ativa, senao a imagem da identidade
+        // do modo. Veu minimo so p/ leitura; o grading das
+        // superficies nasce dela (UiPalette), sem cobrir a
+        // imagem com cor chapada de outra fonte
         return new GlassDrawable(GlassDrawable.SCREEN, 0, Ui.BG,
-                255, false);
+                themePhotoOn(host) ? 40 : 24, false);
     }
 
     /** Fundo do botão de ação: tile/cartão de vidro fosco
@@ -772,10 +728,6 @@ final class UiChrome {
         // selecionado ganha tinta do acento + glow mais vivo
         int radius = Math.max(Design.TILE_RADIUS_DP,
                 Appearance.radiusFor(baseRadiusDp));
-        if (ButtonStyle.directIcon(Appearance.buttonStyle)) {
-            return buttonBg(null, radius, selected, false);
-        }
-        // vidro fosco puro, sem tile/sombra/glow neon
         return frostedBg(radius, selected);
     }
 
@@ -1175,35 +1127,23 @@ final class UiChrome {
      *  extremidades nem corte. */
     static void applySheetDialogWindow(MainActivity host,
                                         AlertDialog dialog) {
+        // janela de funcoes/opcoes no padrao unico GlassPopup:
+        // 88% da largura, cantos 36, desfoque so dentro,
+        // atras nitido, rolagem interna
+        int count = 4;
+        int reserved = 64;
         try {
-            if (dialog == null || dialog.getWindow() == null) return;
-            android.util.DisplayMetrics dm =
-                    host.getResources().getDisplayMetrics();
-            int screenWDp = Math.round(dm.widthPixels / dm.density);
-            int screenHDp = Math.round(dm.heightPixels / dm.density);
             Object tag = dialog.getWindow().getDecorView()
                     .getTag(R.id.vc_items_count);
-            int count = tag instanceof Integer ? (Integer) tag : 4;
+            if (tag instanceof Integer) count = (Integer) tag;
             Object resTag = dialog.getWindow().getDecorView()
                     .getTag(R.id.vc_items_reserved);
-            int reserved = resTag instanceof Integer
-                    ? (Integer) resTag : 64;
-            dialog.getWindow().setGravity(
-                    android.view.Gravity.CENTER);
-            dialog.getWindow().setLayout(
-                    host.dp(Design.windowWidthDp(screenWDp,
-                            screenHDp)),
-                    host.dp(Design.windowHeightDp(screenWDp,
-                            screenHDp)));
-            android.view.WindowManager.LayoutParams lp =
-                    dialog.getWindow().getAttributes();
-            lp.x = 0;
-            lp.y = 0;
-            dialog.getWindow().setAttributes(lp);
-            dialog.getWindow().setBackgroundDrawable(sheetBg(host));
-            // pura: sem sombra de elevação por baixo da caixa
-            dialog.getWindow().getDecorView().setElevation(0f);
+            if (resTag instanceof Integer) {
+                reserved = (Integer) resTag;
+            }
         } catch (Exception ignored) { }
+        GlassPopup.applyDialogWindow(host, dialog, true,
+                count, reserved);
     }
 
     static boolean isItemsGridDialog(AlertDialog dialog) {
@@ -1484,120 +1424,29 @@ final class UiChrome {
         });
     }
 
-    // dialogos com desfoque ja anexado (create + OnShow nao
-    // duplicam overlay nem recapturam)
-    private static final java.util.WeakHashMap<AlertDialog, Boolean>
-            DIALOG_BACKDROP_ATTACHED = new java.util.WeakHashMap<>();
-
     static void attachDialogBackdrop(MainActivity host, AlertDialog dialog) {
-        // desfoque ja no primeiro quadro: captura barata
-        // sincrona antes de mostrar, sem adiamento
-        attachDialogBackdropNow(host, dialog);
-    }
-
-    private static void attachDialogBackdropNow(
-            MainActivity host, AlertDialog dialog) {
-        try {
-            if (dialog.getWindow() == null) return;
-            if (DIALOG_BACKDROP_ATTACHED.containsKey(dialog)) return;
-            if (host.root == null || host.socialWebOpen) return;
-            // fundo é o conteúdo, sem as camadas do menu por cima
-            java.util.List<View> excluded = new java.util.ArrayList<>();
-            for (MainMenuViews.MenuFrame f : host.menuFrames) {
-                if (f.overlay != null) excluded.add(f.overlay);
-            }
-            android.graphics.Bitmap bmp =
-                    BlurUtil.captureBlurredExcluding(host.root, Ui.BG,
-                            excluded.toArray(new View[0]));
-            if (bmp == null) return;
-            // sem segundo blur: a captura ja desfoca
-            android.widget.FrameLayout overlay =
-                    new android.widget.FrameLayout(host);
-            android.widget.ImageView blurBg = new android.widget.ImageView(host);
-            blurBg.setImageBitmap(bmp);
-            blurBg.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
-            overlay.addView(blurBg, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            View veil = new View(host);
-            veil.setBackgroundColor(ColorUtil.withAlpha(
-                    backgroundTint(host), 28));
-            overlay.addView(veil, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            overlay.setClickable(false);
-            DIALOG_BACKDROP_ATTACHED.put(dialog, Boolean.TRUE);
-            host.root.addView(overlay,
-                    new android.widget.FrameLayout.LayoutParams(-1, -1));
-            // criado e nunca mostrado nao deixa desfoque preso:
-            // some sozinho e o OnShow reanexa se mostrar depois
-            overlay.postDelayed(() -> {
-                if (!dialog.isShowing()
-                        && overlay.getParent()
-                                instanceof android.view.ViewGroup) {
-                    DIALOG_BACKDROP_ATTACHED.remove(dialog);
-                    ((android.view.ViewGroup) overlay.getParent())
-                            .removeView(overlay);
-                    try { bmp.recycle(); }
-                    catch (Exception ignored) { }
-                }
-            }, 2000L);
-            // alpha cheio ja no primeiro quadro: esmaecer o
-            // desfoque deixava o fundo nitido atras do dialogo
-            overlay.setAlpha(1.0f);
-            dialog.getWindow().getDecorView()
-                    .addOnAttachStateChangeListener(
-                            new View.OnAttachStateChangeListener() {
-                @Override public void onViewAttachedToWindow(View v) { }
-                @Override public void onViewDetachedFromWindow(View v) {
-                    DIALOG_BACKDROP_ATTACHED.remove(dialog);
-                    overlay.animate().cancel();
-                    if (!TransitionAnim.enabled(host)) {
-                        if (overlay.getParent()
-                                instanceof android.view.ViewGroup) {
-                            ((android.view.ViewGroup) overlay
-                                    .getParent()).removeView(overlay);
-                        }
-                        try { bmp.recycle(); }
-                        catch (Exception ignored) { }
-                        return;
-                    }
-                    overlay.animate().alpha(0.0f).setDuration(Motion.duration(Motion.TAB_SOFT_BASE_MS,
-                            Motion.CAT_JANELAS))
-                            .setInterpolator(MotionCurves.IN)
-                            .withEndAction(() -> {
-                                if (overlay.getParent()
-                                        instanceof android.view.ViewGroup) {
-                                    ((android.view.ViewGroup) overlay
-                                            .getParent()).removeView(overlay);
-                                }
-                                try { bmp.recycle(); }
-                                catch (Exception ignored) { }
-                            }).start();
-                }
-            });
-        } catch (Throwable ignored) { }
+        // padrao unico: desfoque so DENTRO da janela
+        // (GlassPopup), atras nitido sem veu/overlay na tela
+        // inteira. O overlay antigo de tela toda saiu.
+        if (isItemsGridDialog(dialog)) {
+            applySheetDialogWindow(host, dialog);
+        } else {
+            GlassPopup.applyDialogWindow(host, dialog,
+                    false, 0, 0);
+        }
     }
 
     /** Fundo de cartão/diálogo: vidro fosco translúcido
      *  da UI ativa, borda clara fina, cantos generosos,
      *  sombra suave e glow do gradiente por baixo. */
     static Drawable popupBg(MainActivity host) {
-        return new GlassDrawable(GlassDrawable.CARD,
-                host.dp(Design.POPUP_RADIUS_DP), Ui.SURFACE, 238,
-                false);
+        return GlassPopup.glassFallback(host);
     }
 
-    /** Caixa de menus das abas: forma quadrada de
-     *  cantos arredondados, pura sem sombreados por
-     *  baixo, painel único inteiro. */
     static Drawable sheetBg(MainActivity host) {
-        // janela de funcoes (ref-18): painel de vidro fosco
-        // flutuante, borda fina clara, cores derivadas do
-        // tema (nunca a foto como fundo da janela, item 10)
-        return new GlassDrawable(GlassDrawable.PURE_SHEET,
-                host.dp(Design.SHEET_RADIUS_DP), Ui.SURFACE, 216,
-                false);
+        return GlassPopup.glassFallback(host);
     }
 
-    /** Caixa de vidro (Perfil Nome/Foco/Gestual, busca):
-     *  cartão fosco translúcido com borda clara fina. */
     static Drawable glassBoxBg(MainActivity host) {
         return new GlassDrawable(GlassDrawable.CARD,
                 host.dp(Design.CARD_LARGE_DP), Ui.SURFACE, 232,
@@ -1656,48 +1505,17 @@ final class UiChrome {
     static void prepareDialogWindow(MainActivity host, AlertDialog dialog) {
         try {
             if (dialog.getWindow() != null) {
-                // fundo vidro já antes do primeiro frame (sem flash)
-                dialog.getWindow().setBackgroundDrawable(popupBg(host));
+                // janela unica GlassPopup ja antes do primeiro
+                // quadro: 88%, cantos 36, desfoque so dentro,
+                // atras nitido sem veu, sombra 50%
                 if (isItemsGridDialog(dialog)) {
                     applySheetDialogWindow(host, dialog);
+                } else {
+                    GlassPopup.applyDialogWindow(host, dialog,
+                            false, 0, 0);
                 }
-                // entrada e saída na transição escolhida na loja
-                // (animação de janela por transição, a 1x):
-                // vale para botão, toque fora e voltar, sem cada
-                // tela precisar lembrar. Sem animação = direto.
                 dialog.getWindow().setWindowAnimations(
                         dialogAnimationStyle());
-                // sem sombra: ela desenhava a linha de borda
-                // que ele mandou remover de todo popup
-                dialog.getWindow().setElevation(0f);
-                // campo de texto em dialogo (prompt da lojinha IA,
-                // colar link, nome do mascote): a janela encolhe com
-                // o teclado em vez de o teclado nascer atras/nao
-                // nascer e o campo parecer morto ao toque
-                dialog.getWindow().setSoftInputMode(
-                        android.view.WindowManager.LayoutParams
-                                .SOFT_INPUT_ADJUST_RESIZE);
-                // fundo meio desfocado atras do popup (fosco de verdade):
-                // API 31+ usa o blur-behind da janela (RenderEffect do
-                // sistema, sem custo de cache do app); abaixo disso, ou
-                // se o aparelho desligar blur entre janelas, fica o
-                // fallback translucido + dim, sem crash
-                dialog.getWindow().addFlags(
-                        android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-                dialog.getWindow().setDimAmount(0.12f); // veu principal e o backdrop proprio
-                if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    dialog.getWindow().addFlags(
-                            android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                    // blurBehindRadius via reflexão: o android.jar do build
-                    // manual não expõe o campo, mas ele existe no aparelho
-                    try {
-                        android.view.WindowManager.LayoutParams attrs =
-                                dialog.getWindow().getAttributes();
-                        attrs.getClass().getField("blurBehindRadius")
-                                .setInt(attrs, host.dp(32));
-                        dialog.getWindow().setAttributes(attrs);
-                    } catch (Exception ignored2) { }
-                }
             }
         } catch (Exception ignored) { }
     }
@@ -1811,9 +1629,11 @@ final class UiChrome {
     static void stylePopup(MainActivity host, AlertDialog dialog) {
         try {
             if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(popupBg(host));
                 if (isItemsGridDialog(dialog)) {
                     applySheetDialogWindow(host, dialog);
+                } else {
+                    GlassPopup.applyDialogWindow(host, dialog,
+                            false, 0, 0);
                 }
                 // conteudo customizado pensado p/ fundo do tema:
                 // tinta legivel sobre o cartao do tema
@@ -1835,14 +1655,14 @@ final class UiChrome {
                     b.setMinHeight(host.touchDp(ButtonLayoutStandard.CHIP_MIN_HEIGHT_DP));
                     boolean positive =
                             which == DialogInterface.BUTTON_POSITIVE;
-                    b.setTextColor(ButtonStyle.directIcon(
-                            Appearance.buttonStyle)
-                            ? buttonInk(positive)
-                            : positive ? Ui.ACCENT : popupInk());
+                    // acao da janela so texto, sem tile/pilula:
+                    // principal no acento do caminho unico
+                    b.setTextColor(positive ? Ui.ACCENT
+                            : popupInk());
                     b.setTypeface(Appearance.typeface(positive));
                     b.setElevation(0);
                     b.setStateListAnimator(null);
-                    b.setBackground(actionButtonBg(host, 0, 20, positive));
+                    b.setBackground(null);
                     standardButtonText(host, b, false, false);
                 }
             }

@@ -1,5 +1,31 @@
 # Histórico de versões
 
+## 3.52.0
+- Transplante do sistema estético do DRAWING V (só
+  estética/base de cores; função não foi mexida):
+  caminho único de cor — a imagem de fundo manda e o
+  color grading geral nasce dela em todas as páginas.
+- Tema claro: fundo rosa/azul pastel embutido, textos e
+  ícones pretos. Tema escuro: fundo roxo profundo
+  embutido, textos e ícones brancos. Foto de fundo
+  própria predomina com grading nascendo dela; remover
+  volta ao fundo do tema e trocar o tema não perde a foto.
+- Removidos: bases de interface antigas (Estilo A,
+  branco frio, preto AMOLED), Temas do Victor/gradientes
+  como fonte de cor, estilos de botão vidro claro/pastel/
+  neon e o pacote gerado Suave/Neon. Preferências e
+  backups antigos migram sem quebrar.
+- Janelas flutuantes em todas as páginas no padrão único:
+  88% da largura, cantos generosos, desfoque real só
+  dentro da janela (regulador 0-100% na loja, padrão
+  70%), sombra desfocada a 50% atrás, atrás nítido sem
+  véu na tela inteira, rolagem interna quando não couber
+  e confirmação abraçando o conteúdo.
+- Capa do Perfil estendida descendo atrás do conteúdo
+  com transparência real em gradiente até dissolver no
+  fundo; capa, foto de perfil e fundo em qualidade
+  hi-res sem teto de miniatura.
+
 ## 3.51.3
 - Botoes Backup/Menu/Loja de temas da tela inicial
   removidos por completo, sem substituir por nada:

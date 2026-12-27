@@ -74,19 +74,19 @@ public final class MenuMotionUpdateTest {
                 "gaveta padrao sem medida");
         // caixa de menus na marcacao do Victor: 87% x 64%
         // da tela, centrada, pura, icones encaixados
-        ok(MenuNavigation.windowWidthDp(393) == 342,
-                "caixa com 87% da largura da tela");
-        ok(MenuNavigation.functionCellDp(393) == 149,
+        ok(MenuNavigation.windowWidthDp(393) == 346,
+                "janela com 88% da largura da tela");
+        ok(MenuNavigation.functionCellDp(393) == 151,
                 "quadradinho proporcional a caixa maior");
-        ok(MenuNavigation.windowWidthDp(320) == 279,
+        ok(MenuNavigation.windowWidthDp(320) == 282,
                 "tela estreita mantem a fracao marcada");
-        ok(MenuNavigation.functionCellDp(320) == 117,
+        ok(MenuNavigation.functionCellDp(320) == 119,
                 "quadrado encolhe junto, sem virar retangulo");
         ok(MenuNavigation.windowHeightDp(393, 873, 6, 76, 60)
-                        == 562,
+                        == 559,
                 "caixa com 64% da altura da tela");
         ok(MenuNavigation.windowHeightDp(393, 873, 2, 76, 60)
-                        == 562,
+                        == 559,
                 "mesmo tamanho em todas as abas, sem excecao");
         // paisagem: mesma caixa pela regra do Design
         ok(MenuNavigation.windowHeightDp(873, 393, 6, 76, 60)

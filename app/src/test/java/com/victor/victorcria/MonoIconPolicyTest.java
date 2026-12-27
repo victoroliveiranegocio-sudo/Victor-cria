@@ -19,12 +19,12 @@ public final class MonoIconPolicyTest {
                 "pacote escolhido manda");
         ok(!MonoIconPolicy.useGeneratedPack(""),
                 "gerado nao e padrao");
-        ok(MonoIconPolicy.useGeneratedPack(
+        ok(!MonoIconPolicy.useGeneratedPack(
                 MonoIconPolicy.GENERATED_PACK_ID),
-                "gerado so com escolha dele");
-        ok(!MonoIconPolicy.useMonoDefault(
+                "gerado suave/neon saiu do caminho");
+        ok(MonoIconPolicy.useMonoDefault(
                 MonoIconPolicy.GENERATED_PACK_ID),
-                "gerado escolhido sai do mono");
+                "gerado salvo migra p/ mono");
         System.out.println("MonoIconPolicyTest: " + checks + " ok");
     }
 }

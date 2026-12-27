@@ -191,28 +191,9 @@ final class InstalledIconPacks {
      *  em segundo plano (sem pacote do usuario aplicado):
      *  o primeiro icone da tela nao paga asset+base64+unzip. */
     static void prewarmGeneratedAsync() {
-        // gerado e pacote opcional: so pre-carrega se ele
-        // escolheu; padrao e o monocromatico branco/preto
-        if (appContext == null
-                || !MonoIconPolicy.useGeneratedPack(
-                        Appearance.installedIconPackId)) {
-            return;
-        }
-        int index = GeneratedIconSets.setForMode(
-                Appearance.themeSource, Appearance.uiMode,
-                Ui.LIGHT);
-        GeneratedIconSets.Set set = GeneratedIconSets.set(index);
-        if (set == null) return;
-        synchronized (InstalledIconPacks.class) {
-            if (!generatedPrewarmed.add(set.id)
-                    || generatedFailedSets.contains(set.id)
-                    || generatedPngsBySet.containsKey(set.id)) {
-                return;
-            }
-        }
-        try {
-            generatedPool.execute(() -> loadGeneratedPngs(set));
-        } catch (RuntimeException ignored) { }
+        // pacote gerado Suave/Neon saiu do caminho unico
+        // (neon/tile): nada pre-carrega; padrao mono e
+        // cartoon/instalaveis seguem como sempre
     }
 
     static void rememberContext(Context ctx) {
@@ -1816,10 +1797,7 @@ final class InstalledIconPacks {
 
     /** Pacote gerado Suave/Neon: so com escolha dele. */
     static void applyGeneratedPack(MainActivity host) {
-        Appearance.installedIconPackId =
-                MonoIconPolicy.GENERATED_PACK_ID;
-        Appearance.save(host);
-        prewarmGeneratedAsync();
+        clearPack(host); // legado: gerado saiu, volta ao mono
     }
 
     /** Reordena pacote na lista (↑/↓ na aba "mais ícones"): a
@@ -1951,33 +1929,7 @@ final class InstalledIconPacks {
                 bmp = null;
             }
             if (bmp == null) {
-                if (!MonoIconPolicy.useGeneratedPack(packId)) {
-                    return null; // padrao monocromatico
-                }
-                // pacote gerado escolhido por ele na loja
-                GeneratedIconSets.Set set = GeneratedIconSets.set(
-                        GeneratedIconSets.setForMode(
-                                Appearance.themeSource,
-                                Appearance.uiMode, Ui.LIGHT));
-                if (set == null
-                        || generatedFailedSets.contains(set.id)) {
-                    return null;
-                }
-                String cacheKey = "gerado:" + set.id + "/" + key;
-                if (failedCache.contains(cacheKey)) return null;
-                Bitmap cached = bitmapCache.get(cacheKey);
-                if (cached != null && !cached.isRecycled()) {
-                    bmp = cached;
-                    preserveColors = true;
-                } else {
-                    // decode fora da UI: drawable com fallback
-                    // em Canvas troca pelo PNG quando chegar
-                    PackIconDrawable pending = new PackIconDrawable(
-                            null, 0, bg, true, true, glyph);
-                    pending.setBounds(0, 0, sizePx, sizePx);
-                    requestGenerated(set, key, cacheKey, pending);
-                    return pending;
-                }
+                return null; // padrao monocromatico preto/branco
             }
         }
         PackIconDrawable d = new PackIconDrawable(bmp, avg, bg,
