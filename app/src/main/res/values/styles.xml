@@ -1,249 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 1.67: animacao de janela por duracao do valor selecionado
+     (Janelas e popups x Geral). core/Motion escolhe o estilo. -->
 <resources>
-    <style name="VcDialogTrans0">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_0_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_0_exit</item>
+    <!-- 1.85: tema do app com janela flutuante TRANSLUCIDA e
+         flutuante, requisito do desfoque REAL do sistema dentro
+         da janela (GlassPopup31/setBackgroundBlurRadius). Sem
+         windowIsTranslucent o blur nao aparece e sobrava a
+         simulacao por captura. Fundo transparente: quem pinta e
+         o veu leve arredondado do GlassPopup; sem dim atras
+         (fora da janela tudo nitido). -->
+    <style name="Theme.VictorCria" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:dialogTheme">@style/Theme.VictorCria.Dialog</item>
+        <item name="android:alertDialogTheme">@style/Theme.VictorCria.Dialog</item>
     </style>
-    <style name="VcDialogTrans1">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_1_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_1_exit</item>
+    <style name="Theme.VictorCria.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
-    <style name="VcDialogTrans2">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_2_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_2_exit</item>
+    <style name="WindowAnim_80">
+        <item name="android:windowEnterAnimation">@anim/fade_in_80</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_80</item>
     </style>
-    <style name="VcDialogTrans3">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_3_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_3_exit</item>
+    <style name="WindowAnim_107">
+        <item name="android:windowEnterAnimation">@anim/fade_in_107</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_107</item>
     </style>
-    <style name="VcDialogTrans5">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_5_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_5_exit</item>
+    <style name="WindowAnim_142">
+        <item name="android:windowEnterAnimation">@anim/fade_in_142</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_142</item>
     </style>
-    <style name="VcDialogTrans6">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_6_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_6_exit</item>
+    <style name="WindowAnim_160">
+        <item name="android:windowEnterAnimation">@anim/fade_in_160</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_160</item>
     </style>
-    <style name="VcDialogTrans7">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_7_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_7_exit</item>
+    <style name="WindowAnim_213">
+        <item name="android:windowEnterAnimation">@anim/fade_in_213</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_213</item>
     </style>
-    <style name="VcDialogTrans8">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_8_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_8_exit</item>
+    <style name="WindowAnim_284">
+        <item name="android:windowEnterAnimation">@anim/fade_in_284</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_284</item>
     </style>
-    <style name="VcDialogTrans9">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_9_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_9_exit</item>
+    <style name="WindowAnim_320">
+        <item name="android:windowEnterAnimation">@anim/fade_in_320</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_320</item>
     </style>
-    <style name="VcDialogTrans10">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_10_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_10_exit</item>
+    <style name="WindowAnim_427">
+        <item name="android:windowEnterAnimation">@anim/fade_in_427</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_427</item>
     </style>
-    <style name="VcDialogTrans11">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_11_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_11_exit</item>
+    <style name="WindowAnim_569">
+        <item name="android:windowEnterAnimation">@anim/fade_in_569</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_569</item>
     </style>
-    <style name="VcDialogTrans12">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_12_enter</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_12_exit</item>
+    <style name="WindowAnim_640">
+        <item name="android:windowEnterAnimation">@anim/fade_in_640</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_640</item>
     </style>
-    <!-- variantes por velocidade de janelas (Loja >
-         Velocidade das animações): XML de janela nao
-         escala em tempo de execucao -->
-    <style name="VcDialogTrans0_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_0_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_0_exit_s50</item>
+    <style name="WindowAnim_853">
+        <item name="android:windowEnterAnimation">@anim/fade_in_853</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_853</item>
     </style>
-    <style name="VcDialogTrans0_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_0_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_0_exit_s75</item>
+    <style name="WindowAnim_1280">
+        <item name="android:windowEnterAnimation">@anim/fade_in_1280</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_1280</item>
     </style>
-    <style name="VcDialogTrans0_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_0_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_0_exit_s150</item>
+    <!-- 1.70: estilos de transicao das janelas (deslize/zoom),
+         mesma duracao do valor selecionado; core/Motion escolhe. -->
+    <style name="WindowAnimSlide_80">
+        <item name="android:windowEnterAnimation">@anim/slide_in_80</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_80</item>
     </style>
-    <style name="VcDialogTrans0_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_0_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_0_exit_s200</item>
+    <style name="WindowAnimZoom_80">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_80</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_80</item>
     </style>
-    <style name="VcDialogTrans1_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_1_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_1_exit_s50</item>
+    <style name="WindowAnimSlide_107">
+        <item name="android:windowEnterAnimation">@anim/slide_in_107</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_107</item>
     </style>
-    <style name="VcDialogTrans1_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_1_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_1_exit_s75</item>
+    <style name="WindowAnimZoom_107">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_107</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_107</item>
     </style>
-    <style name="VcDialogTrans1_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_1_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_1_exit_s150</item>
+    <style name="WindowAnimSlide_142">
+        <item name="android:windowEnterAnimation">@anim/slide_in_142</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_142</item>
     </style>
-    <style name="VcDialogTrans1_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_1_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_1_exit_s200</item>
+    <style name="WindowAnimZoom_142">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_142</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_142</item>
     </style>
-    <style name="VcDialogTrans2_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_2_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_2_exit_s50</item>
+    <style name="WindowAnimSlide_160">
+        <item name="android:windowEnterAnimation">@anim/slide_in_160</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_160</item>
     </style>
-    <style name="VcDialogTrans2_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_2_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_2_exit_s75</item>
+    <style name="WindowAnimZoom_160">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_160</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_160</item>
     </style>
-    <style name="VcDialogTrans2_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_2_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_2_exit_s150</item>
+    <style name="WindowAnimSlide_213">
+        <item name="android:windowEnterAnimation">@anim/slide_in_213</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_213</item>
     </style>
-    <style name="VcDialogTrans2_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_2_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_2_exit_s200</item>
+    <style name="WindowAnimZoom_213">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_213</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_213</item>
     </style>
-    <style name="VcDialogTrans3_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_3_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_3_exit_s50</item>
+    <style name="WindowAnimSlide_284">
+        <item name="android:windowEnterAnimation">@anim/slide_in_284</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_284</item>
     </style>
-    <style name="VcDialogTrans3_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_3_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_3_exit_s75</item>
+    <style name="WindowAnimZoom_284">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_284</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_284</item>
     </style>
-    <style name="VcDialogTrans3_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_3_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_3_exit_s150</item>
+    <style name="WindowAnimSlide_320">
+        <item name="android:windowEnterAnimation">@anim/slide_in_320</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_320</item>
     </style>
-    <style name="VcDialogTrans3_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_3_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_3_exit_s200</item>
+    <style name="WindowAnimZoom_320">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_320</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_320</item>
     </style>
-    <style name="VcDialogTrans5_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_5_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_5_exit_s50</item>
+    <style name="WindowAnimSlide_427">
+        <item name="android:windowEnterAnimation">@anim/slide_in_427</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_427</item>
     </style>
-    <style name="VcDialogTrans5_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_5_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_5_exit_s75</item>
+    <style name="WindowAnimZoom_427">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_427</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_427</item>
     </style>
-    <style name="VcDialogTrans5_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_5_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_5_exit_s150</item>
+    <style name="WindowAnimSlide_569">
+        <item name="android:windowEnterAnimation">@anim/slide_in_569</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_569</item>
     </style>
-    <style name="VcDialogTrans5_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_5_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_5_exit_s200</item>
+    <style name="WindowAnimZoom_569">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_569</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_569</item>
     </style>
-    <style name="VcDialogTrans6_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_6_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_6_exit_s50</item>
+    <style name="WindowAnimSlide_640">
+        <item name="android:windowEnterAnimation">@anim/slide_in_640</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_640</item>
     </style>
-    <style name="VcDialogTrans6_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_6_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_6_exit_s75</item>
+    <style name="WindowAnimZoom_640">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_640</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_640</item>
     </style>
-    <style name="VcDialogTrans6_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_6_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_6_exit_s150</item>
+    <style name="WindowAnimSlide_853">
+        <item name="android:windowEnterAnimation">@anim/slide_in_853</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_853</item>
     </style>
-    <style name="VcDialogTrans6_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_6_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_6_exit_s200</item>
+    <style name="WindowAnimZoom_853">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_853</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_853</item>
     </style>
-    <style name="VcDialogTrans7_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_7_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_7_exit_s50</item>
+    <style name="WindowAnimSlide_1280">
+        <item name="android:windowEnterAnimation">@anim/slide_in_1280</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_1280</item>
     </style>
-    <style name="VcDialogTrans7_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_7_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_7_exit_s75</item>
-    </style>
-    <style name="VcDialogTrans7_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_7_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_7_exit_s150</item>
-    </style>
-    <style name="VcDialogTrans7_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_7_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_7_exit_s200</item>
-    </style>
-    <style name="VcDialogTrans8_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_8_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_8_exit_s50</item>
-    </style>
-    <style name="VcDialogTrans8_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_8_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_8_exit_s75</item>
-    </style>
-    <style name="VcDialogTrans8_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_8_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_8_exit_s150</item>
-    </style>
-    <style name="VcDialogTrans8_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_8_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_8_exit_s200</item>
-    </style>
-    <style name="VcDialogTrans9_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_9_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_9_exit_s50</item>
-    </style>
-    <style name="VcDialogTrans9_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_9_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_9_exit_s75</item>
-    </style>
-    <style name="VcDialogTrans9_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_9_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_9_exit_s150</item>
-    </style>
-    <style name="VcDialogTrans9_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_9_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_9_exit_s200</item>
-    </style>
-    <style name="VcDialogTrans10_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_10_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_10_exit_s50</item>
-    </style>
-    <style name="VcDialogTrans10_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_10_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_10_exit_s75</item>
-    </style>
-    <style name="VcDialogTrans10_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_10_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_10_exit_s150</item>
-    </style>
-    <style name="VcDialogTrans10_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_10_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_10_exit_s200</item>
-    </style>
-    <style name="VcDialogTrans11_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_11_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_11_exit_s50</item>
-    </style>
-    <style name="VcDialogTrans11_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_11_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_11_exit_s75</item>
-    </style>
-    <style name="VcDialogTrans11_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_11_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_11_exit_s150</item>
-    </style>
-    <style name="VcDialogTrans11_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_11_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_11_exit_s200</item>
-    </style>
-    <style name="VcDialogTrans12_S50">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_12_enter_s50</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_12_exit_s50</item>
-    </style>
-    <style name="VcDialogTrans12_S75">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_12_enter_s75</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_12_exit_s75</item>
-    </style>
-    <style name="VcDialogTrans12_S150">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_12_enter_s150</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_12_exit_s150</item>
-    </style>
-    <style name="VcDialogTrans12_S200">
-        <item name="android:windowEnterAnimation">@anim/vc_trans_12_enter_s200</item>
-        <item name="android:windowExitAnimation">@anim/vc_trans_12_exit_s200</item>
-    </style>
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@drawable/splash_start</item>
+    <style name="WindowAnimZoom_1280">
+        <item name="android:windowEnterAnimation">@anim/zoom_in_1280</item>
+        <item name="android:windowExitAnimation">@anim/zoom_out_1280</item>
     </style>
 </resources>

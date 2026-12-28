@@ -1,12 +1,3 @@
-# Nunca subir chave de assinatura nem configuracao local
-*.keystore
-*.jks
-local.properties
-
-# Saida de build
-.gradle/
-build/
-app/build/
+dist/
 *.apk
-*.aab
 *.idsig

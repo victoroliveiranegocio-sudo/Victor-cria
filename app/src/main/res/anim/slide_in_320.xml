@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.70: transicao de janela/app externo no estilo escolhido em
+     Temas (deslize/zoom), duracao exata do valor selecionado
+     (Geral x categoria). Gerado, nao editar a mao sem regenerar. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:anim/decelerate_interpolator">
+    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="320" />
+    <translate android:fromXDelta="7%" android:toXDelta="0%"
+        android:fromYDelta="0%" android:toYDelta="0%" android:duration="320" />
+</set>

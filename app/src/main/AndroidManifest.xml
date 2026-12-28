@@ -1,100 +1,40 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- atualizar por dentro do app: baixar o APK p/ Downloads e
-         disparar o instalador do Android (confirmacao do usuario) -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-    <supports-screens
-        android:smallScreens="true"
-        android:normalScreens="true"
-        android:largeScreens="true"
-        android:xlargeScreens="true"
-        android:anyDensity="true"/>
-    <queries>
-        <package android:name="com.adobe.lrmobile"/>
-        <package android:name="cn.wps.xiaomi.abroad.lite"/>
-        <package android:name="com.android.fileexplorer"/>
-        <package android:name="com.mi.android.globalFileexplorer"/>
-        <intent>
-            <action android:name="android.intent.action.EDIT"/>
-            <data android:mimeType="image/*"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:mimeType="application/pdf"/>
-        </intent>
-    </queries>
-    <application
-        android:resizeableActivity="true"
-        android:theme="@style/AppTheme"
-        android:label="VICTOR CRIA NOVO"
-        android:icon="@mipmap/ic_launcher"
-        android:allowBackup="false"
-        android:supportsRtl="true"
-        android:usesCleartextTraffic="false"
-        android:enableOnBackInvokedCallback="true"
-        android:roundIcon="@mipmap/ic_launcher_round">
-        <activity
-            android:name="com.victor.victorcria.MainActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:configChanges="density|smallestScreenSize|screenSize|screenLayout|orientation|keyboardHidden|keyboard|uiMode|fontScale|locale|layoutDirection"
-            android:windowSoftInputMode="adjustResize"
-            android:resizeableActivity="true"
-            android:maxAspectRatio="2.4">
-            <meta-data
-                android:name="android.max_aspect"
-                android:value="2.4"/>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-            <intent-filter android:label="Guardar no VICTOR CRIA">
-                <action android:name="android.intent.action.SEND"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="image/*"/>
-            </intent-filter>
-            <intent-filter android:label="Guardar no VICTOR CRIA">
-                <action android:name="android.intent.action.SEND_MULTIPLE"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="image/*"/>
-            </intent-filter>
-            <intent-filter android:label="Guardar no VICTOR CRIA">
-                <action android:name="android.intent.action.SEND"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="text/plain"/>
-                <data android:mimeType="text/html"/>
-            </intent-filter>
-            <!-- retorno do login Google (OAuth) da aba Backup -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="com.victor.victorcria.novo"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts"/>
-        </activity>
-        <service
-            android:label="Mini player do VICTOR CRIA"
-            android:name="com.victor.victorcria.MediaListenerService"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService"/>
-            </intent-filter>
-        </service>
-        <receiver
-            android:name="com.victor.victorcria.BreakReminderReceiver"
-            android:exported="false"/>
-            <provider
-            android:name="com.victor.victorcria.PdfFileProvider"
-            android:authorities="com.victor.victorcria.novo.pdf"
-            android:exported="false"
-            android:grantUriPermissions="true"/>
-    </application>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.victor.victorcria.novo">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <queries>
+  <intent><action android:name="android.intent.action.VIEW"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <data android:mimeType="application/pdf"/></intent>
+  <intent><action android:name="android.intent.action.VIEW"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <category android:name="android.intent.category.BROWSABLE"/>
+   <data android:scheme="https" android:host="www.youtube.com"/></intent>
+  <intent><action android:name="android.intent.action.VIEW"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <category android:name="android.intent.category.BROWSABLE"/>
+   <data android:scheme="https" android:host="youtu.be"/></intent>
+  <package android:name="cn.wps.xiaomi.abroad.lite"/>
+  <package android:name="com.android.fileexplorer"/>
+  <package android:name="com.mi.android.globalFileexplorer"/>
+ </queries>
+ <application android:label="VICTOR CRIA" android:icon="@mipmap/ic_launcher"
+  android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/Theme.VictorCria"
+  android:allowBackup="false" android:usesCleartextTraffic="false"
+  android:hardwareAccelerated="true">
+  <activity android:name=".MainActivity" android:exported="true"
+   android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|keyboard|keyboardHidden|layoutDirection|uiMode"
+   android:launchMode="singleTop" android:resizeableActivity="true" android:maxAspectRatio="2.4">
+   <intent-filter><action android:name="android.intent.action.MAIN"/>
+   <category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter><action android:name="android.intent.action.SEND"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <data android:mimeType="text/plain"/><data android:mimeType="image/*"/></intent-filter>
+   <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <data android:mimeType="image/*"/></intent-filter>
+  </activity>
+  <provider android:name="com.victor.victorcria.novo.core.ShareProvider"
+   android:authorities="com.victor.victorcria.novo.fileprovider" android:exported="false"
+   android:grantUriPermissions="true">
+</provider>
+ </application>
 </manifest>

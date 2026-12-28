@@ -1,1812 +1,1589 @@
 #!/bin/bash
-# Trava de qualidade VICTOR CRIA: roda antes de cada build.
-# Falha se um erro já corrigido voltar ou se a identidade do app mudar.
-set -u
-cd "$(dirname "$0")/.." || exit 1
-SRC=app/src/main/java/com/victor/victorcria
-FAIL=0
-check() { # nome, padrão proibido, arquivo
-  if grep -q "$2" "$SRC/$3" 2>/dev/null; then
-    echo "FALHOU: $1 ($3)"; FAIL=1
-  else
-    echo "ok: $1"
+set -e
+cd "$(dirname "$0")/.."
+# Icones launcher sao binarios: no repositorio viajam em base64
+# (tools/icones-launcher.tar.gz.b64) e o build-ci.sh restaura antes
+# de compilar. A trava roda ANTES do build no CI, entao ela mesma
+# restaura os faltantes logo no inicio (idempotente), senao um
+# checkout limpo reprova com "falta icone mdpi" mesmo com o pacote
+# de icones presente no repo. Nao remova: trava anti-retorno no fim.
+for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+ if [ ! -f "app/src/main/res/mipmap-$d/ic_launcher.png" ] || [ ! -f "app/src/main/res/mipmap-$d/ic_launcher_foreground.png" ]; then
+  if [ -f tools/icones-launcher.tar.gz.b64 ]; then
+   base64 -d tools/icones-launcher.tar.gz.b64 | tar xzf - -C .
   fi
-}
-must() { # nome, padrão obrigatório, arquivo
-  if grep -q "$2" "$SRC/$3" 2>/dev/null; then
-    echo "ok: $1"
-  else
-    echo "FALHOU: $1 ($3)"; FAIL=1
-  fi
-}
-# identidade nunca muda (senão perde dados na atualização)
-grep -q "applicationId 'com.victor.victorcria.novo'" app/build.gradle && echo "ok: applicationId" || { echo "FALHOU: applicationId mudou"; FAIL=1; }
-# correções que não podem regredir
-must "visualizador em camada sobre a grade" "dismissOverlay" ViewerController.java
-must "editar no lightroom (editor do aparelho)" "Editar no Lightroom" ViewerController.java
-must "lightroom direto sem seletor (pacote)" "com.adobe.lrmobile" ViewerController.java
-must "lightroom visivel no manifest" "com.adobe.lrmobile" ../../../../AndroidManifest.xml
-must "pdf direto leitor xiaomi (Mi Doc Viewer)" "cn.wps.xiaomi.abroad.lite" PdfOpenPolicy.java
-must "pdf direto explorador hyperos" "com.android.fileexplorer" PdfOpenPolicy.java
-must "pdf direto mi file manager" "com.mi.android.globalFileexplorer" PdfOpenPolicy.java
-check "editor interno removido (sem photoEditorController)" "photoEditorController" MainActivity.java
-check "editor interno removido no visualizador" "photoEditorController" ViewerController.java
-check "sem importacao xmp do editor interno" "REQ_PICK_XMP" MainActivity.java
-must "salvamento agrupado fora da tela" "flushSave" Store.java
-must "teto de abas de site" "socialTabs.size() > 4" SocialBrowser.java
-must "busca de aulas com cache" "lessonCache" NetUtil.java
-must "backup sem recomprimir mídia" "zip.setLevel(0)" BackupUtil.java
-must "adblock presente" "shouldBlock" AdBlock.java
-must "tela de início presente" "showSplashScreen" MainActivity.java
-check "sem cores rapidas na loja" "buildColorsSection" ThemeDialogs.java
-must "tema claro escuro na loja" "buildUiMode" ThemeStore.java
-check "sem temas do Victor na loja" "Temas do Victor" ThemeStore.java
-check "sem gradiente como fonte de cor" "VictorGradients" ThemeStore.java
-check "sem neon ciano na paleta" "0xFF0FFDFF" UiPalette.java
-must "ui_modo persistido" "ui_modo" Appearance.java
-must "modo escuro persistido" "modo_escuro" Appearance.java
-must "desfoque janela persistido" "janela_desfoque" Appearance.java
-must "loja como aba propria" "TAB_THEME_STORE = 11" MainActivity.java
-must "loja despachada como aba" "ThemeStore.showTab(this)" MainActivity.java
-must "loja na grade do menu" "🛍️  Loja de temas" MainMenuViews.java
-must "ordem salva ganha a loja" "normalizeTabOrder" MainMenuViews.java
-must "submenu da loja com funcoes" "case 11: // Loja de temas" MainMenuViews.java
-check "loja fora do submenu das outras abas" "host::showThemePicker" MainMenuViews.java
-check "loja sem dialogo proprio" "setTitle(\"Loja de temas\")" ThemeStore.java
-must "voltar da secao da loja um nivel" "backToSectionList" MainActivity.java
-must "retorno de download nao arranca do site" "if (host.socialWebOpen) return;" ThemeStore.java
-must "aparência mesclável persistida" "victorcria_aparencia" Appearance.java
-check "sem estampa brilho quente" "BACKDROP_WARM_GLOW" Appearance.java
-check "sem estampa editorial" "BACKDROP_EDITORIAL" Appearance.java
-check "sem estampa grade modular" "BACKDROP_GRID" Appearance.java
-check "sem ThemeBackdrop no UiChrome" "ThemeBackdrop" UiChrome.java
-check "loja sem brilho quente" "Brilho quente" ThemeStore.java
-check "sem liso neutro na loja" "Liso neutro" ThemeStore.java
-must "tema claro pastel na loja" "Tema claro" ThemeStore.java
-check "sem preto amoled na loja" "Preto AMOLED" ThemeStore.java
-must "tema escuro roxo na loja" "Tema escuro" ThemeStore.java
-check "sem preset parse no ThemePack" "class Parsed" ThemePack.java
-check "sem miniatura abstrata 86dp" "host.dp(86), host.dp(86)" ThemeStore.java
-must "um so estilo embutido desenhado" "drawBuiltIn" AppIcons.java
-must "um so estilo pre-instalado" "ICON_MAX = ICON_CURRENT" Appearance.java
-must "legado de icone migra p/ o unico" "iconStyle = ICON_CURRENT; // legado" Appearance.java
-check "clamp antigo do ícone 0..8" "clamp(value, 0, 8)" Appearance.java
-must "icone embutido vidro colorido" "drawBuiltIn" AppIcons.java
-check "sem brilho interno do estilo antigo" "innerLight" AppIcons.java
-check "sem duplo tom do estilo antigo" "secondaryColor" AppIcons.java
-must "loja padrao monocromatico" "VICTOR CRIA (monocromático branco/preto)" ThemeStore.java
-check "sem estilos padrao repetidos na loja" "Pontilhado" ThemeStore.java
-check "sem duplo tom na loja" "Duplo tom" ThemeStore.java
-must "pacotes instalados continuam" "Pacotes instalados continuam abaixo" ThemeStore.java
-must "fonte instalavel magic" "isFontMagic" ThemePack.java
-must "fundo glow centro calmo" "GlassDrawable.SCREEN" UiChrome.java
-check "sem tile elegante antigo" "iconTileBg" UiChrome.java
-must "transição em gradiente nas capas de pasta" "GradientImageView" FolderAdapter.java
-must "menu unificado com funções da tela" "contextualActions" MainMenuViews.java
-must "abas após a linha no menu" "Abas do app" MainMenuViews.java
-must "menu janela unica glasspopup" "applyGlassCard(host, drawer" MainMenuViews.java
-check "sem forma pílula na loja" "SHAPE_PILL" Appearance.java
-check "sem dimensao forma" "savedShape" Appearance.java
-check "gradiente sem camada isolada (crash/OOM)" "canvas.saveLayer" GradientImageView.java
-must "estilo de pasta reaplicado no bind" "applyStripStyle" FolderAdapter.java
-must "menu inferior direito" "☰ inferior direito" UiChrome.java
-check "cores sem secao de abas duplicada" "addTabsSection" ThemeDialogs.java
-check "brilho de ícone sem alpha opaco" "setColor(0x2EFFFFFF)" AppIcons.java
-must "glifo legivel pelo fundo real" "effectiveBg" AppIcons.java
-must "capa de pasta proporcional sem margem negativa" "layoutCover" FolderAdapter.java
-must "retorno de menu um nivel" "backMenuLevel" MainMenuViews.java
-must "desfoque da imagem de fundo" "backdropBlurLevel" Appearance.java
-must "transição da loja no deslize de imagens" "applySwipeStyle" ZoomImageView.java
-must "PDF contínuo sem encaixar página" "rolagem livre no PDF" ZoomImageView.java
-must "ícones sem moldura, glifo solto" "sem moldura" AppIcons.java
-check "sem tile atrás do glifo" "corner = style" AppIcons.java
-must "barra de desfoque do fundo" "backdropBlurLevel" ThemeStore.java
-must "imagem da galeria como fundo" "pickBackgroundImage" ThemeStore.java
-check "trocar tema não perde imagem de fundo" 'putBoolean("theme_photo", false)' ThemeApplier.java
-must "PDF em faixa de páginas sem composto" "setPageStrip" ReaderController.java
-must "PDF sem encaixe ao soltar zoom" "fitMatrixPreservingCenter" ZoomImageView.java
-must "capa de pasta recortada no desenho" "CoverStripLayout" FolderAdapter.java
-check "miniatura sem clipToOutline" "setClipToOutline" ImageGridAdapter.java
-must "PDF avanço com deslocamento exato entre faixas" "pendingReaderOldOffset" ReaderController.java
-check "PDF sem shift pela página anterior (repetia página)" "readerPrevSize + (this.readerPrevSize" ReaderController.java
-must "ícone adaptativo à superfície real" "ensureContrast" AppIcons.java
-check "ícone sem sombra/halo em volta do glifo" "setShadowLayer" AppIcons.java
-must "icone adapta ao fundo" "icone adapta ao fundo real" UiChrome.java
-must "botao so icone transparente" "transparente de verdade" UiChrome.java
-check "mini player sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 22)" MiniPlayerViews.java
-check "estrela de aula sem caixa atrás do ícone" "roundedBg(Ui.SURFACE_ALT, 14)" LessonsController.java
-check "parar leitura sem caixa branca atrás do ícone" "roundedBg(-1, 20)" SocialBrowser.java
-# borda clara fina de vidro em botao/submenu/dialogo:
-# tile elegante translucido, sombra suave e glow:
-must "botao de acao vidro fosco" "Vidro fosco unico" UiChrome.java
-must "borda de vidro desenhada" "GLASS_BORDER_DP" Design.java
-must "borda de vidro icone 1dp" "ICON_BORDER_DP = GLASS_BORDER_DP" Design.java
-must "borda de vidro acao 1dp" "ACTION_BORDER_DP = GLASS_BORDER_DP" Design.java
-must "fabrica botao grande estilo" "buttonBg(str, 18, z, false)" UiChrome.java
-must "fabrica chip estilo" "buttonBg(str, 20, z, false)" UiChrome.java
-must "dialogo botao so texto" "b.setBackground(null)" UiChrome.java
-must "botao de acao icone e nome no tile" "sem listra de borda, sombra difusa" UiChrome.java
-check "sem tile listra antiga" "tile sem listra" GlassDrawable.java
-must "tile branco quente por baixo" "0xFFFFEFD8" GlassDrawable.java
-check "sem tile sombra antiga" "sombra difusa embaixo" GlassDrawable.java
-must "sem botao solto, tile elegante" "LOOSE_ACTION_BUTTON = false" Design.java
-check "acao sem superficie atras" "return roundedBg(host, fill" UiChrome.java
-check "manual sem caixa de destaque" "actionButtonBg(z2 ? Ui.SELECT" BoardViews.java
-check "cores sem caixa de destaque" "actionButtonBg(sel ? Ui.ACCENT" ColorsController.java
-check "recentes cartao sem superficie" "card.setBackground(host.roundedBg(Ui.SURFACE, 20))" HomeRecents.java
-check "loja opcao sem caixa" "card.setBackground(host.roundedBg(active" ThemeStore.java
-must "sombra suave do vidro" "FLOAT_ELEVATION_DP = 6" Design.java
-must "submenu sem linha separadora" "separador é só respiro" MainMenuViews.java
-check "submenu sem divisoria tingida" "withAlpha(UiChrome.popupInk(), 34)" MainMenuViews.java
-check "recentes sem caixinha atras do icone" "Design.ICON_RECENT_DP, Ui.SURFACE_ALT" HomeRecents.java
-check "conjunto vibrante sem cartao atras" "gradientDiag(shape" ArtisticGlyphsD.java
-check "conjunto neon sem squircle atras" "rr(15, 13, 85, 83" ArtisticGlyphsD.java
-must "conjuntos novos sem borda declarados" "SEM borda" ArtisticGlyphsD.java
-must "versao desenho icones subiu" "VERSION = 6" ArtisticIconSets.java
-# superficies/cartao/menu com borda clara fina de vidro,
-# sombra macia, glow e desfoque:
-check "sem fio de contorno na superficie" "hairline" ThemeApplier.java
-check "sem stroke de borda na superficie" "setStroke(" ThemeApplier.java
-check "sem alfa de fio no sistema visual" "hairlineAlpha" Design.java
-check "popup sem linha de borda" "ThemeApplier.hairline" UiChrome.java
-check "dialogo sem divisoria entre itens" "setDividerHeight(Math.max" UiChrome.java
-must "vidro borda clara tema" "borda clara fina + glow" ThemeApplier.java
-check "item de menu sem faixa/chip atrás do glifo" "glassGradient(selected" MainMenuViews.java
-check "menu sem amostragem de cor por item (cartao fixo)" "sampleMenuBackdrop" MainMenuViews.java
-must "contraste por razão WCAG contra o fundo real" "contrastRatio" ColorUtil.java
-check "cabecalho sem gradiente morto duplicado" "headerFadeBg" UiChrome.java
-check "cabeçalho sem cápsula atrás dos ícones" "barBg" UiChrome.java
-must "cabeçalho sobreposto ao conteúdo rolável" "HeaderScreenLayout" UiChrome.java
-must "conteúdo esmaece sob o cabeçalho (alpha real)" "esmaecendo de verdade" HeaderScreenLayout.java
-must "gradiente do cabeçalho até transparente total" "applyTopFade(scrollable)" HeaderScreenLayout.java
-must "pilha do cabeçalho sem auto-adição (crash abertura)" "super.addView(stack, -1," HeaderScreenLayout.java
-check "cabeçalho sem alternar visibilidade no measure/layout" "header.setVisibility" HeaderScreenLayout.java
-must "PDF inércia desacelera até pousar suave" "FlingPhysics.axisStep" ZoomImageView.java
-must "PDF inércia atravessa avanço de faixa" "inertiaActive" ZoomImageView.java
-# varredura completa 3.4.3: correções que não podem regredir
-must "backup leva aparência da loja" "victorcria_aparencia" BackupUtil.java
-must "store congelada na restauração" "freezeForRestore" Store.java
-must "flush completo antes de exportar" "flushAllPendingSaves" MainActivity.java
-must "capa via temporário validado" "profile-cover.tmp" MainActivity.java
-must "latch da importação em finally" "finally { countDownLatch.countDown(); }" ImportController.java
-must "mini player não ressuscita em 2º plano" "refresh atrasado não ressuscita" MiniPlayerController.java
-check "pasta sem chips de ordenacao espalhados" "chipsRow" FolderDetailViews.java
-must "lixeira definitiva poda prancheta" "pruneBoards();" Store.java
-must "miniatura espera com entrega garantida" "finishThumbLoad" ThumbLoader.java
-check "sem polling de miniatura com prazo" "waitForThumb" ThumbLoader.java
-must "visualizador libera prévias ao fechar" "libera já: fechar evita render" ViewerController.java
-must "prancheta imagem quebrada não redecodifica" "failedThumbs" BoardView.java
-must "coleta cancela ao trocar de site" "trocar de site cancela coleta" SocialBrowser.java
-check "adblock sem facebook.net (login)" "connect.facebook.net" AdBlock.java
-must "importar livro falho não trava diálogo" "conta falha e segue o lote" ReaderController.java
-must "varredura de livros erro não apaga biblioteca" "erro de leitura não é pasta vazia" BookScanner.java
-must "aulas parcial fora do cache" "resultado parcial (um lado falhou) não entra no cache" NetUtil.java
-must "menu alca so desarma rolagem apos lift" "requestDisallowInterceptTouchEvent(" MainMenuViews.java
-must "voltar painel retorna ao hero e nao age atras" "nunca age atras da tela inicial" MainActivity.java
-# voltar nunca fecha o app de tela interna (gesto/predictive back)
-check "voltar sem super.onBackPressed" "super.onBackPressed" MainActivity.java
-must "voltar unificado handleBack" "boolean handleBack()" MainActivity.java
-must "predictive back mesmo caminho" "registerOnBackInvokedCallback" MainActivity.java
-must "voltar consome DOWN e UP" "KEYCODE_BACK" MainActivity.java
-must "espera de miniatura registrada por chave" "waiters" ThumbLoader.java
-must "falha de miniatura tenta uma vez" "mayRetry" ThumbLoader.java
-# um aperto do botão de retorno = um voltar (tecla+callback+onBackPressed)
-must "voltar único por aperto (BackGuard)" "backGuard.onSystemBack" MainActivity.java
-must "voltar tecla DOWN/UP no BackGuard" "backGuard.onKeyUp" MainActivity.java
-must "confirmação de saída instância única" "exitDialog.isShowing" ProfileTab.java
-must "bind de pasta com guarda de índice" "guarda de índice/nulo" FolderAdapter.java
-must "bind de imagem com guarda de índice" "guarda de índice/nulo" ImageGridAdapter.java
-must "miniatura sem bitmap reciclado" "isRecycled" GradientImageView.java
-must "cabeçalho sem requestLayout no measure" "prepare(true)" HeaderScreenLayout.java
-# bloco negro/piscada/rolagem resetando ao voltar de pasta (3.4.6)
-must "cabecalho gradiente alfa" "screenBg" UiChrome.java
-must "esmaecimento real sob o cabeçalho mantido" "drawFrost(canvas)" HeaderScreenLayout.java
-check "respiro de barra fixa sem faixa vazia" "contentZonePx + fadePx - fadePx / 5" HeaderScreenLayout.java
-# telas vivas retidas: voltar revela a MESMA vista, sem reconstruir
-# nem restaurar rolagem (raiz do retorno bagunçado/tela vazia)
-must "tela viva retida revelada sem reconstruir" "revealRetained" MainActivity.java
-must "pastas retidas vivas" "revealRetained(\"pastas\"" FolderImageTabs.java
-must "imagens retidas vivas" "revealRetained(\"imagens\"" FolderImageTabs.java
-must "pasta aberta retida viva" "revealRetained(\"pasta:\"" FolderDetailViews.java
-must "livros retidos vivos" "revealRetained(\"livros\"" ReaderController.java
-must "assinatura invalida tela retida" "retainedSignature" MainActivity.java
-must "dados atualizam no lugar ao revelar" "s.refresh.run()" MainActivity.java
-check "sem grade invisível na restauração" "gridView.setAlpha(0" MainActivity.java
-check "sem scrollview invisível na restauração" "scrollView.setAlpha(0" MainActivity.java
-check "loja sem nascer invisível" "scroll.setAlpha(0" ThemeStore.java
-check "restauração sem smoothScrollToPositionFromTop" "smoothScrollToPositionFromTop" MainActivity.java
-must "rolagem por contexto de tela" "scrollByKey" MainActivity.java
-must "transição só com tela nova montada" "transição só com a tela nova já montada" MainActivity.java
-check "sem loop de GIF incondicional" "^        postInvalidateDelayed(40);" GifView.java
-# auditoria estrutural: ponteiros/assinatura/memória/dados
-must "fechar visualizador restaura ponteiros da tela viva" "restoreRetainedPointers" ViewerController.java
-must "assinatura cobre largura/colunas" "folderColumns() + \",\" + imageColumns()" MainActivity.java
-must "pressão de memória solta telas retidas" "dropRetainedScreens(true)" MainActivity.java
-must "prévia do deslize reaproveitada" "enterBitmapId.equals(previewKey(image))" ViewerController.java
-must "menu consome toque ao fechar" "setOnTouchListener((v, e) -> true)" MainMenuViews.java
-must "goTab limpa seleção/reorganizar" "host.exitSelection();" MainMenuViews.java
-must "save tenta de novo em mutação concorrente" "ConcurrentModificationException cme" Store.java
-must "load tenta data.json.tmp antes de zerar" "o .tmp pode ser a cópia boa" Store.java
-must "exclusão persiste antes de apagar arquivo" "remoção persistida ANTES de apagar o arquivo" Store.java
-check "sem allowBackup com tokens/mídia" 'android:allowBackup="true"' ../../../../AndroidManifest.xml
-must "mini player posição fracionária" "(float) layoutParams.leftMargin / max" MiniPlayerController.java
-must "rascunho Pinterest não se perde" "host.store.pinterestUrl = s.toString().trim()" ProfileTab.java
-# página do site congelada atrás da janela: sem ir ao topo e voltar
-must "congelamento de rolagem do site" "startScrollGuard" SocialBrowser.java
-must "janela congela página ao abrir" "popupScrollGuardGen = startScrollGuard" SocialBrowser.java
-must "captura resiste a site zerar rolagem" "SocialScrollGuard.captureKeepY" SocialBrowser.java
-must "revela página já assentada" "janela ainda opaca" SocialBrowser.java
-check "sem barragem de retorno da janela" "0L, 350L, 900L}" SocialBrowser.java
-check "sem barragem de retorno da grade" "0L, 600L, 1500L" SocialBrowser.java
-# Instagram/sites: abrir imagem/baixar não perde onde parou.
-# Reset do site não apaga posição salva; voltar SPA restaura;
-# congelamento atravessa picker->pasta->progresso->fim e a
-# grade densa volta à origem (não a onde carregar mais parou)
-must "reset do site nao apaga posicao salva" "shouldRecordScroll" SocialBrowser.java
-must "lembrar aba nao apaga posicao" "effectiveRememberY" SocialSessionStore.java
-must "voltar SPA restaura posicao" "isHistoryTraversal" SocialBrowser.java
-must "restauracao suprime gravacao clamp" "suppressScrollSave" SocialBrowser.java
-must "grade de download congela página" "holdPagePosition(host);" SocialBrowser.java
-must "escolher pasta congela pagina" "SocialBrowser.holdPagePosition(host);" ImportController.java
-must "origem exata da leitura" "collectOriginY" SocialBrowser.java
-must "grade densa volta a origem" "restoreDenseOrigin(host);" SocialBrowser.java
-must "abrir pasta lembra site" "SocialBrowser.leaveSocialToFolder(host);" ImportController.java
-must "toque solta congelamento" "stopActiveScrollGuard(host);" SocialBrowser.java
-check "sem guard local do picker que soltava no dismiss" "pickerGuardGen" SocialBrowser.java
-check "sem sair do site sem lembrar" "host.socialWebOpen = false;" ImportController.java
+  break
+ fi
+done
+for p in core home profile backup folders board sites colors books themes; do
+ test -d "app/src/main/java/com/victor/victorcria/novo/$p" || { echo "falta pacote $p"; exit 1; }
+done
+grep -q "importVictorCria" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "MAX_ITEMS=800" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+grep -q "originals" app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+grep -q "imageId" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "boardcam" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+grep -q "boardconn" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "FADE_MS" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "crossFade" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "activityFade" app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" app/src/main/java/com/victor/victorcria/novo/core/Fullscreen.java
+grep -q 'maxAspectRatio="2.4"' app/src/main/AndroidManifest.xml
+grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml
+grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' app/src/main/AndroidManifest.xml
+test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+ test -f "app/src/main/res/mipmap-$d/ic_launcher.png" || { echo "falta icone $d"; exit 1; }
+ test -f "app/src/main/res/mipmap-$d/ic_launcher_foreground.png" || { echo "falta foreground $d"; exit 1; }
+done
+grep -q "FOLDER_GRID_COLS=3" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "folderThumbs" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "folderStyle" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "addThumbs(h,col,folder,imgs)" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java # 1.46: organizacao configuravel, padrao Pinterest
+grep -q "harmonyOffsets" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "drawHarmonyMarkers" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "wheel.invalidate()" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q '"Complementar":return new float\[\]{0,180}' app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q '"Tríade":return new float\[\]{0,120,240}' app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "PaletteExtractor" app/src/main/java/com/victor/victorcria/novo/colors/PaletteExtractor.java
+grep -q "Extrair paleta de imagem" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "pickImage(35)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java # 1.88: seletor na pagina nova da paleta
+grep -q "code==35" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Paleta da imagem" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+# 1.6: tag String nunca pode virar rota (bug abrir pasta -> inicial)
+! grep -rq "wireTiles" app/src/main/java || { echo "wireTiles voltou"; exit 1; }
+! grep -rq "setTag(path)" app/src/main/java/com/victor/victorcria/novo/folders || { echo "setTag(path) voltou"; exit 1; }
+grep -q "void go(String name)" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "default:return null;" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+# 1.7: imagem pela galeria; PDF pelo ZArchiver/gestor com raiz guardada
+grep -q "ACTION_PICK" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "MediaStore.Images.Media.EXTERNAL_CONTENT_URI" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "ru.zdevs.zarchiver" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "EXTRA_INITIAL_URI" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "collectPdfs" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+# 1.39: rede de acao detalhada (funcoes comunicando, memoria/bateria)
+test -f app/src/main/java/com/victor/victorcria/novo/core/ActionNet.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+grep -q "ActionNet.init(this)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "ActionNet.subscribe" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "ActionNet.setForeground" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "onTrimMemory" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "static void changed" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+grep -q "ImageLoader.into" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "ImageLoader.loadHiResFor" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java # 1.73: prancheta em alta resolucao no carregador central
+grep -q "registerCache" app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java # 1.61: capa PDF segmentada
+grep -q "canPrefetch" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java
+grep -q "canAnimate" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "onPagePresented" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q 'ActionNet.heavy("backup:process"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'ActionNet.heavy("download:batch"' app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "bitmapBudgetBytes" app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+# nada de pool/thread propria fora da rede (era a fonte de duplicacao/crash)
+if grep -RInE "Executors\.new|new Thread\(" app/src/main/java --exclude=ActionNet.java | grep -v "core/ActionNet.java"; then
+ echo "pool/thread fora da rede de acao"; exit 1; fi
+# 1.40: velocidade das animacoes (geracao IA e icones fora, a pedido dele)
+test -f app/src/main/java/com/victor/victorcria/novo/themes/AnimSpeed.java
+grep -q "SPEED_KEYS" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "CAT_PAGES" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "CAT_WINDOWS" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "CAT_MEDIA" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "Motion.configure(store)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Animações e transições" app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "SPEED_KEYS" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "fadeAnim.start()" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+# (1.42: geracao IA voltou so p/ imagem inferior, via Muse; sem AiBackgrounds generico)
+! grep -Rq "AiBackgrounds" app/src/main/java || { echo "AiBackgrounds generico voltou"; exit 1; }
+! grep -q "vcicones" app/src/main/java/com/victor/victorcria/novo/themes/*.java || { echo "icones instalaveis nao era para trazer"; exit 1; }
+# 1.41/1.85: janela flutuante com desfoque real do sistema;
+# captura virou so reserva alinhada (ver secao 1.85 no fim)
+test -f app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "PopupBackdrop.applyFallback(d,t)" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "BACKDROP_TINT_DARK=0x590D0218" app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "BACKDROP_TINT_LIGHT=0x80FBF7FF" app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "behind.draw(sc)" app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "boxBlur(shot,r)" app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "glass(t,Math.round(POPUP_RADIUS_DP" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+! grep -q "0x40FFFFFF" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java || { echo "celula cinza sobre fundo nitido voltou"; exit 1; }
+echo "verificar ok"
+# 1.8: sites sem piscar, retorno exato, leitura X/play
+! grep -q "Motion.fadeIn(v)" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "fade no site voltou (piscar)"; exit 1; }
+grep -q "canGoBack" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "setBackInterceptor" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "showNoFade" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Ler imagens da tela" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Retomar" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Retornar ao app" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
 
-# lote final de profissionalização (3.5.1+): telas vivas, Drive,
-# PDF/prancheta/popup, fontes livres embutidas
-must "perfil retido vivo" 'revealRetained("perfil"' ProfileTab.java
-must "aulas retidas vivas" 'revealRetained("aulas"' LessonsController.java
-must "cores retidas vivas" 'revealRetained("cores"' ColorsController.java
-must "assinatura core tema/fonte/acessibilidade/largura" "retainedSignatureCore" MainActivity.java
-must "abas fixas protegidas do despejo" "isProtectedKey" RetainedScreen.java
-must "busca de aulas não duplica" "não duplica rede" LessonsController.java
-must "drive single-flight" "OPERATION_LOCK" DriveBackup.java
-must "drive cancelamento" "cancelCurrentOperation" DriveBackup.java
-must "upload retomada por Range" "Content-Range" DriveBackup.java
-must "upload checksum md5" "md5Checksum" DriveBackup.java
-must "backup lock single-flight" "BACKUP_LOCK" BackupUtil.java
-must "zip whitelist" "classifyBackupEntry" BackupUtil.java
-check "zip-slip nunca pula calado" "startsWith(tmpCanon)) continue" BackupUtil.java
-must "auto-backup valida zip" "validateBackupZip" BackupUtil.java
-must "download atomico .part" '".part"' NetUtil.java
-must "importacao com teto" "MAX_IMPORT_ITEMS" ImportController.java
-must "restauracao single-flight" "RESTORING" BackupRestore.java
-check "prancheta sem ScaleGestureDetector amortecido" "ScaleGestureDetector" BoardView.java
-must "pinça 1:1 da prancheta" "pinchTransform" BoardView.java
-must "pilha de popups de login" "POPUP_STACK" SocialBrowser.java
-must "popunder de anúncio fecha sozinho" "shouldAutoClosePopup" SocialBrowser.java
-must "auth fora do adblock" "isAuthUrl" SocialBrowser.java
-must "diálogo sem salto de largura" "showSmooth" NotesDialog.java
-must "pdf detalhe com zoom" "renderRegion" PdfUtil.java
-must "pdf detalhe teto de pixels" "DETAIL_MAX_PIXELS" ReaderPageCache.java
-must "grade densa trunca percentual" "Math.floor" DenseGridCss.java
-must "fontes embutidas ligadas" "FONT_CAVEAT = 9" Appearance.java
-must "clamp da fonte cobre embutidas" "0, FONT_MAX)" Appearance.java
-check "clamp antigo da fonte" "clamp(value, 0, 5)" Appearance.java
-must "opções embutidas na loja" "Caveat manuscrita (embutida)" ThemeStore.java
-must "créditos das fontes" "SIL Open Font License" ../../../../../../../FONTES-LICENCAS.md
-# zoom do PDF: pinça contínua, detalhe acompanhando sem corte seco
-must "pinça por ID de dedo" "pinchId0" ZoomImageView.java
-must "pinça avisa a cada movimento (detalhe acompanha)" "detalhe do PDF acompanha a geometria" ZoomImageView.java
-must "gesto pinçado fora do toque duplo" "if (!pinchedThisGesture && !(swipeTracking" ZoomImageView.java
-must "fator de pinça testável" "PinchZoom.factor" ZoomImageView.java
-must "recorte some em fade, sem corte seco" "PinchZoom.detailAlpha" ReaderController.java
-must "PDF desliza dentro da faixa sem reinstalar" "slideWithinStrip(slot" ReaderController.java
-check "sem detector de escala morto" "ScaleGestureDetector" ZoomImageView.java
-# "+ fontes": instalar fonte/tema do celular e online, com validação
-must "botão + fontes na loja" '"+ fontes"' ThemeStore.java
-check "sem botão + temas (rótulo antigo)" '"+ temas"' ThemeStore.java
-must "instalar do celular na loja" "Instalar do celular" ThemeStore.java
-must "buscar online Google Fonts" "fonts.google.com" InstalledThemes.java
-must "download cai no instalar validado" "downloadAndInstall" SocialBrowser.java
-must "google fonts download sem extensão" "fonts.googleapis.com" ThemePack.java
-must "host google fonts exato" "isGoogleFontsHost" ThemePack.java
-must "zip farejado pelo conteúdo" "isZipMagic" InstalledThemes.java
-must "disposition do download aproveitado" "downloadAndInstall(host, str, str3)" SocialBrowser.java
-must "fonte instalada manda na aparência" "installedFontId" Appearance.java
-must "validação magic de fonte" "isFontMagic" InstalledThemes.java
-check "sem pacote de tema preset" "victor-cria-tema" ThemePack.java
-must "zip instala fontes" "installFontsFromZip" InstalledThemes.java
-check "sem preset instalado" "InstalledPreset" InstalledThemes.java
-must "remover fonte volta ao sistema" "FONT_SYSTEM" InstalledThemes.java
-must "backup leva temas instalados" "addInstalledThemes" BackupUtil.java
-must "whitelist themes no backup" 'startsWith("themes/")' FileUtil.java
-must "restauração valida registro de temas" "validateInstalledThemes" BackupUtil.java
-must "prefs fonte/tema instalado" "font_installed_id" BackupUtil.java
-# "+ ícones": pacote instalável isolado, dimensão independente do tema
-must "botão + ícones na loja" '"+ ícones"' ThemeStore.java
-must "pacote de ícones parse estrito" "victor-cria-icones" IconPack.java
-must "zip de ícones whitelist" "isIconPackEntry" InstalledIconPacks.java
-must "validação magic PNG do ícone" "isPngMagic" InstalledIconPacks.java
-must "glifo do pacote sem moldura" "glyphPixelsOk" IconPack.java
-must "pacote manda no glifo central" "drawableForGlyph" AppIcons.java
-must "trocar UI invalida retidas" "Appearance.uiMode" MainActivity.java
-must "download .vcicones desvia p/ ícones" "looksLikeIconDownload" SocialBrowser.java
-must "zip com icones.json delega" "isIconPackZip" InstalledThemes.java
-must "página congelada no download de ícones" "página fica congelada onde parou" SocialBrowser.java
-must "backup leva pacotes de ícones" "addInstalledIcons" BackupUtil.java
-must "whitelist icons no backup" 'startsWith("icons/")' FileUtil.java
-must "restauração valida pacotes de ícones" "validateInstalledIcons" BackupUtil.java
-must "prefs pacote de ícones" "icon_pack_installed_id" BackupUtil.java
-must "remover pacote volta aos desenhados" "clearPack" InstalledIconPacks.java
-must "catálogo de funções com semântica" "termsPt" IconCatalog.java
-must "conjuntos livres pré-configurados" "phosphoricons.com" IconCatalog.java
-must "fechar é X nunca exclamação" "nunca exclamação" IconCatalog.java
-must "baixar conjunto pronto do catálogo" "downloadCatalogSet" InstalledIconPacks.java
-must "download do catálogo só Iconify" "isAllowedDownloadUrl" InstalledIconPacks.java
-must "buscar por função nos sites" "showFunctionCatalog" ThemeStore.java
-must "buscar online ícones abre sites livres" "showFreeIconSites" ThemeStore.java
-check "sem busca genérica pelo formato de ícones" "victor-cria-icones%22" InstalledIconPacks.java
-check "sem opção buscar pacote online" "Buscar pacote .vcicones online" ThemeStore.java
-must "svg do catálogo com whitelist" "fora da whitelist" SvgIcon.java
-must "Solar conjunto pronto com atribuição" "480 Design" IconCatalog.java
-must "Solar mapeado por função" "SET_SOLAR" IconCatalog.java
-must "site de ícones orienta conjunto pronto" "isIconSiteUrl" SocialBrowser.java
-must "baixar imagens mesmo assim em site de ícones" "collectImagesFromPageForce" SocialBrowser.java
-must "svg recusa script" "lower.contains(\"<script\")" SvgIcon.java
-must "Fluent Color artístico mapeado" "SET_FLUENT_COLOR" IconCatalog.java
-must "Fluent Emoji artístico mapeado" "SET_FLUENT_EMOJI" IconCatalog.java
-must "svg gradiente local artístico" "parseGradients" SvgIcon.java
-must "loja de temas com glifo próprio" "THEME = 75" AppIcons.java
-must "loja de temas pelo rótulo" "loja de temas" AppIcons.java
-must "tema no catálogo de funções" '"tema", "Loja de temas"' IconCatalog.java
-# favicon real dos sites salvos: cache por host, sem filtro, letra de reserva
-must "favicon candidatos declarados" "parseIconLinks" SiteFavicon.java
-must "favicon só https" "resolveHttps" SiteFavicon.java
-must "favicon fareja formato" "sniffFormat" SiteFavicon.java
-must "favicon cache por host" "site-favicons" SiteFavicons.java
-must "favicon sem filtro de conteúdo" "Sem filtro de conteúdo" SiteFavicons.java
-must "favicon da WebView guardado" "onReceivedIcon" SocialBrowser.java
-must "favicon não sobrescreve outro domínio" "não sobrescreve o" SocialBrowser.java
-must "selo do site no Perfil" "SiteFavicons.badgeView" MainActivity.java
-must "favicon respeita adblock" "AdBlock.shouldBlock(candidate" SiteFavicons.java
-must "backup leva favicons" "addSiteFavicons" BackupUtil.java
-must "whitelist favicons no backup" 'startsWith("favicons/")' FileUtil.java
-must "favicon segue redirect do encurtador" "resolveFinalUrl" SiteFavicons.java
-must "favicon URL exata p/ redirect" "httpsExactUrl" SiteFavicon.java
-must "favicon destino real aceito" "acceptResolvedSite" SiteFavicon.java
-must "favicon login não vira ícone" "accounts." SiteFavicon.java
-must "favicon WebView destino do encurtador" "receivedIconAccepted" SocialBrowser.java
-must "favicon círculo preenchendo selo" "circularBitmap" SiteFavicons.java
-must "favicon geometria do círculo" "circleScale" SiteFavicon.java
-must "favicon falha antiga não bloqueia" "fail-v2" SiteFavicons.java
-check "favicon sem padding no selo" "img.setPadding" SiteFavicons.java
-# mascote animado: emoções, escalada de paciência, pacote validado
-must "catálogo de emoções do mascote" "PAUSA_INTERROMPIDA" MascotEmotions.java
-must "escalada de paciência por ignorado" "reminderEmotion" MascotEmotions.java
-must "lembrete usa emoção escalada" "mascotCardHeaderEmotion" StudyController.java
-must "pausa feita comemora" "COMEMORANDO" StudyController.java
-must "pacote mascote exige GIF transparente" "gifOk" MascotPack.java
-must "sites GIF sem fundo conhecidos" "isTransparentGifSite" MascotPack.java
-must "download mascote isolado" "looksLikeMascotDownload" SocialBrowser.java
-must "instalar mascote transacional" "tmp-install" InstalledMascotPacks.java
-must "fallback mascote atual por emoção" "emotionFile" MascotCard.java
-must "botão + mascotes no Perfil" "+ mascotes" ProfileTab.java
-must "backup leva mascotes" "addInstalledMascots" BackupUtil.java
-# criador de mascotes: emoção por emoção da galeria, nome, apagar
-must "criador toca emoção e abre galeria GIF" "REQ_PICK_MASCOT_GIF" ProfileTab.java
-must "galeria filtrando GIF" '"image/gif"' ProfileTab.java
-must "criar novo mascote no fim das emoções" "Criar novo mascote" ProfileTab.java
-must "nome do novo mascote" "Nome do novo mascote" ProfileTab.java
-must "rascunho fora do backup" "mascot-creator-draft" InstalledMascotPacks.java
-must "rascunho só GIF transparente validado" "saveDraftGif" InstalledMascotPacks.java
-must "criado salvo como pacote usável" "createCreated" InstalledMascotPacks.java
-must "criado marcado no registro (backup leva)" '"created"' InstalledMascotPacks.java
-must "botão apagar mascotes no Perfil" "apagar mascotes" ProfileTab.java
-must "apagar só criados, com confirmação" "confirmDeleteMascot" ProfileTab.java
-must "embutido nunca apagável" "canDelete" MascotCreator.java
-must "apagar ativo volta o atual antes" "migração segura" InstalledMascotPacks.java
-must "criado ao lado dos embutidos no Perfil" "InstalledMascotPacks.packs(host)" ProfileTab.java
-# mascote criado/selecionado aparece: carimbo do Perfil retido
-must "carimbo leva mascote ativo" "host.store.mascotPackId," ProfileTab.java
-must "carimbo leva lista de mascotes" "InstalledMascotPacks.stamp(host)" ProfileTab.java
-must "stamp dos pacotes de mascote" "static synchronized String stamp" InstalledMascotPacks.java
-must "fileira nasce no mascote em uso" "revealBtn.getLeft()" ProfileTab.java
-must "ações do mascote inteiras embaixo" "mascotActions" ProfileTab.java
-# limite de 4 mascotes do usuário, embutidos fora da conta
-must "teto de 4 mascotes do usuário" "MAX_USER_MASCOTS = 4" MascotCreator.java
-must "5o mascote orienta apagar" "apagar mascotes" MascotCreator.java
-must "registro respeita o teto" "canAddUserMascot" InstalledMascotPacks.java
-must "criador respeita o teto" "canAddUserMascot" ProfileTab.java
-must "backup antigo acima do teto restaura" "MAX_PACKS_RESTORE" BackupUtil.java
-must "contagem de mascotes no Perfil" "MAX_USER_MASCOTS" ProfileTab.java
-must "volta da galeria reabre o criador" "onCreatorGifPicked" MainActivity.java
-must "whitelist mascotes no backup" 'startsWith("mascotes/")' FileUtil.java
-for who in xereka patoncio; do
-  for emo in feliz cansado chamando-atencao comemorando dormindo pausa-interrompida impaciente bravo; do
-    if [ -s "app/src/main/assets/mascotes/$who/$emo.gif" ]; then echo "ok: GIF $who/$emo"; else echo "FALHOU: GIF $who/$emo ausente"; FAIL=1; fi
-  done
-done
-# diálogo sem saída: setMessage + setItems juntos escondem a lista
-must "GIFs sem fundo com botões dos sites" "giphy.com/stickers" ProfileTab.java
-must "GIFs sem fundo abre dentro do app" "openSocialUrl(names\[which\], urls\[which\])" ProfileTab.java
-if python3 - <<'PYEOF'
-import glob, re, sys
-bad = 0
-for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
-    if f.endswith('/UiChrome.java'): continue  # definicao do builder: grade 2x2 mostra mensagem+opcoes
-    s = open(f, encoding='utf-8').read()
-    for m in re.finditer(r'setMessage\(', s):
-        chunk = s[m.start():m.start()+900]
-        ends = [x for x in (chunk.find('themedDialog()', 10),
-                            chunk.find('.show()')) if x > 0]
-        if 'setItems(' in chunk[:min(ends + [900])]:
-            bad += 1
-sys.exit(1 if bad else 0)
-PYEOF
-then echo "ok: nenhum diálogo setMessage+setItems sem saída"; else echo "FALHOU: diálogo setMessage+setItems esconde a lista"; FAIL=1; fi
-# pacotes de ícones sem limite e downloads em paralelo sem se apagar
-check "sem teto de pacotes de ícones" "MAX_INSTALLED_PACKS" InstalledIconPacks.java
-check "sem teto de pacotes no backup" "MAX_INSTALLED_PACKS" BackupUtil.java
-check "sem constante de teto de pacotes" "MAX_INSTALLED_PACKS" IconPack.java
-must "staging único por download de ícones" "uniqueSuffix" InstalledIconPacks.java
-check "staging compartilhado de catálogo" '"catalog.tmp-install"' InstalledIconPacks.java
-must "falha de ícone contada e mostrada" "falharam ao baixar/validar" InstalledIconPacks.java
-must "resultado do conjunto em diálogo visível" "Ícones não instalados" ThemeStore.java
-must "lista de pacotes sem limite de mostragem" "sem limite de pacotes: lista mostra todos" InstalledIconPacks.java
-# padrão único de espaçamento/alinhamento de botões (todas as abas/menus)
-must "padrão de botões definido" "STACK_GAP_DP = Design.ITEM_GAP_DP" ButtonLayoutStandard.java
-must "respiro de fileira definido" "ROW_GAP_DP = Design.ROW_GAP_DP" ButtonLayoutStandard.java
-must "altura mínima botão grande" "BIG_MIN_HEIGHT_DP = 68" ButtonLayoutStandard.java
-must "altura mínima chip" "CHIP_MIN_HEIGHT_DP = 56" ButtonLayoutStandard.java
-must "botão da fábrica garante o padrão ao entrar" "applyStandardSpacing(this)" UiChrome.java
-must "respiro da pilha aplicado" "stackTopMargin" UiChrome.java
-must "respiro da fileira aplicado" "rowLeftMargin" UiChrome.java
-must "fileira sem deslocamento vertical" "rowVerticalMargin" UiChrome.java
-must "fileira alinhada pelo centro" "CENTER_VERTICAL" UiChrome.java
-must "texto do botão quebra sem cortar" "standardButtonText" UiChrome.java
-must "botões do diálogo no padrão" "dialog.getButton(which)" UiChrome.java
-must "menu com respiro padrão" "ButtonLayoutStandard.STACK_GAP_DP" MainMenuViews.java
-check "menu com respiro antigo de 5" "bottomMargin = host.dp(5)" MainMenuViews.java
-check "toolbar prancheta linha única cortando" "setSingleLine(true)" BoardController.java
-if python3 - <<'PYEOF'
-import glob, re, sys
-bad = []
-for f in glob.glob('app/src/main/java/com/victor/victorcria/*.java'):
-    if f.endswith('/UiChrome.java'): continue  # definicao do builder: grade 2x2 mostra mensagem+opcoes
-    if f.endswith('ColorsController.java'):
-        continue  # amostra de cor: grade apertada de propósito
-    s = open(f, encoding='utf-8').read()
-    if 'new Button(' in s:
-        bad.append(f)
-    # padding vertical zerado em botão de ação corta o texto
-    if re.search(r'\b(item|rb|store|b|bigButton|chip|more|drawn|moreIcons|gallery|saved)\.setPadding\(host\.dp\(\d+\), 0,', s):
-        bad.append(f + ' padding')
-print('fora do padrão:', bad) if bad else None
-sys.exit(1 if bad else 0)
-PYEOF
-then echo "ok: nenhum botão fora da fábrica/padrão"; else echo "FALHOU: botão fora da fábrica/padrão"; FAIL=1; fi
-# lojinha Geração por IA (fundos sob medida, sem chave/API no app)
-must "seção Geração por IA na loja" "Geração por IA" ThemeStore.java
-must "pasta GERAÇÃO POR IA nomeada" "GERAÇÃO POR IA" AiBackgrounds.java
-must "pedido ao Muse montado" "requestText" AiBackgrounds.java
-must "pedir com referência" "REQ_PICK_AI_REF" MainActivity.java
-must "instalar gerada do celular" "REQ_INSTALL_AI_BG" MainActivity.java
-must "staging único fundo IA" "staging-" InstalledAiBackgrounds.java
-must "aplicar IA mesmo desfoque galeria" "applyAiBackground" ThemePhotoController.java
-must "download IA desviado" "looksLikeAiBackgroundDownload" SocialBrowser.java
-must "backup leva geracao-ia" "addAiBackgrounds" BackupUtil.java
-must "whitelist geracao-ia" "ENTRY_AI_BG" FileUtil.java
-for f in petroleo-noturno pastel-azul-roxo mono-preto vidro-escuro; do
-  if [ -f "app/src/main/assets/geracao-ia/$f.webp" ]; then echo "ok: fundo pré-instalado $f"; else echo "FALHOU: fundo pré-instalado $f ausente"; FAIL=1; fi
-done
-must "loja por secoes reduzidas" "buildSectionList" ThemeStore.java
-must "secao IA propria na loja" "geracao-ia" ThemeStore.java
-must "menu secoes reduzidas" "MenuNavigation" MainMenuViews.java
-must "menu grade ocupa o meio" "new LinearLayout.LayoutParams(-1, 0, 1.0f)" MainMenuViews.java
-must "menu rodape data nome versao" "footerDate" MainMenuViews.java
-must "menu rodape nome do app" "footerName" MainMenuViews.java
-must "menu rodape versao" "footerVersion" MainMenuViews.java
-must "menu botoes lado a lado" "addGrid" MainMenuViews.java
-must "abertura cai no hero" "vc-start-hero" SplashScreen.java
-must "tela de navegacao uma vez por abertura" "homeMenuShownOnOpen" MainActivity.java
-must "menu abre direto na grade de abas" "new MenuNavigation(MenuNavigation.TABS)" MainMenuViews.java
-must "menu sempre presente tela cheia" "vc-menu" UiChrome.java
-must "prancheta cheia usa menu global" "GlassNavBar" MainActivity.java
-must "dots sempre presente visualizador" "dotsButton" ViewerController.java
-must "menu sempre presente leitor" "readerMenu" ReaderController.java
-must "trocar aba fecha leitor salvando pagina" "closeReaderForNavigation" ReaderController.java
-must "menu voltar e avancar" "Avançar ›" MainMenuViews.java
-must "menu rodape versao nomeada" "versão " MainMenuViews.java
-must "velocidades configuraveis categorias" "CAT_JANELAS" Motion.java
-must "velocidade padrao 1x opcoes" "SPEED_OPTIONS = {50, 75, 100, 150, 200}" Motion.java
-check "sem velocidade fixa unica" "static final float SPEED" Motion.java
-must "transicoes restauradas na loja" "Subir suave" ThemeStore.java
-must "dimensao transicao restaurada" "TRANS_EXPAND" Appearance.java
-must "transicao atual deslize fade" "deslize+fade" Motion.java
-must "estilo pastas na loja" "Panorâmicas (fotos dentro)" ThemeStore.java
-must "estilo pastas nas funcoes" "Estilo das pastas" MainMenuViews.java
-must "chave folder volta a valer" "getInt(\"folder\"" Appearance.java
-must "chave transition volta a valer" "getInt(\"transition\"" Appearance.java
-must "atualizacao pop-up interno" "maybeShowUpdatePopup" UpdateUtil.java
-must "atualizacao em uso periodica" "updateTicker" MainActivity.java
-must "download atualizacao sem navegador" "DownloadManager" UpdateUtil.java
-must "download atualizacao em Downloads" "DIRECTORY_DOWNLOADS" UpdateUtil.java
-must "instalador do Android apos download" "application/vnd.android.package-archive" UpdateUtil.java
-must "permissao instalar atualizacao" "canRequestPackageInstalls" UpdateUtil.java
-must "pop-up informes do que mudou" "O que mudou:" UpdateUtil.java
-must "pop-up pergunta pelo nome" "deseja baixar e instalar a atualização?" UpdateUtil.java
-must "pop-up deixar pra depois" "Deixar pra depois" UpdateUtil.java
-check "atualizacao sem abrir navegador" "ACTION_VIEW, Uri.parse(url)" UpdateUtil.java
-check "sem cores rapidas recolhiveis" "colorsBox" ThemeDialogs.java
-check "sem cor personalizada HSV" "showCustomTheme" ThemeDialogs.java
-must "prompt IA focavel com teclado" "showPromptKeyboard" ThemeStore.java
-must "dialogo janela unica" "GlassPopup.applyDialogWindow" UiChrome.java
-must "referencia sem prompt nao trava" "showAiImageSource" ThemeStore.java
-must "referencia da galeria" "pickAiReferenceImage" ThemeStore.java
-must "referencia das pastas do app" "askAiFolder" ThemeStore.java
-must "instalar das pastas do app" "installFromFile" InstalledAiBackgrounds.java
-must "referencia pasta via provedor" "novo.pdf/img/" ThemeStore.java
-check "sem chave de API no app" "api_key" AiBackgrounds.java
-# versionCode nunca menor que a última versão registrada
-VC=$(grep -o "versionCode [0-9]*" app/build.gradle | grep -o "[0-9]*")
-LAST=$(cat tools/ultima-versao.txt 2>/dev/null || echo 0)
-if [ "${VC:-0}" -ge "$LAST" ]; then echo "ok: versionCode $VC >= $LAST"; else echo "FALHOU: versionCode $VC menor que $LAST"; FAIL=1; fi
-# aba "mais ícones": todos os pacotes com amostra, aplicar/apagar/instalar/reordenar
-must "botão mais ícones acima do + ícones" "mais ícones" ThemeStore.java
-must "janela mais ícones" "showMoreIcons" ThemeStore.java
-must "amostra visual do pacote" "amostra: até 8 glifos" ThemeStore.java
-must "reordenar pacote persiste" "movePack" InstalledIconPacks.java
-must "ordem salva no registro" "saveRegistry(host)" InstalledIconPacks.java
-must "destino de reordenação preso às pontas" "movedIndex" IconPack.java
+# 1.9: pilha deterministica, permanencia, retorno em todas as janelas
+grep -q "popTo" app/src/main/java/com/victor/victorcria/novo/core/Nav.java
+grep -q "class Entry" app/src/main/java/com/victor/victorcria/novo/core/Nav.java
+! grep -q "recreate()" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "recreate voltou (volta a inicial)"; exit 1; }
+grep -q "rebuildEntry" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "nav.popTo(key)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "permanece na pasta/prancheta aberta" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Supplier<View> factory" app/src/main/java/com/victor/victorcria/novo/core/Host.java
 
-must "mapeia arquivo para função" "keyForFileName" IconCatalog.java
-must "ZIP comum de ícones" "installGenericZip" InstalledIconPacks.java
-must "SVG/PNG solto mapeado" "installLooseIcons" InstalledIconPacks.java
-must "pasta de ícones" "installFolder" InstalledIconPacks.java
-must "recusa sem função com motivo" "não casou com nenhuma função" InstalledIconPacks.java
-must "busca online candidatos PNG da pagina" "iconCandidatesFromHtml" IconCatalog.java
-must "PNG transparente prioridade na busca" "candidatePriority" IconCatalog.java
-must "icone normalizado tamanho padrao" "writeNormalizedRasterIcon" InstalledIconPacks.java
-must "tamanho padrao do icone" "STANDARD_ICON_PX = 192" IconPack.java
-must "encaixe sem esticar" "fitStandardSize" IconPack.java
-must "loja explica PNG transparente" "PNG de fundo transparente tem" ThemeStore.java
-must "conjuntos artisticos predefinidos" "ArtisticIconSets" ThemeStore.java
-must "artistico Samsung inspirado" "samsung-inspirado" ArtisticIconSets.java
-must "artistico Xiaomi inspirado" "xiaomi-inspirado" ArtisticIconSets.java
-must "artistico Apple inspirado" "apple-inspirado" ArtisticIconSets.java
-must "artistico RedMagic inspirado" "redmagic-inspirado" ArtisticIconSets.java
-must "artistico sem material proprietario" "desenho próprio" ArtisticIconSets.java
-must "artistico instala PNG padrao" "installArtisticSet" InstalledIconPacks.java
-must "desenho artistico proprio por funcao" "ArtisticGlyphs.draw" InstalledIconPacks.java
-must "artistico parte A" "ArtisticGlyphsA" ArtisticGlyphs.java
-must "artistico parte B" "ArtisticGlyphsB" ArtisticGlyphs.java
-must "artistico parte C" "ArtisticGlyphsC" ArtisticGlyphs.java
-must "artistico cartao vibrante" "cartao-vibrante-inspirado" ArtisticIconSets.java
-must "artistico neon macinho" "neon-macinho-inspirado" ArtisticIconSets.java
-must "artistico parte D" "ArtisticGlyphsD" ArtisticGlyphs.java
-must "vibrante motivo solto sem cartao" "sem cartão/moldura atrás dele" ArtisticGlyphsD.java
-must "vibrante duotone sem particulas" "silhueta gemea em acento deslocada atras (duotone)" ArtisticGlyphsD.java
-check "sem sparkle solto nos conjuntos D" "sparkle(p" ArtisticGlyphsD.java
-must "neon escuro composicao propria" "coreNeon(p, glyph)" ArtisticGlyphsD.java
-must "neon escuro so contorno" "motifOutline" ArtisticGlyphsD.java
-must "suave gradiente continuo" "motifGradient" ArtisticGlyphsD.java
-check "neon escuro nao e apple" "|| set == ArtisticIconSets.CORE_NEON" ArtisticGlyphs.java
-must "neon sombra macia sem squircle" "sombra macia deslocada atrás do motivo solto" ArtisticGlyphsD.java
-must "neon motivo solto sem moldura" "sem squircle/moldura em volta" ArtisticGlyphsD.java
-must "conjuntos novos na loja" "brilho vibrante — inspiração" ThemeStore.java
-must "artistico vidro colorido" "vidro-colorido-inspirado" ArtisticIconSets.java
-must "vidro cores analogas" "analogousColor" ArtisticIconSets.java
-must "vidro faixas translucidas mescladas" "faixas diagonais translúcidas de cores análogas" ArtisticGlyphsD.java
-must "vidro motivo rico grande" "motivo rico e grande, preenchendo a célula" ArtisticGlyphsD.java
-must "vidro sem caixa declarada" "sem caixa/moldura atrás" ArtisticGlyphsD.java
-must "artistico brilho vibrante" "brilho-vibrante-inspirado" ArtisticIconSets.java
-must "artistico suave claro" "suave-claro-inspirado" ArtisticIconSets.java
-must "artistico neon escuro" "neon-escuro-inspirado" ArtisticIconSets.java
-check "icone padrao sem squircle suave" "ArtisticIconSets.SOFT" AppIcons.java
-check "icone padrao sem neon" "ArtisticIconSets.CORE_NEON" AppIcons.java
-must "halo neon" "neonGlow" ArtisticGlyphs.java
-must "brilho gradiente tres analogas" "gradiente vibrante de três cores análogas" ArtisticGlyphsD.java
-must "brilho colorido embaixo" "brilho colorido embaixo: poça de luz" ArtisticGlyphsD.java
-must "brilho motivo rico grande" "motivo rico e grande, preenchendo a célula, em" ArtisticGlyphsD.java
-must "brilho sem caixa declarada" "sem caixa, cartão ou squircle atrás" ArtisticGlyphsD.java
-must "artistico versao do desenho" "VERSION = 6" ArtisticIconSets.java
-must "artistico substitui pacote antigo" "replaceOlderArtisticPack" InstalledIconPacks.java
-must "cartoon padrao ultravioleta" "cartoon-ultravioleta" CartoonIconSets.java
-must "cartoon padrao rosa incandescente" "cartoon-rosa-incandescente" CartoonIconSets.java
-must "cartoon padrao coral ameixa" "cartoon-coral-ameixa" CartoonIconSets.java
-must "cartoon padrao sol laranja" "cartoon-sol-laranja" CartoonIconSets.java
-must "cartoon instala do asset embutido" "installCartoonSet" InstalledIconPacks.java
-must "cartoon validacao do embutido" "builtinCartoonPixelsOk" IconPack.java
-must "cartoon na loja" "CartoonIconSets" ThemeStore.java
-# pre-instalado gerado por modo (folhas validadas, 76 cada):
-# claro Suave, escuro/AMOLED Neon, troca automatica; pacote
-# aplicado do usuario continua mandando; cartoon instalado
-# sem escolha nao e mais o padrao
-must "gerado suave claro" "suave-claro-gerado" GeneratedIconSets.java
-must "gerado neon escuro" "neon-escuro-gerado" GeneratedIconSets.java
-must "gerado asset embutido" "icones-gerados/" GeneratedIconSets.java
-must "gerado 76 funcoes" "ICON_COUNT = 76" GeneratedIconSets.java
-must "gerado troca pelo modo" "setForMode" GeneratedIconSets.java
-must "gerado claro e branco frio" "UI_BRANCO_FRIO" GeneratedIconSets.java
-check "gerado fora do glifo" "useGeneratedPack(packId)" InstalledIconPacks.java
-must "gerado cores preservadas" "preserveColors" InstalledIconPacks.java
-must "gerado valida manifesto" "gerado incompleto" InstalledIconPacks.java
-must "padrao canvas monocromatico" "ArtisticIconSets.MONO" AppIcons.java
-must "loja explica monocromatico" "Padrão monocromático" ThemeStore.java
-check "loja sem pacote gerado" "Suave/Neon gerado" ThemeStore.java
-check "cartoon sem escolha nao e padrao" 'startsWith("Cartoon")' InstalledIconPacks.java
-check "sem filtro sobre glifo padrao" "transformColor" InstalledIconPacks.java
-# popup fosco na cor do tema (referencia Gemini): blur atras,
-# divisorias de lista e nenhum dialogo fora do helper central
-must "cartao popup neutro do modo" "lightenPopup(Ui.SURFACE)" UiChrome.java
-must "blur atras do popup API31" "FLAG_BLUR_BEHIND" UiChrome.java
-must "divisoria fina dos itens do menu" "list.setDivider" UiChrome.java
-must "tinta legivel no cartao do tema" "recolorForPopupCard" UiChrome.java
-must "desfoque proprio atras do dialogo" "attachDialogBackdrop" UiChrome.java
-must "backdrop do dialogo sai ao fechar" "onViewDetachedFromWindow" UiChrome.java
-check "sem creme fixo no cartao" "0xFFF4EEE7" UiChrome.java
-check "sem tinta fixa do cartao" "POPUP_INK" UiChrome.java
-# todos os menus no mesmo estilo: menu principal/gaveta tambem e
-# cartao creme fosco com tinta escura sobre o fundo desfocado
-must "menu principal tinta do tema no cartao" "UiChrome.popupInk()" MainMenuViews.java
-must "janela sombra 50" "SHADOW_ALPHA = 0x80" GlassPopup.java
-check "menu principal sem painel transparente" "drawer.setBackground(null)" MainMenuViews.java
-if grep -rn "new AlertDialog.Builder(host)" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: dialogo fora do themedDialog"; FAIL=1; else echo "ok: nenhum dialogo fora do themedDialog"; fi
-# animacoes: linguagem unica a 1x em todos os caminhos de uso
-must "curvas unicas de movimento" "MotionCurves" Motion.java
-must "pose das transicoes numa tabela so" "float.. pose" Motion.java
-must "deslize de imagens na mesma tabela" "float.. swipeStyle" Motion.java
-must "transicao diagonal na loja" "Deslize diagonal" ThemeStore.java
-must "virar pagina na loja" "Virar página" ThemeStore.java
-must "assentar na loja" "Assentar suave" ThemeStore.java
-must "iris na loja" "Íris" ThemeStore.java
-must "teto de transicao 12" "TRANS_MAX = TRANS_IRIS" Appearance.java
-must "pose recebe transicao" "pose(int transition" Motion.java
-must "caso 0 alfa 3483" "soft ? 0.92f : 0.85f" Motion.java
-must "caso 0 tx 3483" "soft ? 14f : 18f" Motion.java
-must "sem animacao respeitado" "TRANS_NONE" TransitionAnim.java
-check "sem transicao em pacote" "transition" ThemePack.java
-must "splash a 1x" "TransitionAnim.applyExit(host, splash" SplashScreen.java
-must "visualizador na velocidade de imagens" "Motion.CAT_IMAGEM" ViewerAnimation.java
-must "retorno do visualizador revela o feed junto" "overlay.setBackgroundColor(0)" ViewerAnimation.java
-must "fundo do visualizador esmaece no fechamento" "child.animate().alpha(0f)" ViewerAnimation.java
-must "fechamento do visualizador nao reinicia" "if (closing) return" ViewerController.java
-check "sem fundo opaco segurando o retorno" "fundo NÃO esmaece" ViewerAnimation.java
-must "secao recolhivel anima" "animateSectionToggle" UiChrome.java
-must "loja troca de secao desliza" "shownSection" ThemeStore.java
-check "sem duracao crua no visualizador" "setDuration(340L)" ViewerAnimation.java
-check "sem duracao crua em caminho nenhum" "setDuration(1" MascotCard.java
-check "sem curva propria no zoom" "new DecelerateInterpolator" ZoomImageView.java
-check "sem curva propria na prancheta" "new DecelerateInterpolator" BoardView.java
-check "sem curva propria no mascote" "new OvershootInterpolator" MascotCard.java
-# textos: explicacao mora na Ajuda; tela fica objetiva
-must "ajuda cobre loja e geracao IA" "Loja de temas e Geração por IA" TabsController.java
-must "ajuda cobre atualizacao interna" "pasta Downloads, sem navegador" TabsController.java
-check "sem explicacao longa de sites no perfil" "extensor, sem filtro" ProfileTab.java
-check "sem explicacao longa de backup" "100% do app: foto/capa" BackupViews.java
-check "sem explicacao longa da lojinha IA" "Fundo sob medida gerado pelo Muse para você" ThemeStore.java
-must "mascote como secao da prancheta" "addStudySection" BoardViews.java
-must "tempo de estudo na prancheta" "Tempo de estudo" BoardViews.java
-check "perfil sem bloco do mascote" "pv.breakBox" ProfileTab.java
-check "perfil sem bloco do tempo" "pv.studyTimeBox" ProfileTab.java
-must "tela de carregamento do download" "Baixando VICTOR CRIA" UpdateUtil.java
-must "progresso do download na tela" "downloadPercent" UpdateUtil.java
-must "erro do download com motivo" "downloadErrorMessage" UpdateUtil.java
-must "tentar de novo no erro" "Tentar de novo" UpdateUtil.java
-must "nome unico evita arquivo existente" "yyyyMMdd-HHmmss" UpdateUtil.java
-must "reabre tela do download em andamento" "watchingId" UpdateUtil.java
-check "download sem toast de erro calado" "Não consegui iniciar o download da atualização.\");" UpdateUtil.java
-# submenu da aba: folha de vidro de baixo, desfoque atras
-must "submenu da aba existe" "showTabSubmenu" MainMenuViews.java
-must "submenu so funcoes da aba" "contextualActions(host)" MainMenuViews.java
-must "folha submenu altura regra pura" "sheetHeightDp(screenHDp)" MainMenuViews.java
-check "sem popup quadrado submenu" "popupSquareSideDp" MainMenuViews.java
-check "popup sem largura antiga" "submenuWidthDp" MainMenuViews.java
-must "folha grade 2x2 rolavel" "addGrid2x2" MainMenuViews.java
-check "sem grade 3x3 funcoes" "addGrid3x3" MainMenuViews.java
-must "folha titulo e fechar" "sheetHeader" MainMenuViews.java
-check "popup sem altura alta antiga" "submenuMaxHeightDp" MainMenuViews.java
-must "popup mantem abas do app" "Abas do app" MainMenuViews.java
-must "menu inferior abre submenu" "host.showTabSubmenu()" GlassNavBar.java
-must "submenu nome falado" "Abrir submenu da aba" UiChrome.java
-must "abertura continua tela cheia" "openHomeMenuOnce" MainActivity.java
-# prancheta em paisagem: botao canto superior esquerdo, trava so nela
-must "botao rodar prancheta canto esquerdo" "Gravity.START" BoardController.java
-must "botao rodar chama alternancia" "host.toggleBoardLandscape()" BoardController.java
-must "icone celular com setas" "ROTATE_PHONE = 76" AppIcons.java
-must "paisagem sensor dos dois lados" "SCREEN_ORIENTATION_SENSOR_LANDSCAPE" MainActivity.java
-must "retrato sensor dos dois lados" "SCREEN_ORIENTATION_SENSOR_PORTRAIT" MainActivity.java
-must "sair da prancheta libera orientacao" "SCREEN_ORIENTATION_UNSPECIFIED" MainActivity.java
-must "sincroniza orientacao no render" "syncBoardOrientation();" MainActivity.java
-must "centro guardado antes de girar" "prepareForOrientationChange" BoardView.java
-must "centro reaplicado no novo tamanho" "translationForCenter" BoardView.java
-must "regra pura de orientacao" "modeFor" BoardOrientation.java
-must "funcao rodar catalogada" "rodar_paisagem" IconCatalog.java
-# abertura rastreavel ao menu atual, sem piscar antes da escolha
-must "menu atual atras da splash" "prepareHomeMenuBehindSplash" MainActivity.java
-must "fundo abertura com menu vigente" "captureSplashBackdrop" MainActivity.java
-must "captura exclui so a splash" "captureBlurredExcluding" BlurUtil.java
-must "menu abaixo da splash" "addMenuOverlay" MainMenuViews.java
-must "menu abertura assentado" "menuSettledOnce" MainMenuViews.java
-must "splash captura apos layout" "OnGlobalLayoutListener" SplashScreen.java
-must "splash recaptura capa foto" "Motion.SPLASH_RECAPTURE_DELAY_MS" SplashScreen.java
-must "splash fundo atual ao girar" "refreshBackdrop" SplashScreen.java
-must "abertura captura home vigente" "host.captureSplashBackdrop()" SplashScreen.java
-must "hub captura tela atual sem menu" "host.captureBlurredBackdrop()" SplashScreen.java
-must "splash acima do menu na ordem Z" "SPLASH_ELEVATION_DP" SplashScreen.java
-must "splash na frente ao nascer" "splash.bringToFront()" SplashScreen.java
-must "menu reafirma splash na frente" "host.splashView.bringToFront()" MainMenuViews.java
-must "elevacao do menu numa constante so" "MENU_OVERLAY_ELEVATION_DP" MainMenuViews.java
-check "menu sem elevacao crua sobre a splash" "overlay.setElevation(host.dp(24))" MainMenuViews.java
-must "splash uma vez por abertura" "splashShownOnce" MainActivity.java
-must "regra pura splash acima do menu" "splashAboveMenu" MenuNavigation.java
-# pilha menu/submenu/escolha + telas: voltar um nivel, tela limpa
-must "camadas do menu empilhadas" "pushFrame" MainMenuViews.java
-must "voltar desce um nivel do menu" "backMenuLevel" MainMenuViews.java
-must "escolha empilhada com atual" "showChoice" MainMenuViews.java
-must "acao fica no menu p/ dialogo" "MenuAction.stay" MainMenuViews.java
-must "dialogo sobre menu rastreado" "trackMenuDialog" UiChrome.java
-must "pilha de telas do app" "NavStack" NavStack.java
-must "voltar de aba vai a tela inicial" "goHome();" MainActivity.java
-must "voltar da raiz sustenta tela inicial nova" "showStartHubBase();" MainActivity.java
-check "abas do submenu sem menu antigo padrao" "toTabs.setOnClickListener(v -> showMainMenu(host))" MainMenuViews.java
-must "menu antigo so camada interna reordenar" "Reordenar abas" SplashScreen.java
-must "hub reutiliza tela inicial" "showHub" SplashScreen.java
-must "saida so do menu-base" "frame.base" MainMenuViews.java
-must "saida sem mascote" "Tem certeza que quer sair?" ProfileTab.java
-must "alca reordenar 3 tracinhos" "Segurar para reordenar" MainMenuViews.java
-must "segurar 4s reordenar" "REORDER_HOLD_MS = 4000L" MenuNavigation.java
-must "reordenar tempo real" "preview(target)" MainMenuViews.java
-check "sem toggle flutuante antigo" "addFloatingToggle(frameLayout" BoardController.java
-check "sem toggle flutuante leitor" "addFloatingToggle(frameLayout" ReaderController.java
-check "pastas sem chips espalhados" "chipsRow" FolderImageTabs.java
-check "livros sem chips espalhados" "chipsRow" ReaderController.java
-check "cabecalho sem paleta duplicada" "Button palette" UiChrome.java
-must "busca pelo submenu pastas" "Buscar nas suas pastas" MainMenuViews.java
-must "ordenacao escolha com atual" "MenuAction.choice" MainMenuViews.java
-# transicao menu<->aba sincronizada, sem piscada/fantasma
-must "relogio unico troca de aba" "TAB_BASE_MS = 660L" Motion.java
-must "troca de imagem mais lenta" "IMAGE_BASE_MS = 780L" Motion.java
-must "deslize de imagem na base de imagem" "Motion.IMAGE_BASE_MS" ZoomImageView.java
-must "curva de entrada macia" "0.33f, 0.0f, 0.20f, 1.0f" Motion.java
-check "deslize de imagem fora do retorno curto" "animateSwipeTo(-dir * getWidth(), Motion.TAB_SOFT_BASE_MS" ZoomImageView.java
-must "fechar menu no relogio da aba" "CLOSE_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
-must "troca embaixo do menu opaco" "REVEAL_AFTER_MS = 0L" MenuNavigation.java
-check "sem troca no meio da saida do menu" "postDelayed(after, Motion.delay(210L))" MainMenuViews.java
-must "todas camadas saem juntas" "List<MenuFrame> leaving" MainMenuViews.java
-must "conteudo recua e volta com menu" "animateContentForMenu" MainActivity.java
-must "retrato tela anterior crossfade" "captureTransitionSnapshot" MainActivity.java
-must "menu fechando anima junto da aba" "mesmo relógio da saída dele" MainActivity.java
-# download de atualizacao velho/preso nunca reaparece
-must "descarte download versao velha" "shouldDiscardDownload" UpdateCheckPolicy.java
-must "retomada so download valido" "shouldResumeDownload" UpdateUtil.java
-must "cancelar download apaga registro" "discardDownload" UpdateUtil.java
-must "instalar revalida versao" "discardIfStale(activity, version)" UpdateUtil.java
-# cabecalho foto/titulo/VICTOR CRIA so no Perfil; resto so o necessario
-must "regra cabecalho so no Perfil" "showProfileHeader" MenuNavigation.java
-must "cabecalho enxuto fora do Perfil" "HEADER_COMPACT_TAG" UiChrome.java
-must "compacto sem respiro sobre conteudo" "headerCompact && scrollable" HeaderScreenLayout.java
-check "sem avatar fora do Perfil no cabecalho" "avatarView(42" BoardController.java
-# camadas da prancheta: segurar abre opcoes, ordem persiste
-must "segurar imagem abre opcoes" "onItemOptions" BoardView.java
-must "opcoes notas e camadas" "showItemOptions" BoardController.java
-must "trazer para frente" "bringToFront" BoardLayers.java
-must "jogar para tras" "sendToBack" BoardLayers.java
-check "tocar nao traz p/ frente sozinho" "this.board.items.remove(hitItem)" BoardView.java
-# sistema visual moderno/minimalista: degraus, respiro e vidro
-must "sistema visual unico" "ICON_OPTICAL_SCALE" Design.java
-must "raio em degraus do sistema" "Design.radiusTier(baseDp)" Appearance.java
-check "raio-bolha antigo" "baseDp + (baseDp >= 14 ? 6 : 3)" Appearance.java
-check "superficie sem fio de vidro" "hairline(host" ThemeApplier.java
-must "gradiente suave do sistema" "reflectiveSurfaceBg" ThemeApplier.java
-check "gradiente pesado antigo" "0.045f" ThemeApplier.java
-must "botao sombra suave do vidro" "sombra suave vem do botão de vidro" UiChrome.java
-must "tipografia em degraus" "Design.typeSize(f)" UiChrome.java
-must "janela raio 36" "RADIUS_DP = 36" GlassPopup.java
-must "popup largura 88" "WIDTH_PCT = 88" GlassPopup.java
-must "icone artistico com respiro na grade" "grade 0..100" ArtisticGlyphs.java
-check "icone enchendo a caixa" "s / 100f * 1.30f" AppIcons.java
-must "menu respiro de janela" "Design.WINDOW_PAD_DP" MainMenuViews.java
-# mascotes de perfil e detalhe vivo REMOVIDOS: so a foto comum
-# parada; campo legado preservado e ignorado; mascote de pausas
-# continua na Prancheta
-check "sem mascote de perfil no avatar" "ProfileMascot" ProfileTab.java
-check "sem mascote de perfil na abertura" "ProfileMascot" SplashScreen.java
-check "sem mascote de perfil na loja" "buildProfileMascotsSection" ThemeStore.java
-check "sem mascotes de perfil no submenu" "Mascotes de perfil" MainMenuViews.java
-check "sem detalhe vivo no Perfil" "LivingDetail" ProfileTab.java
-check "sem detalhe vivo na abertura" "LivingDetail" SplashScreen.java
-check "sem detalhe vivo no menu" "LivingDetail" MainMenuViews.java
-check "sem detalhe vivo na espera" "LivingDetail" ImportProgressViews.java
-check "sem detalhe vivo no download" "LivingDetail" UpdateUtil.java
-must "campo legado preservado e ignorado" "legado: mascotes de perfil removidos" Store.java
-must "foto quadrada parada na abertura" "foto de perfil quadrada de cantos arredondados, no" SplashScreen.java
-must "saida confirmacao comum" "saída: confirmação comum" ProfileTab.java
-must "mascote de pausas continua na prancheta" "addStudySection" BoardViews.java
-if [ -e "$SRC/ProfileMascots.java" ] || [ -e "$SRC/ProfileMascotView.java" ] || [ -e "$SRC/LivingDetail.java" ] || [ -e "$SRC/LivingDetailView.java" ]; then echo "FALHOU: arquivo de mascote de perfil/detalhe vivo voltou"; FAIL=1; else echo "ok: arquivos de mascote de perfil removidos"; fi
-# transicao escolhida em TODOS os caminhos, sincronizada 1x
-must "ajudante unico de transicao" "static void applyEnter" TransitionAnim.java
-must "folha expande do rodape" "footerOriginFraction" MainMenuViews.java
-must "folha desce deslizando" "backMenuLevel" MainMenuViews.java
-must "pagina do menu na transicao escolhida" "TransitionAnim.applyEnter(host, listBox" MainMenuViews.java
-must "secao da loja na transicao escolhida" "TransitionAnim.applyEnter(host, box" ThemeStore.java
-must "popup na transicao escolhida" "TransitionAnim.applyEnter(host, view, 1, true)" UiChrome.java
-must "dialogo estilo por transicao" "dialogAnimationStyle" UiChrome.java
-must "dialogo transicao atual" "VcDialogTrans0" UiChrome.java
-must "dialogo iris restaurado" "VcDialogTrans12" UiChrome.java
-if [ -e app/src/main/res/anim/vc_trans_12_enter.xml ] && [ -e app/src/main/res/anim/vc_trans_1_exit.xml ] && [ ! -e app/src/main/res/anim/vc_trans_4_enter.xml ]; then echo "ok: xml vc_trans restaurados sem o 4"; else echo "FALHOU: xml vc_trans"; FAIL=1; fi
-must "render anima toda troca de contexto" "currentTransitionKey" MainActivity.java
-must "render sem excluir menu da transicao" "com o menu fechando (mesmo relógio" MainActivity.java
-check "menu sem suprimir pose da aba" "suppressNextTransition = true" MainMenuViews.java
-must "heavy anima so o retrato" "heavy: só o retrato anima" MainActivity.java
-must "previa colada borda com borda" "previewOffset(dx, direction, width)" ViewerViews.java
-check "previa sem fracao descolada" "style\[3\]" ViewerViews.java
-must "entrada de imagem no estilo escolhido" "applyIncomingStyle" ZoomImageView.java
-must "deslize sem transicao dupla no render" "passagem imagem→imagem já animou" ViewerController.java
-must "fechar visualizador sem vazar supressao" "sem suprimir a próxima transição" ViewerController.java
-must "janela do site na transicao escolhida" "TransitionAnim.applyEnter(host, linearLayout" SocialBrowser.java
-must "mini player na transicao escolhida" "TransitionAnim.applyEnter(host, host.miniPlayerView" MiniPlayerController.java
-must "splash sai na transicao escolhida" "TransitionAnim.applyExit(host, splash" SplashScreen.java
-must "abrir fechar menu um relogio so" "OPEN_BASE_MS = Motion.TAB_BASE_MS" MenuNavigation.java
+# 1.10: respiro entre botoes de harmonia em Cores
+grep -q "HARMONY_BUTTON_GAP=32" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "lp.setMargins(HARMONY_BUTTON_GAP/2,8,HARMONY_BUTTON_GAP/2,8)" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
 
-# auditoria de ponta a ponta 2026-12-23: achados nao podem voltar
-# navegacao
-must "busca limpa ao trocar de aba" "clearSearchState" MainMenuViews.java
-must "cartao do menu consome toque" "card.setClickable(true)" MainMenuViews.java
-must "drawer do menu consome toque" "drawer.setClickable(true)" MainMenuViews.java
-must "girar com menu reseta conteudo" "resetContentAfterMenuClose" MainMenuViews.java
-must "corrida STAY com geracao" "menuStayGeneration" MainMenuViews.java
-must "goTab reescreve pilha p/ inicio" "resetToHome" MainMenuViews.java
-must "voltar segurado ignorado" "getRepeatCount()" MainActivity.java
-must "refs de pagina do menu limpas" "pageRefs" MainMenuViews.java
-must "popup notas preso na tela" "clampPopup" NotesDialog.java
-# midia
-must "swipeTo guarda fechado" "if (!open) return" ViewerController.java
-check "sem open=false direto fora do viewer" "viewerController.open = false" BoardController.java
-check "sem open=false direto nas pastas" "viewerController.open = false" FolderImageDialogs.java
-must "importar prancheta via placeImages" "placeImages" BoardController.java
-must "invalidacao unica de thumb" "invalidateImage" ThumbLoader.java
-must "viewer idempotente mesma imagem" "shownImageId" ViewerController.java
-must "pinca antes do hi-res preservada" "keepZoom" ZoomImageView.java
-must "pinca terceiro dedo nao encerra" "pinchShouldEnd" BoardView.java
-must "pdf fecha fora da UI" "requestCloseAsync" ReaderController.java
-# dados/backup/drive
-must "backup exige midia referenciada" "collectReferencedMedia" BackupUtil.java
-must "freeze dentro do save" "frozenForRestore" Store.java
-must "restoring resetado" "RESTORING.set(false)" BackupRestore.java
-must "saveNow retorna sucesso" "boolean saveNow" Store.java
-must "export confere referenciados" "TrackingZip" BackupUtil.java
-must "zip validado regra unica" "validatedEntries" BackupUtil.java
-must "journal de restauracao" "restore-journal.json" BackupUtil.java
-must "recuperacao na abertura" "recoverInterruptedRestore" Store.java
-must "exclusao livro no mesmo save" "preparePermanentDeleteBook" Store.java
-must "id seguro nome chapado" "isSafeFlatId" FileUtil.java
-must "thumb nunca vira caminho" "safeThumbFileName" Store.java
-must "float finito na serializacao" "finiteFloat" Store.java
-must "corrupcao sinalizada" "dataCorruptedOnLoad" Store.java
-must "reset completo de estado" "resetStateToDefaults" Store.java
-must "pref fundo IA conhecida" "ai_bg_id" BackupUtil.java
-must "pref pdf externo conhecida" "pdf_externo" BackupUtil.java
-must "drive confere size e md5" "remoteBackupMatches" DriveBackup.java
-must "drive 308 sem progresso falha" "uploadMadeNoProgress" DriveBackup.java
-must "scanner de livros com teto" "MAX_SCAN_BOOKS" BookScanner.java
-must "criterio vazio inclui instalados" "isEmptyApp" BackupRestore.java
-must "flush retorna sucesso" "boolean flushAllPendingSaves" MainActivity.java
-# sites/update/temas
-must "instalador nao reabre em loop" "install_launched" UpdateUtil.java
-must "apk conferido antes de instalar" "getPackageArchiveInfo" UpdateUtil.java
-must "popup fecha forcado no destroy" "forceCloseAllPopups" MainActivity.java
-must "todos popups pausam" "pauseAllPopups" MainActivity.java
-must "so popup topo retoma" "resumeTopPopup" MainActivity.java
-must "frame de aba removido no trim" "removeTabFrame" MainActivity.java
-check "sem staging fixo de fonte" "font.tmp-install" InstalledThemes.java
-check "sem staging fixo de download tema" "download.tmp-install" InstalledThemes.java
-if grep -q "AuditDataTest" tools/testar.sh && grep -q "AuditSitesThemesTest" tools/testar.sh && grep -q "AuditNavMediaTest" tools/testar.sh; then echo "ok: testes de auditoria ligados"; else echo "FALHOU: testes de auditoria fora do testar.sh"; FAIL=1; fi
-# mesclar completo: roda inteira + possibilidades da paleta
-must "mesclar fonte roda completa" "Roda completa" ColorsController.java
-must "mesclar roda todas as cores" "MixColors.wheelColors" ColorsController.java
-must "mesclar fonte tabela 800" "__800" ColorsController.java
-must "mesclar fonte kits de material" "__kits" ColorsController.java
-must "mesclar grade quadrados arredondados" "MixGridView" ColorsController.java
-must "grade mesclar cantos arredondados" "drawRoundRect" MixGridView.java
-must "mesclar camadas com intensidade" "mixWeights" ColorsController.java
-must "mesclar soma de pigmento" "MixColors.pigmentColor" ColorsController.java
-must "mesclar sobreposicao na ordem" "MixColors.overlayColor" ColorsController.java
-must "mesclar quatro possibilidades" "Quatro possibilidades desta mistura" ColorsController.java
-must "mesclar ajustes de previa" "applyMixAdjust" ColorsController.java
-must "mesclar salvar como paleta" "saveMixResult" ColorsController.java
-must "roda completa 72 matizes" "WHEEL_HUES = 72" MixColors.java
-check "mesclar sem teto de 240 cores" "allColors.size() >= 240" ColorsController.java
-check "mesclar sem excluir paletas do usuario" "senão viram centenas de botões" ColorsController.java
-if grep -q "MixColorsTest" tools/testar.sh; then echo "ok: teste do mesclar ligado"; else echo "FALHOU: MixColorsTest fora do testar.sh"; FAIL=1; fi
-# pdf abre direto no leitor Xiaomi, sem precisar voltar
-must "leitor externo no proximo quadro" "getDecorView().post" ReaderController.java
-must "leitor externo permissao explicita da uri" "grantUriPermission" ReaderController.java
-must "dialogo dispensado antes de abrir livro" "dialogInterface.dismiss" ReaderController.java
-check "sem lancar leitor dentro do clique" "host.startActivity(direct)" ReaderController.java
-# pdf pesado: entrega igual a abertura fora do app, sem copia
-must "pdf pesado uri mediastore do arquivo real" "mediaStoreUri(book)" ReaderController.java
-must "pdf caminho real do documentid" "realPathFromDocumentId" PdfOpenPolicy.java
-must "provedor pdf informa tamanho sem ler" "OpenableColumns.SIZE" PdfFileProvider.java
-must "provedor pdf informa nome" "OpenableColumns.DISPLAY_NAME" PdfFileProvider.java
-must "leitor externo em cache" "lastExternalReaderPkg" ReaderController.java
-must "pdf pesado retorno imediato" "PdfOpenPolicy.isHeavy(book.fileSize)" ReaderController.java
-if grep -q "PdfOpenPolicyTest" tools/testar.sh; then echo "ok: teste pdf pesado ligado"; else echo "FALHOU: PdfOpenPolicyTest fora do testar.sh"; FAIL=1; fi
-# nova navegacao: icones no rodape + tela inicial com recentes
-must "menu rodape icone maior" "ICON_NAV_DP = 54" Design.java
-must "reordenar segurar 4s no painel" "REORDER_HOLD_MS" MainMenuViews.java
-must "cascata salva ordem no painel" "saveMenuOrder" MainMenuViews.java
-must "abertura cai na tela inicial" "goHome();" MainActivity.java
-must "inicio capa foto nome foco" "whoRow" ProfileTab.java
-check "ultimos acessos fora do Perfil" "HomeRecents" ProfileTab.java
-must "pilha raiz tela inicial" "resetToHome" NavStack.java
-# vidro fosco: cabecalho/abertura/menu na cor do fundo, desfoque real
-must "cabecalho faixa desfocada real" "captureBlurredTopStrip" HeaderScreenLayout.java
-must "cabecalho veu neutro do modo" "veu neutro do modo" HeaderScreenLayout.java
-check "cabecalho sem tinta da imagem" "tintFor" HeaderScreenLayout.java
-must "cabecalho vidro entre conteudo e titulo" "drawFrost" HeaderScreenLayout.java
-check "cabecalho sem fundo chapado opaco" "bar.setBackground(headerFadeBg" UiChrome.java
-must "cabecalho conteudo esmaece sob barra" "applyTopFade(scrollable)" HeaderScreenLayout.java
-must "cabecalho config frost fixa" "HEADER_FROST_ALPHA = 96" FrostedGlass.java
-must "cabecalho config veu fixa" "HEADER_VEIL_ALPHA = 16" FrostedGlass.java
-must "cabecalho config fade fixa" "HEADER_FADE_DP = 72" UiChrome.java
-must "tinta baseada na imagem de fundo" "backgroundTint" UiChrome.java
-must "superficie vidro sobre desfoque" "GlassDrawable" UiChrome.java
-must "menu inicial fallback tingido pelo fundo" "UiChrome.backgroundTint(host)" MainMenuViews.java
-check "abertura sem veu tingido" "SPLASH_VEIL" SplashScreen.java
-check "abertura sem botao iniciar" "\"Iniciar\"" SplashScreen.java
-must "nova abertura capa gradiente transparente real" "PorterDuff.Mode.DST_IN" SplashScreen.java
-check "hero sem picos de luz" "peakShaders" SplashScreen.java
-check "tela inicial sem botoes duplicados do rodape" "heroLabels" SplashScreen.java
-check "tela inicial sem rodape proprio duplicado" "vc-start-footer" SplashScreen.java
-must "nova abertura painel desce de cima" "surge de cima para baixo" SplashScreen.java
-must "nova abertura voltar um nivel do painel" "startBackAction" MainActivity.java
-must "nova abertura entra na aba escolhida" "enterFromStartScreen" MainActivity.java
-must "nova abertura regra pura" "StartScreenPolicy" StartScreenPolicy.java
-must "nova abertura painel quase tela cheia" "PANEL_FRACTION = 0.93f" StartScreenPolicy.java
-must "capa mescla em todas as bordas" "coverAlphaY" StartScreenPolicy.java
-must "capa fade horizontal e vertical" "fadeY" SplashScreen.java
-must "painel abas lista textos" "lista de abas do painel" SplashScreen.java
-check "painel sem respiro que cortava ultima fileira" "host.dp(150)" SplashScreen.java
-if grep -q "StartScreenPolicyTest" tools/testar.sh; then echo "ok: teste nova tela inicial ligado"; else echo "FALHOU: StartScreenPolicyTest fora do testar.sh"; FAIL=1; fi
-if grep -q "CoverFadePolicyTest" tools/testar.sh; then echo "ok: teste fade capa ligado"; else echo "FALHOU: CoverFadePolicyTest fora do testar.sh"; FAIL=1; fi
-must "foto abertura sem moldura" "canto sobre a capa, sem moldura nenhuma" SplashScreen.java
-check "abertura sem veu preto fixo" "0x59000000" SplashScreen.java
-check "foto abertura sem caixa surface" "roundedBg(Ui.SURFACE_ALT, 28)" SplashScreen.java
-if grep -q "FrostedGlassTest" tools/testar.sh; then echo "ok: teste vidro fosco ligado"; else echo "FALHOU: FrostedGlassTest fora do testar.sh"; FAIL=1; fi
-# icones maiores: selecionado maior que o normal, sem sobrar borda
-must "icone grande maior" "ICON_BIG_DP = 42" Design.java
-must "icone grande selecionado maior" "ICON_BIG_SELECTED_DP = 50" Design.java
-must "icone chip selecionado maior" "ICON_CHIP_SELECTED_DP = 40" Design.java
-must "icone so-icone maior" "ICON_ONLY_DP = 50" Design.java
-must "icone rodape grande" "ICON_NAV_DP = 54" Design.java
-must "icone rodape selecionada maior" "ICON_NAV_SELECTED_DP = 72" Design.java
-must "fabrica icone pela escala selecionado" "Design.iconDp(true, iconOnly, z," UiChrome.java
-must "fabrica chip icone pela escala" "Design.iconDp(false, iconOnly, z," UiChrome.java
-check "sem barra de rodape no design" "NAV_BAR_HEIGHT_DP" Design.java
-check "icone chip pequeno antigo fora" "iconOnly ? 28" UiChrome.java
-# interface viva: saturacao sobe, midia fiel
-must "vivacidade pura existe" "class VividColor" VividColor.java
-check "tema sem paleta derivada" "VisualTuning.palette" ThemeApplier.java
-must "paleta central das 4 UIs" "UiPalette.palette" ThemeApplier.java
-must "escuro roxo profundo paleta" "BG_DARK = 0xFF0D0218" UiPalette.java
-must "icone saturado na fabrica" "ColorUtil.vivid(baseColorFor(glyph)" AppIcons.java
-check "sem filtro de saturacao em midia" "setSaturation" ViewerController.java
-if grep -q "VividColorTest" tools/testar.sh; then echo "ok: teste vivacidade ligado"; else echo "FALHOU: VividColorTest fora do testar.sh"; FAIL=1; fi
-# tamanho/saturacao configuraveis: ajustes separados + simulacao
-must "ajuste puro existe" "class VisualTuning" VisualTuning.java
-must "slider abas separado" "Ícones das abas e menus" ThemeStore.java
-must "persistir rodape" "nav_icon_percent" Appearance.java
-must "persistir abas" "tab_icon_percent" Appearance.java
-must "abas ajuste proprio" "Appearance.tabIconPercent" UiChrome.java
-check "recentes nao mistura abas" "Appearance.tabIconPercent" HomeRecents.java
-if grep -q "VisualTuningTest" tools/testar.sh; then echo "ok: teste ajustes visuais ligado"; else echo "FALHOU: VisualTuningTest fora do testar.sh"; FAIL=1; fi
-check "sem desfoque tela inteira menu" "captureMenuBackdrop(host)" MainMenuViews.java
-must "popup so fecha voltar ou gesto" "tocar fora NÃO fecha" MainMenuViews.java
-check "recentes sem botao atras do icone" "Button icon = host.chip" HomeRecents.java
-check "recentes sem ripple oval atras" "iconOnlyBg" HomeRecents.java
-# rodape vidro fosco igual ao cabecalho, espelhado
-must "casinha glifo tela inicial" "HOME = 77" AppIcons.java
-check "sem captura de faixa de rodape" "captureBlurredBottomStrip" BlurUtil.java
-must "casinha canto inferior direito popup" "canto" MainMenuViews.java
-must "casinha canto inferior direito popup" "canto inferior direito" MainMenuViews.java
-check "sem botao voltar popup" "chip(\"‹\"" MainMenuViews.java
-check "sem acao voltar submenu" "‹  Voltar" MainMenuViews.java
-check "sem voltar pasta" "bigButton(\"‹\"" FolderDetailViews.java
-check "sem voltar prancheta" "‹ Pranchetas" BoardController.java
-check "sem voltar loja secao" "‹ Loja de temas" ThemeStore.java
-check "sem voltar painel" "\"Voltar\", \"Menu\"" SplashScreen.java
-check "casinha nao flutua no topo das abas" "compactHome" UiChrome.java
-check "casinha nao flutua tela cheia" "homeOff" UiChrome.java
-check "casinha nao no cabecalho perfil" "homeBtn" UiChrome.java
-must "casinha volta tela inicial" "showStartHubBase()" MainMenuViews.java
-must "voltar seta girando esquerda" "seta girando para a esquerda" ArtisticGlyphsD.java
-must "um toque entra direto na aba" "um toque" StartScreenPolicy.java
-check "sem dois toques p/ aba" "Toque para selecionar" SplashScreen.java
-must "icone embutido monocromatico" "monocromatico branco/preto" AppIcons.java
-must "cache bitmap icones" "ICON_CACHE" ArtisticGlyphs.java
-must "cache bitmap vidro" "CACHE" GlassDrawable.java
-check "sem segundo blur no popup" "boxBlur(bd.bmp" MainMenuViews.java
-# icone da Loja de temas nao some: resgate de legibilidade de
-# pacote instalado preserva o motivo (matriz), nunca achata
-# tile+motivo numa cor so (quadrado roxo vazio)
-must "resgate icone detecta detalhe" "hasColorDetail" IconPack.java
-must "resgate icone matriz preserva motivo" "rescueMatrix" IconPack.java
-must "mono icone preserva luminancia" "monoMatrix" IconPack.java
-must "pacote icone usa matriz com detalhe" "IconPack.rescueMatrix(" InstalledIconPacks.java
-must "pacote icone mono usa matriz com detalhe" "IconPack.monoMatrix(tint)" InstalledIconPacks.java
-must "chave tema do glifo 75" '"anime", "anterior", "proximo", "chevron", "tema"' IconPack.java
-must "glifo tema pincel nos conjuntos" "case AppIcons.THEME:" ArtisticGlyphsC.java
-must "glifo tema pincel vibrante neon" "case AppIcons.THEME:" ArtisticGlyphsD.java
-# hero: recentes no espaco vazio, textos adaptativos,
-# animacoes encaixadas, capa mesclada, ondas e tetrade
-must "nome app adaptativo abertura" "vc-start-appname" SplashScreen.java
-must "saida mesma curva da entrada" "mesma curva da entrada" TransitionAnim.java
-must "conteudo mesmo quadro do retrato" "mesmo quadro do retrato" MainActivity.java
-must "painel pose antes de visivel" "pose ANTES de ficar visivel" SplashScreen.java
-must "capa copia desfocada mescla" "makeBlurred" SplashScreen.java
-must "capa fade multi-paradas" "fadeX" SplashScreen.java
-check "capa sem recorte arredondado" "addRoundRect" SplashScreen.java
-must "ondas paralelas divisao" "drawParallelWaves" SplashScreen.java
-must "ondas monocromaticas capa" "variacao monocromatica da cor dominante da" SplashScreen.java
-must "ondas cor dominante capa" "dominantColors(coverBmp" SplashScreen.java
-check "sem tetrade no tema" "TetradicColor" ThemeApplier.java
-check "sem paleta tetradica" "TetradicColor" VisualTuning.java
-check "sem acento complementar" "ACCENT_COMP" ThemeApplier.java
-if grep -q "TetradicColorTest" tools/testar.sh; then echo "FALHOU: teste tetrade voltou"; FAIL=1; else echo "ok: tetrade fora dos testes"; fi
-# ondas subidas/grossas sobre a capa + icones maiores, teto alto
-must "ondas camada acima da capa" "vc-start-waves" SplashScreen.java
-must "ondas centros acima da divisao" "WAVE_CENTER_FRACTIONS = {-0.052f, -0.020f}" StartScreenPolicy.java
-must "ondas grossas" "WAVE_THICKNESS_FRACTIONS = {0.046f, 0.058f}" StartScreenPolicy.java
-must "ondas alfa ate as pontas" "waveEdgeAlpha" SplashScreen.java
-must "icone teto slider alto" "ICON_MAX_PERCENT = 220" VisualTuning.java
-must "icone padrao maior" "ICON_DEFAULT_PERCENT = 115" VisualTuning.java
-check "sem celula painel antiga" "panelCellHeightDp" SplashScreen.java
-# popup estreito/longo e cores mescladas do fundo
-must "folha regra pura" "sheetHeightDp" MenuNavigation.java
-check "sem popup quadrado regra" "popupSquareSideDp" MenuNavigation.java
-must "janela suspensa fracao design" "SHEET_HEIGHT_FRACTION" MenuNavigation.java
-must "celula quadrada regra pura" "functionCellDp" MenuNavigation.java
-check "popup sem altura 92 antiga" "0.92f" MenuNavigation.java
-check "popup sem frase confusa" "aba vai direto, sem fechar" MainMenuViews.java
-check "popup sem mescla de cantos" "backgroundBlendColors" UiChrome.java
-check "popup sem regioes da imagem" "averageColorRegion" UiChrome.java
-check "popup sem superficie mesclada antiga" "BlendedPopupDrawable" UiChrome.java
-check "popup sem picos de luz" "picos de luz em blur, como na tela inicial" UiChrome.java
-must "casinha desenho conjuntos antigos" "case AppIcons.HOME: home(p)" ArtisticGlyphsC.java
-check "sem grading analogico" "AnalogousGrading" ThemeApplier.java
-check "papel de parede nao gera paleta" "gradePaletteFromImage" ThemeApplier.java
-check "sem splashes analogos" "fourPoints" ThemeApplier.java
-must "imagem chegou reaplica paleta" "as cores da interface" ThemePhotoController.java
-must "superficie reflexiva mesclada" "reflectiveSurfaceBg" UiChrome.java
-check "superficie sem reflexo especular" "reflexo especular" UiChrome.java
-check "mono sem reflexivo colorido" "superficie reflexiva, nada chapado" ThemeApplier.java
-# paletas automaticas fixas + menu 2o toque + desempenho
-must "paleta slots fixos" "SWATCH_SLOTS = 5" PaletteLayoutPolicy.java
-must "paleta quadros mescla fixos" "MIX_CARDS = 4" PaletteLayoutPolicy.java
-must "paleta slots reutilizados" "ensurePaletteSwatchSlots" ColorsController.java
-must "mescla quadros reutilizados" "ensureHarmonyMixCards" ColorsController.java
-must "mescla atualiza no lugar" "updateHarmonyMixCard" ColorsController.java
-check "paleta sem recompor no arrasto" "harmonyMixCard(" ColorsController.java
-must "menu fecha painel no 2o toque" "closePanel.run()" SplashScreen.java
-check "menu nao entra aba selecionada" "dismiss.accept(selected[0], false)" SplashScreen.java
-must "vidro assa limitado" "bakeDim" GlassDrawable.java
-must "vidro teto assar" "bakeDim" GlassDrawable.java
-must "captura fundo barata" "src.getWidth() / 24" BlurUtil.java
-must "cabecalho captura coalescida" "frostRefreshScheduled" HeaderScreenLayout.java
-must "cabecalho alfa assado" "bakeFrostAlpha" HeaderScreenLayout.java
-must "cabecalho alfa real translucido" "HEADER_FROST_ALPHA" HeaderScreenLayout.java
-must "cabecalho teto alfa combinado" "HEADER_COMBINED_MAX" FrostedGlass.java
-must "cabecalho alfa combinado testado" "combinedAlpha" ../../../../../test/java/com/victor/victorcria/FrostedGlassTest.java
-must "cabecalho gradiente desde o topo" "HEADER_FADE_START" FrostedGlass.java
-check "cabecalho sem faixa opaca" "t <= fadeStart ? 255" HeaderScreenLayout.java
-check "cabecalho sem saveLayer por quadro" "canvas.saveLayer" HeaderScreenLayout.java
-must "transicao camada hardware" "LAYER_TYPE_HARDWARE" TransitionAnim.java
-must "menu desfoque so dentro" "GlassPopup.applyCard" MainMenuViews.java
-check "menu sem backdrop adiado" "deferredBackdrop" MainMenuViews.java
-check "menu sem blur atrasado" "TAB_BASE_MS) + 90L" MainMenuViews.java
-check "sem overlay desfoque tela inteira" "captureBlurredExcluding" UiChrome.java
-check "dialogo sem blur adiado" "attachDialogBackdropNow(host, dialog), 140L" UiChrome.java
-must "capa pre-renderizada" "renderedKey" SplashScreen.java
-must "ondas faixa limitada" "postInvalidateDelayed(33L" SplashScreen.java
-# icones contidos na celula/layout em qualquer escala
-must "politica encaixe icone" "fitDp" IconFitPolicy.java
-check "submenu sem desenho fit" "fitBesideLabelDp" MainMenuViews.java
-must "titulo grande a esquerda" "TYPE_HEADLINE" UiChrome.java
-must "busca icone limitado campo" "IconFitPolicy.fitDp(Design.tabIconDp(30" UiChrome.java
-must "tela cheia celula cresce icone" "eyeCell" UiChrome.java
-check "painel sem desenho icone" "panelIconDp" SplashScreen.java
-# previa ao vivo na loja: opcoes a direita, simulacao a
-# esquerda em todas as configuracoes, sem atraso
-check "loja sem simulacao embutida na secao" "host.dp(400)" ThemeStore.java
-# desfoque sem atraso em todos os menus
-must "hub painel desfoque sincrono" "sincrono primeiro" SplashScreen.java
-must "hub desfoque alpha cheio" "desfoque e veu em alpha cheio" SplashScreen.java
-check "hub sem post p/ desfoque" "splash.post(() -> scheduleBackdrop" SplashScreen.java
-check "hub sem esmaecer desfoque" "backdropView.animate().alpha(1f)" SplashScreen.java
-must "dialogo desfoque na criacao" "desfoque ja na criacao" UiChrome.java
-check "sem dim atras dialogo" "FLAG_DIM_BEHIND" UiChrome.java
-must "foto tema previa sem espera" "coalesce so dentro do" ThemeDialogs.java
-check "foto tema previa sem 90ms" "postDelayed(pendingRefresh[0], 90L)" ThemeDialogs.java
-# deslize de imagens responsivo e sincronizado (2026-12-23)
-must "deslize politica pura" "shouldCommit" ViewerSwipePolicy.java
-must "deslize reconhecimento cedo" "recognitionPx" ViewerSwipePolicy.java
-must "deslize dedo 1:1 no evento" "applySwipeOffset(offset)" ZoomImageView.java
-check "deslize sem suavizacao atrasando dedo" "exp(-dt / 45f)" ZoomImageView.java
-check "deslize sem esperar quadro" "postOnAnimation(swipeFrame)" ZoomImageView.java
-must "deslize pegar assentando" "interruptSwipeSettling()" ZoomImageView.java
-must "deslize assentamento proporcional" "exitDurationMs(" ZoomImageView.java
-must "deslize volta proporcional" "returnDurationMs(" ZoomImageView.java
-check "deslize sem 660ms sempre" "animateSwipeTo(-dir * getWidth(), Motion.IMAGE_BASE_MS" ZoomImageView.java
-must "troca imagem no lugar camada viva" "swapInPlace(direction)" ViewerController.java
-must "previas duas vizinhas cada lado" "preloadOffsets(" ViewerController.java
-must "previas dedupe decode" "previewLoading.add(key)" ViewerController.java
-must "viewer fila propria decode" "viewerPool().execute" ViewerController.java
-check "viewer decode fora thumbPool" "host.thumbPool.execute" ViewerController.java
-must "previa miniatura segura lugar" "cachedThumb(ref.item)" ViewerController.java
-must "estilo deslize sem alocar quadro" "swipeStyleInto(" ZoomImageView.java
-must "previa opaca em identidade" "preview.setAlpha(1f)" ViewerViews.java
-must "chrome some com deslize" "chromeAlpha(" ViewerController.java
-must "entrada progresso pela posicao" "enteringProgress(value, getWidth())" ZoomImageView.java
-must "saida sem encolher identidade" "out\[0\] = 1f; out\[1\] = 1f" Motion.java
-must "previa escondida nao invalida gesto" "shownPreview != preview" ViewerViews.java
-if grep -q "ViewerSwipePolicyTest" tools/testar.sh; then echo "ok: teste deslize ligado"; else echo "FALHOU: ViewerSwipePolicyTest fora do testar.sh"; FAIL=1; fi
-# varredura total 2026-12-23: seguranca/dados
-must "link compartilhado confirma dominio" "Link compartilhado" MainActivity.java
-must "pacote do site confirma instalar" "confirmSocialDownload" SocialBrowser.java
-must "restaurar local confirma" "Restaurar este backup?" MainActivity.java
-must "update confere assinatura" "sameSigningCert(archive, installed)" UpdateUtil.java
-must "backup sem token na query" "stripSensitiveParams" BackupUtil.java
-must "tokens drive cifrados keystore" "SecretBox.seal" DriveBackup.java
-must "cofre aes gcm keystore" "AndroidKeyStore" SecretBox.java
-must "livro provider somente leitura" "somente leitura sempre" PdfFileProvider.java
-must "provider contencao canonica" "getCanonicalPath" PdfFileProvider.java
-must "rede paleta teto leitura" "512" ColorsController.java
-must "rede update teto leitura" "readLimited" UpdateUtil.java
-must "gif webp callback" "setCallback(this)" GifView.java
-# varredura: navegacao/comandos
-must "voltar raiz limpa detalhe" "ficava aberto atras do hero" MainActivity.java
-must "menu voltar pendente fechamento" "pendingMenuBack = true" MainMenuViews.java
-must "menu fechar tudo promovido" "promoteCloseAll = true" MainMenuViews.java
-must "menu watchdog fechamento" "watchdog: se o fim da animacao" MainMenuViews.java
-must "reveal mantem frame site" "vc-social:" MainActivity.java
-must "entrada pilha normalizada" "normalizada: prancheta so conta" MainActivity.java
-must "suppress consome sem render" "consome a supressao" MainMenuViews.java
-must "openBoard limpa lixeira pasta" "host.trashOpen = false;" BoardController.java
-check "sig pastas sem query" "pastas|\" + host.query" FolderImageTabs.java
-check "sig livros sem lista" "bookListSignature(host.store.books)" ReaderController.java
-must "notas popup unico dismiss" "setOnDismissListener" NotesDialog.java
-must "dialogo menu listener unico" "MENU_DIALOG_TRACKED" UiChrome.java
-must "grade retida esconde teclado" "host::hideKeyboard" FolderImageTabs.java
-# varredura: bateria/memoria/desempenho
-must "reader pool desliga" "readerController.shutdownPool()" MainActivity.java
-must "store executor desliga" "store.shutdown()" MainActivity.java
-must "onpause flush so se mudou" "flushAllPendingSaves(false)" MainActivity.java
-must "gradiente capas alfa continuo DST_IN" "PorterDuff.Mode.DST_IN" GradientImageView.java
-check "gradiente capas sem bandas de alfa" "STEPS" GradientImageView.java
-must "fade capa largura unica" "CoverFadePolicy.FADE_DP" FolderAdapter.java
-check "backup hero sem abrir painel" "openPanel.accept(MainActivity.TAB_BACKUP)" SplashScreen.java
-must "onda tela inicial assenta" "45000L" SplashScreen.java
-must "cabecalho oculto sem captura" "tela retida oculta nao captura" HeaderScreenLayout.java
-must "polling download teto" "sem polling eterno" UpdateUtil.java
-must "trim caches estaticos" "InstalledIconPacks.trimCache()" MainActivity.java
-must "viewer trim previas pressao" "trimPreviews" ViewerController.java
-must "thumb obsoleta nao decodifica" "stillWanted(key, imageView" ThumbLoader.java
-must "hires obsoleto nao decodifica" "hi-res de imagem ja passada" ViewerController.java
-must "icone pacote decode tamanho uso" "decode ja no tamanho de uso" InstalledIconPacks.java
-must "prancheta chave sem stat quadro" "chave conhecida vale mesmo sem bitmap" BoardView.java
-must "assinatura lista hash fnv" "Hash incremental (FNV)" FolderImageSelection.java
-# varredura: erros/crashes
-must "listas modelo copy on write" "CopyOnWriteArrayList" Store.java
-must "dialogo guarda destruida backup" "isDestroyed()) return" BackupViews.java
-must "foto perfil copia teto atomica" "profile-photo.tmp" MainActivity.java
-check "foto perfil sem apagar antes" "profilePhotoFile.delete()" MainActivity.java
-must "prancheta import teto valida" "sem orfao parcial" BoardController.java
-must "favicon dimensao antes decode" "decodeCacheFile" SiteFavicons.java
-check "cores sem startActivity cru" "host.startActivity(new android.content.Intent" ColorsController.java
-check "sem permanentDeleteBook morto" "permanentDeleteBook" Store.java
-# limpeza de codigo morto (3.41.0+): so o novo/corrigido ligado
-for morto in EditEngine.java PhotoAdjust.java PhotoEditorController.java ToneCurveView.java WhiteBalancePadView.java XmpPreset.java UpdateBootReceiver.java UpdateCheckService.java BottomNav.java "MainActivity\$\$ExternalSyntheticLambda15.java" "MainActivity\$\$ExternalSyntheticLambda56.java" "MainActivity\$\$ExternalSyntheticLambda88.java" PoseMesh.class; do
-  if [ -e "$SRC/$morto" ]; then echo "FALHOU: codigo morto voltou ($morto)"; FAIL=1; else echo "ok: morto fora $morto"; fi
-done
-# gif velho: o CI restaura as imagens do zip base (APP_VIC) antes
-# do verificar, entao os patoncio-*.gif sempre existem no runner;
-# a trava certa e nenhum codigo referenciar esses arquivos
-if grep -rn "patoncio-bravo\|patoncio-cafe\|patoncio-impaciente\|patoncio-sair\|patoncio-timer" app/src/main/java --include=*.java | grep -q .; then echo "FALHOU: codigo referencia gif velho"; FAIL=1; else echo "ok: nenhum codigo referencia gif velho"; fi
-check "sem campo da barra do rodape" "bottomNavView" MainActivity.java
-check "sem sync da barra do rodape" "BottomNav" MainActivity.java
-check "glifo embutido so vidro colorido" "drawGlyph" AppIcons.java
-# compartilhamento direto sobre qualquer tela (2026-12-25)
-must "share opcoes diretas" "ShareOptions.LABELS" MainActivity.java
-must "share baixar imagens opcao" "DOWNLOAD_IMAGES" MainActivity.java
-must "share salvar nos sites opcao" "saveSharedSite(normalized, domain)" MainActivity.java
-must "share sem duplicar site" "sameSiteUrl(link.url, normalized)" MainActivity.java
-must "share sobre tela inicial" "opcoes direto, sobre a" MainActivity.java
-must "share sai do hero na acao" "dismissStartForShare()" MainActivity.java
-must "share coleta ao assentar" "pendingCollectMatches(" SocialBrowser.java
-check "share nao espera pos-abertura" "handleShareIntent(getIntent())" MainActivity.java
-if grep -q "ShareOptionsTest" tools/testar.sh; then echo "ok: teste share ligado"; else echo "FALHOU: ShareOptionsTest fora do testar.sh"; FAIL=1; fi
-# feed pasta/imagens (2026-12-25): fileira horizontal de pastas
-# so para trocar sem retornar; layouts existentes mantidos
-check "feed sem dots por imagem" "Opções da imagem" ImageFeedAdapter.java
-# menu sem cascata + dots unico + estilo popup (2026-12-25)
-check "sem cascata no popup" "cascade.removeAllViews" MainMenuViews.java
-check "sem coluna cascata" "cascadeWidthDp" MenuNavigation.java
-must "popup so submenus" "submenus da tela em uso (sem cascata)" MainMenuViews.java
-check "sem botao menu centro inferior" "buildBottomMenuButton" MainActivity.java
-check "sem sync menu centro inferior" "syncBottomMenuButton" MainActivity.java
-check "sem regra menu centro inferior" "bottomMenuVisible" MenuChromePolicy.java
-must "retorno inicio folha submenus" "Voltar à tela inicial" MainMenuViews.java
-must "menu visualizador inferior direito" "Funções da imagem" ViewerController.java
-must "dots muda funcao com tela" "dotsAction(open)" ViewerController.java
-must "viewer sem menu topo" "sem botão no topo" ViewerController.java
-must "folha vidro fio de luz" "sheetBg" UiChrome.java
-check "slider sem nome cascata" "Ícones do menu cascata" ThemeStore.java
-if grep -q "MenuChromePolicyTest" tools/testar.sh; then echo "ok: teste menu chrome ligado"; else echo "FALHOU: MenuChromePolicyTest fora do testar.sh"; FAIL=1; fi
-# auditoria de detalhes antes de fechar lote (regra
-# permanente, 2026-12-25): conferir cada tela contra os
-# pedidos — botao duplicado, funcao ja coberta por outro
-# caminho, elemento flutuando sem sumir, dots duplicado —
-# e so entregar depois dessa passada, para nao acumular
-# versoes por coisinha
-# revista geral de caminhos fechados (regra permanente,
-# 2026-12-25): toda analise futura repete esta limpeza —
-# estilo/funcao descartada sai do codigo (cascata, rodape,
-# pilula, mascotes de perfil, foto animada, bordas/caixas,
-# botoes de voltar, menu antigo como navegacao), restando
-# so migracao de dado salvo e o nome na trava/comentario
-check "revista sem cascata" "cascade.removeAllViews" MainMenuViews.java
-check "revista sem barra rodape" "BottomNav" MainActivity.java
-check "revista sem mascote perfil" "ProfileMascots" ThemeStore.java
-check "revista sem foto animada" "LivingDetail" ProfileTab.java
-check "revista sem hairline" "hairline" UiChrome.java
-check "revista sem secao abas dialogo" "addTabsSection" MainMenuViews.java
-check "revista sem refill pdf morto" "refillReaderStrip" ReaderController.java
-check "revista sem veu rodape morto" "navAlpha" FrostedGlass.java
-check "revista sem dots por imagem" "h.dots" ImageFeedAdapter.java
-check "revista sem menu centro inferior" "bottomMenuButton" MainActivity.java
-# VICTOR 001: estilo de menu rodape ondulado (2026-12-25)
-# nomeacao dele: tema/estilo que ele pede para adicionar
-# chama VICTOR + numero em sequencia (001, 002...)
-check "icones rodape sem tingir paleta" "monoMatrix(tint)" WaveMenuBar.java
-check "previa sem resumo montado" "TabPreviewContent" SplashScreen.java
-check "VICTOR 001 sem circulo atras selecionada" "bubbleDrawable" WaveMenuBar.java
-# rolagem otimizada em todo o app (2026-12-25): sem saveLayer
-# de fading edge, sem clipPath por celula, fundos assados,
-# previa viva pausada durante a rolagem, sem overdraw na raiz
-check "sem fading edge cabecalho" "FadingEdgeEnabled" HeaderScreenLayout.java
-check "sem fading edge perfil" "FadingEdgeEnabled" ProfileTab.java
-must "topo rolavel esmaece" "setTopFadePx" ElasticScroll.java
-must "lateral rolavel esmaece" "setSideFadePx" ElasticScroll.java
-must "rolagem marca atividade" "markScrolling" ElasticScroll.java
-check "miniatura sem clipPath por quadro" "canvas.clipPath" GradientImageView.java
-must "miniatura cantos assados" "cantos arredondados assados" GradientImageView.java
-check "capa pasta sem clipPath por quadro" "canvas.clipPath" FolderAdapter.java
-must "capa pasta recorte outline" "setClipToOutline" FolderAdapter.java
-must "vidro assado cache" "GlassDrawable" GlassDrawable.java
-check "sem estampa no UiChrome" "ThemeBackdrop" UiChrome.java
-must "vidro assado cache" "CACHE" GlassDrawable.java
-must "cache miniaturas folgado" "thumbBytesForHeap(heapMb)" MainActivity.java
-must "raiz solida sem overdraw" "raiz so cor solida" MainActivity.java
-# cabecalho sem corte duro (2026-12-25): conteudo sob barra
-# fixa some em gradiente de transparencia real (DST_OUT so na
-# faixa), nunca veu de cor unica que nao casa com o fundo
-must "transparencia real sob cabecalho" "DST_OUT" ElasticScroll.java
-must "curva esmaecimento conteudo" "contentFadeAlpha" FrostedGlass.java
-check "sem veu cor unica no rolavel" "FadeVeil" ElasticScroll.java
-must "rolavel aninhado alcancado" "findScrollable" HeaderScreenLayout.java
-# rodape/mini tela (2026-12-25): gradiente do rodape com alfa
-# zero na borda do corpo e conteudo atras da faixa transparente;
-# mini tela por tempo decorrido, sem salto ao pausar rolando,
-# camera smoothstep e cena reutilizada nos arrastos
-check "sem sqrt no gradiente rodape" "Math.sqrt(smooth)" MenuChromePolicy.java
-# transicao previa+rodape sincronizada (2026-12-25): um relogio
-# so, captura fora da animacao, cache+vizinhas, expansao por
-# recorte sem layout por quadro, easing unico
-check "sem easing duplo na previa" "waveExpandFraction(t)" SplashScreen.java
-check "sem captura sincrona na troca" "fill.run()" SplashScreen.java
-# previas vazias/cache envenenado + linhas do rodape (2026-12-25)
-check "sem recycle do retrato em tela" "old.recycle()" WaveMenuBar.java
-check "sem linhas acima dos icones do rodape" "WAVE_ALPHAS" WaveMenuBar.java
-check "mockup rodape sem linhas" "WAVE_ALPHAS" ThemeStore.java
-# cor do rodape da mescla analoga, sem lilas (2026-12-25)
-check "rodape sem branco mais acento" "blend(0xFFFFFFFF," WaveMenuBar.java
-# regresso a selecao de onde parou (2026-12-25): previa
-# inicial e a aba de retorno e mesma selecao nao recentraliza
-# animacoes calmas/sutis + mini tela natural + capas Livros
-# aquecidas (2026-12-25): bases longas, poses curtas, estado
-# da mini tela preservado, crossfade de cena, sem congelar
-# rolando, capas prontas na selecao
-must "retorno suave calmo" "TAB_SOFT_BASE_MS = 540L" Motion.java
-check "sem base rapida de aba" "TAB_BASE_MS = 560L" Motion.java
-check "sem overshoot forte" "OvershootInterpolator(1.0f)" MotionCurves.java
-must "capas livros aquecidas" "warmBookCovers" ReaderController.java
-must "hero aquece capas" "warmBookCovers" SplashScreen.java
-must "aquecimento sem vista" "beginWarmLoad" ThumbLoader.java
-# 4 UIs + Temas do Victor (2026-12-26): Estilo A padrao,
-# sem VICTOR 001, sem ultimos acessos no hero
-must "ui_modo persistido 4 UIs" "ui_modo" Appearance.java
-must "sem ui_modo cai Estilo A" "UI_ESTILO_A" Appearance.java
-must "amoled preto puro paleta" "UI_PRETO_AMOLED" UiPalette.java
-check "escuro sem tinta do acento" "rawAccent" ThemeApplier.java
-must "claro lavanda paleta" "BG_LIGHT = 0xFFFBF7FF" UiPalette.java
-check "sem branco quente paleta" "0xFFFFF9F2" UiPalette.java
-must "rodape vidro centro mais" "Funções desta aba" GlassNavBar.java
-check "sem card data duplicado hero" "metaFmt" SplashScreen.java
-check "sem heroRecents card" "heroRecents" SplashScreen.java
-check "sem temas prontos na loja" "Temas prontos" ThemeStore.java
-check "sem estilo menu na loja" "estilo-menu" ThemeStore.java
-check "sem estilo popup na loja" "estilo-popup" ThemeStore.java
-check "sem presets no Appearance" "PRESETS" Appearance.java
-for dead in WaveMenuBar.java HomeRecents.java RecentAccess.java; do
-  if [ -e "$SRC/$dead" ]; then echo "FALHOU: arquivo morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
-done
-# caixas hero/rodape sem recorte (2026-12-25): vidro com
-# gradiente de transparencia real esmaecendo nas bordas
-check "sem tile elegante vidro antigo" "iconTileBg" UiChrome.java
-must "vidro borda clara fina" "GLASS_BORDER_DP" Design.java
-check "rodape hero sem caixa dura" "popupBg" SplashScreen.java
-must "menu inferior botao estilo" "UiChrome.stripesButton" GlassNavBar.java
-check "rodape hero sem caixa dura" "footer.setBackground(UiChrome.popupBg" SplashScreen.java
-check "sem card data caixa dura" "vc-hero-recents" SplashScreen.java
-check "rodape abas sem caixa dura" "pill.setBackground(UiChrome.popupBg" GlassNavBar.java
-# folha vidro referencia + previa nos cartoes (2026-12-26):
-# rolando por dentro, borda clara fina em caixa/folha
-must "popup vidro neutro claro escuro" "lightenPopup(Ui.SURFACE)" UiChrome.java
-check "popup sem tinta do fundo" "lightenPopup(backgroundTint" UiChrome.java
-must "folha borda clara vidro" "borda clara fina" UiChrome.java
-check "popup sem stroke contorno" "strokePx" UiChrome.java
-check "painel abas sem 90 antigo" "screenWDp2 \* 0.90f" MainMenuViews.java
-must "menu item sem caixa" "nenhuma caixa/tile/pilula atras" MainMenuViews.java
-check "sem painel quadrado" "drawerSide" MainMenuViews.java
-check "painel submenu sem 88 antigo" "screenHDp \* 0.88f" MainMenuViews.java
-must "loja previa no cartao aplica direto" "previewCard" ThemeStore.java
-must "loja previa no cartao sem janela" "previa mora nos cartoes" ThemeStore.java
-for dead in VisualTuningPreview.java StorePreviewLayout.java; do
-  if [ -e "$SRC/$dead" ]; then echo "FALHOU: previa ao vivo voltou $dead"; FAIL=1; else echo "ok: previa ao vivo fora $dead"; fi
-done
-# popup/submenu sem desenhos + sem botao Submenus (2026-12-25)
-check "popup item com icone (sem so texto)" "textOnlyItem" MainMenuViews.java
-check "submenu sem desenho cap" "capButtonIcon" MainMenuViews.java
-check "painel sem botao Submenus" '"Submenus"' SplashScreen.java
-check "sem previa gradiente victor" "gradientCard" ThemeStore.java
-# miniaturas rapidas + cores vivas/texto legivel (2026-12-25)
-must "pool miniatura prioridade visivel" "class ThumbPool" ThumbPool.java
-must "pool LIFO visivel primeiro" "mais novo primeiro" ThumbPool.java
-must "prefetch livros a frente" "prefetchBookThumb" BookGridAdapter.java
-must "prefetch imagens a frente" "prefetchImage" ImageGridAdapter.java
-must "aquecimento baixa prioridade" "executeLow" ReaderController.java
-must "estilo A glow gradiente" "GLOW_A" ThemeApplier.java
-check "sem base arroxeada antiga" "0xFF17122E" ThemeApplier.java
-check "sem base pastel arroxeada" "0xFFF6F1FA" ThemeApplier.java
-check "pool FIFO antigo fora" "thumbPool = Executors.newFixedThreadPool" MainActivity.java
-# rodape oculto em site/PDF/tela cheia (2026-12-25)
-must "rodape oculto site aberto" "host.socialWebOpen" GlassNavBar.java
-must "barra telegram reserva respiro" "host.contentFrame.setPadding(0, 0, 0, pad)" GlassNavBar.java
-must "barra telegram destinos" "goTabFromBar" GlassNavBar.java
-must "barra telegram todas abas" "host.showMainMenu()" GlassNavBar.java
-must "barra telegram regra pura" "telegramBarVisible" MenuChromePolicy.java
+# 1.11: capa PDF + rodape recolhe + casinha + gesto de borda
+grep -q "renderFirstPage" app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java
+grep -q "PdfRenderer" app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java
+grep -q "updateChrome" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "dispatchTouchEvent" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
 
-# varredura completa 3.46.6 (pedido por pedido, anti-retorno)
-# 1 UI vidro claro pastel/noturno roxo-azul, splashes
-# mescla analoga 4 cores do fundo, cores vivas nao chapadas
-must "claro texto preto paleta" "TEXT_LIGHT = 0xFF000000" UiPalette.java
-must "imagem fundo derivadas" "deriveThemeColors" ThemePhotoController.java
-must "ui imagem garante derivadas" "ensureDerivedColors" ThemePhotoController.java
-check "splash sem mescla analoga" "gradePaletteFromImage" ThemeApplier.java
-check "sem splashes 4 cores" "AnalogousGrading" ThemeApplier.java
-check "sem paleta viva derivada" "VividColor" VisualTuning.java
-# 2 saturacao fora; texto/icone adaptativos com contraste
-check "sem secao saturacao loja" "Saturação da interface" ThemeStore.java
-check "sem saturacao persistida" "interface_saturation_percent" Appearance.java
-check "sem saturacao backup" "interface_saturation_percent" BackupUtil.java
-check "sem ajuste saturacao codigo" "clampSaturationPercent" VisualTuning.java
-must "texto adaptativo contraste central" "adjustToContrast" UiPalette.java
-must "contraste wcag central" "contrastRatio" UiPalette.java
-must "icone adaptativo contraste" "UiPalette.adjustToContrast" AppIcons.java
-check "sem recalcular texto fundo" "recolorStartTexts" SplashScreen.java
-must "tinta adaptativa extremos" "INK_LIGHT" Ui.java
-must "tinta adaptativa splash" "applyFixedStartInk" SplashScreen.java
-# 3 popup referencia: menor, submenus dentro, rolavel,
-# folha de vidro com borda clara, sem Submenus
-check "popup sem janela alta" "screenHDp \* 0.88f" MainMenuViews.java
-must "folha deslizavel de baixo" "Gravity.BOTTOM" MainMenuViews.java
-must "popup rolavel submenus" "listScroll" MainMenuViews.java
-must "popup fundo neutro do modo" "lightenPopup(Ui.SURFACE)" UiChrome.java
-must "popup borda clara vidro" "borda clara fina" UiChrome.java
-check "popup com icones grandes" "textOnlyItem" MainMenuViews.java
-check "popup sem botao Submenus" '"Submenus"' SplashScreen.java
-must "popup inicio com icone" '"Início"' MainMenuViews.java
-check "popup sem desenho casinha" "applyAppIconRaw(host, home" MainMenuViews.java
-check "menu sem capa desenho" "loadCoverInto(host, coverImg)" MainMenuViews.java
-# 4 Perfil caixas vidro sem faixa/recorte
-must "caixa vidro referencia" "glassBoxBg" UiChrome.java
-must "perfil nome foco vidro" "glassBoxBg(host)" ProfileViews.java
-must "gestual vidro sem faixa" "glassBoxBg(host)" StudyController.java
-check "gestual sem faixa prioridade" "PRIORITY_COLORS[studyItem.priority], host.TAB_LESSONS" StudyController.java
-# 5 grade 3x3 brechinha, zoom+fade, retorno exato
-must "grade 3 colunas fixa" "gridView.setNumColumns(3)" MainActivity.java
-must "grade brechinha horizontal" "setHorizontalSpacing(dp(2))" MainActivity.java
-must "grade brechinha vertical" "setVerticalSpacing(dp(2))" MainActivity.java
-must "imagens alvenaria pinterest" "imagens-alvenaria2" FolderImageTabs.java
-must "pasta alvenaria pinterest" "pasta-alvenaria2" FolderDetailViews.java
-must "feed alvenaria lotes" "MasonryPolicy.batchEnd" MasonryFeedView.java
-must "feed alvenaria coluna curta" "MasonryPolicy.nextColumn" MasonryFeedView.java
-must "proporcao imagem persistida" "optInt(\"w\"" Store.java
-must "relacionadas visualizador" "Mais desta pasta" ViewerController.java
-must "salto relacionada" "jumpToRelated" ViewerController.java
-must "celula quadrada grade" "celula quadrada da grade 3x3" ImageGridAdapter.java
-must "viewer zoom in fade" "zoom in + fade sincronizados" ViewerAnimation.java
-must "viewer zoom out fade" "zoom out + fade sincronizados" ViewerAnimation.java
-must "viewer mesmo relogio" "mesmo relogio da abertura" ViewerAnimation.java
-must "retorno posicao exata ancora" "captureGridAnchor" FolderDetailViews.java
-for dead in ImageFeedAdapter.java FeedPolicy.java; do
-  if [ -e "$SRC/$dead" ]; then echo "FALHOU: feed voltou $dead"; FAIL=1; else echo "ok: feed fora $dead"; fi
-done
-check "sem feed imagens" "ImageFeedAdapter" FolderImageTabs.java
-check "sem fileira pastas feed" "fillFolderRow" FolderDetailViews.java
-# 6 rodape recolhe, 3 listras, casinha zoom+fade, hero
-must "3 listras canto inferior direito" "vc-stripes" GlassNavBar.java
-must "3 listras abre submenus aba" "host.showTabSubmenu()" GlassNavBar.java
-must "rodape recolhido selecao submenu" "host.mainMenuOverlay != null" GlassNavBar.java
-must "rodape oculto site pdf imagem" "host.readerController.readerOpen" GlassNavBar.java
-check "sem card data duplicado hero" "metaFmt" SplashScreen.java
-check "sem heroRecents card" "heroRecents" SplashScreen.java
-check "hero sem recentes" "HomeRecents" SplashScreen.java
-must "casinha zoom in fade inicio" "zoom in + fade sincronizados" SplashScreen.java
-must "escolher aba recolhe zoom out" "zoom out + fade e o rodape some" SplashScreen.java
-check "sem rodape pill nas abas" "openThemeStoreTab" GlassNavBar.java
-# 7 prancheta mesma animacao zoom+fade
-must "prancheta zoom fade abrir fechar" "boardToggle" MainActivity.java
-must "prancheta zoom out fechar" "this.boardOpen ? 0.92f : 1.08f" MainActivity.java
-# 8 demais UI nova e personalizacoes preservadas
-check "sem temas prontos loja" "Temas prontos" ThemeStore.java
-must "previa ui cartao loja" "previewCard" ThemeStore.java
-must "loja largura toda acima listras" "largura toda, acima das 3 listras" ThemeStore.java
-check "rodape inicial sem caixa dura" "glassFadeBg(host)" SplashScreen.java
-must "miniaturas rapidas pool" "class ThumbPool" ThumbPool.java
-must "foto fundo preservada" "theme_photo" ThemeApplier.java
-must "blur fundo preservado" "backdropBlurLevel" ThemeStore.java
-must "fonte preservada" "installedFontId" Appearance.java
-must "icones preservados" "installedIconPackId" Appearance.java
-must "tamanho icones preservado" "tamanho-icones" ThemeStore.java
-# codigo removido nao volta: VICTOR 001/previa/estilos
-check "sem VICTOR 001 codigo" "VICTOR 001" SplashScreen.java
-check "sem previa aba capa" "TabPreviewView" SplashScreen.java
-check "sem estilo menu codigo" "menuStyle" Appearance.java
-check "sem estilo popup codigo" "popupStyle" Appearance.java
-check "sem wave footer politica" "waveFooter" MenuChromePolicy.java
-check "sem snapshot previa" "liveTabPreviewSnapshot" MainActivity.java
+# 1.12: extincao de bordas (paginas, cartoes e miniaturas)
+! grep -rq "setStroke(" app/src/main/java/com/victor/victorcria/novo/core/Ui.java || { echo "stroke/borda voltou no vidro"; exit 1; }
+! grep -rq "clipRound" app/src/main/java || { echo "recorte de miniatura voltou"; exit 1; }
+! grep -q "setBackground(Ui.glass" app/src/main/java/com/victor/victorcria/novo/core/Icons.java || { echo "cartao atras do tile voltou"; exit 1; }
+! grep -q "setBackground(Ui.glass" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java || { echo "cartao de pasta voltou"; exit 1; }
+! grep -q "setBackground(Ui.glass" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java || { echo "cartao de livro voltou"; exit 1; }
 
-# sem neblina arroxeada (2026-12-25): fundo mesclado por baixo
-must "fundo predominante veu minimo" "themePhotoOn(host) ? 40 : 24" UiChrome.java
-check "sem veu splash" "SPLASH_VEIL" FrostedGlass.java
-must "escuro texto branco paleta" "TEXT_DARK = 0xFFFFFFFF" UiPalette.java
-must "texto branco escuro" "INK_DARK = Color.parseColor(\"#FFFFFF\")" Ui.java
-# folha 2x2 deslizavel + vidro (3.48.5)
-must "dialogo opcoes grade 2x2" "itemsGridView" UiChrome.java
-must "dialogo opcoes folha de baixo" "applySheetDialogWindow" UiChrome.java
-check "sem janela quadrada dialogo" "applySquareDialogWindow" UiChrome.java
-must "dialogo opcoes marcado folha" "vc-items-grid" UiChrome.java
-must "submenu folha largura toda" "Gravity.BOTTOM" MainMenuViews.java
-check "sem brilho radial ui" "RadialGradient" UiChrome.java
-check "sem brilho radial hero" "RadialGradient" SplashScreen.java
-must "glow topo base fundo" "GLOW_B" GlassDrawable.java
-check "sem tetrade no Ui" "ACCENT_COMP" Ui.java
-check "sem mescla cantos imagem" "backgroundBlendColors" UiChrome.java
-check "sem amostragem regioes" "averageColorRegion" BlurUtil.java
-check "sem largura popup antiga regra" "submenuWidthDp" MenuNavigation.java
-check "sem altura popup antiga regra" "submenuMaxHeightDp" MenuNavigation.java
-check "sem veu forte fundo" "withAlpha(Ui.BG, 120)" UiChrome.java
-must "identidade fundo embutido" "fundo-claro.jpg.b64" ThemeIdentity.java
-must "identidade fundo escuro embutido" "fundo-escuro.jpg.b64" ThemeIdentity.java
-for dead in AnalogousGrading.java TetradicColor.java; do
-  if [ -e "$SRC/$dead" ]; then echo "FALHOU: mescla colorida voltou $dead"; FAIL=1; else echo "ok: mescla colorida fora $dead"; fi
-done
-# reconstrucao 3.48.0: mortos nao voltam, backup migra
-for dead in ThemeBackdrop.java TabPreviewContent.java; do
-  if [ -e "$SRC/$dead" ]; then echo "FALHOU: morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
-done
-must "backup whitelist ui_modo" "ui_modo" BackupUtil.java
-must "backup whitelist tema victor" "tema_victor_gradiente" BackupUtil.java
-must "backup chaves antigas ignoradas" "glass_mode" BackupUtil.java
-check "sem showSocialMenu morto" "showSocialMenu" SocialBrowser.java
-check "sem relogio splash opcao" "splashClock" Appearance.java
-if grep -q "UiPaletteTest" tools/testar.sh; then echo "ok: teste contraste 4 UIs ligado"; else echo "FALHOU: UiPaletteTest fora do testar.sh"; FAIL=1; fi
-# temas separados 3.48.3: uma escolha ativa, sem mescla
-must "caminho unico paleta" "paletteFor(boolean dark" UiPalette.java
-check "sem layout gradiente victor" "glowTop" UiPalette.java
-must "foto predomina grading dela" "photoPalette" UiPalette.java
-must "foto grading caminho unico" "Appearance.darkMode," ThemeApplier.java
-check "sem bases de interface na loja" "Bases de interface" ThemeStore.java
-must "loja foto propria predomina" "Foto de fundo própria" ThemeStore.java
-must "ajuda temas separados" "uma escolha ativa por vez" TabsController.java
-must "backup whitelist tema_fonte" "tema_fonte" BackupUtil.java
-must "janela suspensa menor" "SHEET_HEIGHT_FRACTION = 0.56f" Design.java
-must "janela largura 88 design" "WINDOW_WIDTH_FRACTION = 0.88f" Design.java
-must "grade funcoes 2 colunas" "FUNCTION_GRID_COLUMNS = 2" Design.java
-must "painel suspenso margens" "floatingSheetLp" MainMenuViews.java
-check "sem folha gigante 82" "0.82f" MenuNavigation.java
-check "sem celula gigante 112 menu" "cellH = 112" MainMenuViews.java
-# restauradas 3.48.4: pastas/transicoes/grade distribuida
-must "panorama 4 miniaturas" "holder.extra1}" FolderAdapter.java
-must "panorama faixa" "folderPanorama() ? 0.36f" FolderAdapter.java
-must "panorama uma coluna" "folderPanorama()) return 1" MainActivity.java
-must "panorama alfa real continuo" "stopAlphas" GradientImageView.java
-must "raio por estilo pasta" "folderRadiusDp" FolderAdapter.java
-must "backup round-trip folder" "key.equals(\"folder\")" BackupUtil.java
-must "backup round-trip transition" "key.equals(\"transition\")" BackupUtil.java
-check "sem grade antiga painel" "panelRowGapDp" SplashScreen.java
-must "grade abas sem teto 92" "PANEL_CELL_MAX_DP = 136" StartScreenPolicy.java
-check "sem tile grade abas painel" "panelTileDp" SplashScreen.java
-must "abas em lista icone ao lado" "addGrid(host, listBox, buttons, 64, 1)" MainMenuViews.java
-check "sem shape ressuscitado" "SHAPE_CURRENT" Appearance.java
-check "sem glass_mode ressuscitado" "glassMode" Appearance.java
-check "sem backdrop procedural ressuscitado" "BACKDROP_SPHERES" Appearance.java
-# 3.48.5: download sites inteiro, menu sempre presente, 2x2
-must "site botao download coleta" "dl.setOnClickListener(v -> collectImagesFromPage(host))" SocialBrowser.java
-must "site ponte coleta registrada" "addJavascriptInterface(new ImageCollectorBridge(host), \"VictorCriaImages\")" SocialBrowser.java
-must "coleta abre grade download" "showWebImagePicker" ImageCollectorBridge.java
-must "grade baixa selecionadas" "pickerDownload" SocialBrowser.java
-must "download salva na pasta" "downloadWebImages" ImportController.java
-must "menu site acima mascote" "menu.setElevation(host.dp(20))" SocialBrowser.java
-must "download site acima mascote" "dl.setElevation(host.dp(20))" SocialBrowser.java
-must "stripes icone solto sem tile" "b.setBackground(iconOnlyBg())" UiChrome.java
-must "stripes volta fechar imediato" "GlassNavBar.sync(host)" MainMenuViews.java
-must "stripes volta onResume" "GlassNavBar.sync(this)" MainActivity.java
-must "funcoes lista rolavel" "functionRow(host, label" MainMenuViews.java
-must "escolha grade 2x2" "addGrid2x2(host, listBox, optionButtons, cell)" MainMenuViews.java
-must "dialogo opcoes so textos lista" "so textos em lista (ref-15)" UiChrome.java
-must "abas lista de textos" "lista de textos (ref-15), nao grade de caixas" MainMenuViews.java
-must "painel abas ultima fileira sem recorte" "grid.setPadding(0, 0, 0, host.dp(12))" SplashScreen.java
-# 3.48.6: janela centrada inteira, quadradinhos, nome abaixo
-must "janela altura 64 design" "WINDOW_HEIGHT_FRACTION = 0.64f" Design.java
-must "janela largura regra pura" "windowWidthDp" Design.java
-must "caixa altura regra pura" "windowHeightDp" Design.java
-must "icone expandido caixa" "FUNCTION_ICON_DP = 64" Design.java
-must "texto expandido caixa" "FUNCTION_TEXT_SP = 16f" Design.java
-must "celula fabrica unica" "styleFunctionCell" UiChrome.java
-must "funcao texto icone ao lado" "applyAppIcon(host, item, label, 24)" UiChrome.java
-must "janela centrada submenu" "centeredWindowLp(host, screenWDp," MainMenuViews.java
-must "janela centrada escolha" "centeredWindowLp(host, screenWDp," MainMenuViews.java
-must "dialogo janela centrada" "android.view.Gravity.CENTER" UiChrome.java
-must "previa botoes controles largura" "ButtonStyle.cellWidthDp(baseCell," ThemeStore.java
-must "previa botoes controles altura" "ButtonStyle.cellHeightDp(baseCell," ThemeStore.java
-must "caixa pura sem sombreado" "PURE_SHEET" GlassDrawable.java
-check "sem tile caixa antigo" "pureTileBg" UiChrome.java
-must "submenu janela unica" "applyGlassCard(host, card" MainMenuViews.java
-check "sem sombra caixa antiga" "janela inteira: sombra DIFUSA" GlassDrawable.java
-check "sem celula retangulo 76" "FUNCTION_CELL_DP = 76" Design.java
-check "sem janela espremida baixo dialogo" "lp.y = host.dp(Design.SHEET_BOTTOM_DP)" UiChrome.java
-# 3.48.9: estilos de botoes, icone direto sem tile, controles
-check "sem estilo vidro claro" "VIDRO_CLARO" ButtonStyle.java
-check "sem estilo neon" "NEON_ESCURO" ButtonStyle.java
-check "sem desenho vidro claro" "BUTTON_GLASS_LIGHT" GlassDrawable.java
-check "sem botao neon desenho" "BUTTON_NEON" GlassDrawable.java
-check "sem desenho botao sobrevivente" "drawButtonStyle" GlassDrawable.java
-must "fabrica unica botao estilo" "static Drawable buttonBg" UiChrome.java
-check "sem celula botao antiga" "buttonCellBg" UiChrome.java
-check "pacote ignorado estilo botao" "directIcon" AppIcons.java
-must "pacote manda todos estilos" "pacote manda em TODOS os estilos" AppIcons.java
-check "padrao nao e cartoon sem escolha" "padrão do app = cartoon aprovado" InstalledIconPacks.java
-must "padrao monocromatico sem pacote" "padrao monocromatico" InstalledIconPacks.java
-must "sem particulas glifo" "sem partículas" ArtisticGlyphs.java
-must "secao estilos botoes loja" "buildButtonStyles" ThemeStore.java
-must "controle tamanho botoes" "Tamanho dos botões" ThemeStore.java
-must "controle largura botoes" "Largura do botão" ThemeStore.java
-must "forma botoes loja" "SHAPE_NAMES" ThemeStore.java
-must "botao estilo persistido" "botao_estilo" Appearance.java
-must "backup round-trip botao estilo" "key.equals(\"botao_estilo\")" BackupUtil.java
-must "menu abas lista sem fundo" "item.setBackground(null)" SplashScreen.java
-must "submenu loja tamanho botoes" "Tamanho dos botões" MainMenuViews.java
-# 3.49.0: graficos botoes, tema do usuario, paletas por referencia, fundos claro
-must "grafico exemplos topo botoes" "updatePreview" ThemeStore.java
-must "controle altura botao" "Altura do botão" ThemeStore.java
-must "controle transparencia botao" "Transparência do botão" ThemeStore.java
-must "controle icone botao" "Tamanho do ícone no botão" ThemeStore.java
-must "botao altura persistido" "botao_altura" Appearance.java
-must "botao transparencia persistido" "botao_transparencia" Appearance.java
-must "botao icone persistido" "botao_icone" Appearance.java
-must "backup round-trip botao altura" "key.equals(\"botao_altura\")" BackupUtil.java
-check "sem estilo pastel" "PASTEL_CLARO" ButtonStyle.java
-check "sem desenho pastel" "BUTTON_PASTEL" GlassDrawable.java
-must "botao estilo unico migra" "buttonStyle = ButtonStyle.ATUAL" Appearance.java
-check "sem barras neon" "NEON" UiPalette.java
-check "sem corredor neon amoled" "corredor" UiPalette.java
-must "fundos extras foto propria" "Fundos extras pastel" ThemeStore.java
-must "fundo claro embutido" "LightBackgrounds" ThemeStore.java
-must "blur fundos claro" "addBlurBar(host, box)" ThemeStore.java
-if [ -f app/src/main/assets/tema-claro/fundo-claro-01.b64 ] && [ -f app/src/main/assets/tema-claro/fundo-claro-02.b64 ]; then echo "ok: duas imagens fundo claro embutidas"; else echo "FALHOU: fundos claro ausentes"; FAIL=1; fi
-# 3.49.1: nenhuma forma quadrada fora do botao, todo o app
-check "sem tile moldura botao" "BUTTON_FROSTED" GlassDrawable.java
-must "glow dentro da forma" "glow dentro da forma, recortado nela" GlassDrawable.java
-must "contorno arredondado vidro" "getOutline" GlassDrawable.java
-must "botoes tons homogeneos" "smoothVertical" GlassDrawable.java
-check "sem faixa meio botao radial largura" "Math.max(w, h) * 0.92f" GlassDrawable.java
-check "sem brilho cortado meio botao" "h * 0.42f" GlassDrawable.java
-must "ripple recortado forma botao" "rippleMask" UiChrome.java
-if [ "$(grep -c rippleMask $SRC/UiChrome.java)" -ge 4 ]; then echo "ok: ripple mascarado nas fabricas unicas"; else echo "FALHOU: ripple sem mascara"; FAIL=1; fi
-# 3.49.3: deslize imagem colado opaco + velocidades na loja
-must "entrada imagem identidade opaca" "out\[3\] = 1f; out\[4\] = 0f" Motion.java
-check "entrada imagem sem alpha transicao" "alpha = 0.25f" Motion.java
-check "entrada imagem sem escala transicao" "scale = 0.88f" Motion.java
-must "secao velocidade loja" "buildMotionSpeeds" ThemeStore.java
-must "velocidade persistida" "mov_janelas" Appearance.java
-must "backup round-trip velocidade" "key.equals(\"mov_prancheta\")" BackupUtil.java
-must "submenu loja velocidade" "Velocidade das animações" MainMenuViews.java
-must "dialogo velocidade janelas" "dialogSpeedBucket" UiChrome.java
-must "abas velocidade telas" "Motion.CAT_TELAS" MainActivity.java
-must "prancheta velocidade propria" "Motion.CAT_PRANCHETA" BoardView.java
-must "imagem velocidade propria" "Motion.CAT_IMAGEM" ZoomImageView.java
-must "janelas velocidade propria" "Motion.CAT_JANELAS" MainMenuViews.java
-check "sem animate alpha 300ms menu" "below.drawer.animate().alpha(0.55f);" MainMenuViews.java
-check "sem animate alpha 300ms conteudo" "this.contentFrame.animate().alpha(0.94f);" MainActivity.java
-for dead in AnalogousGradingTest.java TetradicColorTest.java FeedPolicyTest.java RecentAccessTest.java; do
-  if [ -e "app/src/test/java/com/victor/victorcria/$dead" ]; then echo "FALHOU: teste morto voltou $dead"; FAIL=1; else echo "ok: teste morto fora $dead"; fi
-done
-for dead in vc_dialog_enter.xml vc_dialog_exit.xml; do
-  if [ -e "app/src/main/res/anim/$dead" ]; then echo "FALHOU: anim orfa voltou $dead"; FAIL=1; else echo "ok: anim orfa fora $dead"; fi
-done
-if [ -f app/src/main/res/anim/vc_trans_0_enter_s200.xml ] && [ -f app/src/main/res/anim/vc_trans_12_exit_s50.xml ]; then echo "ok: variantes velocidade dialogo"; else echo "FALHOU: variantes velocidade dialogo ausentes"; FAIL=1; fi
-# deslize segurar parado (video 2026-12-26): sem placa opaca
-# redesenhada por quadro (invalidateSelf nas camadas de tela
-# cheia = imagem pirando no hold + faixa escura de veu
-# dobrado); previa recortada a faixa exposta sobre o backdrop
-# estacionario, deadband sub-pixel, sem previa na ponta
-check "deslize sem placa redesenhada por quadro" "PageSlabDrawable" ViewerViews.java
-must "deslize previa recortada faixa exposta" "preview.setClipBounds(new Rect(" ViewerViews.java
-must "vizinha so no assentamento troca" "!revealNeighbor" ViewerViews.java
-must "arrasto sem revelar vizinha" "onSwipeProgress(offset, false)" ZoomImageView.java
-must "troca revela vizinha colada" "target != 0f && enteringDirection == 0" ZoomImageView.java
-must "deslize recorte pela politica pura" "previewClipLeft" ViewerViews.java
-must "deslize sem previa sem vizinha" "host.canSwipe(1)" ViewerViews.java
-must "hold deadband sub-pixel" "shouldApplyOffset" ZoomImageView.java
-must "hold deadband na politica" "HOLD_DEADBAND_PX" ViewerSwipePolicy.java
-must "chrome cancela animador uma vez" "chromeAnimCancelled" ViewerController.java
-must "previa ponta sem bitmap velho" "ponta da lista: previa sem vizinha" ViewerController.java
-# otimizacao medida: tetos reais, trim por nivel, icones
-# gerados fora da UI, frost espacado na rolagem
-must "teto cache total real" "TOTAL_BYTES" CacheLimits.java
-must "trim por nivel real" "CacheLimits.trimTier(level)" MainActivity.java
-must "trim vidro assado" "GlassDrawable.trimCache()" MainActivity.java
-must "trim previas IA" "ThemeStore.trimAiPreviewCache()" MainActivity.java
-must "icones gerados decode fora UI" "requestGenerated" InstalledIconPacks.java
-must "icones gerados pre-carga fundo" "prewarmGeneratedAsync" Appearance.java
-must "frost espacado rolando" "frostMinIntervalMs" HeaderScreenLayout.java
-must "frost bucket rolagem" "scrollBucket" HeaderScreenLayout.java
-must "flushSave grava dirty sem pending" "if (dirty) return saveNowLocked" Store.java
-must "renderer webview nao derruba app" "onRenderProcessGone" SocialBrowser.java
-must "casinha glifo inicio" "return HOME" AppIcons.java
-must "watchdog menu respeita velocidade" "dur + 900L" MainMenuViews.java
-must "icones gerados cache dois conjuntos" "generatedPngsBySet" InstalledIconPacks.java
-for dead in TabLabels.java StorePreviewLayoutTest.java ThemePresetsTest.java; do
-  if [ -e "app/src/main/java/com/victor/victorcria/$dead" ] || [ -e "app/src/test/java/com/victor/victorcria/$dead" ]; then echo "FALHOU: morto voltou $dead"; FAIL=1; else echo "ok: morto fora $dead"; fi
-done
-must "deslize backdrop estacionario" "addBackdrop" ViewerController.java
-# seguranca: backup com senha opcional (cifra de verdade, antigo
-# sem senha continua restaurando) + CI pinada (SHA ou versao maior)
-must "backup senha AES-GCM" "AES/GCM/NoPadding" BackupCrypto.java
-must "backup senha PBKDF2 SHA256" "PBKDF2WithHmacSHA256" BackupCrypto.java
-must "backup senha iteracoes OWASP" "ITERATIONS = 600_000" BackupCrypto.java
-must "backup senha magic proprio" "VCBKENC" BackupCrypto.java
-must "backup senha quadro final amarrado" "só assim a flag" BackupCrypto.java
-must "export com senha valida antes de cifrar" "validateBackupZip(tmp);" BackupUtil.java
-must "import cifrado pede senha" "PasswordRequiredException" BackupUtil.java
-must "import decifra antes de validar" "BackupCrypto.decrypt(encIn, plainOut, password, plainCap)" BackupUtil.java
-must "restauracao pede senha e repete" "askRestorePassword" BackupRestore.java
-must "senha nova com confirmacao" "Repita a senha" BackupViews.java
-must "drive sobe cifrado opcional" "exportBackup(ctx, out, scope, leve, password)" DriveBackup.java
-check "backup sem senha guardada em prefs" "backup_password" BackupUtil.java
-check "senha nao vai em log" "Log\..*password" BackupCrypto.java
-# Pin aceito: SHA completo OU versao maior (@v4). Branch
-# (@main/@master) ou action sem pin continua falhando: a
-# trava so por SHA derrubava todo CI (workflow usa @v4 e
-# 3.49.10/3.49.11 nao geraram APK por isso).
-if grep -E "uses: " .github/workflows/build-apk.yml | grep -vqE "uses: [^ ]+@([0-9a-f]{40}|v[0-9]+(\.[0-9]+)*)( |$)"; then echo "FALHOU: action do CI sem pin (SHA ou versao maior)"; FAIL=1; else echo "ok: actions do CI pinadas (SHA ou versao maior)"; fi
-if [ -f SEGURANCA-ASSINATURA.md ]; then echo "ok: instrucoes copia segura da chave"; else echo "FALHOU: SEGURANCA-ASSINATURA.md ausente"; FAIL=1; fi
-if grep -q '^\*\.keystore$' .gitignore && grep -q '^\*\.jks$' .gitignore; then echo "ok: keystore fora do repo (gitignore)"; else echo "FALHOU: gitignore sem trava de keystore"; FAIL=1; fi
-# camadas/fonte unica/comportamento pinado (2026-12-26)
-must "popup paisagem fracao altura" "WINDOW_LANDSCAPE_HEIGHT_FRACTION = 0.92f" Design.java
-must "popup paisagem celula pela altura" "functionCellDp(int screenWidthDp," Design.java
-must "submenu janela paisagem" "MenuNavigation.windowWidthDp(screenWDp," MainMenuViews.java
-must "janela teto altura" "MAX_HEIGHT_PCT = 72" GlassPopup.java
-must "grade 2x2 unica" "addFunctionGrid" UiChrome.java
-must "submenu grade delega unica" "UiChrome.addFunctionGrid" MainMenuViews.java
-check "sem grade duplicada dialogo" "cellLp" UiChrome.java
-check "sem regra morta altura popup" "popupFrameHeightDp" MenuChromePolicy.java
-must "cor popup regra pura" "popupCardColor(int surface)" UiPalette.java
-must "cor popup delega pura" "UiPalette.popupCardColor(base)" UiChrome.java
-must "nome aba fonte unica" "static String tabName(int tab)" UiChrome.java
-must "submenu nome aba fonte unica" "UiChrome.tabName(host.tab)" MainMenuViews.java
-check "sem nomes aba duplicados cabecalho" "tabNames" UiChrome.java
-must "cabecalho zona titulo pinada" "HEADER_CONTENT_DP = 60" UiChrome.java
-must "listras fabrica unica" "static Button stripesButton" UiChrome.java
-must "listras aba fabrica unica" "UiChrome.stripesButton" GlassNavBar.java
-must "listras leitor fabrica unica" "UiChrome.stripesButton" ReaderController.java
-must "listras assinatura estilo loja" "Appearance.buttonStyle" GlassNavBar.java
-must "listras assinatura icone loja" "Appearance.buttonIconPercent" GlassNavBar.java
-must "loja respiro listras fonte unica" "Design.STRIPES_CLEARANCE_DP" ThemeStore.java
-check "ajuda sem feed antigo" "mesmo feed" TabsController.java
-check "ajuda sem dots antigo" "único ⋮" TabsController.java
-must "ajuda alvenaria atual" "feed de alvenaria estilo Pinterest" TabsController.java
-must "motion bases dialogo pinadas" "DIALOG_ENTER_BASE_MS = 560L" Motion.java
-must "deslize valores pinados" "COMMIT_FRACTION = 0.16f" ViewerSwipePolicy.java
-must "deslize total em coordenadas cruas" "e.getRawX() - swipeDownRawX" ZoomImageView.java
-must "deslize origem crua no toque" "swipeDownRawX = e.getRawX()" ZoomImageView.java
-check "deslize sem total local realimentando" "e.getX() - swipeDownX" ZoomImageView.java
-check "deslize sem origem local morta" "swipeDownX" ZoomImageView.java
-must "velocidade deslize referencial tela" "addVelocityMovement" ZoomImageView.java
-if grep -rnE 'Motion\.(duration|delay)\([0-9]' "$SRC" --include='*.java' | grep -v '/Motion.java:' >/dev/null; then echo "FALHOU: base de animacao literal fora do Motion"; FAIL=1; else echo "ok: sem base de animacao literal fora do Motion"; fi
-if grep -rnE 'setDuration\([0-9]|setStartDelay\([0-9]' "$SRC" --include='*.java' >/dev/null; then echo "FALHOU: duracao literal solta"; FAIL=1; else echo "ok: sem duracao literal solta"; fi
-python3 - <<'PYEOF'
-import pathlib, re, sys
-bad = []
-for f in sorted(pathlib.Path("app/src/main/res/anim").glob("*.xml")):
-    m = re.match(r"vc_trans_(\d+)_(enter|exit)(?:_s(\d+))?\.xml", f.name)
-    if not m:
-        bad.append(f.name); continue
-    base = 560 if m.group(2) == "enter" else 430
-    want = str(round(base * 100 / int(m.group(3) or 100)))
-    if set(re.findall(r'duration="(\d+)"', f.read_text())) != {want}:
-        bad.append(f.name)
-print("ok: dialogo XML nas bases do Motion" if not bad
-      else "FALHOU: dialogo XML fora das bases " + ",".join(bad))
-sys.exit(1 if bad else 0)
-PYEOF
-if [ $? -ne 0 ]; then FAIL=1; fi
-must "rodape casa menu inicio" "homeItem" GlassNavBar.java
-must "rodape backup loja perfil" "profileItem" GlassNavBar.java
-must "rodape identidade claro" "darkMode" GlassNavBar.java
-must "pastas detalhada fileira" "showFoldersDetalhada" FolderImageTabs.java
-must "pastas posicao gravada" "pastas_detalhada_scroll" FolderImageTabs.java
-must "engrenagem topo direito" "gearButton" UiChrome.java
-must "funcoes lista icone nome" "functionRow" MainMenuViews.java
-must "inserir midia contextual" "insertMediaContextual" MainMenuViews.java
-must "expandir origem rodape" "footerOriginFraction" MainMenuViews.java
-must "alvenaria estilingue" "extends ElasticScrollView" MasonryFeedView.java
-must "perfil borda cor loja" "Borda da foto de perfil" ThemeStore.java
-must "tema foto opacidade" "addOpacityBar" ThemeStore.java
-must "claro acento caminho unico" "PALETTE_LIGHT" UiPalette.java
-must "escuro acento caminho unico" "PALETTE_DARK" UiPalette.java
-# 3.51.1 correcao literal: mono branco/preto, rodape presente,
-# menu so textos, sem neon/pilula gradiente antiga
-must "mono branco escuro preto claro" "colorForSurface" MonoIconPolicy.java
-must "mono desenho contorno uma cor" "motifOutline(p, glyph, p.monoColor)" ArtisticGlyphsD.java
-must "gerado nao pre-carrega" "nada pre-carrega" InstalledIconPacks.java
-must "rodape presente tela inicial menu" "telegramBarVisible" MenuChromePolicy.java
-must "rodape icone grande legivel" "FOOTER_ICON_DP = 34" MenuChromePolicy.java
-must "rodape nunca coberto" "FOOTER_ELEVATION_DP = 40" MenuChromePolicy.java
-must "rodape casa lista segurar inicio" "Menu de abas; segurar volta a tela inicial" GlassNavBar.java
-must "rodape mais funcoes segurar midia" "Funcoes extras da aba; segurar insere midia" GlassNavBar.java
-must "menu linha sem fundo" "item.setBackground(null)" MainMenuViews.java
-must "funcoes linha sem fundo" "item.setBackground(null)" UiChrome.java
-must "loja secoes lista textos" "lista de textos, sem pilula" ThemeStore.java
-must "perfil funcoes so texto" "funcoes do perfil so texto" ProfileTab.java
-must "botao vidro caminho unico" "frostedBg(radiusDp, selected)" UiChrome.java
-must "neon migra vidro fosco" "migrateStyle" ButtonStyle.java
-must "botao unico sem neon" "STYLE_NAMES" ButtonStyle.java
-check "sem pilula gradiente loja" "colorForLabel(label)" UiChrome.java
-if grep -q "MonoIconPolicyTest" tools/testar.sh; then echo "ok: teste mono ligado"; else echo "FALHOU: MonoIconPolicyTest fora do testar.sh"; FAIL=1; fi
-# 3.51.2: interface antiga apagada, mono manda, backup restaura
-must "migracao mono desativa pacote salvo" "icones_mono_v3512" Appearance.java
-must "backup round-trip flag mono" "icones_mono_v3512" BackupUtil.java
-check "sem tile desenho antigo" "GlassDrawable.TILE" UiChrome.java
-check "sem tile nav antigo" "GlassDrawable.TILE" GlassNavBar.java
-check "sem iconTileBg antigo" "iconTileBg" UiChrome.java
-must "rodape rotulo loja inteiro" "\"Loja\"" GlassNavBar.java
-must "restaurar backup dados links midias" "Restaurar este backup?" MainActivity.java
-must "restauracao valida pacotes" "validateInstalledIcons" BackupUtil.java
-# meta-trava: nada pode ficar depois do exit final (codigo morto)
-if [ "$(grep -v '^[[:space:]]*$' tools/verificar.sh | tail -n 1)" = 'exit $FAIL' ]; then echo "ok: exit final e a ultima linha do verificar"; else echo "FALHOU: codigo depois do exit final no verificar.sh"; FAIL=1; fi
+# 1.13: salvar paleta extraida em Paletas do usuário
+grep -q "Salvar em Paletas do usuário" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+grep -q "PaletteSaver.save" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+grep -q 'FOLDER="Paletas do usuário"' app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java
+grep -q 'folders.contains(FOLDER)' app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java
+grep -q '"imgs:"+FOLDER' app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java
+grep -q "renderCard" app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java
 
-# 3.52.0 transplante DRAWING V: caminho unico de cor em
-# toda pagina; identidade antiga nao volta em nenhuma
-must "janelas flutuantes regulador loja" "Janelas flutuantes" ThemeStore.java
-must "janela desfoque padrao 70" "popupBlur = 70" Appearance.java
-must "capa alfa real perfil" "CoverFadeView" ProfileTab.java
-check "capa sem veu cor" "coverShade" ProfileTab.java
-must "capa hi-res 2560" "decodeSampled(coverFile, 2560)" ProfileTab.java
-must "foto perfil hi-res 768" "PROFILE_MAX = 768" ProfileViews.java
-must "janela sem dim" "dimAmount = 0f" GlassPopup.java
-must "janela sombra 50 glasspopup" "SHADOW_ALPHA = 0x80" GlassPopup.java
-must "notas janela unica" "GlassPopup.applyCard" NotesDialog.java
-must "articulacao janela unica" "GlassPopup.applyCard" TabsController.java
-check "sem neon loja" "Neon escuro" ThemeStore.java
-check "sem tile icone loja" "Suave/Neon" ThemeStore.java
-must "backup modo escuro" "modo_escuro" BackupUtil.java
-must "backup desfoque janela" "janela_desfoque" BackupUtil.java
-exit $FAIL
+# 1.14: giro da roda suave/sincronizado (sem reconstruir por evento)
+grep -q "postOnAnimation" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "requestDisallowInterceptTouchEvent(true)" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "static void updateColors(State" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "new Wheel(c,st,()->updateColors(st))" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+! grep -q "render(h,results));wheelRef" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java || { echo "giro reconstruindo pagina voltou"; exit 1; }
+
+# 1.15: aba Paletas do usuário no + de Cores
+ grep -q "setPlusOptions" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+ grep -q "h.go(PaletteSaver.FOLDER)" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+ grep -q "case PaletteSaver.FOLDER" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+ grep -q "FoldersScreen.detail(this,PaletteSaver.FOLDER)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+
+# 1.16: segurar imagem abre menu em todo lugar
+IA=app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+test -f "$IA"
+for o in "Renomear" "Girar" "Deletar para a lixeira" "Deletar definitivamente" "Adicionar à prancheta" "Enviar para a galeria do aparelho"; do
+ grep -q "$o" "$IA" || { echo "falta opcao $o"; exit 1; }
+done
+grep -q "ImageActions.attach(h,iv,imgs.get(idx)" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "CoverMosaic.build" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "ImageActions.show(host,imgs.get(idx)" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java
+grep -q "ImageActions.show(h,path,\"board:\"+name" app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java
+grep -q 'ImageActions.attach(h,cover' app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q 'ImageActions.attach(h,prof' app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+grep -q '"paletteImage"' app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+grep -q "ImageActions.showTrash(h)" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+grep -q "Pictures/VICTOR CRIA" "$IA"
+grep -q "referencedElsewhere" "$IA"
+grep -q "removeBoardIndex" "$IA"
+
+# 1.17: + em todas as paginas, opcoes da pagina + Inicio, sem rodape
+test -f app/src/main/java/com/victor/victorcria/novo/core/PlusOption.java
+grep -q "void setPlus(String label,Runnable r)" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "setPlusOptions(PlusOption... options)" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "List<PlusOption> plusOptions" app/src/main/java/com/victor/victorcria/novo/core/Nav.java
+grep -q "void openPlusMenu()" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'new PlusOption("Início","⌂",()->go("Início"))' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "plusFab.setVisibility(View.VISIBLE)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+! grep -q "footerBar\|homeFab\|View footer()" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "rodape/casinha voltou"; exit 1; }
+for o in "Nova pasta" "Importar imagens da galeria" "Opções da imagem" "Nova prancheta" "Salvar site" "Funções do site" "Trocar pasta de PDFs (ZArchiver)" "Exportar backup total" "Editar perfil"; do
+ grep -rq "setPlus(\"$o\"\|PlusOption(\"$o\"" app/src/main/java || { echo "falta opcao do +: $o"; exit 1; }
+done
+grep -q 'PlusOption.page("Extrair paleta de imagem"' app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q 'PlusOption.page("Paletas do usuário"' app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+
+# 1.18: nitidez do fundo com blur real, nunca opacidade/transparencia
+test -f app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur31.java
+grep -q "createBlurEffect" app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur31.java
+grep -q "boxBlur" app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur.java
+grep -q "view.setAlpha(1f)" app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur.java
+grep -q '"Nitidez do fundo"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q 'Esquerda: desfoque máximo • Direita: nítido' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "h.previewBackground(p)" app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "void previewBackground(int sharpness)" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "BackgroundBlur.apply(bgView,bgBitmap,theme.bgSharpness)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+! grep -rq "bgOpacity\|Opacidade do fundo\|desfocado/transparente" app/src/main/java || { echo "opacidade/transparencia do fundo voltou"; exit 1; }
+
+# 1.19: funcoes VC adaptadas, + abre nova tela, retorno por gesto
+grep -q "nova tela de Funcoes\|NOVA TELA" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || grep -q "Funções" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'show(Ui.scroll(this,col),"Funções")' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "handleShare" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "android.intent.action.SEND" app/src/main/AndroidManifest.xml
+grep -q "pauseAll" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "mediaMap" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "exportToCache" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/ShareProvider.java
+grep -q "typeface(boolean bold)" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "studyTimer" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+! grep -q "VICTOR CRIA 1.18" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java || { echo "versao hardcoded voltou"; exit 1; }
+
+# 1.20: inicial limpa sem tiles; + da inicial = funcoes do app; Inicio volta sem funcoes
+! grep -q "Icons.tile" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java || { echo "tiles de funcoes voltaram a inicial"; exit 1; }
+grep -q "appFunctions()" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'boolean home="Início".equals(currentTitle)' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+for o in Pastas Pranchetas Sites Cores Livros Temas Backup Perfil; do
+ grep -q "\"$o\"" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "falta funcao do app no +: $o"; exit 1; }
+done
+
+# 1.21: retorno site sempre exato/suave, sem congelamento de uma vez so
+grep -q "BrowserState" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "h.setBackInterceptor(bs.back)" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "scheduleRestore" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "expectReturn" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+! grep -q "pendingRestore\|postDelayed(restore" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "restauracao de uma vez/saltos voltou"; exit 1; }
+
+# 1.22: capa maior proporcional + ondas gradiente transparente animadas sem reinicio
+test -f app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "COVER_SCREEN_FRACTION=0.54f" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "setWaveColors" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+! grep -q "760" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java || { echo "capa fixa 760 voltou"; exit 1; }
+grep -q "WAVE_PERIOD_MS=14000" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "Choreographer.FrameCallback" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "phase-=2\*Math.PI" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "LinearGradient" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "Math.sin(Math.PI\*Math.pow(x,0.82))" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java # alfa 0 nas pontas do sino
+! grep -q "ValueAnimator\|ObjectAnimator\|setRepeat" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java || { echo "animacao com reinicio voltou nas ondas"; exit 1; }
+grep -q "onDetachedFromWindow" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+
+# 1.23: retorno site suave sem travada, todos os sites (logica unica)
+grep -q "RESTORE_CHECK_MS=90" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "RESTORE_TOLERANCE_PX=24" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "RESTORE_STABLE_CHECKS=2" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q 'covering\[0\]?50:RESTORE_CHECK_MS' app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "putScrollState" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+grep -q "st.putScrollState(rootUrl,curUrl\[0\],lastY\[0\])" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+! grep -q "restoreHoldUntil" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "correcao por quadro no retorno voltou (travada)"; exit 1; }
+! grep -q "Math.abs(y-target2)>2" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "micro-correcao de rolagem voltou"; exit 1; }
+
+# 1.24: nome do app no topo + capa/ondas sem corte seco (transparencia real)
+test -f app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java
+grep -q 'Ui.text(c,t,"VICTOR CRIA",17,true)' app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "Gravity.TOP|Gravity.START" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "new CoverFadeView(c)" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "PorterDuff.Mode.DST_IN" app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java
+grep -q "FADE_START=0.34f" app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java
+! grep -q "t.bg()}" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java || { echo "faixa opaca da capa voltou (corte seco)"; exit 1; }
+grep -q "int\[\] alpha={95,120,145}" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+! grep -q "alpha={120,150,255}" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java || { echo "onda terminando opaca voltou (corte seco)"; exit 1; }
+
+# 1.66 substitui 1.28/1.29: texto FIXO pela cor do modo (sem
+# adaptatividade trocando preto/branco) + sombra difusa 50% abaixo
+test ! -f app/src/main/java/com/victor/victorcria/novo/core/ReadableTextView.java
+test ! -f app/src/main/java/com/victor/victorcria/novo/core/AdaptiveTextView.java
+test ! -f app/src/main/java/com/victor/victorcria/novo/core/Backdrop.java
+! grep -rq "ReadableTextView\|setHaloColor\|AdaptiveTextView\|Backdrop\.register\|Backdrop\.luminanceBehind" app/src/main/java || { echo "texto adaptativo/halo voltou"; exit 1; }
+grep -q "TEXT_SHADOW_ALPHA=128" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q "readableShadow(v,t)" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q "ThemeIdentity.TEXT_DARK:ThemeIdentity.TEXT_LIGHT" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "ThemeIdentity.SUB_DARK:ThemeIdentity.SUB_LIGHT" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+! grep -q "setTextColor(0xFFFFFFFF)" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java || { echo "texto da inicial fora da cor do modo voltou"; exit 1; }
+
+# 1.26: ondas com cores do papel de fundo (bgphoto), nao acentos fixos
+test -f app/src/main/java/com/victor/victorcria/novo/home/WallpaperPalette.java
+grep -q "WallpaperPalette.waveColors(bmp,t)" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q 'st.s("bgphoto","")' app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "WAVE_COLOR_COUNT=3" app/src/main/java/com/victor/victorcria/novo/home/WallpaperPalette.java
+grep -q "MIN_WAVE_DISTANCE=56" app/src/main/java/com/victor/victorcria/novo/home/WallpaperPalette.java
+grep -q "int\[\] cols=waveColors" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+! grep -q "int\[\] cols={t.accent,t.accent2,t.bg()}" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java || { echo "ondas com acentos fixos voltaram"; exit 1; }
+
+# 1.27: textos da inicial de volta (comentario nao pode engolir setText)
+grep -q "v.setText(s);v.setTextSize(t.scaledText(sp));v.setTextColor(t.text());" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+! grep -q "fundov.setText\|capaappName" app/src/main/java/com/victor/victorcria/novo/core/Ui.java app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java || { echo "comentario engolindo codigo voltou"; exit 1; }
+grep -q "Gravity.TOP|Gravity.END" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "Ui.text(c,t,version(c),15,true)" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "userName=Ui.text" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "ProfilePhotoView.widthFor" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "info.addView(dateView);" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q '"Objetivo: "+st.s("goal"' app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+
+# 1.30: fontes externas (memoria/site/Google Fonts), previa na propria fonte, backup
+test -f app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "Da memória interna" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "Instalar do site" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "fonts.googleapis.com/css2" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "isFontMagic" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "MAX_FONT_BYTES" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "tv.setTypeface(tf)" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q "AaBbGg" app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q '"ext:"+file' app/src/main/java/com/victor/victorcria/novo/themes/Fonts.java
+grep -q 'font.startsWith("ext:")' app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "FONT_CACHE" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "void pickFiles(int code,String mime)" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "code==36" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Fonts.installFromUri" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'Fonts.build(h),"Fontes"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q 'root.put("fonts"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "Fonts.installed(st)" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+! grep -q "setItems(f" app/src/main/java/com/victor/victorcria/novo/themes/*.java || { echo "dialogo antigo de fontes voltou"; exit 1; }
+
+grep -q 'new PlusOption("Foto de fundo"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+# 1.30b: fonte aplicada em tudo (paginas, menus, dialogos, progresso)
+grep -q "applyFont" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "fontDialog(d)" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "showProgress" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+! grep -rq "pd.show()" app/src/main/java || { echo "progresso sem fonte do app voltou"; exit 1; }
+! grep -q "Typeface.MONOSPACE" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java || { echo "hex fora da fonte do app voltou"; exit 1; }
+grep -q "theme.typeface(true)" app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java
+
+# 1.31: estilos de organizacao do menu + tamanhos botoes/icones/textos
+test -f app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java
+for st in grade2 grade3 grade4 lista icones texto; do grep -q "\"$st\"" app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java || { echo "falta estilo menu $st"; exit 1; }; done
+for k in buttonScale iconScale textScale menuStyle; do grep -rq "$k" app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java app/src/main/java/com/victor/victorcria/novo/core/Theme.java || { echo "falta controle $k"; exit 1; }; done
+grep -q "Tamanho dos botões" app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java
+grep -q "Tamanho dos ícones" app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java
+grep -q "Tamanho dos textos" app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java
+grep -q "Prévia do menu" app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java
+grep -q "menuTile" app/src/main/java/com/victor/victorcria/novo/core/Icons.java
+grep -q "menuGrid" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q "PinterestMenu.section(this,theme,col" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Menu e tamanhos" app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "scaledText" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q 'root.put("menuStyle"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "FOLDER_GRID_COLS=3" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+
+# 1.32: PDF direto no leitor Xiaomi, nunca Xodo/padrao generico
+test -f app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "cn.wps.xiaomi.abroad.lite" app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "com.android.fileexplorer" app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "com.mi.android.globalFileexplorer" app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "isXodo" app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "PdfOpener.open(h,doc)" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+grep -q "grantUriPermission" app/src/main/java/com/victor/victorcria/novo/books/PdfOpener.java
+grep -q "cn.wps.xiaomi.abroad.lite" app/src/main/AndroidManifest.xml
+! grep -q "ACTION_VIEW" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java || { echo "PDF generico (Xodo) voltou"; exit 1; }
+
+# 1.33: linha do gradiente difusa/imperceptivel (capa+ondas+fundo)
+grep -q "smootherstep" app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java
+grep -q "int n=25" app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java
+grep -q "bell\*bell" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+test -f app/src/main/java/com/victor/victorcria/novo/home/WavesBlur31.java
+grep -q "WAVE_BLUR_RADIUS=58f" app/src/main/java/com/victor/victorcria/novo/home/WavesBlur31.java
+grep -q "WavesBlur31.apply(this)" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "wavesH\*1.45f" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+! grep -q "0xB3000000" app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java || { echo "quina de gradiente da capa voltou"; exit 1; }
+
+# 1.34: janelas popup 3x3 vidro transparente com blur atras (todas)
+test -f app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/GlassPopup31.java
+grep -q "POPUP_GRID_COLS=3" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "POPUP_GRID_ROWS=3" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "POPUP_BLUR_RADIUS=140" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "a.height=WindowManager.LayoutParams.WRAP_CONTENT" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java # 1.60: altura do conteudo, sem quadrado vazio
+grep -q "a.dimAmount=0f" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "setBackgroundBlurRadius" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup31.java
+grep -q "GlassPopup.apply(d,t)" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "showDialog(AlertDialog.Builder b)" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "showProgress(ProgressDialog d){present(d);}" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+if grep -rn "new AlertDialog.Builder" app/src/main/java | grep -v "Motion.showDialog(new AlertDialog.Builder" | grep -v "AlertDialog.Builder b=new AlertDialog.Builder" | grep -q .; then echo "dialogo fora do popup 3x3 voltou"; exit 1; fi
+if grep -rn '\.show()' app/src/main/java --include=*.java | grep -v "core/Motion.java" | grep -v "Toast.makeText" | grep -q .; then echo "show direto de dialogo voltou"; exit 1; fi
+
+# 1.35: layout Pinterest (lista/secoes) + desfoque de fundo agressivo
+test -f app/src/main/java/com/victor/victorcria/novo/core/PinterestMenu.java
+grep -q 'STYLE="pinterest"' app/src/main/java/com/victor/victorcria/novo/core/PinterestMenu.java
+grep -q "PinterestMenu.row" app/src/main/java/com/victor/victorcria/novo/core/Icons.java
+grep -q "PinterestMenu.active(t)" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q 'menuStyle="pinterest"' app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "menuStyleV135" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q '"pinterest","☰","Pinterest (lista)"' app/src/main/java/com/victor/victorcria/novo/themes/MenuLayout.java
+grep -q 'PinterestMenu.section(this,theme,col,"Estudar"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'PinterestMenu.section(this,theme,col,"Conta e ajustes"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'PinterestMenu.section(c,t,col,"Aparência"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q 'PinterestMenu.section(c,t,inner,"Conta"' app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+grep -q 'PinterestMenu.section(c,t,col,"Exportar"' app/src/main/java/com/victor/victorcria/novo/backup/BackupScreen.java
+grep -q "MAX_BLUR_RADIUS=160f" app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur.java
+grep -q "reduced(bitmap,sharpness,r)" app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur.java
+grep -q "Esquerda: desfoque máximo" app/src/main/java/com/victor/victorcria/novo/themes/*.java
+! grep -q "56.0" app/src/main/java/com/victor/victorcria/novo/core/BackgroundBlur.java || { echo "blur fraco antigo voltou"; exit 1; }
+
+# 1.36: crash do + nos sites / coletor limitado / selecionar imagens
+test -f app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+test -f app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+grep -q "MAX_PER_READ=800" app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+grep -q "MAX_READ_TOTAL=1200" app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+grep -q "data-original" app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+grep -q "JSON.stringify(out)" app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+grep -q "pollBusy" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "readingStops" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Baixar em lote as imagens lidas" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Selecionar imagens lidas manualmente" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Selecionar todas" app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+grep -q "Baixar selecionadas" app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+grep -q "ActionNet.io" app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+! grep -q "querySelectorAll('\*')" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "coletor varrendo pagina inteira voltou"; exit 1; }
+! grep -q "getComputedStyle" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "getComputedStyle no coletor voltou"; exit 1; }
+! grep -q "v.postDelayed(o.action" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "acao do + em tile desanexado voltou"; exit 1; }
+grep -q "Handler(android.os.Looper.getMainLooper())" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+
+# 1.37: pranchetas com comportamento/opcoes do VICTOR CRIA adaptados
+BV=app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+BS=app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java
+test -f "$BV"; test -f app/src/main/java/com/victor/victorcria/novo/board/BoardImport.java
+grep -q "pinchSpan" "$BV"          # pinca 1:1 no foco, conta unica
+grep -q "dragMode=2" "$BV"         # um dedo no vazio passeia
+grep -q "hitHandle" "$BV"          # alca redimensiona so a imagem
+grep -q "VelocityTracker" "$BV"    # inercia suave
+grep -q "handleConnectTap" "$BV"   # conectar / arvore de ideias
+grep -q "moveLayer" "$BV"          # camadas frente/tras
+grep -q "removeItem" "$BV"         # tirar da prancheta
+grep -q "fitAll" "$BV"; grep -q "resetView" "$BV"
+grep -q "LruCache" "$BV"           # miniaturas fora da UI com cache
+for o in "Adicionar das pastas" "Adicionar da galeria" "Notas da selecionada" "Conectar imagens" "Tirar selecionada" "Enquadrar tudo" "Zoom normal" "Girar tela" "Como usar (gestos)" "Renomear prancheta" "Excluir prancheta" "Trazer para a frente" "Jogar para trás"; do
+ grep -q "$o" "$BS" || { echo "falta opcao da prancheta: $o"; exit 1; }
+done
+grep -q "ImageActions.notes" "$BS"
+grep -q '"notes"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "Selecionar todas" app/src/main/java/com/victor/victorcria/novo/board/BoardImport.java
+! grep -q "Ui.load(imgs.get(i),500)" "$BS" || { echo "decode sincrono na prancheta voltou"; exit 1; }
+
+# 1.37b: popup legivel (blur forte + vidro com contraste do tema)
+grep -q "0xF21D0A38" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "tv.setTypeface(t.typeface(true))" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+# 1.37c: pastas com opcoes do VICTOR CRIA + notas em todo lugar
+test -f app/src/main/java/com/victor/victorcria/novo/folders/FolderSelect.java
+for o in "Selecionar imagens" "Renomear pasta" "Excluir pasta"; do
+ grep -q "$o" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java || { echo "falta opcao de pasta: $o"; exit 1; }
+done
+for o in "Enviar para prancheta" "Mover para pasta" "Selecionar todas"; do
+ grep -q "$o" app/src/main/java/com/victor/victorcria/novo/folders/FolderSelect.java || { echo "falta selecao: $o"; exit 1; }
+done
+grep -q '"Notas"' app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+grep -q "Trocar de prancheta" app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java
+grep -q "Tempo de estudo" app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java
+
+grep -q "Compartilhar" app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+grep -q "Editar em outro app" app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+grep -q "Recarregar página" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Editar endereço" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Remover capa" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+grep -q "Remover foto de fundo" app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "getParcelableArrayListExtra" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Ordenar A-Z" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+grep -q "miniPlayer" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+
+# 1.38: funcoes do VICTOR CRIA adaptadas + varredura
+for o in "Aulas" "Inspiração" "Ajuda"; do
+ grep -q "\"$o\"" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "falta pagina $o"; exit 1; }
+done
+! grep -q 'case "Imagens"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "pagina Imagens nao era para trazer"; exit 1; }
+! grep -q 'case "Histórico"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "historico de links nao era para trazer"; exit 1; }
+grep -q "instanceof Uri" app/src/main/java/com/victor/victorcria/novo/MainActivity.java # SEND_MULTIPLE sem crash
+grep -q "transformList" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "AdBlock" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "destroyBrowser" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "PdfReaderScreen" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+grep -q "PalettesScreen" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "BackupCrypto" app/src/main/java/com/victor/victorcria/novo/backup/BackupScreen.java
+grep -q "folderStyle" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "zip-bomb" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+# 1.39: rede de acao detalhada (funcoes comunicando, memoria/bateria)
+test -f app/src/main/java/com/victor/victorcria/novo/core/ActionNet.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+grep -q "ActionNet.init(this)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "ActionNet.subscribe" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "ActionNet.setForeground" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "onTrimMemory" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "static void changed" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+grep -q "ImageLoader.into" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "ImageLoader.loadHiResFor" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java # 1.73: prancheta em alta resolucao no carregador central
+grep -q "registerCache" app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java # 1.61: capa PDF segmentada
+grep -q "canPrefetch" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java
+grep -q "canAnimate" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+grep -q "onPagePresented" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q 'ActionNet.heavy("backup:process"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'ActionNet.heavy("download:batch"' app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "bitmapBudgetBytes" app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+# nada de pool/thread propria fora da rede (era a fonte de duplicacao/crash)
+if grep -RInE "Executors\.new|new Thread\(" app/src/main/java --exclude=ActionNet.java | grep -v "core/ActionNet.java"; then
+ echo "pool/thread fora da rede de acao"; exit 1; fi
+# 1.40: velocidade das animacoes (geracao IA e icones fora, a pedido dele)
+test -f app/src/main/java/com/victor/victorcria/novo/themes/AnimSpeed.java
+grep -q "SPEED_KEYS" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "CAT_PAGES" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "CAT_WINDOWS" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "CAT_MEDIA" app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "Motion.configure(store)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Animações e transições" app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "SPEED_KEYS" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "fadeAnim.start()" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+# (1.42: geracao IA voltou so p/ imagem inferior, via Muse; sem AiBackgrounds generico)
+! grep -Rq "AiBackgrounds" app/src/main/java || { echo "AiBackgrounds generico voltou"; exit 1; }
+! grep -q "vcicones" app/src/main/java/com/victor/victorcria/novo/themes/*.java || { echo "icones instalaveis nao era para trazer"; exit 1; }
+echo "verificar ok"
+
+# 1.42: imagem inferior de inicio (Temas: galeria/pastas/sites/IA Muse, blur na conexao)
+test -f app/src/main/java/com/victor/victorcria/novo/home/LowerHomeImageView.java
+test -f app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java
+grep -q "SHARP_TOP_FULL" app/src/main/java/com/victor/victorcria/novo/home/LowerHomeImageView.java
+grep -q "WavesBlur31.apply(blurred," app/src/main/java/com/victor/victorcria/novo/home/LowerHomeImageView.java
+grep -q "WavesBlur31.apply(ambient," app/src/main/java/com/victor/victorcria/novo/home/LowerHomeImageView.java
+grep -q 'st.s("homeLower","")' app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q '"Imagem inferior de início"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+for o in "Galeria do aparelho" "Pastas do app" "Buscar nos sites salvos" "Gerar com IA no Muse" "Enviar pedido ao Muse"; do
+ grep -q "$o" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java || { echo "falta fonte inferior: $o"; exit 1; }
+done
+grep -q "h.pickImage(37)" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java
+grep -q "code==37" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "PENDING_AI" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "showHomeLower" app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+grep -q "downloadHomeLower" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q '"homeLower"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q '"homeLower"' app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+
+# 1.43: pastas abrem no clique, vazias removidas, miniaturas fundidas
+test -f app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlendView.java
+test -f app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlur31.java
+FS=app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "pruneEmptyFolders" "$FS"
+grep -q "folderKeep:" "$FS"
+grep -q "downloaded.isEmpty())return" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java # 1.66: pasta so nasce com download
+grep -q "keepEmpty" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+grep -q "v.setOnClickListener(z->open.run())" app/src/main/java/com/victor/victorcria/novo/folders/CoverMosaic.java # toque na miniatura abre
+grep -q "CoverMosaic" "$FS"
+grep -q "CONNECT_FRACTION" app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlendView.java
+grep -q "ThumbBlur31.apply(blurred)" app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlendView.java
+! grep -q "gapLp" "$FS" || { echo "brecha no mosaico voltou (miniaturas desconectadas)"; exit 1; }
+
+# 1.44: estilos na mostra de pranchetas + perfil POCO M6 Pro 4G
+BS=app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java
+grep -q "boardStyle" "$BS"
+grep -q '"Estilo das pranchetas"' "$BS"
+grep -q "CoverMosaic" "$BS"
+grep -q '"board:"+board' "$BS"
+grep -q "boardStyle" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "boardStyle" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/DeviceProfile.java
+DP=app/src/main/java/com/victor/victorcria/novo/core/DeviceProfile.java
+grep -q "pocoM6Pro4g" "$DP"
+grep -q "preferredDisplayModeId" "$DP"
+grep -q "targetRefresh" "$DP"
+grep -q "laneSizes" "$DP"
+grep -q "DeviceProfile.applyDisplay" app/src/main/java/com/victor/victorcria/novo/core/Fullscreen.java
+grep -q "DeviceProfile.init" app/src/main/java/com/victor/victorcria/novo/core/ActionNet.java
+grep -q "hardwareAccelerated" app/src/main/AndroidManifest.xml
+echo "verificar: OK"
+
+# 1.45: ambientacao padrao da inferior como a capa, p/ toda troca futura
+LH=app/src/main/java/com/victor/victorcria/novo/home/LowerHomeImageView.java
+grep -q "PADRAO DE AMBIENTACAO" "$LH"
+grep -q "alphaFor" "$LH"
+grep -q "llp.setMargins(0,-220,0,0)" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "ambientação padrão" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java
+! grep -q "0.92f\*(1f-s)" "$LH" || { echo "topo opaco da inferior voltou"; exit 1; }
+echo "verificar: OK 1.45"
+
+# 1.46: panoramica/conexoes igual VICTOR CRIA, tamanho em Temas,
+# organizacao dentro da pasta com padrao Pinterest
+CM=app/src/main/java/com/victor/victorcria/novo/folders/CoverMosaic.java
+FL=app/src/main/java/com/victor/victorcria/novo/themes/FolderLayout.java
+test -f "$CM"; test -f "$FL"
+grep -q "FADE_DP=18" "$CM"
+grep -q "PANORAMA_RATIO=0.36f" "$CM"
+grep -q "x-=fade;cw+=fade" "$CM"
+grep -q "y-=fade;ch+=fade" "$CM"
+grep -q "new ThumbBlendView(c,edges,fade,expansiveGradient)" "$CM"
+grep -q "countLabel" "$CM"
+grep -q "rampPx" app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlendView.java
+grep -q 'cols=("panoramica".equals(style)||"detalhada".equals(style))?1' "$FS"
+grep -q 'cols=("panoramica".equals(style)||"detalhada".equals(style))?1' "$BS"
+grep -q "CoverMosaic.coverScale" "$FS"
+grep -q "CoverMosaic.coverScale" "$BS"
+grep -q '"Pastas e miniaturas"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q '"Tamanho das capas (pastas e pranchetas)"' "$FL"
+grep -q '"coverScale"' "$FL"
+grep -q '"thumbScale"' "$FL"
+grep -q 'st.s("thumbLayout","pinterest")' "$FS"
+for o in pinterest grade3 grade2 grade4 lista panoramica; do
+ grep -q "\"$o\"" "$FS" || { echo "falta organizacao miniaturas: $o"; exit 1; }
+done
+grep -q "aspectRatio" "$FS"
+grep -q '"Organização das miniaturas"' "$FS"
+for k in coverScale thumbLayout thumbScale; do
+ grep -q "\"$k\"" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "backup sem $k"; exit 1; }
+ grep -q "\"$k\"" app/src/main/java/com/victor/victorcria/novo/core/Store.java || { echo "rede sem $k"; exit 1; }
+done
+! grep -q 'previewH=previewW\*9/16' "$FS" || { echo "panoramica antiga 2 colunas voltou"; exit 1; }
+echo "verificar: OK 1.46"
+
+# 1.47: desfoque de fundo invadindo mais a inferior, bordas invisiveis
+grep -q "SHARP_TOP_FULL=0.78f" "$LH"
+! grep -q "SIDE_FEATHER" "$LH" || { echo "pena retangular antiga voltou (borda visivel)"; exit 1; }
+echo "verificar: OK 1.47"
+
+# 1.48: gradiente expansivo de transparencia real so nas pastas
+grep -q "EXPANSIVE_FRACTION=0.60f" "$CM"
+grep -q "EXPANSIVE_MAX_FRACTION=0.68f" "$CM"
+grep -q "open,null,true" "$FS"
+grep -q "open,null,true" "$FL"
+grep -q "a\*(1f-a)\*0.90f" app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlendView.java
+! grep -q "open,null,true" "$BS" || { echo "gradiente expansivo vazou p/ pranchetas"; exit 1; }
+echo "verificar: OK 1.48"
+
+# 1.50: inferior SEM contorno oval/vinheta — alfa so depende
+# de y, foto sangra ate as laterais, dissolucao so topo/base
+grep -q "SHARP_TOP_FULL=0.78f" "$LH"
+grep -q "alphaFor(int layer,float y)" "$LH"
+grep -q "PorterDuff.Mode.DST_IN" "$LH"
+! grep -q "EXPONENT" "$LH" || { echo "superelipse/oval da inferior voltou"; exit 1; }
+! grep -q "setScaleX" "$LH" || { echo "escala lateral da inferior voltou"; exit 1; }
+! grep -q "sideMask" "$LH" || { echo "mascara lateral da inferior voltou"; exit 1; }
+echo "verificar: OK 1.50"
+
+# 1.51: configuracao do gradiente da inferior (formato/intensidade/
+# quatro lados, grafico, previa) com transparencia real no alfa
+LG=app/src/main/java/com/victor/victorcria/novo/home/LowerGradientConfig.java
+LGS=app/src/main/java/com/victor/victorcria/novo/themes/LowerGradientSettings.java
+test -f "$LG";test -f "$LGS"
+grep -q "DEF_TOP=78" "$LG";grep -q "DEF_BOTTOM=0" "$LG"
+grep -q "DEF_LEFT=0" "$LG";grep -q "DEF_RIGHT=0" "$LG"
+grep -q "clampIntensity" "$LG";grep -q "clampSide" "$LG"
+for f in suave linear expansivo concentrado; do
+ grep -q "\"$f\"" "$LG" || { echo "falta formato gradiente $f"; exit 1; }
+done
+grep -q "setGradientConfig" "$LH"
+grep -q "config.alpha(layer,x,y)" "$LH"
+grep -q "LowerGradientConfig.fromStore(st)" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "Regular gradiente" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java
+grep -q "GradientGraphView" "$LGS"
+grep -q "Intensidade geral" "$LGS"
+for o in Topo Base Esquerda Direita; do
+ grep -q "\"$o\"" "$LGS" || { echo "falta lado gradiente $o"; exit 1; }
+done
+grep -q "homeLowerGrad" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+grep -q "K_INTENSITY" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q 'title.equals("Gradiente da imagem inferior")' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+echo "verificar: OK 1.51"
+
+# 1.52: graficos mandam na TRANSPARENCIA REAL das bordas — blur/
+# ambiente sem alcance proprio invadindo os cantos (so faixa de
+# transicao a*(1-a), ambiente minimo); sem botoes duplicados embaixo
+grep -q "4f\*a\*(1f-a)" "$LG"
+grep -q "layer==1?0.30f:0.06f" "$LG"
+! grep -q "otherF" "$LG" || { echo "blur/ambiente com alcance proprio voltou (invade cantos)"; exit 1; }
+! grep -q "topF" "$LG" || { echo "blur/ambiente dissolvendo antes da nitida voltou"; exit 1; }
+grep -q "WavesBlur31.apply(blurred,18f)" "$LH"
+grep -q "WavesBlur31.apply(ambient,28f)" "$LH"
+! grep -q '"Predefinições"' "$LGS" || { echo "botoes duplicados embaixo voltaram"; exit 1; }
+! grep -q "prow" "$LGS" || { echo "fileira de botoes duplicados voltou"; exit 1; }
+echo "verificar: OK 1.52"
+
+# 1.53: inferior ENCAIXADA embaixo/laterais como a capa em cima
+# (base/laterais 0, foto ancorada na base, sem respiro final) e
+# progressao do gradiente mais agressiva na transparencia
+grep -q "DEF_INTENSITY=110" "$LG"
+grep -q "K_FITTED" "$LG"
+grep -q "c.bottom=0;c.left=0;c.right=0" "$LG"
+grep -q "a\*a\*(3f-2f\*a)" "$LG"
+grep -q "fitMatrix" "$LH"
+grep -q "h-bh\*scale" "$LH"
+grep -q "ScaleType.MATRIX" "$LH"
+! grep -q "setScaleY" "$LH" || { echo "ampliacao blur/ambiente deslocando inferior das bordas voltou"; exit 1; }
+grep -q "screenH\*0.50f" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "hasLower?0:160" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+echo "verificar: OK 1.53"
+
+# 1.54: roda de cores sem auto-reset (Cores nao se reconstroi pela
+# propria gravacao; matiz grava so ao soltar) + cores dos botoes
+# padrao do app inteiro (fundo/tema/neutro, config em Temas)
+BC=app/src/main/java/com/victor/victorcria/novo/core/ButtonColors.java
+BCS=app/src/main/java/com/victor/victorcria/novo/themes/ButtonColorSettings.java
+test -f "$BC";test -f "$BCS"
+grep -q 'title.equals("Cores")' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "return ActionNet.T_THEME.equals(topic)||ActionNet.T_DATA.equals(topic);" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+! grep -q "saveHue(false)" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java || { echo "matiz gravando durante o giro voltou (auto-reset)"; exit 1; }
+grep -q "st.saveHue(true); // matiz atual" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "Ui.restylePill" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q 'FUNDO="fundo"' "$BC";grep -q 'TEMA="tema"' "$BC";grep -q 'NEUTRO="neutro"' "$BC"
+grep -q 'st.s("bgphoto"' "$BC";grep -q "onColor" "$BC"
+grep -q "buttonPalette=ButtonColors.palette" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "t.buttonColor(idx)" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q "t.buttonPalette" app/src/main/java/com/victor/victorcria/novo/core/Icons.java
+grep -q "Icons.icon(glyph,idx,t)" app/src/main/java/com/victor/victorcria/novo/core/PinterestMenu.java
+grep -q "Icons.icon(glyph,idx,theme)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "t.buttonColor(0)" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q '"Cores dos botões"' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q "ButtonColors.KEY" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+grep -q "ButtonColors.KEY" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+! grep -q "g.setColor(t.dark?0xFFFFFFFF:0xFF111827)" app/src/main/java/com/victor/victorcria/novo/core/Ui.java || { echo "botao preto/branco fixo voltou"; exit 1; }
+echo "verificar: OK 1.54"
+
+# 1.55: inferior desce ate cobrir o rodape da tela (folga medida
+# no layout real vira altura da vista; laterais/gradiente intactos)
+grep -q "col.getHeight()-lowerView.getBottom()" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "llp.height+=gap" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "addOnLayoutChangeListener" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+echo "verificar: OK 1.55"
+
+# 1.56: crash em Sites/qualquer pagina salva — interceptador do
+# bloqueador roda FORA da UI e nao pode tocar na WebView (getUrl
+# fora da thread da tela derrubava o processo em qualquer site)
+SS=app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "AtomicReference<String> pageHost" "$SS"
+grep -q "pageHost.set(hostOf(u))" "$SS"
+grep -q "AtomicBoolean adBlock" "$SS"
+grep -q "String ph=pageHost.get()" "$SS"
+! grep -Eq '(^|[^A-Za-z])v\.getUrl\(\)' "$SS" || { echo "WebView tocada fora da UI no interceptador voltou (crash em sites)"; exit 1; }
+grep -q "renderFails\[0\]>2" "$SS"
+grep -q "reopenDestroyed" "$SS"
+grep -q "SitesScreen.reopenDestroyed" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "SitesScreen.onPagePresented(nav.top" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+! grep -q "SitesScreen.pauseAll(false)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "WebView escondida retomando voltou"; exit 1; }
+grep -q "browserFallback" "$SS"
+grep -q '"fav:"+host' "$SS"
+echo "verificar: OK 1.56"
+
+# 1.57: pinca diminuindo nao pode empurrar a foto para fora da tela
+# (zoom ancorado no foco + clampPan + assentamento ao soltar)
+VS=app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java
+grep -q "void clampPan()" "$VS"
+grep -q "void settleZoom()" "$VS"
+grep -q "tx=focusX-cx-ns\*(lastFocusX-cx-tx)/scale" "$VS"
+grep -q "scale=ns;clampPan()" "$VS"
+grep -q "tx+=mx;ty+=my;clampPan()" "$VS"
+grep -q "lastDist=0;settleZoom()" "$VS"
+! grep -q "scale=Math.max(1,Math.min(6,scale\*d/lastDist))" "$VS" || { echo "escala solta sem ancora/clamp voltou (foto some ao diminuir o zoom)"; exit 1; }
+echo "verificar: OK 1.57"
+
+# 1.58: retorno de site sem travadas duras fora de sincronismo —
+# tela congelada no ato do toque cobre o retorno, restauracao
+# escondida embaixo, revelacao so com o ponto estavel
+grep -q "PixelCopy.request" "$SS"
+grep -q "freezeForce\[0\]=true;freezePage.run()" "$SS"
+grep -q "cover.setImageBitmap(frozen\[0\])" "$SS"
+grep -q "covering\[0\]=true" "$SS"
+grep -q "revealCover.run()" "$SS"
+grep -q "history.scrollRestoration='manual'" "$SS"
+grep -q "dest.equals(frozenUrl\[0\])" "$SS"
+! grep -q "postDelayed(revealCover,2800)" "$SS" && { echo "capa de retorno sem teto (pode prender a tela)"; exit 1; } || true
+grep -q "uiHandler.postDelayed(revealCover,2800)" "$SS"
+echo "verificar: OK 1.58"
+
+# 1.59: tocar na imagem inferior da inicial NAO abre as
+# configuracoes dela — acesso so pelo + > Temas (tile e opcao
+# do + de Temas); segurar segue o menu geral da imagem
+HS=app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+! grep -q "lowerView.setOnClickListener" "$HS" || { echo "clique na imagem inferior abrindo configuracoes voltou"; exit 1; }
+! grep -q "HomeLowerImage.build" "$HS" || { echo "inicial abrindo configuracoes da inferior voltou"; exit 1; }
+grep -q "lowerView.setClickable(false)" "$HS"
+grep -q 'ImageActions.attach(h,lowerView,lower,"homeLower")' "$HS"
+grep -q '"Imagem inferior de início",0' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+grep -q '"Imagem inferior de início",0' app/src/main/java/com/victor/victorcria/novo/themes/*.java
+echo "verificar: OK 1.59"
+
+# 1.60: prioridade por BOTAO de nivel (Sem/Baixa/Media/Alta, sem
+# digitar sufixo) + janela flutuante que abraca o conteudo e cabe
+# na tela (fundo sem altura minima, teto pos-layout, teclado)
+SN=app/src/main/java/com/victor/victorcria/novo/board/StudyingNow.java
+grep -q "LEVEL_LABEL={\"Sem\",\"Baixa\",\"Média\",\"Alta\"}" "$SN"
+grep -q "studyForm(h,\"Adicionar estudo\"" "$SN"
+grep -q "studyItem(txt,lv)" "$SN"
+grep -q "\"Sem prioridade\"" "$SN"
+! grep -q "Ex.: mãos — alta" "$SN" || { echo "prioridade digitada no nome voltou"; exit 1; }
+GP=app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+PB=app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "POPUP_FORM_MAX_DP=560" "$GP"
+grep -q "POPUP_MAX_HEIGHT_PCT=72" "$GP"
+grep -q "SOFT_INPUT_ADJUST_RESIZE" "$GP"
+grep -q "wrapCustomIfNeeded(d,dm);refit(d,t,fside)" "$GP"
+grep -q "styleActionButton" "$GP"
+! grep -q "a.height=grid?side" "$GP" || { echo "quadrado vazio da janela voltou"; exit 1; }
+grep -q "class StretchDrawable" "$PB"
+grep -q "getIntrinsicHeight(){return -1;}" "$PB"
+! grep -q "new BitmapDrawable" "$PB" || { echo "fundo com altura minima (vazio gigante) voltou"; exit 1; }
+echo "verificar: OK 1.60"
+
+# 1.61: carregamento de todas as paginas/funcoes (fila por
+# visibilidade + cache disco + crossfade) e pagina escolhida no
+# menu voltando ao MENU, nao a inicial
+IL=app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+grep -q "loadFor" "$IL"
+grep -q "eligible(Request r)" "$IL"
+grep -q "thumb-cache" "$IL"
+grep -q "deliverBatched" "$IL"
+grep -q "MAX_ACTIVE=2" "$IL"
+! grep -q "WeakReference<Consumer" "$IL" || { echo "callback fraco de imagem voltou (imagem pode nunca chegar)"; exit 1; }
+grep -q "ImageLoader.loadFor" app/src/main/java/com/victor/victorcria/novo/folders/ThumbBlendView.java
+grep -q "ImageLoader.loadHiResFor" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java # 1.73: prancheta em alta resolucao no carregador central
+grep -q "Lane.INTERACTIVE" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java
+grep -q "Lane.INTERACTIVE" app/src/main/java/com/victor/victorcria/novo/books/PdfReaderScreen.java
+grep -q "FAV_MEM" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "buttonPaletteCache" app/src/main/java/com/victor/victorcria/novo/core/ButtonColors.java
+BS=app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+PC=app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java
+test -f "$PC"
+grep -q "booksIndex" "$BS"
+grep -q "TILE_BATCH" "$BS"
+grep -q "refreshWhenIdle" "$BS"
+grep -q "pdf-covers" "$PC"
+grep -q "eligible(Request r)" "$PC"
+! grep -q "POOL.execute" "$BS" || { echo "capa PDF FIFO voltou"; exit 1; }
+grep -q "startsWith(\"booksIndex\")" app/src/main/java/com/victor/victorcria/novo/core/Store.java
+grep -q "opensPage" app/src/main/java/com/victor/victorcria/novo/core/PlusOption.java
+grep -q "PlusOption.page(name" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "o.opensPage" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "ImageLoader.wake" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+echo "verificar: OK 1.61"
+
+# 1.62: pontos fracos da auditoria resolvidos sem quebrar o
+# existente — backup em streaming (nada do zip inteiro em
+# memoria), grades grandes virtualizadas com reciclagem e
+# relatorio de falha proprio
+BU=app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "static Staged readZip" "$BU"
+grep -q "backup-import-" "$BU"
+grep -q "staged.cleanup()" "$BU"
+grep -q "copyFile(data,tmp)" "$BU"
+! grep -q "Map<String,byte\[\]>" "$BU" || { echo "backup lendo zip inteiro em memoria voltou"; exit 1; }
+VG=app/src/main/java/com/victor/victorcria/novo/core/VirtualGrid.java
+test -f "$VG"
+grep -q "OVERSCAN_PX" "$VG"
+grep -q "pool.pollFirst()" "$VG"
+grep -q "indexOf=new IdentityHashMap" "$VG"
+! grep -q "v.setTag(i)" "$VG" || { echo "indice na tag da vista (conflita com token do ImageLoader)"; exit 1; }
+grep -q "addOnScrollChangedListener" "$VG"
+! grep -q "scroller.setOnScrollChangeListener" "$VG" || { echo "grade virtual roubando ouvinte da pagina"; exit 1; }
+FS=app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "VIRTUAL_MIN=60" "$FS"
+grep -q "addThumbsVirtual" "$FS"
+grep -q "imgs.size()>VIRTUAL_MIN" "$FS"
+grep -q "FoldersScreen.VIRTUAL_MIN" app/src/main/java/com/victor/victorcria/novo/folders/FolderSelect.java
+CR=app/src/main/java/com/victor/victorcria/novo/core/CrashReport.java
+test -f "$CR"
+grep -q "setDefaultUncaughtExceptionHandler" "$CR"
+grep -q "prev.uncaughtException" "$CR"
+grep -q "CrashReport.install(this)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "CrashReport.offerIfAny(this)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Relatório de falha" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+echo "verificar: OK 1.62"
+
+# 1.63: tela de funcao abre inteira e REABRE ao voltar ao menu —
+# sem trava permanente no tile do menu retido (1.61) e animacao
+# padrao de entrada/saida sincronizada sem sobrescrever
+MO=app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+MA=app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+! grep -q "setTag(Boolean.TRUE)" "$MA" || { echo "trava permanente no tile do menu voltou (pagina nao reabre)"; exit 1; }
+grep -q "crossFadeGen" "$MO"
+grep -q "pageTransitionRemainingMs" "$MO"
+grep -q "cancelPageTransition" "$MO"
+grep -q "Motion.cancelPageTransition(content)" "$MA"
+grep -q "if(!stale(top))return;" "$MA"
+grep -q "Motion.pageTransitionRemainingMs()" "$MA"
+grep -q "scheduleNetRebuild" "$MA"
+echo "verificar: OK 1.63"
+
+# 1.64: transicao de pagina sem fantasma (video dele: Cores/Inspiracao
+# sobre o menu Funcoes) — relogio UNICO sequencial: antiga sai na
+# primeira metade, nova entra na segunda, nunca as duas visiveis;
+# navegar no meio assenta a anterior; escudo segura toque no fade
+grep -q "pageAnimator" "$MO"
+grep -q "t<0.5f" "$MO"
+grep -q "applyExit(gone,style,dir,slide" "$MO"
+grep -q "next.setAlpha(0f)" "$MO"
+grep -q "shield.setClickable(true)" "$MO"
+grep -q "previewPageTransition" "$MO"
+! grep -q "gone.animate().alpha(1f)" "$MO" || { echo "antiga solida sob a nova voltou (fantasma)"; exit 1; }
+echo "verificar: OK 1.64"
+
+# 1.65: pacote de mascote de pausas REMOVIDO a pedido dele (tela,
+# emocoes instalaveis e opcoes no + do Perfil/Pranchetas/Estatisticas);
+# fica SO a janela flutuante de aviso de pausa (profile/PauseNotice,
+# chamada pelo tempo de estudo, com +5 min).
+test ! -f app/src/main/java/com/victor/victorcria/novo/profile/PauseMascot.java || { echo "PauseMascot voltou"; exit 1; }
+test -f app/src/main/java/com/victor/victorcria/novo/profile/PauseNotice.java
+grep -q "PauseNotice.show" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+grep -q 'setTitle("Pausa")' app/src/main/java/com/victor/victorcria/novo/profile/PauseNotice.java
+grep -q '"+5 min"' app/src/main/java/com/victor/victorcria/novo/profile/PauseNotice.java
+! grep -Rq "PauseMascot\|pauseMascots\|Mascote de pausas" app/src/main/java || { echo "mascote de pausas voltou ao codigo"; exit 1; }
+echo "verificar: OK 1.65"
+
+# 1.66: itens invisiveis removidos e sem gerar de novo; GIF mascote
+# removido; janela flutuante de vidro fosco elegante SEM tiles
+PI=app/src/main/java/com/victor/victorcria/novo/core/PhantomItems.java
+test -f "$PI"
+grep -q "validImage(String path,boolean deep)" "$PI"
+grep -q "cleanFolderImages" "$PI"
+grep -q "cleanBoardImages" "$PI"
+grep -q "boardKeep:" "$PI"
+grep -q "PhantomItems.cleanAll(store,false)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q 'ActionNet.io("phantom:clean"' app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "PhantomItems.cleanAll(st,true)" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+! grep -q 'boards.add("Prancheta 1");st.list("boards",boards)' app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java || { echo "prancheta vazia automatica voltou"; exit 1; }
+! grep -q 'folders.add("Referências");st.list("folders",folders)' app/src/main/java/com/victor/victorcria/novo/board/BoardImport.java || { echo "pasta vazia automatica voltou"; exit 1; }
+! grep -Rq '"GIF mascote"\|"Remover mascote"\|pickFile(34\|code==34\|st.s("mascot"' app/src/main/java || { echo "GIF mascote voltou"; exit 1; }
+grep -q 'st.p.contains("mascot")' "$PI" # migracao apaga a chave antiga
+GP=app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+! grep -q "cellGlass" "$GP" || { echo "tile dentro da janela flutuante voltou"; exit 1; }
+grep -q "e.setBackgroundColor(Color.TRANSPARENT); // campo sem tile" "$GP"
+grep -q "b.setBackgroundColor(Color.TRANSPARENT);" "$GP"
+grep -q "Ui.readableShadow(b,t)" "$GP"
+grep -q "PILL_POPUP_TAG" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q "LinearGradient(0,0,0,fh" app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+echo "verificar: OK 1.66"
+
+# 1.67: texto adaptativo fora de vez; velocidade condizente com o
+# valor selecionado no app inteiro (um relogio so: core/Motion)
+test ! -f app/src/main/java/com/victor/victorcria/novo/core/AdaptiveTextView.java
+test ! -f app/src/main/java/com/victor/victorcria/novo/core/Backdrop.java
+! grep -Rq "AdaptiveTextView\|Backdrop\.register\|Backdrop\.luminanceBehind\|luminanceBehind" app/src/main/java || { echo "texto adaptativo voltou"; exit 1; }
+MO=app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "public static double factor(int cat)" "$MO"
+grep -q "Math.max(16,Math.min(8000,d))" "$MO"
+! grep -q "Math.max(60,Math.min(1600" "$MO" || { echo "piso/teto distorcendo velocidade voltou"; exit 1; }
+grep -q "windowStyleRes(d.getContext())" "$MO"
+grep -q "animRes(a,CAT_PAGES,true)" "$MO"
+! grep -q "android.R.style.Animation_Dialog" "$MO" || { echo "animacao de janela fixa do sistema voltou"; exit 1; }
+for ms in 80 107 142 160 213 284 320 427 569 640 853 1280; do
+  test -f "app/src/main/res/anim/fade_in_$ms.xml" || { echo "fade_in_$ms sumiu"; exit 1; }
+  test -f "app/src/main/res/anim/fade_out_$ms.xml" || { echo "fade_out_$ms sumiu"; exit 1; }
+  grep -q "WindowAnim_$ms" app/src/main/res/values/styles.xml || { echo "WindowAnim_$ms sumiu"; exit 1; }
+done
+grep -q "inertia.setDuration(Motion.duration(Motion.CAT_MEDIA,650))" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+! grep -q "inertia.setDuration(650)" app/src/main/java/com/victor/victorcria/novo/board/BoardView.java || { echo "inercia fixa voltou"; exit 1; }
+grep -q "Motion.generalFactor()" app/src/main/java/com/victor/victorcria/novo/home/CoverWaves.java
+! grep -Rq "Motion.fadeIn(tile)" app/src/main/java || { echo "fade proprio de tile dessincronizado voltou"; exit 1; }
+! grep -q "Math.max(60,Motion.duration" app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java || { echo "piso de 60ms na revelacao do site voltou"; exit 1; }
+# nenhuma duracao de animacao fixa fora do relogio unico
+! grep -Rn "setDuration([0-9]" app/src/main/java --include="*.java" | grep -v "core/Motion.java" | grep -q . || { echo "duracao fixa fora de core/Motion"; grep -Rn "setDuration([0-9]" app/src/main/java --include="*.java" | grep -v "core/Motion.java"; exit 1; }
+echo "verificar: OK 1.67"
+
+# 1.68: lote direto no + do site (app/galeria/aparelho), miniaturas
+# selecionadas sempre visiveis, mesmo lote nas pastas baixadas,
+# capas PDF pre-aquecidas/sincronas e fontes FONTES/nova/instalar
+SS=app/src/main/java/com/victor/victorcria/novo/sites/SitesScreen.java
+grep -q "Baixar em lote as imagens lidas" "$SS"
+grep -q "Selecionar imagens lidas manualmente" "$SS"
+grep -q "Baixar pasta do Pinterest" "$SS"
+grep -q "updatePlusForView" "$SS"
+grep -q "Galeria do celular · Pictures/VICTOR CRIA" "$SS"
+grep -q "Escolher pasta do aparelho" "$SS"
+grep -q "Dest.gallery" "$SS"
+grep -q "Salvar site de fontes" "$SS"
+grep -q "FONTES na memória interna" "$SS"
+grep -q "Criar nova pasta na memória interna" "$SS"
+grep -q "Instalar fonte no app" "$SS"
+grep -q "collectFontLinks" "$SS"
+test -f app/src/main/java/com/victor/victorcria/novo/core/DeviceFolders.java
+grep -q "pickFolderTree" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "og:image" app/src/main/java/com/victor/victorcria/novo/sites/ImageCollector.java
+grep -q "Selecionadas para baixar:" app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+grep -q "THUMB_WAITERS" app/src/main/java/com/victor/victorcria/novo/sites/ImagePickerScreen.java
+grep -q "Baixar/exportar selecionadas em lote" app/src/main/java/com/victor/victorcria/novo/folders/FolderSelect.java
+grep -q "exportToGalleryFolder" app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+grep -q "public static void prewarm" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+grep -q "BooksScreen.prewarm(this)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "step\[0\].doFrame(0)" app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+grep -q "static void prewarm" app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java
+grep -q "fontSites" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+echo "verificar: OK 1.68"
+
+# 1.69: "Retornar ao app" sai direto sem andar no historico do
+# site (Instagram nao executava, Google Imagens retrocedia) e
+# capas de PDF sem atraso: promocao do prewarm, lane interativa
+# p/ capa na tela, longe da tela nao renderiza, scan atrasado
+grep -q "void leavePage(View v)" app/src/main/java/com/victor/victorcria/novo/core/Host.java
+grep -q "public void leavePage(View v)" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "Runnable returnToApp" "$SS"
+grep -q "h.leavePage(f)" "$SS"
+! grep "h\.back();" "$SS" | grep -v "public void back(){h.back();}" | grep -q . || { echo "retornar ao app voltou a andar no historico do site"; exit 1; }
+PC=app/src/main/java/com/victor/victorcria/novo/books/PdfCoverCache.java
+grep -q "r.prewarm=false; // vista na tela promove" "$PC"
+grep -q "ACTIVE.get(key)" "$PC"
+grep -q "ActionNet.interactive(null" "$PC"
+grep -q "MAX_ACTIVE=4" "$PC"
+grep -q "waiterState" "$PC"
+grep -q "prewarmCap" "$PC"
+! grep -q "500000+r.seq" "$PC" || { echo "prewarm depriorizado voltou"; exit 1; }
+BS=app/src/main/java/com/victor/victorcria/novo/books/BooksScreen.java
+grep -q "ActionNet.uiDelayed(col,1200" "$BS"
+grep -q "col.post(PdfCoverCache::wake)" "$BS"
+echo "verificar: OK 1.69"
+
+# 1.70 planilha: transicoes sincronizadas c/ opcoes, claro gelo/
+# escuro prata, icones/botoes sem tile/borda so forma + sombra 50%,
+# ZArchiver internos + nativo so backup, sites conteudo Pinterest,
+# ordem das misturas, livros organizacoes, temas por pagina +
+# paleta gerada inteligente, foto perfil formato/tamanho/borda
+MO=app/src/main/java/com/victor/victorcria/novo/core/Motion.java
+grep -q "animTransitionStyle" "$MO"
+grep -q "crossFade(ViewGroup parent,View next,boolean forward)" "$MO"
+for st in sequencial deslize zoom desvanecer; do grep -q "$st" app/src/main/java/com/victor/victorcria/novo/themes/AnimSpeed.java || { echo "transicao $st sumiu"; exit 1; }; done
+test -f app/src/main/res/anim/slide_in_320.xml
+test -f app/src/main/res/anim/zoom_in_320.xml
+grep -q "WindowAnimSlide_320" app/src/main/res/values/styles.xml
+grep -q "ThemeIdentity.bg(dark)" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "BG_DARK=0xFF0D0218" app/src/main/java/com/victor/victorcria/novo/core/ThemeIdentity.java
+! grep -q "drawRoundRect" app/src/main/java/com/victor/victorcria/novo/core/Icons.java || { echo "tile de icone voltou"; exit 1; }
+grep -q "TEXT_SHADOW_ALPHA" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+grep -q "ru.zdevs.zarchiver" app/src/main/java/com/victor/victorcria/novo/core/InternalFiles.java
+grep -q "ZArchiver não encontrado" app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+grep -q "sitesLayout" "$SS"
+grep -q "site-snaps" "$SS"
+grep -q "Organização dos sites" "$SS"
+grep -q "Ordem das cores" app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "booksLayout" "$BS"
+for lo in grade2 grade3 grade4 grade6 lista pinterest; do grep -q "$lo" "$BS" || { echo "livros $lo sumiu"; exit 1; }; done
+test -f app/src/main/java/com/victor/victorcria/novo/themes/ThemeSections.java
+test -f app/src/main/java/com/victor/victorcria/novo/themes/AppPaletteSettings.java
+grep -q "themePalette" app/src/main/java/com/victor/victorcria/novo/colors/PalettesScreen.java
+test -f app/src/main/java/com/victor/victorcria/novo/core/ProfilePhotoView.java
+test -f app/src/main/java/com/victor/victorcria/novo/themes/ProfilePhotoSettings.java
+grep -q "profileBorderHue" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "animTransitionStyle" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+echo "verificar: OK 1.70"
+
+# 1.71 foto de perfil na frente e nitida: sombra com pincel
+# proprio, foto sempre opaca, bringToFront inicial/perfil
+PP=app/src/main/java/com/victor/victorcria/novo/core/ProfilePhotoView.java
+grep -q "shadowPaint" "$PP"
+grep -q "paint.setAlpha(255)" "$PP"
+grep -q "c.drawPath(path,shadowPaint)" "$PP"
+! grep -q "c.drawPath(path,paint)" "$PP" || { echo "sombra voltou ao pincel da foto (alfa vaza)"; exit 1; }
+grep -q "prof.bringToFront()" app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+grep -q "prof.bringToFront()" app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+echo "verificar: OK 1.71"
+
+# 1.72 Sites salvos: Conteudo Pinterest padrao + miniatura de
+# conteudo gerada sozinha p/ site sem snapshot (print: so icone)
+grep -q "sitesLayout172" "$SS"
+grep -q 'st.s("sitesLayout","conteudo")' "$SS"
+grep -q "Conteúdo · Pinterest (padrão)" "$SS"
+! grep -q 'st.s("sitesLayout","logo")' "$SS" || { echo "Sites voltou p/ Logo como padrao"; exit 1; }
+grep -q "ensureContentThumb" "$SS"
+grep -q "contentImageCandidates" "$SS"
+grep -q "og:image" "$SS"
+grep -q "sitesnaptry:" "$SS"
+grep -q "snapshotKey" "$SS"
+grep -q "getLocationInWindow" "$SS"
+! grep -q "wv.getLocationOnScreen" "$SS" || { echo "PixelCopy voltou p/ coordenada da tela"; exit 1; }
+grep -q "isBlankFrame" "$SS"
+grep -q "drawFallback" "$SS"
+grep -q "postDelayed(freezePage,2200)" "$SS"
+grep -q "sitesLayout172" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+echo "verificar: OK 1.72"
+
+# 1.73 prancheta em alta resolucao: sem teto de miniatura (384px
+# no POCO pixelava no zoom), sem disco recomprimido, decode pelo
+# tamanho na tela (item x zoom, faixas ate 3200)
+BV=app/src/main/java/com/victor/victorcria/novo/board/BoardView.java
+IL=app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+grep -q "loadHiResFor" "$BV"
+grep -q "cachedHiRes" "$BV"
+grep -q "BUCKETS={512,1024,1536,2048,2560,3200}" "$BV"
+! grep -q "ImageLoader.loadFor(this,path,bucket" "$BV" || { echo "prancheta voltou p/ decode de miniatura (pixelado no zoom)"; exit 1; }
+! grep -q "need<=360?360:need<=720?720:1080" "$BV" || { echo "teto 1080 da prancheta voltou"; exit 1; }
+grep -q "loadHiResFor" "$IL"
+grep -q "hiWanted" "$IL"
+grep -q "if(!job.hi){bmp=readDisk" "$IL"
+grep -q "!job.hi&&job.wanted<=900" "$IL"
+grep -q "createScaledBitmap" app/src/main/java/com/victor/victorcria/novo/core/Ui.java
+echo "verificar: OK 1.73"
+
+# 1.74 prancheta sem piscar no zoom: bitmap mostrado em referencia
+# forte, upgrade so com gesto assentado, troca atomica p/ maior
+grep -q "LinkedHashMap<String,Bitmap> shown" "$BV"
+grep -q "void upgradeVisible()" "$BV"
+grep -q "postDelayed(settleRun,220)" "$BV"
+grep -q "scheduleUpgrade();}}" "$BV"
+grep -q "carried.addAll(o.waiters)" "$IL"
+# 1.82: admissao virou teto por tipo (miniatura /3; hi-res de
+# exibicao ate 20MB e 2/3 do cache) - gigante da prancheta
+# continua fora do LRU, referencia forte dela intacta.
+grep -q "bmp.getByteCount()<=admit" "$IL"
+grep -q ":CACHE.maxSize()/3;" "$IL"
+echo "verificar: OK 1.74"
+
+# 1.75 desfoque real regulavel das janelas flutuantes + sombra 50%:
+# regulador em Temas > App inteiro > Janelas flutuantes, chave no
+# backup com clamp, intensidade manda no PopupBackdrop e no raio
+# do sistema; sombra desfocada a 50% atras de cada janela.
+grep -q "popupBlur" app/src/main/java/com/victor/victorcria/novo/core/Theme.java
+grep -q "clampPopupBlur" app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "POPUP_SHADOW_ALPHA=0x80" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "setOutlineAmbientShadowColor" app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+grep -q "Janelas flutuantes" app/src/main/java/com/victor/victorcria/novo/themes/ThemeSections.java
+grep -q "popupBlur" app/src/main/java/com/victor/victorcria/novo/themes/PopupBlurSettings.java
+grep -q '"popupBlur"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+echo "verificar: OK 1.75"
+
+# 1.76 Aulas no app escolhido (Morphe): escolha unica guardada,
+# abertura direta na mesma pilha (voltar retorna), fallback seletor,
+# estado da pagina guardado, queries minimos sem permissao nova.
+LL=app/src/main/java/com/victor/victorcria/novo/extras/LessonLauncher.java
+grep -q "lessonsAppPkg" "$LL"
+grep -q "queryIntentActivities" "$LL"
+grep -q "createChooser" "$LL"
+grep -q "Limpar padrão" "$LL"
+! grep -q "addFlags(Intent.FLAG_ACTIVITY_NEW_TASK" "$LL" || { echo "Aulas com NEW_TASK: voltar nao retorna a pagina"; exit 1; }
+grep -q "LessonLauncher.open" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+grep -q "lessonsQuery" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+grep -q "lessonsScroll" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+grep -q '"lessonsAppPkg"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q "validPkg" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q 'android:host="www.youtube.com"' app/src/main/AndroidManifest.xml
+! grep -q "QUERY_ALL_PACKAGES" app/src/main/AndroidManifest.xml || { echo "QUERY_ALL_PACKAGES proibido"; exit 1; }
+echo "verificar: OK 1.76"
+
+# 1.77 organizacao profissional sem mudar comportamento: mapa de
+# arquitetura presente e cobrindo os pacotes, consistencia de versao
+# (versao.txt = README = LEIA-ME = eco final desta trava) e imports
+# mortos removidos nao voltam.
+test -f ARQUITETURA.md || { echo "falta ARQUITETURA.md"; exit 1; }
+for p in core home folders board sites colors books themes profile backup extras; do
+ grep -q "\`$p/\`" ARQUITETURA.md || { echo "ARQUITETURA.md sem pacote $p"; exit 1; }
+done
+read -r VC VN < tools/versao.txt
+grep -q "^# VICTOR CRIA $VN" README.md || { echo "README fora da versao $VN"; exit 1; }
+grep -q "Snapshot completo do app em \*\*$VN / versionCode $VC\*\*" LEIA-ME-PARA-OUTRA-IA.md || { echo "LEIA-ME fora da versao $VN/$VC"; exit 1; }
+! grep -q "import java.io.File;" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java || { echo "import morto voltou (ExtraScreens)"; exit 1; }
+! grep -q "import android.graphics.Bitmap;" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java || { echo "import morto voltou (HomeLowerImage)"; exit 1; }
+! grep -q "import java.util.Collections;" app/src/main/java/com/victor/victorcria/novo/sites/AdBlock.java || { echo "import morto voltou (AdBlock)"; exit 1; }
+! grep -q "import android.graphics.Typeface;" app/src/main/java/com/victor/victorcria/novo/core/Motion.java || { echo "import morto voltou (Motion)"; exit 1; }
+grep -q 'read -r DEF_CODE DEF_NAME < "$ROOT/tools/versao.txt"' tools/build-apk.sh || { echo "build-apk com versao fixa defasada"; exit 1; }
+echo "verificar: OK 1.77"
+
+# Correcao de CI (sem versao nova, app 1.77 intacto): a trava roda
+# antes do build no GitHub Actions e os PNGs do icone nao sao
+# arquivos do repo (viajam em tools/icones-launcher.tar.gz.b64).
+# A trava restaura os faltantes no inicio, como o build-ci.sh;
+# sem isso checkout limpo reprova "falta icone mdpi".
+grep -q "icones-launcher.tar.gz.b64" tools/verificar.sh || { echo "trava sem restaurar icones do pacote b64"; exit 1; }
+grep -q "icones-launcher.tar.gz.b64" tools/build-ci.sh || { echo "build-ci sem restaurar icones do pacote b64"; exit 1; }
+echo "verificar: OK icones CI"
+
+# 1.78 mesclas de Cores como cartoes de receita (referencia dele):
+# nome da receita, pontinhos numerados na ordem, formula com hex e
+# pesos, resultado = media ponderada exata da formula; grade 2
+# colunas, no maximo 6 receitas, sem voltar a grade antiga de pares
+# soltos (1+2) nem a reconstruir a pagina no giro.
+CS=app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "Mesclas desta combinação" "$CS"
+grep -q "Todas · partes iguais" "$CS"
+grep -q "Primeira dobrada" "$CS"
+grep -q "Última dobrada" "$CS"
+grep -q "Primeira + última" "$CS"
+grep -q "static List<Recipe> recipes(int n)" "$CS"
+grep -q "static int weightedMix(int\[\] cols,Recipe r)" "$CS"
+grep -q "static String recipeFormula(int\[\] cols,Recipe r)" "$CS"
+grep -q "Ui.grid(c,out,mx,2)" "$CS"
+grep -q "for(MixCard card:st.mixCards)card.set(cols)" "$CS"
+! grep -q "Mesclas (até 6)" "$CS" || { echo "grade antiga de mesclas voltou"; exit 1; }
+! grep -q "mixSwatches" "$CS" || { echo "mescla antiga sem receita voltou"; exit 1; }
+grep -q "cartões de receita" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+grep -q "Cores — feito" PEDIDOS.md
+echo "verificar: OK 1.78"
+
+# 1.79 paleta da imagem: espacos de coleta so com cores
+# reais detectadas (teto antigo de 8 deixava cor distinta de
+# fora) + cartoes de mistura da paleta no mesmo MixCard da roda.
+PE=app/src/main/java/com/victor/victorcria/novo/colors/PaletteExtractor.java
+grep -q "public static final int MAX_COLORS=20" "$PE"
+! grep -q "MAX_COLORS=8" "$PE" || { echo "teto antigo de 8 cores voltou"; exit 1; }
+grep -q "static final int MIN_DISTANCE=42" "$PE"
+grep -q "static final int FILL_DISTANCE=24" "$PE"
+grep -q "pick(sorted,out,MIN_DISTANCE)" "$PE"
+grep -q "pick(sorted,out,FILL_DISTANCE)" "$PE"
+grep -q "decode(c,uri,256)" "$PE"
+grep -q "Misturas da paleta da imagem" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+grep -q "static List<Recipe> paletteRecipes(int n)" "$CS"
+grep -q "Principais · partes iguais" "$CS"
+grep -q "ColorsScreen.paletteRecipes(arr.length)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+grep -q "ColorsScreen.MixCard card=new ColorsScreen.MixCard(c,t,r)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+grep -q "até 20 cores coletadas" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+grep -q "Cores — feito (1.88)" PEDIDOS.md
+echo "verificar: OK 1.79"
+
+# 1.80 janelas flutuantes na proporcao da referencia dele:
+# 88% largura, canto 36dp, opcoes que nao cabem miram 64% da
+# altura com rolagem interna da grade; blur SO dentro da
+# janela (atras/fora nitido, sem veu/dim); conteudo pequeno
+# abraca o que tem.
+GP=app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+PB=app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+grep -q "POPUP_WIDTH_PCT=88" "$GP"
+grep -q "POPUP_RADIUS_DP=36" "$GP"
+grep -q "POPUP_OPTIONS_HEIGHT_PCT=64" "$GP"
+grep -q "dm.widthPixels\*POPUP_WIDTH_PCT/100" "$GP"
+grep -q "screenH\*POPUP_OPTIONS_HEIGHT_PCT/100" "$GP"
+grep -q "lp.height=Math.min(contentH,gridCap)" "$GP"
+grep -q "grid.setSmoothScrollbarEnabled(true)" "$GP"
+grep -q "OVER_SCROLL_IF_CONTENT_SCROLLS" "$GP"
+grep -q "wrapCustomIfNeeded" "$GP"
+grep -q "a.dimAmount=0f" "$GP"
+grep -q "a.flags&=~WindowManager.LayoutParams.FLAG_DIM_BEHIND" "$GP"
+! grep -q "flags|=.*FLAG_DIM_BEHIND" "$GP" || { echo "veu/dim atras da janela voltou"; exit 1; }
+grep -q "GlassPopup.POPUP_RADIUS_DP" "$PB"
+grep -q "App inteiro — feito (1.89)" PEDIDOS.md
+echo "verificar: OK 1.80"
+
+# 1.81 CORRECAO TOTAL das janelas (relato dele: na 1.80 nenhuma
+# janela de nenhuma pagina mudou). Causa: largura 94%->88% e
+# altura igual nas opcoes comuns, e o blur nao mudou - veu
+# 60%/80% sobre captura borrada ate virar cor chapada + vidro
+# 95% opaco atras do decor escondiam o desfoque. Agora veu leve
+# (35%/50%), captura 1/4 e fundo da janela transparente: o
+# desfoque aparece dentro de TODA janela, atras/fora nitido.
+# REGRA PERMANENTE: atualizacao de janela e TOTAL ou nao e -
+# nenhuma janela fora do caminho unico Motion->GlassPopup.
+grep -q "BACKDROP_TINT_DARK=0x590D0218" "$PB" || { echo "veu escuro pesado voltou (esconde o blur)"; exit 1; }
+grep -q "BACKDROP_TINT_LIGHT=0x80FBF7FF" "$PB" || { echo "veu claro pesado voltou (esconde o blur)"; exit 1; }
+! grep -q "0x990D0218\|0xCCFBF7FF" "$PB" || { echo "veu antigo da 1.80 voltou"; exit 1; }
+! grep -q "SCALE=0.25f" "$PB" || { echo "captura reduzida simulada voltou (1.85)"; exit 1; }
+grep -q "PopupBackdrop.veil(t," "$GP" || { echo "veu leve arredondado da janela sumiu (1.85)"; exit 1; }
+# Nenhuma janela fora do caminho unico, em pagina nenhuma:
+if grep -rn --include='*.java' -E "new (Dialog|PopupWindow|BottomSheetDialog|DatePickerDialog|TimePickerDialog)\\(" app/src/main/java | grep -q .; then echo "janela fora do caminho unico (Dialog/PopupWindow proprio)"; exit 1; fi
+if grep -rn --include='*.java' "\\.show()" app/src/main/java | grep -v "core/Motion.java" | grep -v "Toast" | grep -q .; then echo "janela aberta fora do Motion.showDialog/showProgress"; exit 1; fi
+if grep -rn "new AlertDialog.Builder" app/src/main/java | grep -v "Motion.showDialog(new AlertDialog.Builder" | grep -v "AlertDialog.Builder b=new AlertDialog.Builder" | grep -q .; then echo "AlertDialog fora do caminho unico"; exit 1; fi
+if grep -rn "new ProgressDialog" app/src/main/java | grep -vq .; then :; fi
+for f in $(grep -rl "new ProgressDialog" app/src/main/java); do grep -q "Motion.showProgress" "$f" || { echo "progresso fora do caminho unico: $f"; exit 1; }; done
+grep -q "atualizacao de" "$GP" && grep -q "TOTAL ou nao e" "$GP" || { echo "regra permanente da janela total sumiu do GlassPopup"; exit 1; }
+grep -q "TOTAL ou nao e" ARQUITETURA.md || { echo "regra permanente da janela total sumiu da ARQUITETURA"; exit 1; }
+grep -q "TOTAL ou nao e" LEIA-ME-PARA-OUTRA-IA.md || { echo "regra permanente da janela total sumiu do LEIA-ME"; exit 1; }
+echo "verificar: OK 1.81"
+
+# 1.82 capa do Perfil ate a linha magenta (fim de "Estudando
+# agora", ~62% da tela) com alfa REAL + qualidade hi-res
+# TOTAL. Causa da qualidade: capa Perfil/Inicial e imagem
+# inferior pediam 1200-1600px pelo carregador de miniaturas,
+# cortado p/ 384px no POCO (thumbCap) e servido do cache em
+# disco JPEG 82/RGB_565. Agora hi-res em todos os lugares
+# onde capa/inferior/foto aparecem, sem veu nem corte seco.
+PR=app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+HS=app/src/main/java/com/victor/victorcria/novo/home/HomeScreen.java
+IL=app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java
+CF=app/src/main/java/com/victor/victorcria/novo/home/CoverFadeView.java
+grep -q "COVER_END_SCREEN_FRACTION=0.62f" "$PR" || { echo "capa do Perfil sem o limite de 62% da linha magenta"; exit 1; }
+grep -q "COVER_FADE_START=0.48f" "$PR" || { echo "capa do Perfil sem esmaecimento gradativo ate o limite"; exit 1; }
+grep -q "new CoverFadeView(c)" "$PR" || { echo "capa do Perfil fora da vista de alfa real"; exit 1; }
+grep -q "cover.setFadeStart(COVER_FADE_START)" "$PR" || { echo "capa do Perfil sem fade configurado"; exit 1; }
+grep -q "studyAnchorTile.addOnLayoutChangeListener" "$PR" || { echo "limite da capa nao mede o fim real de Tempo de estudo (1.84)"; exit 1; }
+grep -q "stack.addView(col" "$PR" || { echo "conteudo do Perfil nao esta na frente da capa"; exit 1; }
+grep -q "return Ui.scroll(c,stack)" "$PR" || { echo "capa do Perfil fora da rolagem (fixa atras)"; exit 1; }
+! grep -q "GradientDrawable" "$PR" || { echo "veu de cor sobre a capa do Perfil voltou"; exit 1; }
+! grep -q "ImageLoader.into" "$PR" || { echo "capa do Perfil voltou p/ miniatura"; exit 1; }
+grep -q "public void setFadeStart(float f)" "$CF" || { echo "CoverFadeView sem fadeStart configuravel"; exit 1; }
+grep -q "h\*fadeStart" "$CF" || { echo "mascara da capa nao usa fadeStart"; exit 1; }
+grep -q "PorterDuff.Mode.DST_IN" "$CF" || { echo "alfa real DST_IN da capa sumiu"; exit 1; }
+grep -q "public static final int DISPLAY_MAX=2560" "$IL" || { echo "DISPLAY_MAX hi-res sumiu/mudou"; exit 1; }
+grep -q "public static final int PROFILE_MAX=768" "$IL" || { echo "PROFILE_MAX hi-res sumiu/mudou"; exit 1; }
+grep -q "Math.min(20\*1024\*1024,CACHE.maxSize()\*2/3)" "$IL" || { echo "hi-res de exibicao fora do cache (pisca/redecodifica)"; exit 1; }
+# TOTAL: cada lugar onde capa/inferior/foto aparece, hi-res.
+for f in "$PR" "$HS" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java app/src/main/java/com/victor/victorcria/novo/themes/LowerGradientSettings.java; do
+ grep -q "ImageLoader.DISPLAY_MAX" "$f" || { echo "imagem grande fora do hi-res TOTAL: $f"; exit 1; }
+ grep -q "loadHiResFor" "$f" || { echo "imagem grande sem loadHiResFor: $f"; exit 1; }
+done
+for f in "$PR" "$HS" app/src/main/java/com/victor/victorcria/novo/themes/ProfilePhotoSettings.java; do
+ grep -q "ImageLoader.PROFILE_MAX" "$f" || { echo "foto de perfil fora do hi-res TOTAL: $f"; exit 1; }
+done
+# (amostra de 256px p/ cor das ondas nao e exibicao: fica)
+! grep -q 'loadAsync(st.s("cover",""),1600' "$HS" || { echo "capa da Inicial voltou p/ miniatura"; exit 1; }
+! grep -q "loadAsync(lower," "$HS" || { echo "imagem inferior voltou p/ miniatura"; exit 1; }
+! grep -q 'loadAsync(st.s("profile"' "$HS" || { echo "foto da Inicial voltou p/ miniatura"; exit 1; }
+! grep -q "ImageLoader.load(cur,1200" app/src/main/java/com/victor/victorcria/novo/themes/HomeLowerImage.java || { echo "previa da inferior voltou p/ miniatura"; exit 1; }
+! grep -q "ImageLoader.load(path,1200" app/src/main/java/com/victor/victorcria/novo/themes/LowerGradientSettings.java || { echo "previa do gradiente voltou p/ miniatura"; exit 1; }
+! grep -q 'ImageLoader.load(st.s("profile",""),500' app/src/main/java/com/victor/victorcria/novo/themes/ProfilePhotoSettings.java || { echo "previa da foto voltou p/ miniatura"; exit 1; }
+grep -q "Pedido executado na 1.82" PEDIDOS.md || { echo "PEDIDOS sem historico Perfil 1.82"; exit 1; }
+grep -q "Inicio — feito (1.82)" PEDIDOS.md || { echo "PEDIDOS sem Inicio feito 1.82 (TOTAL)"; exit 1; }
+echo "verificar: OK 1.82"
+
+# 1.83 identidades claro/escuro das imagens dele, TOTAL:
+# claro branco/rosa e azul pastel textos PRETOS, escuro roxo
+# profundo textos BRANCOS; imagens embutidas sao o fundo
+# predominante sem foto propria; foto propria predomina e
+# manda no grading; grading geral da imagem de fundo.
+TI=app/src/main/java/com/victor/victorcria/novo/core/ThemeIdentity.java
+test -f "$TI" || { echo "ThemeIdentity sumiu"; exit 1; }
+test -s app/src/main/assets/fundo-claro.jpg.b64 || { echo "fundo claro embutido sumiu"; exit 1; }
+test -s app/src/main/assets/fundo-escuro.jpg.b64 || { echo "fundo escuro embutido sumiu"; exit 1; }
+grep -q "TEXT_LIGHT=0xFF000000" "$TI" || { echo "texto claro deixou de ser preto"; exit 1; }
+grep -q "TEXT_DARK=0xFFFFFFFF" "$TI" || { echo "texto escuro deixou de ser branco"; exit 1; }
+grep -q "BG_LIGHT=0xFFFBF7FF" "$TI" || { echo "base clara pastel sumiu"; exit 1; }
+grep -q "BG_DARK=0xFF0D0218" "$TI" || { echo "base escura roxa sumiu"; exit 1; }
+grep -q "PALETTE_LIGHT" "$TI" && grep -q "PALETTE_DARK" "$TI" || { echo "paletas da identidade sumiram"; exit 1; }
+grep -q "ThemeIdentity.loadBackground" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "fundo do tema nao entra sem foto propria"; exit 1; }
+grep -q 'identity?100:theme.bgSharpness' app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "fundo do tema perdeu a nitidez/foto propria perdeu o desfoque"; exit 1; }
+grep -q "if(path.isEmpty())return ThemeIdentity.palette(dark);" app/src/main/java/com/victor/victorcria/novo/core/ButtonColors.java || { echo "grading sem foto propria fora da identidade"; exit 1; }
+! grep -q 'if(path.isEmpty())path=st.s("cover","");' app/src/main/java/com/victor/victorcria/novo/core/ButtonColors.java || { echo "grading voltou p/ capa sem foto propria"; exit 1; }
+# TOTAL: nenhuma cor da identidade antiga (azul gelo/prata) no app
+if grep -rn --include='*.java' -E "0xFF2F7FC4|0xFF7FB6DE|0xFFF2F7FC|0xFF050607|0xFFD6DADE|0xCC17191C|0xB317191C|azul gelo|preto/prata|preto/cinza" app/src/main/java | grep -q .; then echo "cor da identidade antiga voltou (tema nao foi TOTAL)"; exit 1; fi
+grep -q "Claro (rosa/azul pastel)" app/src/main/java/com/victor/victorcria/novo/themes/ThemeSections.java || { echo "rotulo claro pastel sumiu"; exit 1; }
+grep -q "Escuro (roxo profundo)" app/src/main/java/com/victor/victorcria/novo/themes/ThemeSections.java || { echo "rotulo escuro roxo sumiu"; exit 1; }
+grep -q "Temas — feito (1.83)" PEDIDOS.md || { echo "PEDIDOS sem Temas feito 1.83"; exit 1; }
+grep -q "App inteiro — feito (1.89)" PEDIDOS.md || { echo "PEDIDOS sem App inteiro feito 1.86 (TOTAL)"; exit 1; }
+echo "verificar: OK 1.83"
+
+# 1.84 Estudando agora em Pranchetas ACIMA das miniaturas
+# (print dele, sem molduras/tiles: so nome + cor da prioridade
+# vermelho alta/amarelo media/verde baixa), ate 6, setas,
+# contadores, ordenar por prioridade, toque edita/exclui.
+# Remocao TOTAL do Perfil/ESTUDO e das Estatisticas; mesma
+# chave studying (migracao/backup sem perda, >6 preservados).
+SN=app/src/main/java/com/victor/victorcria/novo/board/StudyingNow.java
+BS=app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java
+PR=app/src/main/java/com/victor/victorcria/novo/profile/ProfileScreen.java
+SS2=app/src/main/java/com/victor/victorcria/novo/profile/StudyStatsScreen.java
+test -f "$SN" || { echo "StudyingNow sumiu"; exit 1; }
+grep -q "col.addView(StudyingNow.build(h))" "$BS" || { echo "Estudando agora fora de Pranchetas"; exit 1; }
+awk '/StudyingNow.build/{a=NR} /Ui.grid\(c,col,tiles/{b=NR} END{exit !(a&&b&&a<b)}' "$BS" || { echo "Estudando agora nao esta ACIMA das miniaturas"; exit 1; }
+grep -q "MAX_STUDIES=6" "$SN" || { echo "limite de 6 estudos sumiu"; exit 1; }
+grep -q "COLOR_ALTA=0xFFE53935" "$SN" || { echo "vermelho da prioridade alta sumiu"; exit 1; }
+grep -q "COLOR_MEDIA_DARK=0xFFFFC400" "$SN" || { echo "amarelo da prioridade media sumiu"; exit 1; }
+grep -q "COLOR_BAIXA_DARK=0xFF35D07F" "$SN" || { echo "verde da prioridade baixa sumiu"; exit 1; }
+grep -q '"↑"' "$SN" && grep -q '"↓"' "$SN" || { echo "setas de reordenar sumiram"; exit 1; }
+grep -q "Ordenar por prioridade" "$SN" || { echo "ordenar por prioridade sumiu"; exit 1; }
+grep -q "＋ Adicionar" "$SN" || { echo "Adicionar sumiu"; exit 1; }
+grep -q "Excluir estudo?" "$SN" || { echo "excluir estudo sumiu"; exit 1; }
+grep -q 'st.list("studying")' "$SN" || { echo "chave studying mudou (migracao/backup quebram)"; exit 1; }
+grep -q 'root.put("studying"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "backup novo sem studying"; exit 1; }
+grep -q '"studying","palette"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "backup antigo sem restaurar studying"; exit 1; }
+# sem moldura/tile/fundo atras do estudo ou dos botoes dele
+if grep -q -E "GradientDrawable|setBackgroundResource|menuTile|Ui\.glass|Ui\.pill" "$SN"; then echo "tile/moldura voltou no Estudando agora"; exit 1; fi
+# remocao TOTAL do lugar antigo, sem residuo
+if grep -q -E '"Estudando agora"|studying\(h\)|studyForm|list\("studying"\)' "$PR"; then echo "Estudando agora voltou ao Perfil"; exit 1; fi
+if grep -q -E '"Estudando agora"|list\("studying"\)' "$SS2"; then echo "Estudando agora voltou as Estatisticas"; exit 1; fi
+grep -q "Acima das miniaturas fica Estudando agora" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java || { echo "Ajuda de Pranchetas sem Estudando agora"; exit 1; }
+grep -q "Pranchetas — feito (1.84)" PEDIDOS.md || { echo "PEDIDOS sem Pranchetas feito 1.84"; exit 1; }
+grep -q "Perfil — feito (1.84)" PEDIDOS.md || { echo "PEDIDOS sem Perfil feito 1.84 (remocao TOTAL)"; exit 1; }
+echo "verificar: OK 1.84"
+
+# 1.85 desfoque REAL nas janelas flutuantes, TOTAL (print dele:
+# fundo dentro nao batia com o de fora; era SIMULADO - captura
+# 1/4 esmagada opaca, e o blur do sistema nunca aparecia sem
+# tema translucido). Caminho principal: blur do sistema so
+# dentro da janela; captura so reserva alinhada sem ele.
+GP=app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+PB=app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+G31=app/src/main/java/com/victor/victorcria/novo/core/GlassPopup31.java
+grep -q "setBackgroundBlurRadius" "$G31" || { echo "blur real do sistema sumiu"; exit 1; }
+grep -q "isCrossWindowBlurEnabled" "$G31" || { echo "checagem de suporte ao blur sumiu"; exit 1; }
+grep -q "a.flags&=~WindowManager.LayoutParams.FLAG_BLUR_BEHIND" "$G31" || { echo "limpeza do FLAG_BLUR_BEHIND sumiu"; exit 1; }
+if grep -rn --include='*.java' -E "flags\|=.*FLAG_BLUR_BEHIND|\.blurBehindRadius|setBlurBehindRadius\(" app/src/main/java | grep -q .; then echo "blur da tela inteira (fora incluido) voltou"; exit 1; fi
+grep -q "windowIsTranslucent" app/src/main/res/values/styles.xml || { echo "janela translucida sumiu (blur real nao aparece)"; exit 1; }
+grep -q "windowIsFloating" app/src/main/res/values/styles.xml || { echo "janela flutuante sumiu"; exit 1; }
+grep -q 'android:theme="@style/Theme.VictorCria"' app/src/main/AndroidManifest.xml || { echo "tema com dialogo translucido fora do manifesto"; exit 1; }
+grep -q "a.format=PixelFormat.TRANSLUCENT" "$GP" || { echo "formato translucido da janela sumiu"; exit 1; }
+grep -q "GlassPopup31.apply(w,blurRadiusPx)" "$GP" || { echo "blur real nao liga no caminho unico"; exit 1; }
+grep -q "POPUP_BLUR_RADIUS\*blur/70f" "$GP" || { echo "regulador deixou de mandar no raio (0/70/100)"; exit 1; }
+grep -q "systemBlur||blur<=0" "$GP" || { echo "0%/blur real deixou de ser veu sobre fundo de verdade"; exit 1; }
+grep -q "paintBackdrop(d,t,systemBlur,blur,dens)" "$GP" || { echo "decisao real/reserva sumiu do GlassPopup"; exit 1; }
+# reserva alinhada, nunca caminho principal nem mancha generica
+grep -q "applyFallback" "$PB" || { echo "reserva alinhada sumiu"; exit 1; }
+grep -q "FALLBACK_SCALE=0.5f" "$PB" || { echo "reserva voltou a esmagar as formas"; exit 1; }
+! grep -q "createScaledBitmap" "$PB" || { echo "esmagamento da captura simulada voltou"; exit 1; }
+grep -q "rx=Math.max(0,left-radiusPx)" "$PB" || { echo "reserva sem margem de continuidade da borda"; exit 1; }
+grep -q 'key="fb"+left' "$PB" || { echo "reserva sem chave de posicao (desalinhada)"; exit 1; }
+grep -q "decor.getLocationOnScreen" "$PB" || { echo "reserva sem posicao real da janela"; exit 1; }
+# nenhuma janela fora do caminho unico (TOTAL, todas as paginas)
+if grep -rn --include='*.java' -E "new (Dialog|PopupWindow|BottomSheetDialog|DatePickerDialog|TimePickerDialog)\\(|PopupMenu|Snackbar" app/src/main/java | grep -q .; then echo "janela fora do caminho unico voltou (1.85)"; exit 1; fi
+if grep -rn --include='*.java' "\\.show()" app/src/main/java | grep -v "core/Motion.java" | grep -v "Toast" | grep -q .; then echo "janela aberta fora do Motion (1.85)"; exit 1; fi
+grep -q "era SIMULADO" README.md || { echo "README sem admitir o simulado (1.85)"; exit 1; }
+grep -q "App inteiro — feito (1.89)" PEDIDOS.md || { echo "PEDIDOS sem App inteiro feito 1.86"; exit 1; }
+echo "verificar: OK 1.85"
+
+# 1.86 esporas pontudas nos cantos das janelas, TOTAL (print
+# dele: blur real funcionando, pontas quadradas claras fora
+# dos 4 cantos). Causa: a regiao do blur do sistema imita o
+# OUTLINE do fundo da janela e o Drawable.getOutline padrao
+# e o retangulo QUADRADO; VeilDrawable/StretchDrawable
+# desenhavam arredondado sem declarar outline. Agora toda
+# camada (blur/veu/reserva/vidro/sombra/conteudo/rolagem)
+# recortada pelo mesmo canto 36dp; camada quadrada fora do
+# outline reprova. Sem prejudicar desfoque real, regulador,
+# rolagem, funcoes/ferramentas, fluidez, dados/backup.
+GP=app/src/main/java/com/victor/victorcria/novo/core/GlassPopup.java
+PB=app/src/main/java/com/victor/victorcria/novo/core/PopupBackdrop.java
+[ "$(grep -c 'public void getOutline(Outline outline)' "$PB")" = "2" ] || { echo "veu/reserva sem getOutline arredondado (esporas nos cantos)"; exit 1; }
+[ "$(grep -c 'outline.setRoundRect(b.left,b.top,b.right,b.bottom,radius)' "$PB")" = "2" ] || { echo "outline do fundo da janela nao e o canto arredondado"; exit 1; }
+! grep -q "outline.setRect" "$PB" "$GP" || { echo "outline quadrado de janela voltou (esporas)"; exit 1; }
+[ "$(grep -c 'canvas.clipPath(clip)' "$PB")" = "2" ] || { echo "desenho do veu/reserva sem recorte no canto"; exit 1; }
+grep -q "StretchDrawable(Bitmap b,float radiusPx)" "$PB" || { echo "reserva sem raio do canto"; exit 1; }
+grep -q "new StretchDrawable(out," "$PB" || { echo "reserva criada sem raio (1.86)"; exit 1; }
+grep -q "decor.setClipToOutline(true)" "$GP" || { echo "conteudo/rolagem sem recorte do decor"; exit 1; }
+grep -q "decor.invalidateOutline()" "$GP" || { echo "outline do decor sem invalidar (sombra/recorte)"; exit 1; }
+grep -q "setClipChildren(true)" "$GP" || { echo "filhos da janela sem recorte"; exit 1; }
+grep -q "o.setRoundRect(0,0,v.getWidth(),v.getHeight(),radiusPx)" "$GP" || { echo "outline arredondado do decor sumiu"; exit 1; }
+grep -q "g.setCornerRadius(radius)" "$GP" || { echo "vidro reserva sem canto arredondado"; exit 1; }
+# nenhum Drawable proprio fora do PopupBackdrop (fundo de
+# janela novo sem outline arredondado nao entra escondido)
+if grep -rn --include='*.java' "extends Drawable" app/src/main/java | grep -v "core/PopupBackdrop.java" | grep -q .; then echo "Drawable fora do caminho unico das janelas (sem outline conferido)"; exit 1; fi
+# fundo de janela so no caminho unico
+if grep -rn --include='*.java' "setBackgroundDrawable" app/src/main/java | grep -v "core/GlassPopup.java" | grep -v "core/PopupBackdrop.java" | grep -q .; then echo "fundo de janela fora do caminho unico"; exit 1; fi
+# nenhuma janela fora do caminho unico (TOTAL, todas as paginas)
+if grep -rn --include='*.java' -E "new (Dialog|PopupWindow|BottomSheetDialog|DatePickerDialog|TimePickerDialog)\(|PopupMenu|Snackbar" app/src/main/java | grep -q .; then echo "janela fora do caminho unico voltou (1.86)"; exit 1; fi
+if grep -rn --include='*.java' "\.show()" app/src/main/java | grep -v "core/Motion.java" | grep -v "Toast" | grep -q .; then echo "janela aberta fora do Motion (1.86)"; exit 1; fi
+grep -q "esporas pontudas" README.md || { echo "README sem a correcao das esporas (1.86)"; exit 1; }
+grep -q "App inteiro — feito (1.89)" PEDIDOS.md || { echo "PEDIDOS sem App inteiro feito 1.86"; exit 1; }
+echo "verificar: OK 1.86"
+
+# 1.87 paleta da imagem: mais 6 espacos, de 14 p/ ate 20 cores
+# unicas (print dele com a grade de 14 cheia). Teto novo na
+# coleta, criterio/ordem os mesmos (frequencia, 42 principal,
+# 24 preenchimento so com balde real distinto): primeiras
+# cores estaveis, imagem pobre devolve menos, sem duplicar/
+# quase igual p/ encher. Consumidores (mistura, salvar,
+# paletas, temas, backup) aceitam 20 sem mudar formato.
+PE=app/src/main/java/com/victor/victorcria/novo/colors/PaletteExtractor.java
+CS=app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+grep -q "public static final int MAX_COLORS=20" "$PE" || { echo "teto de 20 cores da paleta sumiu"; exit 1; }
+! grep -q "MAX_COLORS=14" "$PE" || { echo "teto antigo de 14 cores voltou"; exit 1; }
+! grep -q "MAX_COLORS=8" "$PE" || { echo "teto antigo de 8 cores voltou"; exit 1; }
+grep -q "static final int MIN_DISTANCE=42" "$PE" || { echo "distancia principal 42 mudou (primeiras cores instaveis)"; exit 1; }
+grep -q "static final int FILL_DISTANCE=24" "$PE" || { echo "distancia de preenchimento 24 mudou (quase igual p/ encher)"; exit 1; }
+grep -q "pick(sorted,out,MIN_DISTANCE)" "$PE" || { echo "escolha principal da paleta sumiu"; exit 1; }
+grep -q "pick(sorted,out,FILL_DISTANCE)" "$PE" || { echo "preenchimento distinto da paleta sumiu"; exit 1; }
+grep -q "if(out.size()<MAX_COLORS)pick(sorted,out,FILL_DISTANCE)" "$PE" || { echo "preenchimento sem respeitar o teto de 20"; exit 1; }
+grep -q "if(out.size()>=MAX_COLORS)break" "$PE" || { echo "pick sem teto de 20 cores"; exit 1; }
+# unicidade: pick so entra longe de TODAS as escolhidas e o
+# minimo monocromatico nunca repete cor ja presente
+grep -q "for(int o:out)if(distance(col,o)<minDist){far=false;break;}" "$PE" || { echo "unicidade/distancia do pick sumiu (duplicada/quase igual)"; exit 1; }
+grep -q "if(!out.contains(col))out.add(col)" "$PE" || { echo "minimo monocromatico sem checar duplicada"; exit 1; }
+grep -q "decode(c,uri,256)" "$PE" || { echo "decode da coleta mudou (primeiras cores instaveis)"; exit 1; }
+# grade/toque/mistura/salvar com a lista inteira (20)
+grep -q "Ui.grid(c,col,sw,4)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java || { echo "grade 4 colunas da paleta sumiu"; exit 1; }
+grep -q "cm.setPrimaryClip(ClipData.newPlainText(\"cor\",hx))" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java || { echo "toque copia hex da paleta sumiu"; exit 1; }
+grep -q "Color.colorToHSV(color,hsv)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java || { echo "toque usa na roda sumiu"; exit 1; }
+grep -q "ColorsScreen.paletteRecipes(arr.length)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java || { echo "cartoes de mistura fora da lista inteira"; exit 1; }
+grep -q "PaletteSaver.save(h,hexes)" app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java || { echo "salvar em Paletas do usuario sumiu"; exit 1; }
+grep -q "int rows=(hexes.size()+cols-1)/cols" app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java || { echo "cartao salvo sem linhas pela contagem (20 nao cabe)"; exit 1; }
+# tetos dos consumidores >= 20 (paletas salvas/temas/material)
+grep -q "MAX_PALETTES=100,MAX_COLORS=24" app/src/main/java/com/victor/victorcria/novo/colors/PalettesScreen.java || { echo "teto de paletas salvas abaixo de 20"; exit 1; }
+grep -q "MAX_MATERIALS=100,MAX_COLORS=24" app/src/main/java/com/victor/victorcria/novo/colors/MaterialScreen.java || { echo "teto de material abaixo de 20"; exit 1; }
+# backup novo guarda e antigo restaura a chave palette inteira
+grep -q 'root.put("palette",new JSONArray(st.list("palette")))' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "backup novo sem guardar a paleta"; exit 1; }
+grep -q '"studying","palette"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "backup antigo sem restaurar a paleta"; exit 1; }
+grep -q "até 20 cores coletadas" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java || { echo "Ajuda sem as 20 cores"; exit 1; }
+grep -q "Cores — feito (1.88)" PEDIDOS.md || { echo "PEDIDOS sem Cores feito 1.88"; exit 1; }
+grep -q "ate 20 cores unicas" PEDIDOS.md || { echo "PEDIDOS sem o pedido das 20 cores"; exit 1; }
+echo "verificar: OK 1.87"
+
+# 1.88 lote aprovado 2026-12-27: (A) mesclas da roda 8 opcoes
+# nas harmonias de 3/4 cores e 7 proporcoes na Complementar;
+# (B) ate 20 cartoes de mistura da paleta coletada; (C) pagina
+# nova e independente p/ coleta a partir de foto; (D) salvar
+# paleta exatamente como estava; (E) segurar imagem -> gerar
+# paleta, TOTAL onde o gesto aparece, sem remover opcao.
+CS=app/src/main/java/com/victor/victorcria/novo/colors/ColorsScreen.java
+IPS=app/src/main/java/com/victor/victorcria/novo/colors/ImagePaletteScreen.java
+PE=app/src/main/java/com/victor/victorcria/novo/colors/PaletteExtractor.java
+IA=app/src/main/java/com/victor/victorcria/novo/core/ImageActions.java
+MA=app/src/main/java/com/victor/victorcria/novo/MainActivity.java
+# A) 8/7 com as receitas novas nomeadas e pesos exatos
+grep -q '"Segunda dobrada",all,new int\[\]{1,2,1}' "$CS" || { echo "A: Segunda dobrada 3 cores sumiu"; exit 1; }
+grep -q '"Extremas dobradas",all,new int\[\]{2,1,2}' "$CS" || { echo "A: Extremas dobradas sumiu"; exit 1; }
+grep -q '"Meio dobrado",all,new int\[\]{1,2,2,1}' "$CS" || { echo "A: Meio dobrado sumiu"; exit 1; }
+grep -q '"Par 2 + 3",new int\[\]{1,2}' "$CS" || { echo "A: Par 2+3 sumiu"; exit 1; }
+for prop in 'Partes iguais · 1:1' 'Primeira dobrada · 2:1' 'Segunda dobrada · 1:2' 'Primeira triplicada · 3:1' 'Segunda triplicada · 1:3' 'Primeira reforçada · 3:2' 'Segunda reforçada · 2:3'; do
+ grep -q "$prop" "$CS" || { echo "A: Complementar sem $prop"; exit 1; }
+done
+# conta verdadeira/formula/pontinhos/grade 2 colunas/giro mesmo quadro
+grep -q "static int weightedMix(int\[\] cols,Recipe r)" "$CS" || { echo "A: media ponderada sumiu"; exit 1; }
+grep -q "recipeFormula(cols,recipe)" "$CS" || { echo "A: formula do cartao sumiu"; exit 1; }
+grep -q "for(MixCard card:st.mixCards)card.set(cols)" "$CS" || { echo "A: cartao nao atualiza no giro"; exit 1; }
+grep -q "Ui.grid(c,out,mx,2)" "$CS" || { echo "A: grade 2 colunas das mesclas sumiu"; exit 1; }
+# B) ate 20 misturas da paleta, sem duplicar, menor gera menos
+grep -q "MAX_PALETTE_MIXES=20" "$CS" || { echo "B: teto 20 misturas sumiu"; exit 1; }
+grep -q "while(out.size()>MAX_PALETTE_MIXES)out.remove(out.size()-1)" "$CS" || { echo "B: corte p/ 20 sumiu"; exit 1; }
+grep -q "static void addRecipe(List<Recipe> out,Recipe r)" "$CS" || { echo "B: anti-duplicada sumiu"; exit 1; }
+grep -q "Arrays.equals(o.idx,r.idx)" "$CS" || { echo "B: anti-duplicada sem idx"; exit 1; }
+grep -q "Principais · partes iguais" "$CS" || { echo "B: principais iguais sumiu"; exit 1; }
+grep -q "Par do meio" "$CS" || { echo "B: par do meio sumiu"; exit 1; }
+grep -q "public static final int MAX_COLORS=20" "$PE" || { echo "B: coleta ate 20 cores sumiu"; exit 1; }
+# C) pagina nova independente, entrada de Cores, Cores sem paleta
+test -f "$IPS" || { echo "C: pagina nova da paleta sumiu"; exit 1; }
+grep -q "ImagePaletteScreen.open(h)" "$CS" || { echo "C: entrada de Cores p/ pagina nova sumiu"; exit 1; }
+! grep -q "renderPalette" "$CS" || { echo "C: paleta voltou espremida em Cores"; exit 1; }
+! grep -q '"Paleta da imagem"' "$CS" || { echo "C: secao da paleta voltou p/ Cores"; exit 1; }
+grep -q "h.show(build(h),TITLE,()->build(h))" "$IPS" || { echo "C: pagina nova fora da pilha/fabrica"; exit 1; }
+grep -q "pickImage(35)" "$IPS" || { echo "C: escolher foto na pagina nova sumiu"; exit 1; }
+grep -q "FIT_CENTER" "$IPS" || { echo "C: foto inteira p/ analisar sumiu"; exit 1; }
+grep -q "Ui.grid(c,col,mx,2)" "$IPS" || { echo "C: grade 2 colunas das misturas sumiu"; exit 1; }
+grep -q "ImagePaletteScreen.TITLE" "$MA" || { echo "C: retorno do seletor fora da pagina nova"; exit 1; }
+! grep -q 'go("Cores")' "$MA" || { echo "C: seletor voltou p/ pagina Cores"; exit 1; }
+# D) salvar exatamente como estava (PaletteSaver intacto) e backup
+grep -q "PaletteSaver.save(h,hexes)" "$IPS" || { echo "D: salvar em Paletas do usuario sumiu"; exit 1; }
+grep -q "public static String save(Host h,List<String> hexes)" app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java || { echo "D: PaletteSaver mudou"; exit 1; }
+grep -q "renderCard(imagePath,hexes,h.theme())" app/src/main/java/com/victor/victorcria/novo/colors/PaletteSaver.java || { echo "D: imagem gerada da paleta mudou"; exit 1; }
+grep -q 'root.put("palette",new JSONArray(st.list("palette")))' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "D: backup novo sem paleta"; exit 1; }
+grep -q '"studying","palette"' app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "D: backup antigo sem restaurar paleta"; exit 1; }
+# E) segurar imagem -> gerar paleta TOTAL, sem remover opcoes
+grep -q '"Gerar paleta da imagem"' "$IA" || { echo "E: opcao gerar paleta sumiu do menu unico"; exit 1; }
+grep -q "h.openImagePalette(path)" "$IA" || { echo "E: menu unico nao gera paleta"; exit 1; }
+for opt in Notas Renomear Girar 'Deletar para a lixeira' 'Deletar definitivamente' 'Adicionar à prancheta' 'Enviar para a galeria do aparelho' Compartilhar 'Editar em outro app'; do
+ grep -q "$opt" "$IA" || { echo "E: opcao existente removida: $opt"; exit 1; }
+done
+grep -q "void openImagePalette(String path)" app/src/main/java/com/victor/victorcria/novo/core/Host.java || { echo "E: Host sem openImagePalette"; exit 1; }
+grep -q "PaletteExtractor.extractFile(path)" "$MA" || { echo "E: coleta do arquivo da pasta sumiu"; exit 1; }
+grep -q "public static List<Integer> extractFile(String path)" "$PE" || { echo "E: extractFile sumiu"; exit 1; }
+grep -q '"Gerar paleta da imagem"' app/src/main/java/com/victor/victorcria/novo/board/BoardScreen.java || { echo "E: segurar na prancheta sem gerar paleta"; exit 1; }
+grep -q "ImageActions.attach(h,iv,imgs.get(idx)" app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java || { echo "E: segurar na pasta fora do menu unico"; exit 1; }
+grep -q "ImageActions.show(host,imgs.get(idx)" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java || { echo "E: segurar no visualizador fora do menu unico"; exit 1; }
+grep -q "8 mesclas" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java || { echo "Ajuda sem mesclas 8/7"; exit 1; }
+grep -q "até 20 cartões de mistura" app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java || { echo "Ajuda sem ate 20 misturas"; exit 1; }
+grep -q "Cores — feito (1.88)" PEDIDOS.md || { echo "PEDIDOS sem Cores feito 1.88"; exit 1; }
+echo "verificar: OK 1.88"
+
+# 1.89 lote profissional enxuto (aprovado 2026-12-27 22:01;
+# excluidos: outro aparelho, acessibilidade, loja).
+# 1) Backup ponta a ponta: entrada unica, lixeira, marcas,
+# tempos, adblock, pdfpage, nota por caminho, reimport sem
+# duplicar, antigo pelo nome-base.
+BU=app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java
+grep -q 'root.put("mediaEntries",mediaEntries)' "$BU" || { echo "1.89 backup sem mediaEntries (nome-base duplicado derruba exportacao)"; exit 1; }
+grep -q "saveByOriginalPath" "$BU" || { echo "1.89 backup sem importar pelo caminho original"; exit 1; }
+grep -q 'root.put("folderKeep",folderKeep)' "$BU" || { echo "1.89 backup sem folderKeep"; exit 1; }
+grep -q 'root.put("boardKeep",boardKeep)' "$BU" || { echo "1.89 backup sem boardKeep"; exit 1; }
+grep -q 'root.put("adblock",adblock)' "$BU" || { echo "1.89 backup sem adblock por site"; exit 1; }
+grep -q 'root.put("pdfPages",pdfPages)' "$BU" || { echo "1.89 backup sem pagina do PDF"; exit 1; }
+grep -q 'm.put("times",times)' "$BU" || { echo "1.89 backup sem tempo de estudo da prancheta"; exit 1; }
+grep -q 'm.put("orient"' "$BU" || { echo "1.89 backup sem orientacao da prancheta"; exit 1; }
+grep -q 'st.list("trash",trashM)' "$BU" || { echo "1.89 lixeira nao volta na importacao"; exit 1; }
+grep -q "imp\"+sha256(key,data)" "$BU" || { echo "1.89 reimport duplicando imagem (nome nao deterministico)"; exit 1; }
+! grep -q "imp\"+System.nanoTime()" "$BU" || { echo "1.89 nome aleatorio de midia importada voltou"; exit 1; }
+grep -q "notes.put(e.getKey().substring(5),e.getValue())" "$BU" || { echo "1.89 nota voltou a colidir por nome-base"; exit 1; }
+grep -q "K_FITTED" "$BU" || { echo "1.89 backup sem flag do gradiente"; exit 1; }
+# 2) Biblioteca grande: virtualizacao, miniatura por celula,
+# proporcao em cache persistido/pre-aquecida, dedupe O(n),
+# visualizador hi-res so atual+vizinha fora da UI.
+FS=app/src/main/java/com/victor/victorcria/novo/folders/FoldersScreen.java
+grep -q "VIRTUAL_MIN=60" "$FS" || { echo "1.89 grade virtual sumiu"; exit 1; }
+grep -q "new VirtualGrid" "$FS" || { echo "1.89 VirtualGrid fora da pasta aberta"; exit 1; }
+grep -q "thumbWantedFor" "$FS" || { echo "1.89 miniatura sem tamanho da celula"; exit 1; }
+! grep -q "ImageLoader.into(iv,imgs.get(i),320)" "$FS" || { echo "1.89 miniatura fixa 320 voltou"; exit 1; }
+grep -q "RATIO_CAP=4096" "$FS" || { echo "1.89 teto de proporcoes voltou a 512"; exit 1; }
+grep -q "ratio-cache.txt" "$FS" || { echo "1.89 cache persistido de proporcoes sumiu"; exit 1; }
+grep -q "prewarmRatios" "$FS" || { echo "1.89 pre-aquecimento de proporcoes sumiu"; exit 1; }
+grep -q 'path+"@"+f.lastModified()' "$FS" || { echo "1.89 proporcao sem invalidar ao girar/editar"; exit 1; }
+grep -q "seen.add(p)" app/src/main/java/com/victor/victorcria/novo/core/PhantomItems.java || { echo "1.89 dedupe O(n^2) voltou"; exit 1; }
+grep -q "Ui.load(path,1600)" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java || { echo "1.89 visualizador sem hi-res"; exit 1; }
+grep -q "canPrefetch" app/src/main/java/com/victor/victorcria/novo/folders/ViewerScreen.java || { echo "1.89 visualizador sem pre-carga sensata"; exit 1; }
+grep -q "MAX_POOL=64" app/src/main/java/com/victor/victorcria/novo/core/VirtualGrid.java || { echo "1.89 reciclagem da grade sumiu"; exit 1; }
+grep -q "DISK_CAP_BYTES" app/src/main/java/com/victor/victorcria/novo/core/ImageLoader.java || { echo "1.89 cache em disco de miniatura sumiu"; exit 1; }
+# 3) Erro em linguagem simples, sem notificacao/fundo/envio.
+CR=app/src/main/java/com/victor/victorcria/novo/core/CrashReport.java
+grep -q "O que aconteceu, em palavras simples" "$CR" || { echo "1.89 falha sem linguagem simples"; exit 1; }
+grep -q "plainReason" "$CR" || { echo "1.89 falha sem motivo simples"; exit 1; }
+grep -q "summary(h.activity())" "$CR" || { echo "1.89 proxima abertura sem resumo simples"; exit 1; }
+grep -q "Nada é enviado" "$CR" || { echo "1.89 falha sem aviso de nao enviar sozinho"; exit 1; }
+if grep -qi "NotificationManager\|startService\|WorkManager" "$CR"; then echo "1.89 falha com notificacao/fundo voltou"; exit 1; fi
+# 4) Ajuda por pagina + Sobre com versao/mudancas.
+ES=app/src/main/java/com/victor/victorcria/novo/extras/ExtraScreens.java
+for pg in "Início" "Janelas flutuantes" "Pastas" "Pasta aberta" "Selecionar imagens" "Visualizador de imagem" "Pranchetas" "Prancheta aberta" "Sites salvos" "Site aberto" "Cores" "Paleta da imagem" "Livros" "Aulas" "Inspiração" "Temas" "Backup" "Perfil" "Estatísticas de estudo" "Se o app fechar sozinho" "Sobre e mudanças" "Offline"; do
+ grep -q "{\"$pg\"" "$ES" || { echo "1.89 Ajuda sem pagina $pg"; exit 1; }
+done
+grep -q "public static View about(Host h)" "$ES" || { echo "1.89 pagina Sobre sumiu"; exit 1; }
+grep -q "O que mudou, versão por versão" "$ES" || { echo "1.89 Sobre sem registro de mudancas"; exit 1; }
+grep -q 'case "Sobre":return ExtraScreens.about(this)' app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "1.89 rota Sobre sumiu"; exit 1; }
+grep -q "App inteiro — feito (1.89)" PEDIDOS.md || { echo "PEDIDOS sem App inteiro feito 1.89"; exit 1; }
+grep -q "Backup — feito (1.89)" PEDIDOS.md || { echo "PEDIDOS sem Backup feito 1.89"; exit 1; }
+echo "verificar: OK 1.89"
+# 4.0.0: reconstrucao VICTOR CRIA na estrutura/interface DRAWING V.
+grep -q 'package="com.victor.victorcria.novo"' app/src/main/AndroidManifest.xml || { echo "4.0 pacote mudou"; exit 1; }
+grep -q 'android:label="VICTOR CRIA"' app/src/main/AndroidManifest.xml || { echo "4.0 nome mudou"; exit 1; }
+grep -q "migrateLocalVictor" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "4.0 migracao sumiu"; exit 1; }
+grep -q "needsLocalMigration" app/src/main/java/com/victor/victorcria/novo/MainActivity.java || { echo "4.0 marca migracao sumiu"; exit 1; }
+grep -q "booksFolderUri" app/src/main/java/com/victor/victorcria/novo/backup/BackupUtil.java || { echo "4.0 livros na migracao sumiu"; exit 1; }
+! grep -rq "DRAWING V" app/src/main/java/com/victor/victorcria/novo/ || { echo "4.0 nome antigo na interface"; exit 1; }
+echo "verificar: OK 4.0.0"
